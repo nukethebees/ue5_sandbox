@@ -31,6 +31,7 @@ class Sources {
     [[nodiscard]] auto overlay(Diagnostics& diagnostics,
                                std::filesystem::path const& path,
                                std::string_view text) -> ErrorOr<SourceFileId>;
+
     [[nodiscard]] auto path(SourceFileId file) const -> std::string_view;
     [[nodiscard]] auto text(SourceFileId file) const -> std::string_view;
     [[nodiscard]] auto path_id(SourceFileId file) const -> StringId;
@@ -43,6 +44,7 @@ class Sources {
 
     // Recheck disk-backed files on their next load; preserve unsaved document overlays.
     void refresh();
+
   private:
     Strings& strings_;
 

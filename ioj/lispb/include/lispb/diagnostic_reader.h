@@ -15,6 +15,7 @@ namespace lispb {
 
 class DiagnosticReader {
     friend class Diagnostics;
+
   public:
     explicit DiagnosticReader(Diagnostics const& diagnostics)
         : diagnostics_{diagnostics} {}
@@ -25,24 +26,30 @@ class DiagnosticReader {
                      "Unexpected diagnostic kind");
         extract(diagnostic_detail::signature<kind>(), consume);
     }
+
     void finish() const;
     auto next_message() -> std::string;
+
   private:
     template <typename T>
     auto take() -> T {
         auto const& values{Diagnostics::stream<T>(diagnostics_)};
         auto& cursor{Diagnostics::stream<T>(*this)};
         ioj::require(cursor < values.size(), "Missing diagnostic payload");
+
         return values[cursor++];
     }
+
     template <typename... T>
     void extract(diagnostic_detail::Signature<T...>, auto& consume) {
         extract_indices<T...>(consume, std::index_sequence_for<T...>{});
     }
+
     template <std::size_t index, typename T>
     struct Argument {
         T value;
     };
+
     template <typename... Args>
     struct Arguments : Args... {};
     template <typename... T, std::size_t... indices>
@@ -55,11 +62,14 @@ class DiagnosticReader {
                 using Type = T...[i];
                 static_cast<Argument<i, Type>&>(arguments).value = take<Type>();
             }
+
             consume(static_cast<Argument<indices, T>&>(arguments).value...);
         }
     }
+
     Diagnostics const& diagnostics_;
     std::uint32_t position_{};
+
     std::size_t strings_{};
     std::size_t keywords_{};
     std::size_t int32s_{};

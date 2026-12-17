@@ -17,6 +17,7 @@ auto MacroExpansions::add(StringId const name,
     names_.push_back(name);
     invocations_.push_back(invocation);
     definitions_.push_back(definition);
+
     return id;
 }
 
@@ -24,6 +25,7 @@ auto MacroExpansions::text(Sources const& sources, ExpansionId const expansion) 
     -> std::string {
     std::string result;
     auto const& strings{sources.strings()};
+
     for (auto id{expansion}; id.value != 0; id = invocations_[id.value].expansion) {
         std::format_to(std::back_inserter(result),
                        "\n  macro '{}' defined at {}\n  expanded at {}",
@@ -31,6 +33,7 @@ auto MacroExpansions::text(Sources const& sources, ExpansionId const expansion) 
                        format_location(sources, definitions_[id.value]),
                        format_location(sources, invocations_[id.value]));
     }
+
     return result;
 }
 

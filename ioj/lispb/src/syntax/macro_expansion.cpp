@@ -16,6 +16,7 @@
 
 namespace lispb {
 namespace {
+
 auto macro_definition(Diagnostics& diagnostics,
                       Tokens const& tokens,
                       Forms const& forms,
@@ -28,12 +29,15 @@ auto macro_definition(Diagnostics& diagnostics,
             diagnostics.add<DiagnosticKind::expected_defmacro_name_parameters_expression>(
                 forms.token_span(tokens, form)));
     }
+
     if (!tokens.spelling(forms.token(forms.child(form, 1))).macro_name()) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::invalid_macro_name>(forms.token_span(tokens, form)));
     }
+
     MacroDefinition result;
     auto parameters{forms.children(forms.child(form, 2))};
+
     for (std::size_t i{}; i < parameters.size(); ++i) {
         bool variadic{tokens.keyword(forms.token(parameters[i])) == LanguageKeyword::rest};
         if (variadic) {
@@ -42,8 +46,10 @@ auto macro_definition(Diagnostics& diagnostics,
                     diagnostics.add<DiagnosticKind::rest_requires_one_final_parameter>(
                         forms.token_span(tokens, form)));
             }
+
             ++i;
         }
+
         auto parameter{parameters[i]};
         auto id{tokens.identifier(forms.token(parameter))};
         if (!forms.is_bare(tokens, parameter) ||
@@ -53,12 +59,14 @@ auto macro_definition(Diagnostics& diagnostics,
                 diagnostics.add<DiagnosticKind::invalid_or_duplicate_macro_parameter>(
                     forms.token_span(tokens, parameter)));
         }
+
         if (variadic) {
             result.rest = id;
         } else {
             result.parameters.push_back(id);
         }
     }
+
     result.body = forms.child(form, 3);
     return ok<Result>(std::move(result));
 }
@@ -87,6 +95,7 @@ class Expander {
                 diagnostics_.add<DiagnosticKind::expected_exactly_one_expanded_expression>(
                     forms_.token_span(tokens_, form)));
         }
+
         return ok<Result>(output.front());
     }
 
@@ -95,6 +104,7 @@ class Expander {
 
         std::vector<FormId> output;
         std::vector<BindingId> values;
+
         for (auto form : forms_.items(roots)) {
             auto kind{forms_.head_keyword(tokens_, form)};
             if (kind == LanguageKeyword::macro || kind == LanguageKeyword::definition) {
@@ -105,8 +115,10 @@ class Expander {
                         diagnostics_.add<DiagnosticKind::invalid_binding_declaration>(
                             forms_.token_span(tokens_, form)));
                 }
+
                 auto name{tokens_.identifier(forms_.token(forms_.child(form, 1)))};
                 auto file{forms_.token_span(tokens_, form).file};
+
                 if (kind == LanguageKeyword::definition) {
                     auto bind_result{
                         evaluator_.bind(file, name, BindingKind::value, forms_.child(form, 2))};
@@ -123,21 +135,27 @@ class Expander {
                 output.push_back(form);
             }
         }
+
         for (auto id : values) {
             auto resolve_result{evaluator_.resolve(id)};
             RETURN_IF_ERROR(resolve_result);
         }
+
         std::vector<FormId> expanded;
+
         for (auto form : output) {
             RETURN_IF_ERROR(expand(form, 0, {}, expanded));
         }
+
         return ok<Result>(forms_.range(expanded));
     }
+
   private:
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId {
         if (!trace.value) {
             return form;
         }
+
         if (!forms_.is_list(tokens_, form)) {
             return forms_.add_leaf(tokens_, forms_.token(form), trace);
         }
@@ -145,11 +163,14 @@ class Expander {
         auto const count{forms_.children(form).size()};
         std::vector<FormId> children;
         children.reserve(count);
+
         for (std::size_t i{}; i < count; ++i) {
             children.push_back(traced_syntax(forms_.child(form, i), trace));
         }
+
         auto closing{forms_.closing_span(tokens_, form)};
         closing.expansion = trace;
+
         return forms_.add_list(tokens_, forms_.token(form), children, closing);
     }
 
@@ -159,17 +180,21 @@ class Expander {
         auto const count{forms_.children(form).size()};
         auto const head{forms_.head(sources_.strings(), tokens_, form)};
         auto const name{tokens_.identifier(forms_.token(forms_.child(form, 0)))};
+
         auto const& definition{evaluator_.macro(id)};
         auto const parameter_count{definition.parameters.size()};
         if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::macro_expects_arguments>(
                 forms_.token_span(tokens_, form), head, parameter_count));
         }
+
         std::vector<Binding> bindings;
+
         for (std::uint32_t i{}; i < parameter_count; ++i) {
             bindings.push_back(
                 {definition.parameters[i], evaluator_.syntax_value(forms_.child(form, i + 1))});
         }
+
         if (definition.rest.value) {
             auto tail{forms_.children(form).subspan(parameter_count + 1)};
             std::vector<FormId> arguments{tail.begin(), tail.end()};
@@ -177,12 +202,15 @@ class Expander {
                 tokens_, forms_.token(form), arguments, forms_.closing_span(tokens_, form))};
             bindings.push_back({definition.rest, evaluator_.syntax_value(list)});
         }
+
         auto invocation{forms_.token_span(tokens_, form)};
         if (expansion.value) {
             invocation.expansion = expansion;
         }
+
         auto body{definition.body};
         expansion = evaluator_.expansions().add(name, invocation, forms_.token_span(tokens_, body));
+
         auto value_result{evaluator_.evaluate(body, {bindings})};
         RETURN_IF_ERROR(value_result);
         auto const value{*value_result};
@@ -190,6 +218,7 @@ class Expander {
             return err<Result>(diagnostics_.add<DiagnosticKind::macro_must_return_syntax>(
                 forms_.token_span(tokens_, body)));
         }
+
         return ok<Result>(evaluator_.quoted(value));
     }
 
@@ -199,6 +228,7 @@ class Expander {
         if (failure.value && trace.value && !diagnostics_.span(failure).expansion.value) {
             diagnostics_.set_expansion(failure, trace);
         }
+
         return failure;
     }
 
@@ -212,38 +242,46 @@ class Expander {
                     .add<DiagnosticKind::recursive_macro_expansion_or_expansion_limit_exceeded>(
                         forms_.token_span(tokens_, form));
             }
+
             auto head{forms_.head_keyword(tokens_, form)};
             if (!forms_.is_list(tokens_, form)) {
                 output.push_back(trace.value ? forms_.add_leaf(tokens_, forms_.token(form), trace)
                                              : form);
                 return {};
             }
+
             if (head == LanguageKeyword::quote || head == LanguageKeyword::quasiquote ||
                 head == LanguageKeyword::for_list) {
                 output.push_back(traced_syntax(form, trace));
                 return {};
             }
+
             if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing) {
                 return diagnostics_.add<DiagnosticKind::unquote_outside_quasiquote>(
                     forms_.token_span(tokens_, form));
             }
+
             if ((head && is_file_form(*head)) || head == LanguageKeyword::include) {
                 return diagnostics_
                     .add<DiagnosticKind::
                              unexpected_binding_form_define_defmacro_import_and_export_are_top>(
                         forms_.token_span(tokens_, form));
             }
+
             auto count{forms_.children(form).size()};
             if (head == LanguageKeyword::splice) {
                 for (std::size_t i{1}; i < count; ++i) {
                     RETURN_IF_ERROR(expand(forms_.child(form, i), depth, trace, output));
                 }
+
                 return {};
             }
+
             auto const name{forms_.head_symbol(tokens_, form)};
             if (!name.value) {
                 break;
             }
+
             auto id{
                 evaluator_.lookup(forms_.token_span(tokens_, forms_.child(form, 0)).file, name)};
             if (!id || evaluator_.binding(*id).kind != BindingKind::macro) {
@@ -256,23 +294,29 @@ class Expander {
 
         auto const count{forms_.children(form).size()};
         auto const start{output.size()};
+
         for (std::size_t i{}; i < count; ++i) {
             RETURN_IF_ERROR(expand(forms_.child(form, i), depth, trace, output));
         }
 
         auto const children{std::span{output}.subspan(start)};
         auto result{form};
+
         if (trace.value || !std::ranges::equal(children, forms_.children(form))) {
             auto closing{forms_.closing_span(tokens_, form)};
             if (trace.value) {
                 closing.expansion = trace;
             }
+
             result = forms_.add_list(tokens_, forms_.token(form), children, closing);
         }
+
         output.resize(start);
         output.push_back(result);
+
         return {};
     }
+
     Diagnostics& diagnostics_;
     Sources const& sources_;
     Tokens& tokens_;

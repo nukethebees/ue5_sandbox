@@ -40,10 +40,13 @@ class Fields {
     [[nodiscard]] auto declarations() const -> std::span<ClassifiedForm const> {
         return declarations_;
     }
+
     [[nodiscard]] auto references() const -> std::span<FormId const> { return references_; }
     [[nodiscard]] auto projections() const -> FormId { return projections_; }
+
   private:
     Fields() = default;
+
     SourceSpan span_;
     std::vector<FormId> positionals_;
     std::vector<std::optional<FormId>> properties_;

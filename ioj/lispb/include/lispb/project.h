@@ -33,15 +33,18 @@ class Project {
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
     [[nodiscard]] auto find_module(std::string_view name) const -> std::optional<ProjectModuleId>;
     auto module_count() const -> std::size_t { return modules_.num(); }
+
     auto source(ProjectModuleId id) const -> std::filesystem::path const& {
         return source_paths_[id.value];
     }
+
     auto module_name(ProjectModuleId id) const -> std::string_view;
     auto output_path(ProjectModuleId id) const -> std::filesystem::path;
     auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
     auto closure(ProjectModuleId entry) const -> std::span<ProjectModuleId const> {
         return closures_[entry.value];
     }
+
     auto append(Diagnostics& diagnostics,
                 SourceSpan location,
                 StringId name,
@@ -49,11 +52,13 @@ class Project {
                 std::filesystem::path const& output,
                 std::span<StringId const> imports) -> ErrorOr<ProjectModuleId>;
     auto resolve(Diagnostics& diagnostics, SourceSpan location) -> DiagnosticId;
+
   private:
     auto visit(Diagnostics& diagnostics,
                SourceSpan location,
                ProjectModuleId id,
                std::vector<ProjectModuleId>& active) -> DiagnosticId;
+
     Strings* strings_;
     ProjectModules modules_;
     std::vector<std::filesystem::path> source_paths_;

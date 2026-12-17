@@ -42,6 +42,7 @@ auto Forms::add_leaf(Tokens const& tokens, TokenId const token, ExpansionId cons
     form_children_.push_back({});
     form_ends_.push_back(tokens.span(token).end_offset);
     form_expansions_.push_back(expansion);
+
     return id;
 }
 
@@ -50,10 +51,12 @@ auto Forms::add_list(Tokens const& tokens,
                      std::span<FormId const> const children,
                      SourceSpan const closing) -> FormId {
     assert(tokens.kind(token) == TokenKind::left_parenthesis);
+
     auto const child_range{range(children)};
     auto const id{add_leaf(tokens, token, closing.expansion)};
     form_children_[id.value] = child_range;
     form_ends_[id.value] = closing.end_offset;
+
     return id;
 }
 
@@ -67,19 +70,23 @@ auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpa
     if (form_expansions_[id.value].value != 0) {
         result.expansion = form_expansions_[id.value];
     }
+
     return result;
 }
 
 auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     auto result{token_span(tokens, id)};
     result.end_offset = form_ends_[id.value];
+
     return result;
 }
 
 auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     assert(is_list(tokens, id));
+
     auto result{span(tokens, id)};
     result.offset = result.end_offset - 1;
+
     return result;
 }
 
@@ -108,6 +115,7 @@ auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional
     if (!is_list(tokens, id) || ids.empty() || !is_bare(tokens, ids.front())) {
         return std::nullopt;
     }
+
     return tokens.keyword(token(ids.front()));
 }
 
@@ -125,9 +133,11 @@ auto Forms::child(FormId const id, std::size_t const index) const -> FormId {
 
 auto Forms::range(std::span<FormId const> const ids) -> HandleRange {
     assert(child_ids_.size() + ids.size() <= std::numeric_limits<std::uint32_t>::max());
+
     auto const range{HandleRange{static_cast<std::uint32_t>(child_ids_.size()),
                                  static_cast<std::uint32_t>(ids.size())}};
     child_ids_.insert(child_ids_.end(), ids.begin(), ids.end());
+
     return range;
 }
 
@@ -135,6 +145,7 @@ auto Forms::cached_forms(SourceFileId const file) const -> std::optional<HandleR
     if (file.value < file_forms_.size() && file_forms_[file.value].has_value()) {
         return file_forms_[file.value];
     }
+
     return std::nullopt;
 }
 
@@ -142,6 +153,7 @@ void Forms::cache_forms(SourceFileId const file, HandleRange const forms) {
     if (file_forms_.size() <= file.value) {
         file_forms_.resize(static_cast<std::size_t>(file.value) + 1);
     }
+
     file_forms_[file.value] = forms;
 }
 
@@ -156,9 +168,11 @@ auto Forms::keyword(Diagnostics& diagnostics,
     auto spelling_result{text(diagnostics, sources, tokens, id, purpose)};
     RETURN_IF_ERROR(spelling_result);
     auto const spelling{*spelling_result};
+
     if (auto const value{tokens.keyword(token(id))}; value && allowed(*value)) {
         return ok<Result>(*value);
     }
+
     return err<Result>(diagnostics.add<DiagnosticKind::unknown_keyword>(
         token_span(tokens, id), purpose, spelling));
 }
@@ -172,6 +186,7 @@ auto Forms::text(Diagnostics& diagnostics,
 
     auto id{text_id(diagnostics, sources, tokens, form, purpose)};
     RETURN_IF_ERROR(id);
+
     return ok<Result>(sources.strings().view(*id));
 }
 
@@ -188,6 +203,7 @@ auto Forms::text_id(Diagnostics& diagnostics,
         return err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
             token_span(tokens, form), purpose));
     }
+
     return ok<Result>(tokens.text_id(id));
 }
 
@@ -201,13 +217,16 @@ auto Forms::identifier(Diagnostics& diagnostics,
     auto value_result{text_id(diagnostics, sources, tokens, form, purpose)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
+
     if (is_bare(tokens, form)) {
         return ok<Result>(value);
     }
+
     if (tokens.spelling(token(form)).generated_name()) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(token_span(tokens, form)));
     }
+
     return ok<Result>(value);
 }
 

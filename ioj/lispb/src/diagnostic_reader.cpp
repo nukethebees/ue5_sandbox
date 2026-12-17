@@ -77,6 +77,7 @@ auto DiagnosticReader::next_message() -> std::string {
     auto const kind{diagnostics_.kind(DiagnosticId{position_ + 1})};
     auto const number{std::to_underlying(kind)};
     ioj::require(number && number <= table.size(), "Unknown diagnostic kind");
+
     return table[number - 1](*this, diagnostics_.store_);
 }
 

@@ -51,18 +51,21 @@ consteval auto signature() {
     +int {                      \
         is_##group(kind)        \
     }
+
     static_assert(0 LISPB_DIAGNOSTIC_SIGNATURES(LISPB_MATCH) == 1);
 #undef LISPB_MATCH
 #define LISPB_SELECT(group, ...)         \
     if constexpr (is_##group(kind)) {    \
         return Signature<__VA_ARGS__>{}; \
     }
+
     LISPB_DIAGNOSTIC_SIGNATURES(LISPB_SELECT)
 #undef LISPB_SELECT
 }
 #undef LISPB_DIAGNOSTIC_SIGNATURES
 
 }
+
 class DiagnosticReader;
 class Diagnostics {
   public:
@@ -73,11 +76,13 @@ class Diagnostics {
     auto add(SourceSpan span, Args const&... args) -> FailureId {
         return record<kind>(span, {}, diagnostic_detail::signature<kind>(), args...);
     }
+
     template <DiagnosticKind kind, typename... Args>
         requires (kind != DiagnosticKind::success)
     auto add_context(SourceSpan span, FailureId cause, Args const&... args) -> FailureId {
         return record<kind>(span, cause.get(), diagnostic_detail::signature<kind>(), args...);
     }
+
     auto size() const -> std::size_t { return kinds_.size(); }
     auto kind(DiagnosticId id) const -> DiagnosticKind { return kinds_[index(id)]; }
     auto span(DiagnosticId id) const -> SourceSpan { return spans_[index(id)]; }
@@ -88,13 +93,16 @@ class Diagnostics {
         location.offset += offset;
         location.end_offset += offset;
     }
+
     void set_expansion(DiagnosticId id, ExpansionId expansion) {
         spans_[index(id)].expansion = expansion;
     }
+
     auto message(DiagnosticId id) const -> std::string;
     auto render(Sources const& sources, MacroExpansions const& expansions) const
         -> std::vector<std::string>;
     void clear();
+
   private:
     friend class DiagnosticReader;
     auto index(DiagnosticId id) const -> std::size_t;
@@ -122,6 +130,7 @@ class Diagnostics {
             return self.characters_;
         }
     }
+
     template <typename T, typename Arg>
     static auto prepare(Arg const& arg) {
         if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
@@ -130,6 +139,7 @@ class Diagnostics {
             return arg;
         }
     }
+
     template <typename T, typename Arg>
     void push(Arg const& arg) {
         auto& values{stream<T>(*this)};
@@ -139,6 +149,7 @@ class Diagnostics {
             values.push_back(T{arg});
         }
     }
+
     template <DiagnosticKind kind, typename... T, typename... Args>
     auto record(SourceSpan span,
                 DiagnosticId cause,
@@ -148,12 +159,15 @@ class Diagnostics {
         // Stabilize text views before interning can grow the same character buffer.
         auto store_arguments = [&](auto const&... values) { (push<T>(values), ...); };
         store_arguments(prepare<T>(args)...);
+
         return append(kind, span, cause);
     }
+
     Strings& store_;
     std::vector<DiagnosticKind> kinds_;
     std::vector<SourceSpan> spans_;
     std::vector<DiagnosticId> causes_;
+
     std::vector<StringId> strings_;
     std::vector<LanguageKeyword> keywords_;
     std::vector<std::int32_t> int32s_;

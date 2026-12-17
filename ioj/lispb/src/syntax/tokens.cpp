@@ -52,6 +52,7 @@ auto Tokens::add(Strings& strings,
     texts_.push_back(text);
     spans_.push_back(span);
     tags_.push_back(tag);
+
     return id;
 }
 
@@ -103,11 +104,13 @@ auto Tokens::reference_name(TokenId id) const -> ReferenceName const* {
 auto format_float_literal(float value) -> std::string {
     return std::format("{}f32", value);
 }
+
 auto format_float_literal(double value) -> std::string {
     auto text{std::format("{}", value)};
     if (text.find_first_of(".eE") == text.npos) {
         text += ".0";
     }
+
     return text;
 }
 
@@ -129,18 +132,21 @@ auto Tokens::scalar_spelling(TokenId id) const -> std::string {
 auto Tokens::store_literal(double value) -> std::uint32_t {
     auto const index{static_cast<std::uint32_t>(float64_literals_.size())};
     float64_literals_.push_back(value);
+
     return index;
 }
 
 auto Tokens::store_literal(float value) -> std::uint32_t {
     auto const index{static_cast<std::uint32_t>(float32_literals_.size())};
     float32_literals_.push_back(value);
+
     return index;
 }
 
 auto Tokens::store_literal(SignedMagnitude value) -> std::uint32_t {
     auto const index{static_cast<std::uint32_t>(integer_literals_.size())};
     integer_literals_.push_back(value);
+
     return index;
 }
 

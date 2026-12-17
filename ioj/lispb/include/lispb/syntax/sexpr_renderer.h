@@ -15,7 +15,9 @@ class SExprRenderer {
   public:
     explicit SExprRenderer(SExprIR const& ir)
         : ir_{ir} {}
+
     auto render(Expr value) const -> std::string;
+
   private:
     void append_string(std::string& output, std::string_view value) const;
     void append_values(std::string& output, std::span<Expr const> values, std::size_t depth) const;

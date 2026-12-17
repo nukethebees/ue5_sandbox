@@ -34,6 +34,7 @@ class Forms {
     [[nodiscard]] auto token_span(Tokens const& tokens, FormId id) const -> SourceSpan;
     [[nodiscard]] auto span(Tokens const& tokens, FormId id) const -> SourceSpan;
     [[nodiscard]] auto closing_span(Tokens const& tokens, FormId id) const -> SourceSpan;
+
     [[nodiscard]] auto head_symbol(Tokens const& tokens, FormId id) const -> StringId;
     [[nodiscard]] auto head(Strings const& strings, Tokens const& tokens, FormId id) const
         -> std::string_view;
@@ -79,6 +80,7 @@ class Forms {
     std::vector<HandleRange> form_children_;
     std::vector<std::uint32_t> form_ends_;
     std::vector<ExpansionId> form_expansions_;
+
     std::vector<FormId> child_ids_;
     std::vector<std::optional<HandleRange>> file_forms_;
 };

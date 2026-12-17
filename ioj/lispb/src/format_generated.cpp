@@ -38,6 +38,7 @@ class FormatTemporary {
   public:
     explicit FormatTemporary(std::filesystem::path const& destination)
         : filename_{destination.filename()} {}
+
     auto create(Diagnostics& diagnostics) -> DiagnosticId {
         std::error_code ec;
         static std::atomic<unsigned> sequence{};
@@ -46,30 +47,37 @@ class FormatTemporary {
             return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
                 {}, "temporary directory", ec.message());
         }
+
         auto const stamp{std::chrono::steady_clock::now().time_since_epoch().count()};
         do {
             auto candidate = root / std::format("lispb-format-{}-{}", stamp, sequence++);
             if (std::filesystem::create_directory(candidate, ec)) {
                 directory_ = std::move(candidate);
+
                 return {};
             }
+
             if (ec) {
                 return diagnostics.add<DiagnosticKind::cannot_create_directory>(
                     {}, candidate.string(), ec.message());
             }
         } while (true);
     }
+
     ~FormatTemporary() {
         if (directory_.empty()) {
             return;
         }
+
         std::error_code ignored;
         std::filesystem::remove(path(), ignored);
         std::filesystem::remove(directory_, ignored);
     }
+
     FormatTemporary(FormatTemporary const&) = delete;
     auto operator=(FormatTemporary const&) -> FormatTemporary& = delete;
     auto path() const -> std::filesystem::path { return directory_ / filename_; }
+
   private:
     std::filesystem::path directory_;
     std::filesystem::path filename_;
@@ -85,21 +93,26 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
         return err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
             {}, destination.string(), ec.message()));
     }
+
     while (!directory.empty()) {
         auto const candidate{directory / ".clang-format"};
         if (std::filesystem::is_regular_file(candidate, ec)) {
             return ok<Result>(candidate);
         }
+
         if (ec && ec != std::errc::no_such_file_or_directory) {
             return err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
                 {}, candidate.string(), ec.message()));
         }
+
         auto const parent{directory.parent_path()};
         if (parent == directory) {
             break;
         }
+
         directory = parent;
     }
+
     return err<Result>(diagnostics.add<DiagnosticKind::no_clang_format_found_for_generated_file>(
         {}, destination.string()));
 }
@@ -107,16 +120,19 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
 auto normalize_line_endings(std::string const& content) -> std::string {
     std::string result;
     result.reserve(content.size());
+
     for (std::size_t index{}; index < content.size(); ++index) {
         if (content[index] == '\r') {
             if (index + 1 < content.size() && content[index + 1] == '\n') {
                 ++index;
             }
+
             result.push_back('\n');
         } else {
             result.push_back(content[index]);
         }
     }
+
     return result;
 }
 
@@ -124,17 +140,21 @@ auto normalize_line_endings(std::string const& content) -> std::string {
 auto quote_argument(std::wstring const& argument) -> std::wstring {
     std::wstring result{L"\""};
     std::size_t backslashes{};
+
     for (wchar_t const character : argument) {
         if (character == L'\\') {
             ++backslashes;
             continue;
         }
+
         result.append(character == L'"' ? backslashes * 2 + 1 : backslashes, L'\\');
         result += character;
         backslashes = 0;
     }
+
     result.append(backslashes * 2, L'\\');
     result += L'"';
+
     return result;
 }
 #endif
@@ -148,9 +168,11 @@ auto run_formatter(Diagnostics& diagnostics,
                              quote_argument(executable.wstring()),
                              quote_argument(std::format(L"--style=file:{}", style.wstring())),
                              quote_argument(std::format(L"--files={}", file_list.wstring())))};
+
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
+
     if (!CreateProcessW(executable.c_str(),
                         command.data(),
                         nullptr,
@@ -165,6 +187,7 @@ auto run_formatter(Diagnostics& diagnostics,
         return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>(
             {}, executable.string(), error.message());
     }
+
     auto const wait_result{WaitForSingleObject(process.hProcess, INFINITE)};
     DWORD exit_code{};
     auto const have_exit_code{GetExitCodeProcess(process.hProcess, &exit_code)};
@@ -182,6 +205,7 @@ auto run_formatter(Diagnostics& diagnostics,
         return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>(
             {}, executable_string, std::generic_category().message(errno));
     }
+
     if (child == 0) {
         execl(executable_string.c_str(),
               executable_string.c_str(),
@@ -191,6 +215,7 @@ auto run_formatter(Diagnostics& diagnostics,
               nullptr);
         _exit(127);
     }
+
     int status{};
     pid_t waited;
     do {
@@ -218,17 +243,20 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
     std::vector<FormatBatch> batches;
     auto const file_count{files.size()};
     temporaries.reserve(file_count);
+
     for (std::size_t index{}; index < file_count; ++index) {
         auto const& file{files[index]};
         auto style_result{style_path(diagnostics, file.destination)};
         RETURN_IF_ERROR(style_result);
         auto const style{std::move(*style_result)};
+
         auto const batch{std::ranges::find(batches, style, &FormatBatch::style)};
         if (batch == batches.end()) {
             batches.push_back({style, {index}});
         } else {
             batch->indices.push_back(index);
         }
+
         // Preserve the basename so clang-format recognizes the source's matching header.
         auto& temporary{
             temporaries.emplace_back(std::make_unique<FormatTemporary>(file.destination))};
@@ -244,28 +272,35 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
                     {}, temporary->path().string(), std::generic_category().message(errno)));
         }
     }
+
     std::ranges::sort(batches, {}, &FormatBatch::style);
+
     for (auto const& [style, indices] : batches) {
         FormatTemporary file_list{"files.txt"};
         RETURN_IF_ERROR(file_list.create(diagnostics));
 
         std::ofstream output{file_list.path(), std::ios::binary};
+
         for (auto const index : indices) {
             auto const path{temporaries[index]->path().generic_u8string()};
             output.write(reinterpret_cast<char const*>(path.data()),
                          static_cast<std::streamsize>(path.size()));
             output.put('\n');
         }
+
         output.close();
         if (!output) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_file_list>(
                     {}, file_list.path().string(), std::generic_category().message(errno)));
         }
+
         RETURN_IF_ERROR(run_formatter(diagnostics, file_list.path(), style));
     }
+
     std::vector<std::string> formatted;
     formatted.reserve(file_count);
+
     for (auto const& temporary : temporaries) {
         std::ifstream input{temporary->path(), std::ios::binary};
         if (!input) {
@@ -273,10 +308,12 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
                 diagnostics.add<DiagnosticKind::cannot_read_formatted_generated_output>(
                     {}, temporary->path().string(), std::generic_category().message(errno)));
         }
+
         auto content{read_contents(diagnostics, input, temporary->path())};
         RETURN_IF_ERROR(content);
         formatted.push_back(normalize_line_endings(*content));
     }
+
     return ok<Result>(std::move(formatted));
 }
 

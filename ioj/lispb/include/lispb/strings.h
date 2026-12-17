@@ -37,6 +37,7 @@ class Strings {
 
     [[nodiscard]] auto byte_size() const -> std::size_t;
     [[nodiscard]] auto slice_count() const -> std::size_t;
+
   private:
     friend TemporaryStringScope;
     static constexpr std::uint32_t temporary_bit{std::uint32_t{1} << 31};

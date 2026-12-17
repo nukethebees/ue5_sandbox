@@ -50,6 +50,7 @@ struct ArtifactCollector {
     void collect_cpp_artifacts(std::span<cpp::GeneratedFile> rendered);
     auto generate_constructors(StringId path) -> DiagnosticId;
     auto generate_documentation() -> DiagnosticId;
+
   private:
     auto documentation_roots(std::span<StringId const> roots)
         -> ErrorOr<std::vector<schema::TypeId>>;
@@ -63,8 +64,10 @@ auto ArtifactCollector::documentation_roots(std::span<StringId const> roots)
     auto& store{graph.declarations()};
     auto& strings{graph.strings()};
     std::vector<schema::TypeId> records;
+
     for (auto const root : roots) {
         auto const before{records.size()};
+
         for (auto const type : graph.types()) {
             auto const record{graph.source_declaration(type)};
             if (record.value && record.kind() == lispb::LanguageKeyword::record &&
@@ -88,6 +91,7 @@ auto ArtifactCollector::scheme_reference(std::vector<schema::TypeId> records) co
     auto& strings{graph.strings()};
     auto const& fields{store.child_occurrences};
     std::string result{"# Scheme settings reference\n"};
+
     for (std::size_t index{}; index < records.size(); ++index) {
         auto const type{records[index]};
         auto const record{graph.source_declaration(type)};
@@ -95,6 +99,7 @@ auto ArtifactCollector::scheme_reference(std::vector<schema::TypeId> records) co
         result += "\n## `";
         result += strings.view(store.records.s7_projection[record]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
+
         for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
             auto const member{path.member};
             if (path.kind == schema::ArgumentKind::excluded) {
@@ -105,10 +110,12 @@ auto ArtifactCollector::scheme_reference(std::vector<schema::TypeId> records) co
 
             auto const occurrence{graph.resolved(path.module, fields.type[member])};
             auto const member_type{graph.occurrences().type[occurrence]};
+
             result += store.records.s7_projection[record]->positional ? "| `" : "| `:";
             result += key + "` | `";
             result += strings.view(graph.name(member_type));
             result += "` |";
+
             auto const enumeration{graph.source_declaration(member_type)};
             if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_projection[enumeration] &&
@@ -124,6 +131,7 @@ auto ArtifactCollector::scheme_reference(std::vector<schema::TypeId> records) co
                     result += '`';
                 }
             }
+
             result += " |\n";
         }
     }
@@ -136,6 +144,7 @@ auto ArtifactCollector::generate_documentation() -> DiagnosticId {
 
     auto const documentation{project.documentation.view().resolve()};
     auto const count{documentation.num()};
+
     for (std::uint32_t i{}; i < count; ++i) {
         if (documentation.targets()[i] != target) {
             continue;
@@ -146,12 +155,15 @@ auto ArtifactCollector::generate_documentation() -> DiagnosticId {
         auto records_result{documentation_roots(roots)};
         RETURN_IF_ERROR(records_result);
         auto records{std::move(*records_result)};
+
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
             compilation.add_text(std::move(path), scheme_reference(std::move(records)));
         }
+
         return {};
     }
+
     return {};
 }
 
@@ -163,6 +175,7 @@ auto EntryLoader::load_files(ProjectModuleId target) -> ErrorOr<std::vector<Comp
     auto const closure{project.closure(target)};
     std::vector<CompilationFile> files;
     files.reserve(closure.size());
+
     for (auto module : closure) {
         auto const& path{project.source(module)};
         auto file{sources.load(
@@ -171,8 +184,10 @@ auto EntryLoader::load_files(ProjectModuleId target) -> ErrorOr<std::vector<Comp
             return err<Result>(diagnostics.add_context<DiagnosticKind::cannot_load_module>(
                 {}, file.error(), project.module_name(module)));
         }
+
         files.push_back({module, *file, {}, {}});
     }
+
     return ok<Result>(std::move(files));
 }
 
@@ -182,6 +197,7 @@ auto EntryScanner::scan(std::span<CompilationFile> files) -> DiagnosticId {
     for (auto& file : files) {
         ASSIGN_OR_RETURN(file.tokens, lex(diagnostics, sources, tokens, file.source));
     }
+
     return {};
 }
 
@@ -191,9 +207,11 @@ auto EntryParser::parse(std::span<CompilationFile> files) -> DiagnosticId {
     for (auto& file : files) {
         auto roots{Parser{diagnostics, strings, tokens, forms, file.tokens}.parse()};
         RETURN_IF_ERROR(roots);
+
         file.roots = *roots;
         forms.cache_forms(file.source, *roots);
     }
+
     return {};
 }
 
@@ -203,12 +221,14 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
 
     std::vector<HandleRange> exports(project.module_count());
     std::vector<BindingId> exported;
+
     for (auto const& current : files) {
         auto const module{current.module};
         auto const file{current.source};
         auto const roots{current.roots};
         std::vector<lispb::FormId> body;
         std::vector<lispb::FormId> export_names;
+
         for (auto form : forms.items(roots)) {
             auto kind{forms.head_keyword(tokens, form)};
             if (kind == LanguageKeyword::export_names) {
@@ -218,22 +238,27 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
                     return diagnostics.add<DiagnosticKind::expected_import_module_name>(
                         forms.token_span(tokens, form));
                 }
+
                 auto text_result{forms.text(
                     diagnostics, sources, tokens, forms.child(form, 1), "import module")};
                 RETURN_IF_ERROR(text_result);
+
                 auto provider{project.find_module(*text_result)};
                 if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
                     return diagnostics
                         .add<DiagnosticKind::import_requires_a_direct_manifest_dependency>(
                             forms.token_span(tokens, form));
                 }
+
                 auto range{exports[provider->value]};
                 auto names{std::span{exported}.subspan(range.offset, range.count)};
+
                 for (auto requested : forms.children(form).subspan(2)) {
                     auto name_result{
                         forms.identifier(diagnostics, sources, tokens, requested, "import name")};
                     RETURN_IF_ERROR(name_result);
                     auto name{*name_result};
+
                     auto found{std::ranges::find_if(
                         names, [&](auto id) { return evaluator.binding(id).name == name; })};
                     if (found == names.end()) {
@@ -242,6 +267,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
                             project.module_name(*provider),
                             sources.strings().view(name));
                     }
+
                     RETURN_IF_ERROR(evaluator.import(file, *found, requested));
                 }
             } else {
@@ -254,17 +280,21 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
         RETURN_IF_ERROR(analysis.bind_file(file, forms.items(*expand_forms_result)));
 
         auto start{static_cast<std::uint32_t>(exported.size())};
+
         for (auto form : export_names) {
             auto identifier_result2{
                 forms.identifier(diagnostics, sources, tokens, form, "export name")};
             RETURN_IF_ERROR(identifier_result2);
+
             auto id{evaluator.lookup(file, *identifier_result2)};
             if (!id) {
                 return diagnostics.add<DiagnosticKind::cannot_export_an_unbound_name>(
                     forms.token_span(tokens, form));
             }
+
             exported.push_back(*id);
         }
+
         exports[module.value] = {start, static_cast<std::uint32_t>(exported.size()) - start};
     }
 
@@ -276,6 +306,7 @@ auto ArtifactCollector::publication_options() const -> PublicationOptions {
                                    .output_root = project.output_path(target),
                                    .entry = std::string{project.module_name(target)}};
     auto const count{project.module_count()};
+
     for (std::uint32_t index{}; index < count; ++index) {
         auto const module{ProjectModuleId{index}};
         publication.entries.emplace(project.module_name(module));
@@ -284,6 +315,7 @@ auto ArtifactCollector::publication_options() const -> PublicationOptions {
             publication.output_roots.push_back(std::move(root));
         }
     }
+
     return publication;
 }
 

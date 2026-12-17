@@ -51,26 +51,33 @@ class Tokens {
         return type == TokenKind::integer || type == TokenKind::float32 ||
                type == TokenKind::float64;
     }
+
     [[nodiscard]] auto scalar_spelling(TokenId id) const -> std::string;
     [[nodiscard]] auto literal_integer(TokenId id) const -> SignedMagnitude {
         return integer_literals_[payload(id)];
     }
+
     [[nodiscard]] auto literal_float32(TokenId id) const -> float {
         return float32_literals_[payload(id)];
     }
+
     [[nodiscard]] auto literal_float64(TokenId id) const -> double {
         return float64_literals_[payload(id)];
     }
+
     auto store_literal(double value) -> std::uint32_t;
     auto store_literal(float value) -> std::uint32_t;
     auto store_literal(SignedMagnitude value) -> std::uint32_t;
+
   private:
     std::vector<SignedMagnitude> integer_literals_;
     std::vector<float> float32_literals_;
     std::vector<double> float64_literals_;
     std::vector<std::uint32_t> payloads_;
+
     std::unordered_map<StringId, ReferenceName> reference_names_;
     std::vector<WordSpelling> spellings_;
+
     std::vector<TokenKind> kinds_;
     std::vector<StringId> texts_;
     std::vector<SourceSpan> spans_;

@@ -9,10 +9,13 @@ namespace lispb {
 auto SExprRenderer::render(Expr value) const -> std::string {
     std::string result;
     append(result, value, 0);
+
     return result;
 }
+
 void SExprRenderer::append_string(std::string& output, std::string_view value) const {
     output += '"';
+
     for (auto const character : value) {
         switch (character) {
             case '\\':
@@ -44,20 +47,25 @@ void SExprRenderer::append_string(std::string& output, std::string_view value) c
                 break;
         }
     }
+
     output += '"';
 }
+
 void SExprRenderer::append_values(std::string& output,
                                   std::span<Expr const> values,
                                   std::size_t depth) const {
     bool first{true};
+
     for (auto const value : values) {
         if (!first) {
             output += ' ';
         }
+
         append(output, value, depth);
         first = false;
     }
 }
+
 void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) const {
     switch (value.kind()) {
         case ExprKind::atom:
@@ -76,11 +84,13 @@ void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) c
             append_values(output, ir_.children(ir_.lists_.header[id.value]), depth);
             auto const rows{std::span{ir_.rows_}.subspan(ir_.lists_.rows[id.value].begin,
                                                          ir_.lists_.rows[id.value].count)};
+
             for (auto const row : rows) {
                 output += '\n';
                 output.append((depth + 1) * 2, ' ');
                 append_values(output, ir_.children(row), depth + 1);
             }
+
             output += ')';
             break;
         }

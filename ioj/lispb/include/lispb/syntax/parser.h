@@ -17,12 +17,15 @@ class Parser {
     Parser(
         Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenRange range);
     auto parse() -> ErrorOr<HandleRange>;
+
   private:
     auto form() -> ErrorOr<FormId>;
+
     Diagnostics& diagnostics_;
     Strings& strings_;
     Tokens& tokens_;
     Forms& forms_;
+
     TokenRange range_;
     std::size_t index_{};
     std::vector<FormId> children_;

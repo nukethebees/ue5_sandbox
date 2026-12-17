@@ -24,6 +24,7 @@ class Compiler {
     auto expansions() -> MacroExpansions& { return expansions_; }
     auto expansions() const -> MacroExpansions const& { return expansions_; }
     auto compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget>;
+
   private:
     // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();

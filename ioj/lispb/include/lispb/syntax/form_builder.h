@@ -5,6 +5,7 @@
 #include <optional>
 
 namespace lispb {
+
 class FormBuilder {
   public:
     auto field(std::string_view key, Expr value) -> FormBuilder&;
@@ -13,24 +14,30 @@ class FormBuilder {
     auto field(std::string_view key, T value) -> FormBuilder& {
         return field(key, ir_.atom(value));
     }
+
     template <Serialized Key, typename Value>
     auto field(Key key, Value const& value) -> FormBuilder& {
         return field(to_serialized_string(key), value);
     }
+
     template <typename Key, typename Value, typename Projection = std::identity>
     auto optional_field(Key key, std::optional<Value> const& value, Projection project = {})
         -> FormBuilder& {
         if (value) {
             field(key, project(*value));
         }
+
         return *this;
     }
+
     auto add(Expr child) -> FormBuilder&;
     // Publish the collected rows; all resulting handles belong to this builder's IR.
     auto build() -> Expr;
+
   private:
     friend SExprIR;
     FormBuilder(SExprIR& ir, Expr head, std::initializer_list<Expr> positional);
+
     SExprIR& ir_;
     std::vector<Expr> header_;
     std::vector<Expr> children_;

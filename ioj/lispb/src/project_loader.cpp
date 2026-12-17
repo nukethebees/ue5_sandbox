@@ -41,14 +41,18 @@ auto names(Diagnostics& diagnostics,
         return err<Result>(diagnostics.add<DiagnosticKind::must_be_a_list>(
             forms.token_span(tokens, form), purpose));
     }
+
     std::vector<StringId> result;
+
     for (auto const child : forms.children(form)) {
         auto identifier_result{forms.identifier(diagnostics, sources, tokens, child, purpose)};
         RETURN_IF_ERROR(identifier_result);
         result.push_back(*identifier_result);
     }
+
     return ok<Result>(std::move(result));
 }
+
 auto output_path(Diagnostics& diagnostics,
                  Sources const& sources,
                  Tokens const& tokens,
@@ -63,6 +67,7 @@ auto output_path(Diagnostics& diagnostics,
         return err<Result>(diagnostics.add<DiagnosticKind::must_be_project_path>(
             forms.token_span(tokens, form), purpose));
     }
+
     auto text_id_result{forms.text_id(diagnostics, sources, tokens, forms.child(form, 1), purpose)};
     RETURN_IF_ERROR(text_id_result);
     auto const path_id{*text_id_result};
@@ -71,6 +76,7 @@ auto output_path(Diagnostics& diagnostics,
         return err<Result>(diagnostics.add<DiagnosticKind::must_be_relative>(
             forms.token_span(tokens, forms.child(form, 1)), purpose));
     }
+
     return ok<Result>(value);
 }
 
@@ -122,6 +128,7 @@ auto analyze_project(Diagnostics& diagnostics,
     auto text_result{forms.text(diagnostics, sources, tokens, *required_result, "project root")};
     RETURN_IF_ERROR(text_result);
     project.root = (project_path.parent_path() / *text_result).lexically_normal();
+
     DiagnosticId first_error{};
     for (auto const declaration : project_fields.declarations()) {
         auto analyze_item = [&]() -> DiagnosticId {
@@ -136,28 +143,34 @@ auto analyze_project(Diagnostics& diagnostics,
                 forms.text(diagnostics, sources, tokens, fields.positional(1), "module source")};
             RETURN_IF_ERROR(text_result);
             auto const path{*text_result};
+
             auto identifier_result{forms.identifier(
                 diagnostics, sources, tokens, fields.positional(0), "module name")};
             RETURN_IF_ERROR(identifier_result);
             auto const module_name{*identifier_result};
+
             std::error_code ec;
             auto source{std::filesystem::weakly_canonical(project.root / path, ec)};
             if (ec) {
                 return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
                     forms.token_span(tokens, declaration.form), path, ec.message());
             }
+
             std::filesystem::path destination{"."};
             std::vector<StringId> dependencies;
+
             if (auto imports{fields.optional(P::imports)}) {
                 ASSIGN_OR_RETURN(
                     dependencies,
                     names(diagnostics, sources, tokens, forms, *imports, "module imports"));
             }
+
             if (auto output{fields.optional(P::output_root)}) {
                 ASSIGN_OR_RETURN(
                     destination,
                     output_path(diagnostics, sources, tokens, forms, *output, "output root"));
             }
+
             auto append_result{project.append(diagnostics,
                                               forms.token_span(tokens, declaration.form),
                                               module_name,
@@ -166,6 +179,7 @@ auto analyze_project(Diagnostics& diagnostics,
                                               dependencies)};
             RETURN_IF_ERROR(append_result);
             auto const target{*append_result};
+
             if (auto const artifact{fields.optional(P::artifact)}) {
 
                 if (!forms.is_list(tokens, *artifact) || forms.children(*artifact).size() != 2) {
@@ -173,6 +187,7 @@ auto analyze_project(Diagnostics& diagnostics,
                         DiagnosticKind::expected_a_documentation_path_and_a_list_of_root_record>(
                         forms.token_span(tokens, *artifact));
                 }
+
                 auto const parts{forms.children(*artifact)};
                 auto record_names_result{
                     names(diagnostics, sources, tokens, forms, parts[1], "root record tags")};
@@ -181,19 +196,23 @@ auto analyze_project(Diagnostics& diagnostics,
                 lispb::HandleRange range{
                     static_cast<std::uint32_t>(project.documentation_roots.size()),
                     static_cast<std::uint32_t>(record_names.size())};
+
                 auto text_id_result{
                     forms.text_id(diagnostics, sources, tokens, parts[0], "documentation path")};
                 RETURN_IF_ERROR(text_id_result);
+
                 project.documentation.add(target, *text_id_result, range);
                 project.documentation_roots.append_range(record_names);
             }
 
             return {};
         };
+
         if (auto failure{analyze_item()}; failure.value && !first_error.value) {
             first_error = failure;
         }
     }
+
     if (first_error.value) {
         return err<Result>(FailureId::make(first_error));
     }
@@ -217,15 +236,18 @@ auto load_project(Diagnostics& diagnostics,
         return err<Result>(
             diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, path.string(), ec.message()));
     }
+
     auto file_result{sources.load(diagnostics, project_path)};
     RETURN_IF_ERROR(file_result);
     auto const file{*file_result};
+
     Tokens tokens;
     Forms forms;
     Evaluator evaluator{diagnostics, sources, tokens, forms, expansions};
     auto roots_result{evaluator.expand_source(file)};
     RETURN_IF_ERROR(roots_result);
     auto const roots{*roots_result};
+
     return analyze_project(
         diagnostics, sources, tokens, forms, evaluator, file, roots, project_path);
 }

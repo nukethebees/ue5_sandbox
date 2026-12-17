@@ -75,27 +75,32 @@ class Evaluator {
     auto import(SourceFileId file, BindingId id, FormId at) -> DiagnosticId;
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
+
     auto resolve(BindingId id) -> ErrorOr<ValueId>;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ErrorOr<ValueId>;
     auto syntax_value(FormId form) -> ValueId;
     auto origin(ValueId id) const -> FormId {
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];
     }
+
     auto integer(ValueId id) const -> SignedMagnitude;
     auto is_float(ValueId id) const -> bool {
         return id.kind() == ValueKind::float32 || id.kind() == ValueKind::float64;
     }
+
     auto float32(ValueId id) const -> float;
     auto float64(ValueId id) const -> double;
     auto float_as_double(ValueId id) const -> double;
     auto boolean(ValueId id) const -> bool;
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
+
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer(FormId form, std::string_view purpose) -> ErrorOr<int>;
     auto number(FormId form, std::string_view purpose) -> ErrorOr<double>;
     auto spelling(ValueId id) const -> std::string;
+
   private:
     [[nodiscard]] auto expand_expression(FormId form) -> ErrorOr<FormId>;
     auto collect(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId>;
@@ -110,11 +115,14 @@ class Evaluator {
     Tokens& tokens_;
     Forms& forms_;
     MacroExpansions& expansions_;
+
     std::uint64_t next_symbol_{};
     unsigned macro_depth_{};
+
     std::vector<FileBinding> definitions_;
     std::map<BindingId, MacroDefinition> macros_;
     std::vector<std::map<StringId, BindingId>> scopes_;
+
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;
     std::vector<float> float32_values_;

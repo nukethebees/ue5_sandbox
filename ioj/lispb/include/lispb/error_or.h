@@ -21,6 +21,7 @@ template <typename T>
 using ErrorOr = std::expected<T, FailureId>;
 
 namespace detail {
+
 inline auto failure_of(DiagnosticId status) -> std::optional<FailureId> {
     return FailureId::try_make(status);
 }
@@ -30,6 +31,7 @@ auto failure_of(ErrorOr<T> const& result) -> std::optional<FailureId> {
     if (!result) {
         return result.error();
     }
+
     return {};
 }
 
