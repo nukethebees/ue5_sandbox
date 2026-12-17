@@ -16,6 +16,21 @@ add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_subdirectory(oneTBB_integration EXCLUDE_FROM_ALL)
 
 if(WIN32)
+  add_library(miniaudio STATIC EXCLUDE_FROM_ALL)
+  target_sources(miniaudio
+    PRIVATE
+      miniaudio/miniaudio.c
+  )
+  target_include_directories(miniaudio SYSTEM
+    PUBLIC
+      "${CMAKE_CURRENT_SOURCE_DIR}/miniaudio"
+  )
+  target_link_libraries(miniaudio
+    PRIVATE
+      ioj::asan
+  )
+  ioj_apply_abi(miniaudio)
+
   add_library(imgui STATIC EXCLUDE_FROM_ALL)
   target_sources(imgui
     PRIVATE
