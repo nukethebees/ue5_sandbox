@@ -26,8 +26,7 @@
     (value string)
     (value syntax)
     (projections (cpp)))
-  (record ValueId
-    :layout packed
+  (packed-record ValueId
     :bits 64
     (member index std::uint32_t)
     (member kind @ValueKind)
@@ -54,8 +53,7 @@
 (schema word_spelling
   :header "word_spelling.h"
   :namespace lispb
-  (record WordSpelling
-    :layout packed
+  (packed-record WordSpelling
     :bits 8
     (packed-flags macro_name identifier qualified_identifier generated_name)
     (projections (cpp))))
@@ -104,11 +102,10 @@
       (enum_ "enum" (schema_declaration schema_schema_module_declarations))
       (integer_scalar "integer-scalar" (schema_declaration schema_schema_module_declarations))
       (record "record" (schema_declaration schema_schema_module_declarations))
+      (packed_record "packed-record" (schema_declaration schema_schema_module_declarations))
       (struct_ "struct" (schema_declaration cpp_record_kind schema_schema_module_declarations))
       (facade "facade" (schema_declaration schema_schema_module_declarations))
       (tagged_union "tagged-union" (schema_declaration schema_schema_module_declarations))
-      (native "native" (schema_layout))
-      (packed "packed" (schema_layout))
       (value "value"
         (schema_enumerator_properties schema_enum_declarations schema_integer_code_properties
           schema_enum_array_properties))
@@ -194,8 +191,6 @@
       (inline_ "inline" (schema_function_properties))
       (inline_members "inline-members" (schema_record_member_properties))
       (invalid_value "invalid-value" (schema_record_properties))
-      (layout "layout"
-        (schema_record_properties schema_tagged_union_properties schema_schema_module_declarations))
       (layout_only "layout-only" (schema_soa_properties))
       (mask_dimensions "mask-dimensions" (schema_soa_member_properties))
       (mask_field "mask-field" (schema_soa_member_properties))

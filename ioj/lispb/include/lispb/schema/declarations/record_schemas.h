@@ -41,7 +41,7 @@ struct RecordSchemas {
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::optional<lispb::LanguageKeyword>> bit_order;
     Column<std::optional<lispb::LanguageKeyword>> byte_order;
-    Column<lispb::LanguageKeyword> layout;
+    Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
     Column<StringId> name;
     Column<std::uint8_t> cpp_projection;

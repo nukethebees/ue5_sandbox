@@ -4,7 +4,6 @@
   :namespace ioj
   (enum SettingsPromptResult (value Stay) (value Discard) (value Saved) (projections (cpp)))
   (tagged-union MenuDestination
-    :layout packed
     (tag MenuDestinationKind)
     (case None)
     (case Page @game_input_actions/MainMenuItem)
@@ -53,8 +52,7 @@
     :bit-width level-index-bits
     (code invalid :value invalid-level-index :sentinel true)
     (projections (cpp)))
-  (record LevelHandle
-    :layout packed
+  (packed-record LevelHandle
     :bits (+ level-index-bits generation-bits)
     (member index @LevelIndex)
     (member generation @ioj_uint16 :bits generation-bits)
@@ -62,7 +60,6 @@
   (integer-scalar LaunchRequestIndex :signed false :bit-width work-payload-bits (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width work-payload-bits (projections (cpp)))
   (tagged-union ApplicationWork
-    :layout packed
     :bits application-work-bits
     (tag LoopControl :bit-width loop-control-bits)
     (case Launch @LaunchRequestIndex)

@@ -72,8 +72,7 @@
     (member speed_step @settings_positive_float :default 5000f32)
     (constructor all)
     (projections (cpp) (s7 :tag "observer")))
-  (record ApplicationFlags
-    :layout packed
+  (packed-record ApplicationFlags
     :bits 8
     (member unlock_all_levels bool :bits 1)
     (member start_levels_paused bool :bits 1)
@@ -91,8 +90,7 @@
   :header "ioj/levels/include/ioj/settings/video_settings.h"
   :header-include "ioj/settings/video_settings.h"
   :namespace ioj
-  (record VideoSettingsBitOptions
-    :layout packed
+  (packed-record VideoSettingsBitOptions
     :bits 8
     (member vsync bool :bits 1)
     (member bloom bool :bits 1)
@@ -139,8 +137,7 @@
   :header "ioj/levels/include/ioj/settings/controls_settings.h"
   :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
-  (record ControlSettingsBitOptions
-    :layout packed
+  (packed-record ControlSettingsBitOptions
     :bits 8
     (member invert_mouse_pitch bool :bits 1)
     (member invert_mouse_yaw bool :bits 1)

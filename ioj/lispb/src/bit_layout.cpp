@@ -47,7 +47,7 @@ class BitLayoutResolver {
             if (is_packed_projection(graph_, type) ||
                 definition.kind() == TypeDefinitionKind::tagged_union ||
                 (definition.kind() == TypeDefinitionKind::record &&
-                 defs_.records.layout[definition] == lispb::LanguageKeyword::packed)) {
+                 defs_.records.packed[definition])) {
                 fail("Packed projection has no fixed-width encoding", type);
             }
             return result;
@@ -61,7 +61,7 @@ class BitLayoutResolver {
         }
         auto const definition{graph_.definition(type)};
         if (bits > 64 && definition.kind() == TypeDefinitionKind::record &&
-            defs_.records.layout[definition] == lispb::LanguageKeyword::native) {
+            !defs_.records.packed[definition]) {
             return result;
         }
         if (is_packed_projection(graph_, type) && definition.kind() == TypeDefinitionKind::record) {
@@ -668,7 +668,7 @@ auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     auto const definition{graph.definition(type)};
     auto const& definitions{graph.definitions()};
     if (definition.kind() == TypeDefinitionKind::record) {
-        return definitions.records.layout[definition] == lispb::LanguageKeyword::packed;
+        return definitions.records.packed[definition];
     }
     return definition.kind() == TypeDefinitionKind::tagged_union ||
            definition.kind() == TypeDefinitionKind::integer_scalar;

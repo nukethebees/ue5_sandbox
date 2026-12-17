@@ -56,11 +56,7 @@
   :header "ioj/levels/include/ioj/settings/space_dust.h"
   :header-include "ioj/settings/space_dust.h"
   :namespace ioj
-  (record SpaceDustVisibility
-    :layout packed
-    :bits 1
-    (member enabled bool :bits 1)
-    (projections (cpp)))
+  (packed-record SpaceDustVisibility :bits 1 (member enabled bool :bits 1) (projections (cpp)))
   (s7-settings-record SpaceDustTuning
     (:tag "space-dust" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
     (member visibility @SpaceDustVisibility :inline-members true :default true)
@@ -213,8 +209,7 @@
   :header "ioj/levels/include/ioj/settings/presentation.h"
   :header-include "ioj/settings/presentation.h"
   :namespace ioj::settings
-  (record DebugVisibility
-    :layout packed
+  (packed-record DebugVisibility
     :bits 2
     (packed-flags fighter_debug_locations turret_debug_entities)
     (projections (cpp)))
@@ -238,8 +233,7 @@
   :header "ioj/presentation/include/ioj/presentation/hud_changes.h"
   :header-include "ioj/presentation/hud_changes.h"
   :namespace ioj::presentation
-  (record HudChanges
-    :layout packed
+  (packed-record HudChanges
     :bits 3
     (packed-flags entity_counts player_status player_flight)
     (projections (cpp))))

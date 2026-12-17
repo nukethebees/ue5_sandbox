@@ -154,7 +154,7 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             if (declarations.records.constraint_policy[declaration]) {
                 return {id, strings.intern(name + "Value")};
             }
-            if (declarations.records.layout[declaration] == lispb::LanguageKeyword::packed) {
+            if (declarations.records.packed[declaration]) {
                 return packed_names();
             }
             return {id};

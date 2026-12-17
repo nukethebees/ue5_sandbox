@@ -5,8 +5,7 @@
   :header "ioj/levels/include/ioj/sim/entities/entity_id.h"
   :namespace ioj::sim
   (integer-scalar EntityIndex :bit-width (- entity-id-bits entity-type-bits))
-  (record EntityId
-    :layout packed
+  (packed-record EntityId
     :bits entity-id-bits
     :invalid-value 0xffffffff
     (member index @EntityIndex)

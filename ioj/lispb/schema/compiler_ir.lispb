@@ -123,8 +123,7 @@
     (value bits_32 :value 5)
     (value bits_64 :value 6)
     (projections (cpp)))
-  (record IntegerType
-    :layout packed
+  (packed-record IntegerType
     :bits integer-type-bits
     :invalid-value 0xff
     (member width @IntegerWidth)
@@ -134,8 +133,7 @@
 (schema compiler_function_flags
   :header "function_flags.h"
   :namespace lispb::cpp
-  (record FunctionFlags
-    :layout packed
+  (packed-record FunctionFlags
     :bits 8
     (packed-flags is_constexpr is_inline is_nodiscard define_in_header is_noreturn)
     (projections (cpp))))
@@ -143,8 +141,7 @@
 (schema compiler_cpp_file_flags
   :header "cpp_file_flags.h"
   :namespace lispb::cpp
-  (record CppFileFlags
-    :layout packed
+  (packed-record CppFileFlags
     :bits 8
     (member pragma_once bool :bits 1 :default 1)
     (member clang_format_off bool :bits 1 :default 0)
@@ -154,17 +151,12 @@
 (schema compiler_variable_flags
   :header "variable_flags.h"
   :namespace lispb::cpp
-  (record VariableFlags
-    :layout packed
-    :bits 8
-    (packed-flags is_inline is_constexpr)
-    (projections (cpp))))
+  (packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr) (projections (cpp))))
 
 (schema compiler_symbol_binding_flags
   :header "symbol_binding_flags.h"
   :namespace lispb::cpp
-  (record SymbolBindingFlags
-    :layout packed
+  (packed-record SymbolBindingFlags
     :bits 8
     (packed-flags ambiguous overloaded)
     (projections (cpp))))

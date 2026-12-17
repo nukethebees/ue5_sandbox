@@ -13,8 +13,7 @@
 (schema latch_memory
   :header "ioj/simulation/include/ioj/sim/expressions/latch_memory.h"
   :namespace ioj::sim
-  (record LatchMemory
-    :layout packed
+  (packed-record LatchMemory
     :bits 8
     (member pending @latch_state)
     (member cached @latch_state)

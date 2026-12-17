@@ -128,8 +128,7 @@
     (projections (cpp)))
   (enum FlightAxis :helpers (traits) (value None) (value Pitch) (value Yaw) (projections (cpp)))
 
-  (record DigitalActions
-    :layout packed
+  (packed-record DigitalActions
     :bits 32
     (action-bits
       (pause Pause)
@@ -410,8 +409,7 @@
 (schema input_modifiers
   :header "ioj/levels/include/ioj/input/physical/modifiers.h"
   :namespace ioj::host
-  (record Modifiers
-    :layout packed
+  (packed-record Modifiers
     :bits 16
     (packed-flags left_shift right_shift left_control right_control left_alt right_alt left_command
       right_command caps_lock)
@@ -445,7 +443,6 @@
   :header-include "ioj/input/input_command.h"
   :namespace ioj
   (tagged-union InputCommand
-    :layout packed
     (tag InputCommandKind :helpers (traits))
     (case Action @player_host_actions/PlayerAction)
     (case Navigation @game_input_actions/MenuCommand)
@@ -457,8 +454,7 @@
   :header "ioj/app/include/ioj/input/physical/window_input_events.h"
   :header-include "ioj/input/physical/window_input_events.h"
   :namespace ioj
-  (record WindowInputEvents
-    :layout packed
+  (packed-record WindowInputEvents
     (packed-flags close_requested viewport_changed display_changed keyboard_changed)
     (projections (cpp))))
 

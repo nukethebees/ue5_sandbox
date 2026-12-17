@@ -19,15 +19,13 @@
     (projections (cpp)))
   (integer-scalar ExpressionPayloadIndex :signed false :bit-width (- reference-bits expr-kind-bits))
   (integer-scalar EffectPayloadIndex :signed false :bit-width (- reference-bits effect-kind-bits))
-  (record ExpressionRef
-    :layout packed
+  (packed-record ExpressionRef
     :bits reference-bits
     :invalid-value 0xffffffff
     (member index @ExpressionPayloadIndex)
     (member kind @expression_expr_kind :bits expr-kind-bits)
     (projections (cpp)))
-  (record EffectRef
-    :layout packed
+  (packed-record EffectRef
     :bits reference-bits
     :invalid-value 0xffffffff
     (member index @EffectPayloadIndex)

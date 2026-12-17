@@ -41,11 +41,10 @@ auto record_fields(TypeGraph const& graph,
         auto const& occurrences{graph.occurrences()};
         auto const type{occurrences.type[occurrence]};
         auto const nested{graph.source_declaration(type)};
-        if (records.layout[record] != lispb::LanguageKeyword::native || children.count[member] ||
+        if (records.packed[record] || children.count[member] ||
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||
-            nested.kind() != lispb::LanguageKeyword::record ||
-            records.layout[nested] != lispb::LanguageKeyword::packed) {
+            nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
             throw std::invalid_argument{
                 std::format("Record '{}' field '{}': inline-members requires a single packed "
                             "record value inside a native record",
@@ -101,7 +100,7 @@ auto resolve_record_arguments(TypeGraph const& graph,
     for (auto const path : fields) {
         auto const member{path.member};
         if (members.s7[member].flags.exclude()) {
-            if (records.layout[record] != LanguageKeyword::packed && !path.storage.value) {
+            if (!records.packed[record] && !path.storage.value) {
                 // Direct fields retain their aggregate index even without a serialized slot.
                 result.push_back({path, {}, ArgumentKind::excluded});
             }

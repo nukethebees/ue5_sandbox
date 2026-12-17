@@ -3,16 +3,14 @@
 (schema s7_field_flags
   :header "s7_field_flags.h"
   :namespace lispb
-  (record S7FieldFlags
-    :layout packed
+  (packed-record S7FieldFlags
     (packed-flags exclude nonzero positive nonnegative finite nonempty)
     (projections (cpp))))
 
 (schema compiler_bit_placement_flags
   :header "bit_placement_flags.h"
   :namespace lispb
-  (record BitPlacementFlags
-    :layout packed
+  (packed-record BitPlacementFlags
     (member reserved bool)
     (member discriminator bool)
     (member alternative bool)
@@ -21,8 +19,7 @@
 (schema compiler_physical_type_use_flags
   :header "physical_type_use_flags.h"
   :namespace lispb
-  (record PhysicalTypeUseFlags
-    :layout packed
+  (packed-record PhysicalTypeUseFlags
     (member names_semantic_type bool)
     (member cv_qualified bool)
     (projections (cpp))))

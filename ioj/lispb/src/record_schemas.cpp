@@ -17,7 +17,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
     cpp_projection.push_back(false);
-    layout.push_back(lispb::LanguageKeyword::native);
+    packed.push_back(false);
     bits.push_back({});
     invalid_value.push_back({});
     bit_order.push_back({});
@@ -38,7 +38,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
 }
 void RecordSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
-                                 layout,
+                                 packed,
                                  bits,
                                  invalid_value,
                                  bit_order,

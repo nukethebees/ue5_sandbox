@@ -22,7 +22,7 @@ struct RecordTypes {
     [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ChildOccurrenceId const>;
     void set_members(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
 
-    IndexedColumn<lispb::LanguageKeyword, Index> layout;
+    IndexedColumn<std::uint8_t, Index> packed;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
     IndexedColumn<lispb::LanguageKeyword, Index> bit_order;

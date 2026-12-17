@@ -345,7 +345,7 @@ static auto lower_schema_module(CppIR& ir,
                             if (!store.records.cpp_projection[value]) {
                                 return {};
                             }
-                            if (store.records.layout[value] == lispb::LanguageKeyword::packed) {
+                            if (store.records.packed[value]) {
                                 auto result{detail::lower_packed_value(
                                     ctx,
                                     value,

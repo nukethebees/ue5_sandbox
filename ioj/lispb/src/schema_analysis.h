@@ -252,7 +252,8 @@ class SchemaAnalyzer {
                         Forms& forms,
                         Evaluator& evaluator,
                         Declarations& declarations,
-                        lispb::FormId form) -> DeclarationHandle;
+                        lispb::FormId form,
+                        LanguageKeyword kind) -> DeclarationHandle;
     auto analyze_tagged_union(Sources& sources,
                               Tokens& tokens,
                               Forms& forms,

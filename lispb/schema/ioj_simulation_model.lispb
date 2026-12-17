@@ -189,10 +189,7 @@
   :header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
   :header-include "ioj/sim/player/player_held_controls.h"
   :namespace ioj::sim::player
-  (record PlayerHeldControls
-    :layout packed
-    (packed-flags boost brake emergency_brake)
-    (projections (cpp))))
+  (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake) (projections (cpp))))
 
 (schema ioj_player_player_flight_intent
   :header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"

@@ -775,7 +775,7 @@ class Validator {
 
         auto const record_name{text(records.name[record])};
         std::vector<std::string> cpp_names{record_name};
-        if (records.layout[record] == lispb::LanguageKeyword::packed) {
+        if (records.packed[record]) {
             cpp_names.emplace_back("Base");
         }
         if (records.constraint_policy[record]) {
@@ -820,7 +820,7 @@ class Validator {
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
         validate_export_specifier(records.export_specifier[record],
                                   std::format("{} export specifier", record_context));
-        if (records.layout[record] == lispb::LanguageKeyword::packed &&
+        if (records.packed[record] &&
             (records.generate_member_names[record] || records.constraint_policy[record] ||
              !records.functions[record].empty())) {
             throw std::invalid_argument{
@@ -829,8 +829,7 @@ class Validator {
         }
         if (records.s7_projection[record]) {
             for (auto const path : schema::record_fields(graph_, module_, record)) {
-                if ((records.layout[record] == lispb::LanguageKeyword::packed ||
-                     path.storage.value) &&
+                if ((records.packed[record] || path.storage.value) &&
                     !members.s7[path.member].flags.exclude()) {
                     auto const occurrence{graph_.resolved(path.module, members.type[path.member])};
                     if (members.count[path.member] ||
@@ -886,8 +885,8 @@ class Validator {
                                std::format("{} member name", record_context));
             member_names.push_back(text(members.name[member]));
             if (members.kind[member] == lispb::LanguageKeyword::reserved) {
-                if (records.layout[record] != lispb::LanguageKeyword::packed ||
-                    !members.bits[member] || *members.bits[member] == 0) {
+                if (!records.packed[record] || !members.bits[member] ||
+                    *members.bits[member] == 0) {
                     throw std::invalid_argument{std::format(
                         "{} reserved regions require a positive width and packed layout", ctx)};
                 }
@@ -920,9 +919,8 @@ class Validator {
                         "{} duplicate enum-accessor key {}", ctx, text(key->enumerator))};
                 }
             }
-            if (records.layout[record] == lispb::LanguageKeyword::packed &&
-                (members.s7[member].minimum.kind != BoundKind::absent ||
-                 members.s7[member].maximum.kind != BoundKind::absent)) {
+            if (records.packed[record] && (members.s7[member].minimum.kind != BoundKind::absent ||
+                                           members.s7[member].maximum.kind != BoundKind::absent)) {
                 throw std::invalid_argument{
                     std::format("{} packed member bounds belong to its scalar definition", ctx)};
             }

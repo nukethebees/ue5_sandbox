@@ -1284,8 +1284,9 @@ auto SchemaAnalyzer::analyze_record(Sources& sources,
                                     Forms& forms,
                                     Evaluator& evaluator,
                                     Declarations& declarations,
-                                    lispb::FormId const form) -> DeclarationHandle {
-    Fields const fields{sources, tokens, forms, form, LanguageKeyword::record, 1};
+                                    lispb::FormId const form,
+                                    LanguageKeyword const kind) -> DeclarationHandle {
+    Fields const fields{sources, tokens, forms, form, kind, 1};
     fields.validate(
         sources, tokens, forms, is_schema_record_properties, is_schema_record_declarations);
     auto comparison{lispb::LanguageKeyword::none};
@@ -1307,11 +1308,8 @@ auto SchemaAnalyzer::analyze_record(Sources& sources,
         forms.identifier(sources, tokens, fields.positional(forms, 0), "record name");
     records.cpp_projection[record_index] =
         analyze_projections(sources, tokens, forms, evaluator, declarations, fields, record_id);
-    if (auto const layout{fields.optional(tokens, forms, P::layout)}) {
-        records.layout[record_index] =
-            forms.keyword(sources, tokens, *layout, "layout", is_schema_layout);
-    }
-    auto const packed{records.layout[record_id] == P::packed};
+    auto const packed{kind == LanguageKeyword::packed_record};
+    records.packed[record_index] = packed;
     auto const projected{records.s7_projection[record_id].has_value()};
 
     members.reserve(fields.declarations().size());
@@ -1413,13 +1411,6 @@ auto SchemaAnalyzer::analyze_tagged_union(Sources& sources,
                     forms,
                     is_schema_tagged_union_properties,
                     is_schema_tagged_union_declarations);
-    if (auto const layout{fields.optional(tokens, forms, P::layout)};
-        layout &&
-        forms.keyword(sources, tokens, *layout, "tagged union layout", is_schema_layout) !=
-            LanguageKeyword::packed) {
-        forms.fail(sources, tokens, *layout, "tagged unions require packed layout");
-    }
-
     auto& unions{declarations.tagged_unions};
     auto const id{unions.append()};
     unions.name[id] =
@@ -1616,8 +1607,7 @@ auto SchemaAnalyzer::analyze_normal_declaration(Sources& sources,
                                                 Evaluator& evaluator,
                                                 Declarations& declarations,
                                                 lispb::FormId const form) -> DeclarationHandle {
-    auto const head{forms.head_keyword(tokens, form)};
-    auto const kind{head};
+    auto const kind{forms.head_keyword(tokens, form)};
     if (kind) {
         switch (*kind) {
             default:
@@ -1630,7 +1620,8 @@ auto SchemaAnalyzer::analyze_normal_declaration(Sources& sources,
                 return analyze_integer_scalar(
                     sources, tokens, forms, evaluator, declarations, form);
             case LanguageKeyword::record:
-                return analyze_record(sources, tokens, forms, evaluator, declarations, form);
+            case LanguageKeyword::packed_record:
+                return analyze_record(sources, tokens, forms, evaluator, declarations, form, *kind);
             case LanguageKeyword::tagged_union:
                 return analyze_tagged_union(sources, tokens, forms, evaluator, declarations, form);
             case LanguageKeyword::struct_:

@@ -8,7 +8,7 @@ auto RecordTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(members.size())};
     members.push_back({});
     arguments.emplace_back();
-    layout.push_back(lispb::LanguageKeyword::native);
+    packed.push_back(false);
     bits.emplace_back();
     invalid_raw_value.emplace_back();
     bit_order.push_back(lispb::LanguageKeyword::lsb_first);

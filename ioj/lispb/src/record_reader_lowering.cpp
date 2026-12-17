@@ -70,7 +70,7 @@ auto module_has_reader(LoweringContext const& ctx, ModuleHandle module) -> bool 
         auto const type{ctx.semantic.find_declared(module, records.name[record]).value()};
         auto const& fields{
             ctx.semantic.definitions().records.arguments[ctx.semantic.definition(type)]};
-        auto const packed{records.layout[record] == LanguageKeyword::packed};
+        auto const packed{records.packed[record]};
         for (auto const& field : fields) {
             if (field.kind != schema::ArgumentKind::excluded &&
                 (allows_none(ctx, field) || requires_construction(ctx, field, packed) ||
@@ -94,7 +94,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
-        auto const packed{records.layout[record] == lispb::LanguageKeyword::packed};
+        auto const packed{records.packed[record]};
         auto const& fields{
             ctx.semantic.definitions().records.arguments[ctx.semantic.definition(type)]};
         auto const projected{packed || std::ranges::any_of(fields, [](auto field) {

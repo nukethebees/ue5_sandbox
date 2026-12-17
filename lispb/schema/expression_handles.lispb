@@ -7,8 +7,7 @@
   :header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
   :namespace ioj::sim
   (integer-scalar ExprIndex :signed false :bit-width (- handle-bits expr-kind-bits))
-  (record ExprHandle
-    :layout packed
+  (packed-record ExprHandle
     :bits handle-bits
     :invalid-value 0xffffffff
     (member index @ExprIndex)
@@ -18,8 +17,7 @@
 (schema expression_leaf_data_handle
   :header "ioj/simulation/include/ioj/sim/expressions/leaf_data_handle.h"
   :namespace ioj::sim
-  (record LeafDataHandle
-    :layout packed
+  (packed-record LeafDataHandle
     :bits handle-bits
     (member index @expression_leaf_data_index :bits (- handle-bits leaf-kind-slot-bits))
     (member kind @expression_expr_kind :bits leaf-kind-slot-bits)

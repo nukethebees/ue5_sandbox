@@ -550,8 +550,7 @@ class TypeGraphBuilder {
                             if (declaration.kind() == lispb::LanguageKeyword::record) {
                                 emitted = emitted &&
                                           store_.records.cpp_projection[declaration] != 0 &&
-                                          (store_.records.layout[declaration] !=
-                                               lispb::LanguageKeyword::packed ||
+                                          (!store_.records.packed[declaration] ||
                                            role.category == lispb::TypeReferenceCategory::function);
                             } else if (declaration.kind() == lispb::LanguageKeyword::enum_array) {
                                 emitted = store_.enum_arrays.cpp_projection[declaration] != 0;
@@ -758,7 +757,7 @@ class TypeGraphBuilder {
                 }
                 auto set_layout = [&](auto& types, auto const& schemas, TypeDefinitionId const id) {
                     auto const row{types.index(id)};
-                    types.layout[row] = schemas.layout[source];
+                    types.packed[row] = schemas.packed[source];
                     types.bits[row] = schemas.bits[source];
                 };
                 if (tagged) {

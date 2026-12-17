@@ -38,8 +38,7 @@
   :header "ioj/simulation/include/ioj/sim/levels/event_handle.h"
   :namespace ioj::sim
   (integer-scalar EventIndex :signed false :bit-width (- event-handle-bits event-kind-bits))
-  (record EventHandle
-    :layout packed
+  (packed-record EventHandle
     :bits event-handle-bits
     (member index @EventIndex)
     (member kind @level_event_kind)
