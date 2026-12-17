@@ -3,13 +3,13 @@
 (import "Libraries/formations.scm" entities-at positions-in-grid)
 (import "Libraries/units.scm" q km m)
 (import "Settings/level-defaults.scm" game-settings)
-(export make-fighters grid-wing direct-wing make-swarm-level)
+(export make-fighters grid-wing direct-wing make-swarm-level make-fighter-benchmark)
 
 (define counts #(25 10 20))
 (define spacing (q 150 m))
 
-(define (grid-wing team rotation centre)
-  (entities-at 'fighter team rotation (positions-in-grid centre counts spacing)))
+(define* (grid-wing team rotation centre (dimensions counts))
+  (entities-at 'fighter team rotation (positions-in-grid centre dimensions spacing)))
 
 (define (direct-wing team rotation centre)
   (define (first axis)
@@ -46,3 +46,13 @@
 (define (make-swarm-level fighters)
   (level :id 'fighter-swarm-benchmark :title "100,000 Fighter Swarm"
     :settings swarm-settings :camera swarm-camera :entities fighters))
+
+(define (make-fighter-benchmark dimensions)
+  (define fighters
+    (append (grid-wing 'blue #(0 90 0) (vector 0 (q -825 m) 0) dimensions)
+            (grid-wing 'red #(0 -90 0) (vector 0 (q 825 m) 0) dimensions)))
+  (level :id 'fighter-scheduling-benchmark :title "Fighter Scheduling Benchmark"
+    :settings (copy-with game-settings
+                (:fighters (:max-live-auto-spawned-fighters (length fighters))
+                           (:health 1073741823) (:laser (:damage 0))))
+    :camera swarm-camera :entities fighters))
