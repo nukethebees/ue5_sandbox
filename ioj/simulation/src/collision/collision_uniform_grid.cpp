@@ -57,9 +57,6 @@ void CollisionUniformGrid::are_spheres_in_bounds(
     std::span<SphereInBoundsResult> const out_results) const {
     collision::are_spheres_in_bounds(spec_, centres, radius, out_results);
 }
-auto CollisionUniformGrid::to_string(collision::CellCoord const value) -> std::string {
-    return std::format("({}, {}, {})", value.x(), value.y(), value.z());
-}
 
 /* **************************************** */
 // Static collision
@@ -69,11 +66,6 @@ void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::set_static_aabbs");
 
     static_storage_.set_aabbs(std::move(static_aabbs));
-    rebuild_static_grid(scratch);
-}
-void CollisionUniformGrid::rebuild_static_grid(std::pmr::memory_resource& scratch) {
-    SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_static_grid");
-
     auto const result{static_storage_.rebuild(spec_, scratch)};
     if (!result) {
         auto const error{result.error()};
@@ -196,20 +188,15 @@ void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& out
     auto const [min_coord,
                 max_coord]{collision::to_cell_coord_bounds(spec, bounds.min, bounds.max)};
     if (!is_cell_coord_in_bounds(min_coord, max_coord)) {
-        fatal_error(
-            std::format("Collision-grid entity ID {} type {} has world AABB ({}, {}, {}) through "
-                        "({}, {}, {}), cell AABB {} through {}, outside grid dimensions {}",
-                        id.raw_value(),
-                        std::to_underlying(entity_type),
-                        bounds.min.x(),
-                        bounds.min.y(),
-                        bounds.min.z(),
-                        bounds.max.x(),
-                        bounds.max.y(),
-                        bounds.max.z(),
-                        to_string(min_coord),
-                        to_string(max_coord),
-                        to_string(spec.dimensions)));
+        fatal_error(std::format("Collision-grid entity ID {} type {} has world AABB {} through {}, "
+                                "cell AABB {} through {}, outside grid dimensions {}",
+                                id.raw_value(),
+                                std::to_underlying(entity_type),
+                                bounds.min,
+                                bounds.max,
+                                min_coord,
+                                max_coord,
+                                spec.dimensions));
     }
 
     output.set(output_row, bounds.min, bounds.max, min_coord, max_coord, id);

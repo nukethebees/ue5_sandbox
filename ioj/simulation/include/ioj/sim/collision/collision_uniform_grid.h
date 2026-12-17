@@ -16,7 +16,6 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace ioj::sim {
@@ -56,7 +55,6 @@ struct CollisionUniformGrid {
     void are_spheres_in_bounds(vectors3f::ConstView centres,
                                float radius,
                                std::span<SphereInBoundsResult> out_results) const;
-    static auto to_string(CellCoord value) -> std::string;
 
     /* **************************************** */
     // Static collision
@@ -164,11 +162,6 @@ struct CollisionUniformGrid {
                              EntityId id,
                              WorldAABB bounds);
     void finish_entity_grid();
-
-    /* **************************************** */
-    // Static-grid building
-    /* **************************************** */
-    void rebuild_static_grid(std::pmr::memory_resource& scratch);
 
     /* **************************************** */
     // Tracing
