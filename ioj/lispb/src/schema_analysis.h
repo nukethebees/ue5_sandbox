@@ -1,4 +1,5 @@
 #pragma once
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_handle.h>
@@ -36,242 +37,285 @@ struct ResolvedSettingsStorage {
 
 class SchemaAnalyzer {
   public:
-    auto analyze_module(Sources& sources,
+    auto analyze_module(Diagnostics& diagnostics,
+                        Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         Declarations& declarations,
-                        lispb::FormId form) -> ModuleHandle;
-    auto analyze_type_definition(Sources& sources,
+                        lispb::FormId form) -> ErrorOr<ModuleHandle>;
+    auto analyze_type_definition(Diagnostics& diagnostics,
+                                 Sources& sources,
                                  Tokens& tokens,
                                  Forms& forms,
                                  Evaluator& evaluator,
                                  lispb::FormId form,
-                                 TypeRegistry& registry) -> TypeBinding;
+                                 TypeRegistry& registry) -> ErrorOr<TypeBinding>;
   private:
-    auto optional_text_id(Sources const& sources,
+    auto optional_text_id(Diagnostics& diagnostics,
+                          Sources const& sources,
                           Tokens const& tokens,
                           Forms const& forms,
                           lispb::Fields const& fields,
-                          lispb::LanguageKeyword key) -> std::optional<lispb::StringId>;
-    auto analyze_export_specifier(Sources const& sources,
+                          lispb::LanguageKeyword key) -> ErrorOr<std::optional<lispb::StringId>>;
+    auto analyze_export_specifier(Diagnostics& diagnostics,
+                                  Sources const& sources,
                                   Tokens const& tokens,
                                   Forms const& forms,
-                                  lispb::Fields const& fields) -> lispb::StringId;
-    auto optional_identifier(Sources const& sources,
+                                  lispb::Fields const& fields) -> ErrorOr<lispb::StringId>;
+    auto optional_identifier(Diagnostics& diagnostics,
+                             Sources const& sources,
                              Tokens const& tokens,
                              Forms const& forms,
                              lispb::Fields const& fields,
-                             lispb::LanguageKeyword key) -> std::optional<lispb::StringId>;
-    auto text_id_list(Sources const& sources,
+                             lispb::LanguageKeyword key) -> ErrorOr<std::optional<lispb::StringId>>;
+    auto text_id_list(Diagnostics& diagnostics,
+                      Sources const& sources,
                       Tokens const& tokens,
                       Forms const& forms,
                       lispb::FormId form,
-                      std::string_view purpose) -> std::vector<lispb::StringId>;
-    auto identifier_list(Sources const& sources,
+                      std::string_view purpose) -> ErrorOr<std::vector<lispb::StringId>>;
+    auto identifier_list(Diagnostics& diagnostics,
+                         Sources const& sources,
                          Tokens const& tokens,
                          Forms const& forms,
                          lispb::FormId form,
-                         std::string_view purpose) -> std::vector<lispb::StringId>;
-    auto text_id_list_or(Sources const& sources,
+                         std::string_view purpose) -> ErrorOr<std::vector<lispb::StringId>>;
+    auto text_id_list_or(Diagnostics& diagnostics,
+                         Sources const& sources,
                          Tokens const& tokens,
                          Forms const& forms,
                          lispb::Fields const& fields,
-                         lispb::LanguageKeyword key) -> std::vector<lispb::StringId>;
-    auto identifier_list_or(Sources const& sources,
+                         lispb::LanguageKeyword key) -> ErrorOr<std::vector<lispb::StringId>>;
+    auto identifier_list_or(Diagnostics& diagnostics,
+                            Sources const& sources,
                             Tokens const& tokens,
                             Forms const& forms,
                             lispb::Fields const& fields,
-                            lispb::LanguageKeyword key) -> std::vector<lispb::StringId>;
-    auto unsigned_integer(Sources& sources,
+                            lispb::LanguageKeyword key) -> ErrorOr<std::vector<lispb::StringId>>;
+    auto unsigned_integer(Diagnostics& diagnostics,
+                          Sources& sources,
                           Tokens& tokens,
                           Forms& forms,
                           Evaluator& evaluator,
                           lispb::FormId form,
-                          std::string_view purpose) -> std::uint64_t;
-    auto packed_integer(Sources& sources,
+                          std::string_view purpose) -> ErrorOr<std::uint64_t>;
+    auto packed_integer(Diagnostics& diagnostics,
+                        Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         lispb::FormId form,
-                        std::string_view purpose) -> PackedIntegerValue;
-    auto optional_text(Sources const& sources,
+                        std::string_view purpose) -> ErrorOr<PackedIntegerValue>;
+    auto optional_text(Diagnostics& diagnostics,
+                       Sources const& sources,
                        Tokens const& tokens,
                        Forms const& forms,
                        lispb::Fields const& fields,
-                       lispb::LanguageKeyword key) -> std::optional<std::string>;
-    auto cpp_lines_or(Sources const& sources,
+                       lispb::LanguageKeyword key) -> ErrorOr<std::optional<std::string>>;
+    auto cpp_lines_or(Diagnostics& diagnostics,
+                      Sources const& sources,
                       Tokens const& tokens,
                       Forms const& forms,
                       lispb::Fields const& fields,
-                      lispb::LanguageKeyword key) -> std::vector<lispb::StringId>;
-    auto boolean_or(Sources& sources,
+                      lispb::LanguageKeyword key) -> ErrorOr<std::vector<lispb::StringId>>;
+    auto boolean_or(Diagnostics& diagnostics,
+                    Sources& sources,
                     Tokens& tokens,
                     Forms& forms,
                     Evaluator& evaluator,
                     lispb::Fields const& fields,
                     lispb::LanguageKeyword key,
-                    bool fallback = false) -> bool;
-    auto analyze_type_ref(Sources const& sources,
+                    bool fallback = false) -> ErrorOr<bool>;
+    auto analyze_type_ref(Diagnostics& diagnostics,
+                          Sources const& sources,
                           Tokens const& tokens,
                           Forms const& forms,
                           Declarations& declarations,
-                          lispb::FormId form) -> TypeRefId;
-    auto analyze_initializer(Sources& sources,
+                          lispb::FormId form) -> ErrorOr<TypeRefId>;
+    auto analyze_initializer(Diagnostics& diagnostics,
+                             Sources& sources,
                              Tokens& tokens,
                              Forms& forms,
                              Evaluator& evaluator,
                              Declarations& declarations,
                              lispb::Fields const& fields,
-                             lispb::LanguageKeyword context) -> std::optional<SchemaInitializer>;
-    auto analyze_parameter(Sources& sources,
+                             lispb::LanguageKeyword context)
+        -> ErrorOr<std::optional<SchemaInitializer>>;
+    auto analyze_parameter(Diagnostics& diagnostics,
+                           Sources& sources,
                            Tokens& tokens,
                            Forms& forms,
                            Evaluator& evaluator,
                            Declarations& declarations,
-                           lispb::FormId form) -> ParameterId;
-    auto analyze_function(Sources& sources,
+                           lispb::FormId form) -> ErrorOr<ParameterId>;
+    auto analyze_function(Diagnostics& diagnostics,
+                          Sources& sources,
                           Tokens& tokens,
                           Forms& forms,
                           Evaluator& evaluator,
                           Declarations& declarations,
                           lispb::FormId form,
-                          bool soa_owner = false) -> FunctionSchemaId;
-    auto analyze_column(Sources& sources,
+                          bool soa_owner = false) -> ErrorOr<FunctionSchemaId>;
+    auto analyze_column(Diagnostics& diagnostics,
+                        Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         Declarations& declarations,
-                        lispb::FormId form) -> SoaMemberId;
-    auto analyze_soa(Sources& sources,
+                        lispb::FormId form) -> ErrorOr<SoaMemberId>;
+    auto analyze_soa(Diagnostics& diagnostics,
+                     Sources& sources,
                      Tokens& tokens,
                      Forms& forms,
                      Evaluator& evaluator,
                      Declarations& declarations,
-                     lispb::FormId form) -> DeclarationHandle;
-    auto analyze_module_settings(Sources const& sources,
+                     lispb::FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_module_settings(Diagnostics& diagnostics,
+                                 Sources const& sources,
                                  Tokens const& tokens,
                                  Forms const& forms,
                                  Declarations& declarations,
-                                 lispb::Fields const& fields) -> ModuleSettingsId;
-    auto analyze_relation(Sources const& sources,
+                                 lispb::Fields const& fields) -> ErrorOr<ModuleSettingsId>;
+    auto analyze_relation(Diagnostics& diagnostics,
+                          Sources const& sources,
                           Tokens const& tokens,
                           Forms const& forms,
                           Declarations& declarations,
-                          lispb::FormId form) -> SemanticRelationId;
-    auto analyze_projections(Sources& sources,
+                          lispb::FormId form) -> ErrorOr<SemanticRelationId>;
+    auto analyze_projections(Diagnostics& diagnostics,
+                             Sources& sources,
                              Tokens& tokens,
                              Forms& forms,
                              Evaluator& evaluator,
                              Declarations& declarations,
                              lispb::Fields const& owner,
-                             DeclarationHandle declaration) -> bool;
-    auto analyze_enum_array(Sources& sources,
+                             DeclarationHandle declaration) -> ErrorOr<bool>;
+    auto analyze_enum_array(Diagnostics& diagnostics,
+                            Sources& sources,
                             Tokens& tokens,
                             Forms& forms,
                             Evaluator& evaluator,
                             Declarations& declarations,
-                            lispb::FormId form) -> DeclarationHandle;
-    auto analyze_enum(Sources& sources,
+                            lispb::FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_enum(Diagnostics& diagnostics,
+                      Sources& sources,
                       Tokens& tokens,
                       Forms& forms,
                       Evaluator& evaluator,
                       Declarations& declarations,
                       lispb::FormId form,
-                      std::vector<EnumeratorId> values = {}) -> DeclarationHandle;
-    auto analyze_enumerator(Sources& sources,
+                      std::vector<EnumeratorId> values = {}) -> ErrorOr<DeclarationHandle>;
+    auto analyze_enumerator(Diagnostics& diagnostics,
+                            Sources& sources,
                             Tokens& tokens,
                             Forms& forms,
                             Evaluator& evaluator,
                             Declarations& declarations,
-                            lispb::Fields const& value) -> EnumeratorId;
-    auto analyze_facade_target_storage(Sources const& sources,
+                            lispb::Fields const& value) -> ErrorOr<EnumeratorId>;
+    auto analyze_facade_target_storage(Diagnostics& diagnostics,
+                                       Sources const& sources,
                                        Tokens const& tokens,
                                        Forms const& forms,
-                                       lispb::FormId form) -> bool;
-    auto analyze_facade_access(Sources const& sources,
+                                       lispb::FormId form) -> ErrorOr<bool>;
+    auto analyze_facade_access(Diagnostics& diagnostics,
+                               Sources const& sources,
                                Tokens const& tokens,
                                Forms const& forms,
                                lispb::Fields const& fields,
                                lispb::LanguageKeyword key,
-                               lispb::LanguageKeyword fallback) -> lispb::LanguageKeyword;
-    auto analyze_facade_method(Sources& sources,
+                               lispb::LanguageKeyword fallback) -> ErrorOr<lispb::LanguageKeyword>;
+    auto analyze_facade_method(Diagnostics& diagnostics,
+                               Sources& sources,
                                Tokens& tokens,
                                Forms& forms,
                                Evaluator& evaluator,
                                Declarations& declarations,
                                lispb::FormId form,
-                               std::optional<lispb::LanguageKeyword> access = {}) -> FacadeMethodId;
-    auto analyze_facade_friend_kind(Sources const& sources,
+                               std::optional<lispb::LanguageKeyword> access = {})
+        -> ErrorOr<FacadeMethodId>;
+    auto analyze_facade_friend_kind(Diagnostics& diagnostics,
+                                    Sources const& sources,
                                     Tokens const& tokens,
                                     Forms const& forms,
-                                    lispb::Fields const& fields) -> lispb::LanguageKeyword;
-    auto analyze_facade(Sources& sources,
+                                    lispb::Fields const& fields) -> ErrorOr<lispb::LanguageKeyword>;
+    auto analyze_facade(Diagnostics& diagnostics,
+                        Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         Declarations& declarations,
-                        lispb::FormId form) -> DeclarationHandle;
-    auto analyze_control(Sources& sources,
+                        lispb::FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_control(Diagnostics& diagnostics,
+                         Sources& sources,
                          Tokens& tokens,
                          Forms& forms,
                          Evaluator& evaluator,
                          Declarations& declarations,
-                         lispb::FormId form) -> SettingControlId;
-    auto resolve_settings_storage(Sources const& sources,
+                         lispb::FormId form) -> ErrorOr<SettingControlId>;
+    auto resolve_settings_storage(Diagnostics& diagnostics,
+                                  Sources const& sources,
                                   Tokens const& tokens,
                                   Forms const& forms,
                                   Declarations const& declarations,
                                   lispb::FormId form,
                                   StringId storage,
-                                  std::optional<StringId> scope) -> ResolvedSettingsStorage;
-    auto analyze_setting(Sources& sources,
+                                  std::optional<StringId> scope)
+        -> ErrorOr<ResolvedSettingsStorage>;
+    auto analyze_setting(Diagnostics& diagnostics,
+                         Sources& sources,
                          Tokens& tokens,
                          Forms& forms,
                          Evaluator& evaluator,
                          Declarations& declarations,
                          lispb::FormId form,
                          DeclarationHandle storage,
-                         std::optional<StringId> scope) -> SettingId;
-    auto analyze_record_member(Sources& sources,
+                         std::optional<StringId> scope) -> ErrorOr<SettingId>;
+    auto analyze_record_member(Diagnostics& diagnostics,
+                               Sources& sources,
                                Tokens& tokens,
                                Forms& forms,
                                Evaluator& evaluator,
                                Declarations& declarations,
                                lispb::FormId form,
                                bool packed,
-                               bool projected) -> ChildOccurrenceId;
-    auto analyze_record(Sources& sources,
+                               bool projected) -> ErrorOr<ChildOccurrenceId>;
+    auto analyze_record(Diagnostics& diagnostics,
+                        Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         Declarations& declarations,
                         lispb::FormId form,
-                        LanguageKeyword kind) -> DeclarationHandle;
-    auto analyze_tagged_union(Sources& sources,
+                        LanguageKeyword kind) -> ErrorOr<DeclarationHandle>;
+    auto analyze_tagged_union(Diagnostics& diagnostics,
+                              Sources& sources,
                               Tokens& tokens,
                               Forms& forms,
                               Evaluator& evaluator,
                               Declarations& declarations,
-                              lispb::FormId form) -> DeclarationHandle;
-    auto analyze_integer_scalar(Sources& sources,
+                              lispb::FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_integer_scalar(Diagnostics& diagnostics,
+                                Sources& sources,
                                 Tokens& tokens,
                                 Forms& forms,
                                 Evaluator& evaluator,
                                 Declarations& declarations,
-                                lispb::FormId form) -> DeclarationHandle;
-    auto analyze_normal_declaration(Sources& sources,
+                                lispb::FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_normal_declaration(Diagnostics& diagnostics,
+                                    Sources& sources,
                                     Tokens& tokens,
                                     Forms& forms,
                                     Evaluator& evaluator,
                                     Declarations& declarations,
-                                    lispb::FormId form) -> DeclarationHandle;
-    auto analyze_external_integer(Sources& sources,
+                                    lispb::FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_external_integer(Diagnostics& diagnostics,
+                                  Sources& sources,
                                   Tokens& tokens,
                                   Forms& forms,
                                   Evaluator& evaluator,
                                   RegisteredTypes& registered,
-                                  lispb::FormId form) -> ExternalScalarId;
+                                  lispb::FormId form) -> ErrorOr<ExternalScalarId>;
 };
 
 }

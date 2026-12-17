@@ -1,5 +1,5 @@
 #pragma once
-
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/project_tables.h>
@@ -40,17 +40,22 @@ class Project {
     auto module_name(ProjectModuleId id) const -> std::string_view;
     auto output_path(ProjectModuleId id) const -> std::filesystem::path;
     auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
-    auto closure(ProjectModuleId entry) const -> std::vector<ProjectModuleId>;
-    auto append(StringId name,
+    auto closure(Diagnostics& diagnostics, ProjectModuleId entry) const
+        -> ErrorOr<std::vector<ProjectModuleId>>;
+    auto append(Diagnostics& diagnostics,
+                SourceSpan location,
+                StringId name,
                 std::filesystem::path source,
                 StringId registry,
                 std::filesystem::path const& output,
-                std::span<StringId const> imports) -> ProjectModuleId;
-    void resolve();
+                std::span<StringId const> imports) -> ErrorOr<ProjectModuleId>;
+    auto resolve(Diagnostics& diagnostics, SourceSpan location) -> DiagnosticId;
   private:
-    void visit(ProjectModuleId id,
+    auto visit(Diagnostics& diagnostics,
+               SourceSpan location,
+               ProjectModuleId id,
                std::vector<ProjectModuleId>& active,
-               std::vector<ProjectModuleId>& ordered) const;
+               std::vector<ProjectModuleId>& ordered) const -> DiagnosticId;
     Strings* strings_;
     ProjectModules modules_;
     std::vector<std::filesystem::path> source_paths_;
