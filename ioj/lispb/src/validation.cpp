@@ -50,6 +50,7 @@
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/integer_scalar_types.h>
+#include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -79,6 +80,7 @@ namespace {
 
 class Validator {
   public:
+    schema::SoaBodies bodies;
     Validator(Manifest const& manifest, lispb::schema::TypeGraph const& graph)
         : manifest_{manifest}
         , graph_{graph}
@@ -1681,12 +1683,11 @@ class Validator {
                             .add<DiagnosticKind::static_function_cannot_access_a_receiver_column>(
                                 {}, ctx);
                     }
-                    for (auto const body : declarations_.items(functions.body_lines[function])) {
-                        if (auto error{cpp::detail::validate_soa_body_columns(
-                                diagnostics, graph_, module, schema, view(body))};
-                            error.value) {
-                            return error;
-                        }
+                    auto& body{bodies[schema][function]};
+                    if (auto error{
+                            resolve_soa_body(diagnostics, graph_, module, schema, function, body)};
+                        error.value) {
+                        return error;
                     }
                     if (auto error{
                             require_identifier(diagnostics,
@@ -2395,12 +2396,11 @@ auto validate_integer_domains(Diagnostics& diagnostics,
 
 auto validate_manifest(Diagnostics& diagnostics,
                        Manifest const& manifest,
-                       lispb::schema::TypeGraph const& graph) -> DiagnosticId {
-    if (auto error{Validator{manifest, graph}.run(diagnostics, manifest)}; error.value) {
-        return error;
-    }
-
-    return {};
+                       lispb::schema::TypeGraph const& graph) -> ErrorOr<schema::SoaBodies> {
+    using Result = ErrorOr<schema::SoaBodies>;
+    Validator validator{manifest, graph};
+    RETURN_IF_ERROR(validator.run(diagnostics, manifest));
+    return ok<Result>(std::move(validator.bodies));
 }
 
 } // namespace lispb::cpp::detail

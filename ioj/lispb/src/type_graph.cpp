@@ -180,10 +180,9 @@ class TypeGraphBuilder {
             return ioj::err<Result>(FailureId::make(error));
         }
 
-        if (auto error{lispb::detail::validate_manifest(diagnostics, manifest_, graph_)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        auto bodies{lispb::detail::validate_manifest(diagnostics, manifest_, graph_)};
+        RETURN_IF_ERROR(bodies);
+        graph_.bodies_ = std::move(*bodies);
 
         if (auto error{resolve_definitions(diagnostics, false)}; error.value) {
             return ioj::err<Result>(FailureId::make(error));

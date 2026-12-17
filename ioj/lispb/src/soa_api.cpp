@@ -3,7 +3,6 @@
 #include "lowered_soa.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include "soa_body.h"
 #include "soa_receiver.h"
 #include <ioj/expected.h>
 
@@ -25,6 +24,8 @@
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
+#include <lispb/schema/soa_types.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -83,15 +84,8 @@ class SoaApiLowering : public CppIRBuilder {
             for (auto const function_id : ctx.declarations.items(functions)) {
                 auto const& function_schemas{ctx.declarations.functions};
                 auto const row{function_schemas.index(function_id)};
-                auto expand_columns_result{
-                    expand_columns(ctx,
-                                   join_lines(ctx, function_schemas.body_lines[function_id]),
-                                   schema,
-                                   receiver)};
-                if (!expand_columns_result) {
-                    return expand_columns_result.error();
-                }
-                auto const body{std::move(*expand_columns_result)};
+                auto const body{
+                    expand_columns(ctx, ctx.semantic.soa_body(schema, function_id), receiver)};
                 std::vector<TypeDependencyId> dependencies;
                 for (auto const key : ctx.declarations.items(function_schemas.dependencies[row])) {
                     append_type_dependencies(dependencies, ctx.text(key), ctx.types);
@@ -271,38 +265,26 @@ class SoaApiLowering : public CppIRBuilder {
         });
     }
     auto expand_columns(LoweringContext& ctx,
-                        std::string_view const body,
-                        DeclarationHandle schema,
-                        SoaReceiver const receiver) -> ErrorOr<std::vector<Syntax>> {
-        using Result = ErrorOr<std::vector<Syntax>>;
-
+                        schema::SoaBody const& resolved,
+                        SoaReceiver const receiver) -> std::vector<Syntax> {
+        std::string_view const body{resolved.text};
         std::vector<Syntax> result;
         std::size_t copied{};
-        auto append_column = [&](std::size_t const begin,
-                                 std::size_t const end,
-                                 std::span<std::string const> const path) -> DiagnosticId {
-            result.push_back(authored_fragment(body.substr(copied, begin - copied)));
+        for (auto const& reference : resolved.columns) {
+            auto const& path{reference.path};
+            result.push_back(authored_fragment(body.substr(copied, reference.begin - copied)));
             auto const owner{receiver == SoaReceiver::owner};
             auto column{owner ? call(this->name("view")) : named("this")};
             for (std::size_t index{}; index < path.size(); ++index) {
-                column = call(!owner && index == 0 ? pointer_member_access(column, path[index])
-                                                   : member_access(column, path[index]));
+                column =
+                    call(!owner && index == 0 ? pointer_member_access(column, ctx.text(path[index]))
+                                              : member_access(column, ctx.text(path[index])));
             }
             result.push_back(column);
-            copied = end;
-            return {};
-        };
-        if (auto error{scan_soa_columns(
-                ctx.diagnostics,
-                body,
-                ctx.declarations.strings().view(ctx.declarations.soas.name[schema]),
-                append_column)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
+            copied = reference.end;
         }
-
         result.push_back(authored_fragment(body.substr(copied)));
-        return ioj::ok<Result>(std::move(result));
+        return result;
     }
 };
 

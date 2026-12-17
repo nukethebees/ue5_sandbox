@@ -15,6 +15,7 @@
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/resolved_occurrences.h>
+#include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definitions.h>
 #include <lispb/schema/type_edge_range.h>
@@ -52,6 +53,9 @@ class TypeGraph {
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
     auto occurrences() const -> ResolvedOccurrences const& { return occurrences_; }
+    auto soa_body(DeclarationHandle table, FunctionSchemaId function) const -> SoaBody const& {
+        return bodies_.at(table).at(function);
+    }
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
     auto declarations() const -> lispb::Declarations& { return *declarations_; }
     auto strings() const -> Strings&;
@@ -114,6 +118,7 @@ class TypeGraph {
     TypeDefinitions definitions_;
     EnumDomains enum_domains_;
     ResolvedOccurrences occurrences_;
+    SoaBodies bodies_;
     std::vector<BitLayout> bit_layouts_;
     lispb::Declarations* declarations_{};
     lispb::cpp::CppTypes* cpp_types_{};
