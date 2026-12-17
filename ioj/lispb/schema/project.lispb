@@ -1,4 +1,5 @@
 (import packed-flags packed-flags)
+(import compiler-diagnostics diagnostics)
 
 (schema type_definition_kind
   :header "schema/type_definition_kind.h"

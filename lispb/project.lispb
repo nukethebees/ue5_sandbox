@@ -33,8 +33,10 @@
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb/schema/declarations"))
 
+  (module compiler-diagnostics "ioj/lispb/schema/diagnostics.lispb")
+
   (module project-schema "ioj/lispb/schema/project.lispb"
-    :imports (packed-flags)
+    :imports (packed-flags compiler-diagnostics)
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb"))
 
