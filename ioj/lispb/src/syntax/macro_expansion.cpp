@@ -77,11 +77,11 @@ class Expander {
         , forms_{forms}
         , evaluator_{evaluator} {}
 
-    auto expression(MacroExpansions& expansions, FormId form) -> ErrorOr<FormId> {
+    auto expression(FormId form) -> ErrorOr<FormId> {
         using Result = ErrorOr<FormId>;
 
         std::vector<FormId> output;
-        RETURN_IF_ERROR(expand(expansions, form, 0, {}, output));
+        RETURN_IF_ERROR(expand(form, 0, {}, output));
 
         if (output.size() != 1) {
             return err<Result>(
@@ -91,7 +91,7 @@ class Expander {
         return ok<Result>(output.front());
     }
 
-    auto run(MacroExpansions& expansions, HandleRange roots) -> ErrorOr<HandleRange> {
+    auto run(HandleRange roots) -> ErrorOr<HandleRange> {
         using Result = ErrorOr<HandleRange>;
 
         std::vector<FormId> output;
@@ -137,13 +137,12 @@ class Expander {
             }
         }
         for (auto id : values) {
-            auto resolve_result{
-                evaluator_.resolve(diagnostics_, sources_, expansions, tokens_, forms_, id)};
+            auto resolve_result{evaluator_.resolve(diagnostics_, sources_, tokens_, forms_, id)};
             RETURN_IF_ERROR(resolve_result);
         }
         std::vector<FormId> expanded;
         for (auto form : output) {
-            RETURN_IF_ERROR(expand(expansions, form, 0, {}, expanded));
+            RETURN_IF_ERROR(expand(form, 0, {}, expanded));
         }
         return ok<Result>(forms_.range(expanded));
     }
@@ -167,10 +166,7 @@ class Expander {
         return forms_.add_list(tokens_, forms_.token(form), children, closing);
     }
 
-    auto evaluate_macro(MacroExpansions& expansions,
-                        FormId form,
-                        BindingId id,
-                        ExpansionId& expansion) -> ErrorOr<FormId> {
+    auto evaluate_macro(FormId form, BindingId id, ExpansionId& expansion) -> ErrorOr<FormId> {
         using Result = ErrorOr<FormId>;
 
         auto const count{forms_.children(form).size()};
@@ -199,9 +195,9 @@ class Expander {
             invocation.expansion = expansion;
         }
         auto body{definition.body};
-        expansion = expansions.add(name, invocation, forms_.token_span(tokens_, body));
-        auto value_result{evaluator_.evaluate(
-            diagnostics_, sources_, expansions, tokens_, forms_, body, {bindings})};
+        expansion = evaluator_.expansions().add(name, invocation, forms_.token_span(tokens_, body));
+        auto value_result{
+            evaluator_.evaluate(diagnostics_, sources_, tokens_, forms_, body, {bindings})};
         RETURN_IF_ERROR(value_result);
         auto const value{*value_result};
         if (value.kind() != ValueKind::syntax) {
@@ -211,23 +207,17 @@ class Expander {
         return ok<Result>(evaluator_.quoted(value));
     }
 
-    auto expand(MacroExpansions& expansions,
-                FormId form,
-                unsigned depth,
-                ExpansionId trace,
-                std::vector<FormId>& output) -> DiagnosticId {
-        auto const failure{expand_into(expansions, form, depth, trace, output)};
+    auto expand(FormId form, unsigned depth, ExpansionId trace, std::vector<FormId>& output)
+        -> DiagnosticId {
+        auto const failure{expand_into(form, depth, trace, output)};
         if (failure.value && trace.value && !diagnostics_.span(failure).expansion.value) {
             diagnostics_.set_expansion(failure, trace);
         }
         return failure;
     }
 
-    auto expand_into(MacroExpansions& expansions,
-                     FormId form,
-                     unsigned depth,
-                     ExpansionId& trace,
-                     std::vector<FormId>& output) -> DiagnosticId {
+    auto expand_into(FormId form, unsigned depth, ExpansionId& trace, std::vector<FormId>& output)
+        -> DiagnosticId {
         using Result = DiagnosticId;
 
         while (true) {
@@ -260,8 +250,7 @@ class Expander {
             auto count{forms_.children(form).size()};
             if (head == LanguageKeyword::splice) {
                 for (std::size_t i{1}; i < count; ++i) {
-                    RETURN_IF_ERROR(
-                        expand(expansions, forms_.child(form, i), depth, trace, output));
+                    RETURN_IF_ERROR(expand(forms_.child(form, i), depth, trace, output));
                 }
                 return {};
             }
@@ -275,14 +264,14 @@ class Expander {
                 break;
             }
 
-            ASSIGN_OR_RETURN(form, evaluate_macro(expansions, form, *id, trace));
+            ASSIGN_OR_RETURN(form, evaluate_macro(form, *id, trace));
             ++depth;
         }
 
         auto const count{forms_.children(form).size()};
         auto const start{output.size()};
         for (std::size_t i{}; i < count; ++i) {
-            RETURN_IF_ERROR(expand(expansions, forms_.child(form, i), depth, trace, output));
+            RETURN_IF_ERROR(expand(forms_.child(form, i), depth, trace, output));
         }
 
         auto const children{std::span{output}.subspan(start)};
@@ -309,21 +298,19 @@ class Expander {
 
 auto expand_expression(Diagnostics& diagnostics,
                        Sources& sources,
-                       MacroExpansions& expansions,
                        Tokens& tokens,
                        Forms& forms,
                        Evaluator& evaluator,
                        FormId form) -> ErrorOr<FormId> {
-    return Expander{diagnostics, sources, tokens, forms, evaluator}.expression(expansions, form);
+    return Expander{diagnostics, sources, tokens, forms, evaluator}.expression(form);
 }
 
 auto expand_forms(Diagnostics& diagnostics,
                   Sources& sources,
-                  MacroExpansions& expansions,
                   Tokens& tokens,
                   Forms& forms,
                   Evaluator& evaluator,
                   HandleRange roots) -> ErrorOr<HandleRange> {
-    return Expander{diagnostics, sources, tokens, forms, evaluator}.run(expansions, roots);
+    return Expander{diagnostics, sources, tokens, forms, evaluator}.run(roots);
 }
 }

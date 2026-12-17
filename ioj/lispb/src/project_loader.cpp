@@ -77,7 +77,6 @@ auto output_path(Diagnostics& diagnostics,
 
 auto analyze_project(Diagnostics& diagnostics,
                      Sources& sources,
-                     MacroExpansions& expansions,
                      Tokens& tokens,
                      Forms& forms,
                      Evaluator& evaluator,
@@ -110,8 +109,8 @@ auto analyze_project(Diagnostics& diagnostics,
     auto version_result{project_fields.required(diagnostics, P::language_version)};
     RETURN_IF_ERROR(version_result);
     auto const version{*version_result};
-    auto integer_result{evaluator.integer(
-        diagnostics, sources, expansions, tokens, forms, version, "language version")};
+    auto integer_result{
+        evaluator.integer(diagnostics, sources, tokens, forms, version, "language version")};
     RETURN_IF_ERROR(integer_result);
     if ((*integer_result) != SignedMagnitude{2}) {
         return err<Result>(
@@ -233,12 +232,11 @@ auto load_project(Diagnostics& diagnostics,
     auto const file{*file_result};
     Tokens tokens;
     Forms forms;
-    Evaluator evaluator;
-    auto roots_result{
-        expand_source(diagnostics, sources, expansions, tokens, forms, evaluator, file)};
+    Evaluator evaluator{expansions};
+    auto roots_result{expand_source(diagnostics, sources, tokens, forms, evaluator, file)};
     RETURN_IF_ERROR(roots_result);
     auto const roots{*roots_result};
     return analyze_project(
-        diagnostics, sources, expansions, tokens, forms, evaluator, file, roots, project_path);
+        diagnostics, sources, tokens, forms, evaluator, file, roots, project_path);
 }
 }

@@ -49,6 +49,10 @@ struct FileBinding {
 
 class Evaluator {
   public:
+    explicit Evaluator(MacroExpansions& expansions)
+        : expansions_{expansions} {}
+
+    auto expansions() -> MacroExpansions& { return expansions_; }
     auto bind(Diagnostics& diagnostics,
               Sources const& sources,
               Tokens const& tokens,
@@ -78,13 +82,11 @@ class Evaluator {
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
     auto resolve(Diagnostics& diagnostics,
                  Sources& sources,
-                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  BindingId id) -> ErrorOr<ValueId>;
     auto evaluate(Diagnostics& diagnostics,
                   Sources& sources,
-                  MacroExpansions& expansions,
                   Tokens& tokens,
                   Forms& forms,
                   FormId form,
@@ -105,28 +107,24 @@ class Evaluator {
     auto quoted(ValueId id) const -> FormId;
     auto integer(Diagnostics& diagnostics,
                  Sources& sources,
-                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(Diagnostics& diagnostics,
                  Sources& sources,
-                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer(Diagnostics& diagnostics,
                          Sources& sources,
-                         MacroExpansions& expansions,
                          Tokens& tokens,
                          Forms& forms,
                          FormId form,
                          std::string_view purpose) -> ErrorOr<int>;
     auto number(Diagnostics& diagnostics,
                 Sources& sources,
-                MacroExpansions& expansions,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
@@ -135,7 +133,6 @@ class Evaluator {
   private:
     auto collect(Diagnostics& diagnostics,
                  Sources& sources,
-                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
@@ -145,7 +142,6 @@ class Evaluator {
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto expand(Diagnostics& diagnostics,
                 Sources& sources,
-                MacroExpansions& expansions,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
@@ -154,6 +150,7 @@ class Evaluator {
 
     auto fresh_symbol(Sources& sources, Tokens& tokens, Forms& forms, SourceSpan span) -> FormId;
 
+    MacroExpansions& expansions_;
     std::uint64_t next_symbol_{};
     unsigned macro_depth_{};
     std::vector<FileBinding> definitions_;

@@ -9,7 +9,6 @@ class Evaluator;
 
 [[nodiscard]] auto expand_source(Diagnostics& diagnostics,
                                  Sources& sources,
-                                 MacroExpansions& expansions,
                                  Tokens& tokens,
                                  Forms& forms,
                                  Evaluator& evaluator,
@@ -21,14 +20,12 @@ class Evaluator;
                               SourceFileId file) -> ErrorOr<HandleRange>;
 [[nodiscard]] auto expand_expression(Diagnostics& diagnostics,
                                      Sources& sources,
-                                     MacroExpansions& expansions,
                                      Tokens& tokens,
                                      Forms& forms,
                                      Evaluator& evaluator,
                                      FormId form) -> ErrorOr<FormId>;
 [[nodiscard]] auto expand_forms(Diagnostics& diagnostics,
                                 Sources& sources,
-                                MacroExpansions& expansions,
                                 Tokens& tokens,
                                 Forms& forms,
                                 Evaluator& evaluator,
