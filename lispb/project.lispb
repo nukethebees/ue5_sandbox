@@ -171,10 +171,12 @@
       (settings application user-settings spark-range))
     :output-root (project-path "."))
 
+  (module signature-second "ioj/lispb/tests/compile_fixture/signature_second.lispb")
+
   (module cpp-compile-fixture "ioj/lispb/tests/compile_fixture/modules.lispb"
-    :types fixture-types
+    :imports (fixture-types signature-second)
     :output-root (project-path "ioj/lispb/tests/compile_fixture/generated"))
 
   (module ioj-soa-fixture "ioj/lispb/tests/soa/schema/fixture.lispb"
-    :types soa-types
+    :imports (soa-types)
     :output-root (project-path "ioj/lispb/tests/soa")))

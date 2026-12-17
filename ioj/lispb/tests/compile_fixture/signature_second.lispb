@@ -1,0 +1,13 @@
+(record B
+  (function make auto :trailing-return-type codegen_compile_fixture::first::A)
+  (function pointer auto
+    :trailing-return-type (type-ref codegen_compile_fixture::first::A :suffix "*"))
+  (function ref auto
+    :trailing-return-type (type-ref codegen_compile_fixture::first::A :suffix " const&")
+    (parameter value (type-ref codegen_compile_fixture::first::A :suffix " const&"))))
+(record Payload (member value int))
+
+(export-cpp
+  (header "SignatureSecond.h"
+    :source "SignatureSecond.cpp"
+    (namespace codegen_compile_fixture::second B Payload)))

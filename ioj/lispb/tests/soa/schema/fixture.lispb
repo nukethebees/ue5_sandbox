@@ -1,96 +1,97 @@
-(schema soa_fixture
-  :header "include/soa/types.hpp"
-  :source "src/types.cpp"
-  :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
-  :namespace ioj::soa_fixture
-  (table Counts (column count std::uint32_t))
-  (record Pair (member x float) (member y float) (projections (cpp)))
-  (record Node (member next (type-ref Node :suffix "*")) (member weight float) (projections (cpp)))
-  (record First (member other (type-ref Second :suffix "*")) (projections (cpp)))
-  (record Second (member other (type-ref First :suffix "*")) (projections (cpp)))
+(import soa-types aligned256 aligned32 aligned64 odd_bytes vector3)
 
-  (table PointerB (column others (type-ref PointerA :suffix "*")))
-  (table PointerA (column others (type-ref PointerB :suffix "*")))
-  (record MixedRecord (member rows (type-ref MixedRows :suffix "*")) (projections (cpp)))
-  (table MixedRows (column records (type-ref MixedRecord :suffix "*")))
-  (record Envelope
-    (member pairs Pair :count 3)
-    (member node Node)
-    (member aligned @aligned32)
-    (projections (cpp)))
-  (table PairRows (column pairs Pair) (column pointers (type-ref Node :suffix "*")))
-  (table Vectors (column xs float) (column ys float) (column zs float))
-  (table OddPairs (column first @odd_bytes) (column second @odd_bytes))
-  (table VectorGroups (column starts Vectors) (column ends Vectors))
-  (table SingleRows (column values int32) (column positions Vectors) (column velocities Vectors))
-  (table SingleAlignmentRows
-    (column bytes uint8)
-    (column odd OddPairs)
-    (column aligned32 @aligned32)
-    (column nested VectorGroups)
-    (column aligned64 @aligned64)
-    (column aligned256 @aligned256))
-  (record ApiPair :comparison equality (member x float) (member y float) (projections (cpp)))
-  (table ApiCoordinates
-    :equivalent-type ApiPair
-    (column xs float :equivalent-member x)
-    (column ys float :equivalent-member y)
-    (view-function x_at float
-      :definition-in-source true
-      (parameter index std::uint32_t)
-      :body #cpp{return $column(xs)[index];}cpp#)
-    (mutable-view-function shift_x void
-      (parameter amount float)
-      :body #cpp{auto xs = $column(xs);
+(table Counts (column count std::uint32_t))
+(record Pair (member x float) (member y float))
+(record Node (member next (type-ref Node :suffix "*")) (member weight float))
+(record First (member other (type-ref Second :suffix "*")))
+(record Second (member other (type-ref First :suffix "*")))
+
+(table PointerB (column others (type-ref PointerA :suffix "*")))
+(table PointerA (column others (type-ref PointerB :suffix "*")))
+(record MixedRecord (member rows (type-ref MixedRows :suffix "*")))
+(table MixedRows (column records (type-ref MixedRecord :suffix "*")))
+(record Envelope (member pairs Pair :count 3) (member node Node) (member aligned @aligned32))
+(table PairRows (column pairs Pair) (column pointers (type-ref Node :suffix "*")))
+(table Vectors (column xs float) (column ys float) (column zs float))
+(table OddPairs (column first @odd_bytes) (column second @odd_bytes))
+(table VectorGroups (column starts Vectors) (column ends Vectors))
+(table SingleRows (column values int32) (column positions Vectors) (column velocities Vectors))
+(table SingleAlignmentRows
+  (column bytes uint8)
+  (column odd OddPairs)
+  (column aligned32 @aligned32)
+  (column nested VectorGroups)
+  (column aligned64 @aligned64)
+  (column aligned256 @aligned256))
+(record ApiPair :comparison equality (member x float) (member y float))
+(table ApiCoordinates
+  :equivalent-type ApiPair
+  (column xs float :equivalent-member x)
+  (column ys float :equivalent-member y)
+  (view-function x_at float
+    :definition-in-source true
+    (parameter index std::uint32_t)
+    :body #cpp{return $column(xs)[index];}cpp#)
+  (mutable-view-function shift_x void
+    (parameter amount float)
+    :body #cpp{auto xs = $column(xs);
 auto const count = num();
 for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
-  (table ApiOwner
-    :export-specifier IOJ_SOA_FIXTURE_API
-    :using-declarations ("Value = float")
-    :field-mask-name ApiMask
-    :field-enum-name ApiField
-    (column values float :mask-field true)
-    (column masks ApiMask)
-    (column positions ApiCoordinates)
-    (function append_value auto (parameter row float) :append-columns (values))
-    (function append_empty std::uint32_t :definition-in-source true :append-columns ())
-    (function schema_version int :static true :constexpr true :nodiscard true :body ("return 7;"))
-    (function identity T
-      :static true
-      :constexpr true
-      :nodiscard true
-      :template-parameters "typename T"
-      :requires "requires { sizeof(T); }"
-      (parameter value T)
-      :body ("return value;"))
-    (view-function schema_version int :constexpr true :nodiscard true :body ("return 7;"))
-    (mutable-view-function mutable_version auto
-      :trailing-return-type int
-      :constexpr true
-      :nodiscard true
-      :body ("return 8;"))
-    (function first_value float :const true :inline true :body #cpp{return $column(values)[0];}cpp#)
-    (function total Value
-      :const true
-      :definition-in-source true
-      :body #cpp{auto values = $column(values);
+(table ApiOwner
+  :export-specifier IOJ_SOA_FIXTURE_API
+  :using-declarations ("Value = float")
+  :field-mask-name ApiMask
+  :field-enum-name ApiField
+  (column values float :mask-field true)
+  (column masks ApiMask)
+  (column positions ApiCoordinates)
+  (function append_value auto (parameter row float) :append-columns (values))
+  (function append_empty std::uint32_t :definition-in-source true :append-columns ())
+  (function schema_version int :static true :constexpr true :nodiscard true :body ("return 7;"))
+  (function identity T
+    :static true
+    :constexpr true
+    :nodiscard true
+    :template-parameters "typename T"
+    :requires "requires { sizeof(T); }"
+    (parameter value T)
+    :body ("return value;"))
+  (view-function schema_version int :constexpr true :nodiscard true :body ("return 7;"))
+  (mutable-view-function mutable_version auto
+    :trailing-return-type int
+    :constexpr true
+    :nodiscard true
+    :body ("return 8;"))
+  (function first_value float :const true :inline true :body #cpp{return $column(values)[0];}cpp#)
+  (function total Value
+    :const true
+    :definition-in-source true
+    :body #cpp{auto values = $column(values);
 float result{};
 auto const count = num();
 for (std::uint32_t i{}; i < count; ++i) { result += values[i]; }
 return result;}cpp#)
-    (view-function first_x float
-      :definition-in-source true
-      :body #cpp{return $column(positions.xs)[0];}cpp#)
-    (mutable-view-function assign_first void
-      (parameter value float)
-      :body #cpp{$column(values)[0] = value;}cpp#))
-  (table EquivalentOwner
-    :equivalent-type ApiPair
-    (column xs float :equivalent-member x)
-    (column ys float :equivalent-member y))
-  (record ApiReference (member owner (type-ref ApiOwner :suffix "*")) (projections (cpp)))
-  (table AccessorOwner
-    :equivalent-type @vector3
-    (column horizontal float :equivalent-member x :equivalent-accessor true)
-    (column vertical float :equivalent-member y :equivalent-accessor true)
-    (column depth float :equivalent-member z :equivalent-accessor true)))
+  (view-function first_x float
+    :definition-in-source true
+    :body #cpp{return $column(positions.xs)[0];}cpp#)
+  (mutable-view-function assign_first void
+    (parameter value float)
+    :body #cpp{$column(values)[0] = value;}cpp#))
+(table EquivalentOwner
+  :equivalent-type ApiPair
+  (column xs float :equivalent-member x)
+  (column ys float :equivalent-member y))
+(record ApiReference (member owner (type-ref ApiOwner :suffix "*")))
+(table AccessorOwner
+  :equivalent-type @vector3
+  (column horizontal float :equivalent-member x :equivalent-accessor true)
+  (column vertical float :equivalent-member y :equivalent-accessor true)
+  (column depth float :equivalent-member z :equivalent-accessor true))
+
+(export-cpp
+  (header "include/soa/types.hpp"
+    :source "src/types.cpp"
+    :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
+    (namespace ioj::soa_fixture Counts Pair Node First Second PointerB PointerA MixedRecord
+      MixedRows Envelope PairRows Vectors OddPairs VectorGroups SingleRows SingleAlignmentRows
+      ApiPair ApiCoordinates ApiOwner EquivalentOwner ApiReference AccessorOwner)))

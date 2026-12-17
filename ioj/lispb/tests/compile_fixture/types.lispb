@@ -1,23 +1,11 @@
-(type target :spelling "FTarget" :header "compile_fixture/target.hpp")
+(export-cpp
+  (map target "FTarget" :header "compile_fixture/target.hpp")
+  (map assertion "assert" :header "cassert")
+  (map fixture_optional_int "std::optional<int>" :header "optional")
+  (map reader_nonempty_string "ioj::NonEmptyString" :header "ioj/constrained_strings.h")
+  (map reader_string "std::string" :header "string")
+  (map reader_children "std::vector<codegen_compile_fixture::ReadableChild>" :header "vector")
+  (map reader_recursive "std::vector<codegen_compile_fixture::RecursiveReadable>" :header "vector"))
 
-(type packed_state :spelling "codegen_compile_fixture::PackedState" :header "PackedEnums.h")
-
-(type opaque_state :spelling "codegen_compile_fixture::OpaqueState" :header "PackedEnums.h")
-
-(type tiny_state :spelling "codegen_compile_fixture::TinyState" :header "PackedEnums.h")
-
-(type domain_state :spelling "codegen_compile_fixture::DomainState" :header "PackedEnums.h")
-
-(type native_int32 :spelling "std::int32_t" :header "cstdint")
-
-(type assertion :spelling "assert" :header "cassert")
-
-(type fixture_optional_int :spelling "std::optional<int>" :header "optional")
-(type reader_nonempty_string :spelling "ioj::NonEmptyString" :header "ioj/constrained_strings.h")
-(type reader_string :spelling "std::string" :header "string")
-(type reader_children
-  :spelling "std::vector<codegen_compile_fixture::ReadableChild>"
-  :header "vector")
-(type reader_recursive
-  :spelling "std::vector<codegen_compile_fixture::RecursiveReadable>"
-  :header "vector")
+(export target assertion fixture_optional_int reader_nonempty_string reader_string reader_children
+  reader_recursive)
