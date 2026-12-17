@@ -1,7 +1,6 @@
 #include "ioj/sim/collision/collision_grid.h"
 
 #include "ioj/vectors3f.h"
-#include <ioj/levels/grid_dimensions.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -36,13 +35,6 @@ auto to_closed_max_cell(float const value,
 /* **************************************** */
 // Grid spec
 /* **************************************** */
-auto calculate_grid_dimensions(Vector3f const grid_size, Vector3f const cell_size) noexcept
-    -> CellCoord {
-    return {levels::grid_axis_count(grid_size.x(), cell_size.x()),
-            levels::grid_axis_count(grid_size.y(), cell_size.y()),
-            levels::grid_axis_count(grid_size.z(), cell_size.z())};
-}
-
 auto num_cells(CollisionGridSpec const spec) noexcept -> GridCellCount {
     return GridCellCount{spec.dimensions.product<GridCellCount::value_type>()};
 }

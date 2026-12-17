@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
+#include <ioj/levels/level_definition.h>
 #include <ioj/settings/presentation_styles.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <SpaceGamePresentation/entities/TestTeam.h>
@@ -57,7 +58,7 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     auto selected_binding() const -> FS7LevelEntityBinding*;
     void refresh_document();
     void refresh_collision_preview();
-    void apply_collision_preview(ioj::settings::Settings const& settings);
+    void apply_collision_preview(ioj::levels::LevelDefinition const& definition);
     void draw_collision_preview(FPrimitiveDrawInterface& pdi, ULevel const& level) const;
 
     static ioj::FCollisionOverlayVisibility collision_overlays_;

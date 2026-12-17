@@ -2,7 +2,6 @@
 
 #include <ioj/expected.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -15,11 +14,6 @@
 #include <utility>
 
 namespace ioj::sim {
-auto make_grid_spec(OverlapResponseConfig const& settings) -> collision::CollisionGridSpec {
-    return {collision::calculate_grid_dimensions(settings.level_size, settings.cell_size),
-            settings.cell_size};
-}
-
 auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::EntityAABBs {
     collision::EntityAABBs result;
     auto set_bounds = [&](EntityType type, settings::MeshBounds const& bounds) {
@@ -118,9 +112,10 @@ auto transform(settings::AttachmentTransform const& value) -> Transform3f {
 }
 }
 
-void apply_settings(settings::Settings const& settings, LevelSimInitData& target) {
-    target.collision.grid_spec =
-        collision::ValidCollisionGridSpec::make(make_grid_spec(settings.collision_grid));
+void apply_settings(settings::Settings const& settings,
+                    collision::ValidCollisionGridSpec grid,
+                    LevelSimInitData& target) {
+    target.collision.grid_spec = grid;
     target.entity_limits = settings.entity_limits;
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;

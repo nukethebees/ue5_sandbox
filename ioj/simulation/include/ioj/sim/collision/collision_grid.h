@@ -17,8 +17,6 @@ inline constexpr float no_trace_hit{std::numeric_limits<float>::infinity()};
 // Grid spec
 /* **************************************** */
 
-[[nodiscard]] auto calculate_grid_dimensions(Vector3f grid_size, Vector3f cell_size) noexcept
-    -> CellCoord;
 [[nodiscard]] auto num_cells(CollisionGridSpec spec) noexcept -> GridCellCount;
 [[nodiscard]] auto to_index(CollisionGridSpec spec, CellCoord coordinate) noexcept -> CellIndex;
 [[nodiscard]] auto to_cell_coord(float value, float cell_dimension, int grid_dimension) noexcept

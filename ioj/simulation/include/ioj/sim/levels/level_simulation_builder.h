@@ -30,11 +30,6 @@ struct LevelRunTiming {
 
 [[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                                    LevelSimInitData inputs,
-                                                   settings::Settings const& settings,
-                                                   LevelRunTiming timing)
-    -> LevelSimulationBuildResult;
-[[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
-                                                   LevelSimInitData inputs,
                                                    LevelRunTiming timing)
     -> LevelSimulationBuildResult;
 }

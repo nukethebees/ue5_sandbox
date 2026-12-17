@@ -1,9 +1,12 @@
 #include "validation.h"
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/levels/grid_dimensions.h>
 
 namespace ioj::levels::detail {
-void validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics& result) {
+auto validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics& result)
+    -> std::optional<sim::collision::ValidCollisionGridSpec> {
+    if (auto spec{sim::collision::try_make_grid_spec(grid.level_size, grid.cell_size)}) {
+        return spec;
+    }
     auto const valid_level_size{is_positive_finite(grid.level_size)};
     if (!valid_level_size) {
         result.emplace_back(DiagnosticCode::InvalidLevelSize,
@@ -17,14 +20,10 @@ void validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics
                             "Collision-grid cell size must be finite and greater than zero");
     }
     if (valid_level_size && valid_cell_size) {
-        auto const x{levels::grid_axis_count(grid.level_size.x(), grid.cell_size.x())};
-        auto const y{levels::grid_axis_count(grid.level_size.y(), grid.cell_size.y())};
-        auto const z{levels::grid_axis_count(grid.level_size.z(), grid.cell_size.z())};
-        if (!sim::collision::ValidCollisionGridSpec::valid({{x, y, z}, grid.cell_size})) {
-            result.emplace_back(DiagnosticCode::InvalidGridDimensions,
-                                "level.settings.collision-grid",
-                                sim::collision::collision_grid_spec_policy.message);
-        }
+        result.emplace_back(DiagnosticCode::InvalidGridDimensions,
+                            "level.settings.collision-grid",
+                            sim::collision::collision_grid_spec_policy.message);
     }
+    return std::nullopt;
 }
 }

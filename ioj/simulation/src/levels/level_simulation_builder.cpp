@@ -31,14 +31,16 @@ auto validate_playable_level(levels::LevelDefinition const& definition)
 
 auto validate_entity_geometry(settings::Settings const& settings)
     -> LevelSimulationValidationResult {
-    if (!collision::ValidCollisionGridSpec::valid(make_grid_spec(settings.collision_grid))) {
+    auto const& grid{settings.collision_grid};
+    auto const spec{collision::try_make_grid_spec(grid.level_size, grid.cell_size)};
+    if (!spec) {
         return ioj::err<LevelSimulationValidationResult>(
             1, collision::collision_grid_spec_policy.message);
     }
 
     LevelSimInitData preview;
     preview.player.emplace();
-    apply_settings(settings, preview);
+    apply_settings(settings, *spec, preview);
     return validate_level_simulation_init_data(preview);
 }
 
@@ -120,8 +122,8 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
 
 auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                      LevelSimInitData inputs,
-                                     settings::Settings const& settings,
                                      LevelRunTiming timing) -> LevelSimulationBuildResult {
+    auto const& settings{definition.settings()};
     auto resolved{validate_settings(settings)};
     if (!resolved) {
         LevelSimulationBuildErrors errors;
@@ -140,7 +142,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         return ioj::err<LevelSimulationBuildResult>(
             1, "Player input was supplied for a level without a player entity");
     }
-    apply_settings(settings, inputs);
+    apply_settings(settings, definition.grid_spec(), inputs);
     auto const& mine{settings.entity_geometry.mine};
     auto const half{mine.half_extents};
     if ((!definition.mines().empty() || !definition.minefields().empty()) &&
@@ -226,12 +228,5 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         return ioj::err<LevelSimulationBuildResult>(std::move(valid.error()));
     }
     return inputs;
-}
-
-auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
-                                     LevelSimInitData inputs,
-                                     LevelRunTiming timing) -> LevelSimulationBuildResult {
-    return make_level_simulation_init_data(
-        definition, std::move(inputs), definition.settings(), timing);
 }
 }

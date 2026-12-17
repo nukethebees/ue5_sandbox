@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/levels/level_definition_components.h>
 
@@ -17,7 +18,8 @@ namespace ioj::levels {
 #endif
 // Own a validated definition. Construction verifies values and cross-component references.
 class LevelDefinition {
-    explicit LevelDefinition(LevelDefinitionComponents components)
+    LevelDefinition(LevelDefinitionComponents components,
+                    sim::collision::ValidCollisionGridSpec grid_spec)
         : metadata_{std::move(components.metadata)}
         , unlock_level_ids_{std::move(components.unlock_level_ids)}
         , player_entity_id_{std::move(components.player_entity_id)}
@@ -27,7 +29,8 @@ class LevelDefinition {
         , static_collision_{std::move(components.static_collision)}
         , mines_{std::move(components.mines)}
         , minefields_{std::move(components.minefields)}
-        , settings_{std::move(components.settings)} {}
+        , settings_{std::move(components.settings)}
+        , grid_spec_{grid_spec} {}
   public:
     [[nodiscard]] static auto make(LevelDefinitionComponents definition)
         -> std::expected<LevelDefinition, Diagnostics>;
@@ -50,6 +53,9 @@ class LevelDefinition {
         return static_collision_;
     }
     [[nodiscard]] auto settings() const -> settings::Settings const& { return settings_; }
+    [[nodiscard]] auto grid_spec() const -> sim::collision::ValidCollisionGridSpec {
+        return grid_spec_;
+    }
     // Require an entity ID belonging to this definition.
     [[nodiscard]] auto entity(EntityId const& id) const -> EntitySpawnDefinition const&;
   private:
@@ -63,6 +69,7 @@ class LevelDefinition {
     std::vector<MinePlacement> mines_;
     std::vector<Minefield> minefields_;
     settings::Settings settings_;
+    sim::collision::ValidCollisionGridSpec grid_spec_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

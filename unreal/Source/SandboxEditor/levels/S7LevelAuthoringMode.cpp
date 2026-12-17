@@ -7,7 +7,6 @@
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/level_definition_writer.h>
-#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/levels/simulation_settings.h>
@@ -280,20 +279,15 @@ void US7LevelAuthoringMode::refresh_collision_preview() {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Collision preview: %s"), *definition.error());
         return;
     }
-    apply_collision_preview(definition->settings());
+    apply_collision_preview(*definition);
 }
 
-void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings const& settings) {
+void
+    US7LevelAuthoringMode::apply_collision_preview(ioj::levels::LevelDefinition const& definition) {
+    auto const& settings{definition.settings()};
     collision_style_ = settings.presentation.collision_visualization;
-    auto const grid{ioj::sim::make_grid_spec(settings.collision_grid)};
-    if (!ioj::sim::collision::ValidCollisionGridSpec::valid(grid)) {
-        UE_LOG(LogS7LevelAuthoring,
-               Warning,
-               TEXT("Invalid S7 collision grid dimensions, cell size or extents."));
-        return;
-    }
     if (collision_overlays_.grid) {
-        grid_lines_ = ioj::make_collision_grid_lines(grid);
+        grid_lines_ = ioj::make_collision_grid_lines(definition.grid_spec());
     }
     if (collision_overlays_.bounds) {
         entity_bounds_.Emplace(ioj::sim::make_entity_bounds(settings.entity_geometry));
@@ -556,7 +550,7 @@ void US7LevelAuthoringMode::check_scene() {
                Warning,
                TEXT("Create or link a level script before checking the scene."));
     } else if (auto checked{check_s7_scene(*level, *document_)}) {
-        apply_collision_preview(checked->settings());
+        apply_collision_preview(*checked);
         UE_LOG(LogS7LevelAuthoring, Display, TEXT("Scene passes export checks."));
     } else {
         refresh_collision_preview();

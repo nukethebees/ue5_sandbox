@@ -49,7 +49,7 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
                                 "Level par time requires a player-controlled level");
         }
     }
-    detail::validate_collision_grid(definition.settings.collision_grid, result);
+    auto const grid{detail::validate_collision_grid(definition.settings.collision_grid, result)};
 
     std::unordered_set<LevelId> unlock_ids;
     for (auto const& id : definition.unlock_level_ids) {
@@ -96,6 +96,6 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
     if (!result.empty()) {
         return ioj::err<std::expected<LevelDefinition, Diagnostics>>(std::move(result));
     }
-    return LevelDefinition{std::move(definition)};
+    return LevelDefinition{std::move(definition), *grid};
 }
 } // namespace ioj::levels
