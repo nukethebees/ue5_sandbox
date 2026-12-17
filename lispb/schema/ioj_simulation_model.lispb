@@ -1,4 +1,4 @@
-(import common-scalars float double)
+(import common-scalars Float32 Float64)
 (import ioj-entity-id EntityId)
 (import packed-flags packed-flags)
 (import s7-settings-records finite-float s7-settings-record)
@@ -34,19 +34,19 @@
   (member preferred_direction @ioj_vector_3f)
   (member first_lateral @ioj_vector_3f)
   (member second_lateral @ioj_vector_3f)
-  (member roll_sin @float)
-  (member roll_cos @float))
+  (member roll_sin @Float32)
+  (member roll_cos @Float32))
 (record NavigationRiskUpdate
   (member tier ioj::sim::fighters::NavigationRiskTier)
   (member lower_risk_scan_count std::uint8_t))
 (record SeparationObservationParameters
-  (member separation_radius @float)
-  (member immediate_distance_squared @float)
-  (member close_distance_squared @float)
-  (member memory_retention @float)
-  (member separation_strength @float)
+  (member separation_radius @Float32)
+  (member immediate_distance_squared @Float32)
+  (member close_distance_squared @Float32)
+  (member memory_retention @Float32)
+  (member separation_strength @Float32)
   (member integral_bias std::uint32_t)
-  (member float_bias @float))
+  (member float_bias @Float32))
 (record SeparationObservation
   (member steering_memory @ioj_vector_3f)
   (member risk_tier ioj::sim::fighters::NavigationRiskTier))
@@ -67,9 +67,9 @@
   :generate-member-names true
   :constraint-policy ioj::settings::attack_distance_band_policy
   :comparison equality
-  (member minimum_ratio @float :default 0.4f32)
-  (member desired_ratio @float :default 0.5f32)
-  (member maximum_ratio @float :default 0.6f32)
+  (member minimum_ratio @Float32 :default 0.4f32)
+  (member desired_ratio @Float32 :default 0.5f32)
+  (member maximum_ratio @Float32 :default 0.6f32)
   (constructor all)
   (projections (s7 :tag "attack-distance-band")))
 
@@ -93,7 +93,7 @@
 (s7-settings-record FighterSimConfig
   (:tag "fighters")
   (member max_live_auto_spawned_fighters @settings_nonnegative_int :default 2000)
-  (member fire_point_distance @float :default 0f32 (s7 :exclude true))
+  (member fire_point_distance @Float32 :default 0f32 (s7 :exclude true))
   (member fire_dot_product_threshold @settings_dot_product :default 0.95f32)
   (member attack_distance_band ioj::settings::AttackDistanceBand :default #cpp{}cpp#)
   (finite-float speed 2000f32)
@@ -122,22 +122,22 @@
 
 (record PlayerFlightIntent
   :generate-member-names true
-  (member pitch @float :default 0f32)
-  (member yaw @float :default 0f32)
-  (member accelerator @float :default 0f32)
+  (member pitch @Float32 :default 0f32)
+  (member yaw @Float32 :default 0f32)
+  (member accelerator @Float32 :default 0f32)
   (member held @PlayerHeldControls :default #cpp{}cpp#))
 
 (record FlightControllerState
   (member speed_response @ioj_flight_response :default #cpp{}cpp#)
   (member brake_response @ioj_flight_response :default #cpp{}cpp#)
-  (member roll_angle @float :default 0f32)
-  (member elapsed_since_spawn @double :default 0.0)
+  (member roll_angle @Float32 :default 0f32)
+  (member elapsed_since_spawn @Float64 :default 0.0)
   (member effective_action ioj::sim::player::BoostBrakeState :default #cpp{}cpp#))
 
 (record PlayerResourceState
   :generate-member-names true
-  (member thrust_energy @float :default 1f32)
-  (member thrust_change_rate @float :default 0f32))
+  (member thrust_energy @Float32 :default 1f32)
+  (member thrust_change_rate @Float32 :default 0f32))
 
 (record PlayerPresentationState
   :generate-member-names true

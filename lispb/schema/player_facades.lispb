@@ -1,4 +1,4 @@
-(import common-scalars float)
+(import common-scalars Float32)
 (import phase-interface phase-interface)
 (import sandbox-types player_action_inputs player_resolution_inputs player_sim player_spawn_data)
 
@@ -8,7 +8,7 @@
     (parameter ledger "EntityLedger&")
     (parameter tables "EntityTables&")
     (parameter clock "SimClock const&")
-    (parameter missile_cooldown @float)))
+    (parameter missile_cooldown @Float32)))
 
 (phase-interface PreparationInterface @player_sim
   (method prepare_tick void (parameter dt "float const")))

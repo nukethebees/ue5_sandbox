@@ -1,4 +1,4 @@
-(import common-scalars float)
+(import common-scalars Float32)
 (import player-input FlightBindings)
 (import s7-settings-records s7-settings-record)
 (import sandbox-types int_point settings_positive_float)
@@ -65,8 +65,8 @@
   (member resolution @int_point :default 'default)
   (member window_mode @GameWindowMode :default #cpp{}cpp#)
   (member bit_options @VideoSettingsBitOptions :inline-members true :default #cpp{}cpp#)
-  (member frame_rate_limit @float :default 0f32 :finite true :minimum 0)
-  (member resolution_scale @float :default 0f32 :finite true :minimum 50 :maximum 100)
+  (member frame_rate_limit @Float32 :default 0f32 :finite true :minimum 0)
+  (member resolution_scale @Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
   (member overall_quality @GameGraphicsPreset :default #cpp{}cpp# (s7 :exclude true))
   (member view_distance_quality @GameQualityLevel :default #cpp{}cpp#)
   (member aa_method @GameAntiAliasingMethod :default #cpp{}cpp#)
@@ -86,10 +86,10 @@
 
 (s7-settings-record AudioSettings
   (:tag "audio-settings")
-  (member master_volume @float :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member music_volume @float :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member sfx_volume @float :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member ui_volume @float :default 0f32 :finite true :minimum 0 :maximum 1))
+  (member master_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member music_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member sfx_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member ui_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
 
 (packed-record ControlSettingsBitOptions
   :bits 8
@@ -99,9 +99,9 @@
   (member invert_gamepad_yaw bool))
 (s7-settings-record ControlsSettings
   (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
-  (member mouse_turn_sensitivity @float :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
-  (member gamepad_turn_sensitivity @float :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
-  (member gamepad_turn_dead_zone @float :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
+  (member mouse_turn_sensitivity @Float32 :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
+  (member gamepad_turn_sensitivity @Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
+  (member gamepad_turn_dead_zone @Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
   (member bit_options @ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
   (member bindings @FlightBindings :default #cpp{}cpp#)
   (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)

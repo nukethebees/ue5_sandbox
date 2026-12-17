@@ -1,4 +1,4 @@
-(import common-scalars float Int16 Int32 UInt32 UInt8)
+(import common-scalars Float32 Int16 Int32 UInt32 UInt8)
 (import fighter-navigation-types AvoidanceChoice NavigationRiskCode NavigationScanCount)
 (import ioj-entity-id EntityId)
 (import ioj-levels Team)
@@ -10,11 +10,11 @@
 (table FighterEntityData
   (column entity_ids @EntityId)
   (column integral_biases @UInt32)
-  (column float_biases @float)
+  (column float_biases @Float32)
   (column desired_move_locations @Vectors3f)
   (column desired_aiming_directions @Vectors3f)
   (column movement_directions @Vectors3f)
-  (column move_distances @float)
+  (column move_distances @Float32)
   (column navigation_update_countdowns_remaining_ticks @Int16)
   (column navigation_update_countdowns_periods @Int16)
   (column separation_steering @Vectors3f)
@@ -26,9 +26,9 @@
   (column target_ids @EntityId)
   (column target_locations @Vectors3f)
   (column target_velocities @Vectors3f)
-  (column intercept_times @float)
-  (column target_distance_sq @float)
-  (column target_radii @float)
+  (column intercept_times @Float32)
+  (column target_distance_sq @Float32)
+  (column target_radii @Float32)
   (column carrier_launched @UInt8))
 
 (table CapitalEntityData (column entity_ids @EntityId))
@@ -38,8 +38,8 @@
   (column rotations @Quaternion4fs)
   (column base_velocities @Vectors3f)
   (column damages @Int32)
-  (column speeds @float)
-  (column max_distances @float)
+  (column speeds @Float32)
+  (column max_distances @Float32)
   (column instigator_ids @EntityId)
   (column sources @LaserSource))
 
@@ -60,10 +60,10 @@
   (column rotations @Quaternion4fs)
   (column velocities @Vectors3f)
   (column damages @Int32)
-  (column lifetimes_remaining @float)
+  (column lifetimes_remaining @Float32)
   (column instigator_ids @EntityId)
-  (column initial_lifetimes @float)
-  (column spawn_times @float))
+  (column initial_lifetimes @Float32)
+  (column spawn_times @Float32))
 
 (table FighterSpawnQueue
   (column entity_indices ioj::sim::LevelEntityRef)
@@ -101,7 +101,7 @@
 (table TurningOrientationsColumns
   (column current @Quaternion4fs)
   (column desired @Quaternion4fs)
-  (column fractions @float))
+  (column fractions @Float32))
 
 (table FixedOrientationsColumns (column orientations @Quaternion4fs))
 

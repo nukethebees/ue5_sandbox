@@ -1,4 +1,4 @@
-(import common-scalars double)
+(import common-scalars Float64)
 (import sandbox-types ioj_campaign_id ioj_entity_ids ioj_level_ids ioj_string ioj_vector_3f)
 (import serialized-values serialized-values)
 
@@ -6,7 +6,7 @@
   :generate-member-names true
   (member target_entity_ids @ioj_entity_ids :default #cpp{}cpp#)
   (member offset_direction @ioj_vector_3f :default #cpp{}cpp#)
-  (member distance @double :default 0.0)
+  (member distance @Float64 :default 0.0)
   (constructor all)
   (projections (s7 :tag "camera")))
 
