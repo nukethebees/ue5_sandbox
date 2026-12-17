@@ -341,14 +341,12 @@ class TypeGraphBuilder {
     auto bind_registered_types() -> DiagnosticId {
         auto& strings{store_.strings()};
         for (auto const& [name, registered] : manifest_.types.entries) {
-            auto const spelling{strings.intern(manifest_.types.cpp_types.spelling_id(
-                manifest_.types.registered
-                    .cpp_type[manifest_.types.registered.index(registered)]))};
-            auto const spelling_text{str(spelling)};
             auto const& registry{manifest_.types.registered};
             auto const row{registry.index(registered)};
             auto const metadata{registry.semantics[row]};
             auto const physical{registry.cpp_type[row]};
+            auto const spelling{strings.intern(registry.cpp_types.spelling_id(physical))};
+            auto const spelling_text{str(spelling)};
             if (!registry.cpp_types.dependencies(physical).empty()) {
                 graph_.dependency_types_.emplace(name, physical);
             }
@@ -387,20 +385,16 @@ class TypeGraphBuilder {
                 }
             }
             if (match) {
-                if (manifest_.types.registered
-                        .semantics[manifest_.types.registered.index(registered)]
-                        .kind() != lispb::ExternalScalarKind::none) {
+                if (metadata.kind() != lispb::ExternalScalarKind::none) {
                     return diagnostics_.add<
                         DiagnosticKind::external_scalar_registration_matches_a_lispb_declaration>(
                         {}, str(name));
                 }
                 graph_.registered_types_.emplace(name, *match);
             } else {
-                auto const id{add_type(
-                    {.origin = TypeOrigin::registered_external, .name = name},
-                    spelling,
-                    external_type(manifest_.types.registered
-                                      .semantics[manifest_.types.registered.index(registered)]))};
+                auto const id{add_type({.origin = TypeOrigin::registered_external, .name = name},
+                                       spelling,
+                                       external_type(metadata))};
                 graph_.registered_types_.emplace(name, id);
             }
         }
