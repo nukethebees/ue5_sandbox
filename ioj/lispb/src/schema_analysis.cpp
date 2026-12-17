@@ -1593,8 +1593,27 @@ auto SchemaAnalyzer::analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<
     }
 }
 
-auto SchemaAnalyzer::register_type(FormId form, TypeRegistry& registry) -> DiagnosticId {
+auto classify_declaration(Diagnostics& diagnostics,
+                          Sources const& sources,
+                          Tokens const& tokens,
+                          Forms const& forms,
+                          FormId form) -> ErrorOr<ClassifiedForm> {
+    using Result = ErrorOr<ClassifiedForm>;
+    auto const word{forms.head_keyword(tokens, form)};
+    if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
+        return err<Result>(diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
+            forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
+    }
+    return ok<Result>(ClassifiedForm{form, *word});
+}
+
+auto SchemaAnalyzer::register_type(ClassifiedForm item, TypeRegistry& registry) -> DiagnosticId {
     using Result = DiagnosticId;
+    auto const [form, keyword]{item};
+    if (keyword != P::type) {
+        return diagnostics.add<DiagnosticKind::expected_form>(forms.token_span(tokens, form),
+                                                              P::type);
+    }
     auto binding{analyze_type_definition(form, registry)};
     RETURN_IF_ERROR(binding);
     auto const [name, type]{*binding};
@@ -1613,13 +1632,13 @@ static auto analyze_items(Fields const& fields, auto analyze) -> DiagnosticId {
     }
     return first;
 }
-auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> {
+auto SchemaAnalyzer::analyze_module(ClassifiedForm item) -> ErrorOr<ModuleHandle> {
     using Result = ErrorOr<ModuleHandle>;
 
-    auto const head{forms.head_keyword(tokens, form)};
+    auto const [form, head]{item};
     if (head == LanguageKeyword::schema_module) {
         auto fields_result{read_fields(form,
-                                       *head,
+                                       head,
                                        1,
                                        is_schema_schema_module_properties,
                                        is_schema_schema_module_declarations)};
@@ -1641,65 +1660,62 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         return ok<Result>(module);
     }
 
-    if (head == LanguageKeyword::settings_module) {
-        auto fields_result2{read_fields(form,
-                                        *head,
-                                        1,
-                                        is_schema_settings_module_properties,
-                                        is_schema_settings_module_declarations)};
-        RETURN_IF_ERROR(fields_result2);
-        auto const fields{std::move(*fields_result2)};
-
-        auto storage_form{fields.required(diagnostics, P::storage)};
-        RETURN_IF_ERROR(storage_form);
-        auto storage_name{forms.identifier(
-            diagnostics, sources, tokens, *storage_form, "settings storage record")};
-        RETURN_IF_ERROR(storage_name);
-        auto const* reference{tokens.reference_name(forms.token(*storage_form))};
-        auto const storage{
-            canonical_name(sources.strings(), reference ? reference->spelling : *storage_name)};
-        std::vector<SettingCategoryId> categories;
-        std::vector<SettingId> settings;
-        RETURN_IF_ERROR(analyze_items(fields, [&](ClassifiedForm item) -> DiagnosticId {
-            using Result = DiagnosticId;
-            auto const [declaration, kind]{item};
-            if (kind == P::category) {
-                auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
-                RETURN_IF_ERROR(category_result);
-                auto const category{std::move(*category_result)};
-
-                {
-                    auto& records{declarations.setting_categories};
-                    auto const record_id{records.append()};
-                    ASSIGN_OR_RETURN(records.name[record_id],
-                                     identifier(category.positional(0), "category name"));
-                    ASSIGN_OR_RETURN(records.label[record_id],
-                                     forms.text_id(diagnostics,
-                                                   sources,
-                                                   tokens,
-                                                   category.positional(1),
-                                                   "category label"));
-                    categories.push_back(record_id);
-                }
-            } else {
-                ASSIGN_OR_RETURN(settings.emplace_back(), analyze_setting(declaration));
-            }
-            return {};
-        }));
-
-        auto& records{declarations.settings_modules};
-        auto const record_id{records.append()};
-        ASSIGN_OR_RETURN(records.settings[record_id], analyze_module_settings(fields));
-        records.span[record_id] = forms.token_span(tokens, form);
-        records.state_name[record_id] = storage;
-        ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(fields));
-        records.categories[record_id] = declarations.range(categories);
-        records.settings_list[record_id] = declarations.range(settings);
-        return ok<Result>(record_id);
+    if (head == P::type) {
+        return err<Result>(diagnostics.add<DiagnosticKind::unknown_module_declaration>(
+            forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
     }
+    auto fields_result2{read_fields(form,
+                                    head,
+                                    1,
+                                    is_schema_settings_module_properties,
+                                    is_schema_settings_module_declarations)};
+    RETURN_IF_ERROR(fields_result2);
+    auto const fields{std::move(*fields_result2)};
 
-    return err<Result>(diagnostics.add<DiagnosticKind::unknown_module_declaration>(
-        forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
+    auto storage_form{fields.required(diagnostics, P::storage)};
+    RETURN_IF_ERROR(storage_form);
+    auto storage_name{
+        forms.identifier(diagnostics, sources, tokens, *storage_form, "settings storage record")};
+    RETURN_IF_ERROR(storage_name);
+    auto const* reference{tokens.reference_name(forms.token(*storage_form))};
+    auto const storage{
+        canonical_name(sources.strings(), reference ? reference->spelling : *storage_name)};
+    std::vector<SettingCategoryId> categories;
+    std::vector<SettingId> settings;
+    RETURN_IF_ERROR(analyze_items(fields, [&](ClassifiedForm item) -> DiagnosticId {
+        using Result = DiagnosticId;
+        auto const [declaration, kind]{item};
+        if (kind == P::category) {
+            auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
+            RETURN_IF_ERROR(category_result);
+            auto const category{std::move(*category_result)};
+
+            {
+                auto& records{declarations.setting_categories};
+                auto const record_id{records.append()};
+                ASSIGN_OR_RETURN(records.name[record_id],
+                                 identifier(category.positional(0), "category name"));
+                ASSIGN_OR_RETURN(
+                    records.label[record_id],
+                    forms.text_id(
+                        diagnostics, sources, tokens, category.positional(1), "category label"));
+                categories.push_back(record_id);
+            }
+        } else {
+            ASSIGN_OR_RETURN(settings.emplace_back(), analyze_setting(declaration));
+        }
+        return {};
+    }));
+
+    auto& records{declarations.settings_modules};
+    auto const record_id{records.append()};
+    ASSIGN_OR_RETURN(records.settings[record_id], analyze_module_settings(fields));
+    records.span[record_id] = forms.token_span(tokens, form);
+    records.state_name[record_id] = storage;
+    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(fields));
+    records.categories[record_id] = declarations.range(categories);
+    records.settings_list[record_id] = declarations.range(settings);
+    return ok<Result>(record_id);
 }
 
 auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& registry)

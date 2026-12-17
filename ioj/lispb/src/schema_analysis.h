@@ -29,6 +29,11 @@ struct TypeBinding;
 struct ModuleHandle;
 struct ExternalScalarId;
 
+auto classify_declaration(Diagnostics& diagnostics,
+                          Sources const& sources,
+                          Tokens const& tokens,
+                          Forms const& forms,
+                          FormId form) -> ErrorOr<ClassifiedForm>;
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
     Sources& sources;
@@ -37,8 +42,8 @@ struct SchemaAnalyzer {
     Evaluator& evaluator;
     Declarations& declarations;
 
-    auto analyze_module(FormId form) -> ErrorOr<ModuleHandle>;
-    auto register_type(FormId form, TypeRegistry& registry) -> DiagnosticId;
+    auto analyze_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
+    auto register_type(ClassifiedForm item, TypeRegistry& registry) -> DiagnosticId;
     auto analyze_type_definition(FormId form, TypeRegistry& registry) -> ErrorOr<TypeBinding>;
   private:
     auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;

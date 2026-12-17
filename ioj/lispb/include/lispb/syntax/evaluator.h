@@ -1,6 +1,7 @@
 #pragma once
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/source_span.h>
@@ -41,6 +42,7 @@ struct FileBinding {
     BindingKind kind;
     StringId name;
     FormId form;
+    LanguageKeyword declaration_keyword{};
     DefinitionState state{};
     ValueId value{};
 };
@@ -54,7 +56,8 @@ class Evaluator {
               SourceFileId file,
               StringId name,
               BindingKind kind,
-              FormId form) -> ErrorOr<BindingId>;
+              FormId form,
+              LanguageKeyword declaration_keyword = {}) -> ErrorOr<BindingId>;
     auto bind_macro(Diagnostics& diagnostics,
                     Sources const& sources,
                     Tokens const& tokens,

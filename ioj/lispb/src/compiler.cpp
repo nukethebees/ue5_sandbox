@@ -268,15 +268,9 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
             lispb::expand_forms(diagnostics, sources, tokens, forms, evaluator, forms.range(body))};
         RETURN_IF_ERROR(expand_forms_result);
         auto expanded{*expand_forms_result};
-        for (std::size_t index{}; index < expanded.count; ++index) {
-            auto form{forms.items(expanded)[index]};
-            auto head{forms.head(sources.strings(), tokens, form)};
-            auto const word{forms.head_keyword(tokens, form)};
-            if ((!word || !is_declaration_form(*word)) || forms.children(form).size() < 2) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
-                        forms.token_span(tokens, form), head));
-            }
+        for (auto form : forms.items(expanded)) {
+            auto item{classify_declaration(diagnostics, sources, tokens, forms, form)};
+            RETURN_IF_ERROR(item);
             auto identifier_result{forms.identifier(
                 diagnostics, sources, tokens, forms.child(form, 1), "declaration name")};
             RETURN_IF_ERROR(identifier_result);
@@ -288,7 +282,8 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
                                           file,
                                           name,
                                           lispb::BindingKind::declaration,
-                                          form)};
+                                          form,
+                                          item->keyword)};
             RETURN_IF_ERROR(id_result);
             auto id{*id_result};
             select(id);
@@ -319,8 +314,9 @@ auto EntryAnalysis::register_types(std::span<BindingId const> registry) -> Diagn
     using Result = DiagnosticId;
 
     for (auto binding : registry) {
+        auto const& entry{schemas.evaluator.binding(binding)};
         RETURN_IF_ERROR(
-            schemas.register_type(schemas.evaluator.binding(binding).form, manifest.types));
+            schemas.register_type({entry.form, entry.declaration_keyword}, manifest.types));
     }
     return {};
 }
@@ -328,27 +324,17 @@ auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> Diagnost
     using Result = DiagnosticId;
 
     for (auto const binding : selected.declarations) {
-        auto const form{schemas.evaluator.binding(binding).form};
-        auto const kind{schemas.forms.head_keyword(schemas.tokens, form)};
-        if (kind == LanguageKeyword::type) {
+        auto const& entry{schemas.evaluator.binding(binding)};
+        if (entry.declaration_keyword == LanguageKeyword::type) {
             if (!std::ranges::contains(selected.registry, binding)) {
                 auto analyze_type_definition_result{
-                    schemas.analyze_type_definition(form, manifest.types)};
+                    schemas.analyze_type_definition(entry.form, manifest.types)};
                 RETURN_IF_ERROR(analyze_type_definition_result);
             }
             continue;
         }
 
-        if (!kind) {
-            return schemas.diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
-                schemas.forms.token_span(schemas.tokens, form),
-                schemas.forms.head(schemas.sources.strings(), schemas.tokens, form));
-        }
-        if (*kind != LanguageKeyword::schema_module && *kind != LanguageKeyword::settings_module) {
-            return schemas.diagnostics.add<DiagnosticKind::expected_a_top_level_declaration>(
-                schemas.forms.token_span(schemas.tokens, form));
-        }
-        auto analyze_module_result{schemas.analyze_module(form)};
+        auto analyze_module_result{schemas.analyze_module({entry.form, entry.declaration_keyword})};
         RETURN_IF_ERROR(analyze_module_result);
         manifest.modules.push_back(*analyze_module_result);
     }
