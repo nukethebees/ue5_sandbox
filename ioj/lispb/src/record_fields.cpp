@@ -7,6 +7,8 @@
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/enum_domains.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -54,14 +56,14 @@ auto record_fields(Diagnostics& diagnostics,
                                        graph.strings().view(children.name[member]))};
             auto const occurrence{graph.resolved(module, key->enumeration)};
             auto const type{graph.occurrences().type[occurrence]};
-            if (graph.definition(type).kind() != TypeDefinitionKind::enumeration) {
+            if (type.kind() != LanguageKeyword::enum_) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
                                                                                             ctx));
             }
 
             auto const& domains{graph.enum_domains()};
-            auto const domain{domains.find(graph.source_declaration(type))};
+            auto const domain{domains.find(type.declaration())};
             auto const& names{domains.indices[domain].by_name};
             auto const it{names.find(key->enumerator)};
             auto const name{graph.strings().view(key->enumerator)};
@@ -78,7 +80,7 @@ auto record_fields(Diagnostics& diagnostics,
             }
 
             auto& group{
-                result.accessors.try_emplace(type, AccessorGroup{occurrence, {}}).first->second};
+                result.accessors.try_emplace(domain, AccessorGroup{occurrence, {}}).first->second};
             group.fields.push_back({member, enumerator, result.direct.size() - 1});
         }
 
@@ -90,7 +92,7 @@ auto record_fields(Diagnostics& diagnostics,
         auto const occurrence{graph.resolved(module, children.type[member])};
         auto const& occurrences{graph.occurrences()};
         auto const type{occurrences.type[occurrence]};
-        auto const nested{graph.source_declaration(type)};
+        auto const nested{type.declaration()};
         if (records.packed[record] || children.count[member] ||
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||

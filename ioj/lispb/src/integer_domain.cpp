@@ -1,8 +1,8 @@
 #include <lispb/schema/integer_domain.h>
 
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/type_graph.h>
 
 #include <optional>
@@ -10,14 +10,10 @@
 namespace lispb {
 
 auto integer_domain(TypeGraph const& graph, TypeId const type) -> std::optional<IntegerDomainId> {
-    auto const definition{graph.definition(type)};
-    auto const& definitions{graph.definitions()};
-
-    switch (definition.kind()) {
-        case TypeDefinitionKind::integer_scalar:
-            return definitions.integer_scalars.domain[definition];
-        default:
-            return std::nullopt;
+    if (type.kind() != LanguageKeyword::integer_scalar) {
+        return std::nullopt;
     }
+
+    return graph.declarations().integer_scalars.domain[type.declaration()];
 }
 }

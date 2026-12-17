@@ -2,10 +2,12 @@
 
 #include <lispb/schema/indices.h>
 
+#include <cstdint>
+
 namespace lispb::detail {
 
 struct TypeDependencyEdge {
-    TypeId owner;
+    std::uint32_t owner;
     TypeId target;
 };
 

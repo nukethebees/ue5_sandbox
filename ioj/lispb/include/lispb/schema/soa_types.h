@@ -2,16 +2,15 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
-#include <lispb/schema/type_definition_id.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -43,11 +42,10 @@ struct SoaBody {
 };
 using SoaBodies = std::map<DeclarationHandle, std::map<FunctionSchemaId, SoaBody>>;
 struct SoaTypes {
-    using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::soa>;
+    using Index = TaggedIndex<TypeId, LanguageKeyword::table>;
 
-    [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto columns_of(TypeDefinitionId id) const -> std::span<SoaColumnId const>;
-    void set_columns(TypeDefinitionId id, std::span<SoaColumnId const> values);
+    [[nodiscard]] auto columns_of(TypeId id) const -> std::span<SoaColumnId const>;
+    void set_columns(TypeId id, std::span<SoaColumnId const> values);
 
     IndexedColumn<SemanticRange, Index> columns;
     std::vector<SoaColumnId> columns_values;

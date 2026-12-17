@@ -18,6 +18,7 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -107,7 +108,7 @@ class RecordLowering : public CppIRBuilder {
             types.push_back(lower_member_type(ctx, member));
         }
 
-        members.append(lower_enum_accessors(ctx, ctx.semantic.declared(record_id), types));
+        members.append(lower_enum_accessors(ctx, TypeId{record_id}, types));
         std::size_t position{};
 
         for (auto member : fields) {

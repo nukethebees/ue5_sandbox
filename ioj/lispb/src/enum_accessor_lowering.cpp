@@ -25,7 +25,7 @@ class EnumAccessorLowering : public CppIRBuilder {
 
     auto emit(LoweringContext& ctx, TypeId record, std::span<CppTypeId const> types) -> Nodes {
         auto const& graph{ctx.semantic};
-        auto const& fields{graph.definitions().records.fields[graph.definition(record)]};
+        auto const& fields{graph.definitions().records.fields[record]};
         auto const& groups{fields.accessors};
         if (groups.empty()) {
             return {};

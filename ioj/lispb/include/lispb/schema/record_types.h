@@ -5,26 +5,19 @@
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/semantic_range.h>
-#include <lispb/schema/type_definition_id.h>
 
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
 
 namespace lispb {
 
 struct RecordTypes {
-    using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::record>;
+    using Index = TaggedIndex<TypeId, LanguageKeyword::record>;
 
-    [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ResolvedChildId const>;
-    void set_members(TypeDefinitionId id, std::span<ResolvedChildId const> values);
+    [[nodiscard]] auto members_of(TypeId id) const -> std::span<ResolvedChildId const>;
+    void set_members(TypeId id, std::span<ResolvedChildId const> values);
 
-    IndexedColumn<std::uint8_t, Index> packed;
-    IndexedColumn<std::optional<std::uint32_t>, Index> bits;
-    IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
-    IndexedColumn<lispb::LanguageKeyword, Index> bit_order;
     IndexedColumn<ReaderRequirements, Index> readers;
     IndexedColumn<RecordFields, Index> fields;
     IndexedColumn<std::vector<RecordArgument>, Index> arguments;

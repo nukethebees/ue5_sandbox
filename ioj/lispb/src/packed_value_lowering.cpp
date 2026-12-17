@@ -19,6 +19,8 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
+#include <lispb/schema/enum_domains.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/type_graph.h>
 
@@ -37,8 +39,8 @@
 namespace lispb::cpp::detail {
 namespace {
 
-auto composite(TypeDefinitionKind kind) -> bool {
-    return kind == TypeDefinitionKind::record || kind == TypeDefinitionKind::tagged_union;
+auto composite(LanguageKeyword kind) -> bool {
+    return kind == LanguageKeyword::record || kind == LanguageKeyword::tagged_union;
 }
 
 class PackedEmitter : public CppIRBuilder {
@@ -100,10 +102,9 @@ class PackedEmitter : public CppIRBuilder {
         std::vector<CppTypeId> types(layout.placements.size());
         packed_members(types);
 
-        if (graph_.definition(type_).kind() == TypeDefinitionKind::record) {
+        if (type_.kind() == LanguageKeyword::record) {
             append(functions_, lower_enum_accessors(context_, type_, types));
-            append(functions_,
-                   lower_record_groups(context_, graph_.source_declaration(type_), type(name_)));
+            append(functions_, lower_record_groups(context_, type_.declaration(), type(name_)));
         }
 
         Nodes members{access()};
@@ -148,13 +149,13 @@ class PackedEmitter : public CppIRBuilder {
             inherited.push_back(text(name));
         }
 
-        auto const declaration_id{graph_.source_declaration(type_)};
-        auto const kind{graph_.definition(type_).kind()};
+        auto const declaration_id{type_.declaration()};
+        auto const kind{type_.kind()};
         StringId export_specifier{};
 
-        if (kind == TypeDefinitionKind::record) {
+        if (kind == LanguageKeyword::record) {
             export_specifier = context_.declarations.records.export_specifier[declaration_id];
-        } else if (kind == TypeDefinitionKind::tagged_union) {
+        } else if (kind == LanguageKeyword::tagged_union) {
             export_specifier = context_.declarations.tagged_unions.export_specifier[declaration_id];
         }
 
@@ -175,17 +176,16 @@ class PackedEmitter : public CppIRBuilder {
 
   private:
     auto bit_layout() const -> BitLayout const& { return graph_.bit_layout(type_); }
-    auto scalar_owner() const -> bool { return !composite(graph_.definition(type_).kind()); }
+    auto scalar_owner() const -> bool { return !composite(type_.kind()); }
 
     auto value_type(LoweringContext& ctx, TypeId type, std::uint32_t bits) -> CppTypeId {
         auto const& graph{ctx.semantic};
-        auto const definition{graph.definition(type)};
-        auto const kind{definition.kind()};
+        auto const kind{type.kind()};
         if (composite(kind) && is_packed_projection(graph, type)) {
             return named_type(ctx.text(graph.cpp_spelling(type)), NameOrigin::global);
         }
 
-        if (kind == TypeDefinitionKind::enumeration) {
+        if (kind == LanguageKeyword::enum_) {
             if (graph_.cpp_spelling(type).value) {
                 return named_type(ctx.text(graph.cpp_spelling(type)), NameOrigin::global);
             }
@@ -197,8 +197,7 @@ class PackedEmitter : public CppIRBuilder {
 
         if (auto const domain{integer_domain(graph, type)}) {
             auto const spelling{ctx.text(graph.cpp_spelling(type))};
-            if (graph.mapped(type) ||
-                (kind == TypeDefinitionKind::external && !fixed_width_integer(spelling))) {
+            if (graph.mapped(type)) {
                 return named_type(spelling, NameOrigin::global);
             }
 
@@ -400,17 +399,15 @@ class PackedEmitter : public CppIRBuilder {
                       std::uint32_t offset = 0,
                       bool raw_bits = false) {
         field_value_types_.emplace(name, decoded);
-        auto const& definitions{graph_.definitions()};
-        auto const definition{graph_.definition(logical)};
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
 
         if (auto const domain{integer_domain(graph_, logical)}) {
             minimum = graph_.declarations().integer_domains.minimum_value[*domain];
             maximum = graph_.declarations().integer_domains.maximum_value[*domain];
-        } else if (definition.kind() == TypeDefinitionKind::enumeration) {
+        } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!graph_.cpp_spelling(logical).value) {
-                auto const domain{definitions.enums.domain[definition]};
+                auto const domain{graph_.enum_domains().find(logical.declaration())};
                 if (auto const range{graph_.enum_domains().contiguous_value_range(domain)}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
@@ -436,9 +433,8 @@ class PackedEmitter : public CppIRBuilder {
             {type("storage_type"),
              decoded,
              intern_type(std::to_string(offset)),
-             intern_type(logical == type_ && !composite(graph_.definition(type_).kind())
-                             ? "storage.encoded_bits"
-                             : std::to_string(bits))})};
+             intern_type(logical == type_ && !composite(type_.kind()) ? "storage.encoded_bits"
+                                                                      : std::to_string(bits))})};
         constant(metadata, name, descriptor, initializer);
     }
 
@@ -558,8 +554,6 @@ class PackedEmitter : public CppIRBuilder {
                        CppTypeId decoded,
                        Nodes& metadata,
                        bool field_range = false) -> Predicate {
-        auto const& definitions{graph_.definitions()};
-        auto const definition{graph_.definition(scalar)};
         auto const qualify = [&](std::string_view suffix) {
             return prefix.empty() ? std::string{suffix} : std::format("{}_{}", prefix, suffix);
         };
@@ -609,10 +603,10 @@ class PackedEmitter : public CppIRBuilder {
             return any(alternatives);
         }
 
-        switch (definition.kind()) {
-            case TypeDefinitionKind::enumeration: {
-                auto const domain{definitions.enums.domain[definition]};
+        switch (scalar.kind()) {
+            case LanguageKeyword::enum_: {
                 auto const& domains{graph_.enum_domains()};
+                auto const domain{domains.find(scalar.declaration())};
                 if (auto const range{domains.contiguous_value_range(domain)}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
@@ -658,7 +652,6 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto domain_implies_width(TypeId logical, std::uint32_t bits) const -> bool {
-        auto const& definitions{graph_.definitions()};
         if (auto const domain{integer_domain(graph_, logical)}) {
             auto const& scalars{graph_.declarations().integer_domains};
             auto const signedness{scalars.signedness[*domain] != 0};
@@ -668,10 +661,9 @@ class PackedEmitter : public CppIRBuilder {
                    (!signedness || minimum < scalars.minimum_value[*domain]);
         }
 
-        auto const definition{graph_.definition(logical)};
-        if (definition.kind() == TypeDefinitionKind::enumeration) {
-            auto const domain{definitions.enums.domain[definition]};
+        if (logical.kind() == LanguageKeyword::enum_) {
             auto const& domains{graph_.enum_domains()};
+            auto const domain{domains.find(logical.declaration())};
             auto const& info{domains.indices[domain]};
 
             return info.known && domains.largest[domain] &&
@@ -687,7 +679,7 @@ class PackedEmitter : public CppIRBuilder {
                         std::string const& field,
                         std::uint32_t bits,
                         bool checked_domain) -> Predicate {
-        if (graph_.definition(logical).kind() == TypeDefinitionKind::enumeration) {
+        if (logical.kind() == LanguageKeyword::enum_) {
             if (graph_.cpp_spelling(logical).value) {
                 if (graph_.bit_layout(logical).storage_bits <= bits ||
                     (checked_domain && domain_implies_width(logical, bits))) {
@@ -718,7 +710,7 @@ class PackedEmitter : public CppIRBuilder {
     auto validator(std::string const& name, CppTypeId alias, Predicate domain, Predicate width)
         -> Validation {
         Validation result{.input_required = domain.has_value() || width.has_value()};
-        if (!result.input_required && composite(graph_.definition(type_).kind())) {
+        if (!result.input_required && composite(type_.kind())) {
             return result;
         }
 
@@ -744,7 +736,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto aggregate(BitPlacement const& placement) const -> bool {
-        return composite(graph_.definition(placement.type).kind()) || placement.boundary;
+        return composite(placement.type.kind()) || placement.boundary;
     }
 
     auto access_type(BitPlacement const& placement) -> CppTypeId {
@@ -758,13 +750,11 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto record_invalid(TypeId record_id) const -> std::optional<std::uint64_t> {
-        auto const definition{graph_.definition(record_id)};
-        if (definition.kind() != TypeDefinitionKind::record) {
+        if (record_id.kind() != LanguageKeyword::record) {
             return {};
         }
 
-        auto const& records{graph_.definitions().records};
-        return records.invalid_raw_value[definition];
+        return graph_.declarations().records.invalid_value[record_id.declaration()];
     }
 
     void integer_constants(BitPlacement const& placement,
@@ -857,9 +847,9 @@ class PackedEmitter : public CppIRBuilder {
         comparison(!scalar || !std_types().is_signed_integer(
                                   value_type(context_, type_, *layout.encoded_bits)));
 
-        if (graph_.definition(type_).kind() == TypeDefinitionKind::integer_scalar) {
+        if (type_.kind() == LanguageKeyword::integer_scalar) {
             auto const& declarations{context_.declarations};
-            auto const source{graph_.source_declaration(type_)};
+            auto const source{type_.declaration()};
             if (std::ranges::contains(
                     declarations.items(declarations.integer_scalars.operators[source]),
                     LanguageKeyword::dec_pre)) {

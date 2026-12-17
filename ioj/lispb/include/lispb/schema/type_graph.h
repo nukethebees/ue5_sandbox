@@ -13,14 +13,14 @@
 #include <lispb/schema/indices.h>
 #include <lispb/schema/resolved_occurrences.h>
 #include <lispb/schema/soa_types.h>
-#include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definitions.h>
 #include <lispb/schema/type_origin.h>
 
+#include <array>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <map>
-#include <ranges>
 #include <set>
 #include <span>
 #include <vector>
@@ -78,20 +78,12 @@ class TypeGraph {
     auto namespace_name(TypeId id) const -> StringId;
     auto name(TypeId id) const -> StringId;
     auto cpp_spelling(TypeId id) const -> StringId;
-    auto definition(TypeId id) const -> TypeDefinitionId;
     auto module(TypeId id) const -> lispb::ModuleHandle;
     auto nested_table(ResolvedOccurrenceId id) const -> lispb::DeclarationHandle;
-    auto source_declaration(TypeId id) const -> lispb::DeclarationHandle;
 
-    auto types() const {
-        return std::views::iota(std::uint32_t{},
-                                static_cast<std::uint32_t>(definitions_ids_.size())) |
-               std::views::transform([](std::uint32_t index) { return TypeId{index}; });
-    }
-
-    auto declared(DeclarationHandle declaration) const -> TypeId {
-        return declared_.at(declaration);
-    }
+    auto types() const -> std::span<TypeId const> { return types_; }
+    auto index(TypeId id) const -> std::uint32_t;
+    auto slot_count() const -> std::size_t { return cpp_spellings_.size(); }
 
     // Every authored occurrence is bound before semantic definitions and lowering.
     auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
@@ -114,8 +106,6 @@ class TypeGraph {
         lispb::TypeRefId reference;
     };
 
-    auto index(TypeId id) const -> std::uint32_t;
-
     TypeDefinitions definitions_;
     EnumDomains enum_domains_;
     ResolvedOccurrences occurrences_;
@@ -128,13 +118,13 @@ class TypeGraph {
     lispb::Declarations* declarations_{};
     lispb::cpp::CppTypes* cpp_types_{};
 
+    std::array<std::uint32_t, 256> bases_{};
+    std::vector<TypeId> types_;
     std::vector<TypeOrigin> origins_;
     std::vector<StringId> namespace_names_;
     std::vector<StringId> names_;
     std::vector<StringId> cpp_spellings_;
-    std::vector<TypeDefinitionId> definitions_ids_;
     std::vector<lispb::ModuleHandle> modules_;
-    std::vector<lispb::DeclarationHandle> source_declarations_;
 
     std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards_;
 
@@ -144,7 +134,6 @@ class TypeGraph {
 
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::set<TypeId> mapped_;
-    std::map<DeclarationHandle, TypeId> declared_;
 };
 
 auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifest)

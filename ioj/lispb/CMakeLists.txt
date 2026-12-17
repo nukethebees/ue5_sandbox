@@ -27,21 +27,16 @@ target_sources(lispb
     src/enum_domains.cpp
     src/enum_array_lowering.cpp
     src/enum_array_schemas.cpp
-    src/enum_array_types.cpp
     src/enum_lowering.cpp
     src/enum_schemas.cpp
-    src/enum_types.cpp
     src/enumerator_schemas.cpp
-    src/external_types.cpp
     src/facade_lowering.cpp
     src/facade_schemas.cpp
-    src/facade_types.cpp
     src/format_expansion.cpp
     src/function_schemas.cpp
     src/generator.cpp
     src/integer_domain.cpp
     src/integer_scalar_schemas.cpp
-    src/integer_scalar_types.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/module_assembly.cpp

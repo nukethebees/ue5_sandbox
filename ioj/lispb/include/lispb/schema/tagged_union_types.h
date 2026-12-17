@@ -1,13 +1,12 @@
 #pragma once
 
 #include <lispb/indexed_column.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
-#include <lispb/schema/type_definition_id.h>
 
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
 
@@ -20,14 +19,12 @@ struct ResolvedCase {
 };
 
 struct TaggedUnionTypes {
-    using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::tagged_union>;
+    using Index = TaggedIndex<TypeId, LanguageKeyword::tagged_union>;
 
-    [[nodiscard]] auto append(ResolvedChildId tag_member, std::span<ResolvedCase const> values)
-        -> TypeDefinitionId;
-    [[nodiscard]] auto cases_of(TypeDefinitionId id) const -> std::span<ResolvedCase const>;
+    void set_cases(TypeId id, std::span<ResolvedCase const> values);
+    [[nodiscard]] auto cases_of(TypeId id) const -> std::span<ResolvedCase const>;
 
     IndexedColumn<ResolvedChildId, Index> tag;
-    IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<SemanticRange, Index> cases;
     std::vector<ResolvedCase> case_values;
 };

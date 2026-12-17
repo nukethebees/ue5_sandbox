@@ -13,6 +13,7 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/s7_field_options.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -48,15 +49,14 @@ class RecordReaderLowering : public CppIRBuilder {
     void
         lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission) {
         auto const& records{ctx.declarations.records};
-        auto const type{ctx.semantic.declared(record)};
+        TypeId const type{record};
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
 
-        auto const definition{ctx.semantic.definition(type)};
         auto const& resolved{ctx.semantic.definitions().records};
-        auto const& fields{resolved.arguments[definition]};
-        auto const& requirements{resolved.readers[definition]};
+        auto const& fields{resolved.arguments[type]};
+        auto const& requirements{resolved.readers[type]};
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
 

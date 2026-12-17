@@ -2,21 +2,13 @@
 
 namespace lispb {
 
-auto TaggedUnionTypes::append(ResolvedChildId const tag_member,
-                              std::span<ResolvedCase const> const values) -> TypeDefinitionId {
-    auto const row{static_cast<std::uint32_t>(cases.size())};
-    tag.push_back(tag_member);
-    bits.emplace_back();
-    cases.push_back({static_cast<std::uint32_t>(case_values.size()),
-                     static_cast<std::uint32_t>(values.size())});
+void TaggedUnionTypes::set_cases(TypeId id, std::span<ResolvedCase const> values) {
+    cases[id] = {static_cast<std::uint32_t>(case_values.size()),
+                 static_cast<std::uint32_t>(values.size())};
     case_values.insert(case_values.end(), values.begin(), values.end());
-
-    return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::tagged_union)
-                             << TypeDefinitionId::kind_shift) |
-                            row};
 }
 
-auto TaggedUnionTypes::cases_of(TypeDefinitionId const id) const -> std::span<ResolvedCase const> {
+auto TaggedUnionTypes::cases_of(TypeId const id) const -> std::span<ResolvedCase const> {
     auto const range{cases[id]};
     return std::span{case_values}.subspan(range.begin, range.count);
 }

@@ -7,6 +7,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -39,7 +40,7 @@ class EnumArrayLowering : public CppIRBuilder {
             return emission;
         }
 
-        auto const type{ctx.semantic.declared(array)};
+        TypeId const type{array};
         auto const array_type{
             named_type(ctx.text(ctx.semantic.cpp_spelling(type)), NameOrigin::global)};
         auto const projection{template_type(
@@ -50,8 +51,7 @@ class EnumArrayLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
 
-        for (auto const field :
-             ctx.semantic.definitions().enum_arrays.field_names[ctx.semantic.definition(type)]) {
+        for (auto const field : ctx.semantic.definitions().enum_arrays.field_names[type]) {
             names.push_back(string_literal(field));
         }
 

@@ -7,6 +7,7 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/physical_type_form.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 
@@ -30,10 +31,9 @@ class GroupLowering : public CppIRBuilder {
     auto emit(DeclarationHandle record, CppTypeId self) -> Nodes {
         auto result{node_list()};
         auto const& declarations{ctx_.declarations};
-        auto const type{ctx_.semantic.declared(record)};
+        TypeId const type{record};
 
-        for (auto const& group :
-             ctx_.semantic.definitions().records.fields[ctx_.semantic.definition(type)].groups) {
+        for (auto const& group : ctx_.semantic.definitions().records.fields[type].groups) {
             auto const unpack{name(group.unpack)};
 
             for (auto const read_only : {false, true}) {

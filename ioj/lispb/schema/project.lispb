@@ -2,16 +2,6 @@
 
 (import packed-flags packed-flags)
 
-(enum TypeDefinitionKind
-  (value external)
-  (value enumeration)
-  (value enum_array :groups (aggregate))
-  (value integer_scalar)
-  (value record :groups (aggregate))
-  (value soa :groups (aggregate))
-  (value facade)
-  (value tagged_union :groups (aggregate)))
-
 (enum ValueKind
   :bit-width 3
   (value integer)
@@ -264,7 +254,6 @@
   (column roots @handle_range))
 
 (export-cpp
-  (header "schema/type_definition_kind.h" (namespace lispb TypeDefinitionKind))
   (header "value_id.h" (namespace lispb ValueKind ValueId))
   (header "token_kind.h" (namespace lispb TokenKind))
   (header "word_spelling.h" (namespace lispb WordSpelling))

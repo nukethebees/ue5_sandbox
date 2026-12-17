@@ -7,9 +7,8 @@
 
 namespace lispb::detail {
 
-auto TypeDependencies::of(TypeId type) const -> std::span<TypeId const> {
-    return std::span{targets}.subspan(offsets[type.value],
-                                      offsets[type.value + 1] - offsets[type.value]);
+auto TypeDependencies::of(std::uint32_t owner) const -> std::span<TypeId const> {
+    return std::span{targets}.subspan(offsets[owner], offsets[owner + 1] - offsets[owner]);
 }
 
 auto dependency_ranges(std::size_t count, std::vector<TypeDependencyEdge> edges, bool unique)
@@ -23,7 +22,7 @@ auto dependency_ranges(std::size_t count, std::vector<TypeDependencyEdge> edges,
     for (std::uint32_t index{}; index < count; ++index) {
         result.offsets.push_back(static_cast<std::uint32_t>(result.targets.size()));
 
-        while (position < edges.size() && edges[position].owner.value == index) {
+        while (position < edges.size() && edges[position].owner == index) {
             auto const target{edges[position++].target};
             if (!unique || !std::ranges::contains(
                                std::span{result.targets}.subspan(result.offsets.back()), target)) {

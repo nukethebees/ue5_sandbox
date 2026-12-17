@@ -41,7 +41,7 @@ auto documentation_roots(Diagnostics& diagnostics,
         auto const before{records.size()};
 
         for (auto const type : graph.types()) {
-            auto const record{graph.source_declaration(type)};
+            auto const record{type.declaration()};
             if (record.value && record.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_projection[record] &&
                 store.records.s7_projection[record]->tag == root) {
@@ -66,13 +66,13 @@ auto scheme_reference(TypeGraph const& graph, std::vector<TypeId> records) -> st
 
     for (std::size_t index{}; index < records.size(); ++index) {
         auto const type{records[index]};
-        auto const record{graph.source_declaration(type)};
+        auto const record{type.declaration()};
 
         result += "\n## `";
         result += strings.view(store.records.s7_projection[record]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
-        for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
+        for (auto const& path : graph.definitions().records.arguments[type]) {
             auto const member{path.member};
             if (path.kind == ArgumentKind::excluded) {
                 continue;
@@ -88,7 +88,7 @@ auto scheme_reference(TypeGraph const& graph, std::vector<TypeId> records) -> st
             result += strings.view(graph.name(member_type));
             result += "` |";
 
-            auto const enumeration{graph.source_declaration(member_type)};
+            auto const enumeration{member_type.declaration()};
             if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_projection[enumeration] &&
                 std::find(records.begin(), records.end(), member_type) == records.end()) {

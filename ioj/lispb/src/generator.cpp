@@ -42,11 +42,7 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
-#include <lispb/schema/enum_types.h>
-#include <lispb/schema/external_types.h>
-#include <lispb/schema/facade_types.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
@@ -93,7 +89,18 @@ class ModuleLowering : public CppIRBuilder {
         auto decls{node_list()};
         auto prefix{node_list()};
 
-        for (auto const& [node, kind] : graph.forward_declarations(module)) {
+        auto const& forwards{graph.forward_declarations(module)};
+        if (forwards.empty()) {
+            return {};
+        }
+
+        for (auto const node : graph.types()) {
+            auto const it{forwards.find(node)};
+            if (it == forwards.end()) {
+                continue;
+            }
+
+            auto const kind{it->second};
             auto const namespace_name{std::string{text_view(graph.namespace_name(node))}};
             auto declaration{forward_declaration(
                 name(text_view(graph.cpp_spelling(node))
@@ -137,7 +144,7 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
                                     "export"};
 
     for (auto const type : graph.types()) {
-        auto const record{graph.source_declaration(type)};
+        auto const record{type.declaration()};
         if (!record.value) {
             continue;
         }
@@ -175,20 +182,19 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
     std::string source;
 
     for (auto const& [tag, type] : tags) {
-        auto const record{graph.source_declaration(type)};
+        auto const record{type.declaration()};
         std::string fields;
         std::string defaults;
         bool has_defaults{};
         auto const& projection{*projection_of(record)};
 
         if (record.kind() == LanguageKeyword::enum_array) {
-            for (auto const name :
-                 graph.definitions().enum_arrays.field_names[graph.definition(type)]) {
+            for (auto const name : graph.definitions().enum_arrays.field_names[type]) {
                 std::format_to(
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
         } else {
-            for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
+            for (auto const& path : graph.definitions().records.arguments[type]) {
                 if (path.kind == ArgumentKind::excluded) {
                     continue;
                 }
@@ -292,10 +298,8 @@ auto ModuleLowerer::lower_output(Declarations& store, ModuleHandle module_id)
             for (auto value : decls) {
                 switch (value.kind()) {
                     case LanguageKeyword::integer_scalar:
-                        emissions.push_back(detail::lower_packed_value(ctx, graph.declared(value)));
-                        break;
                     case LanguageKeyword::tagged_union:
-                        emissions.push_back(detail::lower_packed_value(ctx, graph.declared(value)));
+                        emissions.push_back(detail::lower_packed_value(ctx, TypeId{value}));
                         break;
                     case LanguageKeyword::record: {
                         if (!store.records.packed[value]) {
@@ -303,7 +307,7 @@ auto ModuleLowerer::lower_output(Declarations& store, ModuleHandle module_id)
                             break;
                         }
 
-                        emissions.push_back(detail::lower_packed_value(ctx, graph.declared(value)));
+                        emissions.push_back(detail::lower_packed_value(ctx, TypeId{value}));
                         if (store.records.s7_projection[value]) {
                             detail::lower_record_reader(ctx, value, emissions.back());
                         }

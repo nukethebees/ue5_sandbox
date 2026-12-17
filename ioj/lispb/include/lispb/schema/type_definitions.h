@@ -1,10 +1,9 @@
 #pragma once
 
+#include <lispb/indexed_column.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/enum_array_types.h>
-#include <lispb/schema/enum_types.h>
-#include <lispb/schema/external_types.h>
-#include <lispb/schema/facade_types.h>
-#include <lispb/schema/integer_scalar_types.h>
+#include <lispb/schema/indices.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/resolved_children.h>
 #include <lispb/schema/soa_columns.h>
@@ -14,15 +13,13 @@
 namespace lispb {
 
 struct TypeDefinitions {
-    ExternalTypes externals;
-    EnumTypes enums;
     EnumArrayTypes enum_arrays;
-    IntegerScalarTypes integer_scalars;
+    IndexedColumn<ResolvedOccurrenceId, TaggedIndex<TypeId, LanguageKeyword::integer_scalar>>
+        scalar_relationships;
     ResolvedChildren children;
     RecordTypes records;
     TaggedUnionTypes tagged_unions;
     SoaTypes soas;
-    FacadeTypes facades;
     SoaColumns soa_columns;
 };
 

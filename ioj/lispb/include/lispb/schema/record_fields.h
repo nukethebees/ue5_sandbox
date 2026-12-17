@@ -56,7 +56,7 @@ struct RecordFields {
     std::set<StringId> direct;
     std::vector<RecordFieldPath> ordered;
     std::map<StringId, std::size_t> by_name;
-    std::map<TypeId, AccessorGroup> accessors;
+    std::map<EnumDomainId, AccessorGroup> accessors;
     auto find(StringId name) const -> std::optional<RecordFieldPath> {
         auto it{by_name.find(name)};
         if (it == by_name.end()) {

@@ -2,7 +2,6 @@
 
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/type_definition_id.h>
 
 #include <optional>
 

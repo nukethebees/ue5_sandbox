@@ -2,8 +2,8 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/type_definition_id.h>
 
 #include <cstdint>
 #include <vector>
@@ -11,9 +11,7 @@
 namespace lispb {
 
 struct EnumArrayTypes {
-    using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::enum_array>;
-
-    [[nodiscard]] auto append() -> TypeDefinitionId;
+    using Index = TaggedIndex<TypeId, LanguageKeyword::enum_array>;
 
     IndexedColumn<ResolvedOccurrenceId, Index> index_type;
     IndexedColumn<ResolvedOccurrenceId, Index> value_type;

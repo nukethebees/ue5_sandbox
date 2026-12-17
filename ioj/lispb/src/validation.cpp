@@ -45,7 +45,8 @@
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/integer_scalar_types.h>
+#include <lispb/schema/indices.h>
+#include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -528,7 +529,7 @@ class Validator {
 
         auto const& occurrences{graph_.occurrences()};
         auto const index{graph_.resolved(module_, arrays.index_type[array])};
-        auto const source{graph_.source_declaration(occurrences.type[index])};
+        auto const source{occurrences.type[index].declaration()};
         if (!source.value || source.kind() != LanguageKeyword::enum_ ||
             !declarations_.enums.enum_array[source] ||
             occurrences.physical_form[index] != PhysicalTypeForm::value ||
@@ -538,7 +539,7 @@ class Validator {
         }
 
         auto const value{graph_.resolved(module_, arrays.value_type[array])};
-        if (graph_.definition(occurrences.type[value]).kind() == TypeDefinitionKind::enum_array) {
+        if (occurrences.type[value].kind() == LanguageKeyword::enum_array) {
             return diagnostics_.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
         }
 
@@ -1160,7 +1161,7 @@ class Validator {
     auto validate_output(lispb::ModuleHandle const& module,
 
                          std::map<std::string, DeclarationHandle>& generated_names,
-                         std::map<DeclarationHandle, RecordFields>& fields) -> DiagnosticId {
+                         RecordTypes& records) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& modules{declarations_.output_groups};
@@ -1222,8 +1223,8 @@ class Validator {
                         break;
                     case LanguageKeyword::record: {
 
-                        RETURN_IF_ERROR(
-                            validate_record(value, declarations_.cpp_types, fields.at(value)));
+                        RETURN_IF_ERROR(validate_record(
+                            value, declarations_.cpp_types, records.fields[TypeId{value}]));
 
                         break;
                     }
@@ -1262,7 +1263,7 @@ class Validator {
         return {};
     }
 
-    auto run(std::map<DeclarationHandle, RecordFields>& fields) -> DiagnosticId {
+    auto run(RecordTypes& records) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& settings{declarations_.module_settings_store};
@@ -1313,7 +1314,7 @@ class Validator {
 
             switch (module.kind()) {
                 case LanguageKeyword::export_cpp:
-                    RETURN_IF_ERROR(validate_output(module, generated_names, fields));
+                    RETURN_IF_ERROR(validate_output(module, generated_names, records));
                     break;
                 case LanguageKeyword::settings_module:
                     RETURN_IF_ERROR(validate_settings_module(module, declarations_.cpp_types));
@@ -1343,11 +1344,11 @@ class Validator {
 auto validate_manifest(Diagnostics& diagnostics,
                        Manifest const& manifest,
                        TypeGraph const& graph,
-                       std::map<DeclarationHandle, RecordFields>& fields) -> ErrorOr<SoaBodies> {
+                       RecordTypes& records) -> ErrorOr<SoaBodies> {
     using Result = ErrorOr<SoaBodies>;
 
     Validator validator{diagnostics, manifest, graph};
-    RETURN_IF_ERROR(validator.run(fields));
+    RETURN_IF_ERROR(validator.run(records));
 
     return ok<Result>(std::move(validator.bodies));
 }
