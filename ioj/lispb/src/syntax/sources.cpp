@@ -82,9 +82,10 @@ auto Sources::load(Diagnostics& diagnostics,
 
     std::ifstream input{absolute, std::ios::binary};
     if (!input) {
+        auto const open_error{errno};
         auto const file{add(displayed, {})};
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_open_lispb_source>(
-            {.file = file}, path_text, std::generic_category().message(errno)));
+            {.file = file}, path_text, std::generic_category().message(open_error)));
     }
     auto contents{read_contents(diagnostics, input, absolute)};
     if (!contents) {

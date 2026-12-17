@@ -6,6 +6,8 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
+#include <array>
+#include <concepts>
 #include <format>
 #include <limits>
 #include <utility>
