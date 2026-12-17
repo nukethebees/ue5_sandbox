@@ -6,7 +6,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/manifest.h>
@@ -14,6 +13,7 @@
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
+#include <lispb/schema/indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
@@ -587,8 +587,8 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{read_fields(
         form, LanguageKeyword::table, 1, is_schema_soa_properties, is_schema_soa_declarations)};
@@ -707,8 +707,7 @@ auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRela
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle declaration)
-    -> DiagnosticId {
+auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const form{owner.projections()};
@@ -775,8 +774,8 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
     return ok<Result>(id);
 }
 
-auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{read_fields(form,
                             LanguageKeyword::enum_array,
@@ -802,8 +801,8 @@ auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<Declaratio
 }
 
 auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<EnumeratorId> values)
-    -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+    -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{read_fields(form, head, 1, is_schema_enum_properties, is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
@@ -899,8 +898,8 @@ auto SchemaAnalyzer::analyze_facade_friend_kind(Fields const& fields) -> ErrorOr
     return keyword(*form, "friend kind", is_cpp_record_kind);
 }
 
-auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{read_fields(form,
                             LanguageKeyword::facade,
@@ -1266,8 +1265,8 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
 }
 
 auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kind)
-    -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+    -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{
         read_fields(form, kind, 1, is_schema_record_properties, is_schema_record_declarations)};
@@ -1377,8 +1376,8 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{read_fields(form,
                             LanguageKeyword::tagged_union,
@@ -1443,7 +1442,7 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
     }
 
     auto& enums{declarations.enums};
-    DeclarationHandle tag{};
+    TypeId tag{};
 
     if (tag_form) {
         ASSIGN_OR_RETURN(tag, analyze_enum(*tag_form, P::tag, std::move(values)));
@@ -1621,8 +1620,8 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     return ok<Result>(IntegerDomainId{static_cast<std::uint32_t>(domains.bit_width.size())});
 }
 
-auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
+auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto fields{read_fields(form,
                             LanguageKeyword::integer_scalar,
@@ -1657,7 +1656,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<DeclarationHandle> {
+auto SchemaAnalyzer::analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<TypeId> {
     auto const [form, kind]{item};
 
     switch (kind) {
@@ -1889,7 +1888,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
             forms.token_span(tokens, form), "header"));
     }
 
-    std::vector<DeclarationHandle> members;
+    std::vector<TypeId> members;
 
     for (auto name : names) {
         auto binding{export_binding(name)};
@@ -1925,8 +1924,7 @@ auto SchemaAnalyzer::analyze(Manifest& manifest) -> DiagnosticId {
         if (kind == P::external_type || kind == P::floating_point) {
             auto& count{kind == P::external_type ? declarations.external_count
                                                  : declarations.float_count};
-            type.declaration = DeclarationHandle{
-                (static_cast<std::uint32_t>(kind) << DeclarationHandle::kind_shift) | ++count};
+            type.declaration = TypeId{kind, count++};
         }
 
         if (kind == P::external_type) {

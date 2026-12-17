@@ -19,7 +19,7 @@ auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
     return output.uses[reference];
 }
 
-auto LoweringContext::nested_declaration(SoaMemberId member) const -> DeclarationHandle {
+auto LoweringContext::nested_declaration(SoaMemberId member) const -> TypeId {
     return semantic.nested(member);
 }
 

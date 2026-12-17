@@ -105,7 +105,7 @@ class PackedEmitter : public CppIRBuilder {
 
         if (type_.kind() == LanguageKeyword::record) {
             append(functions_, lower_enum_accessors(context_, type_, types));
-            append(functions_, lower_record_groups(context_, type_.declaration(), type(name_)));
+            append(functions_, lower_record_groups(context_, type_, type(name_)));
         }
 
         Nodes members{access()};
@@ -150,7 +150,7 @@ class PackedEmitter : public CppIRBuilder {
             inherited.push_back(text(name));
         }
 
-        auto const declaration_id{type_.declaration()};
+        auto const declaration_id{type_};
         auto const kind{type_.kind()};
         StringId export_specifier{};
 
@@ -403,7 +403,7 @@ class PackedEmitter : public CppIRBuilder {
             maximum = declarations.integer_domains.maximum_value[*domain];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.spelling(logical).value) {
-                auto const domain{graph_.enum_domains().find(logical.declaration())};
+                auto const domain{graph_.enum_domains().find(logical)};
                 if (auto const range{graph_.enum_domains().contiguous_value_range(domain)}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
@@ -603,7 +603,7 @@ class PackedEmitter : public CppIRBuilder {
         switch (scalar.kind()) {
             case LanguageKeyword::enum_: {
                 auto const& domains{graph_.enum_domains()};
-                auto const enumeration{scalar.declaration()};
+                auto const enumeration{scalar};
                 auto const domain{domains.find(enumeration)};
                 if (auto const range{domains.contiguous_value_range(domain)}) {
                     std::vector<Predicate> checks;
@@ -663,7 +663,7 @@ class PackedEmitter : public CppIRBuilder {
 
         if (logical.kind() == LanguageKeyword::enum_) {
             auto const& domains{graph_.enum_domains()};
-            auto const domain{domains.find(logical.declaration())};
+            auto const domain{domains.find(logical)};
             auto const& info{domains.indices[domain]};
 
             return info.known && domains.largest[domain] &&
@@ -754,7 +754,7 @@ class PackedEmitter : public CppIRBuilder {
             return {};
         }
 
-        return context_.declarations.records.invalid_value[record_id.declaration()];
+        return context_.declarations.records.invalid_value[record_id];
     }
 
     void integer_constants(BitPlacement const& placement,
@@ -850,7 +850,7 @@ class PackedEmitter : public CppIRBuilder {
 
         if (type_.kind() == LanguageKeyword::integer_scalar) {
             auto const& declarations{context_.declarations};
-            auto const source{type_.declaration()};
+            auto const source{type_};
             if (std::ranges::contains(
                     declarations.items(declarations.integer_scalars.operators[source]),
                     LanguageKeyword::dec_pre)) {

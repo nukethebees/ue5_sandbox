@@ -3,9 +3,9 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/indices.h>
 
 #include <optional>
 #include <string>
@@ -31,7 +31,7 @@ struct LoweringContext {
     CppExport output;
 
     auto resolve(TypeRefId reference) const -> CppTypeId;
-    auto nested_declaration(SoaMemberId member) const -> DeclarationHandle;
+    auto nested_declaration(SoaMemberId member) const -> TypeId;
     auto text(StringId value) const -> std::string;
 
     auto optional_text(std::optional<StringId> value) const -> std::optional<std::string>;

@@ -58,8 +58,7 @@ class BitLayoutResolver {
         auto& result{layouts_[graph_.index(type)]};
         if (!result.encoded_bits) {
             if (type.kind() == LanguageKeyword::tagged_union ||
-                (type.kind() == LanguageKeyword::record &&
-                 store.records.packed[type.declaration()])) {
+                (type.kind() == LanguageKeyword::record && store.records.packed[type])) {
                 return diagnostics
                     .add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
                         {}, diagnostics.strings().view(graph_.name(type)));
@@ -69,8 +68,7 @@ class BitLayoutResolver {
         }
 
         auto const bits{*result.encoded_bits};
-        if (bits > 64 && type.kind() == LanguageKeyword::record &&
-            !store.records.packed[type.declaration()]) {
+        if (bits > 64 && type.kind() == LanguageKeyword::record && !store.records.packed[type]) {
             return {};
         }
 
@@ -136,7 +134,7 @@ class BitLayoutResolver {
                     break;
                 case LanguageKeyword::enum_: {
                     auto const& domains{graph_.enum_domains()};
-                    result = domains.width[domains.find(type.declaration())];
+                    result = domains.width[domains.find(type)];
                     break;
                 }
                 case LanguageKeyword::tagged_union: {
@@ -174,7 +172,7 @@ class BitLayoutResolver {
                     }
 
                     auto const required{std::uint64_t{*tag_bits} + payload_bits};
-                    auto const specified{store.tagged_unions.bits[type.declaration()]};
+                    auto const specified{store.tagged_unions.bits[type]};
                     if (required > 64 || (specified && *specified < required)) {
                         return err<Result>(
                             diagnostics.add<
@@ -205,7 +203,7 @@ class BitLayoutResolver {
                     }
 
                     if (fixed) {
-                        auto const specified{store.records.bits[type.declaration()]};
+                        auto const specified{store.records.bits[type]};
                         if (specified && *specified < total) {
                             return err<Result>(
                                 diagnostics.add<
@@ -325,8 +323,7 @@ class BitLayoutResolver {
         }
 
         auto const msb{type.kind() == LanguageKeyword::record &&
-                       store.records.bit_order[type.declaration()] ==
-                           lispb::LanguageKeyword::msb_first};
+                       store.records.bit_order[type] == lispb::LanguageKeyword::msb_first};
         std::uint32_t cursor{};
         auto const first{result.placements.size()};
 
@@ -424,7 +421,7 @@ class BitLayoutResolver {
         }
 
         auto const invalid{type.kind() == LanguageKeyword::record
-                               ? store.records.invalid_value[type.declaration()]
+                               ? store.records.invalid_value[type]
                                : std::nullopt};
         if (!any && invalid) {
             return ok<Result>(invalid);
@@ -469,7 +466,7 @@ class BitLayoutResolver {
             }
 
             if (combined && current_type.kind() == LanguageKeyword::record) {
-                auto const current_invalid{store.records.invalid_value[current_type.declaration()]};
+                auto const current_invalid{store.records.invalid_value[current_type]};
                 auto const local_raw{is_valid(parent)
                                          ? (*combined >> result.placements[parent.value].offset) &
                                                integer_mask(result.placements[parent.value].bits)
@@ -510,7 +507,7 @@ class BitLayoutResolver {
         }
 
         if (kind == LanguageKeyword::enum_) {
-            auto const domain{graph_.enum_domains().find(placement.type.declaration())};
+            auto const domain{graph_.enum_domains().find(placement.type)};
             if (!graph_.enum_domains().indices[domain].live.contains(value)) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_not_a_live_enum_code>(
                     {}, placement.path);

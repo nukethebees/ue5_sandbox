@@ -21,7 +21,7 @@ namespace lispb::detail {
 auto resolve_soa_body(Diagnostics& diagnostics,
                       Declarations const& decls,
                       TypeGraph const& graph,
-                      DeclarationHandle schema,
+                      TypeId schema,
                       FunctionSchemaId function,
                       std::string_view ctx,
                       SoaBody& result) -> DiagnosticId {
@@ -32,7 +32,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
 
         for (auto column : decls.items(*columns)) {
             auto it{direct.find(column)};
-            if (it == direct.end() || graph.nested(it->second).value) {
+            if (it == direct.end() || is_valid(graph.nested(it->second))) {
                 return diagnostics
                     .add<DiagnosticKind::append_column_must_name_a_direct_array_member>(
                         {}, ctx, diagnostics.strings().view(column));

@@ -41,8 +41,8 @@ auto documentation_roots(Diagnostics& diagnostics,
         auto const before{records.size()};
 
         for (auto const type : graph.types()) {
-            auto const record{type.declaration()};
-            if (record.value && record.kind() == lispb::LanguageKeyword::record &&
+            auto const record{type};
+            if (record.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_projection[record] &&
                 store.records.s7_projection[record]->tag == root) {
                 records.push_back(type);
@@ -67,7 +67,7 @@ auto scheme_reference(Strings const& strings,
 
     for (std::size_t index{}; index < records.size(); ++index) {
         auto const type{records[index]};
-        auto const record{type.declaration()};
+        auto const record{type};
 
         result += "\n## `";
         result += strings.view(store.records.s7_projection[record]->tag);
@@ -88,14 +88,14 @@ auto scheme_reference(Strings const& strings,
             result += strings.view(graph.name(member_type));
             result += "` |";
 
-            auto const enumeration{member_type.declaration()};
-            if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::record &&
+            auto const enumeration{member_type};
+            if (enumeration.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_projection[enumeration] &&
                 std::find(records.begin(), records.end(), member_type) == records.end()) {
                 records.push_back(member_type);
             }
 
-            if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::enum_) {
+            if (enumeration.kind() == lispb::LanguageKeyword::enum_) {
                 for (auto const value : store.items(store.enums.values[enumeration])) {
                     result += " `'";
                     result += strings.view(store.enumerators.serialized_name[value].value_or(

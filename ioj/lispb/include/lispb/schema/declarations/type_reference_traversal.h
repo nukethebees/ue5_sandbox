@@ -3,7 +3,6 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -11,6 +10,7 @@
 #include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/declarations/type_reference_part.h>
 #include <lispb/schema/declarations/type_reference_role.h>
+#include <lispb/schema/indices.h>
 
 #include <cstdint>
 #include <optional>
@@ -18,9 +18,8 @@
 namespace lispb {
 
 template <typename Visitor>
-auto visit_type_references(Declarations const& store,
-                           DeclarationHandle declaration,
-                           Visitor&& visit) -> DiagnosticId {
+auto visit_type_references(Declarations const& store, TypeId declaration, Visitor&& visit)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     using Category = TypeReferenceCategory;

@@ -4,10 +4,10 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_width.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/enum_signedness.h>
+#include <lispb/schema/indices.h>
 
 #include <cstdint>
 #include <optional>
@@ -15,11 +15,11 @@
 namespace lispb {
 
 struct EnumSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::enum_>;
+    using Indexing = TaggedIndex<TypeId, LanguageKeyword::enum_>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> DeclarationHandle;
+    [[nodiscard]] auto append() -> TypeId;
 
     Column<StringId> name;
     Column<std::optional<StringId>> description;

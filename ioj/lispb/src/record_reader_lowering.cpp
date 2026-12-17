@@ -46,8 +46,7 @@ class RecordReaderLowering : public CppIRBuilder {
     explicit RecordReaderLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    void
-        lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission) {
+    void lower(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
         auto const& records{ctx.declarations.records};
         TypeId const type{record};
         auto const value_type{named_type(ctx.text(ctx.output.spelling(type)) +
@@ -346,9 +345,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
 } // namespace
 
-void lower_record_reader(LoweringContext& ctx,
-                         DeclarationHandle const record,
-                         DeclarationEmission& emission) {
+void lower_record_reader(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
     RecordReaderLowering{ctx.ir}.lower(ctx, record, emission);
 }
 

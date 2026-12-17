@@ -27,7 +27,7 @@ class GroupLowering : public CppIRBuilder {
         : CppIRBuilder{ctx.ir}
         , ctx_{ctx} {}
 
-    auto emit(DeclarationHandle record, CppTypeId self) -> Nodes {
+    auto emit(TypeId record, CppTypeId self) -> Nodes {
         auto result{node_list()};
         auto const& declarations{ctx_.declarations};
         TypeId const type{record};
@@ -123,7 +123,7 @@ class GroupLowering : public CppIRBuilder {
 
 }
 
-auto lower_record_groups(LoweringContext& ctx, DeclarationHandle record, CppTypeId self) -> Nodes {
+auto lower_record_groups(LoweringContext& ctx, TypeId record, CppTypeId self) -> Nodes {
     return GroupLowering{ctx}.emit(record, self);
 }
 

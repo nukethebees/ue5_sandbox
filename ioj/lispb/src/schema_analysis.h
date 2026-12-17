@@ -3,11 +3,11 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_width.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/indices.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
@@ -103,32 +103,32 @@ struct SchemaAnalyzer {
                           std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionSchemaId>;
 
     auto analyze_column(FormId form) -> ErrorOr<SoaMemberId>;
-    auto analyze_soa(FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_soa(FormId form) -> ErrorOr<TypeId>;
     auto analyze_module_settings(Fields const& fields, bool header = false)
         -> ErrorOr<ModuleSettingsId>;
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
-    auto analyze_projections(Fields const& owner, DeclarationHandle declaration) -> DiagnosticId;
+    auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
 
-    auto analyze_enum_array(FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_enum_array(FormId form) -> ErrorOr<TypeId>;
     auto analyze_enum(FormId form, LanguageKeyword head, std::vector<EnumeratorId> values = {})
-        -> ErrorOr<DeclarationHandle>;
+        -> ErrorOr<TypeId>;
     auto analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId>;
 
     auto analyze_facade_target_storage(FormId form) -> ErrorOr<bool>;
     auto analyze_facade_access(Fields const& fields, LanguageKeyword key, LanguageKeyword fallback)
         -> ErrorOr<LanguageKeyword>;
     auto analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword>;
-    auto analyze_facade(FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_facade(FormId form) -> ErrorOr<TypeId>;
 
     auto analyze_control(FormId form) -> ErrorOr<SettingControlId>;
     auto analyze_setting(FormId form) -> ErrorOr<SettingId>;
 
     auto analyze_record_member(FormId form, bool packed, bool projected)
         -> ErrorOr<ChildOccurrenceId>;
-    auto analyze_record(FormId form, LanguageKeyword kind) -> ErrorOr<DeclarationHandle>;
-    auto analyze_tagged_union(FormId form) -> ErrorOr<DeclarationHandle>;
-    auto analyze_integer_scalar(FormId form) -> ErrorOr<DeclarationHandle>;
-    auto analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<DeclarationHandle>;
+    auto analyze_record(FormId form, LanguageKeyword kind) -> ErrorOr<TypeId>;
+    auto analyze_tagged_union(FormId form) -> ErrorOr<TypeId>;
+    auto analyze_integer_scalar(FormId form) -> ErrorOr<TypeId>;
+    auto analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<TypeId>;
     auto read_integer_domain(FormId form, Fields const& fields) -> ErrorOr<IntegerDomainId>;
 };
 

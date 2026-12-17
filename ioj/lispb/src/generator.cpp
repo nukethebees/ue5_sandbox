@@ -25,7 +25,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
@@ -132,7 +131,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
                          TypeGraph const& graph) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto const projection_of{[&](DeclarationHandle id) -> auto const& {
+    auto const projection_of{[&](TypeId id) -> auto const& {
         return id.kind() == LanguageKeyword::enum_array ? store.enum_arrays.s7_projection[id]
                                                         : store.records.s7_projection[id];
     }};
@@ -148,10 +147,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
                                     "export"};
 
     for (auto const type : graph.types()) {
-        auto const record{type.declaration()};
-        if (!record.value) {
-            continue;
-        }
+        auto const record{type};
 
         if ((record.kind() != LanguageKeyword::record &&
              record.kind() != LanguageKeyword::enum_array) ||
@@ -186,7 +182,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
     std::string source;
 
     for (auto const& [tag, type] : tags) {
-        auto const record{type.declaration()};
+        auto const record{type};
         std::string fields;
         std::string defaults;
         bool has_defaults{};
@@ -299,7 +295,7 @@ auto ModuleLowerer::lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::v
                 switch (value.kind()) {
                     case LanguageKeyword::integer_scalar:
                     case LanguageKeyword::tagged_union:
-                        emissions.push_back(detail::lower_packed_value(ctx, TypeId{value}));
+                        emissions.push_back(detail::lower_packed_value(ctx, value));
                         break;
                     case LanguageKeyword::record: {
                         if (!store.records.packed[value]) {
@@ -307,7 +303,7 @@ auto ModuleLowerer::lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::v
                             break;
                         }
 
-                        emissions.push_back(detail::lower_packed_value(ctx, TypeId{value}));
+                        emissions.push_back(detail::lower_packed_value(ctx, value));
                         if (store.records.s7_projection[value]) {
                             detail::lower_record_reader(ctx, value, emissions.back());
                         }

@@ -100,7 +100,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {
-            auto const domain{store.integer_scalars.domain[id.declaration()]};
+            auto const domain{store.integer_scalars.domain[id]};
             if (store.integer_domains.bit_width[domain].get() > bit_count(integer->type.width()) ||
                 integer->type.is_signed() != (store.integer_domains.signedness[domain] != 0)) {
                 return diagnostics
@@ -112,7 +112,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         representations.at(id) = {mapping.spelling, {}, {}, types.intern(name, includes)};
     }
 
-    std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded;
+    std::map<ModuleHandle, std::vector<TypeId>> expanded;
     std::map<ModuleHandle, StringId> headers;
     std::set<ModuleHandle> reader_modules;
     for (auto group : manifest.modules) {
@@ -149,8 +149,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     std::vector<lispb::detail::TypeDependencyEdge> edges;
     std::vector<lispb::detail::TypeDependencyEdge> complete;
     for (auto owner : graph.types()) {
-        auto const source{owner.declaration()};
-        if (!source.value || owner.kind() == K::external_type ||
+        auto const source{owner};
+        if (owner == TypeId::boolean() || owner.kind() == K::external_type ||
             owner.kind() == K::floating_point) {
             continue;
         }
@@ -283,7 +283,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     RETURN_IF_ERROR(check_complete(diagnostics, graph, *this, required));
     auto const& projections{store.records.s7_projection};
     for (auto root : graph.types()) {
-        auto const record{root.declaration()};
+        auto const record{root};
         if (record.kind() != LanguageKeyword::record || !projections[record]) {
             continue;
         }
@@ -300,17 +300,16 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 continue;
             }
 
-            auto const& projection{*projections[type.declaration()]};
+            auto const& projection{*projections[type]};
 
             for (auto header : store.items(projection.reader_includes)) {
                 includes.push_back({header, ReaderInclude::Kind::custom});
             }
 
             for (auto dependency : dependencies.of(graph.index(type))) {
-                auto const target{dependency.declaration()};
-                if (target.value && target.kind() == LanguageKeyword::record &&
-                    module(dependency) != owner && projections[target] &&
-                    !std::ranges::contains(pending, dependency)) {
+                auto const target{dependency};
+                if (target.kind() == LanguageKeyword::record && module(dependency) != owner &&
+                    projections[target] && !std::ranges::contains(pending, dependency)) {
                     pending.push_back(dependency);
                 }
             }
@@ -318,8 +317,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     }
     for (auto const& [group, decls] : expanded) {
         auto& ordered{order[group]};
-        std::set<DeclarationHandle> seen;
-        auto visit = [&](auto&& self, DeclarationHandle declaration) -> void {
+        std::set<TypeId> seen;
+        auto visit = [&](auto&& self, TypeId declaration) -> void {
             if (!seen.insert(declaration).second) {
                 return;
             }
@@ -330,7 +329,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                  {dependencies.of(graph.index(type)), required.of(graph.index(type))}) {
                 for (auto node : targets) {
                     if (module(node) == group) {
-                        self(self, node.declaration());
+                        self(self, node);
                     }
                 }
             }

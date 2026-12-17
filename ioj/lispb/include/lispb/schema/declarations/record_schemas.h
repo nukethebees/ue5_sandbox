@@ -3,10 +3,10 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/s7_projection.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/indices.h>
 #include <lispb/syntax/source_span.h>
 
 #include <cstdint>
@@ -33,11 +33,11 @@ struct RecordConstructor {
 };
 
 struct RecordSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::record>;
+    using Indexing = TaggedIndex<TypeId, LanguageKeyword::record>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> DeclarationHandle;
+    [[nodiscard]] auto append() -> TypeId;
 
     Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;

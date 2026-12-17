@@ -34,7 +34,7 @@ auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitud
 EnumDomains::EnumDomains(std::size_t enum_count)
     : declarations_to_domains_(enum_count) {}
 
-auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> EnumDomainId {
+auto EnumDomains::find(lispb::TypeId const declaration) const -> EnumDomainId {
     auto const row{declaration.index()};
     auto const id{declarations_to_domains_[row]};
     assert(id.value != 0);
@@ -54,9 +54,8 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     return contiguous[id];
 }
 
-auto EnumDomains::append(Diagnostics& diagnostics,
-                         Declarations const& store,
-                         DeclarationHandle declaration) -> DiagnosticId {
+auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, TypeId declaration)
+    -> DiagnosticId {
     auto const source{declaration.index()};
     if (declarations_to_domains_[source].value != 0) {
         return {};

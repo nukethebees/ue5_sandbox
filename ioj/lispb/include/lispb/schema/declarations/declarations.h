@@ -3,7 +3,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/enum_array_schemas.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
@@ -29,6 +28,7 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
+#include <lispb/schema/indices.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/source_span.h>
 
@@ -51,7 +51,7 @@ namespace lispb {
 
 struct TypeBinding {
     StringId name;
-    DeclarationHandle declaration;
+    TypeId declaration;
     LanguageKeyword float_format{};
     SchemaInitializer s7_default;
 };
@@ -65,8 +65,7 @@ struct CppMapping {
 class Declarations {
   public:
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
-    [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
-        -> std::vector<DeclarationHandle>;
+    [[nodiscard]] auto expanded_declarations(ModuleHandle module) const -> std::vector<TypeId>;
 
     template <typename Id>
     [[nodiscard]] auto items(SchemaRange<Id> range) const -> std::span<Id const> {
@@ -137,7 +136,7 @@ class Declarations {
             return child_occurrence_items_;
         } else if constexpr (std::same_as<Id, TypeRefId>) {
             return type_ref_items_;
-        } else if constexpr (std::same_as<Id, DeclarationHandle>) {
+        } else if constexpr (std::same_as<Id, TypeId>) {
             return declaration_handle_items_;
         } else if constexpr (std::same_as<Id, EnumeratorId>) {
             return enumerator_id_items_;
@@ -174,7 +173,7 @@ class Declarations {
     std::vector<BindingId> binding_items_;
     std::vector<ChildOccurrenceId> child_occurrence_items_;
     std::vector<TypeRefId> type_ref_items_;
-    std::vector<DeclarationHandle> declaration_handle_items_;
+    std::vector<TypeId> declaration_handle_items_;
     std::vector<EnumeratorId> enumerator_id_items_;
     std::vector<FunctionSchemaId> function_schema_id_items_;
     std::vector<lispb::LanguageKeyword> keyword_items_;

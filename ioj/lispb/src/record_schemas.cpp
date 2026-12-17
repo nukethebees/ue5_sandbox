@@ -8,7 +8,7 @@
 
 namespace lispb {
 
-auto RecordSchemas::append() -> DeclarationHandle {
+auto RecordSchemas::append() -> TypeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
 
@@ -27,8 +27,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
                                    export_specifier,
                                    functions);
 
-    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::record) << 24) |
-                             (index + 1)};
+    return TypeId{LanguageKeyword::record, index};
 }
 
 }

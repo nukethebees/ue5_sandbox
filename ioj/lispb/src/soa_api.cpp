@@ -46,7 +46,7 @@ class SoaApiLowering : public CppIRBuilder {
     // Lowering
     /* **************************************** */
     auto soa_row_operations(LoweringContext& ctx,
-                            DeclarationHandle schema,
+                            TypeId schema,
                             SoaReceiver receiver,
                             std::string const& type_name,
                             CppTypeId base) -> CppTypeId {
@@ -67,7 +67,7 @@ class SoaApiLowering : public CppIRBuilder {
     }
 
     auto lower_soa_api(LoweringContext& parent_context,
-                       DeclarationHandle schema,
+                       TypeId schema,
                        SoaReceiver const receiver,
                        std::string const& type_name) -> LoweredSoa {
         auto& ctx{parent_context};
@@ -164,7 +164,7 @@ class SoaApiLowering : public CppIRBuilder {
         return LoweredSoa{header.build(), source.build()};
     }
 
-    auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes {
+    auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& soas{ctx.declarations.soas};
         auto const& members{ctx.declarations.soa_members};
         auto result{node_list()};
@@ -212,7 +212,7 @@ class SoaApiLowering : public CppIRBuilder {
             std::vector<Syntax> values;
 
             for (auto const& column : table.columns) {
-                if (ctx.semantic.nested(column.path.back()).value) {
+                if (is_valid(ctx.semantic.nested(column.path.back()))) {
                     continue;
                 }
 
@@ -250,7 +250,7 @@ class SoaApiLowering : public CppIRBuilder {
     // Construction helpers
     /* **************************************** */
     auto has_custom_row_function(LoweringContext& ctx,
-                                 DeclarationHandle schema,
+                                 TypeId schema,
                                  SoaReceiver receiver,
                                  std::string_view name) -> bool {
         auto const& decls{ctx.declarations};
@@ -292,12 +292,12 @@ class SoaApiLowering : public CppIRBuilder {
 
 } // namespace
 
-auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes {
+auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
     return SoaApiLowering{ctx.ir}.schema_rows(ctx, schema);
 }
 
 auto soa_row_operations(LoweringContext& ctx,
-                        DeclarationHandle schema,
+                        TypeId schema,
                         SoaReceiver receiver,
                         std::string const& type_name,
                         CppTypeId base) -> CppTypeId {
@@ -305,7 +305,7 @@ auto soa_row_operations(LoweringContext& ctx,
 }
 
 auto lower_soa_api(LoweringContext& ctx,
-                   DeclarationHandle schema,
+                   TypeId schema,
                    SoaReceiver const receiver,
                    std::string const& type_name) -> LoweredSoa {
     return SoaApiLowering{ctx.ir}.lower_soa_api(ctx, schema, receiver, type_name);

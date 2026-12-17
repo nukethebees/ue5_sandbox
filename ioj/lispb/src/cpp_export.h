@@ -43,7 +43,7 @@ struct CppExport {
     std::map<TypeId, Representation> representations;
     IndexedColumn<CppTypeId, OneBasedIndex<TypeRefId>> uses;
     std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards;
-    std::map<ModuleHandle, std::vector<DeclarationHandle>> order;
+    std::map<ModuleHandle, std::vector<TypeId>> order;
     std::map<TypeId, PackedProjection> packed;
     std::map<TypeId, std::vector<ResolvedGroup>> groups;
     std::map<TypeId, std::vector<ReaderInclude>> reader_includes;

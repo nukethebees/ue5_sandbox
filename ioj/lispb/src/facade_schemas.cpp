@@ -8,7 +8,7 @@
 
 namespace lispb {
 
-auto FacadeSchemas::append() -> DeclarationHandle {
+auto FacadeSchemas::append() -> TypeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
 
@@ -27,8 +27,7 @@ auto FacadeSchemas::append() -> DeclarationHandle {
                                    definitions_in_source,
                                    reference_target);
 
-    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::facade) << 24) |
-                             (index + 1)};
+    return TypeId{LanguageKeyword::facade, index};
 }
 
 }

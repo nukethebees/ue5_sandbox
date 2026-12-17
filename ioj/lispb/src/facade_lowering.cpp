@@ -37,7 +37,7 @@ class FacadeLowering : public CppIRBuilder {
     explicit FacadeLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission {
+    auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission {
         auto const& facades{ctx.declarations.facades};
         auto const& method_schemas{ctx.declarations.functions};
         auto const& parameter_schemas{ctx.declarations.parameters};
@@ -206,7 +206,7 @@ class FacadeLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission {
+auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission {
     return FacadeLowering{ctx.ir}.lower_facade(ctx, facade);
 }
 

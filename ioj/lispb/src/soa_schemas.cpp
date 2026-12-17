@@ -8,7 +8,7 @@
 
 namespace lispb {
 
-auto SoaSchemas::append() -> DeclarationHandle {
+auto SoaSchemas::append() -> TypeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
 
@@ -23,8 +23,7 @@ auto SoaSchemas::append() -> DeclarationHandle {
                                    field_mask_name,
                                    field_enum_name,
                                    const_view_functions);
-    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::table) << 24) |
-                             (index + 1)};
+    return TypeId{LanguageKeyword::table, index};
 }
 
 }

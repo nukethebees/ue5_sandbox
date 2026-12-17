@@ -5,7 +5,7 @@
 #include <string_view>
 
 namespace lispb {
-struct DeclarationHandle;
+struct TypeId;
 class Declarations;
 class TypeGraph;
 }
@@ -15,7 +15,7 @@ namespace lispb::detail {
 auto resolve_soa_body(Diagnostics& diagnostics,
                       Declarations const& decls,
                       TypeGraph const& graph,
-                      DeclarationHandle schema,
+                      TypeId schema,
                       FunctionSchemaId function,
                       std::string_view ctx,
                       SoaBody& result) -> DiagnosticId;

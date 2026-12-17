@@ -5,7 +5,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/enum_domains.h>
@@ -32,8 +31,8 @@ class TypeGraph {
 
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
-    auto table(DeclarationHandle schema) const -> Table const& { return tables_.at(schema); }
-    auto nested(SoaMemberId member) const -> DeclarationHandle { return nested_.at(member); }
+    auto table(TypeId schema) const -> Table const& { return tables_.at(schema); }
+    auto nested(SoaMemberId member) const -> TypeId { return nested_.at(member); }
 
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
 
@@ -49,8 +48,8 @@ class TypeGraph {
     EnumDomains enum_domains_;
     IndexedColumn<TypeId, OneBasedIndex<TypeRefId>> targets_;
     IndexedColumn<RecordFieldPath, OneBasedIndex<SettingId>> settings_;
-    std::map<DeclarationHandle, Table> tables_;
-    std::map<SoaMemberId, DeclarationHandle> nested_;
+    std::map<TypeId, Table> tables_;
+    std::map<SoaMemberId, TypeId> nested_;
     std::vector<BitLayout> bit_layouts_;
 
     std::array<std::uint32_t, 256> bases_{};

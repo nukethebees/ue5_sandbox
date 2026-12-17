@@ -35,7 +35,7 @@ class RecordLowering : public CppIRBuilder {
     explicit RecordLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
+    auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
         auto const& records{ctx.declarations.records};
         if (auto const policy{records.constraint_policy[schema]}) {
@@ -56,7 +56,7 @@ class RecordLowering : public CppIRBuilder {
     }
 
   private:
-    auto record_node(LoweringContext& ctx, DeclarationHandle record_id) -> NodeId {
+    auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.declarations.records};
         auto const& record_members{ctx.declarations.child_occurrences};
         auto const name{ctx.text(records.name[record_id]) +
@@ -108,7 +108,7 @@ class RecordLowering : public CppIRBuilder {
             types.push_back(lower_member_type(ctx, member));
         }
 
-        members.append(lower_enum_accessors(ctx, TypeId{record_id}, types));
+        members.append(lower_enum_accessors(ctx, record_id, types));
         std::size_t position{};
 
         for (auto member : fields) {
@@ -133,7 +133,7 @@ class RecordLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
+auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
     return RecordLowering{ctx.ir}.lower_record(ctx, schema);
 }
 

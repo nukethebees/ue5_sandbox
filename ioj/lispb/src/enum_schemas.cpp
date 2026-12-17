@@ -8,7 +8,7 @@
 
 namespace lispb {
 
-auto EnumSchemas::append() -> DeclarationHandle {
+auto EnumSchemas::append() -> TypeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
 
@@ -16,8 +16,7 @@ auto EnumSchemas::append() -> DeclarationHandle {
     lispb::detail::append_defaults(
         name, description, values, contiguous_groups, count, bit_width, enum_array, helpers);
 
-    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::enum_) << 24) |
-                             (index + 1)};
+    return TypeId{LanguageKeyword::enum_, index};
 }
 
 }

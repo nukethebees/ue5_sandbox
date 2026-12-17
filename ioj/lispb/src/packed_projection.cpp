@@ -82,8 +82,7 @@ static auto validate_names(Diagnostics& diagnostics,
 
     auto const root_kind{type.kind()};
     if (root_kind == LanguageKeyword::record || root_kind == LanguageKeyword::tagged_union) {
-        if (root_kind == LanguageKeyword::record &&
-            decls.records.invalid_value[type.declaration()]) {
+        if (root_kind == LanguageKeyword::record && decls.records.invalid_value[type]) {
             names.insert("invalid_value");
         }
     } else {
@@ -103,8 +102,7 @@ static auto validate_names(Diagnostics& diagnostics,
 
     if (root_kind == LanguageKeyword::integer_scalar) {
         for (auto const code :
-             decls.items(decls.integer_domains
-                             .named_codes[decls.integer_scalars.domain[type.declaration()]])) {
+             decls.items(decls.integer_domains.named_codes[decls.integer_scalars.domain[type]])) {
             auto const name{
                 std::string{diagnostics.strings().view(decls.packed_named_codes.name[code])}};
             if (!names.insert(name).second) {
@@ -150,8 +148,7 @@ static auto validate_names(Diagnostics& diagnostics,
             continue;
         }
 
-        if (kind == LanguageKeyword::record &&
-            decls.records.invalid_value[value.type.declaration()]) {
+        if (kind == LanguageKeyword::record && decls.records.invalid_value[value.type]) {
             RETURN_IF_ERROR(add_name(accessor + "_invalid_value"));
         }
 
@@ -197,7 +194,7 @@ auto project_packed(Diagnostics& diagnostics,
         }
 
         if (type.kind() == LanguageKeyword::record) {
-            auto const invalid{store.records.invalid_value[type.declaration()]};
+            auto const invalid{store.records.invalid_value[type]};
             if (invalid && *invalid > integer_mask(storage_bits(layout))) {
                 return diagnostics.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
                     {}, diagnostics.strings().view(graph.name(type)));
@@ -212,7 +209,7 @@ auto project_packed(Diagnostics& diagnostics,
             ++index;
             if (p.type.kind() == LanguageKeyword::enum_) {
                 auto const& domains{graph.enum_domains()};
-                auto const domain{domains.find(p.type.declaration())};
+                auto const domain{domains.find(p.type)};
                 if (domains.signedness[domain] == EnumSignedness::signed_) {
                     return diagnostics
                         .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
@@ -275,7 +272,7 @@ auto project_packed(Diagnostics& diagnostics,
     }
 
     for (auto const type : graph.types()) {
-        auto const source{type.declaration()};
+        auto const source{type};
         if (source.kind() != LanguageKeyword::record || !output.module(type).value) {
             continue;
         }

@@ -5,7 +5,6 @@
 #include <lispb/error_or.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
@@ -52,9 +51,9 @@ struct EnumDomains {
 
     EnumDomains() = default;
     explicit EnumDomains(std::size_t enum_count);
-    auto append(Diagnostics& diagnostics, Declarations const& store, DeclarationHandle declaration)
+    auto append(Diagnostics& diagnostics, Declarations const& store, TypeId declaration)
         -> DiagnosticId;
-    auto find(lispb::DeclarationHandle declaration) const -> EnumDomainId;
+    auto find(lispb::TypeId declaration) const -> EnumDomainId;
     auto code(EnumDomainId id, std::size_t ordinal) const -> std::optional<SignedMagnitude>;
     // Include sentinel codes, exclude the count enumerator; gaps, unknowns and negatives have no
     // range.

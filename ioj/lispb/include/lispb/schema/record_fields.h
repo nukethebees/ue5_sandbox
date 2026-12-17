@@ -2,7 +2,6 @@
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
@@ -95,12 +94,12 @@ auto resolve_record_arguments(ReaderRequirements& reader,
                               Declarations const& store,
                               TypeGraph const& graph,
                               RecordFields const& fields,
-                              DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>>;
+                              TypeId record) -> ErrorOr<std::vector<RecordArgument>>;
 
 auto record_fields(Diagnostics& diagnostics,
                    Declarations const& store,
                    TypeGraph const& graph,
-                   lispb::DeclarationHandle record) -> ErrorOr<RecordFields>;
+                   lispb::TypeId record) -> ErrorOr<RecordFields>;
 auto record_group_fields(Diagnostics& diagnostics,
                          Declarations const& store,
                          RecordFields const& fields,

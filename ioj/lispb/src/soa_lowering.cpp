@@ -41,8 +41,7 @@ class SoaLowering : public CppIRBuilder {
     explicit SoaLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema)
-        -> DeclarationEmission {
+    auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         auto header{node_list()};
         auto const masks{field_mask_nodes(ctx, schema)};
         if (!masks.empty()) {
@@ -85,18 +84,18 @@ class SoaLowering : public CppIRBuilder {
     }
 
   private:
-    auto schema_namespace(LoweringContext& ctx, DeclarationHandle schema) -> std::string {
+    auto schema_namespace(LoweringContext& ctx, TypeId schema) -> std::string {
         auto const& decls{ctx.declarations};
         auto const& settings{decls.module_settings_store};
         auto const namespace_name{
-            settings.namespace_name[decls.module_settings(ctx.output.module(TypeId{schema}))]};
+            settings.namespace_name[decls.module_settings(ctx.output.module(schema))]};
 
         return (namespace_name ? ctx.text(*namespace_name) + "::" : "") +
                soa_namespace_name(ctx.text(decls.soas.name[schema]));
     }
 
     void describe_columns(LoweringContext& ctx,
-                          DeclarationHandle schema,
+                          TypeId schema,
                           NodeListBuilder& result,
                           std::string const& indent) {
         auto const& soas{ctx.declarations.soas};
@@ -105,7 +104,7 @@ class SoaLowering : public CppIRBuilder {
         for (auto member : ctx.declarations.items(soas.members[schema])) {
             auto label{indent + ctx.text(members.name[member]) + ":"};
             auto const child{ctx.nested_declaration(member)};
-            if (!child.value) {
+            if (!is_valid(child)) {
                 result
                     .add(line_comment(std::format(
                         "{} {}", label, type_spelling(ctx.resolve(members.type[member])))))
@@ -119,7 +118,7 @@ class SoaLowering : public CppIRBuilder {
                 std::string scalar;
 
                 for (auto field : fields) {
-                    if (ctx.nested_declaration(field).value) {
+                    if (is_valid(ctx.nested_declaration(field))) {
                         scalar.clear();
                         break;
                     }
@@ -148,7 +147,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_resolved_views(LoweringContext& ctx,
-                             DeclarationHandle schema,
+                             TypeId schema,
                              NodeListBuilder& source,
                              NodeListBuilder& declarations) -> Nodes {
         auto result{node_list()};
@@ -169,8 +168,7 @@ class SoaLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto emit_compact_views(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& source)
-        -> Nodes {
+    auto emit_compact_views(LoweringContext& ctx, TypeId schema, NodeListBuilder& source) -> Nodes {
         auto result{node_list()};
         result.append(section_header("Compact views")).new_lines(1);
 
@@ -200,8 +198,7 @@ class SoaLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto emit_container(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& source)
-        -> NodeId {
+    auto emit_container(LoweringContext& ctx, TypeId schema, NodeListBuilder& source) -> NodeId {
         auto const& soas{ctx.declarations.soas};
         auto const owner_name{soas.name[schema]};
         auto const scope{schema_namespace(ctx, schema)};
@@ -252,12 +249,12 @@ class SoaLowering : public CppIRBuilder {
                          block_comment("****************************************")});
     }
 
-    auto schema_columns(LoweringContext& ctx, DeclarationHandle schema) -> NodeId {
+    auto schema_columns(LoweringContext& ctx, TypeId schema) -> NodeId {
         auto const& members{ctx.declarations.soa_members};
         std::vector<CppTypeId> types;
 
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            if (auto const child{ctx.nested_declaration(member)}; child.value) {
+            if (auto const child{ctx.nested_declaration(member)}; is_valid(child)) {
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
                     {named_type(schema_namespace(ctx, child) + "::Schema", NameOrigin::global)}));
@@ -275,8 +272,7 @@ class SoaLowering : public CppIRBuilder {
                 types));
     }
 
-    auto emit_layout(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& views)
-        -> std::size_t {
+    auto emit_layout(LoweringContext& ctx, TypeId schema, NodeListBuilder& views) -> std::size_t {
         auto const base{template_type(
             named_type("Pointers::apply"),
             {named_type("ioj::single_allocation_layout::ColumnLayouts",
@@ -293,7 +289,7 @@ class SoaLowering : public CppIRBuilder {
                 column.path.size() == 1
                     ? named("source")
                     : named(column.name.substr(0, column.name.size() - name.size()) + "view")};
-            if (ctx.semantic.nested(member).value) {
+            if (is_valid(ctx.semantic.nested(member))) {
                 body.add(
                     variable("auto const&", column.name + "_view", member_call(receiver, name)));
             } else {
@@ -328,7 +324,7 @@ class SoaLowering : public CppIRBuilder {
         return arguments.size();
     }
 
-    auto schema_node(LoweringContext& ctx, DeclarationHandle schema) -> NodeId {
+    auto schema_node(LoweringContext& ctx, TypeId schema) -> NodeId {
         auto const& members{ctx.declarations.soa_members};
         auto children{node_list()};
         std::size_t index{};
@@ -366,17 +362,16 @@ class SoaLowering : public CppIRBuilder {
                            .dependencies = child_dependencies(ctx, schema)});
     }
 
-    auto child_dependencies(LoweringContext& ctx, DeclarationHandle schema)
-        -> std::vector<TypeDependencyId> {
+    auto child_dependencies(LoweringContext& ctx, TypeId schema) -> std::vector<TypeDependencyId> {
         std::vector<TypeDependencyId> deps;
 
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
             auto const child{ctx.nested_declaration(member)};
-            if (!child.value) {
+            if (!is_valid(child)) {
                 continue;
             }
 
-            auto const target{ctx.output.module(TypeId{child})};
+            auto const target{ctx.output.module(child)};
             if (target != ctx.module) {
                 deps.push_back(
                     dependency(schema_namespace(ctx, child),
@@ -388,7 +383,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto view_base(LoweringContext& ctx,
-                   DeclarationHandle schema,
+                   TypeId schema,
                    SoaReceiver receiver,
                    std::string const& name,
                    bool resolved) -> CppTypeId {
@@ -413,7 +408,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_pointer_views(LoweringContext& ctx,
-                            DeclarationHandle schema,
+                            TypeId schema,
                             NodeListBuilder& source,
                             NodeListBuilder& declarations) -> Nodes {
         for (auto view_name : {"View", "ConstView", "CompactView", "CompactConstView"}) {
@@ -499,7 +494,7 @@ class SoaLowering : public CppIRBuilder {
         return result;
     }
 
-    auto field_mask_nodes(LoweringContext& ctx, DeclarationHandle schema) -> Nodes {
+    auto field_mask_nodes(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& decls{ctx.declarations};
         auto const& soas{decls.soas};
         auto const& members{decls.soa_members};
@@ -601,7 +596,7 @@ class SoaLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
+auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
     return SoaLowering{ctx.ir}.lower_soa_declaration(ctx, schema);
 }
 

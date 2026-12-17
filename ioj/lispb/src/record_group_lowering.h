@@ -10,6 +10,6 @@
 
 namespace lispb::cpp::detail {
 
-auto lower_record_groups(LoweringContext& ctx, DeclarationHandle record, CppTypeId self) -> Nodes;
+auto lower_record_groups(LoweringContext& ctx, TypeId record, CppTypeId self) -> Nodes;
 
 }

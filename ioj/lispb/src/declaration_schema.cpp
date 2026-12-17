@@ -4,6 +4,7 @@
 
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <cctype>
@@ -17,9 +18,8 @@
 namespace lispb {
 namespace {
 
-auto soa_generated_cpp_names(Strings& strings,
-                             Declarations const& declarations,
-                             DeclarationHandle schema) -> std::vector<StringId> {
+auto soa_generated_cpp_names(Strings& strings, Declarations const& declarations, TypeId schema)
+    -> std::vector<StringId> {
     auto const& soas{declarations.soas};
     auto const scope{soa_namespace_name(strings.view(soas.name[schema]))};
     std::vector<StringId> result{strings.intern(scope)};
@@ -103,34 +103,12 @@ auto title_case_identifier(std::string_view const identifier) -> std::string {
     return result;
 }
 
-auto declaration_name(Declarations const& declarations, DeclarationHandle declaration) -> StringId {
-    auto name = [declaration](auto const& columns) { return columns.name[declaration]; };
-
-    switch (declaration.kind()) {
-        case LanguageKeyword::enum_:
-            return name(declarations.enums);
-        case LanguageKeyword::enum_array:
-            return name(declarations.enum_arrays);
-        case LanguageKeyword::facade:
-            return name(declarations.facades);
-        case LanguageKeyword::integer_scalar:
-            return name(declarations.integer_scalars);
-        case LanguageKeyword::record:
-            return name(declarations.records);
-        case LanguageKeyword::table:
-            return name(declarations.soas);
-        case LanguageKeyword::tagged_union:
-            return name(declarations.tagged_unions);
-        default:
-            std::unreachable();
-    }
-}
-
 auto generated_cpp_names(Strings& strings,
+                         TypeGraph const& graph,
                          Declarations const& declarations,
-                         DeclarationHandle declaration) -> std::vector<StringId> {
+                         TypeId declaration) -> std::vector<StringId> {
     auto text = [&](auto id) { return std::string{strings.view(id)}; };
-    auto const id{declaration_name(declarations, declaration)};
+    auto const id{graph.name(declaration)};
     auto const name{text(id)};
     auto const packed_names = [&]() -> std::vector<StringId> {
         return {

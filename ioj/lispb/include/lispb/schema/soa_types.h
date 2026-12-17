@@ -3,7 +3,6 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
@@ -40,7 +39,7 @@ struct SoaBody {
     std::string text;
     std::vector<ColumnReference> columns;
 };
-using SoaBodies = std::map<DeclarationHandle, std::map<FunctionSchemaId, SoaBody>>;
+using SoaBodies = std::map<TypeId, std::map<FunctionSchemaId, SoaBody>>;
 struct SoaTypes {
     using Index = TaggedIndex<TypeId, LanguageKeyword::table>;
 

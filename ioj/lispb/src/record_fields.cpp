@@ -21,7 +21,7 @@ namespace lispb {
 auto record_fields(Diagnostics& diagnostics,
                    Declarations const& store,
                    TypeGraph const& graph,
-                   lispb::DeclarationHandle record) -> ErrorOr<RecordFields> {
+                   lispb::TypeId record) -> ErrorOr<RecordFields> {
     using Result = ErrorOr<RecordFields>;
 
     auto const& children{store.child_occurrences};
@@ -61,7 +61,7 @@ auto record_fields(Diagnostics& diagnostics,
             }
 
             auto const& domains{graph.enum_domains()};
-            auto const enumeration{type.declaration()};
+            auto const enumeration{type};
             auto const domain{domains.find(enumeration)};
             auto const& names{domains.indices[domain].by_name};
             auto const it{names.find(key->enumerator)};
@@ -90,7 +90,7 @@ auto record_fields(Diagnostics& diagnostics,
 
         auto const occurrence{children.type[member]};
         auto const type{graph.type(occurrence)};
-        auto const nested{type.declaration()};
+        auto const nested{type};
         if (records.packed[record] || children.count[member] ||
             !store.type_refs.plain(occurrence) || !nested.value ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
@@ -119,7 +119,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
                               Declarations const& store,
                               TypeGraph const& graph,
                               RecordFields const& fields,
-                              DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>> {
+                              TypeId record) -> ErrorOr<std::vector<RecordArgument>> {
     using Result = ErrorOr<std::vector<RecordArgument>>;
 
     auto const& records{store.records};

@@ -20,10 +20,9 @@ auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
     }
 }
 
-auto Declarations::expanded_declarations(ModuleHandle const module) const
-    -> std::vector<DeclarationHandle> {
+auto Declarations::expanded_declarations(ModuleHandle const module) const -> std::vector<TypeId> {
     auto const authored{items(output_groups.declarations[module])};
-    std::vector<DeclarationHandle> expanded;
+    std::vector<TypeId> expanded;
     expanded.reserve(authored.size());
 
     for (auto const declaration : authored) {

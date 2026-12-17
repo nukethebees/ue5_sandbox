@@ -14,6 +14,6 @@ auto integer_domain(Declarations const& declarations, TypeId const type)
         return std::nullopt;
     }
 
-    return declarations.integer_scalars.domain[type.declaration()];
+    return declarations.integer_scalars.domain[type];
 }
 }

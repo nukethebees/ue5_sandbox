@@ -4,10 +4,10 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_width.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/indices.h>
 
 #include <cstdint>
 #include <optional>
@@ -28,11 +28,11 @@ struct IntegerDomains {
 };
 
 struct IntegerScalarSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::integer_scalar>;
+    using Indexing = TaggedIndex<TypeId, LanguageKeyword::integer_scalar>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> DeclarationHandle;
+    [[nodiscard]] auto append() -> TypeId;
 
     Column<StringId> name;
     Column<IntegerDomainId> domain;

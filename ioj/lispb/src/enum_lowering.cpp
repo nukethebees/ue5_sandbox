@@ -134,7 +134,7 @@ class EnumLowering : public CppIRBuilder {
         return ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
     }
 
-    auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
+    auto lower_enum(LoweringContext& ctx, TypeId schema, ModuleSettingsId settings)
         -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
 
@@ -190,9 +190,8 @@ class EnumLowering : public CppIRBuilder {
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
-    auto qualified_enum_name(LoweringContext& ctx,
-                             ModuleSettingsId settings,
-                             DeclarationHandle schema) -> std::string {
+    auto qualified_enum_name(LoweringContext& ctx, ModuleSettingsId settings, TypeId schema)
+        -> std::string {
         auto const& settings_store{ctx.declarations.module_settings_store};
         auto const namespace_name{settings_store.namespace_name[settings]};
         auto const& enums{ctx.declarations.enums};
@@ -207,7 +206,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto packed_enum_strings(LoweringContext& ctx,
                              ModuleSettingsId settings,
-                             DeclarationHandle schema,
+                             TypeId schema,
                              std::string_view category) -> ErrorOr<NodeId> {
 
         auto const& enums{ctx.declarations.enums};
@@ -248,7 +247,7 @@ class EnumLowering : public CppIRBuilder {
             ctx.diagnostics, qualified, category, names, sparse_keys);
     }
 
-    auto enum_values(LoweringContext& ctx, DeclarationHandle schema) -> std::vector<EnumValueId> {
+    auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumValueId> {
         auto const& decls{ctx.declarations};
         auto const& enumerators{decls.enumerators};
         std::vector<EnumValueId> values;
@@ -267,24 +266,24 @@ class EnumLowering : public CppIRBuilder {
         return values;
     }
 
-    auto enum_bit_width(LoweringContext& ctx, DeclarationHandle schema) -> std::uint8_t {
+    auto enum_bit_width(LoweringContext& ctx, TypeId schema) -> std::uint8_t {
         auto const& domains{ctx.semantic.enum_domains()};
         return *domains.width[domains.find(schema)];
     }
 
-    auto enum_underlying_type(LoweringContext& ctx, DeclarationHandle schema) -> CppTypeId {
+    auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
         auto const& domains{ctx.semantic.enum_domains()};
         return std_types().integer(enum_bit_width(ctx, schema),
                                    domains.signedness[domains.find(schema)] ==
                                        EnumSignedness::signed_);
     }
 
-    auto enum_bit_width_comment(LoweringContext& ctx, DeclarationHandle const schema) -> NodeId {
+    auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
         return line_comment(std::format("Logical bit width: {}.", enum_bit_width(ctx, schema)));
     }
 
     auto enum_range_declaration(LoweringContext& ctx,
-                                DeclarationHandle const schema,
+                                TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
@@ -314,7 +313,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto group_declarations(LoweringContext& ctx,
-                            DeclarationHandle const schema,
+                            TypeId const schema,
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
         auto const& declarations{ctx.declarations};
@@ -426,7 +425,7 @@ class EnumLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto enum_declaration(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
+    auto enum_declaration(LoweringContext& ctx, TypeId const schema) -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const alias{ctx.text(enums.name[schema]) + "Underlying"};
         auto decls{node_list()};
@@ -456,7 +455,7 @@ class EnumLowering : public CppIRBuilder {
         return decls.build();
     }
 
-    auto enum_parser(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
+    auto enum_parser(LoweringContext& ctx, TypeId const schema) -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const& enumerators{ctx.declarations.enumerators};
         auto const name{ctx.text(enums.name[schema])};
@@ -494,7 +493,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_cycle(LoweringContext& ctx,
-                    DeclarationHandle const schema,
+                    TypeId const schema,
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
         auto const& enums{ctx.declarations.enums};
@@ -532,8 +531,7 @@ class EnumLowering : public CppIRBuilder {
         return header_function(add_function(function));
     }
 
-    auto enum_traits(LoweringContext& ctx, DeclarationHandle schema, CppTypeId const enum_type)
-        -> Nodes {
+    auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const value_count{enums.values[schema].size() - (enums.count[schema] ? 1 : 0)};
         auto result{node_list()};
@@ -567,8 +565,7 @@ class EnumLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto enum_formatter(LoweringContext& ctx, ModuleSettingsId settings, DeclarationHandle schema)
-        -> NodeId {
+    auto enum_formatter(LoweringContext& ctx, ModuleSettingsId settings, TypeId schema) -> NodeId {
         auto const enum_type{
             named_type("::" + qualified_enum_name(ctx, settings, schema), NameOrigin::global)};
         auto const formatter{
@@ -599,7 +596,7 @@ auto enum_strings_specialization(LoweringContext& ctx,
         ctx.diagnostics, qualified, category, names);
 }
 
-auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
+auto lower_enum(LoweringContext& ctx, TypeId schema, ModuleSettingsId settings)
     -> ErrorOr<DeclarationEmission> {
     return EnumLowering{ctx.ir}.lower_enum(ctx, schema, settings);
 }

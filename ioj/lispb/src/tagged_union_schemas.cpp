@@ -8,14 +8,12 @@
 
 namespace lispb {
 
-auto TaggedUnionSchemas::append() -> DeclarationHandle {
+auto TaggedUnionSchemas::append() -> TypeId {
     auto const row{static_cast<std::uint32_t>(name.size())};
-    assert(row < DeclarationHandle::index_mask);
+    assert(row < TypeId::index_mask);
 
     lispb::detail::append_defaults(name, tag_enum, tag_type, cases, bits, export_specifier);
-    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::tagged_union)
-                              << DeclarationHandle::kind_shift) |
-                             (row + 1)};
+    return TypeId{LanguageKeyword::tagged_union, row};
 }
 
 }

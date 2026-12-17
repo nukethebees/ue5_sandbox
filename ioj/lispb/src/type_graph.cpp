@@ -5,7 +5,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
@@ -79,11 +78,11 @@ class TypeGraphBuilder {
             auto const source{binding.declaration};
             if (source.kind() == LanguageKeyword::tagged_union) {
                 auto const tag{store_.tagged_unions.tag_enum[source]};
-                register_type(TypeId{tag}, store_.enums.name[tag]);
-                graph_.targets_[store_.tagged_unions.tag_type[source]] = TypeId{tag};
+                register_type(tag, store_.enums.name[tag]);
+                graph_.targets_[store_.tagged_unions.tag_type[source]] = tag;
             }
 
-            register_type(TypeId{source}, binding.name);
+            register_type(source, binding.name);
         }
 
         for (auto const& [ref, id] : store_.type_refs.targets) {
@@ -92,8 +91,7 @@ class TypeGraphBuilder {
 
         for (auto type : graph_.types()) {
             if (type.kind() == LanguageKeyword::enum_) {
-                RETURN_IF_ERROR(
-                    graph_.enum_domains_.append(diagnostics_, store_, type.declaration()));
+                RETURN_IF_ERROR(graph_.enum_domains_.append(diagnostics_, store_, type));
             }
         }
 
@@ -165,7 +163,7 @@ class TypeGraphBuilder {
     }
     auto declaration_name(TypeId id) const -> std::string { return str(graph_.name(id)); }
 
-    auto validate_enum_array(DeclarationHandle array) -> DiagnosticId {
+    auto validate_enum_array(TypeId array) -> DiagnosticId {
 
         auto const& arrays{store_.enum_arrays};
         auto const name{str(arrays.name[array])};
@@ -173,9 +171,9 @@ class TypeGraphBuilder {
         auto const context{std::format("Enum-array '{}'", name)};
 
         auto const index{arrays.index_type[array]};
-        auto const source{graph_.type(index).declaration()};
-        if (!source.value || source.kind() != LanguageKeyword::enum_ ||
-            !store_.enums.enum_array[source] || !store_.type_refs.plain(index)) {
+        auto const source{graph_.type(index)};
+        if (source.kind() != LanguageKeyword::enum_ || !store_.enums.enum_array[source] ||
+            !store_.type_refs.plain(index)) {
             return diagnostics_.add<DiagnosticKind::index_must_be_an_enum_with_enum_array_true>(
                 {}, context);
         }
@@ -188,7 +186,7 @@ class TypeGraphBuilder {
         return {};
     }
 
-    auto validate_tagged_union(DeclarationHandle owner) -> DiagnosticId {
+    auto validate_tagged_union(TypeId owner) -> DiagnosticId {
         auto const& unions{store_.tagged_unions};
         auto const name{str(unions.name[owner])};
 
@@ -223,7 +221,7 @@ class TypeGraphBuilder {
         return {};
     }
 
-    auto validate_integer_scalar(lispb::DeclarationHandle const& scalar) -> DiagnosticId {
+    auto validate_integer_scalar(lispb::TypeId const& scalar) -> DiagnosticId {
         auto const& representations{store_.integer_scalars};
         auto const ctx{std::format("Integer scalar '{}'", str(representations.name[scalar]))};
 
@@ -252,7 +250,7 @@ class TypeGraphBuilder {
 
         auto const relation{*source};
         auto const target{store_.semantic_relations.target[relation]};
-        if (!graph_.type(target).declaration().value ||
+        if (graph_.type(target) == TypeId::boolean() ||
             graph_.type(target).kind() == LanguageKeyword::external_type) {
             return err<Result>(
                 diagnostics_.add<
@@ -268,7 +266,7 @@ class TypeGraphBuilder {
     auto enum_array_field_names(TypeRefId index) -> ErrorOr<std::vector<StringId>> {
         using Result = ErrorOr<std::vector<StringId>>;
 
-        auto const enumeration{graph_.type(index).declaration()};
+        auto const enumeration{graph_.type(index)};
         auto const values{store_.items(store_.enums.values[enumeration])};
         auto const& enumerators{store_.enumerators};
 
@@ -301,7 +299,7 @@ class TypeGraphBuilder {
     auto resolve_definition(TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const source{type.declaration()};
+        auto const source{type};
         auto& definitions{graph_.definitions_};
 
         switch (type.kind()) {
@@ -553,7 +551,7 @@ class TypeGraphBuilder {
         }
 
         auto const& members{store_.soa_members};
-        auto const schema{type.declaration()};
+        auto const schema{type};
 
         auto& table{graph_.tables_[schema]};
         table.mapped = store_.soas.equivalent_type[schema].has_value();
@@ -561,7 +559,7 @@ class TypeGraphBuilder {
         auto append = [&](TableColumn column) -> DiagnosticId {
             auto const member{column.path.back()};
             auto const& name{column.name};
-            if (!graph_.nested(member).value && !leaves.insert(name).second) {
+            if (!is_valid(graph_.nested(member)) && !leaves.insert(name).second) {
                 return diagnostics_
                     .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>({}, name);
             }
@@ -588,11 +586,11 @@ class TypeGraphBuilder {
             auto const target{graph_.type(occurrence)};
             auto const child{target.kind() == LanguageKeyword::table &&
                                      store_.type_refs.plain(occurrence)
-                                 ? target.declaration()
-                                 : DeclarationHandle{}};
+                                 ? target
+                                 : TypeId{}};
             graph_.nested_.emplace(member, child);
             RETURN_IF_ERROR(append({str(name), {member}}));
-            if (child.value) {
+            if (is_valid(child)) {
                 RETURN_IF_ERROR(follow(target));
                 auto const& nested{graph_.table(child)};
                 table.mapped &= nested.mapped;

@@ -14,14 +14,14 @@
 
 namespace lispb::cpp::detail {
 
-auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes;
+auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes;
 auto soa_row_operations(LoweringContext& ctx,
-                        DeclarationHandle schema,
+                        TypeId schema,
                         SoaReceiver receiver,
                         std::string const& type_name,
                         CppTypeId base) -> CppTypeId;
 auto lower_soa_api(LoweringContext& ctx,
-                   DeclarationHandle schema,
+                   TypeId schema,
                    SoaReceiver receiver,
                    std::string const& type_name) -> LoweredSoa;
 }

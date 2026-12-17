@@ -2,8 +2,8 @@
 
 #include <lispb/index.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declaration_handle.h>
 
+#include <algorithm>
 #include <cassert>
 #include <compare>
 #include <cstddef>
@@ -27,34 +27,29 @@ using SoaColumnId = Index<SoaColumns>;
 
 class TypeId {
   public:
-    static constexpr auto boolean_kind{LanguageKeyword::bool_};
-    static_assert(static_cast<std::uint32_t>(boolean_kind) <= UINT8_MAX);
+    static constexpr std::uint32_t index_mask{0x00ffffffu};
+    static constexpr std::uint32_t kind_shift{24};
+    static_assert(static_cast<std::uint32_t>(
+                      std::ranges::max(language_keyword_schema_declaration_values)) <= UINT8_MAX);
+    static_assert(static_cast<std::uint32_t>(LanguageKeyword::bool_) <= UINT8_MAX);
 
     constexpr TypeId() = default;
-    explicit TypeId(DeclarationHandle source)
-        : value_{source.value - 1} {
-        assert(source.value && is_schema_declaration(source.kind()));
+    constexpr TypeId(LanguageKeyword kind, std::uint32_t row)
+        : value_{(static_cast<std::uint32_t>(kind) << kind_shift) | row} {
+        assert(row <= index_mask);
+        assert(kind == LanguageKeyword::bool_ || is_schema_declaration(kind));
     }
 
     auto operator<=>(TypeId const&) const = default;
 
-    [[nodiscard]] static auto boolean() -> TypeId {
-        TypeId id;
-        id.value_ = static_cast<std::uint32_t>(boolean_kind) << DeclarationHandle::kind_shift;
-        return id;
-    }
+    [[nodiscard]] static auto boolean() -> TypeId { return {LanguageKeyword::bool_, 0}; }
 
     [[nodiscard]] constexpr auto kind() const -> LanguageKeyword {
-        return static_cast<LanguageKeyword>(value_ >> DeclarationHandle::kind_shift);
+        return static_cast<LanguageKeyword>(value_ >> kind_shift);
     }
 
-    [[nodiscard]] constexpr auto index() const -> std::uint32_t {
-        return value_ & DeclarationHandle::index_mask;
-    }
+    [[nodiscard]] constexpr auto index() const -> std::uint32_t { return value_ & index_mask; }
 
-    [[nodiscard]] constexpr auto declaration() const -> DeclarationHandle {
-        return kind() == boolean_kind ? DeclarationHandle{} : DeclarationHandle{value_ + 1};
-    }
 
   private:
     std::uint32_t value_{UINT32_MAX};
