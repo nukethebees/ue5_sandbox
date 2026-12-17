@@ -1,3 +1,6 @@
+(export target assertion fixture_optional_int reader_nonempty_string reader_string reader_children
+  reader_recursive)
+
 (export-cpp
   (map target "FTarget" :header "compile_fixture/target.hpp")
   (map assertion "assert" :header "cassert")
@@ -6,6 +9,3 @@
   (map reader_string "std::string" :header "string")
   (map reader_children "std::vector<codegen_compile_fixture::ReadableChild>" :header "vector")
   (map reader_recursive "std::vector<codegen_compile_fixture::RecursiveReadable>" :header "vector"))
-
-(export target assertion fixture_optional_int reader_nonempty_string reader_string reader_children
-  reader_recursive)

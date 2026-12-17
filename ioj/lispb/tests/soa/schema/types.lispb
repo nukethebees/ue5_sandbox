@@ -1,8 +1,8 @@
+(export odd_bytes aligned32 aligned64 aligned256 vector3)
+
 (export-cpp
   (map odd_bytes "OddBytes" :header "soa/odd_bytes.h")
   (map aligned32 "Aligned32" :header "soa/aligned32.h")
   (map aligned64 "Aligned64" :header "soa/aligned64.h")
   (map aligned256 "Aligned256" :header "soa/aligned256.h")
   (map vector3 "ioj::Vector3f" :header "ioj/math_types.h"))
-
-(export odd_bytes aligned32 aligned64 aligned256 vector3)

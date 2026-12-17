@@ -7,13 +7,6 @@
   reader_string
   target)
 
-(export-cpp
-  (header "GroupedEnums.h"
-    :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
-    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
-    (namespace codegen_compile_fixture::groups Action ActionHandle Overlap Sparse SignedRange
-      Fragmented Symbolic)))
-
 (enum Action
   :bit-width 3
   :enum-array true
@@ -59,24 +52,6 @@
   (value I :groups (selected))
   (value J))
 (enum Symbolic (value One :value 2 :groups (selected)) (value Two :value 4))
-
-(export-cpp
-  (header "ReadableRecords.h"
-    :prelude #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace codegen_compile_fixture KeyedFields KeyedBits ReaderEnum EmptyReadable
-      EmptyPositional PositionalChild DefaultReadable RecursiveReadable BoundedInteger ReadableChild
-      ReadableRecord)))
 
 (record KeyedFields
   (member count int :enum-accessor (@Sparse Negative))
@@ -135,27 +110,6 @@
   (member child codegen_compile_fixture::ReadableChild)
   (projections (s7 :tag "dependent")))
 
-(export-cpp (header "ReaderDependency.h" (namespace codegen_compile_fixture ReaderDependency)))
-
-(export-cpp
-  (header "Records.h"
-    :prelude #cpp{
-#include <compile_fixture/range_policy.hpp>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace codegen_compile_fixture ReaderHealth ScalarSettings Range RangeSettings ApiPair
-      FormerVisitorNames EmptySettings WeaponSettings ActorSettings)))
-
 (integer-scalar ReaderHealth :bit-width 8 :minimum 0 :maximum 100)
 (record ScalarSettings
   (member health @ReaderHealth :minimum 10 :maximum 90)
@@ -197,8 +151,6 @@
   (member external_value int :default 0)
   (projections (s7 :tag "settings")))
 
-(export-cpp (header "NestedSettings.h" (namespace codegen_compile_fixture SettingsTarget)))
-
 (table FMaskRows8
   :field-mask-name FFieldMask8
   :field-enum-name EField8
@@ -231,19 +183,6 @@
   (column masks FFieldMask33)
   (column values std::int32_t :mask-field true :mask-dimensions ((value_index "33"))))
 
-(export-cpp
-  (header "FieldMasks.h"
-    (namespace codegen_compile_fixture FMaskRows8 FMaskRows9 FMaskRows16 FMaskRows17 FMaskRows32
-      FMaskRows33)))
-
-(export-cpp
-  (header "PlainEnums.h"
-    :source "PlainEnums.cpp"
-    :prelude #cpp{// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.}cpp#
-    :epilogue #cpp{// NOLINTEND(readability-enum-initial-value)}cpp#
-    (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture
-      EMissingNames)))
-
 (enum EPlainFixture
   :enum-array true
   :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
@@ -275,10 +214,6 @@
 (enum TinyState :bit-width 2 (value Zero :value 0) (value One :value 1) (value Max :value 3))
 (enum DomainState :bit-width 8 :enum-array true (value Zero) (value One))
 
-(export-cpp
-  (header "PackedEnums.h"
-    (namespace codegen_compile_fixture PackedState OpaqueState TinyState DomainState)))
-
 (integer-scalar RegisteredInt :signed true :bit-width 9 :minimum -100 :maximum 100)
 (integer-scalar StandardInt :signed true :minimum -100 :maximum 100)
 (integer-scalar DamageCode :minimum 0 :maximum 10 (code laser :value 1))
@@ -289,10 +224,6 @@
   (code laser :value 1)
   (code invalid :value 255 :sentinel true))
 (integer-scalar Health :minimum 0 :maximum 1000)
-
-(export-cpp
-  (header "ScalarValues.h"
-    (namespace codegen_compile_fixture RegisteredInt StandardInt DamageCode DamageReason Health)))
 
 (packed-record Padding2 :bits 2)
 (packed-record Padding4 :bits 4)
@@ -375,19 +306,11 @@
   (member serial @CheckedValue_serialEncoding)
   (member state @DomainState))
 
-(export-cpp
-  (header "PackedValues.h"
-    (namespace codegen_compile_fixture Defaults DefaultsMsb PartialDefaults PackedSingle
-      FighterState PackedByte NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature
-      PackedTinyState PackedOpaqueState CheckedValue)))
-
 (facade FInlineFacade @target target_
   :validation #cpp{assert(target_ != nullptr);}cpp#
   :validation-dependencies (assertion)
   (method get std::int32_t :const true (parameter offset "std::int32_t const" :default 0))
   (method reset void :target-name clear))
-
-(export-cpp (header "InlineFacade.h" (namespace codegen_compile_fixture FInlineFacade)))
 
 (facade FReferenceFacade @target target_
   :target-storage reference
@@ -397,19 +320,12 @@
   (protected (method set_value void :target-name set (parameter value "std::int32_t const")))
   (private (method reset void :target-name clear)))
 
-(export-cpp (header "ReferenceFacade.h" (namespace codegen_compile_fixture FReferenceFacade)))
-
 (facade FSourceFacade @target target_
   :validation #cpp{assert(target_ != nullptr);}cpp#
   :validation-dependencies (assertion)
   :definitions-in-source true
   (method set_value void :target-name set (parameter value std::int32_t))
   (method get std::int32_t :const true))
-
-(export-cpp
-  (header "SourceFacade.h"
-    :source "SourceFacade.cpp"
-    (namespace codegen_compile_fixture FSourceFacade)))
 
 (record CrossSettings
   :generate-member-names true
@@ -494,13 +410,6 @@
     :body ("(void)mixed;" "return value;")))
 (enum Kind (value Data))
 
-(export-cpp
-  (header "Mixed.h"
-    (namespace codegen_compile_fixture::mixed CrossSettings DefaultArguments DefaultValue
-      DefaultReference DefaultPointer MethodConsumer PointerFactory ValueFactory MethodProvider
-      MethodArgument MethodCount CrossModuleReader Uninitialized ValueDefaults SpanValue Packet
-      EventPayload Event Payload Position NamespaceLookup HiddenLookup ParameterLookup Kind)))
-
 (record A
   (function make codegen_compile_fixture::second::B)
   (function accept void (parameter value codegen_compile_fixture::second::B))
@@ -513,11 +422,6 @@
     (parameter value (type-ref codegen_compile_fixture::second::B :suffix "&&")))
   (function payload codegen_compile_fixture::second::Payload))
 
-(export-cpp
-  (header "SignatureFirst.h"
-    :source "SignatureFirst.cpp"
-    (namespace codegen_compile_fixture::first A)))
-
 (record CrossModuleFactory
   (function make codegen_compile_fixture::first::A :body ("return {};"))
   (function make_second auto
@@ -526,21 +430,6 @@
   (function accept void (parameter value codegen_compile_fixture::first::A) :body ("(void)value;"))
   (function count codegen_compile_fixture::StandardInt)
   (function tag codegen_compile_fixture::mixed::Kind))
-
-(export-cpp
-  (header "SignatureDefinitions.h"
-    :source "SignatureDefinitions.cpp"
-    (namespace codegen_compile_fixture CrossModuleFactory)))
-
-(export-cpp
-  (header "UnifiedPacked.h"
-    :prelude #cpp{
-// NOLINTBEGIN(bugprone-branch-clone,readability-enum-initial-value): packed union case and ordinal fixtures.
-}cpp#
-    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone,readability-enum-initial-value)}cpp#
-    (namespace codegen_compile_fixture::unified EntityIndex SignedOffset Opcode EntityId
-      WideEntityId NestedId PaddedInvalid EmbeddedPaddedInvalid TaggedEnvelope NestedSelection
-      Selection Flag LogicalContainer Samples)))
 
 (integer-scalar EntityIndex :bit-width 24)
 (integer-scalar EntityKind :bit-width 8)
@@ -579,6 +468,87 @@
 (packed-record PackedLookup (member packed_insert @LookupByte) (member packed_extract @LookupByte))
 
 (export-cpp
+  (header "GroupedEnums.h"
+    :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
+    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
+    (namespace codegen_compile_fixture::groups Action ActionHandle Overlap Sparse SignedRange
+      Fragmented Symbolic))
+  (header "ReadableRecords.h"
+    :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace codegen_compile_fixture KeyedFields KeyedBits ReaderEnum EmptyReadable
+      EmptyPositional PositionalChild DefaultReadable RecursiveReadable BoundedInteger ReadableChild
+      ReadableRecord))
+  (header "ReaderDependency.h" (namespace codegen_compile_fixture ReaderDependency))
+  (header "Records.h"
+    :prelude #cpp{
+#include <compile_fixture/range_policy.hpp>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace codegen_compile_fixture ReaderHealth ScalarSettings Range RangeSettings ApiPair
+      FormerVisitorNames EmptySettings WeaponSettings ActorSettings))
+  (header "NestedSettings.h" (namespace codegen_compile_fixture SettingsTarget))
+  (header "FieldMasks.h"
+    (namespace codegen_compile_fixture FMaskRows8 FMaskRows9 FMaskRows16 FMaskRows17 FMaskRows32
+      FMaskRows33))
+  (header "PlainEnums.h"
+    :source "PlainEnums.cpp"
+    :prelude #cpp{// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.}cpp#
+    :epilogue #cpp{// NOLINTEND(readability-enum-initial-value)}cpp#
+    (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture
+      EMissingNames))
+  (header "PackedEnums.h"
+    (namespace codegen_compile_fixture PackedState OpaqueState TinyState DomainState))
+  (header "ScalarValues.h"
+    (namespace codegen_compile_fixture RegisteredInt StandardInt DamageCode DamageReason Health))
+  (header "PackedValues.h"
+    (namespace codegen_compile_fixture Defaults DefaultsMsb PartialDefaults PackedSingle
+      FighterState PackedByte NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature
+      PackedTinyState PackedOpaqueState CheckedValue))
+  (header "InlineFacade.h" (namespace codegen_compile_fixture FInlineFacade))
+  (header "ReferenceFacade.h" (namespace codegen_compile_fixture FReferenceFacade))
+  (header "SourceFacade.h"
+    :source "SourceFacade.cpp"
+    (namespace codegen_compile_fixture FSourceFacade))
+  (header "Mixed.h"
+    (namespace codegen_compile_fixture::mixed CrossSettings DefaultArguments DefaultValue
+      DefaultReference DefaultPointer MethodConsumer PointerFactory ValueFactory MethodProvider
+      MethodArgument MethodCount CrossModuleReader Uninitialized ValueDefaults SpanValue Packet
+      EventPayload Event Payload Position NamespaceLookup HiddenLookup ParameterLookup Kind))
+  (header "SignatureFirst.h"
+    :source "SignatureFirst.cpp"
+    (namespace codegen_compile_fixture::first A))
+  (header "SignatureDefinitions.h"
+    :source "SignatureDefinitions.cpp"
+    (namespace codegen_compile_fixture CrossModuleFactory))
+  (header "UnifiedPacked.h"
+    :prelude #cpp{
+// NOLINTBEGIN(bugprone-branch-clone,readability-enum-initial-value): packed union case and ordinal fixtures.
+}cpp#
+    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone,readability-enum-initial-value)}cpp#
+    (namespace codegen_compile_fixture::unified EntityIndex SignedOffset Opcode EntityId
+      WideEntityId NestedId PaddedInvalid EmbeddedPaddedInvalid TaggedEnvelope NestedSelection
+      Selection Flag LogicalContainer Samples))
   (header "PackedLookup.h"
     (namespace ioj::packed_lookup_fixture LookupByte CustomByte CountedState CountedValue
       PackedLookup)))
