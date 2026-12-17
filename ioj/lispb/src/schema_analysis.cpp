@@ -1,7 +1,5 @@
 #include "schema_analysis.h"
 
-#include "enum_ordering.h"
-
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/diagnostics.h>
@@ -843,27 +841,6 @@ auto SchemaAnalyzer::analyze_enum(Sources& sources,
     records.enum_array[record_index] =
         boolean_or(sources, tokens, forms, evaluator, fields, P::enum_array);
     records.helpers[record_index] = declarations.range(helpers);
-    if (auto const ordering{fields.optional(tokens, forms, P::ordering)}) {
-        if (forms.is_list(tokens, *ordering)) {
-            records.ordering[record_index] = lispb::LanguageKeyword::priority;
-            std::vector<StringId> groups;
-            for (auto const group : forms.children(*ordering)) {
-                groups.push_back(forms.identifier(sources, tokens, group, "ordering group"));
-            }
-
-            records.group_order[record_index] = declarations.range(groups);
-        } else {
-            auto const mode{forms.keyword(
-                sources, tokens, *ordering, "enum ordering", is_schema_enum_ordering)};
-            if (mode == lispb::LanguageKeyword::priority) {
-                forms.fail(sources, tokens, *ordering, "group priority ordering requires a list");
-            }
-
-            records.ordering[record_index] = mode;
-        }
-    }
-
-    order_enum_values(declarations, record_id);
     return record_id;
 }
 

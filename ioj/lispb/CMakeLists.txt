@@ -28,7 +28,6 @@ target_sources(lispb
     src/enum_array_schemas.cpp
     src/enum_array_types.cpp
     src/enum_lowering.cpp
-    src/enum_ordering.cpp
     src/enum_schemas.cpp
     src/enum_types.cpp
     src/enumerator_schemas.cpp

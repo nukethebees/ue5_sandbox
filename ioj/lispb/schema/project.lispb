@@ -246,10 +246,7 @@
       (pack "pack" (schema_parameter_properties))
       (groups "groups" (schema_enumerator_properties))
       (contiguous_groups "contiguous-groups" (schema_enum_properties))
-      (ordering "ordering" (schema_enum_properties))
-      (manual "manual" (schema_enum_ordering))
-      (priority "priority" (schema_enum_ordering))
-      (auto_ "auto" (schema_enum_ordering))
+      (auto_ "auto" ())
       (dec_pre "dec-pre" (schema_scalar_operator))
       (to_string "to-string" (schema_enum_helper schema_enum_helper_string_conversion))
       (to_display_string "to-display-string"

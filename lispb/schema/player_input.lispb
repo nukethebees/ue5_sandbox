@@ -186,7 +186,6 @@
   :header-include "ioj/input/physical/physical_key.h"
   :namespace ioj
   (enum PhysicalKey
-    :ordering manual
     :helpers (traits to-display-string to-serialized-string)
     (value Unbound :value 0 :serialized-name "Unbound")
     (keyboard-keys

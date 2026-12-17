@@ -26,9 +26,6 @@ struct EnumSchemas {
     Column<std::optional<StringId>> description;
     Column<std::uint8_t> cpp_projection;
     Column<SchemaRange<EnumeratorId>> values;
-    Column<SchemaRange<EnumeratorId>> declared_values;
-    Column<lispb::LanguageKeyword> ordering;
-    Column<SchemaRange<StringId>> group_order;
     Column<SchemaRange<StringId>> contiguous_groups;
     Column<std::optional<StringId>> count;
     Column<std::optional<std::uint8_t>> bit_width;

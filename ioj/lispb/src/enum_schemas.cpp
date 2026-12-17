@@ -20,9 +20,6 @@ auto EnumSchemas::append() -> DeclarationHandle {
     name.push_back({});
     description.push_back({});
     values.push_back({});
-    declared_values.push_back({});
-    ordering.push_back(lispb::LanguageKeyword::manual);
-    group_order.push_back({});
     contiguous_groups.push_back({});
     count.push_back({});
     bit_width.push_back({});
@@ -37,9 +34,6 @@ void EnumSchemas::clear() {
                                  name,
                                  description,
                                  values,
-                                 declared_values,
-                                 ordering,
-                                 group_order,
                                  contiguous_groups,
                                  count,
                                  bit_width,

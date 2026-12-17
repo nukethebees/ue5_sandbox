@@ -591,14 +591,7 @@ class Validator {
                                std::format("{} value name", enum_context));
             value_names.push_back(text(enumerators.name[value]));
             auto const code{domains.code(domain, index)};
-            if (enums.ordering[schema] != lispb::LanguageKeyword::manual &&
-                (!code || code->negative || code->magnitude != index)) {
-                throw std::invalid_argument{
-                    std::format("{} value '{}' conflicts with its ordered zero-based code {}",
-                                enum_context,
-                                text(enumerators.name[value]),
-                                index)};
-            }
+            require_unique_names(enumerators.groups[value], enum_context + " enumerator groups");
             auto const groups{declarations_.items(enumerators.groups[value])};
             for (auto const group : groups) {
                 require_identifier(text(group), std::format("{} group name", enum_context));
