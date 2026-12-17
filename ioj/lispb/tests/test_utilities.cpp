@@ -110,7 +110,7 @@ auto render_ok(TestContext& ctx, Manifest const& manifest, std::source_location 
     return require_success(ctx.diagnostics, render_test_manifest(ctx, manifest), location);
 }
 auto render_ok(TestContext& ctx,
-               Manifest const& manifest,
+               Manifest manifest,
                schema::TypeGraph const& graph,
                std::source_location location) -> std::vector<GeneratedFile> {
     auto modules{require_success(

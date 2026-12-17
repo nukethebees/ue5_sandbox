@@ -183,31 +183,31 @@ TEST(Generator, RendersDeterministically) {
 
 class OutputTest : public testing::Test {
   protected:
-    Strings strings;
-    Diagnostics output_diagnostics{strings};
-    test_support::TemporaryProject project{
+    Strings strings_;
+    Diagnostics output_diagnostics_{strings_};
+    test_support::TemporaryProject project_{
         "generator", ::testing::UnitTest::GetInstance()->current_test_info()->name()};
-    std::filesystem::path const directory{project.path({})};
+    std::filesystem::path const directory_{project_.path({})};
 };
 TEST_F(OutputTest, WritesAndChecksOutputRoots) {
     auto const files{std::vector<GeneratedFile>{{"Generated/Value.h", "value\n"}}};
 
-    ASSERT_FALSE(publish_files(output_diagnostics, files, directory, directory).value);
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::current);
+    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::current);
     {
-        std::ofstream changed{directory / "Generated/Value.h"};
+        std::ofstream changed{directory_ / "Generated/Value.h"};
         changed << "stale\n";
     }
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::stale);
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::stale);
 }
 
 TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
     std::vector<GeneratedFile> const files{{"Generated/Missing.h", "content\n"}};
 
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::stale);
-    ASSERT_FALSE(publish_files(output_diagnostics, files, directory, directory).value);
-    ASSERT_TRUE(std::filesystem::remove(directory / "Generated/Missing.h"));
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::stale);
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::stale);
+    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
+    ASSERT_TRUE(std::filesystem::remove(directory_ / "Generated/Missing.h"));
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::stale);
 }
 
 class InvalidDirectOutputPaths : public testing::TestWithParam<std::vector<GeneratedFile>> {};
@@ -241,14 +241,15 @@ TEST_F(OutputTest, TracksDetectsAndRemovesOrphanedGeneratedFiles) {
     }};
     auto const remaining{std::vector<GeneratedFile>{{"Generated/First.h", generated_content}}};
 
-    ASSERT_FALSE(publish_files(output_diagnostics, initial, directory, directory).value);
-    EXPECT_TRUE(std::filesystem::exists(directory / ".lispb-outputs"));
-    EXPECT_EQ(check_files(output_diagnostics, remaining, directory).value(), ArtifactStatus::stale);
-    EXPECT_TRUE(std::filesystem::exists(directory / "Generated/Second.h"));
+    ASSERT_FALSE(publish_files(output_diagnostics_, initial, directory_, directory_).value);
+    EXPECT_TRUE(std::filesystem::exists(directory_ / ".lispb-outputs"));
+    EXPECT_EQ(check_files(output_diagnostics_, remaining, directory_).value(),
+              ArtifactStatus::stale);
+    EXPECT_TRUE(std::filesystem::exists(directory_ / "Generated/Second.h"));
 
-    ASSERT_FALSE(publish_files(output_diagnostics, remaining, directory, directory).value);
-    EXPECT_FALSE(std::filesystem::exists(directory / "Generated/Second.h"));
-    EXPECT_EQ(check_files(output_diagnostics, remaining, directory).value(),
+    ASSERT_FALSE(publish_files(output_diagnostics_, remaining, directory_, directory_).value);
+    EXPECT_FALSE(std::filesystem::exists(directory_ / "Generated/Second.h"));
+    EXPECT_EQ(check_files(output_diagnostics_, remaining, directory_).value(),
               ArtifactStatus::current);
 }
 
@@ -258,36 +259,36 @@ TEST_F(OutputTest, RefusesToRemoveModifiedOrphanedFiles) {
         {"Generated/Keep.h", generated_content},
         {"Generated/Modified.h", generated_content},
     }};
-    ASSERT_FALSE(publish_files(output_diagnostics, initial, directory, directory).value);
+    ASSERT_FALSE(publish_files(output_diagnostics_, initial, directory_, directory_).value);
     {
-        std::ofstream modified{directory / "Generated/Modified.h", std::ios::binary};
+        std::ofstream modified{directory_ / "Generated/Modified.h", std::ios::binary};
         modified << "hand-written\n";
     }
 
-    EXPECT_NE(publish_files(output_diagnostics,
+    EXPECT_NE(publish_files(output_diagnostics_,
                             {GeneratedFile{"Generated/Keep.h", generated_content}},
-                            directory,
-                            directory)
+                            directory_,
+                            directory_)
                   .value,
               0u);
-    EXPECT_TRUE(std::filesystem::exists(directory / "Generated/Modified.h"));
+    EXPECT_TRUE(std::filesystem::exists(directory_ / "Generated/Modified.h"));
 }
 
 TEST_F(OutputTest, PreservesDestinationWhenAtomicReplacementFails) {
-    std::filesystem::create_directories(directory / "Generated/Value.h");
+    std::filesystem::create_directories(directory_ / "Generated/Value.h");
 
-    EXPECT_NE(publish_files(output_diagnostics,
+    EXPECT_NE(publish_files(output_diagnostics_,
                             {GeneratedFile{"Generated/Value.h", "replacement\n"}},
-                            directory,
-                            directory)
+                            directory_,
+                            directory_)
                   .value,
               0u);
-    EXPECT_TRUE(std::filesystem::is_directory(directory / "Generated/Value.h"));
-    EXPECT_FALSE(std::filesystem::exists(directory / "Generated/Value.h.lispb.tmp"));
+    EXPECT_TRUE(std::filesystem::is_directory(directory_ / "Generated/Value.h"));
+    EXPECT_FALSE(std::filesystem::exists(directory_ / "Generated/Value.h.lispb.tmp"));
 }
 
 TEST_F(OutputTest, RejectsOutputThroughDirectorySymlinks) {
-    auto const& base{directory};
+    auto const& base{directory_};
     auto const output_root{base / "output"};
     auto const outside{base / "outside"};
     std::filesystem::create_directories(output_root);
@@ -298,7 +299,7 @@ TEST_F(OutputTest, RejectsOutputThroughDirectorySymlinks) {
         GTEST_SKIP() << "Directory symlinks are unavailable: " << link_error.message();
     }
 
-    EXPECT_NE(publish_files(output_diagnostics,
+    EXPECT_NE(publish_files(output_diagnostics_,
                             {GeneratedFile{"linked/Escape.h", "content\n"}},
                             output_root,
                             output_root)
@@ -308,11 +309,11 @@ TEST_F(OutputTest, RejectsOutputThroughDirectorySymlinks) {
 }
 
 TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
-    auto const& base{directory};
+    auto const& base{directory_};
     auto const project_root{base / "project"};
     auto const output_root{base / "output"};
 
-    ASSERT_FALSE(publish_files(output_diagnostics,
+    ASSERT_FALSE(publish_files(output_diagnostics_,
                                {GeneratedFile{project_root / "Generated/Value.h", "content\n"}},
                                project_root,
                                output_root)
@@ -388,23 +389,23 @@ TEST(Generator, AppliesFacadePreludeSettings) {
 TEST_F(OutputTest, AcceptsCrLfOutputInventory) {
     auto const files{std::vector<GeneratedFile>{{"Generated/Value.h", "value\n"}}};
 
-    ASSERT_FALSE(publish_files(output_diagnostics, files, directory, directory).value);
+    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
     {
-        std::ofstream inventory{directory / ".lispb-outputs", std::ios::binary};
+        std::ofstream inventory{directory_ / ".lispb-outputs", std::ios::binary};
         inventory << "lispb-outputs-v3\r\nGenerated/Value.h\tfixture\r\n";
     }
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::current);
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::current);
 }
 
 TEST_F(OutputTest, FormatsOptedInOutputBeforeWritingAndChecking) {
     {
-        std::ofstream style{directory / ".clang-format"};
+        std::ofstream style{directory_ / ".clang-format"};
         style << "BasedOnStyle: LLVM\nIndentWidth: 4\nLineEnding: CRLF\n";
     }
     auto const files{
         std::vector<GeneratedFile>{{"Generated/Value.h", "struct Value{int number;};\n", true}}};
-    ASSERT_FALSE(publish_files(output_diagnostics, files, directory, directory).value);
-    auto const destination{directory / "Generated/Value.h"};
+    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
+    auto const destination{directory_ / "Generated/Value.h"};
     auto read = [&] {
         std::ifstream input{destination, std::ios::binary};
         return std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
@@ -412,19 +413,19 @@ TEST_F(OutputTest, FormatsOptedInOutputBeforeWritingAndChecking) {
     EXPECT_TRUE(read().contains("    int number;"));
     EXPECT_EQ(read().find('\r'), std::string::npos);
     auto const timestamp{std::filesystem::last_write_time(destination)};
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::current);
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::current);
     EXPECT_EQ(std::filesystem::last_write_time(destination), timestamp);
     {
         std::ofstream output{destination, std::ios::binary};
         output << files.front().content;
     }
-    EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::stale);
+    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::stale);
     EXPECT_EQ(read(), files.front().content);
     {
-        std::ofstream style{directory / ".clang-format"};
+        std::ofstream style{directory_ / ".clang-format"};
         style << "InvalidFormatterOption: true\n";
     }
-    EXPECT_NE(publish_files(output_diagnostics, files, directory, directory).value, 0u);
+    EXPECT_NE(publish_files(output_diagnostics_, files, directory_, directory_).value, 0u);
     EXPECT_EQ(read(), files.front().content);
 }
 

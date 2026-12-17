@@ -117,7 +117,7 @@ auto render_ok(TestContext& ctx,
                std::source_location location = std::source_location::current())
     -> std::vector<GeneratedFile>;
 auto render_ok(TestContext& ctx,
-               Manifest const& manifest,
+               Manifest manifest,
                schema::TypeGraph const& graph,
                std::source_location location = std::source_location::current())
     -> std::vector<GeneratedFile>;
