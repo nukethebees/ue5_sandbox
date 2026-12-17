@@ -25,6 +25,7 @@ struct RecordTypes {
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
     IndexedColumn<lispb::LanguageKeyword, Index> bit_order;
+    IndexedColumn<ReaderRequirements, Index> readers;
     IndexedColumn<RecordFields, Index> fields;
     IndexedColumn<std::vector<RecordArgument>, Index> arguments;
     IndexedColumn<SemanticRange, Index> members;

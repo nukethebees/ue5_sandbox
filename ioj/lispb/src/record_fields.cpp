@@ -101,7 +101,8 @@ auto record_fields(Diagnostics& diagnostics,
     return ok<Result>(std::move(result));
 }
 
-auto resolve_record_arguments(Diagnostics& diagnostics,
+auto resolve_record_arguments(ReaderRequirements& reader,
+                              Diagnostics& diagnostics,
                               TypeGraph const& graph,
                               TypeRegistry const& types,
                               RecordFields const& fields,
@@ -130,6 +131,7 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
     }
 
     std::vector<RecordArgument> result;
+    reader.projected = records.packed[record];
     auto const count{fields.ordered.size()};
     for (std::size_t position{}; position < count; ++position) {
         auto const path{fields.ordered[position]};
@@ -193,6 +195,24 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
                           value,
                           required ? ArgumentKind::required : ArgumentKind::optional,
                           std::move(key)});
+        auto& argument{result.back()};
+        argument.direct = !path.storage.value && !records.packed[record];
+        argument.allows_none =
+            value.kind == InitializerKind::target &&
+            graph.strings().view(store.initializers.texts[value.index]) == ":none";
+        argument.requires_construction =
+            argument.direct && members.initializer[member].kind == InitializerKind::absent;
+        auto const& rule{members.s7[member]};
+        argument.checked = rule.flags.nonzero() || rule.flags.positive() ||
+                           rule.flags.nonnegative() || rule.flags.finite() ||
+                           rule.flags.nonempty() || rule.minimum.kind != BoundKind::absent ||
+                           rule.maximum.kind != BoundKind::absent;
+        reader.projected |= !argument.direct;
+        reader.construct |= argument.requires_construction;
+        reader.allows_none |= argument.allows_none;
+        if (argument.checked) {
+            reader.checked.push_back(result.size() - 1);
+        }
     }
     return ok<Result>(std::move(result));
 }

@@ -782,10 +782,14 @@ class TypeGraphBuilder {
                     auto& fields{definitions.records.fields[id]};
                     fields = std::move(fields_.at(source));
                     if (store_.records.s7_projection[source]) {
+                        auto& reader{definitions.records.readers[id]};
                         ASSIGN_OR_RETURN(
                             definitions.records.arguments[id],
                             resolve_record_arguments(
-                                diagnostics_, graph_, manifest_.types, fields, source));
+                                reader, diagnostics_, graph_, manifest_.types, fields, source));
+                        if (reader.needs_reader()) {
+                            graph_.reader_modules_.insert(module_id);
+                        }
                     }
                 }
                 set_layout(definitions.records, store_.records, id);

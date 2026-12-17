@@ -67,9 +67,21 @@ struct RecordArgument : RecordFieldPath {
     SchemaInitializer default_value;
     ArgumentKind kind{};
     std::string key;
+    std::uint8_t allows_none{};
+    std::uint8_t requires_construction{};
+    std::uint8_t checked{};
+    std::uint8_t direct{};
 };
 
-auto resolve_record_arguments(Diagnostics& diagnostics,
+struct ReaderRequirements {
+    std::vector<std::size_t> checked;
+    std::uint8_t projected{};
+    std::uint8_t construct{};
+    std::uint8_t allows_none{};
+    auto needs_reader() const -> bool { return construct || allows_none || !checked.empty(); }
+};
+auto resolve_record_arguments(ReaderRequirements& reader,
+                              Diagnostics& diagnostics,
                               TypeGraph const& graph,
                               TypeRegistry const& types,
                               RecordFields const& fields,

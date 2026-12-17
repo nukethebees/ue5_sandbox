@@ -60,6 +60,7 @@ class TypeGraph {
     auto generated_names(DeclarationHandle declaration) const -> std::span<StringId const> {
         return generated_names_.at(declaration);
     }
+    auto has_reader(ModuleHandle module) const -> bool { return reader_modules_.contains(module); }
     auto emits_cpp(ModuleHandle module) const -> bool {
         return module.kind() != LanguageKeyword::schema_module || emitting_.contains(module);
     }
@@ -165,6 +166,7 @@ class TypeGraph {
     std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_, order_;
     std::map<DeclarationHandle, std::vector<StringId>> generated_names_;
     std::set<ModuleHandle> emitting_;
+    std::set<ModuleHandle> reader_modules_;
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::map<StringId, cpp::CppTypeId> dependency_types_;
     std::map<StringId, TypeId> registered_types_;
