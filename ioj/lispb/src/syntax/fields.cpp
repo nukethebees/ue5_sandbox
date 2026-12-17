@@ -26,6 +26,8 @@ auto Fields::make(Diagnostics& diagnostics,
                   FormId form,
                   LanguageKeyword const expected_keyword,
                   std::size_t const positionals,
+                  Predicate properties,
+                  Predicate declarations,
                   bool const allow_references) -> ErrorOr<Fields> {
     using Result = ErrorOr<Fields>;
     Fields fields;
@@ -69,6 +71,34 @@ auto Fields::make(Diagnostics& diagnostics,
         fields.declarations_.push_back(child);
         ++index;
     }
+    for (auto const index : fields.property_indices_) {
+        auto const property{forms.child(form, index)};
+        auto const keyword{tokens.keyword(forms.token(property))};
+        if (!keyword || !properties || !properties(*keyword)) {
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
+                forms.token_span(tokens, property),
+                tokens.text(sources.strings(), forms.token(property))));
+        }
+    }
+
+    for (auto const id : fields.declarations_) {
+        auto const declaration{id};
+        if (!forms.is_list(tokens, declaration) &&
+            tokens.reference_name(forms.token(declaration))) {
+            continue;
+        }
+        auto const head{forms.head(sources.strings(), tokens, declaration)};
+        if (head.empty()) {
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
+                    forms.token_span(tokens, declaration)));
+        }
+        auto const keyword{forms.head_keyword(tokens, declaration)};
+        if (!keyword || !declarations || !declarations(*keyword)) {
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
+                forms.token_span(tokens, declaration), head));
+        }
+    }
     return ioj::ok<Result>(std::move(fields));
 }
 auto Fields::positional(Forms const& forms, std::size_t const index) const -> FormId {
@@ -86,7 +116,7 @@ auto Fields::optional(Tokens const& tokens, Forms const& forms, LanguageKeyword 
 }
 
 auto Fields::required(Diagnostics& diagnostics,
-                      Sources const&,
+
                       Tokens const& tokens,
                       Forms const& forms,
                       LanguageKeyword const name) const -> ErrorOr<FormId> {
@@ -97,30 +127,17 @@ auto Fields::required(Diagnostics& diagnostics,
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::missing_required_property>(
             forms.token_span(tokens, form_), name));
     }
-    return ioj::ok<Result>(*value);
-}
-
-auto Fields::declarations() const -> std::span<FormId const> {
-    return declarations_;
-}
-
-auto Fields::validate(Diagnostics& diagnostics,
-                      Sources const& sources,
-                      Tokens const& tokens,
-                      Forms const& forms,
-                      bool (*properties)(LanguageKeyword) noexcept,
-                      bool (*declarations)(LanguageKeyword) noexcept) const -> DiagnosticId {
-    for (auto const index : property_indices_) {
-        auto const property{forms.child(form_, index)};
+    for (auto const index : fields.property_indices_) {
+        auto const property{forms.child(form, index)};
         auto const keyword{tokens.keyword(forms.token(property))};
         if (!keyword || !properties || !properties(*keyword)) {
-            return diagnostics.add<DiagnosticKind::unknown_property>(
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
                 forms.token_span(tokens, property),
-                tokens.text(sources.strings(), forms.token(property)));
+                tokens.text(sources.strings(), forms.token(property))));
         }
     }
 
-    for (auto const id : declarations_) {
+    for (auto const id : fields.declarations_) {
         auto const declaration{id};
         if (!forms.is_list(tokens, declaration) &&
             tokens.reference_name(forms.token(declaration))) {
@@ -128,16 +145,21 @@ auto Fields::validate(Diagnostics& diagnostics,
         }
         auto const head{forms.head(sources.strings(), tokens, declaration)};
         if (head.empty()) {
-            return diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
-                forms.token_span(tokens, declaration));
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
+                    forms.token_span(tokens, declaration)));
         }
         auto const keyword{forms.head_keyword(tokens, declaration)};
         if (!keyword || !declarations || !declarations(*keyword)) {
-            return diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
-                forms.token_span(tokens, declaration), head);
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
+                forms.token_span(tokens, declaration), head));
         }
     }
-    return {};
+    return ioj::ok<Result>(*value);
+}
+
+auto Fields::declarations() const -> std::span<FormId const> {
+    return declarations_;
 }
 
 } // namespace lispb

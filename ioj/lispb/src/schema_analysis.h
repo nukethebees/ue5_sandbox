@@ -6,8 +6,11 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_initializer.h>
+#include <lispb/syntax/fields.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -15,7 +18,6 @@
 #include <vector>
 
 namespace lispb {
-class Fields;
 class Evaluator;
 
 class Declarations;
@@ -43,21 +45,23 @@ struct SchemaAnalyzer {
   private:
     auto bounded_integer(FormId form, std::string_view purpose, int minimum, int maximum)
         -> ErrorOr<int>;
-    auto optional_text_id(Fields const& fields, LanguageKeyword key)
-        -> ErrorOr<std::optional<StringId>>;
+    using StringReader = decltype(&Forms::text_id);
+    auto read_fields(FormId form,
+                     LanguageKeyword head,
+                     std::size_t positionals,
+                     Fields::Predicate properties = nullptr,
+                     Fields::Predicate children = nullptr,
+                     bool allow_references = false) -> ErrorOr<Fields>;
+    auto optional_string(Fields const& fields,
+                         LanguageKeyword key,
+                         StringReader read = &Forms::text_id) -> ErrorOr<std::optional<StringId>>;
     auto analyze_export_specifier(Fields const& fields) -> ErrorOr<StringId>;
-    auto optional_identifier(Fields const& fields, LanguageKeyword key)
-        -> ErrorOr<std::optional<StringId>>;
-    auto text_id_list(FormId form, std::string_view purpose) -> ErrorOr<std::vector<StringId>>;
-    auto identifier_list(FormId form, std::string_view purpose) -> ErrorOr<std::vector<StringId>>;
-    auto text_id_list_or(Fields const& fields, LanguageKeyword key)
+    auto string_list(FormId form, std::string_view purpose, StringReader read)
         -> ErrorOr<std::vector<StringId>>;
-    auto identifier_list_or(Fields const& fields, LanguageKeyword key)
-        -> ErrorOr<std::vector<StringId>>;
+    auto optional_list(Fields const& fields,
+                       LanguageKeyword key,
+                       StringReader read = &Forms::text_id) -> ErrorOr<std::vector<StringId>>;
     auto unsigned_integer(FormId form, std::string_view purpose) -> ErrorOr<std::uint64_t>;
-    auto packed_integer(FormId form, std::string_view purpose) -> ErrorOr<PackedIntegerValue>;
-    auto optional_text(Fields const& fields, LanguageKeyword key)
-        -> ErrorOr<std::optional<std::string>>;
     auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto boolean_or(Fields const& fields, LanguageKeyword key, bool fallback = false)
         -> ErrorOr<bool>;

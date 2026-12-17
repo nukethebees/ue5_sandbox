@@ -173,28 +173,25 @@ auto Forms::text(Diagnostics& diagnostics,
                  std::string_view purpose) const -> ErrorOr<std::string_view> {
     using Result = ErrorOr<std::string_view>;
 
+    auto id{text_id(diagnostics, sources, tokens, form, purpose)};
+    RETURN_IF_ERROR(id);
+    return ok<Result>(sources.strings().view(*id));
+}
+
+auto Forms::text_id(Diagnostics& diagnostics,
+                    Sources const&,
+                    Tokens const& tokens,
+                    FormId form,
+                    std::string_view purpose) const -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+
     auto const id{token(form)};
     auto const kind{tokens.kind(id)};
     if (kind != TokenKind::symbol && kind != TokenKind::string) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
             token_span(tokens, form), purpose));
     }
-    return ioj::ok<Result>(tokens.text(sources.strings(), id));
-}
-
-auto Forms::text_id(Diagnostics& diagnostics,
-                    Sources const& sources,
-                    Tokens const& tokens,
-                    FormId form,
-                    std::string_view purpose) const -> ErrorOr<StringId> {
-    using Result = ErrorOr<StringId>;
-
-    auto text_result{text(diagnostics, sources, tokens, form, purpose)};
-    if (!text_result) {
-        return ioj::err<Result>(text_result.error());
-    }
-    static_cast<void>(*text_result);
-    return ioj::ok<Result>(tokens.text_id(token(form)));
+    return ok<Result>(tokens.text_id(id));
 }
 
 auto Forms::identifier(Diagnostics& diagnostics,

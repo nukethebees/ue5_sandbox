@@ -100,20 +100,21 @@ auto analyze_project(Diagnostics& diagnostics,
     }
 
     auto const root{forms.items(roots).front()};
-    auto project_fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, root, LanguageKeyword::project, 0)};
+    auto project_fields_result{Fields::make(diagnostics,
+                                            sources,
+                                            tokens,
+                                            forms,
+                                            root,
+                                            LanguageKeyword::project,
+                                            0,
+                                            is_project_properties,
+                                            is_project_declarations)};
     if (!project_fields_result) {
         return ioj::err<Result>(project_fields_result.error());
     }
     auto const project_fields{std::move(*project_fields_result)};
-    if (auto error{project_fields.validate(
-            diagnostics, sources, tokens, forms, is_project_properties, is_project_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
-    auto version_result{
-        project_fields.required(diagnostics, sources, tokens, forms, P::language_version)};
+    auto version_result{project_fields.required(diagnostics, tokens, forms, P::language_version)};
     if (!version_result) {
         return ioj::err<Result>(version_result.error());
     }
@@ -130,8 +131,7 @@ auto analyze_project(Diagnostics& diagnostics,
     }
 
     Project project{sources.strings()};
-    auto required_result{
-        project_fields.required(diagnostics, sources, tokens, forms, P::project_root)};
+    auto required_result{project_fields.required(diagnostics, tokens, forms, P::project_root)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
@@ -143,17 +143,18 @@ auto analyze_project(Diagnostics& diagnostics,
     DiagnosticId first_error{};
     for (auto const declaration : project_fields.declarations()) {
         auto analyze_item = [&]() -> DiagnosticId {
-            auto fields_result{Fields::make(
-                diagnostics, sources, tokens, forms, declaration, LanguageKeyword::module_, 2)};
+            auto fields_result{Fields::make(diagnostics,
+                                            sources,
+                                            tokens,
+                                            forms,
+                                            declaration,
+                                            LanguageKeyword::module_,
+                                            2,
+                                            is_project_module_properties)};
             if (!fields_result) {
                 return fields_result.error();
             }
             auto const fields{std::move(*fields_result)};
-            if (auto error{fields.validate(
-                    diagnostics, sources, tokens, forms, is_project_module_properties)};
-                error.value) {
-                return error;
-            }
 
             auto text_result{forms.text(
                 diagnostics, sources, tokens, fields.positional(forms, 1), "module source")};

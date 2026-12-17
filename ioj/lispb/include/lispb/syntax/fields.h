@@ -16,6 +16,7 @@ class Sources;
 
 class Fields {
   public:
+    using Predicate = bool (*)(LanguageKeyword) noexcept;
     static auto make(Diagnostics& diagnostics,
                      Sources const& sources,
                      Tokens const& tokens,
@@ -23,6 +24,8 @@ class Fields {
                      FormId form,
                      LanguageKeyword expected_head,
                      std::size_t positionals,
+                     Predicate properties = nullptr,
+                     Predicate declarations = nullptr,
                      bool allow_references = false) -> ErrorOr<Fields>;
 
     [[nodiscard]] auto positional(Forms const& forms, std::size_t index) const -> FormId;
@@ -30,19 +33,12 @@ class Fields {
                                 Forms const& forms,
                                 LanguageKeyword name) const -> std::optional<FormId>;
     [[nodiscard]] auto required(Diagnostics& diagnostics,
-                                Sources const& sources,
                                 Tokens const& tokens,
                                 Forms const& forms,
                                 LanguageKeyword name) const -> ErrorOr<FormId>;
 
     [[nodiscard]] auto declarations() const -> std::span<FormId const>;
 
-    auto validate(Diagnostics& diagnostics,
-                  Sources const& sources,
-                  Tokens const& tokens,
-                  Forms const& forms,
-                  bool (*properties)(LanguageKeyword) noexcept = nullptr,
-                  bool (*declarations)(LanguageKeyword) noexcept = nullptr) const -> DiagnosticId;
   private:
     Fields() = default;
     FormId form_;

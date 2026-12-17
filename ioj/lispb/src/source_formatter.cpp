@@ -101,16 +101,12 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
                                   doc.forms,
                                   doc.forms.items(doc.roots).front(),
                                   LanguageKeyword::format,
-                                  0)};
+                                  0,
+                                  is_formatter_properties)};
     if (!make_result) {
         return ioj::err<Result>(make_result.error());
     }
     auto fields{std::move(*make_result)};
-    if (auto error{
-            fields.validate(diagnostics, sources, doc.tokens, doc.forms, is_formatter_properties)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto number = [&](LanguageKeyword name, unsigned& result) -> DiagnosticId {
         if (auto const id{fields.optional(doc.tokens, doc.forms, name)}) {

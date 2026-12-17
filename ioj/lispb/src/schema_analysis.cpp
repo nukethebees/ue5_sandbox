@@ -66,20 +66,34 @@ auto SchemaAnalyzer::bounded_integer(FormId const form,
     return ioj::ok<Result>(value);
 }
 
-auto SchemaAnalyzer::optional_text_id(Fields const& fields, LanguageKeyword const key)
+auto SchemaAnalyzer::read_fields(FormId form,
+                                 LanguageKeyword head,
+                                 std::size_t positionals,
+                                 Fields::Predicate properties,
+                                 Fields::Predicate children,
+                                 bool allow_references) -> ErrorOr<Fields> {
+    return Fields::make(diagnostics,
+                        sources,
+                        tokens,
+                        forms,
+                        form,
+                        head,
+                        positionals,
+                        properties,
+                        children,
+                        allow_references);
+}
+
+auto SchemaAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, StringReader read)
     -> ErrorOr<std::optional<StringId>> {
     using Result = ErrorOr<std::optional<StringId>>;
-
     auto const value{fields.optional(tokens, forms, key)};
-    if (value) {
-        auto text_id_result{
-            forms.text_id(diagnostics, sources, tokens, *value, to_serialized_string(key))};
-        if (!text_id_result) {
-            return ioj::err<Result>(text_id_result.error());
-        }
-        return ioj::ok<Result>(std::optional{*text_id_result});
+    if (!value) {
+        return ok<Result>(std::nullopt);
     }
-    return ioj::ok<Result>(std::nullopt);
+    auto id{(forms.*read)(diagnostics, sources, tokens, *value, to_serialized_string(key))};
+    RETURN_IF_ERROR(id);
+    return ok<Result>(*id);
 }
 
 auto SchemaAnalyzer::analyze_export_specifier(Fields const& fields) -> ErrorOr<StringId> {
@@ -103,23 +117,7 @@ auto SchemaAnalyzer::analyze_export_specifier(Fields const& fields) -> ErrorOr<S
     return ioj::ok<Result>(result);
 }
 
-auto SchemaAnalyzer::optional_identifier(Fields const& fields, LanguageKeyword const key)
-    -> ErrorOr<std::optional<StringId>> {
-    using Result = ErrorOr<std::optional<StringId>>;
-
-    auto const value{fields.optional(tokens, forms, key)};
-    if (value) {
-        auto identifier_result{
-            forms.identifier(diagnostics, sources, tokens, *value, to_serialized_string(key))};
-        if (!identifier_result) {
-            return ioj::err<Result>(identifier_result.error());
-        }
-        return ioj::ok<Result>(std::optional{*identifier_result});
-    }
-    return ioj::ok<Result>(std::nullopt);
-}
-
-auto SchemaAnalyzer::text_id_list(FormId const form, std::string_view const purpose)
+auto SchemaAnalyzer::string_list(FormId form, std::string_view purpose, StringReader read)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
@@ -131,7 +129,7 @@ auto SchemaAnalyzer::text_id_list(FormId const form, std::string_view const purp
     std::vector<StringId> result;
     result.reserve(forms.children(form).size());
     for (auto const child : forms.children(form)) {
-        auto text_id_result{forms.text_id(diagnostics, sources, tokens, child, purpose)};
+        auto text_id_result{(forms.*read)(diagnostics, sources, tokens, child, purpose)};
         if (!text_id_result) {
             return ioj::err<Result>(text_id_result.error());
         }
@@ -141,48 +139,13 @@ auto SchemaAnalyzer::text_id_list(FormId const form, std::string_view const purp
     return ioj::ok<Result>(std::move(result));
 }
 
-auto SchemaAnalyzer::identifier_list(FormId const form, std::string_view const purpose)
+auto SchemaAnalyzer::optional_list(Fields const& fields, LanguageKeyword key, StringReader read)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
-
-    if (!forms.is_list(tokens, form)) {
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_a_list>(
-            forms.token_span(tokens, form), purpose));
+    if (auto const value{fields.optional(tokens, forms, key)}) {
+        return string_list(*value, to_serialized_string(key), read);
     }
-
-    std::vector<StringId> result;
-    result.reserve(forms.children(form).size());
-    for (auto const child : forms.children(form)) {
-        auto identifier_result{forms.identifier(diagnostics, sources, tokens, child, purpose)};
-        if (!identifier_result) {
-            return ioj::err<Result>(identifier_result.error());
-        }
-        result.push_back(*identifier_result);
-    }
-
-    return ioj::ok<Result>(std::move(result));
-}
-
-auto SchemaAnalyzer::text_id_list_or(Fields const& fields, LanguageKeyword const key)
-    -> ErrorOr<std::vector<StringId>> {
-    using Result = ErrorOr<std::vector<StringId>>;
-
-    auto const value{fields.optional(tokens, forms, key)};
-    if (value) {
-        return text_id_list(*value, to_serialized_string(key));
-    }
-    return ioj::ok<Result>(std::vector<StringId>{});
-}
-
-auto SchemaAnalyzer::identifier_list_or(Fields const& fields, LanguageKeyword const key)
-    -> ErrorOr<std::vector<StringId>> {
-    using Result = ErrorOr<std::vector<StringId>>;
-
-    auto const value{fields.optional(tokens, forms, key)};
-    if (value) {
-        return identifier_list(*value, to_serialized_string(key));
-    }
-    return ioj::ok<Result>(std::vector<StringId>{});
+    return ok<Result>();
 }
 
 auto SchemaAnalyzer::unsigned_integer(FormId const form, std::string_view const purpose)
@@ -201,32 +164,6 @@ auto SchemaAnalyzer::unsigned_integer(FormId const form, std::string_view const 
     return ioj::ok<Result>(value.magnitude);
 }
 
-auto SchemaAnalyzer::packed_integer(FormId const form, std::string_view const purpose)
-    -> ErrorOr<PackedIntegerValue> {
-    using Result = ErrorOr<PackedIntegerValue>;
-
-    auto integer_result{evaluator.integer(diagnostics, sources, tokens, forms, form, purpose)};
-    if (!integer_result) {
-        return ioj::err<Result>(integer_result.error());
-    }
-    return ioj::ok<Result>(*integer_result);
-}
-
-auto SchemaAnalyzer::optional_text(Fields const& fields, LanguageKeyword const key)
-    -> ErrorOr<std::optional<std::string>> {
-    using Result = ErrorOr<std::optional<std::string>>;
-
-    auto const value{fields.optional(tokens, forms, key)};
-    if (!value.has_value()) {
-        return ioj::ok<Result>(std::nullopt);
-    }
-    auto text_result{forms.text(diagnostics, sources, tokens, *value, to_serialized_string(key))};
-    if (!text_result) {
-        return ioj::err<Result>(text_result.error());
-    }
-    return ioj::ok<Result>(std::optional<std::string>{std::string{*text_result}});
-}
-
 auto SchemaAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
@@ -237,7 +174,7 @@ auto SchemaAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const ke
     }
 
     if (tokens.kind(forms.token(*value)) != TokenKind::raw_literal) {
-        return text_id_list(*value, to_serialized_string(key));
+        return string_list(*value, to_serialized_string(key), &Forms::text_id);
     }
 
     if (tokens.keyword(forms.token(*value)) != LanguageKeyword::cpp) {
@@ -275,24 +212,19 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
     auto name_form{form};
     if (forms.is_list(tokens, form)) {
         auto fields_result{
-            Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::type_ref, 1)};
+            read_fields(form, LanguageKeyword::type_ref, 1, is_schema_type_ref_properties)};
         if (!fields_result) {
             return ioj::err<Result>(fields_result.error());
         }
         auto const fields{std::move(*fields_result)};
-        if (auto error{fields.validate(
-                diagnostics, sources, tokens, forms, is_schema_type_ref_properties)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
         name_form = fields.positional(forms, 0);
-        auto optional_text_id_result{optional_text_id(fields, P::suffix)};
+        auto optional_text_id_result{optional_string(fields, P::suffix)};
         if (!optional_text_id_result) {
             return ioj::err<Result>(optional_text_id_result.error());
         }
         records.suffix[record_id] = optional_text_id_result->value_or(StringId{});
-        auto optional_text_id_result2{optional_text_id(fields, P::nested)};
+        auto optional_text_id_result2{optional_string(fields, P::nested)};
         if (!optional_text_id_result2) {
             return ioj::err<Result>(optional_text_id_result2.error());
         }
@@ -384,16 +316,11 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     using Result = ErrorOr<ParameterId>;
 
     auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::parameter, 2)};
+        read_fields(form, LanguageKeyword::parameter, 2, is_schema_parameter_properties)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{
-            fields.validate(diagnostics, sources, tokens, forms, is_schema_parameter_properties)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto& records{declarations.parameters};
     auto const record_id{records.append()};
@@ -426,21 +353,15 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
     -> ErrorOr<FunctionSchemaId> {
     using Result = ErrorOr<FunctionSchemaId>;
 
-    auto make_result{Fields::make(
-        diagnostics, sources, tokens, forms, form, *forms.head_keyword(tokens, form), 2)};
+    auto make_result{read_fields(form,
+                                 *forms.head_keyword(tokens, form),
+                                 2,
+                                 is_schema_function_properties,
+                                 is_schema_callable_declarations)};
     if (!make_result) {
         return ioj::err<Result>(make_result.error());
     }
     auto const fields{std::move(*make_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_function_properties,
-                                   is_schema_callable_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     std::vector<ParameterId> parameters;
     for (auto const declaration : fields.declarations()) {
@@ -511,7 +432,8 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
     records.parameters[record_index] = declarations.range(parameters);
     records.body_lines[record_index] = declarations.range(body_lines);
     if (fields.optional(tokens, forms, P::append_columns)) {
-        auto identifier_list_or_result{identifier_list_or(fields, P::append_columns)};
+        auto identifier_list_or_result{
+            optional_list(fields, P::append_columns, &Forms::identifier)};
         if (!identifier_list_or_result) {
             return ioj::err<Result>(identifier_list_or_result.error());
         }
@@ -519,7 +441,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
             declarations.range(std::move(*identifier_list_or_result));
     }
 
-    auto identifier_list_or_result2{identifier_list_or(fields, P::dependencies)};
+    auto identifier_list_or_result2{optional_list(fields, P::dependencies, &Forms::identifier)};
     if (!identifier_list_or_result2) {
         return ioj::err<Result>(identifier_list_or_result2.error());
     }
@@ -542,12 +464,12 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
         return ioj::err<Result>(boolean_or_result4.error());
     }
     records.definition_in_source[record_index] = *boolean_or_result4;
-    auto optional_text_id_result{optional_text_id(fields, P::template_parameters)};
+    auto optional_text_id_result{optional_string(fields, P::template_parameters)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.template_parameters[record_index] = *optional_text_id_result;
-    auto optional_text_id_result2{optional_text_id(fields, P::requires_)};
+    auto optional_text_id_result2{optional_string(fields, P::requires_)};
     if (!optional_text_id_result2) {
         return ioj::err<Result>(optional_text_id_result2.error());
     }
@@ -568,21 +490,15 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
 auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
     using Result = ErrorOr<SoaMemberId>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::column, 2)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::column,
+                                   2,
+                                   is_schema_soa_member_properties,
+                                   is_schema_member_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_soa_member_properties,
-                                   is_schema_member_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     std::vector<SoaMaskDimensionId> mask_dimensions;
     if (auto const dimensions{fields.optional(tokens, forms, P::mask_dimensions)}) {
@@ -654,7 +570,8 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
     records.type[record_index] = *analyze_type_ref_result;
-    auto optional_identifier_result{optional_identifier(fields, P::equivalent_member)};
+    auto optional_identifier_result{
+        optional_string(fields, P::equivalent_member, &Forms::identifier)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
@@ -677,21 +594,12 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
 auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::table, 1)};
+    auto fields_result{read_fields(
+        form, LanguageKeyword::table, 1, is_schema_soa_properties, is_schema_soa_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_soa_properties,
-                                   is_schema_soa_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     std::vector<SoaMemberId> members;
     std::vector<FunctionSchemaId> functions;
@@ -752,24 +660,26 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle
     records.export_specifier[record_index] = *analyze_export_specifier_result;
     records.functions[record_index] = declarations.range(functions);
     records.mutable_view_functions[record_index] = declarations.range(mutable_view_functions);
-    auto text_id_list_or_result{text_id_list_or(fields, P::using_declarations)};
+    auto text_id_list_or_result{optional_list(fields, P::using_declarations)};
     if (!text_id_list_or_result) {
         return ioj::err<Result>(text_id_list_or_result.error());
     }
     records.using_declarations[record_index] =
         declarations.range(std::move(*text_id_list_or_result));
     records.equivalent_type[record_index] = equivalent_type;
-    auto optional_text_id_result{optional_text_id(fields, P::equivalent_constructor)};
+    auto optional_text_id_result{optional_string(fields, P::equivalent_constructor)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.equivalent_constructor[record_index] = *optional_text_id_result;
-    auto optional_identifier_result{optional_identifier(fields, P::field_mask_name)};
+    auto optional_identifier_result{
+        optional_string(fields, P::field_mask_name, &Forms::identifier)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
     records.field_mask_name[record_index] = *optional_identifier_result;
-    auto optional_identifier_result2{optional_identifier(fields, P::field_enum_name)};
+    auto optional_identifier_result2{
+        optional_string(fields, P::field_enum_name, &Forms::identifier)};
     if (!optional_identifier_result2) {
         return ioj::err<Result>(optional_identifier_result2.error());
     }
@@ -781,7 +691,7 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle
 auto SchemaAnalyzer::analyze_module_settings(Fields const& fields) -> ErrorOr<ModuleSettingsId> {
     using Result = ErrorOr<ModuleSettingsId>;
 
-    auto source_result{optional_text_id(fields, P::source)};
+    auto source_result{optional_string(fields, P::source)};
     if (!source_result) {
         return ioj::err<Result>(source_result.error());
     }
@@ -795,13 +705,13 @@ auto SchemaAnalyzer::analyze_module_settings(Fields const& fields) -> ErrorOr<Mo
         return ioj::err<Result>(identifier_result.error());
     }
     records.name[record_index] = *identifier_result;
-    auto optional_text_id_result{optional_text_id(fields, P::header)};
+    auto optional_text_id_result{optional_string(fields, P::header)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.header[record_index] = optional_text_id_result->value_or(StringId{});
     records.source[record_index] = source;
-    auto optional_identifier_result{optional_identifier(fields, P::namespace_)};
+    auto optional_identifier_result{optional_string(fields, P::namespace_, &Forms::identifier)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
@@ -823,16 +733,11 @@ auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRela
     using Result = ErrorOr<SemanticRelationId>;
 
     auto relation_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::relation, 2)};
+        read_fields(form, LanguageKeyword::relation, 2, is_schema_relation_properties)};
     if (!relation_result) {
         return ioj::err<Result>(relation_result.error());
     }
     auto const relation{std::move(*relation_result)};
-    if (auto error{
-            relation.validate(diagnostics, sources, tokens, forms, is_schema_relation_properties)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto const unit{relation.optional(tokens, forms, P::unit)};
     auto& records{declarations.semantic_relations};
@@ -889,17 +794,12 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
                     forms.token_span(tokens, form)));
         }
         seen = true;
-        auto projections_result{Fields::make(
-            diagnostics, sources, tokens, forms, form, LanguageKeyword::projections, 0)};
+        auto projections_result{read_fields(
+            form, LanguageKeyword::projections, 0, nullptr, is_schema_projections_declarations)};
         if (!projections_result) {
             return ioj::err<Result>(projections_result.error());
         }
         auto const projections{std::move(*projections_result)};
-        if (auto error{projections.validate(
-                diagnostics, sources, tokens, forms, nullptr, is_schema_projections_declarations)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
         for (auto const projection : projections.declarations()) {
             if (forms.head_keyword(tokens, projection) == LanguageKeyword::s7) {
@@ -918,25 +818,19 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
                             forms.token_span(tokens, projection)));
                 }
 
-                auto fields_result{Fields::make(
-                    diagnostics, sources, tokens, forms, projection, LanguageKeyword::s7, 0)};
+                auto fields_result{read_fields(projection,
+                                               LanguageKeyword::s7,
+                                               0,
+                                               kind == LanguageKeyword::enum_array
+                                                   ? is_schema_s7_array_properties
+                                                   : is_schema_s7_projection_properties)};
                 if (!fields_result) {
                     return ioj::err<Result>(fields_result.error());
                 }
                 auto const fields{std::move(*fields_result)};
-                if (auto error{fields.validate(diagnostics,
-                                               sources,
-                                               tokens,
-                                               forms,
-                                               kind == LanguageKeyword::enum_array
-                                                   ? is_schema_s7_array_properties
-                                                   : is_schema_s7_projection_properties)};
-                    error.value) {
-                    return ioj::err<Result>(FailureId::make(error));
-                }
 
                 auto& s7{slot.emplace()};
-                auto required_result{fields.required(diagnostics, sources, tokens, forms, P::tag)};
+                auto required_result{fields.required(diagnostics, tokens, forms, P::tag)};
                 if (!required_result) {
                     return ioj::err<Result>(required_result.error());
                 }
@@ -960,7 +854,7 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
                     return ioj::err<Result>(boolean_or_result2.error());
                 }
                 s7.constructor = *boolean_or_result2;
-                auto text_id_list_or_result{text_id_list_or(fields, P::reader_includes)};
+                auto text_id_list_or_result{optional_list(fields, P::reader_includes)};
                 if (!text_id_list_or_result) {
                     return ioj::err<Result>(text_id_list_or_result.error());
                 }
@@ -974,16 +868,11 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
                         forms.token_span(tokens, projection)));
             }
 
-            auto cpp_result{Fields::make(
-                diagnostics, sources, tokens, forms, projection, LanguageKeyword::cpp, 0)};
+            auto cpp_result{read_fields(projection, LanguageKeyword::cpp, 0, nullptr)};
             if (!cpp_result) {
                 return ioj::err<Result>(cpp_result.error());
             }
             auto const cpp{std::move(*cpp_result)};
-            if (auto error{cpp.validate(diagnostics, sources, tokens, forms, nullptr)};
-                error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
 
             result = true;
         }
@@ -994,12 +883,6 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
 
 auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId> {
     using Result = ErrorOr<EnumeratorId>;
-
-    if (auto error{
-            value.validate(diagnostics, sources, tokens, forms, is_schema_enumerator_properties)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto& records{declarations.enumerators};
     auto const id{records.append()};
@@ -1017,12 +900,12 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
         }
         records.initializer[id] = *integer_result;
     }
-    auto optional_text_id_result{optional_text_id(value, P::display_name)};
+    auto optional_text_id_result{optional_string(value, P::display_name)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.display_name[id] = *optional_text_id_result;
-    auto optional_text_id_result2{optional_text_id(value, P::serialized_name)};
+    auto optional_text_id_result2{optional_string(value, P::serialized_name)};
     if (!optional_text_id_result2) {
         return ioj::err<Result>(optional_text_id_result2.error());
     }
@@ -1032,7 +915,7 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
         return ioj::err<Result>(boolean_or_result.error());
     }
     records.sentinel[id] = *boolean_or_result;
-    auto identifier_list_or_result{identifier_list_or(value, P::groups)};
+    auto identifier_list_or_result{optional_list(value, P::groups, &Forms::identifier)};
     if (!identifier_list_or_result) {
         return ioj::err<Result>(identifier_list_or_result.error());
     }
@@ -1043,21 +926,15 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
 auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::enum_array, 1)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::enum_array,
+                                   1,
+                                   is_schema_enum_array_properties,
+                                   is_schema_enum_array_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_enum_array_properties,
-                                   is_schema_enum_array_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto& arrays{declarations.enum_arrays};
     auto const id{arrays.append()};
@@ -1072,7 +949,7 @@ auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<Declaratio
         return ioj::err<Result>(analyze_projections_result.error());
     }
     arrays.cpp_projection[id] = *analyze_projections_result;
-    auto required_result{fields.required(diagnostics, sources, tokens, forms, P::index)};
+    auto required_result{fields.required(diagnostics, tokens, forms, P::index)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
@@ -1081,7 +958,7 @@ auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<Declaratio
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
     arrays.index_type[id] = *analyze_type_ref_result;
-    auto required_result2{fields.required(diagnostics, sources, tokens, forms, P::value)};
+    auto required_result2{fields.required(diagnostics, tokens, forms, P::value)};
     if (!required_result2) {
         return ioj::err<Result>(required_result2.error());
     }
@@ -1097,26 +974,20 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
     -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto make_result{Fields::make(
-        diagnostics, sources, tokens, forms, form, *forms.head_keyword(tokens, form), 1)};
+    auto make_result{read_fields(form,
+                                 *forms.head_keyword(tokens, form),
+                                 1,
+                                 is_schema_enum_properties,
+                                 is_schema_enum_declarations)};
     if (!make_result) {
         return ioj::err<Result>(make_result.error());
     }
     auto const fields{std::move(*make_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_enum_properties,
-                                   is_schema_enum_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     for (auto const declaration : fields.declarations()) {
         if (forms.head_keyword(tokens, declaration) == LanguageKeyword::value) {
-            auto value_result{Fields::make(
-                diagnostics, sources, tokens, forms, declaration, LanguageKeyword::value, 1)};
+            auto value_result{read_fields(
+                declaration, LanguageKeyword::value, 1, is_schema_enumerator_properties)};
             if (!value_result) {
                 return ioj::err<Result>(value_result.error());
             }
@@ -1171,18 +1042,13 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
         return ioj::err<Result>(identifier_result.error());
     }
     records.name[record_index] = *identifier_result;
-    auto optional_text_id_result{optional_text_id(fields, P::description)};
+    auto optional_text_id_result{optional_string(fields, P::description)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.description[record_index] = *optional_text_id_result;
-    if (auto const description{fields.optional(tokens, forms, P::description)}) {
-        auto text_result{
-            forms.text(diagnostics, sources, tokens, *description, "enum description")};
-        if (!text_result) {
-            return ioj::err<Result>(text_result.error());
-        }
-        auto const text{*text_result};
+    if (auto const description{records.description[record_index]}) {
+        auto const text{sources.strings().view(*description)};
         if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::enum_description_must_fit_on_one_comment_line>(
@@ -1191,13 +1057,13 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
     }
 
     records.values[record_index] = declarations.range(values);
-    auto identifier_list_or_result{identifier_list_or(fields, P::contiguous_groups)};
+    auto identifier_list_or_result{optional_list(fields, P::contiguous_groups, &Forms::identifier)};
     if (!identifier_list_or_result) {
         return ioj::err<Result>(identifier_list_or_result.error());
     }
     records.contiguous_groups[record_index] =
         declarations.range(std::move(*identifier_list_or_result));
-    auto optional_identifier_result{optional_identifier(fields, P::count)};
+    auto optional_identifier_result{optional_string(fields, P::count, &Forms::identifier)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
@@ -1256,12 +1122,8 @@ auto SchemaAnalyzer::analyze_facade_access(Fields const& fields,
 
     auto const form{fields.optional(tokens, forms, key)};
     if (form) {
-        auto keyword_result{forms.keyword(
-            diagnostics, sources, tokens, *form, to_serialized_string(key), is_cpp_access)};
-        if (!keyword_result) {
-            return ioj::err<Result>(keyword_result.error());
-        }
-        return ioj::ok<Result>(*keyword_result);
+        return forms.keyword(
+            diagnostics, sources, tokens, *form, to_serialized_string(key), is_cpp_access);
     }
     return ioj::ok<Result>(fallback);
 }
@@ -1271,21 +1133,15 @@ auto SchemaAnalyzer::analyze_facade_method(FormId const form,
     -> ErrorOr<FacadeMethodId> {
     using Result = ErrorOr<FacadeMethodId>;
 
-    auto method_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::method, 2)};
+    auto method_result{read_fields(form,
+                                   LanguageKeyword::method,
+                                   2,
+                                   is_schema_facade_method_properties,
+                                   is_schema_callable_declarations)};
     if (!method_result) {
         return ioj::err<Result>(method_result.error());
     }
     auto const method{std::move(*method_result)};
-    if (auto error{method.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_facade_method_properties,
-                                   is_schema_callable_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     std::vector<ParameterId> parameters;
     for (auto const parameter : method.declarations()) {
@@ -1320,7 +1176,7 @@ auto SchemaAnalyzer::analyze_facade_method(FormId const form,
         return ioj::err<Result>(boolean_or_result2.error());
     }
     records.is_noexcept[id] = *boolean_or_result2;
-    auto optional_identifier_result{optional_identifier(method, P::target_name)};
+    auto optional_identifier_result{optional_string(method, P::target_name, &Forms::identifier)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
@@ -1348,21 +1204,15 @@ auto SchemaAnalyzer::analyze_facade_friend_kind(Fields const& fields) -> ErrorOr
 auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::facade, 3)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::facade,
+                                   3,
+                                   is_schema_facade_properties,
+                                   is_schema_facade_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_facade_properties,
-                                   is_schema_facade_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     std::vector<FacadeMethodId> methods;
     for (auto const declaration : fields.declarations()) {
@@ -1377,20 +1227,12 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
         }
 
         auto const access{*head};
-        auto group_result{Fields::make(diagnostics, sources, tokens, forms, declaration, *head, 0)};
+        auto group_result{read_fields(
+            declaration, *head, 0, nullptr, is_schema_facade_access_section_declarations)};
         if (!group_result) {
             return ioj::err<Result>(group_result.error());
         }
         auto const group{std::move(*group_result)};
-        if (auto error{group.validate(diagnostics,
-                                      sources,
-                                      tokens,
-                                      forms,
-                                      nullptr,
-                                      is_schema_facade_access_section_declarations)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
         for (auto const method : group.declarations()) {
             auto analyze_facade_method_result2{analyze_facade_method(method, access)};
@@ -1436,7 +1278,8 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
         return ioj::err<Result>(cpp_lines_or_result.error());
     }
     records.validation_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result));
-    auto identifier_list_or_result{identifier_list_or(fields, P::validation_dependencies)};
+    auto identifier_list_or_result{
+        optional_list(fields, P::validation_dependencies, &Forms::identifier)};
     if (!identifier_list_or_result) {
         return ioj::err<Result>(identifier_list_or_result.error());
     }
@@ -1465,7 +1308,7 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
         return ioj::err<Result>(analyze_facade_access_result3.error());
     }
     records.target_access[record_index] = *analyze_facade_access_result3;
-    auto text_id_list_or_result{text_id_list_or(fields, P::friends)};
+    auto text_id_list_or_result{optional_list(fields, P::friends)};
     if (!text_id_list_or_result) {
         return ioj::err<Result>(text_id_list_or_result.error());
     }
@@ -1488,16 +1331,11 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
     using Result = ErrorOr<SettingControlId>;
 
     auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::control, 1)};
+        read_fields(form, LanguageKeyword::control, 1, is_schema_control_properties)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{
-            fields.validate(diagnostics, sources, tokens, forms, is_schema_control_properties)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto keyword_result{forms.keyword(diagnostics,
                                       sources,
@@ -1535,12 +1373,12 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
     records.kind[record_index] = kind;
-    auto optional_text_id_result{optional_text_id(fields, P::options_provider)};
+    auto optional_text_id_result{optional_string(fields, P::options_provider)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.options_provider[record_index] = *optional_text_id_result;
-    auto optional_text_id_result2{optional_text_id(fields, P::availability_provider)};
+    auto optional_text_id_result2{optional_string(fields, P::availability_provider)};
     if (!optional_text_id_result2) {
         return ioj::err<Result>(optional_text_id_result2.error());
     }
@@ -1560,7 +1398,7 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
         return ioj::err<Result>(optional_number_result3.error());
     }
     records.step[record_index] = *optional_number_result3;
-    auto optional_text_id_result3{optional_text_id(fields, P::custom_row)};
+    auto optional_text_id_result3{optional_string(fields, P::custom_row)};
     if (!optional_text_id_result3) {
         return ioj::err<Result>(optional_text_id_result3.error());
     }
@@ -1600,21 +1438,15 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
                                      std::optional<StringId> scope) -> ErrorOr<SettingId> {
     using Result = ErrorOr<SettingId>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::setting, 2)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::setting,
+                                   2,
+                                   is_schema_setting_properties,
+                                   is_schema_setting_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_setting_properties,
-                                   is_schema_setting_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     if (fields.declarations().size() != 1) {
         return ioj::err<Result>(
@@ -1637,12 +1469,12 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
         return ioj::err<Result>(text_id_result.error());
     }
     records.label[record_index] = *text_id_result;
-    auto optional_text_id_result{optional_text_id(fields, P::tooltip)};
+    auto optional_text_id_result{optional_string(fields, P::tooltip)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
     records.tooltip[record_index] = *optional_text_id_result;
-    auto required_result{fields.required(diagnostics, sources, tokens, forms, P::category)};
+    auto required_result{fields.required(diagnostics, tokens, forms, P::category)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
@@ -1762,21 +1594,15 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     -> ErrorOr<ChildOccurrenceId> {
     using Result = ErrorOr<ChildOccurrenceId>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::member, 2)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::member,
+                                   2,
+                                   is_schema_record_member_properties,
+                                   is_schema_member_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_record_member_properties,
-                                   is_schema_member_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto const count{fields.optional(tokens, forms, P::count)};
     std::optional<SemanticRelationId> relationship;
@@ -1793,19 +1619,13 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
                     diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
                         forms.token_span(tokens, declaration)));
             }
-            auto options_result{
-                Fields::make(diagnostics, sources, tokens, forms, declaration, P::s7, 0)};
+            auto options_result{read_fields(declaration, P::s7, 0, is_schema_member_s7_properties)};
             if (!options_result) {
                 return ioj::err<Result>(options_result.error());
             }
             auto const options{std::move(*options_result)};
-            if (auto error{options.validate(
-                    diagnostics, sources, tokens, forms, is_schema_member_s7_properties)};
-                error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
 
-            auto required_result{options.required(diagnostics, sources, tokens, forms, P::exclude)};
+            auto required_result{options.required(diagnostics, tokens, forms, P::exclude)};
             if (!required_result) {
                 return ioj::err<Result>(required_result.error());
             }
@@ -1884,7 +1704,8 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     }
     if (packed) {
         if (auto const value{fields.optional(tokens, forms, P::default_)}) {
-            auto packed_integer_result{packed_integer(*value, "member default")};
+            auto packed_integer_result{
+                evaluator.integer(diagnostics, sources, tokens, forms, *value, "member default")};
             if (!packed_integer_result) {
                 return ioj::err<Result>(packed_integer_result.error());
             }
@@ -1985,20 +1806,12 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields_result{Fields::make(diagnostics, sources, tokens, forms, form, kind, 1)};
+    auto fields_result{
+        read_fields(form, kind, 1, is_schema_record_properties, is_schema_record_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_record_properties,
-                                   is_schema_record_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto comparison{LanguageKeyword::none};
     if (auto const value{fields.optional(tokens, forms, P::comparison)}) {
@@ -2144,7 +1957,8 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     }
     records.export_specifier[record_index] = *analyze_export_specifier_result;
     records.comparison[record_index] = comparison;
-    auto optional_identifier_result{optional_identifier(fields, P::constraint_policy)};
+    auto optional_identifier_result{
+        optional_string(fields, P::constraint_policy, &Forms::identifier)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
@@ -2161,21 +1975,15 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
 auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::tagged_union, 1)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::tagged_union,
+                                   1,
+                                   is_schema_tagged_union_properties,
+                                   is_schema_tagged_union_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_tagged_union_properties,
-                                   is_schema_tagged_union_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     auto& unions{declarations.tagged_unions};
     auto const id{unions.append()};
@@ -2224,13 +2032,10 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
         auto const parts{forms.children(declaration)};
         auto const has_payload{parts.size() > 2 &&
                                tokens.kind(forms.token(parts[2])) != TokenKind::attribute};
-        auto alternative_result{Fields::make(diagnostics,
-                                             sources,
-                                             tokens,
-                                             forms,
-                                             declaration,
-                                             LanguageKeyword::case_,
-                                             has_payload ? 2U : 1U)};
+        auto alternative_result{read_fields(declaration,
+                                            LanguageKeyword::case_,
+                                            has_payload ? 2U : 1U,
+                                            is_schema_enumerator_properties)};
         if (!alternative_result) {
             return ioj::err<Result>(alternative_result.error());
         }
@@ -2291,21 +2096,15 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
 auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields_result{Fields::make(
-        diagnostics, sources, tokens, forms, form, LanguageKeyword::integer_scalar, 1)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::integer_scalar,
+                                   1,
+                                   is_schema_integer_scalar_properties,
+                                   is_schema_integer_scalar_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_integer_scalar_properties,
-                                   is_schema_integer_scalar_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     std::optional<std::uint32_t> bit_width;
     if (auto const width{fields.optional(tokens, forms, P::bit_width)}) {
@@ -2338,17 +2137,12 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
             continue;
         }
 
-        auto code_result{Fields::make(
-            diagnostics, sources, tokens, forms, declaration, LanguageKeyword::code, 1)};
+        auto code_result{
+            read_fields(declaration, LanguageKeyword::code, 1, is_schema_integer_code_properties)};
         if (!code_result) {
             return ioj::err<Result>(code_result.error());
         }
         auto const code{std::move(*code_result)};
-        if (auto error{code.validate(
-                diagnostics, sources, tokens, forms, is_schema_integer_code_properties)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
         {
             auto& records{declarations.packed_named_codes};
@@ -2363,12 +2157,16 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
                 return ioj::err<Result>(identifier_result.error());
             }
             records.name[record_index] = *identifier_result;
-            auto required_result{code.required(diagnostics, sources, tokens, forms, P::value)};
+            auto required_result{code.required(diagnostics, tokens, forms, P::value)};
             if (!required_result) {
                 return ioj::err<Result>(required_result.error());
             }
-            auto packed_integer_result{
-                packed_integer(*required_result, "integer scalar code value")};
+            auto packed_integer_result{evaluator.integer(diagnostics,
+                                                         sources,
+                                                         tokens,
+                                                         forms,
+                                                         *required_result,
+                                                         "integer scalar code value")};
             if (!packed_integer_result) {
                 return ioj::err<Result>(packed_integer_result.error());
             }
@@ -2437,7 +2235,8 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
     auto const maximum{magnitude_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
                                             : (std::uint64_t{1} << magnitude_bits) - 1};
     if (minimum_form) {
-        auto packed_integer_result2{packed_integer(*minimum_form, "integer scalar minimum")};
+        auto packed_integer_result2{evaluator.integer(
+            diagnostics, sources, tokens, forms, *minimum_form, "integer scalar minimum")};
         if (!packed_integer_result2) {
             return ioj::err<Result>(packed_integer_result2.error());
         }
@@ -2447,7 +2246,8 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
             signedness, signedness ? std::uint64_t{1} << magnitude_bits : 0);
     }
     if (maximum_form) {
-        auto packed_integer_result3{packed_integer(*maximum_form, "integer scalar maximum")};
+        auto packed_integer_result3{evaluator.integer(
+            diagnostics, sources, tokens, forms, *maximum_form, "integer scalar maximum")};
         if (!packed_integer_result3) {
             return ioj::err<Result>(packed_integer_result3.error());
         }
@@ -2502,20 +2302,15 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
 
     auto const head{forms.head_keyword(tokens, form)};
     if (head == LanguageKeyword::schema_module) {
-        auto fields_result{Fields::make(diagnostics, sources, tokens, forms, form, *head, 1)};
+        auto fields_result{read_fields(form,
+                                       *head,
+                                       1,
+                                       is_schema_schema_module_properties,
+                                       is_schema_schema_module_declarations)};
         if (!fields_result) {
             return ioj::err<Result>(fields_result.error());
         }
         auto const fields{std::move(*fields_result)};
-        if (auto error{fields.validate(diagnostics,
-                                       sources,
-                                       tokens,
-                                       forms,
-                                       is_schema_schema_module_properties,
-                                       is_schema_schema_module_declarations)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};
@@ -2556,22 +2351,17 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
     }
 
     if (head == LanguageKeyword::settings_module) {
-        auto fields_result2{Fields::make(diagnostics, sources, tokens, forms, form, *head, 1)};
+        auto fields_result2{read_fields(form,
+                                        *head,
+                                        1,
+                                        is_schema_settings_module_properties,
+                                        is_schema_settings_module_declarations)};
         if (!fields_result2) {
             return ioj::err<Result>(fields_result2.error());
         }
         auto const fields{std::move(*fields_result2)};
-        if (auto error{fields.validate(diagnostics,
-                                       sources,
-                                       tokens,
-                                       forms,
-                                       is_schema_settings_module_properties,
-                                       is_schema_settings_module_declarations)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
-        auto storage_form_result{fields.required(diagnostics, sources, tokens, forms, P::storage)};
+        auto storage_form_result{fields.required(diagnostics, tokens, forms, P::storage)};
         if (!storage_form_result) {
             return ioj::err<Result>(storage_form_result.error());
         }
@@ -2584,7 +2374,7 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         auto const storage_id{*storage_id_result};
         auto const* storage_ref{tokens.reference_name(forms.token(storage_form))};
         auto const storage{storage_ref ? storage_ref->spelling : storage_id};
-        auto optional_identifier_result{optional_identifier(fields, P::namespace_)};
+        auto optional_identifier_result{optional_string(fields, P::namespace_, &Forms::identifier)};
         if (!optional_identifier_result) {
             return ioj::err<Result>(optional_identifier_result.error());
         }
@@ -2601,21 +2391,11 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
             auto analyze_item = [&]() -> DiagnosticId {
                 auto const declaration{declaration_id};
                 if (forms.head_keyword(tokens, declaration) == LanguageKeyword::category) {
-                    auto category_result{Fields::make(diagnostics,
-                                                      sources,
-                                                      tokens,
-                                                      forms,
-                                                      declaration,
-                                                      LanguageKeyword::category,
-                                                      2)};
+                    auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
                     if (!category_result) {
                         return category_result.error();
                     }
                     auto const category{std::move(*category_result)};
-                    if (auto error{category.validate(diagnostics, sources, tokens, forms)};
-                        error.value) {
-                        return error;
-                    }
 
                     {
                         auto& records{declarations.setting_categories};
@@ -2691,23 +2471,17 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
     using Result = ErrorOr<ExternalScalarId>;
 
     auto& decls{registered.declarations};
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::integer, 0)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::integer,
+                                   0,
+                                   is_schema_external_integer_properties,
+                                   is_schema_external_integer_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_external_integer_properties,
-                                   is_schema_external_integer_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
-    auto required_result{fields.required(diagnostics, sources, tokens, forms, P::bit_width)};
+    auto required_result{fields.required(diagnostics, tokens, forms, P::bit_width)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
@@ -2723,7 +2497,7 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
                 forms.token_span(tokens, form)));
     }
 
-    auto required_result2{fields.required(diagnostics, sources, tokens, forms, P::signed_)};
+    auto required_result2{fields.required(diagnostics, tokens, forms, P::signed_)};
     if (!required_result2) {
         return ioj::err<Result>(required_result2.error());
     }
@@ -2741,7 +2515,8 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
                                   : PackedIntegerValue{0}};
     auto maximum_value{PackedIntegerValue{maximum}};
     if (auto const minimum{fields.optional(tokens, forms, P::minimum)}) {
-        auto packed_integer_result{packed_integer(*minimum, "external integer minimum")};
+        auto packed_integer_result{evaluator.integer(
+            diagnostics, sources, tokens, forms, *minimum, "external integer minimum")};
         if (!packed_integer_result) {
             return ioj::err<Result>(packed_integer_result.error());
         }
@@ -2749,7 +2524,8 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
     }
 
     if (auto const maximum_form{fields.optional(tokens, forms, P::maximum)}) {
-        auto packed_integer_result2{packed_integer(*maximum_form, "external integer maximum")};
+        auto packed_integer_result2{evaluator.integer(
+            diagnostics, sources, tokens, forms, *maximum_form, "external integer maximum")};
         if (!packed_integer_result2) {
             return ioj::err<Result>(packed_integer_result2.error());
         }
@@ -2758,17 +2534,12 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
 
     std::vector<PackedNamedCodeId> named_codes;
     for (auto const declaration : fields.declarations()) {
-        auto code_result{Fields::make(
-            diagnostics, sources, tokens, forms, declaration, LanguageKeyword::code, 1)};
+        auto code_result{
+            read_fields(declaration, LanguageKeyword::code, 1, is_schema_integer_code_properties)};
         if (!code_result) {
             return ioj::err<Result>(code_result.error());
         }
         auto const code{std::move(*code_result)};
-        if (auto error{code.validate(
-                diagnostics, sources, tokens, forms, is_schema_integer_code_properties)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
 
         {
             auto& records{decls.packed_named_codes};
@@ -2780,11 +2551,12 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
                 return ioj::err<Result>(identifier_result.error());
             }
             records.name[record_index] = *identifier_result;
-            auto required_result3{code.required(diagnostics, sources, tokens, forms, P::value)};
+            auto required_result3{code.required(diagnostics, tokens, forms, P::value)};
             if (!required_result3) {
                 return ioj::err<Result>(required_result3.error());
             }
-            auto packed_integer_result3{packed_integer(*required_result3, "code value")};
+            auto packed_integer_result3{evaluator.integer(
+                diagnostics, sources, tokens, forms, *required_result3, "code value")};
             if (!packed_integer_result3) {
                 return ioj::err<Result>(packed_integer_result3.error());
             }
@@ -2809,26 +2581,20 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
     -> ErrorOr<TypeBinding> {
     using Result = ErrorOr<TypeBinding>;
 
-    auto fields_result{
-        Fields::make(diagnostics, sources, tokens, forms, form, LanguageKeyword::type, 1)};
+    auto fields_result{read_fields(form,
+                                   LanguageKeyword::type,
+                                   1,
+                                   is_schema_type_definition_properties,
+                                   is_schema_type_definition_declarations)};
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
     auto const fields{std::move(*fields_result)};
-    if (auto error{fields.validate(diagnostics,
-                                   sources,
-                                   tokens,
-                                   forms,
-                                   is_schema_type_definition_properties,
-                                   is_schema_type_definition_declarations)};
-        error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
 
     ExternalScalarId semantics;
     SchemaInitializer s7_default;
     auto& cpp_types{registry.cpp_types};
-    auto required_result{fields.required(diagnostics, sources, tokens, forms, P::spelling)};
+    auto required_result{fields.required(diagnostics, tokens, forms, P::spelling)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
@@ -2838,12 +2604,12 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
     }
     auto const spelling{std::string{*text_result}};
     std::vector<cpp::TypeDependencyId> dependencies;
-    auto optional_text_result{optional_text(fields, P::header)};
+    auto optional_text_result{optional_string(fields, P::header)};
     if (!optional_text_result) {
         return ioj::err<Result>(optional_text_result.error());
     }
     if (auto const header{*optional_text_result}) {
-        dependencies.push_back(cpp_types.dependency(spelling, *header));
+        dependencies.push_back(cpp_types.dependency(spelling, sources.strings().view(*header)));
     }
 
     auto const type{cpp_types.intern(spelling, dependencies)};
@@ -2855,17 +2621,11 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
                     diagnostics.add<DiagnosticKind::only_one_type_s7_form_is_permitted>(
                         forms.token_span(tokens, declaration)));
             }
-            auto options_result{
-                Fields::make(diagnostics, sources, tokens, forms, declaration, P::s7, 0)};
+            auto options_result{read_fields(declaration, P::s7, 0, is_schema_type_s7_properties)};
             if (!options_result) {
                 return ioj::err<Result>(options_result.error());
             }
             auto const options{std::move(*options_result)};
-            if (auto error{options.validate(
-                    diagnostics, sources, tokens, forms, is_schema_type_s7_properties)};
-                error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
 
             auto value_result{analyze_initializer(options, P::s7)};
             if (!value_result) {
@@ -2893,25 +2653,16 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
             }
             semantics = *analyze_external_integer_result;
         } else {
-            auto float_fields_result{Fields::make(diagnostics,
-                                                  sources,
-                                                  tokens,
-                                                  forms,
-                                                  declaration,
-                                                  LanguageKeyword::floating_point,
-                                                  0)};
+            auto float_fields_result{read_fields(declaration,
+                                                 LanguageKeyword::floating_point,
+                                                 0,
+                                                 is_schema_external_float_properties)};
             if (!float_fields_result) {
                 return ioj::err<Result>(float_fields_result.error());
             }
             auto const float_fields{std::move(*float_fields_result)};
-            if (auto error{float_fields.validate(
-                    diagnostics, sources, tokens, forms, is_schema_external_float_properties)};
-                error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
 
-            auto required_result2{
-                float_fields.required(diagnostics, sources, tokens, forms, P::format)};
+            auto required_result2{float_fields.required(diagnostics, tokens, forms, P::format)};
             if (!required_result2) {
                 return ioj::err<Result>(required_result2.error());
             }
