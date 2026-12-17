@@ -13,6 +13,7 @@ class USpaceGameViewportClient : public UGameViewportClient {
     GENERATED_BODY()
   public:
     void submit_menu(ImDrawData const* data);
+    auto CaptureMouseOnLaunch() -> bool override;
     void Draw(FViewport* viewport, FCanvas* canvas) override;
 
   private:

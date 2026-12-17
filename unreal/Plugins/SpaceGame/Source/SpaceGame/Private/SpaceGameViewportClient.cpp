@@ -4,6 +4,7 @@
 #include <SpaceGameRendering/MenuRenderer.h>
 
 #include <CanvasTypes.h>
+#include <CoreGlobals.h>
 #include <Engine/Texture2D.h>
 #include <Engine/TextureRenderTarget2D.h>
 #include <EngineUtils.h>
@@ -13,6 +14,10 @@ void USpaceGameViewportClient::submit_menu(ImDrawData const* data) {
     if (data && !menu_atlas_) {
         menu_atlas_ = ioj::create_menu_atlas(*data);
     }
+}
+
+auto USpaceGameViewportClient::CaptureMouseOnLaunch() -> bool {
+    return !GUELibraryOverrideSettings.bIsEmbedded && Super::CaptureMouseOnLaunch();
 }
 
 void USpaceGameViewportClient::Draw(FViewport* viewport, FCanvas* canvas) {

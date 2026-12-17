@@ -13,9 +13,10 @@
 namespace ioj {
 auto host::UnrealEndpoint::synchronize_viewport(ViewportUpdate const& update) -> bool {
     auto const [width, height]{update.size};
-    auto const window{GEngine->GameViewport->GetWindow().ToSharedRef()};
+    auto& client{*GEngine->GameViewport};
+    auto const window{client.GetWindow().ToSharedRef()};
     auto const native_window{window->GetNativeWindow().ToSharedRef()};
-    auto* viewport{GEngine->GameViewport->GetGameViewport()};
+    auto* viewport{client.GetGameViewport()};
     auto& slate{FSlateApplication::Get()};
 
     GUELibraryOverrideSettings.WindowWidth = width;
@@ -32,6 +33,8 @@ auto host::UnrealEndpoint::synchronize_viewport(ViewportUpdate const& update) ->
     }
 
     if (update.operation == ViewportOperation::Show) {
+        slate.UsePlatformCursorForCursorUser(false);
+        client.SetIgnoreInput(true);
         slate.ProcessApplicationActivationEvent(native_window->IsForegroundWindow());
     }
 
