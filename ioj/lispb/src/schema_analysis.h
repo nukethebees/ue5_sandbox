@@ -56,6 +56,7 @@ struct SchemaAnalyzer {
 
     auto export_binding(FormId form) -> ErrorOr<BindingId>;
     auto analyze_map(FormId form) -> DiagnosticId;
+    auto analyze_external(FormId form, BindingId id) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<ModuleHandle>;
     auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
 

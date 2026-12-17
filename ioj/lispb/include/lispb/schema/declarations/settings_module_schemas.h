@@ -19,8 +19,7 @@ struct SettingsModuleSchemas {
 
     Column<ModuleSettingsId> settings;
     Column<SourceSpan> span;
-    Column<StringId> state_name;
-    Column<ModuleSettingsId> storage_module;
+    Column<TypeRefId> storage;
     Column<StringId> export_specifier;
     Column<SchemaRange<SettingCategoryId>> categories;
     Column<SchemaRange<SettingId>> settings_list;

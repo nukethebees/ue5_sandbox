@@ -22,8 +22,6 @@ struct SettingSchemas {
     Column<StringId> label;
     Column<std::optional<StringId>> tooltip;
     Column<StringId> category;
-    Column<std::optional<StringId>> packed_storage;
-    Column<TypeRefId> value_type;
     Column<lispb::LanguageKeyword> device;
     Column<SettingControlId> control;
 };

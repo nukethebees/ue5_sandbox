@@ -1,7 +1,5 @@
 #pragma once
 
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -32,6 +30,7 @@
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_span.h>
 
 #include <cassert>
 #include <concepts>
@@ -53,17 +52,18 @@ namespace lispb {
 struct TypeBinding {
     StringId name;
     DeclarationHandle declaration;
-    cpp::CppTypeId mapping;
     LanguageKeyword float_format{};
     SchemaInitializer s7_default;
 };
 
+struct CppMapping {
+    StringId spelling;
+    StringId header;
+    SourceSpan span;
+};
+
 class Declarations {
   public:
-    explicit Declarations(Strings& strings)
-        : cpp_types{strings} {}
-
-    auto strings() const -> Strings& { return cpp_types.strings(); }
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
     [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
         -> std::vector<DeclarationHandle>;
@@ -95,7 +95,9 @@ class Declarations {
         return range(std::span<Id const>{values.begin(), values.size()});
     }
 
-    cpp::CppTypes cpp_types;
+    std::map<BindingId, CppMapping> mappings;
+    std::uint32_t external_count{};
+    std::uint32_t float_count{};
     std::map<BindingId, TypeBinding> bindings;
     StringId constructors_path;
 
