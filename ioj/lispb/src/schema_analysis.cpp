@@ -1402,7 +1402,9 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, bool
         RETURN_IF_ERROR(fields.required(diagnostics, P::signed_));
     }
     if (auto value{fields.optional(P::bit_width)}) {
-        ASSIGN_OR_RETURN(bit_width, width(*value, "integer bit width"));
+        ASSIGN_OR_RETURN(
+            bit_width,
+            width(*value, external ? "external integer bit width" : "integer scalar bit width"));
     }
     auto sign{boolean_or(fields, P::signed_)};
     RETURN_IF_ERROR(sign);

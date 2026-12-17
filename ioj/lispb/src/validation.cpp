@@ -1188,6 +1188,8 @@ class Validator {
             {
                 auto const value{declaration};
                 switch (value.kind()) {
+                    case LanguageKeyword::enum_:
+                        break;
                     case LanguageKeyword::enum_array:
                         RETURN_IF_ERROR(validate_enum_array(value));
 
