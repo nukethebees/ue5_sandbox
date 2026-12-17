@@ -51,40 +51,49 @@ void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pi
     }
 }
 
-void main_menu_buttons(ApplicationQueue& work) {
+auto main_menu_buttons(ApplicationQueue& work) -> MenuUiEvent {
     constexpr ImVec2 size{140.f, 0.f};
-    auto const page_button = [&](char const* label, MainMenuItem page) {
-        if (ImGui::Button(label, size)) {
-            work.order.push_back(ApplicationWork::make_navigate(MenuDestination::make_page(page)));
+    auto event{MenuUiEvent::None};
+    auto const button = [&](char const* label, MainMenuItem item) {
+        auto const clicked{ImGui::Button(label, size)};
+        if (ImGui::IsItemActivated()) {
+            event = MenuUiEvent::ButtonPressed;
+        }
+
+        if (clicked) {
+            work.order.push_back(
+                item == MainMenuItem::Quit
+                    ? ApplicationWork::make_quit()
+                    : ApplicationWork::make_navigate(MenuDestination::make_page(item)));
         }
     };
 
-    page_button("Select Level", MainMenuItem::SelectLevel);
-    page_button("Data Archive", MainMenuItem::DataArchive);
-    page_button("Video", MainMenuItem::Video);
-    page_button("Gameplay", MainMenuItem::Gameplay);
-    page_button("Audio", MainMenuItem::Audio);
-    page_button("Controls", MainMenuItem::Controls);
-    page_button("Accessibility", MainMenuItem::Accessibility);
-    page_button("System", MainMenuItem::System);
-
-    if (ImGui::Button("Quit", size)) {
-        work.order.push_back(ApplicationWork::make_quit());
-    }
+    button("Select Level", MainMenuItem::SelectLevel);
+    button("Data Archive", MainMenuItem::DataArchive);
+    button("Video", MainMenuItem::Video);
+    button("Gameplay", MainMenuItem::Gameplay);
+    button("Audio", MainMenuItem::Audio);
+    button("Controls", MainMenuItem::Controls);
+    button("Accessibility", MainMenuItem::Accessibility);
+    button("System", MainMenuItem::System);
+    button("Quit", MainMenuItem::Quit);
+    return event;
 }
 
-void main_menu(ImVec2 display, ApplicationQueue& work) {
+auto main_menu(ImVec2 display, ApplicationQueue& work) -> MenuUiEvent {
     constexpr auto flags{ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav};
     ImGui::SetNextWindowPos({0.f, 0.f});
     ImGui::SetNextWindowSize(display);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
+    auto event{MenuUiEvent::None};
     if (ImGui::Begin("Main Menu", nullptr, flags)) {
-        main_menu_buttons(work);
+        event = main_menu_buttons(work);
     }
     ImGui::End();
     ImGui::PopStyleVar();
+    return event;
 }
 
 void pause_menu(ImVec2 display) {
@@ -106,11 +115,11 @@ auto MenuUi::draw(MenuScreen screen,
                   ScreenResolution size,
                   PhysicalInputBatch const& events,
                   float pixel_density,
-                  ApplicationQueue& work) -> ImDrawData* {
+                  ApplicationQueue& work) -> MenuFrame {
     if ((screen != MenuScreen::Main && screen != MenuScreen::Pause) || size.width <= 0 ||
         size.height <= 0) {
         previous_frame_ = {};
-        return nullptr;
+        return {};
     }
 
     if (!context_) {
@@ -143,13 +152,14 @@ auto MenuUi::draw(MenuScreen screen,
     process_imgui_input(io, events, pixel_density);
     ImGui::NewFrame();
 
+    auto event{MenuUiEvent::None};
     if (screen == MenuScreen::Main) {
-        main_menu(io.DisplaySize, work);
+        event = main_menu(io.DisplaySize, work);
     } else {
         pause_menu(io.DisplaySize);
     }
 
     ImGui::Render();
-    return ImGui::GetDrawData();
+    return {ImGui::GetDrawData(), event};
 }
 }

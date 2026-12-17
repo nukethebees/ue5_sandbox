@@ -6,6 +6,7 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
+#include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/startup_timings.h"
 #include "app/window.h"
@@ -357,7 +358,11 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
             pixel_density = SDL_GetWindowPixelDensity(window);
         }
 
-        frame = menu_ui_.draw(screen, size, input_.events(), pixel_density, work_);
+        auto const menu_frame{menu_ui_.draw(screen, size, input_.events(), pixel_density, work_)};
+        if (menu_frame.event == MenuUiEvent::ButtonPressed) {
+            audio_.play_button_pressed(settings_.applied().audio);
+        }
+        frame = menu_frame.draw_data;
     }
     if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
         auto failure{err<ApplicationResult>(

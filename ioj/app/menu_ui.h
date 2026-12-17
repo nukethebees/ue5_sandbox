@@ -4,6 +4,7 @@
 #include <ioj/settings/screen_resolution.h>
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 
 struct ImDrawData;
@@ -13,13 +14,20 @@ namespace ioj {
 struct ApplicationQueue;
 struct PhysicalInputBatch;
 
+enum class MenuUiEvent : std::uint8_t { None, ButtonPressed };
+
+struct MenuFrame {
+    ImDrawData* draw_data{};
+    MenuUiEvent event{MenuUiEvent::None};
+};
+
 class MenuUi {
   public:
     auto draw(MenuScreen screen,
               ScreenResolution size,
               PhysicalInputBatch const& events,
               float pixel_density,
-              ApplicationQueue& work) -> ImDrawData*;
+              ApplicationQueue& work) -> MenuFrame;
 
   private:
     struct DestroyContext {
