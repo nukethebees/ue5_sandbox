@@ -16,6 +16,7 @@
 #include <SDL3/SDL_joystick.h>
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_main.h>
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_video.h>
 
 #include <algorithm>
@@ -250,6 +251,34 @@ class LogicalPlayerInput : public SdlPlayerInput {
     }
     PhysicalInputBatch batch_;
 };
+
+TEST_F(LogicalPlayerInput, NativeCursorReturnsOnMouseMotionFocusLossOrGamepadDisconnect) {
+    InputSystem input{*window_, settings_, {}};
+    input.synchronize({InputContext::Menu}, {});
+    EXPECT_TRUE(SDL_CursorVisible());
+
+    auto const use_gamepad = [&] {
+        batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Pressed);
+        batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Released);
+        map(input);
+        EXPECT_FALSE(SDL_CursorVisible());
+    };
+
+    use_gamepad();
+    batch_.motion({10.f, 20.f}, {1.f, 0.f});
+    map(input);
+    EXPECT_TRUE(SDL_CursorVisible());
+
+    use_gamepad();
+    batch_.order.push_back({PhysicalEventKind::Disconnect, 0});
+    map(input);
+    EXPECT_TRUE(SDL_CursorVisible());
+
+    use_gamepad();
+    batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
+    map(input);
+    EXPECT_TRUE(SDL_CursorVisible());
+}
 
 TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     InputSystem input{*window_, settings_, {}};
