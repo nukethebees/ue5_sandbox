@@ -18,9 +18,8 @@ using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
 
-auto placement(schema::BitLayout const& layout, std::string_view path)
-    -> schema::BitPlacement const& {
-    auto const found{std::ranges::find(layout.placements, path, &schema::BitPlacement::path)};
+auto placement(BitLayout const& layout, std::string_view path) -> BitPlacement const& {
+    auto const found{std::ranges::find(layout.placements, path, &BitPlacement::path)};
     EXPECT_NE(found, layout.placements.end());
     ioj::require(found != layout.placements.end(), "Missing bit placement");
     return *found;
@@ -173,8 +172,8 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     auto const choice{*find_test_type(graph, "Choice")};
     auto const tag{*find_test_type(graph, "Operation")};
     auto const definition{graph.definition(choice)};
-    EXPECT_EQ(definition.kind(), schema::TypeDefinitionKind::tagged_union);
-    EXPECT_EQ(graph.definition(tag).kind(), schema::TypeDefinitionKind::enumeration);
+    EXPECT_EQ(definition.kind(), TypeDefinitionKind::tagged_union);
+    EXPECT_EQ(graph.definition(tag).kind(), TypeDefinitionKind::enumeration);
     auto const& layout{graph.bit_layout(choice)};
     EXPECT_EQ(layout.encoded_bits, 12U);
     EXPECT_EQ(layout.storage_bits, 16U);
@@ -185,13 +184,13 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     EXPECT_EQ(layout.root.alternatives[0].guard.value, 1U);
     EXPECT_EQ(layout.root.alternatives[1].guard.value, 5U);
     EXPECT_EQ(layout.root.alternatives[2].guard.value, 7U);
-    EXPECT_FALSE(schema::is_valid(layout.root.alternatives[2].payload));
+    EXPECT_FALSE(is_valid(layout.root.alternatives[2].payload));
     auto const& pair{graph.bit_layout(*find_test_type(graph, "Pair"))};
     EXPECT_EQ(pair.encoded_bits, 24U);
     auto const left_kind_parent{placement(pair, "left_kind").parent};
-    ASSERT_TRUE(schema::is_valid(left_kind_parent));
+    ASSERT_TRUE(is_valid(left_kind_parent));
     EXPECT_EQ(&pair.placements[left_kind_parent.value], &placement(pair, "left"));
-    EXPECT_FALSE(schema::is_valid(placement(pair, "left").parent));
+    EXPECT_FALSE(is_valid(placement(pair, "left").parent));
     EXPECT_EQ(placement(pair, "right_kind").offset, 12U);
 }
 

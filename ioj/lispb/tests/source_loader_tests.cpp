@@ -12,7 +12,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema.h>
-#include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -44,6 +43,7 @@
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
+#include <lispb/schema/resolved_children.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
 
@@ -83,12 +83,12 @@ class TemporaryManifest {
         -> Manifest {
         return require_success(ctx.diagnostics, load(), location);
     }
-    auto graph() const -> ErrorOr<lispb::schema::TypeGraph> {
+    auto graph() const -> ErrorOr<TypeGraph> {
         auto manifest{load()};
         if (!manifest) {
-            return ioj::err<ErrorOr<schema::TypeGraph>>(manifest.error());
+            return ioj::err<ErrorOr<TypeGraph>>(manifest.error());
         }
-        return schema::resolve_type_graph(ctx.diagnostics, *manifest);
+        return resolve_type_graph(ctx.diagnostics, *manifest);
     }
     auto store() const -> Declarations& { return ctx.declarations; }
 
@@ -452,8 +452,7 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     EXPECT_EQ(domains.bit_width[domain].get(), 16);
     EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{65534});
     EXPECT_EQ(graph.bit_layout(health).storage_bits, 16U);
-    ASSERT_TRUE(
-        lispb::schema::is_valid(graph.definitions().integer_scalars.relationship[semantic]));
+    ASSERT_TRUE(is_valid(graph.definitions().integer_scalars.relationship[semantic]));
     EXPECT_EQ(domains.named_codes[domain].size(), 1);
     auto const vessel{*find_test_type(graph, "Vessel")};
     auto const& record{graph.definition(vessel)};
@@ -582,10 +581,8 @@ TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
  (integer-scalar unsigned64 :bit-width 64)
  (export-cpp (map signed64 "std::int64_t" :header "cstdint") (map unsigned64 "std::uint64_t" :header "cstdint")))");
     auto const graph{require_success(files_.ctx.diagnostics, files_.graph())};
-    auto const signed_domain{
-        lispb::schema::integer_domain(graph, *find_test_type(graph, "signed64"))};
-    auto const unsigned_domain{
-        lispb::schema::integer_domain(graph, *find_test_type(graph, "unsigned64"))};
+    auto const signed_domain{integer_domain(graph, *find_test_type(graph, "signed64"))};
+    auto const unsigned_domain{integer_domain(graph, *find_test_type(graph, "unsigned64"))};
     ASSERT_TRUE(signed_domain.has_value());
     ASSERT_TRUE(unsigned_domain.has_value());
     EXPECT_EQ(graph.declarations().integer_domains.minimum_value[*signed_domain],
@@ -613,7 +610,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 )");
 
     auto manifest{files_.load_ok()};
-    ASSERT_TRUE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest));
+    ASSERT_TRUE(resolve_type_graph(files_.ctx.diagnostics, manifest));
     auto const& module{manifest.modules.front()};
     auto const declarations{store.items(output_groups.declarations[module])};
     ASSERT_EQ(declarations.size(), 3);
@@ -681,7 +678,7 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
 (export-cpp (header "Mixed.h" f_data FData))
 )");
 
-    EXPECT_FALSE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, files_.load_ok()));
+    EXPECT_FALSE(resolve_type_graph(files_.ctx.diagnostics, files_.load_ok()));
 }
 
 TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
@@ -912,7 +909,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto manifest{files_.load_ok()};
     auto const& schema{schema_at(manifest, 0)};
     EXPECT_EQ(enums.bit_width[schema], 3);
-    EXPECT_EQ(enums.signedness[schema], schema::EnumSignedness::unsigned_);
+    EXPECT_EQ(enums.signedness[schema], EnumSignedness::unsigned_);
     EXPECT_TRUE(std::ranges::equal(
         store.items(enums.helpers[schema]),
         std::array{lispb::LanguageKeyword::to_string, lispb::LanguageKeyword::traits}));
@@ -932,7 +929,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
 
     auto manifest{files_.load_ok()};
     auto const& schema{schema_at(manifest, 0)};
-    EXPECT_EQ(enums.signedness[schema], schema::EnumSignedness::signed_);
+    EXPECT_EQ(enums.signedness[schema], EnumSignedness::signed_);
     EXPECT_FALSE(enums.bit_width[schema].has_value());
 }
 

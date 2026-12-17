@@ -16,7 +16,7 @@ namespace lispb::cpp {
 namespace {
 using MemberColumn = IndexedColumn<int, OneBasedIndex<ChildOccurrenceId>>;
 using TypeColumn =
-    IndexedColumn<int, ZeroBasedIndex<schema::TypeId, std::numeric_limits<std::uint32_t>::max()>>;
+    IndexedColumn<int, ZeroBasedIndex<TypeId, std::numeric_limits<std::uint32_t>::max()>>;
 
 template <typename Column, typename Id>
 concept CanIndex = requires(Column& column, Id id) { column[id]; };
@@ -25,7 +25,7 @@ static_assert(CanIndex<MemberColumn, ChildOccurrenceId>);
 static_assert(CanIndex<MemberColumn, std::size_t>);
 static_assert(!CanIndex<MemberColumn, ParameterId>);
 static_assert(!CanIndex<MemberColumn, DeclarationHandle>);
-static_assert(!CanIndex<MemberColumn, schema::ChildOccurrenceId>);
+static_assert(!CanIndex<MemberColumn, ResolvedChildId>);
 static_assert(std::ranges::contiguous_range<MemberColumn>);
 static_assert(sizeof(MemberColumn) == sizeof(std::vector<int>));
 static_assert(alignof(MemberColumn) == alignof(std::vector<int>));
@@ -38,11 +38,11 @@ TEST(IndexedColumn, UsesExplicitIndexConventionsAndNumericAccess) {
     MemberColumn members{10, 20};
     TypeColumn types{30, 40};
     EXPECT_EQ(members[ChildOccurrenceId{1}], 10);
-    EXPECT_EQ(types[schema::TypeId{0}], 30);
+    EXPECT_EQ(types[TypeId{0}], 30);
     members[ChildOccurrenceId{2}] = 50;
     EXPECT_EQ(members[1], 50);
     EXPECT_EQ(std::as_const(members)[ChildOccurrenceId{2}], 50);
-    EXPECT_EQ(std::as_const(types)[schema::TypeId{1}], 40);
+    EXPECT_EQ(std::as_const(types)[TypeId{1}], 40);
 }
 
 TEST(IndexedColumn, SupportsProxyReferencesAndCustomAllocators) {

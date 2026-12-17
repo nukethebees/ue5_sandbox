@@ -42,7 +42,7 @@ auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefI
 auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 
-    auto graph_result{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+    auto graph_result{resolve_type_graph(ctx.diagnostics, manifest)};
     RETURN_IF_ERROR(graph_result);
 
     ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, *graph_result};
@@ -52,8 +52,7 @@ auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<M
     auto const file{ctx.sources.add("test.lispb", source)};
     return analyze_module_source(ctx, file);
 }
-auto find_test_type(schema::TypeGraph const& graph, std::string_view name)
-    -> std::optional<schema::TypeId> {
+auto find_test_type(TypeGraph const& graph, std::string_view name) -> std::optional<TypeId> {
     auto const type_name{graph.strings().find(name)};
     for (auto const node : graph.types()) {
         if (graph.name(node) == type_name) {
@@ -77,9 +76,9 @@ auto parse_ok(TestContext& ctx, std::string_view source, std::source_location lo
     return require_success(ctx.diagnostics, parse_test_manifest(ctx, source), location);
 }
 auto resolve_ok(TestContext& ctx, Manifest const& manifest, std::source_location location)
-    -> schema::TypeGraph {
+    -> TypeGraph {
     return require_success(
-        ctx.diagnostics, schema::resolve_type_graph(ctx.diagnostics, manifest), location);
+        ctx.diagnostics, resolve_type_graph(ctx.diagnostics, manifest), location);
 }
 auto lower_ok(TestContext& ctx, Manifest const& manifest, std::source_location location)
     -> std::vector<ModuleId> {
@@ -91,7 +90,7 @@ auto render_ok(TestContext& ctx, Manifest const& manifest, std::source_location 
 }
 auto render_ok(TestContext& ctx,
                Manifest manifest,
-               schema::TypeGraph const& graph,
+               TypeGraph const& graph,
                std::source_location location) -> std::vector<GeneratedFile> {
     ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, graph};
     auto const modules{require_success(ctx.diagnostics, lowerer.lower_modules(manifest), location)};

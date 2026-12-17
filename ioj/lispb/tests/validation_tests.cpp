@@ -131,7 +131,7 @@ TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
         auto const manifest{parse_ok(
             ctx,
             std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};
-        auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+        auto const graph{resolve_type_graph(ctx.diagnostics, manifest)};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   DiagnosticKind::cpp_initializer_is_below_int64_min);
@@ -204,10 +204,9 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
             }
             auto const manifest{manifest_with(ctx, module)};
             if (diagnostic.empty()) {
-                EXPECT_TRUE(lispb::schema::resolve_type_graph(ctx.diagnostics, manifest));
+                EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, manifest));
             } else {
-                auto const failure_result{
-                    lispb::schema::resolve_type_graph(ctx.diagnostics, manifest)};
+                auto const failure_result{resolve_type_graph(ctx.diagnostics, manifest)};
                 ASSERT_FALSE(failure_result);
                 auto const message{ctx.diagnostics.message(failure_result.error())};
                 EXPECT_TRUE(message.contains(diagnostic)) << message;
@@ -335,7 +334,7 @@ void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
         EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), kind) << declaration;
         return;
     }
-    auto graph{schema::resolve_type_graph(ctx.diagnostics, *parsed)};
+    auto graph{resolve_type_graph(ctx.diagnostics, *parsed)};
     ASSERT_FALSE(graph) << declaration;
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), kind) << declaration;
 }
@@ -354,7 +353,7 @@ struct EnumValueCase {
 struct EnumDomainCase {
     char const* name;
     std::optional<std::uint8_t> bit_width;
-    schema::EnumSignedness signedness;
+    EnumSignedness signedness;
     std::vector<EnumValueCase> values;
     std::string_view expected_type;
 };
@@ -403,47 +402,47 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                          EnumDomainValidation,
                          testing::Values(EnumDomainCase{"InsufficientUnsignedWidth",
                                                         2,
-                                                        schema::EnumSignedness::unspecified,
+                                                        EnumSignedness::unspecified,
                                                         {{"Zero", 0}, {"Seven", 7}},
                                                         {}},
                                          EnumDomainCase{"SufficientUnsignedWidth",
                                                         3,
-                                                        schema::EnumSignedness::unspecified,
+                                                        EnumSignedness::unspecified,
                                                         {{"Zero", 0}, {"Seven", 7}},
                                                         "std::uint8_t"},
                                          EnumDomainCase{"NegativeUnsignedValue",
                                                         std::nullopt,
-                                                        schema::EnumSignedness::unsigned_,
+                                                        EnumSignedness::unsigned_,
                                                         {{"Negative", -1}, {"Positive", 1}},
                                                         {}},
                                          EnumDomainCase{"InsufficientSignedWidth",
                                                         3,
-                                                        schema::EnumSignedness::signed_,
+                                                        EnumSignedness::signed_,
                                                         {{"Zero", 0}, {"Seven", 7}},
                                                         {}},
                                          EnumDomainCase{"SufficientSignedWidth",
                                                         4,
-                                                        schema::EnumSignedness::signed_,
+                                                        EnumSignedness::signed_,
                                                         {{"Zero", 0}, {"Seven", 7}},
                                                         "std::int8_t"},
                                          EnumDomainCase{"ByteLimit",
                                                         std::nullopt,
-                                                        schema::EnumSignedness::unspecified,
+                                                        EnumSignedness::unspecified,
                                                         {{"Maximum", 255}},
                                                         "std::uint8_t"},
                                          EnumDomainCase{"AboveByteLimit",
                                                         std::nullopt,
-                                                        schema::EnumSignedness::unspecified,
+                                                        EnumSignedness::unspecified,
                                                         {{"Maximum", 256}},
                                                         "std::uint16_t"},
                                          EnumDomainCase{"SignedByteLimits",
                                                         std::nullopt,
-                                                        schema::EnumSignedness::unspecified,
+                                                        EnumSignedness::unspecified,
                                                         {{"Minimum", -128}, {"Maximum", 127}},
                                                         "std::int8_t"},
                                          EnumDomainCase{"AboveSignedByteLimit",
                                                         std::nullopt,
-                                                        schema::EnumSignedness::unspecified,
+                                                        EnumSignedness::unspecified,
                                                         {{"Minimum", -128}, {"Maximum", 128}},
                                                         "std::int16_t"}),
                          [](testing::TestParamInfo<EnumDomainCase> const& info) {
@@ -476,7 +475,7 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
 
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     TestContext ctx;
-    EXPECT_TRUE(schema::resolve_type_graph(ctx.diagnostics, parse_ok(ctx, R"(
+    EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, parse_ok(ctx, R"(
         (integer-scalar Index :bit-width 24)
         (integer-scalar Delta :bit-width 16 :signed true)
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
@@ -521,7 +520,7 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
                      std::format("(integer-scalar Target :bit-width 8) "
                                  "(integer-scalar User :signed true :bit-width 8 (relation {}))",
                                  relation))};
-        auto graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+        auto graph{resolve_type_graph(ctx.diagnostics, manifest)};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   K::relationship_s_requires_an_unsigned_integer_scalar);
@@ -740,7 +739,7 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
         BitWidth::make(12);
 
     enums.signedness[first_item(declarations, output_groups.declarations[module])] =
-        schema::EnumSignedness::unsigned_;
+        EnumSignedness::unsigned_;
 
     EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
     enumerators.initializer[first_item(
@@ -752,7 +751,7 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     enums.bit_width[first_item(declarations, output_groups.declarations[module])].reset();
 
     enums.signedness[first_item(declarations, output_groups.declarations[module])] =
-        schema::EnumSignedness::unspecified;
+        EnumSignedness::unspecified;
 
     EXPECT_FALSE(lower_test_manifest(ctx, manifest_with(ctx, module)));
 }

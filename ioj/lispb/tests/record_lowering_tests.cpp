@@ -34,7 +34,7 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
  (enum-array Bindings :index @Mapping :value int (projections (s7 :tag "bindings")))
  (enum Mapping :enum-array true (value First :serialized-name "{}") (value Second)))",
                                  name))};
-        auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+        auto const graph{resolve_type_graph(ctx.diagnostics, manifest)};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   std::string_view{name} == "Second" ? DiagnosticKind::duplicate_s7_field_name
@@ -121,7 +121,7 @@ TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
 (enum Key (value First))
 (packed-record Flags (member ready bool :enum-accessor (@Key First)))
 )")};
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+    auto const graph{resolve_type_graph(ctx.diagnostics, manifest)};
     ASSERT_FALSE(graph);
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::missing_cpp_owner);
 }

@@ -5,7 +5,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema.h>
-#include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/enum_schemas.h>
@@ -24,6 +23,7 @@
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
+#include <lispb/schema/resolved_children.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
@@ -39,7 +39,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 namespace {
 
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
@@ -149,7 +149,7 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     ASSERT_EQ(domains.named_codes[domain].size(), 2U);
     EXPECT_TRUE(declarations.packed_named_codes
                     .sentinel[declarations.items(domains.named_codes[domain])[1]]);
-    ASSERT_TRUE(lispb::schema::is_valid(relationship));
+    ASSERT_TRUE(is_valid(relationship));
     auto const target{lispb::cpp::find_test_type(graph, "EntityTable")};
     ASSERT_TRUE(target.has_value());
     EXPECT_EQ(occurrences.type[relationship], *target);
@@ -259,7 +259,7 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     auto const& soa{graph.definition(*user)};
     ASSERT_EQ(soas.columns_of(soa).size(), 1U);
     auto const related{soa_columns.relationship[soas.columns_of(soa).front()]};
-    ASSERT_TRUE(lispb::schema::is_valid(related));
+    ASSERT_TRUE(is_valid(related));
     EXPECT_EQ(occurrences.type[related], *target);
     lispb::cpp::expect_dependency_edge(graph, *user, *target);
 }
@@ -291,7 +291,7 @@ TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
               *position);
     EXPECT_EQ(record_members.count[records.members_of(record)[0]], 8);
     auto const related{record_members.relationship[records.members_of(record).front()]};
-    ASSERT_TRUE(lispb::schema::is_valid(related));
+    ASSERT_TRUE(is_valid(related));
     EXPECT_EQ(occurrences.type[related], *table);
     lispb::cpp::expect_dependency_edge(graph, *path, *position);
     lispb::cpp::expect_dependency_edge(graph, *path, *table);
@@ -485,7 +485,7 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
                   .value(),
               id);
     auto const& soa{graph.definition(*id)};
-    ASSERT_TRUE(lispb::schema::is_valid(soas.equivalent_type[soa]));
+    ASSERT_TRUE(is_valid(soas.equivalent_type[soa]));
     EXPECT_EQ(
         cpp::test_text(semantic_strings, graph.name(occurrences.type[soas.equivalent_type[soa]])),
         "Row");
@@ -500,4 +500,4 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
 }
 
 } // namespace
-} // namespace lispb::schema
+} // namespace lispb

@@ -35,9 +35,9 @@
 namespace lispb::cpp {
 
 inline void
-    expect_dependency_edge(schema::TypeGraph const& graph,
-                           schema::TypeId const consumer,
-                           schema::TypeId const dependency,
+    expect_dependency_edge(TypeGraph const& graph,
+                           TypeId const consumer,
+                           TypeId const dependency,
                            std::source_location const location = std::source_location::current()) {
     ::testing::ScopedTrace const trace{
         location.file_name(), static_cast<int>(location.line()), "dependency edge"};
@@ -82,8 +82,7 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
 
 auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest>;
 
-auto find_test_type(schema::TypeGraph const& graph, std::string_view name)
-    -> std::optional<schema::TypeId>;
+auto find_test_type(TypeGraph const& graph, std::string_view name) -> std::optional<TypeId>;
 
 auto render_test_manifest(TestContext& ctx, Manifest manifest)
     -> ErrorOr<std::vector<GeneratedFile>>;
@@ -93,8 +92,7 @@ auto parse_ok(TestContext& ctx,
               std::source_location location = std::source_location::current()) -> Manifest;
 auto resolve_ok(TestContext& ctx,
                 Manifest const& manifest,
-                std::source_location location = std::source_location::current())
-    -> schema::TypeGraph;
+                std::source_location location = std::source_location::current()) -> TypeGraph;
 auto lower_ok(TestContext& ctx,
               Manifest const& manifest,
               std::source_location location = std::source_location::current())
@@ -105,7 +103,7 @@ auto render_ok(TestContext& ctx,
     -> std::vector<GeneratedFile>;
 auto render_ok(TestContext& ctx,
                Manifest manifest,
-               schema::TypeGraph const& graph,
+               TypeGraph const& graph,
                std::source_location location = std::source_location::current())
     -> std::vector<GeneratedFile>;
 
