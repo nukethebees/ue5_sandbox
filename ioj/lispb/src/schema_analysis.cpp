@@ -1654,15 +1654,14 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         RETURN_IF_ERROR(fields_result2);
         auto const fields{std::move(*fields_result2)};
 
-        auto storage_form_result{fields.required(diagnostics, P::storage)};
-        RETURN_IF_ERROR(storage_form_result);
-        auto const storage_form{*storage_form_result};
-        auto storage_id_result{identifier(storage_form, "settings storage record")};
-        RETURN_IF_ERROR(storage_id_result);
-        auto const storage_id{*storage_id_result};
-        auto const* storage_ref{tokens.reference_name(forms.token(storage_form))};
-        auto const storage{storage_ref ? canonical_name(sources.strings(), storage_ref->spelling)
-                                       : storage_id};
+        auto storage_form{fields.required(diagnostics, P::storage)};
+        RETURN_IF_ERROR(storage_form);
+        auto storage_name{forms.identifier(
+            diagnostics, sources, tokens, *storage_form, "settings storage record")};
+        RETURN_IF_ERROR(storage_name);
+        auto const* reference{tokens.reference_name(forms.token(*storage_form))};
+        auto const storage{
+            canonical_name(sources.strings(), reference ? reference->spelling : *storage_name)};
         std::vector<SettingCategoryId> categories;
         std::vector<SettingId> settings;
         RETURN_IF_ERROR(analyze_items(fields, [&](FormId declaration) -> DiagnosticId {
