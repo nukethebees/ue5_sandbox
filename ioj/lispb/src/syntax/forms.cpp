@@ -161,11 +161,11 @@ auto Forms::keyword(Diagnostics& diagnostics,
                     Sources const& sources,
                     Tokens const& tokens,
                     FormId const id,
-                    std::string_view const purpose,
+                    std::string_view const diagnostic_label,
                     bool (*allowed)(LanguageKeyword) noexcept) const -> ErrorOr<LanguageKeyword> {
     using Result = ErrorOr<LanguageKeyword>;
 
-    auto spelling_result{text(diagnostics, sources, tokens, id, purpose)};
+    auto spelling_result{text(diagnostics, sources, tokens, id, diagnostic_label)};
     RETURN_IF_ERROR(spelling_result);
     auto const spelling{*spelling_result};
 
@@ -174,17 +174,17 @@ auto Forms::keyword(Diagnostics& diagnostics,
     }
 
     return err<Result>(diagnostics.add<DiagnosticKind::unknown_keyword>(
-        token_span(tokens, id), purpose, spelling));
+        token_span(tokens, id), diagnostic_label, spelling));
 }
 
 auto Forms::text(Diagnostics& diagnostics,
                  Sources const& sources,
                  Tokens const& tokens,
                  FormId form,
-                 std::string_view purpose) const -> ErrorOr<std::string_view> {
+                 std::string_view diagnostic_label) const -> ErrorOr<std::string_view> {
     using Result = ErrorOr<std::string_view>;
 
-    auto id{text_id(diagnostics, sources, tokens, form, purpose)};
+    auto id{text_id(diagnostics, sources, tokens, form, diagnostic_label)};
     RETURN_IF_ERROR(id);
 
     return ok<Result>(sources.strings().view(*id));
@@ -194,14 +194,14 @@ auto Forms::text_id(Diagnostics& diagnostics,
                     Sources const&,
                     Tokens const& tokens,
                     FormId form,
-                    std::string_view purpose) const -> ErrorOr<StringId> {
+                    std::string_view diagnostic_label) const -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
     auto const id{token(form)};
     auto const kind{tokens.kind(id)};
     if (kind != TokenKind::symbol && kind != TokenKind::string) {
         return err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
-            token_span(tokens, form), purpose));
+            token_span(tokens, form), diagnostic_label));
     }
 
     return ok<Result>(tokens.text_id(id));
@@ -211,10 +211,10 @@ auto Forms::identifier(Diagnostics& diagnostics,
                        Sources const& sources,
                        Tokens const& tokens,
                        FormId form,
-                       std::string_view purpose) const -> ErrorOr<StringId> {
+                       std::string_view diagnostic_label) const -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
-    auto value_result{text_id(diagnostics, sources, tokens, form, purpose)};
+    auto value_result{text_id(diagnostics, sources, tokens, form, diagnostic_label)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
 

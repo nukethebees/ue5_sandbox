@@ -56,22 +56,22 @@ class Forms {
                             Sources const& sources,
                             Tokens const& tokens,
                             FormId form,
-                            std::string_view purpose) const -> ErrorOr<std::string_view>;
+                            std::string_view diagnostic_label) const -> ErrorOr<std::string_view>;
     [[nodiscard]] auto text_id(Diagnostics& diagnostics,
                                Sources const& sources,
                                Tokens const& tokens,
                                FormId form,
-                               std::string_view purpose) const -> ErrorOr<StringId>;
+                               std::string_view diagnostic_label) const -> ErrorOr<StringId>;
     [[nodiscard]] auto identifier(Diagnostics& diagnostics,
                                   Sources const& sources,
                                   Tokens const& tokens,
                                   FormId form,
-                                  std::string_view purpose) const -> ErrorOr<StringId>;
+                                  std::string_view diagnostic_label) const -> ErrorOr<StringId>;
     [[nodiscard]] auto keyword(Diagnostics& diagnostics,
                                Sources const& sources,
                                Tokens const& tokens,
                                FormId id,
-                               std::string_view purpose,
+                               std::string_view diagnostic_label,
                                bool (*allowed)(LanguageKeyword) noexcept) const
         -> ErrorOr<LanguageKeyword>;
 
