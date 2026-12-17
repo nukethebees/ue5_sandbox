@@ -1,8 +1,14 @@
 #include "app/application_queue.h"
+#include "app/application_work.h"
 #include "app/input/physical/physical_input_batch.h"
 #include "app/menu_ui.h"
+#include <ioj/input/logical/actions.h>
+#include <ioj/input/physical/button_state.h>
+#include <ioj/input/physical/physical_key.h>
 #include <ioj/menu/main_menu.h>
+#include <ioj/menu/menu_destination.h>
 #include <ioj/settings/screen_resolution.h>
+#include <ioj/vector.h>
 
 #include <gtest/gtest.h>
 #include <imgui.h>
@@ -33,7 +39,7 @@ TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
     PhysicalInputBatch const events;
     ApplicationQueue work;
     for (auto const screen : {MenuScreen::Main, MenuScreen::Pause}) {
-        auto const* frame{ui.draw(screen, {1280, 720}, events, 1.f, work)};
+        auto const* frame{ui.draw(screen, {1280, 720}, events, 1.f, work).draw_data};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         ASSERT_NE(frame->Textures, nullptr);
@@ -49,14 +55,40 @@ TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
     }
 }
 
+TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
+    MenuUi ui;
+    PhysicalInputBatch events;
+    ApplicationQueue work;
+    auto const draw = [&] {
+        auto const frame{ui.draw(MenuScreen::Main, {1280, 720}, events, 1.f, work)};
+        events.clear();
+        return frame.event;
+    };
+
+    Vector2f const select_level{60.f, 16.f};
+    events.motion(select_level, {});
+    EXPECT_EQ(draw(), MenuUiEvent::None);
+
+    events.pointer_button(select_level, PhysicalKey::LeftMouseButton, ButtonState::Pressed, 1);
+    EXPECT_EQ(draw(), MenuUiEvent::ButtonPressed);
+    EXPECT_EQ(draw(), MenuUiEvent::None);
+    EXPECT_TRUE(work.order.empty());
+
+    events.pointer_button(select_level, PhysicalKey::LeftMouseButton, ButtonState::Released, 1);
+    EXPECT_EQ(draw(), MenuUiEvent::None);
+    ASSERT_EQ(work.order.size(), 1u);
+    ASSERT_EQ(work.order.front().kind(), LoopControl::Navigate);
+    EXPECT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
+}
+
 TEST(MenuUi, ClosingClearsPreviousFrame) {
     MenuUi ui;
     PhysicalInputBatch const events;
     ApplicationQueue work;
     constexpr ScreenResolution size{1280, 720};
-    ASSERT_NE(ui.draw(MenuScreen::Pause, size, events, 1.f, work), nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Closed, size, events, 1.f, work), nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work), nullptr);
+    ASSERT_NE(ui.draw(MenuScreen::Pause, size, events, 1.f, work).draw_data, nullptr);
+    EXPECT_EQ(ui.draw(MenuScreen::Closed, size, events, 1.f, work).draw_data, nullptr);
+    EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work).draw_data, nullptr);
 }
 
 TEST(MenuUi, WindowLayoutsFollowViewportSize) {
@@ -64,7 +96,7 @@ TEST(MenuUi, WindowLayoutsFollowViewportSize) {
     PhysicalInputBatch const events;
     ApplicationQueue work;
     auto const verify = [&](MenuScreen screen, ScreenResolution size, ScreenResolution expected) {
-        auto const* frame{ui.draw(screen, size, events, 1.f, work)};
+        auto const* frame{ui.draw(screen, size, events, 1.f, work).draw_data};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         auto left{static_cast<float>(size.width)};
@@ -99,6 +131,6 @@ TEST(MenuUi, WindowLayoutsFollowViewportSize) {
         verify(MenuScreen::Main, size, size);
         verify(MenuScreen::Pause, size, {std::min(size.width, 400), std::min(size.height, 240)});
     }
-    EXPECT_EQ(ui.draw(MenuScreen::Main, {}, events, 1.f, work), nullptr);
+    EXPECT_EQ(ui.draw(MenuScreen::Main, {}, events, 1.f, work).draw_data, nullptr);
 }
 }
