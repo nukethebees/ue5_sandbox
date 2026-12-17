@@ -4,7 +4,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -23,51 +22,6 @@
 #include <string_view>
 
 namespace lispb::cpp {
-
-namespace cpp_type_detail {
-
-auto default_parameter_passing(std::string_view const spelling) -> lispb::LanguageKeyword {
-    static constexpr std::string_view value_types[]{
-        "bool",
-        "char",
-        "char8_t",
-        "char16_t",
-        "char32_t",
-        "double",
-        "float",
-        "int",
-        "long",
-        "long double",
-        "long int",
-        "long long",
-        "short",
-        "short int",
-        "signed char",
-        "size_t",
-        "std::ptrdiff_t",
-        "std::size_t",
-        "unsigned",
-        "unsigned char",
-        "unsigned int",
-        "unsigned long",
-        "unsigned long int",
-        "unsigned long long",
-        "unsigned short",
-        "unsigned short int",
-        "wchar_t",
-    };
-    return std::ranges::find(value_types, spelling) != std::end(value_types) ||
-                   std::ranges::any_of(fixed_width_integer_types,
-                                       [spelling](auto const& type) {
-                                           return spelling == type.name ||
-                                                  spelling == type.native_name;
-                                       }) ||
-                   spelling.ends_with('*')
-             ? lispb::LanguageKeyword::value
-             : lispb::LanguageKeyword::const_ref;
-}
-
-} // namespace cpp_type_detail
 
 CppTypes::CppTypes(Strings& strings)
     : strings_{strings} {
@@ -139,7 +93,6 @@ void CppTypes::clear() {
     name_components_.clear();
     parts_.clear();
     dependencies_.clear();
-    passing_.clear();
     dependency_uses_.clear();
     dependency_lists_.clear();
     types_by_spelling_.clear();
@@ -151,7 +104,6 @@ void CppTypes::clear() {
 }
 auto CppTypes::append(StringId const spelling,
                       std::span<TypeDependencyId const> const dependencies,
-                      lispb::LanguageKeyword const passing,
                       CppTypeShape const shape) -> CppTypeId {
     assert(spellings_.size() < std::numeric_limits<std::uint32_t>::max());
     assert(dependency_uses_.size() + dependencies.size() <=
@@ -200,13 +152,11 @@ auto CppTypes::append(StringId const spelling,
     spellings_.push_back(spelling);
     shapes_.push_back(shape);
     dependencies_.push_back(range);
-    passing_.push_back(passing);
     types_by_spelling_.emplace(spelling.value, result);
     return result;
 }
 auto CppTypes::find(StringId const spelling,
                     std::span<TypeDependencyId const> const dependencies,
-                    lispb::LanguageKeyword const passing,
                     CppTypeShape const shape) const -> std::optional<CppTypeId> {
     auto const [begin, end]{types_by_spelling_.equal_range(spelling.value)};
     for (auto current{begin}; current != end; ++current) {
@@ -222,7 +172,6 @@ auto CppTypes::find(StringId const spelling,
              !std::ranges::equal(std::span{parts_}.subspan(shape.parts.begin, shape.parts.count),
                                  std::span{parts_}.subspan(candidate_shape.parts.begin,
                                                            candidate_shape.parts.count))) ||
-            passing_[index] != passing ||
             !std::ranges::equal(this->dependencies(candidate), dependencies)) {
             continue;
         }
@@ -231,28 +180,13 @@ auto CppTypes::find(StringId const spelling,
     }
     return std::nullopt;
 }
-auto CppTypes::add(std::string_view const spelling,
-                   std::span<TypeDependencyId const> const dependencies,
-                   std::optional<lispb::LanguageKeyword> const passing) -> CppTypeId {
-    auto const policy{passing.value_or(cpp_type_detail::default_parameter_passing(spelling))};
-    auto const name{strings_.intern(spelling)};
-    return append(name, dependencies, policy, {});
-}
-auto CppTypes::add(std::string_view const spelling,
-                   std::initializer_list<TypeDependencyId> const dependencies,
-                   std::optional<lispb::LanguageKeyword> const passing) -> CppTypeId {
-    return add(spelling, std::span{dependencies}, passing);
+auto CppTypes::intern(std::string_view const spelling,
+                      std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+    return intern_shape(spelling, dependencies, {});
 }
 auto CppTypes::intern(std::string_view const spelling,
-                      std::span<TypeDependencyId const> const dependencies,
-                      std::optional<lispb::LanguageKeyword> const passing) -> CppTypeId {
-    auto const policy{passing.value_or(cpp_type_detail::default_parameter_passing(spelling))};
-    return intern_shape(spelling, dependencies, policy, {});
-}
-auto CppTypes::intern(std::string_view const spelling,
-                      std::initializer_list<TypeDependencyId> const dependencies,
-                      std::optional<lispb::LanguageKeyword> const passing) -> CppTypeId {
-    return intern(spelling, std::span{dependencies}, passing);
+                      std::initializer_list<TypeDependencyId> const dependencies) -> CppTypeId {
+    return intern(spelling, std::span{dependencies});
 }
 auto CppTypes::derive(CppTypeId const base, std::string_view const spelling) -> CppTypeId {
     return derive(base, spelling, dependencies(base));
@@ -261,38 +195,33 @@ auto CppTypes::derive(CppTypeId const base,
                       std::string_view const spelling,
                       std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     assert(base.value != 0 && base.value <= spellings_.size());
-    auto const policy{parameter_passing(base)};
     auto const shape{spelling == this->spelling(base) ? shapes_[base.value - 1] : CppTypeShape{}};
-    return intern_shape(spelling, dependencies, policy, shape);
+    return intern_shape(spelling, dependencies, shape);
 }
 
 auto CppTypes::intern_shape(std::string_view const spelling,
                             std::span<TypeDependencyId const> const dependencies,
-                            lispb::LanguageKeyword const passing,
                             CppTypeShape const shape) -> CppTypeId {
     auto const name{strings_.intern(spelling)};
-    if (auto const found{find(name, dependencies, passing, shape)}) {
+    if (auto const found{find(name, dependencies, shape)}) {
         return *found;
     }
 
-    return append(name, dependencies, passing, shape);
+    return append(name, dependencies, shape);
 }
 
 auto CppTypes::named(std::string_view const spelling,
-                     std::span<TypeDependencyId const> const dependencies,
-                     std::optional<lispb::LanguageKeyword> const passing) -> CppTypeId {
-    return named(spelling, NameOrigin::enclosing, dependencies, passing);
+                     std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+    return named(spelling, NameOrigin::enclosing, dependencies);
 }
 auto CppTypes::named(std::string_view const spelling,
                      NameOrigin const origin,
-                     std::span<TypeDependencyId const> const dependencies,
-                     std::optional<lispb::LanguageKeyword> const passing) -> CppTypeId {
+                     std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     // Keep explicitly global references explicitly global.
     if (spelling.starts_with("::")) {
-        return intern(spelling, dependencies, passing);
+        return intern(spelling, dependencies);
     }
     std::string const name{spelling};
-    auto const policy{passing.value_or(cpp_type_detail::default_parameter_passing(name))};
     CppTypeShape shape{.form = CppTypeForm::named,
                        .parts = {static_cast<std::uint32_t>(name_components_.size()), 0},
                        .origin = origin};
@@ -314,19 +243,17 @@ auto CppTypes::named(std::string_view const spelling,
         }
         begin = separator + 2;
     } while (true);
-    auto const result{intern_shape(name, dependencies, policy, shape)};
+    auto const result{intern_shape(name, dependencies, shape)};
     if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
         name_components_.resize(shape.parts.begin);
     }
     return result;
 }
 
-auto CppTypes::compose(std::span<CppTypePart const> const parts,
-                       std::optional<CppTypeId> const policy_source) -> CppTypeId {
-    return compose(parts, policy_source, {});
+auto CppTypes::compose(std::span<CppTypePart const> const parts) -> CppTypeId {
+    return compose(parts, {});
 }
 auto CppTypes::compose(std::span<CppTypePart const> const parts,
-                       std::optional<CppTypeId> const policy_source,
                        CppTypeId const initializer_element_type,
                        CppTypeId const unqualified_type) -> CppTypeId {
     assert(!parts.empty());
@@ -359,9 +286,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
                              .initializer_element_type = initializer_element_type,
                              .unqualified_type = unqualified_type};
     parts_.insert(parts_.end(), parts.begin(), parts.end());
-    auto const passing{policy_source ? parameter_passing(*policy_source)
-                                     : cpp_type_detail::default_parameter_passing(spelling)};
-    auto const result{intern_shape(spelling, dependencies, passing, shape)};
+    auto const result{intern_shape(spelling, dependencies, shape)};
     if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
         parts_.resize(shape.parts.begin);
     }
@@ -371,27 +296,19 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
 auto CppTypes::decltype_type(Syntax const operand,
                              std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     assert(operand);
-    return intern_shape("",
-                        dependencies,
-                        lispb::LanguageKeyword::const_ref,
-                        {.form = CppTypeForm::decltype_, .operand = operand});
+    return intern_shape("", dependencies, {.form = CppTypeForm::decltype_, .operand = operand});
 }
 
 auto CppTypes::closure_type(Expr lambda, std::span<TypeDependencyId const> dependencies)
     -> CppTypeId {
-    return intern_shape("",
-                        dependencies,
-                        lispb::LanguageKeyword::const_ref,
-                        {.form = CppTypeForm::closure, .operand = lambda});
+    return intern_shape("", dependencies, {.form = CppTypeForm::closure, .operand = lambda});
 }
 
 auto CppTypes::template_type(Syntax const expression,
                              std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     assert(expression.kind() == SyntaxKind::template_id);
-    return intern_shape("",
-                        dependencies,
-                        lispb::LanguageKeyword::const_ref,
-                        {.form = CppTypeForm::template_id, .operand = expression});
+    return intern_shape(
+        "", dependencies, {.form = CppTypeForm::template_id, .operand = expression});
 }
 
 auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
@@ -417,8 +334,7 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
         }
     }
     auto const structured{named(name, NameOrigin::global)};
-    return intern_shape(
-        name, dependencies(type), parameter_passing(type), shapes_[structured.value - 1]);
+    return intern_shape(name, dependencies(type), shapes_[structured.value - 1]);
 }
 
 auto CppTypes::decorate(CppTypeId const base,
@@ -448,7 +364,7 @@ auto CppTypes::decorate(CppTypeId const base,
                                : CppTypeId{}};
     std::array const parts{
         CppTypePart{.text = before}, CppTypePart{.type = base}, CppTypePart{.text = after}};
-    return compose(parts, base, {}, unqualified);
+    return compose(parts, {}, unqualified);
 }
 auto CppTypes::nested_type(CppTypeId const owner, std::string_view const member) -> CppTypeId {
     return nested_type(owner, strings_.intern(member));
@@ -458,10 +374,8 @@ auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppT
     auto const name{owner_spelling.empty()
                         ? std::string{}
                         : std::format("{}::{}", owner_spelling, strings_.view(member))};
-    return intern_shape(name,
-                        dependencies(owner),
-                        lispb::LanguageKeyword::const_ref,
-                        {.form = CppTypeForm::nested, .owner = owner, .member = member});
+    return intern_shape(
+        name, dependencies(owner), {.form = CppTypeForm::nested, .owner = owner, .member = member});
 }
 
 auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const> const arguments)
@@ -476,18 +390,13 @@ auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const>
     parts.push_back({.text = strings_.intern(">")});
     auto const element_type{primary == std.array && arguments.size() == 2 ? arguments.front()
                                                                           : CppTypeId{}};
-    return compose(parts, {}, element_type);
+    return compose(parts, element_type);
 }
 
 auto CppTypes::with_dependencies(CppTypeId const base,
                                  std::span<TypeDependencyId const> const dependencies)
     -> CppTypeId {
-    return intern_shape(
-        spelling(base), dependencies, parameter_passing(base), shapes_[base.value - 1]);
-}
-auto CppTypes::clone(CppTypeId const base) -> CppTypeId {
-    return append(
-        spelling_id(base), dependencies(base), parameter_passing(base), shapes_[base.value - 1]);
+    return intern_shape(spelling(base), dependencies, shapes_[base.value - 1]);
 }
 
 auto CppTypes::spelling(CppTypeId const type) const -> std::string_view {
@@ -533,14 +442,6 @@ auto CppTypes::dependencies(CppTypeId const type) const -> std::span<TypeDepende
     assert(type.value != 0 && type.value <= spellings_.size());
     auto const range{dependencies_[type.value - 1]};
     return std::span{dependency_uses_}.subspan(range.begin, range.count);
-}
-auto CppTypes::parameter_passing(CppTypeId const type) const -> lispb::LanguageKeyword {
-    assert(type.value != 0 && type.value <= spellings_.size());
-    return passing_[type.value - 1];
-}
-void CppTypes::set_parameter_passing(CppTypeId const type, lispb::LanguageKeyword const passing) {
-    assert(type.value != 0 && type.value <= spellings_.size());
-    passing_[type.value - 1] = passing;
 }
 auto CppTypes::dependency(std::string_view const spelling,
                           std::optional<std::string_view> const header) -> TypeDependencyId {

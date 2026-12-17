@@ -8,7 +8,6 @@
 #include <lispb/cpp/ir/range.h>
 #include <lispb/cpp/standard_types.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -39,54 +38,38 @@ class CppTypes {
     auto standard_types() const -> StandardTypes const& { return std; }
     void clear();
 
-    // Add a distinct registration whose policies may still be configured.
-    auto add(std::string_view spelling,
-             std::span<TypeDependencyId const> dependencies = {},
-             std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId;
-    auto add(std::string_view spelling,
-             std::initializer_list<TypeDependencyId> dependencies,
-             std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId;
     // Reuse a complete metadata match; equal spellings alone never identify types.
-    auto intern(std::string_view spelling,
-                std::span<TypeDependencyId const> dependencies = {},
-                std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId;
-    auto intern(std::string_view spelling,
-                std::initializer_list<TypeDependencyId> dependencies,
-                std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId;
+    auto intern(std::string_view spelling, std::span<TypeDependencyId const> dependencies = {})
+        -> CppTypeId;
+    auto intern(std::string_view spelling, std::initializer_list<TypeDependencyId> dependencies)
+        -> CppTypeId;
     auto derive(CppTypeId base, std::string_view spelling) -> CppTypeId;
     auto derive(CppTypeId base,
                 std::string_view spelling,
                 std::span<TypeDependencyId const> dependencies) -> CppTypeId;
 
     // Resolve names from the enclosing scope unless a global origin is supplied.
-    auto named(std::string_view spelling,
-               std::span<TypeDependencyId const> dependencies = {},
-               std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId;
-    auto named(std::string_view spelling,
-               std::initializer_list<TypeDependencyId> dependencies,
-               std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId {
-        return named(spelling, std::span<TypeDependencyId const>{dependencies}, passing);
+    auto named(std::string_view spelling, std::span<TypeDependencyId const> dependencies = {})
+        -> CppTypeId;
+    auto named(std::string_view spelling, std::initializer_list<TypeDependencyId> dependencies)
+        -> CppTypeId {
+        return named(spelling, std::span<TypeDependencyId const>{dependencies});
     }
     auto named(std::string_view spelling,
                NameOrigin origin,
-               std::span<TypeDependencyId const> dependencies = {},
-               std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId;
+               std::span<TypeDependencyId const> dependencies = {}) -> CppTypeId;
     auto named(std::string_view spelling,
                NameOrigin origin,
-               std::initializer_list<TypeDependencyId> dependencies,
-               std::optional<lispb::LanguageKeyword> passing = std::nullopt) -> CppTypeId {
-        return named(spelling, origin, std::span<TypeDependencyId const>{dependencies}, passing);
+               std::initializer_list<TypeDependencyId> dependencies) -> CppTypeId {
+        return named(spelling, origin, std::span<TypeDependencyId const>{dependencies});
     }
     // Structure a simple qualified identifier at an authored type boundary; otherwise retain it
     // raw.
     auto reference(CppTypeId type) -> CppTypeId;
     // Require at most one of text/type in each part. Empty text is permitted.
-    // Inherit policies from policy_source, if set.
-    auto compose(std::span<CppTypePart const> parts, std::optional<CppTypeId> policy_source = {})
-        -> CppTypeId;
-    auto compose(std::initializer_list<CppTypePart> parts,
-                 std::optional<CppTypeId> policy_source = {}) -> CppTypeId {
-        return compose(std::span<CppTypePart const>{parts}, policy_source);
+    auto compose(std::span<CppTypePart const> parts) -> CppTypeId;
+    auto compose(std::initializer_list<CppTypePart> parts) -> CppTypeId {
+        return compose(std::span<CppTypePart const>{parts});
     }
     auto decorate(CppTypeId base, std::string_view prefix, std::string_view suffix) -> CppTypeId;
     auto nested_type(CppTypeId owner, std::string_view member) -> CppTypeId;
@@ -97,8 +80,6 @@ class CppTypes {
     }
     auto with_dependencies(CppTypeId base, std::span<TypeDependencyId const> dependencies)
         -> CppTypeId;
-    // Return an unpublished copy whose policies can be configured independently.
-    auto clone(CppTypeId base) -> CppTypeId;
 
     // Expression-dependent types have no spelling until rendered in their enclosing scope.
     auto spelling(CppTypeId type) const -> std::string_view;
@@ -106,9 +87,6 @@ class CppTypes {
     auto integer_type(CppTypeId type) const -> IntegerType;
     auto spelling_id(CppTypeId type) const -> StringId;
     auto dependencies(CppTypeId type) const -> std::span<TypeDependencyId const>;
-    auto parameter_passing(CppTypeId type) const -> lispb::LanguageKeyword;
-    // Configure only an unpublished type returned by add(), never a shared derived type.
-    void set_parameter_passing(CppTypeId type, lispb::LanguageKeyword passing);
 
     auto dependency(std::string_view spelling,
                     std::optional<std::string_view> header = std::nullopt) -> TypeDependencyId;
@@ -122,20 +100,16 @@ class CppTypes {
         -> CppTypeId;
     void initialise_standard_types();
     auto compose(std::span<CppTypePart const> parts,
-                 std::optional<CppTypeId> policy_source,
                  CppTypeId initializer_element_type,
                  CppTypeId unqualified_type = {}) -> CppTypeId;
     auto append(StringId spelling,
                 std::span<TypeDependencyId const> dependencies,
-                lispb::LanguageKeyword passing,
                 CppTypeShape shape) -> CppTypeId;
     auto find(StringId spelling,
               std::span<TypeDependencyId const> dependencies,
-              lispb::LanguageKeyword passing,
               CppTypeShape shape) const -> std::optional<CppTypeId>;
     auto intern_shape(std::string_view spelling,
                       std::span<TypeDependencyId const> dependencies,
-                      lispb::LanguageKeyword passing,
                       CppTypeShape shape) -> CppTypeId;
 
     Strings& strings_;
@@ -144,7 +118,6 @@ class CppTypes {
     std::vector<StringId> name_components_;
     std::vector<CppTypePart> parts_;
     std::vector<CppTypeDependencyRange> dependencies_;
-    std::vector<lispb::LanguageKeyword> passing_;
     std::vector<TypeDependencyId> dependency_uses_;
     std::unordered_multimap<std::size_t, CppTypeDependencyRange> dependency_lists_;
     std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;

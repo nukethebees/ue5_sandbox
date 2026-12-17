@@ -1900,13 +1900,7 @@ auto SchemaAnalyzer::analyze_type_definition(Sources& sources,
         dependencies.push_back(cpp_types.dependency(spelling, *header));
     }
 
-    auto const type{cpp_types.add(spelling, dependencies)};
-    if (auto const pass_by{fields.optional(tokens, forms, P::pass_by)}) {
-        cpp_types.set_parameter_passing(
-            type,
-            forms.keyword(
-                sources, tokens, *pass_by, "parameter passing", is_cpp_parameter_passing));
-    }
+    auto const type{cpp_types.intern(spelling, dependencies)};
 
     for (auto const declaration : fields.declarations()) {
         if (forms.head_keyword(tokens, declaration) == P::s7) {

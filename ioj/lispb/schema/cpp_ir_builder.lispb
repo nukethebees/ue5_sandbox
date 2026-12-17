@@ -20,22 +20,19 @@
         (:target-name "types.intern" (parameter spelling "std::string_view"))
         (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<lispb::LanguageKeyword>"
-            :default #cpp{std::nullopt}cpp#)))
+        ())
       (sequence-overloads named_type "CppTypeId"
         (:target-name "types.named" (parameter spelling "std::string_view"))
         (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<lispb::LanguageKeyword>"
-            :default #cpp{std::nullopt}cpp#)))
+        ())
       (sequence-overloads named_type "CppTypeId"
         (:target-name "types.named"
           (parameter spelling "std::string_view")
           (parameter origin "NameOrigin"))
         (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<lispb::LanguageKeyword>"
-            :default #cpp{std::nullopt}cpp#)))
+        ())
       (method reference_type "CppTypeId"
         :target-name "types.reference"
         (parameter type "CppTypeId"))
@@ -43,7 +40,7 @@
         (:target-name "types.compose")
         (parameter parts "std::span<CppTypePart const>")
         (parameter parts "std::initializer_list<CppTypePart>")
-        ((parameter policy_source "std::optional<CppTypeId>" :default #cpp{{}}cpp#)))
+        ())
       (method decorate_type "CppTypeId"
         :target-name "types.decorate"
         (parameter base "CppTypeId")

@@ -111,8 +111,8 @@
       (native "native" (schema_layout))
       (packed "packed" (schema_layout))
       (value "value"
-        (cpp_parameter_passing schema_enumerator_properties schema_enum_declarations
-          schema_integer_code_properties schema_enum_array_properties))
+        (schema_enumerator_properties schema_enum_declarations schema_integer_code_properties
+          schema_enum_array_properties))
       (reserved "reserved" (schema_record_declarations))
       (array "array" (schema_soa_member_kind))
       (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
@@ -217,7 +217,6 @@
       (nonnegative "nonnegative" (schema_record_member_properties))
       (nonzero "nonzero" (schema_record_member_properties))
       (options_provider "options-provider" (schema_control_properties))
-      (pass_by "pass-by" (schema_type_definition_properties))
       (positive "positive" (schema_record_member_properties))
       (prelude "prelude" (schema_schema_module_properties schema_settings_module_properties))
       (epilogue "epilogue" (schema_schema_module_properties))
@@ -277,7 +276,6 @@
       (parameter "parameter" (schema_callable_declarations)))
     (value class_ :value 320 :serialized-name "class" :groups (cpp_record_kind))
     (keyword-values
-      (const_ref "const-ref" (cpp_parameter_passing))
       (public_ "public" (cpp_access schema_facade_declarations))
       (protected_ "protected" (cpp_access schema_facade_declarations))
       (private_ "private" (cpp_access schema_facade_declarations))
