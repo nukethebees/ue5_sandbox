@@ -15,6 +15,7 @@
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
+#include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -114,6 +115,12 @@ Application::Application(ApplicationErrors& errors,
 auto Application::run(std::wstring const& engine_command_line,
                       CliArgs const& args,
                       StartupTimings& timings) -> ApplicationResult {
+    if (run_mode_ == RunMode::Play &&
+        settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
+        audio_.initialize();
+        timings.mark("Initialize audio");
+    }
+
     endpoint_.clear();
     host::UnrealMessages incoming{};
     if (auto result{start_engine(

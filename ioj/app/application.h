@@ -10,6 +10,7 @@
 #include "app/native_endpoint.h"
 #include "app/run_mode.h"
 #include "app/window.h"
+#include <ioj/audio.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
@@ -165,6 +166,7 @@ class Application {
     profiles::SaveGameBrowser profile_browser_;
     host::NativeEndpoint endpoint_;
     InputSystem input_;
+    Audio audio_;
     PresentationPhase phase_{PresentationPhase::Starting};
     std::filesystem::path scripts_directory_;
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
