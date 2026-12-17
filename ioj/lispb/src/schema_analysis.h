@@ -78,6 +78,7 @@ struct SchemaAnalyzer {
         -> ErrorOr<std::optional<SchemaInitializer>>;
     auto analyze_parameter(FormId form) -> ErrorOr<ParameterId>;
     auto analyze_function(FormId form,
+                          LanguageKeyword head,
                           bool soa_owner = false,
                           std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionSchemaId>;
     auto analyze_column(FormId form) -> ErrorOr<SoaMemberId>;
@@ -86,7 +87,7 @@ struct SchemaAnalyzer {
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
     auto analyze_projections(Fields const& owner, DeclarationHandle declaration) -> ErrorOr<bool>;
     auto analyze_enum_array(FormId form) -> ErrorOr<DeclarationHandle>;
-    auto analyze_enum(FormId form, std::vector<EnumeratorId> values = {})
+    auto analyze_enum(FormId form, LanguageKeyword head, std::vector<EnumeratorId> values = {})
         -> ErrorOr<DeclarationHandle>;
     auto analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId>;
     auto analyze_facade_target_storage(FormId form) -> ErrorOr<bool>;
@@ -101,7 +102,7 @@ struct SchemaAnalyzer {
     auto analyze_record(FormId form, LanguageKeyword kind) -> ErrorOr<DeclarationHandle>;
     auto analyze_tagged_union(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_integer_scalar(FormId form) -> ErrorOr<DeclarationHandle>;
-    auto analyze_normal_declaration(FormId form) -> ErrorOr<DeclarationHandle>;
+    auto analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<DeclarationHandle>;
     auto read_integer_domain(FormId form, Fields const& fields, bool external)
         -> ErrorOr<IntegerDomainId>;
 };

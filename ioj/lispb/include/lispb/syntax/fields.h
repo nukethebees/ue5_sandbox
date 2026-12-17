@@ -15,6 +15,11 @@ namespace lispb {
 
 class Sources;
 
+struct ClassifiedForm {
+    FormId form;
+    LanguageKeyword keyword;
+};
+
 class Fields {
   public:
     using Predicate = bool (*)(LanguageKeyword) noexcept;
@@ -22,8 +27,7 @@ class Fields {
                      Sources const& sources,
                      Tokens const& tokens,
                      Forms const& forms,
-                     FormId form,
-                     LanguageKeyword expected_head,
+                     ClassifiedForm declaration,
                      std::size_t positionals,
                      Predicate properties = nullptr,
                      Predicate declarations = nullptr,
@@ -33,13 +37,19 @@ class Fields {
     [[nodiscard]] auto optional(LanguageKeyword name) const -> std::optional<FormId>;
     [[nodiscard]] auto required(Diagnostics& diagnostics, LanguageKeyword name) const
         -> ErrorOr<FormId>;
-    [[nodiscard]] auto declarations() const -> std::span<FormId const> { return declarations_; }
+    [[nodiscard]] auto declarations() const -> std::span<ClassifiedForm const> {
+        return declarations_;
+    }
+    [[nodiscard]] auto references() const -> std::span<FormId const> { return references_; }
+    [[nodiscard]] auto projections() const -> FormId { return projections_; }
   private:
     Fields() = default;
     SourceSpan span_;
     std::vector<FormId> positionals_;
     std::vector<std::optional<FormId>> properties_;
-    std::vector<FormId> declarations_;
+    std::vector<ClassifiedForm> declarations_;
+    std::vector<FormId> references_;
+    FormId projections_{};
 };
 
 } // namespace lispb

@@ -22,19 +22,15 @@ auto Fields::make(Diagnostics& diagnostics,
                   Sources const& sources,
                   Tokens const& tokens,
                   Forms const& forms,
-                  FormId form,
-                  LanguageKeyword const expected_keyword,
+                  ClassifiedForm declaration,
                   std::size_t const positionals,
                   Predicate properties,
                   Predicate declarations,
                   bool const allow_references) -> ErrorOr<Fields> {
     using Result = ErrorOr<Fields>;
+    auto const [form, expected_keyword]{declaration};
     Fields fields;
     fields.span_ = forms.token_span(tokens, form);
-    if (forms.head_keyword(tokens, form) != expected_keyword) {
-        return err<Result>(diagnostics.add<DiagnosticKind::expected_form>(
-            forms.token_span(tokens, form), expected_keyword));
-    }
     auto const children{forms.children(form)};
     if (children.size() < positionals + 1) {
         return err<Result>(diagnostics.add<DiagnosticKind::positional_count>(
@@ -69,29 +65,36 @@ auto Fields::make(Diagnostics& diagnostics,
             index += 2;
             continue;
         }
-        if (!forms.is_list(tokens, child) && !(allow_references && tokens.reference_name(token))) {
+        ++index;
+        if (!forms.is_list(tokens, child)) {
+            if (allow_references && tokens.reference_name(token)) {
+                fields.references_.push_back(child);
+                continue;
+            }
             return err<Result>(
                 diagnostics.add<DiagnosticKind::expected_a_property_or_nested_declaration>(
                     forms.token_span(tokens, child)));
         }
-        fields.declarations_.push_back(child);
-        ++index;
-    }
-    for (auto const declaration : fields.declarations_) {
-        if (!forms.is_list(tokens, declaration) &&
-            tokens.reference_name(forms.token(declaration))) {
-            continue;
-        }
-        auto const head{forms.head(sources.strings(), tokens, declaration)};
-        if (head.empty()) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
-                    forms.token_span(tokens, declaration)));
-        }
-        auto const keyword{forms.head_keyword(tokens, declaration)};
+        auto const keyword{forms.head_keyword(tokens, child)};
         if (!keyword || !declarations || !declarations(*keyword)) {
+            auto const head{forms.head(sources.strings(), tokens, child)};
+            if (head.empty()) {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
+                        forms.token_span(tokens, child)));
+            }
             return err<Result>(diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
-                forms.token_span(tokens, declaration), head));
+                forms.token_span(tokens, child), head));
+        }
+        if (*keyword == LanguageKeyword::projections) {
+            if (fields.projections_ != FormId{}) {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::only_one_projections_form_is_permitted>(
+                        forms.token_span(tokens, child)));
+            }
+            fields.projections_ = child;
+        } else {
+            fields.declarations_.push_back({child, *keyword});
         }
     }
     return ok<Result>(std::move(fields));

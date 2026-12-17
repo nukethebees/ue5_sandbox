@@ -99,8 +99,7 @@ auto analyze_project(Diagnostics& diagnostics,
                                             sources,
                                             tokens,
                                             forms,
-                                            root,
-                                            LanguageKeyword::project,
+                                            {root, LanguageKeyword::project},
                                             0,
                                             is_project_properties,
                                             is_project_declarations)};
@@ -130,14 +129,8 @@ auto analyze_project(Diagnostics& diagnostics,
         auto analyze_item = [&]() -> DiagnosticId {
             using Result = DiagnosticId;
 
-            auto fields_result{Fields::make(diagnostics,
-                                            sources,
-                                            tokens,
-                                            forms,
-                                            declaration,
-                                            LanguageKeyword::module_,
-                                            2,
-                                            is_project_module_properties)};
+            auto fields_result{Fields::make(
+                diagnostics, sources, tokens, forms, declaration, 2, is_project_module_properties)};
             RETURN_IF_ERROR(fields_result);
             auto const fields{std::move(*fields_result)};
 
@@ -153,7 +146,7 @@ auto analyze_project(Diagnostics& diagnostics,
             auto source{std::filesystem::weakly_canonical(project.root / path, ec)};
             if (ec) {
                 return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
-                    forms.token_span(tokens, declaration), path, ec.message());
+                    forms.token_span(tokens, declaration.form), path, ec.message());
             }
             StringId registry_name{};
             std::filesystem::path destination{"."};
@@ -176,7 +169,7 @@ auto analyze_project(Diagnostics& diagnostics,
                     output_path(diagnostics, sources, tokens, forms, *output, "output root"));
             }
             auto append_result{project.append(diagnostics,
-                                              forms.token_span(tokens, declaration),
+                                              forms.token_span(tokens, declaration.form),
                                               module_name,
                                               std::move(source),
                                               registry_name,

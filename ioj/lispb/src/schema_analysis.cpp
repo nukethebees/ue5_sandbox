@@ -151,8 +151,7 @@ auto SchemaAnalyzer::read_fields(FormId form,
                         sources,
                         tokens,
                         forms,
-                        form,
-                        head,
+                        {form, head},
                         positionals,
                         properties,
                         children,
@@ -270,6 +269,10 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
     auto const record_id{records.append()};
     auto name_form{form};
     if (forms.is_list(tokens, form)) {
+        if (forms.head_keyword(tokens, form) != P::type_ref) {
+            return err<Result>(diagnostics.add<DiagnosticKind::expected_form>(
+                forms.token_span(tokens, form), P::type_ref));
+        }
         auto fields_result{
             read_fields(form, LanguageKeyword::type_ref, 1, is_schema_type_ref_properties)};
         RETURN_IF_ERROR(fields_result);
@@ -384,27 +387,27 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner, std::optional<P> access)
-    -> ErrorOr<FunctionSchemaId> {
+auto SchemaAnalyzer::analyze_function(FormId const form,
+                                      P head,
+                                      bool soa_owner,
+                                      std::optional<P> access) -> ErrorOr<FunctionSchemaId> {
     using Result = ErrorOr<FunctionSchemaId>;
 
     auto fields{read_fields(form,
-                            *forms.head_keyword(tokens, form),
+                            head,
                             2,
-                            forms.head_keyword(tokens, form) == P::method
-                                ? is_schema_facade_method_properties
-                                : is_schema_function_properties,
+                            head == P::method ? is_schema_facade_method_properties
+                                              : is_schema_function_properties,
                             is_schema_callable_declarations)};
     RETURN_IF_ERROR(fields);
 
     std::vector<ParameterId> parameters;
-    for (auto const declaration : fields->declarations()) {
+    for (auto const [declaration, nested_head] : fields->declarations()) {
         ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(declaration));
     }
 
     auto& records{declarations.functions};
     auto const record_id{records.append()};
-    auto const head{forms.head_keyword(tokens, form)};
     auto const method{head == P::method};
     ASSIGN_OR_RETURN(records.name[record_id],
                      method ? identifier(fields->positional(0), "facade method name")
@@ -507,7 +510,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
     }
 
     std::optional<SemanticRelationId> relationship;
-    for (auto const declaration : fields->declarations()) {
+    for (auto const [declaration, nested_head] : fields->declarations()) {
         if (relationship.has_value()) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::table_column_may_have_only_one_relationship>(
@@ -541,16 +544,19 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle
     std::vector<FunctionSchemaId> functions;
     std::vector<FunctionSchemaId> const_view_functions;
     std::vector<FunctionSchemaId> mutable_view_functions;
-    for (auto const declaration : fields->declarations()) {
-        auto const head{forms.head_keyword(tokens, declaration)};
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        auto const head{nested_head};
         if (head == LanguageKeyword::column) {
             ASSIGN_OR_RETURN(members.emplace_back(), analyze_column(declaration));
         } else if (head == LanguageKeyword::function) {
-            ASSIGN_OR_RETURN(functions.emplace_back(), analyze_function(declaration, true));
+            ASSIGN_OR_RETURN(functions.emplace_back(),
+                             analyze_function(declaration, nested_head, true));
         } else if (head == LanguageKeyword::view_function) {
-            ASSIGN_OR_RETURN(const_view_functions.emplace_back(), analyze_function(declaration));
+            ASSIGN_OR_RETURN(const_view_functions.emplace_back(),
+                             analyze_function(declaration, nested_head));
         } else if (head == LanguageKeyword::mutable_view_function) {
-            ASSIGN_OR_RETURN(mutable_view_functions.emplace_back(), analyze_function(declaration));
+            ASSIGN_OR_RETURN(mutable_view_functions.emplace_back(),
+                             analyze_function(declaration, nested_head));
         }
     }
 
@@ -638,26 +644,14 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
 
     auto const kind{declaration.kind()};
     bool result{};
-    bool seen{};
-    for (auto const form : owner.declarations()) {
-        if (!forms.is_list(tokens, form) ||
-            forms.head_keyword(tokens, form) != LanguageKeyword::projections) {
-            continue;
-        }
-
-        if (seen) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::only_one_projections_form_is_permitted>(
-                    forms.token_span(tokens, form)));
-        }
-        seen = true;
+    if (auto const form{owner.projections()}; form != FormId{}) {
         auto projections_result{read_fields(
             form, LanguageKeyword::projections, 0, nullptr, is_schema_projections_declarations)};
         RETURN_IF_ERROR(projections_result);
         auto const projections{std::move(*projections_result)};
 
-        for (auto const projection : projections.declarations()) {
-            if (forms.head_keyword(tokens, projection) == LanguageKeyword::s7) {
+        for (auto const [projection, nested_head] : projections.declarations()) {
+            if (nested_head == LanguageKeyword::s7) {
                 if (kind != LanguageKeyword::record && kind != LanguageKeyword::enum_array) {
                     return err<Result>(
                         diagnostics.add<
@@ -760,19 +754,15 @@ auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<Declaratio
     return ok<Result>(id);
 }
 
-auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> values)
+auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<EnumeratorId> values)
     -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
-    auto fields{read_fields(form,
-                            *forms.head_keyword(tokens, form),
-                            1,
-                            is_schema_enum_properties,
-                            is_schema_enum_declarations)};
+    auto fields{read_fields(form, head, 1, is_schema_enum_properties, is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
 
-    for (auto const declaration : fields->declarations()) {
-        if (forms.head_keyword(tokens, declaration) == LanguageKeyword::value) {
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        if (nested_head == LanguageKeyword::value) {
             auto value_result{read_fields(
                 declaration, LanguageKeyword::value, 1, is_schema_enumerator_properties)};
             RETURN_IF_ERROR(value_result);
@@ -876,21 +866,22 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
     RETURN_IF_ERROR(fields);
 
     std::vector<FunctionSchemaId> methods;
-    for (auto const declaration : fields->declarations()) {
-        auto const head{forms.head_keyword(tokens, declaration)};
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        auto const head{nested_head};
         if (head == LanguageKeyword::method) {
-            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(declaration));
+            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(declaration, nested_head));
             continue;
         }
 
-        auto const access{*head};
+        auto const access{head};
         auto group_result{read_fields(
-            declaration, *head, 0, nullptr, is_schema_facade_access_section_declarations)};
+            declaration, head, 0, nullptr, is_schema_facade_access_section_declarations)};
         RETURN_IF_ERROR(group_result);
         auto const group{std::move(*group_result)};
 
-        for (auto const method : group.declarations()) {
-            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(method, false, access));
+        for (auto const [method, method_head] : group.declarations()) {
+            ASSIGN_OR_RETURN(methods.emplace_back(),
+                             analyze_function(method, method_head, false, access));
         }
     }
 
@@ -1009,7 +1000,8 @@ auto SchemaAnalyzer::analyze_setting(FormId form) -> ErrorOr<SettingId> {
     } else {
         records.device[record_id] = LanguageKeyword::shared;
     }
-    ASSIGN_OR_RETURN(records.control[record_id], analyze_control(fields->declarations().front()));
+    ASSIGN_OR_RETURN(records.control[record_id],
+                     analyze_control(fields->declarations().front().form));
     return ok<Result>(record_id);
 }
 
@@ -1054,8 +1046,8 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     auto const count{fields->optional(P::count)};
     std::optional<SemanticRelationId> relationship;
     std::optional<bool> exclude;
-    for (auto const declaration : fields->declarations()) {
-        if (forms.head_keyword(tokens, declaration) == P::s7) {
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        if (nested_head == P::s7) {
             if (!projected) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::member_s7_requires_an_s7_projection>(
@@ -1224,13 +1216,13 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     auto const projected{records.s7_projection[record_id].has_value()};
 
     members.reserve(fields->declarations().size());
-    for (auto const declaration : fields->declarations()) {
-        if (forms.head_keyword(tokens, declaration) == LanguageKeyword::function) {
-            ASSIGN_OR_RETURN(functions.emplace_back(), analyze_function(declaration));
-        } else if (forms.head_keyword(tokens, declaration) == LanguageKeyword::member) {
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        if (nested_head == LanguageKeyword::function) {
+            ASSIGN_OR_RETURN(functions.emplace_back(), analyze_function(declaration, nested_head));
+        } else if (nested_head == LanguageKeyword::member) {
             ASSIGN_OR_RETURN(members.emplace_back(),
                              analyze_record_member(declaration, packed, projected));
-        } else if (forms.head_keyword(tokens, declaration) == P::constructor) {
+        } else if (nested_head == P::constructor) {
             if (!projected) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::constructor_requires_an_s7_projection>(
@@ -1261,7 +1253,7 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
             }
             constructor.mode = ConstructorMode::listed;
             constructor.arguments = declarations.range(names);
-        } else if (forms.head_keyword(tokens, declaration) == LanguageKeyword::group) {
+        } else if (nested_head == LanguageKeyword::group) {
             auto const parts{forms.children(declaration)};
             if (parts.size() < 3) {
                 return err<Result>(diagnostics.add<DiagnosticKind::expected_group_name_member>(
@@ -1327,8 +1319,8 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
     std::optional<FormId> tag_form;
     std::vector<ChildOccurrenceId> cases;
     std::vector<EnumeratorId> values;
-    for (auto const declaration : fields->declarations()) {
-        auto const head{forms.head_keyword(tokens, declaration)};
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        auto const head{nested_head};
         if (head == LanguageKeyword::tag) {
             if (tag_form) {
                 return err<Result>(
@@ -1372,7 +1364,7 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
     auto& enums{declarations.enums};
     DeclarationHandle tag{};
     if (tag_form) {
-        ASSIGN_OR_RETURN(tag, analyze_enum(*tag_form, std::move(values)));
+        ASSIGN_OR_RETURN(tag, analyze_enum(*tag_form, P::tag, std::move(values)));
     } else {
         tag = enums.append();
         enums.name[tag] = declarations.strings().intern(
@@ -1456,8 +1448,8 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, bool
     std::set<StringId> code_names;
     std::set<PackedIntegerValue> code_values;
 
-    for (auto child : fields.declarations()) {
-        if (forms.head_keyword(tokens, child) != P::code) {
+    for (auto const [child, nested_head] : fields.declarations()) {
+        if (nested_head != P::code) {
             continue;
         }
         auto item{read_fields(child, P::code, 1, is_schema_integer_code_properties)};
@@ -1556,8 +1548,8 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
     RETURN_IF_ERROR(fields);
 
     std::optional<SemanticRelationId> relationship;
-    for (auto child : fields->declarations()) {
-        if (forms.head_keyword(tokens, child) == P::relation) {
+    for (auto const [child, nested_head] : fields->declarations()) {
+        if (nested_head == P::relation) {
             if (relationship) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::integer_scalar_may_have_only_one_relationship>(
@@ -1578,34 +1570,27 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_normal_declaration(FormId const form) -> ErrorOr<DeclarationHandle> {
-    using Result = ErrorOr<DeclarationHandle>;
-
-    auto const kind{forms.head_keyword(tokens, form)};
-    if (kind) {
-        switch (*kind) {
-            default:
-                break;
-            case LanguageKeyword::enum_:
-                return analyze_enum(form);
-            case LanguageKeyword::enum_array:
-                return analyze_enum_array(form);
-            case LanguageKeyword::integer_scalar:
-                return analyze_integer_scalar(form);
-            case LanguageKeyword::record:
-            case LanguageKeyword::packed_record:
-                return analyze_record(form, *kind);
-            case LanguageKeyword::tagged_union:
-                return analyze_tagged_union(form);
-            case LanguageKeyword::table:
-                return analyze_soa(form);
-            case LanguageKeyword::facade:
-                return analyze_facade(form);
-        }
+auto SchemaAnalyzer::analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<DeclarationHandle> {
+    auto const [form, kind]{item};
+    switch (kind) {
+        default:
+            std::unreachable();
+        case LanguageKeyword::enum_:
+            return analyze_enum(form, kind);
+        case LanguageKeyword::enum_array:
+            return analyze_enum_array(form);
+        case LanguageKeyword::integer_scalar:
+            return analyze_integer_scalar(form);
+        case LanguageKeyword::record:
+        case LanguageKeyword::packed_record:
+            return analyze_record(form, kind);
+        case LanguageKeyword::tagged_union:
+            return analyze_tagged_union(form);
+        case LanguageKeyword::table:
+            return analyze_soa(form);
+        case LanguageKeyword::facade:
+            return analyze_facade(form);
     }
-
-    return err<Result>(diagnostics.add<DiagnosticKind::unknown_normal_module_declaration>(
-        forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
 }
 
 auto SchemaAnalyzer::register_type(FormId form, TypeRegistry& registry) -> DiagnosticId {
@@ -1646,10 +1631,9 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         ASSIGN_OR_RETURN(modules.settings[module], analyze_module_settings(fields));
         ASSIGN_OR_RETURN(modules.s7_constructors[module], boolean_or(fields, P::s7_constructors));
         std::vector<DeclarationHandle> module_declarations;
-        RETURN_IF_ERROR(analyze_items(fields, [&](FormId declaration) -> DiagnosticId {
+        RETURN_IF_ERROR(analyze_items(fields, [&](ClassifiedForm item) -> DiagnosticId {
             using Result = DiagnosticId;
-            ASSIGN_OR_RETURN(module_declarations.emplace_back(),
-                             analyze_normal_declaration(declaration));
+            ASSIGN_OR_RETURN(module_declarations.emplace_back(), analyze_normal_declaration(item));
             return {};
         }));
 
@@ -1676,9 +1660,10 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
             canonical_name(sources.strings(), reference ? reference->spelling : *storage_name)};
         std::vector<SettingCategoryId> categories;
         std::vector<SettingId> settings;
-        RETURN_IF_ERROR(analyze_items(fields, [&](FormId declaration) -> DiagnosticId {
+        RETURN_IF_ERROR(analyze_items(fields, [&](ClassifiedForm item) -> DiagnosticId {
             using Result = DiagnosticId;
-            if (forms.head_keyword(tokens, declaration) == LanguageKeyword::category) {
+            auto const [declaration, kind]{item};
+            if (kind == P::category) {
                 auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
                 RETURN_IF_ERROR(category_result);
                 auto const category{std::move(*category_result)};
@@ -1745,8 +1730,8 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
 
     auto const type{cpp_types.intern(spelling, dependencies)};
 
-    for (auto const declaration : fields->declarations()) {
-        if (forms.head_keyword(tokens, declaration) == P::s7) {
+    for (auto const [declaration, nested_head] : fields->declarations()) {
+        if (nested_head == P::s7) {
             if (s7_default.kind != InitializerKind::absent) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::only_one_type_s7_form_is_permitted>(
@@ -1772,7 +1757,7 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
                     forms.token_span(tokens, declaration)));
         }
 
-        if (forms.head_keyword(tokens, declaration) == LanguageKeyword::integer) {
+        if (nested_head == LanguageKeyword::integer) {
             auto integer{read_fields(declaration,
                                      P::integer,
                                      0,

@@ -87,12 +87,16 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
         return err<Result>(
             diagnostics.add<DiagnosticKind::lispb_format_requires_one_format_form>({}));
     }
+    auto const root{doc.forms.items(doc.roots).front()};
+    if (doc.forms.head_keyword(doc.tokens, root) != LanguageKeyword::format) {
+        return err<Result>(diagnostics.add<DiagnosticKind::expected_form>(
+            doc.forms.token_span(doc.tokens, root), LanguageKeyword::format));
+    }
     auto make_result{Fields::make(diagnostics,
                                   sources,
                                   doc.tokens,
                                   doc.forms,
-                                  doc.forms.items(doc.roots).front(),
-                                  LanguageKeyword::format,
+                                  {root, LanguageKeyword::format},
                                   0,
                                   is_formatter_properties)};
     RETURN_IF_ERROR(make_result);
