@@ -122,6 +122,7 @@ lispb_unity_group(project
 )
 lispb_unity_group(driver
   src/compiler.cpp
+  src/documentation.cpp
 )
 lispb_unity_group(publication
   src/compilation.cpp
