@@ -55,7 +55,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const definition{ctx.semantic.definition(type)};
         auto const& resolved{ctx.semantic.definitions().records};
         auto const& fields{resolved.arguments[definition]};
-        auto const& reader{resolved.readers[definition]};
+        auto const& requirements{resolved.readers[definition]};
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
         auto schema{node_list()};
@@ -83,7 +83,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         std::vector<CppTypeId> bases;
-        if (reader.projected) {
+        if (requirements.projected) {
             bases.push_back(projection(ctx, value_type, fields, packed));
         }
         auto const metadata{add_record({
@@ -100,17 +100,17 @@ class RecordReaderLowering : public CppIRBuilder {
         if (!absent.empty()) {
             declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
         }
-        if (!reader.checked.empty()) {
+        if (!requirements.checked.empty()) {
             emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));
-            declarations.add(field_checks(ctx, fields, reader.checked), 2);
+            declarations.add(field_checks(ctx, fields, requirements.checked), 2);
         }
-        if (reader.construct) {
+        if (requirements.construct) {
             declarations.add(construction(ctx, fields), 2);
         }
 
         auto children{declarations.build()};
         auto const s7_namespace{store_text("ioj::s7")};
-        if (!reader.needs_reader()) {
+        if (!requirements.needs_reader()) {
             emission.header_global.push_back(namespace_node(s7_namespace, {metadata}));
             return;
         }
