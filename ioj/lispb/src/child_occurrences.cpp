@@ -11,6 +11,7 @@ auto ChildOccurrences::append() -> ChildOccurrenceId {
     member_visibility.push_back(MemberVisibility::named);
     lispb::detail::append_defaults(
         name, type, count, enum_accessor, relationship, initializer, s7, packed_default);
+
     return ChildOccurrenceId{index + 1};
 }
 

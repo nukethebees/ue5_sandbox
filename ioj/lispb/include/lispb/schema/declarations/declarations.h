@@ -47,6 +47,7 @@
 namespace lispb {
 class Strings;
 }
+
 namespace lispb {
 
 struct TypeBinding {
@@ -56,10 +57,12 @@ struct TypeBinding {
     LanguageKeyword float_format{};
     SchemaInitializer s7_default;
 };
+
 class Declarations {
   public:
     explicit Declarations(Strings& strings)
         : cpp_types{strings} {}
+
     auto strings() const -> Strings& { return cpp_types.strings(); }
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
     [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
@@ -74,9 +77,11 @@ class Declarations {
     [[nodiscard]] auto range(std::span<Id const> values) -> SchemaRange<Id> {
         auto& items{item_storage<Id>()};
         assert(items.size() + values.size() <= std::numeric_limits<std::uint32_t>::max());
+
         SchemaRange<Id> const result{static_cast<std::uint32_t>(items.size()),
                                      static_cast<std::uint32_t>(values.size())};
         items.insert(items.end(), values.begin(), values.end());
+
         return result;
     }
 
@@ -93,6 +98,7 @@ class Declarations {
     cpp::CppTypes cpp_types;
     std::map<BindingId, TypeBinding> bindings;
     StringId constructors_path;
+
     InitializerValues initializers;
     ChildOccurrences child_occurrences;
     EnumeratorSchemas enumerators;
@@ -108,15 +114,18 @@ class Declarations {
     ParameterSchemas parameters;
     RecordSchemas records;
     SemanticRelationSchemas semantic_relations;
+
     SettingCategorySchemas setting_categories;
     SettingControlSchemas setting_controls;
     SettingSchemas settings;
     SettingsModuleSchemas settings_modules;
+
     SoaMaskDimensionSchemas soa_mask_dimensions;
     SoaMemberSchemas soa_members;
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
     TypeRefs type_refs;
+
   private:
     template <typename Id>
     auto item_storage() const -> std::vector<Id> const& {

@@ -23,6 +23,7 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
     auto& strings{declarations.strings()};
     auto const scope{soa_namespace_name(strings.view(soas.name[schema]))};
     std::vector<StringId> result{strings.intern(scope)};
+
     for (auto const name : {"Schema",
                             "Layout",
                             "CompactView",
@@ -33,13 +34,16 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
                             "ConstView"}) {
         result.push_back(strings.intern(std::format("{}::{}", scope, name)));
     }
+
     result.push_back(soas.name[schema]);
     if (soas.field_mask_name[schema]) {
         result.push_back(*soas.field_mask_name[schema]);
     }
+
     if (soas.field_enum_name[schema]) {
         result.push_back(*soas.field_enum_name[schema]);
     }
+
     return result;
 }
 
@@ -48,6 +52,7 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
 static auto snake_case(std::string_view name, bool table) -> std::string {
     std::string result;
     auto const count{name.size()};
+
     for (std::size_t index{}; index < count; ++index) {
         auto const character{name[index]};
         auto const previous_lower{index > 0 && ioj::islower(name[index - 1])};
@@ -58,8 +63,10 @@ static auto snake_case(std::string_view name, bool table) -> std::string {
             (previous_lower || (next_lower && !plural_suffix))) {
             result += '_';
         }
+
         result += ioj::tolower(character);
     }
+
     return result;
 }
 
@@ -71,28 +78,34 @@ auto snake_case_type_name(std::string_view const name, bool const strip_unreal_p
                          : std::size_t{0}};
     return snake_case(name.substr(begin), false);
 }
+
 auto soa_namespace_name(std::string_view name) -> std::string {
     return snake_case(name, true);
 }
+
 auto title_case_identifier(std::string_view const identifier) -> std::string {
     std::string result;
     result.reserve(identifier.size());
     bool capitalize{true};
+
     for (auto const character : identifier) {
         if (character == '_') {
             capitalize = true;
             continue;
         }
+
         result.push_back(
             capitalize ? static_cast<char>(std::toupper(static_cast<unsigned char>(character)))
                        : character);
         capitalize = false;
     }
+
     return result;
 }
 
 auto declaration_name(Declarations const& declarations, DeclarationHandle declaration) -> StringId {
     auto name = [declaration](auto const& columns) { return columns.name[declaration]; };
+
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
             return name(declarations.enums);
@@ -125,6 +138,7 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             strings.intern(std::format("detail::{}Base", name)),
             strings.intern(std::format("detail::{}_default_raw_value", soa_namespace_name(name)))};
     };
+
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
             return {id, strings.intern(name + "Underlying")};
@@ -134,9 +148,11 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             if (declarations.records.constraint_policy[declaration]) {
                 return {id, strings.intern(name + "Value")};
             }
+
             if (declarations.records.packed[declaration]) {
                 return packed_names();
             }
+
             return {id};
         case LanguageKeyword::tagged_union:
         case LanguageKeyword::integer_scalar:

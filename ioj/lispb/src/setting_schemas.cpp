@@ -11,6 +11,7 @@ auto SettingSchemas::append() -> SettingId {
     device.push_back(lispb::LanguageKeyword::shared);
     lispb::detail::append_defaults(
         span, name, label, tooltip, category, packed_storage, value_type, control);
+
     return SettingId{index + 1};
 }
 

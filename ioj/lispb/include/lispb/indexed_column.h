@@ -43,6 +43,7 @@ template <typename T, typename Policy, typename Allocator = std::allocator<T>>
 class IndexedColumn final : public std::vector<T, Allocator> {
     using Base = std::vector<T, Allocator>;
     using Id = typename Policy::id_type;
+
   public:
     using Base::Base;
 
@@ -52,11 +53,14 @@ class IndexedColumn final : public std::vector<T, Allocator> {
     constexpr auto operator[](Id const id) noexcept -> typename Base::reference {
         auto const index{Policy::offset(id)};
         assert(index < this->size());
+
         return Base::operator[](index);
     }
+
     constexpr auto operator[](Id const id) const noexcept -> typename Base::const_reference {
         auto const index{Policy::offset(id)};
         assert(index < this->size());
+
         return Base::operator[](index);
     }
 };

@@ -11,6 +11,7 @@ namespace lispb {
 auto IntegerScalarSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
+
     lispb::detail::append_defaults(name, domain, operators, relationship);
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::integer_scalar) << 24) |
                              (index + 1)};

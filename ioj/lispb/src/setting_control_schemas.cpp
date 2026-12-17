@@ -13,6 +13,7 @@ auto SettingControlSchemas::append() -> SettingControlId {
     kind.push_back(LanguageKeyword::toggle);
     lispb::detail::append_defaults(
         options_provider, availability_provider, minimum, maximum, step, custom_row);
+
     return SettingControlId{index + 1};
 }
 

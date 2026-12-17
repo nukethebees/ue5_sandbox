@@ -77,6 +77,7 @@ namespace {
 class Validator {
   public:
     schema::SoaBodies bodies;
+
     Validator(Diagnostics& diagnostics,
               Manifest const& manifest,
               lispb::schema::TypeGraph const& graph)
@@ -89,36 +90,48 @@ class Validator {
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
 
     auto view(lispb::StringId id) const -> std::string_view { return strings_.view(id); }
+
     auto resolved_type(TypeRefId id) const -> cpp::CppTypeId {
         auto const occurrence{graph_.resolved(module_, id)};
         auto const& occurrences{graph_.occurrences()};
+
         return occurrences.cpp_type[occurrence];
     }
+
     auto require_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_value(view(id), ctx);
     }
+
     auto require_non_blank_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_non_blank_value(view(id), ctx);
     }
+
     auto require_qualified_identifier(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_qualified_identifier(view(id), ctx);
     }
+
     auto require_unique_names(SchemaRange<StringId> names, std::string const& ctx) -> DiagnosticId {
         using Result = DiagnosticId;
+
         std::set<StringId> seen;
+
         for (auto name : declarations_.items(names)) {
             RETURN_IF_ERROR(require_value(name, ctx));
+
             if (!seen.insert(name).second) {
                 return diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
                     {}, ctx, view(name));
             }
         }
+
         return {};
     }
+
     auto require_value(std::string_view value, std::string const& ctx) -> DiagnosticId {
         if (value.empty()) {
             return diagnostics_.add<DiagnosticKind::must_not_be_empty>({}, ctx);
         }
+
         return {};
     }
 
@@ -130,6 +143,7 @@ class Validator {
         if (value.find_first_not_of(" \t\r\n") == std::string_view::npos) {
             return diagnostics_.add<DiagnosticKind::must_not_be_blank>({}, ctx);
         }
+
         return {};
     }
 
@@ -172,6 +186,7 @@ class Validator {
             "writable_equivalent",
         };
         static_assert(std::ranges::is_sorted(names));
+
         return std::ranges::binary_search(names, value);
     }
 
@@ -189,6 +204,7 @@ class Validator {
             "set_num_uninitialised",
         };
         static_assert(std::ranges::is_sorted(names));
+
         return std::ranges::binary_search(names, value);
     }
 
@@ -199,6 +215,7 @@ class Validator {
             (include_mutations && is_generated_mutation_name(value))) {
             return diagnostics_.add<DiagnosticKind::collides_with_generated_api>({}, ctx, value);
         }
+
         return {};
     }
 
@@ -210,10 +227,12 @@ class Validator {
         if (!is_identifier_spelling(value)) {
             return diagnostics_.add<DiagnosticKind::must_be_a_cpp_identifier>({}, ctx, value);
         }
+
         if (cpp::is_reserved_identifier(value)) {
             return diagnostics_.add<DiagnosticKind::must_not_be_a_reserved_cpp_identifier>(
                 {}, ctx, value);
         }
+
         return {};
     }
 
@@ -229,6 +248,7 @@ class Validator {
             return diagnostics_.add<DiagnosticKind::must_be_a_qualified_cpp_identifier>(
                 {}, ctx, value);
         }
+
         return {};
     }
 
@@ -243,6 +263,7 @@ class Validator {
         if (auto const header{types.dependency_header(dependency)}) {
             RETURN_IF_ERROR(require_value(std::string{*header}, ctx + " header"));
         }
+
         return {};
     }
 
@@ -256,6 +277,7 @@ class Validator {
         std::set<StringId> names;
         std::vector<std::string> type_names;
         bool has_default{};
+
         for (auto const parameter : declarations_.items(parameters)) {
             auto const name{text(parameter_schemas.name[parameter])};
             if (!names.insert(parameter_schemas.name[parameter]).second) {
@@ -277,6 +299,7 @@ class Validator {
                         declarations_.initializers.texts[initializer.index],
                         std::format("{} parameter '{}' default", ctx, name)));
                 }
+
                 has_default = true;
             } else if (has_default) {
                 return err<Result>(
@@ -293,9 +316,11 @@ class Validator {
                    std::vector<std::string> const& parameter_types,
                    bool const is_const) -> std::string {
         std::string result{text(name) + "("};
+
         for (auto const& type : parameter_types) {
             result.append(type).push_back(';');
         }
+
         result.append(is_const ? ") const" : ")");
         return result;
     }
@@ -318,10 +343,12 @@ class Validator {
                              append_columns_requires_a_mutable_owner_function_without_a_body>({},
                                                                                               ctx);
             }
+
             if (columns->size() != functions.parameters[function].size()) {
                 return diagnostics_
                     .add<DiagnosticKind::append_columns_requires_one_column_per_parameter>({}, ctx);
             }
+
             RETURN_IF_ERROR(require_unique_names(*columns, std::format("{} append columns", ctx)));
 
             for (auto const parameter : declarations_.items(functions.parameters[function])) {
@@ -338,26 +365,32 @@ class Validator {
                 }
             }
         }
+
         if (functions.is_constexpr[function] &&
             (functions.body_lines[function].empty() || functions.definition_in_source[function])) {
             return diagnostics_
                 .add<DiagnosticKind::constexpr_function_requires_a_generated_header_body>({}, ctx);
         }
+
         if (functions.is_static[function] && functions.is_const[function]) {
             return diagnostics_.add<DiagnosticKind::must_not_be_both_static_and_const>({}, ctx);
         }
+
         if (functions.is_inline[function] && functions.definition_in_source[function]) {
             return diagnostics_
                 .add<DiagnosticKind::must_not_be_both_inline_and_defined_in_the_source>({}, ctx);
         }
+
         if (functions.template_parameters[function] && functions.definition_in_source[function]) {
             return diagnostics_
                 .add<DiagnosticKind::function_templates_must_be_defined_in_the_header>({}, ctx);
         }
+
         if (functions.template_parameters[function]) {
             RETURN_IF_ERROR(require_non_blank_value(*functions.template_parameters[function],
                                                     std::format("{} template parameters", ctx)));
         }
+
         if (functions.requires_clause[function]) {
             RETURN_IF_ERROR(require_non_blank_value(*functions.requires_clause[function],
                                                     std::format("{} requires clause", ctx)));
@@ -372,6 +405,7 @@ class Validator {
                     .add<DiagnosticKind::trailing_return_type_requires_an_auto_return>({}, ctx);
             }
         }
+
         auto const effective_return{functions.trailing_return_type[function]
                                         ? *functions.trailing_return_type[function]
                                         : return_type};
@@ -382,6 +416,7 @@ class Validator {
             return diagnostics_
                 .add<DiagnosticKind::append_columns_must_return_a_row_index_or_row_id>({}, ctx);
         }
+
         if (functions.is_nodiscard[function] &&
             occurrences.physical_form[result] == PhysicalTypeForm::value &&
             types.strings().view(occurrences.object_spelling[result]) == "void") {
@@ -399,6 +434,7 @@ class Validator {
                  .second) {
             return diagnostics_.add<DiagnosticKind::duplicate_signature>({}, ctx);
         }
+
         return {};
     }
 
@@ -413,15 +449,18 @@ class Validator {
             return diagnostics_.add<DiagnosticKind::module_header_must_not_be_empty>(
                 {}, text(modules.name[settings]));
         }
+
         if (modules.source[settings].has_value() && view(*modules.source[settings]).empty()) {
             return diagnostics_.add<DiagnosticKind::module_source_must_not_be_empty>(
                 {}, text(modules.name[settings]));
         }
+
         if (modules.namespace_name[settings].has_value()) {
             RETURN_IF_ERROR(require_qualified_identifier(
                 *modules.namespace_name[settings],
                 std::format("Module '{}' namespace", text(modules.name[settings]))));
         }
+
         return {};
     }
 
@@ -432,11 +471,13 @@ class Validator {
         if (initializer.kind == InitializerKind::target) {
             return {};
         }
+
         auto const& types{declarations_.cpp_types};
         auto const type{types.unqualified_type(resolved_type(reference))};
         auto const integer{types.integer_type(type)};
         auto const& values{declarations_.initializers};
         auto const kind{initializer.kind};
+
         if (type == types.std.bool_) {
             if (kind != InitializerKind::boolean) {
                 return diagnostics_.add<DiagnosticKind::requires_a_boolean_initializer>({},
@@ -447,6 +488,7 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::requires_an_integer_initializer>({},
                                                                                          context);
             }
+
             auto const number{values.integers[initializer.index]};
             auto const bits{static_cast<std::uint32_t>(bit_count(integer.width()))};
             auto const fits{packed_integer_fits(number, bits, integer.is_signed())};
@@ -460,6 +502,7 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::requires_a_numeric_initializer>({},
                                                                                         context);
             }
+
             if (kind == InitializerKind::float64 && type == types.std.f32 &&
                 std::abs(values.float64_values[initializer.index]) >
                     std::numeric_limits<float>::max()) {
@@ -467,12 +510,14 @@ class Validator {
                                                                                          context);
             }
         }
+
         if (emit_cpp && kind == InitializerKind::integer) {
             auto const number{values.integers[initializer.index]};
             if (number.negative && !packed_integer_as_signed(number)) {
                 return diagnostics_.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
             }
         }
+
         return {};
     }
 
@@ -499,6 +544,7 @@ class Validator {
             schema::TypeDefinitionKind::enum_array) {
             return diagnostics_.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
         }
+
         return {};
     }
 
@@ -520,6 +566,7 @@ class Validator {
                 .add<DiagnosticKind::
                          packed_record_does_not_support_native_record_member_names_constraints>({});
         }
+
         if (records.generate_member_names[record]) {
             auto const record_name{text(records.name[record]) +
                                    (records.constraint_policy[record] ? "Value" : "")};
@@ -529,10 +576,12 @@ class Validator {
                         {}, record_name);
             }
         }
+
         if (records.constraint_policy[record]) {
             RETURN_IF_ERROR(require_qualified_identifier(*records.constraint_policy[record],
                                                          "Record constraint policy"));
         }
+
         for (auto const member : declarations_.items(records.members[record])) {
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(members.name[member]))};
@@ -543,6 +592,7 @@ class Validator {
                     .add<DiagnosticKind::packed_member_bounds_belong_to_its_scalar_definition>({},
                                                                                                ctx);
             }
+
             auto const initializer{members.initializer[member]};
             if (initializer.kind != InitializerKind::absent &&
                 initializer.kind != InitializerKind::type_default) {
@@ -552,6 +602,7 @@ class Validator {
                     std::format("{} member {}", record_context, text(members.name[member])),
                     graph_.emits_cpp(module_) && !records.packed[record]));
             }
+
             if (initializer.kind == InitializerKind::target &&
                 view(declarations_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
                     std::string::npos) {
@@ -560,22 +611,27 @@ class Validator {
                     {});
             }
         }
+
         std::set<StringId> function_names;
         std::set<std::string> signatures;
+
         for (auto const function : declarations_.items(records.functions[record])) {
             function_names.insert(functions.name[function]);
             auto const function_name{text(functions.name[function])};
             auto const ctx{std::format("{} function '{}'", record_context, function_name)};
+
             if (function_name != "operator[]" && function_name != "operator+" &&
                 function_name != "operator-" && function_name != "operator+=" &&
                 function_name != "operator-=") {
                 RETURN_IF_ERROR(require_identifier(function_name, ctx));
             }
+
             if (function_name == text(records.name[record]) ||
                 fields.direct.contains(functions.name[function])) {
                 return diagnostics_.add<DiagnosticKind::collides_with_a_member_or_owning_type>({},
                                                                                                ctx);
             }
+
             RETURN_IF_ERROR(
                 validate_function(function,
                                   types,
@@ -590,15 +646,18 @@ class Validator {
                     {}, ctx);
             }
         }
+
         auto const used = [&](std::string_view name) {
             auto const id{strings_.find(name)};
             return fields.direct.contains(id) || function_names.contains(id);
         };
+
         if (records.generate_member_names[record] && used("member_names")) {
             return diagnostics_
                 .add<DiagnosticKind::generated_member_names_conflicts_with_member_name>(
                     {}, "member_names");
         }
+
         if (!fields.accessors.empty()) {
             for (auto name : {"get", "set"}) {
                 if (view(records.name[record]) == name || used(name)) {
@@ -607,25 +666,31 @@ class Validator {
                 }
             }
         }
+
         auto const groups{declarations_.items(records.groups[record])};
         if (groups.empty()) {
             return {};
         }
+
         auto names{fields.direct};
         names.merge(function_names);
         names.insert(records.name[record]);
+
         if (records.packed[record]) {
             names.insert(strings_.intern("Base"));
         }
+
         if (records.constraint_policy[record]) {
             names.insert(strings_.intern(text(records.name[record]) + "Value"));
         }
+
         for (auto const& group : groups) {
             auto const ctx{std::format("{} group '{}'", record_context, view(group.name))};
             auto& resolved{fields.groups.emplace_back()};
             resolved.view = title_case_identifier(text(group.name));
             resolved.const_view = "Const" + resolved.view;
             resolved.unpack = "unpack_" + snake_case_type_name(resolved.view, false);
+
             for (auto const& generated : {resolved.view, resolved.const_view, resolved.unpack}) {
                 RETURN_IF_ERROR(require_identifier(generated, ctx));
                 if (!names.insert(strings_.intern(generated)).second) {
@@ -634,9 +699,11 @@ class Validator {
                             {}, ctx, generated);
                 }
             }
+
             ASSIGN_OR_RETURN(resolved.fields,
                              schema::record_group_fields(diagnostics_, graph_, fields, group));
         }
+
         return {};
     }
 
@@ -650,6 +717,7 @@ class Validator {
         auto const& domains{graph_.enum_domains()};
         auto const domain{domains.find(tag)};
         auto const& children{declarations_.child_occurrences};
+
         auto const cases{declarations_.items(unions.cases[owner])};
         auto const& index{domains.indices[domain]};
         if (!index.unique_codes || !index.nonnegative) {
@@ -657,8 +725,10 @@ class Validator {
                 .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({},
                                                                                               name);
         }
+
         auto const values{domains.values(domain)};
         auto const count{values.size()};
+
         for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
             if (index.live_ordinals[ordinal] != (ordinal < cases.size())) {
                 return diagnostics_
@@ -666,6 +736,7 @@ class Validator {
                         {}, name, text(declarations_.enumerators.name[values[ordinal]]));
             }
         }
+
         if (graph_.emits_cpp(module_)) {
             for (auto child : cases) {
                 if (children.type[child].value) {
@@ -675,10 +746,12 @@ class Validator {
                 }
             }
         }
+
         if (domains.signedness[domain] == schema::EnumSignedness::signed_) {
             return diagnostics_.add<DiagnosticKind::tagged_union_requires_an_unsigned_tag>({},
                                                                                            name);
         }
+
         return {};
     }
 
@@ -697,6 +770,7 @@ class Validator {
                         {}, ctx, relation_kind);
             }
         }
+
         return {};
     }
 
@@ -722,16 +796,20 @@ class Validator {
                     .add<DiagnosticKind::soa_must_specify_both_field_mask_name_and_field_enum>(
                         {}, schema_name);
             }
+
             if (soas.members[schema].empty()) {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
             }
+
             if (soas.equivalent_constructor[schema] && !soas.equivalent_type[schema]) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_equivalent_constructor_requires_an_equivalent_type>(
                         {});
             }
+
             auto mapped_members{std::size_t{}};
             int mask_storage_member_count{};
+
             for (auto const member : declarations_.items(soas.members[schema])) {
                 if (members.equivalent_member[member]) {
                     ++mapped_members;
@@ -744,6 +822,7 @@ class Validator {
                     return diagnostics_
                         .add<DiagnosticKind::soa_equivalent_accessor_requires_a_member_mapping>({});
                 }
+
                 auto const ctx{
                     std::format("Table '{}' column '{}'", schema_name, text(members.name[member]))};
                 auto const name{view(members.name[member])};
@@ -767,24 +846,30 @@ class Validator {
                                 {}, schema_name);
                     }
                 }
+
                 if (!members.mask_dimensions[member].empty() && !members.mask_field[member]) {
                     return diagnostics_
                         .add<DiagnosticKind::table_column_has_mask_dimensions_but_is_not_a_mask>(
                             {}, schema_name, text(members.name[member]));
                 }
             }
+
             auto const& table{graph_.table(schema)};
+
             for (auto member : table.mask_members) {
                 if (!soas.field_mask_name[schema].has_value()) {
                     return diagnostics_.add<
                         DiagnosticKind::table_column_is_a_mask_field_without_a_generated_field>(
                         {}, schema_name, text(members.name[member]));
                 }
+
                 if (graph_.nested(member).value) {
                     return diagnostics_.add<DiagnosticKind::soa_mask_field_must_be_a_leaf_column>(
                         {}, schema_name, text(members.name[member]));
                 }
+
                 std::vector<StringId> dimension_names;
+
                 for (auto const dimension : declarations_.items(members.mask_dimensions[member])) {
                     auto const index_name{declarations_.soa_mask_dimensions.index_name[dimension]};
 
@@ -797,19 +882,23 @@ class Validator {
                             .add<DiagnosticKind::soa_mask_field_has_duplicate_dimension_names>(
                                 {}, schema_name, text(members.name[member]));
                     }
+
                     dimension_names.push_back(index_name);
                 }
             }
+
             if (soas.field_mask_name[schema].has_value() && mask_storage_member_count != 1) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_must_have_exactly_one_array_member_of_its_field>(
                         {}, schema_name);
             }
+
             if (soas.field_mask_name[schema].has_value() && table.mask_members.empty()) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_generated_field_mask_must_contain_at_least_one_field>(
                         {}, schema_name);
             }
+
             if (mapped_members != 0 && mapped_members != table.direct.size()) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_equivalent_member_mappings_must_cover_every_column>(
@@ -820,6 +909,7 @@ class Validator {
                 RETURN_IF_ERROR(require_non_blank_value(
                     declaration, std::format("SOA '{}' using declaration", schema_name)));
             }
+
             auto validate_functions =
                 [&](SchemaRange<FunctionSchemaId> function_ids,
                     std::set<std::string>& function_signatures) -> DiagnosticId {
@@ -837,6 +927,7 @@ class Validator {
                             .add<DiagnosticKind::out_of_line_function_requires_a_source_output>(
                                 {}, ctx);
                     }
+
                     auto& body{bodies[schema][function]};
                     RETURN_IF_ERROR(
                         resolve_soa_body(diagnostics_, graph_, schema, function, ctx, body));
@@ -848,11 +939,14 @@ class Validator {
                         return diagnostics_.add<DiagnosticKind::collides_with_its_owning_type>({},
                                                                                                ctx);
                     }
+
                     RETURN_IF_ERROR(reject_generated_name_collision(
                         text(functions.name[function]), ctx, false));
                 }
+
                 return {};
             };
+
             std::set<std::string> owner_signatures;
             std::set<std::string> view_signatures;
             RETURN_IF_ERROR(validate_functions(soas.functions[schema], owner_signatures));
@@ -862,6 +956,7 @@ class Validator {
             RETURN_IF_ERROR(
                 validate_functions(soas.mutable_view_functions[schema], view_signatures));
         }
+
         return {};
     }
 
@@ -877,6 +972,7 @@ class Validator {
         if (facades.methods[facade].empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_methods>({}, facade_context);
         }
+
         if (facades.definitions_in_source[facade] &&
             !declarations_.module_settings_store.source[settings].has_value()) {
             return diagnostics_.add<DiagnosticKind::definitions_in_source_require_a_source_output>(
@@ -890,6 +986,7 @@ class Validator {
             if (name.starts_with("::")) {
                 name.remove_prefix(2);
             }
+
             RETURN_IF_ERROR(require_qualified_identifier(name, facade_context + " friend"));
         }
 
@@ -898,10 +995,12 @@ class Validator {
                 .add<DiagnosticKind::reference_targets_cannot_have_target_validation>(
                     {}, facade_context);
         }
+
         if (text(facades.target_member_name[facade]) == "bind") {
             return diagnostics_.add<DiagnosticKind::target_member_collides_with_bind>(
                 {}, facade_context);
         }
+
         std::set<std::string> method_signatures;
         if (!facades.reference_target[facade]) {
             method_signatures.insert(signature(
@@ -909,6 +1008,7 @@ class Validator {
                 {std::string{types.spelling(resolved_type(facades.target_type[facade]))} + "&"},
                 false));
         }
+
         for (auto const method : declarations_.items(facades.methods[facade])) {
 
             if (text(methods.name[method]) == text(facades.target_member_name[facade]) ||
@@ -916,6 +1016,7 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::method_collides_with_a_generated_member>(
                     {}, facade_context, text(methods.name[method]));
             }
+
             if (methods.target_name[method].has_value()) {
                 for (auto const component :
                      view(*methods.target_name[method]) | std::views::split('.')) {
@@ -923,6 +1024,7 @@ class Validator {
                         require_identifier(std::string_view{component.begin(), component.end()},
                                            std::format("{} method target name", facade_context)));
                 }
+
                 RETURN_IF_ERROR(
                     require_value(*methods.target_name[method],
                                   std::format("{} method target name", facade_context)));
@@ -932,6 +1034,7 @@ class Validator {
                 std::format("{} method '{}'", facade_context, text(methods.name[method]))};
             RETURN_IF_ERROR(validate_function(method, types, ctx, method_signatures));
         }
+
         return {};
     }
 
@@ -954,11 +1057,13 @@ class Validator {
         if (modules.categories[module].empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_categories>({}, ctx);
         }
+
         if (modules.settings_list[module].empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_settings>({}, ctx);
         }
 
         std::set<std::string> category_names;
+
         for (auto const category : declarations_.items(modules.categories[module])) {
 
             RETURN_IF_ERROR(require_value(text(categories.label[category]),
@@ -971,6 +1076,7 @@ class Validator {
         }
 
         std::set<std::string> setting_names;
+
         for (auto const setting : declarations_.items(modules.settings_list[module])) {
             auto const control{settings.control[setting]};
             auto const setting_context{
@@ -980,6 +1086,7 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::has_duplicate_setting>(
                     {}, ctx, text(settings.name[setting]));
             }
+
             RETURN_IF_ERROR(
                 require_value(text(settings.label[setting]), setting_context + " label"));
 
@@ -987,6 +1094,7 @@ class Validator {
                 RETURN_IF_ERROR(
                     require_value(*settings.tooltip[setting], setting_context + " tooltip"));
             }
+
             if (!category_names.contains(text(settings.category[setting]))) {
                 return diagnostics_.add<DiagnosticKind::has_unknown_category>(
                     {}, setting_context, text(settings.category[setting]));
@@ -1001,6 +1109,7 @@ class Validator {
                     return diagnostics_.add<DiagnosticKind::range_requires_min_max_and_step>(
                         {}, setting_context);
                 }
+
                 if (*controls.minimum[control] >= *controls.maximum[control] ||
                     *controls.step[control] <= 0.0) {
                     return diagnostics_.add<DiagnosticKind::has_an_invalid_range>({},
@@ -1010,11 +1119,13 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::non_range_control_has_range_values>(
                     {}, setting_context);
             }
+
             if (controls.kind[control] == lispb::LanguageKeyword::choice &&
                 !controls.options_provider[control].has_value()) {
                 return diagnostics_.add<DiagnosticKind::choice_requires_an_options_provider>(
                     {}, setting_context);
             }
+
             if (controls.kind[control] == lispb::LanguageKeyword::custom) {
                 if (!controls.custom_row[control].has_value()) {
                     return diagnostics_.add<DiagnosticKind::custom_control_requires_custom_row>(
@@ -1025,16 +1136,19 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::non_custom_control_has_custom_row>(
                     {}, setting_context);
             }
+
             auto const type{
                 std::string{types.spelling(resolved_type(settings.value_type[setting]))}};
             if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
                 return diagnostics_.add<DiagnosticKind::toggle_value_type_must_be_bool>(
                     {}, setting_context);
             }
+
             if (controls.kind[control] == lispb::LanguageKeyword::float_range && type != "float") {
                 return diagnostics_.add<DiagnosticKind::float_range_value_type_must_be_float>(
                     {}, setting_context);
             }
+
             if (controls.kind[control] == lispb::LanguageKeyword::integer_range &&
                 type != "std::int32_t") {
                 return diagnostics_
@@ -1042,6 +1156,7 @@ class Validator {
                         {}, setting_context);
             }
         }
+
         return {};
     }
 
@@ -1061,8 +1176,10 @@ class Validator {
         auto const settings_row{modules.settings[module]};
         auto const namespace_name{settings.namespace_name[settings_row]};
         auto const prefix{namespace_name ? text(*namespace_name) + "::" : std::string{}};
+
         for (auto const declaration : graph_.expanded(module)) {
             auto const name{declaration_name(declarations_, declaration)};
+
             for (auto const generated_name : graph_.generated_names(declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
@@ -1070,6 +1187,7 @@ class Validator {
                                   relative_name.starts_with("detail::")};
                 auto namespace_collision{packed_helper_namespaces_.contains(qualified_name) &&
                                          declaration.kind() != LanguageKeyword::table};
+
                 if (helper) {
                     auto const scope{prefix + "detail"};
                     auto const existing_scope{generated_names.find(scope)};
@@ -1079,6 +1197,7 @@ class Validator {
                     packed_helper_namespaces_.insert(scope);
                     packed_helper_names_.insert(qualified_name);
                 }
+
                 auto const [existing,
                             inserted]{generated_names.emplace(qualified_name, declaration)};
                 // Preserve ordinary cross-module ambiguity handling while reserving SoA scopes.
@@ -1094,8 +1213,10 @@ class Validator {
                         {}, text(settings.name[modules.settings[module]]), text(generated_name));
                 }
             }
+
             {
                 auto const value{declaration};
+
                 switch (value.kind()) {
                     case LanguageKeyword::enum_:
                         break;
@@ -1137,9 +1258,11 @@ class Validator {
                 }
             }
         }
+
         if (!schemas.empty()) {
             RETURN_IF_ERROR(validate_soa(module, schemas, declarations_.cpp_types));
         }
+
         return {};
     }
 
@@ -1158,19 +1281,23 @@ class Validator {
         std::set<std::string> output_paths;
         std::map<std::string, DeclarationHandle> generated_names;
         auto const& cpp_types{declarations_.cpp_types};
+
         for (auto const& [id, binding] : declarations_.bindings) {
             if (!binding.mapping.value) {
                 continue;
             }
+
             auto const name{text(binding.name)};
             RETURN_IF_ERROR(require_value(name, "Type name"));
             RETURN_IF_ERROR(require_value(std::string{cpp_types.spelling(binding.mapping)},
                                           std::format("Type '{}' spelling", name)));
+
             for (auto dependency : cpp_types.dependencies(binding.mapping)) {
                 RETURN_IF_ERROR(validate_type_dependency(
                     cpp_types, dependency, std::format("Type '{}' dependency", name)));
             }
         }
+
         for (auto const module : manifest_.modules) {
             module_ = module;
             auto const settings_id{module.kind() == LanguageKeyword::export_cpp
@@ -1199,14 +1326,17 @@ class Validator {
                     std::unreachable();
             }
         }
+
         return {};
     }
+
   private:
     Diagnostics& diagnostics_;
     Manifest const& manifest_;
     lispb::schema::TypeGraph const& graph_;
     Declarations& declarations_;
     lispb::Strings& strings_;
+
     ModuleHandle module_;
     std::set<std::string> packed_helper_names_;
     std::set<std::string> packed_helper_namespaces_;
@@ -1220,8 +1350,10 @@ auto validate_manifest(Diagnostics& diagnostics,
                        std::map<DeclarationHandle, schema::RecordFields>& fields)
     -> ErrorOr<schema::SoaBodies> {
     using Result = ErrorOr<schema::SoaBodies>;
+
     Validator validator{diagnostics, manifest, graph};
     RETURN_IF_ERROR(validator.run(fields));
+
     return ok<Result>(std::move(validator.bodies));
 }
 

@@ -26,6 +26,7 @@ auto FunctionSchemas::append() -> FunctionSchemaId {
                                    requires_clause,
                                    is_constexpr,
                                    is_nodiscard);
+
     return FunctionSchemaId{index + 1};
 }
 

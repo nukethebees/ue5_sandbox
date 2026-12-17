@@ -43,6 +43,7 @@ auto escape_cpp_string(std::string_view const value) -> std::string {
     std::string result;
     result.reserve(value.size());
     append_escaped_cpp_string(result, value);
+
     return result;
 }
 

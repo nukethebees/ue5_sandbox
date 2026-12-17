@@ -36,6 +36,7 @@ inline auto fixed_width_integer(std::string_view spelling) -> std::optional<Fixe
             return entry;
         }
     }
+
     return std::nullopt;
 }
 }

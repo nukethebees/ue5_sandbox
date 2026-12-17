@@ -33,6 +33,7 @@ struct EnumGroup {
     std::vector<std::size_t> distinct;
     std::uint8_t known{1};
 };
+
 struct EnumIndex {
     std::map<StringId, std::size_t> by_name;
     std::vector<EnumGroup> groups;
@@ -46,6 +47,7 @@ struct EnumIndex {
     EnumeratorId last;
     std::uint8_t known{1};
 };
+
 struct EnumDomains {
     IndexedColumn<std::optional<ioj::MinMax<std::uint64_t>>, OneBasedIndex<EnumDomainId>>
         contiguous;
@@ -67,6 +69,7 @@ struct EnumDomains {
     IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> minimum_value;
     IndexedColumn<EnumSignedness, OneBasedIndex<EnumDomainId>> signedness;
     IndexedColumn<lispb::EnumeratorId, OneBasedIndex<EnumDomainId>> count_value;
+
   private:
     lispb::Declarations const* declarations_{};
     std::vector<EnumDomainId> declarations_to_domains_;

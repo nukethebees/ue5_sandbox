@@ -11,6 +11,7 @@ namespace lispb {
 auto FacadeSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
+
     bind_access.push_back(lispb::LanguageKeyword::public_);
     method_access.push_back(lispb::LanguageKeyword::public_);
     target_access.push_back(lispb::LanguageKeyword::private_);
@@ -25,6 +26,7 @@ auto FacadeSchemas::append() -> DeclarationHandle {
                                    friends,
                                    definitions_in_source,
                                    reference_target);
+
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::facade) << 24) |
                              (index + 1)};
 }

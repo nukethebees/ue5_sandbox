@@ -25,6 +25,7 @@ namespace lispb {
         if (!component_predicate(value.substr(0, separator))) {
             return false;
         }
+
         if (separator == value.npos) {
             return true;
         }

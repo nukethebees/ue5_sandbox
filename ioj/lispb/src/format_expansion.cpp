@@ -46,11 +46,14 @@ void format_form(Strings const& strings,
         } else {
             output += tokens.text(strings, token);
         }
+
         return;
     }
+
     output += '(';
     auto const children{forms.children(form)};
     auto const count{children.size()};
+
     for (std::size_t index{}; index < count; ++index) {
         auto const child{children[index]};
         if (index != 0) {
@@ -64,8 +67,10 @@ void format_form(Strings const& strings,
                 output += ' ';
             }
         }
+
         format_form(strings, tokens, forms, child, indent + 2, output);
     }
+
     output += ')';
 }
 
@@ -76,13 +81,16 @@ auto format_expansion(Strings const& strings,
                       Forms const& forms,
                       HandleRange const roots) -> std::string {
     std::string result;
+
     for (auto const form : forms.items(roots)) {
         if (!result.empty()) {
             result += '\n';
         }
+
         format_form(strings, tokens, forms, form, 0, result);
         result += '\n';
     }
+
     return result;
 }
 

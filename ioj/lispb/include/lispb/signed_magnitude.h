@@ -31,6 +31,7 @@ struct SignedMagnitude {
         auto result{SignedMagnitude{}};
         result.negative = is_negative && absolute_value != 0;
         result.magnitude = absolute_value;
+
         return result;
     }
 
@@ -38,8 +39,10 @@ struct SignedMagnitude {
         if (negative != other.negative) {
             return other.negative <=> negative;
         }
+
         return negative ? other.magnitude <=> magnitude : magnitude <=> other.magnitude;
     }
+
     constexpr auto operator==(SignedMagnitude const&) const -> bool = default;
 
     std::uint64_t magnitude{};

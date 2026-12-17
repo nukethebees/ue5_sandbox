@@ -11,13 +11,16 @@ auto RecordTypes::append() -> TypeDefinitionId {
     bit_order.push_back(lispb::LanguageKeyword::lsb_first);
     lispb::detail::append_defaults(
         members, readers, fields, arguments, packed, bits, invalid_raw_value);
+
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::record) << 24) | row};
 }
+
 auto RecordTypes::members_of(TypeDefinitionId const id) const
     -> std::span<ChildOccurrenceId const> {
     auto const range{members[id]};
     return std::span{members_values}.subspan(range.begin, range.count);
 }
+
 void RecordTypes::set_members(TypeDefinitionId const id,
                               std::span<ChildOccurrenceId const> const values) {
     members[id] = {static_cast<std::uint32_t>(members_values.size()),

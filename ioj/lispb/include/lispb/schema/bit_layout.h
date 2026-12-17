@@ -25,10 +25,12 @@ struct BitTaggedCase {
     BitGuard guard;
     BitPlacementId payload;
 };
+
 struct BitChildren {
     std::vector<BitPlacementId> direct;
     std::vector<BitTaggedCase> alternatives;
 };
+
 struct BitFactory {
     std::string name;
     std::vector<BitGuard> guards;

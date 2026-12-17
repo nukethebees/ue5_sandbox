@@ -18,6 +18,7 @@ struct ResolvedCase {
     EnumeratorId enumerator;
     std::uint64_t code;
 };
+
 struct TaggedUnionTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::tagged_union>;
 

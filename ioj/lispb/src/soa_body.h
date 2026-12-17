@@ -7,11 +7,13 @@ namespace lispb {
 struct DeclarationHandle;
 
 }
+
 namespace lispb::schema {
 class TypeGraph;
 }
 
 namespace lispb::detail {
+
 auto resolve_soa_body(Diagnostics& diagnostics,
                       schema::TypeGraph const& graph,
                       DeclarationHandle schema,

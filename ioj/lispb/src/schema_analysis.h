@@ -27,6 +27,7 @@ class Evaluator;
 class Declarations;
 struct Manifest;
 struct ModuleHandle;
+
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
     Sources const& sources;
@@ -37,14 +38,19 @@ struct SchemaAnalyzer {
 
     SourceFileId file{};
     std::vector<BindingId> definitions;
+
     struct Output {
         SourceFileId source;
         ClassifiedForm item;
     };
+
     std::vector<Output> outputs;
+
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
     auto analyze(Manifest& manifest) -> DiagnosticId;
+
     std::set<BindingId> assigned;
+
   private:
     auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<SchemaRange<BindingId>>;
 
@@ -52,6 +58,7 @@ struct SchemaAnalyzer {
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<ModuleHandle>;
     auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
+
     auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
@@ -62,6 +69,7 @@ struct SchemaAnalyzer {
         -> ErrorOr<std::optional<TypeRefId>>;
     auto text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
+
     using StringReader = decltype(&SchemaAnalyzer::text_id);
     auto read_fields(FormId form,
                      LanguageKeyword head,
@@ -84,6 +92,7 @@ struct SchemaAnalyzer {
     auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto boolean_or(Fields const& fields, LanguageKeyword key, bool fallback = false)
         -> ErrorOr<bool>;
+
     auto analyze_type_ref(FormId form) -> ErrorOr<TypeRefId>;
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<std::optional<SchemaInitializer>>;
@@ -92,23 +101,28 @@ struct SchemaAnalyzer {
                           LanguageKeyword head,
                           bool soa_owner = false,
                           std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionSchemaId>;
+
     auto analyze_column(FormId form) -> ErrorOr<SoaMemberId>;
     auto analyze_soa(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_module_settings(Fields const& fields, bool header = false)
         -> ErrorOr<ModuleSettingsId>;
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
     auto analyze_projections(Fields const& owner, DeclarationHandle declaration) -> DiagnosticId;
+
     auto analyze_enum_array(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_enum(FormId form, LanguageKeyword head, std::vector<EnumeratorId> values = {})
         -> ErrorOr<DeclarationHandle>;
     auto analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId>;
+
     auto analyze_facade_target_storage(FormId form) -> ErrorOr<bool>;
     auto analyze_facade_access(Fields const& fields, LanguageKeyword key, LanguageKeyword fallback)
         -> ErrorOr<LanguageKeyword>;
     auto analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword>;
     auto analyze_facade(FormId form) -> ErrorOr<DeclarationHandle>;
+
     auto analyze_control(FormId form) -> ErrorOr<SettingControlId>;
     auto analyze_setting(FormId form) -> ErrorOr<SettingId>;
+
     auto analyze_record_member(FormId form, bool packed, bool projected)
         -> ErrorOr<ChildOccurrenceId>;
     auto analyze_record(FormId form, LanguageKeyword kind) -> ErrorOr<DeclarationHandle>;

@@ -11,6 +11,7 @@ namespace lispb {
 auto SoaSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
+
     lispb::detail::append_defaults(name,
                                    members,
                                    export_specifier,

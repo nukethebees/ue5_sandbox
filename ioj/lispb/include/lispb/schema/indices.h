@@ -26,12 +26,15 @@ using TypeId = Index<TypeGraph, std::numeric_limits<std::uint32_t>::max()>;
 [[nodiscard]] constexpr auto is_valid(BitPlacementId const id) -> bool {
     return id != BitPlacementId{};
 }
+
 [[nodiscard]] constexpr auto is_valid(DeclarationId const id) -> bool {
     return id.value != 0;
 }
+
 [[nodiscard]] constexpr auto is_valid(ResolvedOccurrenceId const id) -> bool {
     return id.value != 0;
 }
+
 [[nodiscard]] constexpr auto is_valid(TypeId const id) -> bool {
     return id.value != std::numeric_limits<std::uint32_t>::max();
 }

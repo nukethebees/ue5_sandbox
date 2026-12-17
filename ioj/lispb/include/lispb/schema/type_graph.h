@@ -52,27 +52,36 @@ class TypeGraph {
     auto emission_order(ModuleHandle module) const -> std::span<DeclarationHandle const> {
         return order_.at(module);
     }
+
     auto expanded(ModuleHandle module) const -> std::span<DeclarationHandle const> {
         return expanded_.at(module);
     }
+
     auto generated_names(DeclarationHandle declaration) const -> std::span<StringId const> {
         return generated_names_.at(declaration);
     }
+
     auto emits_cpp(ModuleHandle module) const -> bool {
         return module.kind() != LanguageKeyword::export_cpp || emitting_.contains(module);
     }
+
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
     auto occurrences() const -> ResolvedOccurrences const& { return occurrences_; }
+
     auto table(DeclarationHandle schema) const -> Table const& { return tables_.at(schema); }
     auto nested(SoaMemberId member) const -> DeclarationHandle { return nested_.at(member); }
+
     auto soa_body(DeclarationHandle table, FunctionSchemaId function) const -> SoaBody const& {
         return bodies_.at(table).at(function);
     }
+
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
+
     auto declarations() const -> lispb::Declarations& { return *declarations_; }
     auto strings() const -> Strings&;
     auto cpp_types() const -> lispb::cpp::CppTypes& { return *cpp_types_; }
+
     auto mapped(TypeId id) const -> bool { return mapped_.contains(id); }
     auto origin(TypeId id) const -> TypeOrigin;
     auto module_name(TypeId id) const -> StringId;
@@ -83,30 +92,37 @@ class TypeGraph {
     auto module(TypeId id) const -> lispb::ModuleHandle;
     auto nested_table(ResolvedOccurrenceId id) const -> lispb::DeclarationHandle;
     auto source_declaration(TypeId id) const -> lispb::DeclarationHandle;
+
     auto types() const {
         return std::views::iota(std::uint32_t{},
                                 static_cast<std::uint32_t>(definitions_ids_.size())) |
                std::views::transform([](std::uint32_t index) { return TypeId{index}; });
     }
+
     auto declared(DeclarationHandle declaration) const -> TypeId {
         return declared_.at(declaration);
     }
+
     auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
     auto find_reference(Diagnostics& diagnostics,
                         lispb::TypeRefId reference,
                         lispb::ModuleHandle module) const -> ErrorOr<std::optional<TypeId>>;
+
     // Every authored occurrence is bound before semantic definitions and lowering.
     auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
         -> ResolvedOccurrenceId;
+
     auto dependencies_of(TypeId id) const -> std::span<TypeId const>;
     auto forward_declarations(ModuleHandle module) const
         -> std::map<TypeId, LanguageKeyword> const& {
         return forwards_.at(module);
     }
+
     auto declaration_module(lispb::DeclarationHandle declaration) const -> lispb::ModuleHandle;
     auto complete_dependencies() const -> lispb::detail::TypeDependencies const& {
         return complete_dependencies_;
     }
+
   private:
     friend TypeGraphBuilder;
 
@@ -129,12 +145,15 @@ class TypeGraph {
     TypeDefinitions definitions_;
     EnumDomains enum_domains_;
     ResolvedOccurrences occurrences_;
+
     SoaBodies bodies_;
     std::map<DeclarationHandle, Table> tables_;
     std::map<SoaMemberId, DeclarationHandle> nested_;
     std::vector<BitLayout> bit_layouts_;
+
     lispb::Declarations* declarations_{};
     lispb::cpp::CppTypes* cpp_types_{};
+
     std::vector<TypeOrigin> origins_;
     std::vector<StringId> module_names_;
     std::vector<StringId> namespace_names_;
@@ -147,9 +166,11 @@ class TypeGraph {
     lispb::detail::TypeDependencies complete_dependencies_;
     lispb::detail::TypeDependencies dependencies_;
     std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards_;
+
     std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_, order_;
     std::map<DeclarationHandle, std::vector<StringId>> generated_names_;
     std::set<ModuleHandle> emitting_;
+
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::map<BindingId, TypeId> bound_types_;
     std::set<TypeId> mapped_;

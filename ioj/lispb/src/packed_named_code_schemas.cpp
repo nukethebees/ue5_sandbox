@@ -9,6 +9,7 @@ namespace lispb {
 auto PackedNamedCodeSchemas::append() -> PackedNamedCodeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(name, value, sentinel);
+
     return PackedNamedCodeId{index + 1};
 }
 

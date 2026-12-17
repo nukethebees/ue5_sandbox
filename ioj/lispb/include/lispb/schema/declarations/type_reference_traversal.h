@@ -30,6 +30,7 @@ auto visit_type_references(Declarations const& store,
     auto role = [](Category category, StringId subject = {}, std::uint32_t index = 0) {
         return TypeReferenceRole{.category = category, .subject = subject, .index = index};
     };
+
     auto optional = [&](TypeReferenceRole location,
                         std::optional<TypeRefId> reference,
                         Kind kind = Kind::ordinary) -> DiagnosticId {
@@ -38,8 +39,10 @@ auto visit_type_references(Declarations const& store,
         if (reference) {
             RETURN_IF_ERROR(visit(location, *reference, kind));
         }
+
         return {};
     };
+
     auto relationship = [&](TypeReferenceRole location,
                             std::optional<SemanticRelationId> relation) -> DiagnosticId {
         using Result = DiagnosticId;
@@ -49,26 +52,32 @@ auto visit_type_references(Declarations const& store,
             RETURN_IF_ERROR(
                 visit(location, store.semantic_relations.target[*relation], Kind::ordinary));
         }
+
         return {};
     };
+
     auto functions = [&](Category category, SchemaRange<FunctionSchemaId> methods) -> DiagnosticId {
         auto const& columns{store.functions};
         using Result = DiagnosticId;
 
         std::uint32_t index{};
+
         for (auto const method : store.items(methods)) {
             auto location{role(category, columns.name[method], index++)};
             auto kind{Kind::ordinary};
+
             if (category != Category::method) {
                 kind = (columns.body_lines[method].empty() && !columns.append_columns[method]) ||
                                columns.definition_in_source[method]
                          ? Kind::function_declaration
                          : Kind::function_definition;
             }
+
             location.part = Part::return_type;
             RETURN_IF_ERROR(visit(location, columns.return_type[method], kind));
 
             location.part = Part::parameter;
+
             for (auto const parameter : store.items(columns.parameters[method])) {
                 location.parameter = store.parameters.name[parameter];
                 auto const parameter_kind{kind != Kind::ordinary &&
@@ -77,18 +86,22 @@ auto visit_type_references(Declarations const& store,
                                               : kind};
                 RETURN_IF_ERROR(visit(location, store.parameters.type[parameter], parameter_kind));
             }
+
             {
                 location.part = Part::trailing_return;
                 location.parameter = {};
                 RETURN_IF_ERROR(optional(location, columns.trailing_return_type[method], kind));
             }
         }
+
         return {};
     };
+
     auto children = [&](auto const& columns, auto items, Category category) -> DiagnosticId {
         using Result = DiagnosticId;
 
         std::uint32_t index{};
+
         for (auto const child : store.items(items)) {
             auto location{role(category, columns.name[child], index++)};
             RETURN_IF_ERROR(visit(location, columns.type[child], Kind::ordinary));
@@ -100,10 +113,12 @@ auto visit_type_references(Declarations const& store,
                     RETURN_IF_ERROR(visit(key_location, key->enumeration, Kind::ordinary));
                 }
             }
+
             if constexpr (requires { columns.relationship; }) {
                 RETURN_IF_ERROR(relationship(location, columns.relationship[child]));
             }
         }
+
         return {};
     };
 
@@ -157,6 +172,7 @@ auto visit_type_references(Declarations const& store,
                                   Kind::ordinary));
 
             std::uint32_t index{};
+
             for (auto const child : store.items(store.tagged_unions.cases[declaration])) {
                 auto const location{
                     role(Category::alternative, store.child_occurrences.name[child], index++)};
@@ -169,6 +185,7 @@ auto visit_type_references(Declarations const& store,
         default:
             break;
     }
+
     return {};
 }
 

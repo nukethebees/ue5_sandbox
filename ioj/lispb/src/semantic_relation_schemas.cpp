@@ -9,6 +9,7 @@ auto SemanticRelationSchemas::append() -> SemanticRelationId {
     kind.push_back(lispb::LanguageKeyword::references);
     target.push_back({});
     unit.push_back({});
+
     return SemanticRelationId{index + 1};
 }
 

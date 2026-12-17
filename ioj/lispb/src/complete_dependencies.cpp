@@ -19,8 +19,10 @@ auto dependency_ranges(std::size_t count, std::vector<TypeDependencyEdge> edges,
     result.offsets.reserve(count + 1);
     result.targets.reserve(edges.size());
     std::size_t position{};
+
     for (std::uint32_t index{}; index < count; ++index) {
         result.offsets.push_back(static_cast<std::uint32_t>(result.targets.size()));
+
         while (position < edges.size() && edges[position].owner.value == index) {
             auto const target{edges[position++].target};
             if (!unique || !std::ranges::contains(
@@ -29,6 +31,7 @@ auto dependency_ranges(std::size_t count, std::vector<TypeDependencyEdge> edges,
             }
         }
     }
+
     result.offsets.push_back(static_cast<std::uint32_t>(result.targets.size()));
     return result;
 }

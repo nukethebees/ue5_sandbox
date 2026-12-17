@@ -20,10 +20,12 @@ struct DeclarationHandle {
     [[nodiscard]] auto kind() const -> LanguageKeyword {
         return static_cast<LanguageKeyword>(value >> kind_shift);
     }
+
     [[nodiscard]] auto index() const -> std::uint32_t {
         assert((value & index_mask) != 0);
         return (value & index_mask) - 1;
     }
+
     auto operator<=>(DeclarationHandle const&) const = default;
 };
 

@@ -37,14 +37,17 @@ struct Accessor {
     std::size_t position;
     SemanticRange placements{};
 };
+
 struct AccessorGroup {
     ResolvedOccurrenceId enumeration;
     std::vector<Accessor> fields;
 };
+
 struct GroupFieldPath : RecordFieldPath {
     std::string accessor;
     TypeId logical_type;
 };
+
 struct ResolvedGroup {
     std::string view;
     std::string const_view;
@@ -63,9 +66,11 @@ struct RecordFields {
         if (it == by_name.end()) {
             return std::nullopt;
         }
+
         return ordered[it->second];
     }
 };
+
 enum class ArgumentKind : std::uint8_t { excluded, required, optional };
 
 struct RecordArgument : RecordFieldPath {
@@ -82,6 +87,7 @@ struct ReaderInclude {
     StringId header;
     enum class Kind : std::uint8_t { custom, generated } kind;
 };
+
 struct ReaderRequirements {
     std::vector<ReaderInclude> includes;
     std::vector<std::size_t> checked;
@@ -90,6 +96,7 @@ struct ReaderRequirements {
     std::uint8_t allows_none{};
     auto needs_reader() const -> bool { return construct || allows_none || !checked.empty(); }
 };
+
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
                               TypeGraph const& graph,

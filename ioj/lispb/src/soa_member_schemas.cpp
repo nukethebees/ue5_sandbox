@@ -15,6 +15,7 @@ auto SoaMemberSchemas::append() -> SoaMemberId {
                                    mask_field,
                                    mask_dimensions,
                                    relationship);
+
     return SoaMemberId{index + 1};
 }
 

@@ -13,6 +13,7 @@ namespace lispb {
 auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& role)
     -> std::string {
     std::string result;
+
     switch (role.category) {
         case TypeReferenceCategory::index:
             result = "index";
@@ -54,15 +55,18 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
             result = "setting";
             break;
     }
+
     if (role.subject.value != 0) {
         result += ' ';
         result += strings.view(role.subject);
     }
+
     if (role.category == TypeReferenceCategory::function ||
         role.category == TypeReferenceCategory::view_function ||
         role.category == TypeReferenceCategory::method) {
         std::format_to(std::back_inserter(result), " [{}]", role.index);
     }
+
     switch (role.part) {
         case TypeReferencePart::direct:
             break;
@@ -83,6 +87,7 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
             result += " trailing return";
             break;
     }
+
     return result;
 }
 

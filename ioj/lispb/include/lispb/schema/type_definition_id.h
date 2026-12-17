@@ -15,6 +15,7 @@ struct TypeDefinitionId {
     [[nodiscard]] constexpr auto kind() const -> TypeDefinitionKind {
         return static_cast<TypeDefinitionKind>(value >> kind_shift);
     }
+
     [[nodiscard]] constexpr auto index() const -> std::uint32_t { return value & index_mask; }
     [[nodiscard]] constexpr auto valid() const -> bool { return value != 0xffffffffu; }
     auto operator<=>(TypeDefinitionId const&) const = default;

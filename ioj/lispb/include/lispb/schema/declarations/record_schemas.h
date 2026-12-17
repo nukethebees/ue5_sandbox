@@ -26,6 +26,7 @@ struct ConstructorArgument {
     StringId name;
     SourceSpan span;
 };
+
 struct RecordConstructor {
     ConstructorMode mode{};
     std::vector<ConstructorArgument> arguments;

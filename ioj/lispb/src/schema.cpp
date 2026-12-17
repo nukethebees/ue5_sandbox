@@ -33,18 +33,22 @@ auto resolve_type_use(Diagnostics& diagnostics,
     auto& cpp_types{declarations.cpp_types};
     auto const name{std::string{cpp_types.strings().view(references.name[reference])}};
     cpp::CppTypeId result;
+
     auto const* logical{references.logical(reference)};
     auto const binding{references.targets.find(reference)};
     if (binding != references.targets.end()) {
         result = declarations.bindings.at(binding->second).mapping;
     }
+
     if (declared && !declared->value) {
         auto const plain{!references.nested[reference] && !references.suffix[reference].value};
         PhysicalTypeUse physical;
         physical.form = plain ? PhysicalTypeForm::value : PhysicalTypeForm::unsupported;
         physical.flags.set_names_semantic_type(plain);
+
         return ok<Result>(ResolvedCppTypeUse{cpp_types.intern(""), physical});
     }
+
     if (!result.value) {
         if (declared) {
             result = cpp_types.intern(cpp_types.strings().view(*declared));
@@ -65,17 +69,21 @@ auto resolve_type_use(Diagnostics& diagnostics,
             }
         }
     }
+
     result = cpp_types.reference(result);
     auto const base{result};
     std::string suffix;
+
     if (references.nested[reference].has_value()) {
         suffix += "::";
         suffix += cpp_types.strings().view(*references.nested[reference]);
     }
+
     suffix += cpp_types.strings().view(references.suffix[reference]);
     if (!suffix.empty()) {
         result = cpp_types.decorate(result, "", suffix);
     }
+
     auto physical{classify_physical_type_use(cpp_types, result)};
     auto names{!references.nested[reference]};
     if (names && !declared) {
@@ -84,6 +92,7 @@ auto resolve_type_use(Diagnostics& diagnostics,
         names = original.form == PhysicalTypeForm::value &&
                 original.object_spelling == physical.object_spelling;
     }
+
     physical.flags.set_names_semantic_type(names);
     return ok<Result>(ResolvedCppTypeUse{.cpp_type = result, .physical = physical});
 }
@@ -92,6 +101,7 @@ auto native_spelling(std::string const& spelling) -> std::string {
     if (auto type{cpp::fixed_width_integer(spelling)}) {
         return std::string{type->native_name};
     }
+
     return spelling;
 }
 
