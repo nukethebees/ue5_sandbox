@@ -992,38 +992,6 @@ class TypeGraphBuilder {
             if (primary != primary_pass) {
                 continue;
             }
-            static auto enum_array_field_names(
-                Diagnostics & diagnostics, TypeGraph const& graph, ResolvedOccurrenceId index)
-                -> ErrorOr<std::vector<StringId>> {
-                using Result = ErrorOr<std::vector<StringId>>;
-
-                auto const& definitions{graph.definitions()};
-                auto const enumeration{graph.definition(graph.occurrences().type[index])};
-                auto const values{
-                    graph.enum_domains().values(definitions.enums.domain[enumeration])};
-                auto const& enumerators{graph.declarations().enumerators};
-                std::vector<StringId> names;
-                names.reserve(values.size());
-                std::set<StringId> seen;
-                for (auto const value : values) {
-                    auto const name{
-                        enumerators.serialized_name[value].value_or(enumerators.name[value])};
-                    auto const key{graph.strings().view(name)};
-                    if (key.empty() ||
-                        key.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                                              "0123456789-_.?!") != std::string_view::npos) {
-                        return ioj::err<Result>(
-                            diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key));
-                    }
-                    if (!seen.insert(name).second) {
-                        return ioj::err<Result>(
-                            diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
-                    }
-                    names.push_back(name);
-                }
-                return ioj::ok<Result>(std::move(names));
-            }
-
             auto resolve_normal_definition_result{
                 resolve_normal_definition(diagnostics, graph_.module(declaration), source)};
             if (!resolve_normal_definition_result) {
