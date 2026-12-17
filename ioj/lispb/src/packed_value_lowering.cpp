@@ -49,12 +49,12 @@ class PackedEmitter : public CppIRBuilder {
         , context_{ctx}
         , graph_{ctx.semantic}
         , type_{type}
-        , layout_{graph_.bit_layout(type)}
         , name_{ctx.text(graph_.name(type))} {
-        field_metadata_.resize(layout_.placements.size());
+        field_metadata_.resize(bit_layout().placements.size());
     }
 
     auto emit() -> Nodes {
+        auto const& layout{bit_layout()};
         auto const owner_namespace{context_.text(graph_.namespace_name(type_))};
         auto const detail_namespace{(owner_namespace.empty() ? "" : owner_namespace + "::") +
                                     "detail::"};
@@ -63,20 +63,20 @@ class PackedEmitter : public CppIRBuilder {
         auto const base{named_type("ioj::PackedValueBase",
                                    NameOrigin::global,
                                    {dependency("ioj::PackedValueBase", "ioj/packed_value.h")})};
-        auto const storage_type{std_types().integer(layout_.storage_bits)};
-        if (layout_.default_raw_value.value_or(0) != 0) {
+        auto const storage_type{std_types().integer(layout.storage_bits)};
+        if (layout.default_raw_value.value_or(0) != 0) {
             auto const default_name{soa_namespace_name(name_) + "_default_raw_value"};
             auto const default_symbol{type(detail_namespace + default_name, NameOrigin::global)};
             detail_members.push_back(variable(decorate_type(storage_type, "inline constexpr ", ""),
                                               text(default_name),
-                                              literal(*layout_.default_raw_value)));
+                                              literal(*layout.default_raw_value)));
             default_value = default_symbol;
         }
         auto const descriptor{
             template_type(named_type("ioj::PackedStorage",
                                      NameOrigin::global,
                                      {dependency("ioj::PackedStorage", "ioj/packed_value.h")}),
-                          {storage_type, intern_type(std::to_string(*layout_.encoded_bits))})};
+                          {storage_type, intern_type(std::to_string(*layout.encoded_bits))})};
         auto const storage{compose_type({{.type = descriptor},
                                          {.text = text("{")},
                                          {.type = default_value},
@@ -92,7 +92,7 @@ class PackedEmitter : public CppIRBuilder {
             named_type(scalar_owner() ? "ioj::packed::ScalarTag" : "ioj::packed::IntegerTag",
                        NameOrigin::global,
                        {dependency("ioj::PackedStorage", "ioj/packed_value.h")})));
-        std::vector<CppTypeId> types(layout_.placements.size());
+        std::vector<CppTypeId> types(layout.placements.size());
         packed_members(types);
         if (graph_.definition(type_).kind() == schema::TypeDefinitionKind::record) {
             append(functions_, lower_enum_accessors(context_, type_, types));
@@ -102,11 +102,11 @@ class PackedEmitter : public CppIRBuilder {
         Nodes members{access()};
         members.push_back(lines(1));
         append(members, metadata_);
-        auto const count{layout_.placements.size()};
+        auto const count{layout.placements.size()};
         for (std::size_t index{}; index < count; ++index) {
             if (!field_metadata_[index].empty()) {
                 members.push_back(lines(2));
-                members.push_back(line_comment(layout_.placements[index].path));
+                members.push_back(line_comment(layout.placements[index].path));
                 members.push_back(lines(1));
                 append(members, field_metadata_[index]);
             }
@@ -157,6 +157,7 @@ class PackedEmitter : public CppIRBuilder {
                 "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
     }
   private:
+    auto bit_layout() const -> schema::BitLayout const& { return graph_.bit_layout(type_); }
     auto scalar_owner() const -> bool { return !composite(graph_.definition(type_).kind()); }
 
     auto value_type(LoweringContext& ctx, schema::TypeId type, std::uint32_t bits) -> CppTypeId {
@@ -682,23 +683,24 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
     void packed_members(std::span<CppTypeId> types) {
+        auto const& layout{bit_layout()};
         auto const scalar{scalar_owner()};
         if (auto const invalid{record_invalid(type_)}) {
             constant(metadata_,
                      "invalid_value",
                      "storage_type",
-                     layout_.default_raw_value == invalid
+                     layout.default_raw_value == invalid
                          ? member_access(named("storage"), "default_raw_value")
                          : literal(*invalid));
         }
-        auto const count{layout_.placements.size()};
+        auto const count{layout.placements.size()};
         for (std::size_t index{}; index < count; ++index) {
-            auto const& placement{layout_.placements[index]};
+            auto const& placement{layout.placements[index]};
             if (placement.bits == 0 || placement.hidden) {
                 continue;
             }
             auto& metadata{field_metadata_[index]};
-            auto const accessor{placement.path};
+            auto const& accessor{placement.path};
             auto const decoded{placement.addressable
                                    ? value_type(context_, placement.type, placement.bits)
                                    : type("storage_type")};
@@ -738,9 +740,9 @@ class PackedEmitter : public CppIRBuilder {
             }
         }
         constructors_.push_back(
-            default_constructor(scalar || layout_.default_raw_value.has_value()));
+            default_constructor(scalar || layout.default_raw_value.has_value()));
         comparison(!scalar || !std_types().is_signed_integer(
-                                  value_type(context_, type_, *layout_.encoded_bits)));
+                                  value_type(context_, type_, *layout.encoded_bits)));
         if (graph_.definition(type_).kind() == schema::TypeDefinitionKind::integer_scalar) {
             auto const& declarations{context_.declarations};
             auto const source{graph_.source_declaration(type_)};
@@ -750,7 +752,7 @@ class PackedEmitter : public CppIRBuilder {
                 prefix_decrement();
             }
         }
-        for (auto const& factory : layout_.factories) {
+        for (auto const& factory : layout.factories) {
             build_constructor(factory);
         }
         auto const validation{validation_body()};
@@ -758,7 +760,7 @@ class PackedEmitter : public CppIRBuilder {
             functions_.push_back(emit_function(
                 "is_valid", std_types().bool_, FunctionReceiver::const_, {}, validation));
         }
-        for (auto id : layout_.accessors) {
+        for (auto id : layout.accessors) {
             if (!functions_.empty()) {
                 functions_.push_back(lines(2));
             }
@@ -782,7 +784,7 @@ class PackedEmitter : public CppIRBuilder {
         if (aggregate(placement)) {
             return member_call(expression, "is_valid");
         }
-        auto const accessor{placement.path};
+        auto const& accessor{placement.path};
         auto const& check{checks_.at(accessor)};
         if (stored) {
             return check.stored_helper ? Predicate{invoke(*check.stored_helper, {expression})}
@@ -804,7 +806,7 @@ class PackedEmitter : public CppIRBuilder {
         if (!schema::is_valid(id)) {
             return {};
         }
-        auto const& placement{layout_.placements[id.value]};
+        auto const& placement{bit_layout().placements[id.value]};
         if (placement.boundary) {
             return member_call(decode_field(placement), "is_valid");
         }
@@ -814,7 +816,8 @@ class PackedEmitter : public CppIRBuilder {
         return value_check(placement, extract(placement.path + "_layout"), true);
     }
     auto valid_children(schema::BitPlacementId parent) -> Predicate {
-        auto const& children{layout_.children(parent)};
+        auto const& layout{bit_layout()};
+        auto const& children{layout.children(parent)};
         std::vector<Predicate> checks;
         if (!children.alternatives.empty()) {
             for (auto const& item : children.alternatives) {
@@ -828,7 +831,7 @@ class PackedEmitter : public CppIRBuilder {
         }
         auto result{all(checks)};
         if (schema::is_valid(parent)) {
-            auto const& placement{layout_.placements[parent.value]};
+            auto const& placement{layout.placements[parent.value]};
             if (auto const invalid{record_invalid(placement.type)};
                 invalid && *invalid <= integer_mask(placement.bits)) {
                 auto const constant_{constant(field_metadata_[parent.value],
@@ -845,7 +848,7 @@ class PackedEmitter : public CppIRBuilder {
     }
     auto validation_body() -> Nodes {
         auto const base_validity{call(scope_name(type("Base"), "is_valid"), {})};
-        auto const& alternatives{layout_.root.alternatives};
+        auto const& alternatives{bit_layout().root.alternatives};
         if (alternatives.empty()) {
             auto const validity{valid_children({})};
             return validity ? Nodes{return_stmt(*all({base_validity, validity}))} : Nodes{};
@@ -872,13 +875,14 @@ class PackedEmitter : public CppIRBuilder {
                 switch_stmt(invoke(alternatives.front().guard.path), cases)};
     }
     auto encode_field(schema::BitPlacement const& placement, Expr input) -> Expr {
-        if (placement.offset != 0 || placement.bits != layout_.storage_bits) {
+        auto const& layout{bit_layout()};
+        if (placement.offset != 0 || placement.bits != layout.storage_bits) {
             return pack(placement.path + "_layout", input);
         }
 
         auto const already_storage{aggregate(placement) || !placement.addressable ||
                                    value_type(context_, placement.type, placement.bits) ==
-                                       std_types().integer(layout_.storage_bits)};
+                                       std_types().integer(layout.storage_bits)};
         return already_storage ? input : cast("storage_type", input);
     }
     auto combine_fields(std::span<Expr const> fields) -> Expr {
@@ -895,6 +899,7 @@ class PackedEmitter : public CppIRBuilder {
         return count == 1 ? encoded : cast("storage_type", encoded);
     }
     void build_constructor(schema::BitFactory const& factory) {
+        auto const& layout{bit_layout()};
         auto const choice{!factory.name.empty()};
         std::vector<FunctionParameterId> params;
         std::vector<Expr> fields;
@@ -908,8 +913,8 @@ class PackedEmitter : public CppIRBuilder {
         }
         bool validate_record{};
         for (auto const id : factory.inputs) {
-            auto const& input{layout_.placements[id.value]};
-            auto const name{input.path};
+            auto const& input{layout.placements[id.value]};
+            auto const& name{input.path};
             auto const argument_name{
                 scalar_owner() ? "value" : name + (input.addressable ? "_value" : "_encoded")};
             auto const argument{named(argument_name)};
@@ -918,7 +923,7 @@ class PackedEmitter : public CppIRBuilder {
             Expr encoded{};
             if (!input.addressable) {
                 validate_record = true;
-                if (input.bits < layout_.storage_bits) {
+                if (input.bits < layout.storage_bits) {
                     body.push_back(
                         assertion(binary(BinaryOperator::less_equal,
                                          argument,
@@ -965,8 +970,8 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
     void accessor(std::uint32_t index) {
-        auto const& placement{layout_.placements[index]};
-        auto const name{placement.path};
+        auto const& placement{bit_layout().placements[index]};
+        auto const& name{placement.path};
         Nodes guards;
         for (auto const& guard : placement.guards) {
             guards.push_back(assertion(guard_check(guard, invoke(guard.path))));
@@ -994,7 +999,6 @@ class PackedEmitter : public CppIRBuilder {
     LoweringContext& context_;
     schema::TypeGraph const& graph_;
     schema::TypeId type_;
-    schema::BitLayout layout_;
     std::string name_;
     Nodes metadata_;
     std::vector<Nodes> field_metadata_;

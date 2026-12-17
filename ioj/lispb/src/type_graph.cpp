@@ -726,10 +726,6 @@ class TypeGraphBuilder {
                     values.default_value[id] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
-                auto set_layout = [&](auto& types, auto const& schemas, TypeDefinitionId const id) {
-                    types.packed[id] = schemas.packed[source];
-                    types.bits[id] = schemas.bits[source];
-                };
                 if (tagged) {
                     auto const& schemas{store_.tagged_unions};
                     auto& types{definitions.tagged_unions};
@@ -769,7 +765,8 @@ class TypeGraphBuilder {
                         }
                     }
                 }
-                set_layout(definitions.records, store_.records, id);
+                definitions.records.packed[id] = store_.records.packed[source];
+                definitions.records.bits[id] = store_.records.bits[source];
                 definitions.records.invalid_raw_value[id] = store_.records.invalid_value[source];
                 definitions.records.bit_order[id] =
                     store_.records.bit_order[source].value_or(lispb::LanguageKeyword::lsb_first);
