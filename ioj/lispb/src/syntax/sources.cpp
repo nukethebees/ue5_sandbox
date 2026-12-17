@@ -1,5 +1,7 @@
 #include <lispb/syntax/sources.h>
 
+#include <ioj/expected.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
@@ -9,6 +11,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -19,16 +22,15 @@
 #include <limits>
 #include <ranges>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 
 namespace lispb {
 
-Sources::Sources(lispb::Strings& strings, lispb::Diagnostics& diagnostics)
-    : strings_{&strings}
-    , diagnostics_{&diagnostics} {}
+Sources::Sources(lispb::Strings& strings)
+    : strings_{&strings} {}
 
 auto Sources::add(std::string_view const path, std::string_view const text) -> SourceFileId {
     assert(text.size() <= std::numeric_limits<std::uint32_t>::max());
@@ -59,31 +61,39 @@ auto Sources::filesystem_path(SourceFileId const file) const -> std::filesystem:
     auto result{std::filesystem::path{path(file)}};
     return result.make_preferred();
 }
-auto Sources::load(std::filesystem::path const& path, std::string_view const display_path)
-    -> SourceFileId {
-    auto const absolute{std::filesystem::absolute(path).lexically_normal()};
+auto Sources::load(Diagnostics& diagnostics,
+                   std::filesystem::path const& path,
+                   std::string_view const display_path) -> ErrorOr<SourceFileId> {
+    using Result = ErrorOr<SourceFileId>;
+
+    std::error_code error;
+    auto const absolute{std::filesystem::absolute(path, error).lexically_normal()};
+    if (error) {
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+            {}, path.string(), error.message()));
+    }
     auto const path_text{absolute.generic_string()};
     std::string const displayed{display_path.empty() ? path_text : display_path};
     auto const key{strings_->intern_retained(path_text)};
     auto const found{loaded_files_.find(key)};
     if (found != loaded_files_.end() && states_[found->second.value] != SourceFileState::stale) {
-        return found->second;
+        return ioj::ok<Result>(found->second);
     }
 
     std::ifstream input{absolute, std::ios::binary};
     if (!input) {
         auto const file{add(displayed, {})};
-        diagnostics_->fail(
-            *this, {.file = file}, std::format("Cannot open LispB source: {}", path_text));
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_open_lispb_source>(
+            {.file = file}, path_text, std::generic_category().message(errno)));
     }
     std::string const text{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
     if (found != loaded_files_.end() && this->text(found->second) == text) {
         states_[found->second.value] = SourceFileState::current;
-        return found->second;
+        return ioj::ok<Result>(found->second);
     }
     auto const file{add(displayed, text)};
     loaded_files_.insert_or_assign(key, file);
-    return file;
+    return ioj::ok<Result>(file);
 }
 
 auto Sources::text(SourceFileId const file) const -> std::string_view {

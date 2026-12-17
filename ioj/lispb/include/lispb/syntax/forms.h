@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/syntax/handle_range.h>
@@ -50,27 +51,28 @@ class Forms {
     [[nodiscard]] auto cached_forms(SourceFileId file) const -> std::optional<HandleRange>;
     void cache_forms(SourceFileId file, HandleRange forms);
 
-    [[noreturn]] void fail(Sources const& sources,
-                           Tokens const& tokens,
-                           FormId form,
-                           std::string_view message) const;
-    [[nodiscard]] auto text(Sources const& sources,
+    [[nodiscard]] auto text(Diagnostics& diagnostics,
+                            Sources const& sources,
                             Tokens const& tokens,
                             FormId form,
-                            std::string_view purpose) const -> std::string_view;
-    [[nodiscard]] auto text_id(Sources const& sources,
+                            std::string_view purpose) const -> ErrorOr<std::string_view>;
+    [[nodiscard]] auto text_id(Diagnostics& diagnostics,
+                               Sources const& sources,
                                Tokens const& tokens,
                                FormId form,
-                               std::string_view purpose) const -> StringId;
-    [[nodiscard]] auto identifier(Sources const& sources,
+                               std::string_view purpose) const -> ErrorOr<StringId>;
+    [[nodiscard]] auto identifier(Diagnostics& diagnostics,
+                                  Sources const& sources,
                                   Tokens const& tokens,
                                   FormId form,
-                                  std::string_view purpose) const -> StringId;
-    [[nodiscard]] auto keyword(Sources const& sources,
+                                  std::string_view purpose) const -> ErrorOr<StringId>;
+    [[nodiscard]] auto keyword(Diagnostics& diagnostics,
+                               Sources const& sources,
                                Tokens const& tokens,
                                FormId id,
                                std::string_view purpose,
-                               bool (*allowed)(LanguageKeyword) noexcept) const -> LanguageKeyword;
+                               bool (*allowed)(LanguageKeyword) noexcept) const
+        -> ErrorOr<LanguageKeyword>;
 
   private:
     std::vector<TokenId> form_tokens_;

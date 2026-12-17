@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
@@ -22,12 +23,12 @@ namespace lispb {
 
 class Sources {
   public:
-    Sources(Strings& strings, Diagnostics& diagnostics);
-    [[nodiscard]] auto diagnostics() const -> Diagnostics& { return *diagnostics_; }
+    Sources(Strings& strings);
 
     [[nodiscard]] auto add(std::string_view path, std::string_view text) -> SourceFileId;
-    [[nodiscard]] auto load(std::filesystem::path const& path, std::string_view display_path = {})
-        -> SourceFileId;
+    [[nodiscard]] auto load(Diagnostics& diagnostics,
+                            std::filesystem::path const& path,
+                            std::string_view display_path = {}) -> ErrorOr<SourceFileId>;
     [[nodiscard]] auto overlay(std::filesystem::path const& path, std::string_view text)
         -> SourceFileId;
     [[nodiscard]] auto path(SourceFileId file) const -> std::string_view;
@@ -48,7 +49,7 @@ class Sources {
     void clear_expansions();
   private:
     Strings* strings_;
-    Diagnostics* diagnostics_;
+
     std::vector<StringId> paths_{{}};
     std::vector<StringId> texts_{{}};
     std::vector<HandleRange> lines_{{}};

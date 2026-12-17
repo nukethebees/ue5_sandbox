@@ -1,5 +1,7 @@
 #include <lispb/syntax/forms.h>
 
+#include <ioj/expected.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
@@ -18,6 +20,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace lispb {
 
@@ -148,57 +151,77 @@ void Forms::cache_forms(SourceFileId const file, HandleRange const forms) {
     file_forms_[file.value] = forms;
 }
 
-void Forms::fail(Sources const& sources,
-                 Tokens const& tokens,
-                 FormId form,
-                 std::string_view message) const {
-    sources.diagnostics().fail(sources, token_span(tokens, form), message);
-}
-
-auto Forms::keyword(Sources const& sources,
+auto Forms::keyword(Diagnostics& diagnostics,
+                    Sources const& sources,
                     Tokens const& tokens,
                     FormId const id,
                     std::string_view const purpose,
-                    bool (*allowed)(LanguageKeyword) noexcept) const -> LanguageKeyword {
-    auto const spelling{text(sources, tokens, id, purpose)};
-    if (auto const value{tokens.keyword(token(id))}; value && allowed(*value)) {
-        return *value;
+                    bool (*allowed)(LanguageKeyword) noexcept) const -> ErrorOr<LanguageKeyword> {
+    using Result = ErrorOr<LanguageKeyword>;
+
+    auto spelling_result{text(diagnostics, sources, tokens, id, purpose)};
+    if (!spelling_result) {
+        return ioj::err<Result>(spelling_result.error());
     }
-    fail(sources, tokens, id, std::format("unknown {} '{}'", purpose, spelling));
+    auto const spelling{*spelling_result};
+    if (auto const value{tokens.keyword(token(id))}; value && allowed(*value)) {
+        return ioj::ok<Result>(*value);
+    }
+    return ioj::err<Result>(
+        diagnostics.add<DiagnosticKind::unknown>(token_span(tokens, id), purpose, spelling));
 }
 
-auto Forms::text(Sources const& sources,
+auto Forms::text(Diagnostics& diagnostics,
+                 Sources const& sources,
                  Tokens const& tokens,
                  FormId form,
-                 std::string_view purpose) const -> std::string_view {
+                 std::string_view purpose) const -> ErrorOr<std::string_view> {
+    using Result = ErrorOr<std::string_view>;
+
     auto const id{token(form)};
     auto const kind{tokens.kind(id)};
     if (kind != TokenKind::symbol && kind != TokenKind::string) {
-        fail(sources, tokens, form, std::format("{} must be text or a symbol", purpose));
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
+            token_span(tokens, form), purpose));
     }
-    return tokens.text(sources.strings(), id);
+    return ioj::ok<Result>(tokens.text(sources.strings(), id));
 }
 
-auto Forms::text_id(Sources const& sources,
+auto Forms::text_id(Diagnostics& diagnostics,
+                    Sources const& sources,
                     Tokens const& tokens,
                     FormId form,
-                    std::string_view purpose) const -> StringId {
-    static_cast<void>(text(sources, tokens, form, purpose));
-    return tokens.text_id(token(form));
+                    std::string_view purpose) const -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+
+    auto text_result{text(diagnostics, sources, tokens, form, purpose)};
+    if (!text_result) {
+        return ioj::err<Result>(text_result.error());
+    }
+    static_cast<void>(*text_result);
+    return ioj::ok<Result>(tokens.text_id(token(form)));
 }
 
-auto Forms::identifier(Sources const& sources,
+auto Forms::identifier(Diagnostics& diagnostics,
+                       Sources const& sources,
                        Tokens const& tokens,
                        FormId form,
-                       std::string_view purpose) const -> StringId {
-    auto const value{text_id(sources, tokens, form, purpose)};
+                       std::string_view purpose) const -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+
+    auto value_result{text_id(diagnostics, sources, tokens, form, purpose)};
+    if (!value_result) {
+        return ioj::err<Result>(value_result.error());
+    }
+    auto const value{*value_result};
     if (is_bare(tokens, form)) {
-        return value;
+        return ioj::ok<Result>(value);
     }
     if (tokens.spelling(token(form)).generated_name()) {
-        fail(sources, tokens, form, "lispb_gensym_ is reserved for generated symbols");
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(token_span(tokens, form)));
     }
-    return sources.strings().intern(value);
+    return ioj::ok<Result>(sources.strings().intern(value));
 }
 
 }

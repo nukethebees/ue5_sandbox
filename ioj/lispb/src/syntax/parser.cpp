@@ -1,5 +1,7 @@
 #include <lispb/syntax/parser.h>
 
+#include <ioj/expected.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/sources.h>
@@ -10,28 +12,39 @@
 #include <cassert>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 namespace lispb {
 
 Parser::Parser(TokenRange range)
     : range_{range} {}
 
-auto Parser::parse(Sources& sources, Tokens& tokens, Forms& forms) -> HandleRange {
+auto Parser::parse(Diagnostics& diagnostics, Sources& sources, Tokens& tokens, Forms& forms)
+    -> ErrorOr<HandleRange> {
+    using Result = ErrorOr<HandleRange>;
+
     std::vector<FormId> roots;
     while (tokens.kind(TokenId{range_.offset + static_cast<std::uint32_t>(index_)}) !=
            TokenKind::end) {
-        roots.push_back(form(sources, tokens, forms));
+        auto form_result{form(diagnostics, sources, tokens, forms)};
+        if (!form_result) {
+            return ioj::err<Result>(form_result.error());
+        }
+        roots.push_back(*form_result);
     }
-    return forms.range(roots);
+    return ioj::ok<Result>(forms.range(roots));
 }
-auto Parser::form(Sources& sources, Tokens& tokens, Forms& forms) -> FormId {
+auto Parser::form(Diagnostics& diagnostics, Sources& sources, Tokens& tokens, Forms& forms)
+    -> ErrorOr<FormId> {
+    using Result = ErrorOr<FormId>;
+
     assert(index_ < range_.count);
     auto const token{TokenId{range_.offset + static_cast<std::uint32_t>(index_++)}};
     auto const kind{tokens.kind(token)};
-    auto& diagnostics{sources.diagnostics()};
 
     if (kind == TokenKind::right_parenthesis || kind == TokenKind::end) {
-        diagnostics.fail(sources, tokens.span(token), "expected an expression");
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::expected_expression>(tokens.span(token)));
     }
 
     if (kind == TokenKind::prefix) {
@@ -40,21 +53,27 @@ auto Parser::form(Sources& sources, Tokens& tokens, Forms& forms) -> FormId {
         auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens.kind(next)};
         if (next_kind == TokenKind::end || next_kind == TokenKind::right_parenthesis) {
-            diagnostics.fail(sources, span, "reader prefix requires an operand");
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::reader_prefix_requires_an_operand>(span));
         }
 
-        auto const operand{form(sources, tokens, forms)};
+        auto operand_result{form(diagnostics, sources, tokens, forms)};
+        if (!operand_result) {
+            return ioj::err<Result>(operand_result.error());
+        }
+        auto const operand{*operand_result};
         auto& strings{sources.strings()};
         auto const head{forms.add_leaf(
             tokens, tokens.add(strings, TokenKind::symbol, text, span, {}, tokens.payload(token)))};
-        return forms.add_list(tokens,
-                              tokens.add(strings, TokenKind::left_parenthesis, text, span),
-                              std::array{head, operand},
-                              forms.span(tokens, operand));
+        return ioj::ok<Result>(
+            forms.add_list(tokens,
+                           tokens.add(strings, TokenKind::left_parenthesis, text, span),
+                           std::array{head, operand},
+                           forms.span(tokens, operand)));
     }
 
     if (kind != TokenKind::left_parenthesis) {
-        return forms.add_leaf(tokens, token);
+        return ioj::ok<Result>(forms.add_leaf(tokens, token));
     }
 
     auto const child_begin{children_.size()};
@@ -66,15 +85,20 @@ auto Parser::form(Sources& sources, Tokens& tokens, Forms& forms) -> FormId {
             auto const result{forms.add_list(
                 tokens, token, std::span{children_}.subspan(child_begin), tokens.span(next))};
             children_.resize(child_begin);
-            return result;
+            return ioj::ok<Result>(result);
         }
         if (next_kind == TokenKind::end) {
             break;
         }
-        auto const child{form(sources, tokens, forms)};
+        auto child_result{form(diagnostics, sources, tokens, forms)};
+        if (!child_result) {
+            return ioj::err<Result>(child_result.error());
+        }
+        auto const child{*child_result};
         children_.push_back(child);
     }
-    diagnostics.fail(sources, tokens.span(token), "expected ')' after expression");
+    return ioj::err<Result>(
+        diagnostics.add<DiagnosticKind::expected_closing_parenthesis>(tokens.span(token)));
 }
 
 }
