@@ -50,7 +50,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     no_clang_format_found_for_generated_file,
     cannot_launch_clang_format,
     clang_format_failed_for_generated_output,
-    cannot_launch_clang_format_without_path,
     cannot_write_temporary_clang_format_input,
     cannot_write_temporary_clang_format_file_list,
     cannot_read_formatted_generated_output,
@@ -72,7 +71,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     invalid_generated_output_inventory,
     expected_one_entry_per_generated_output_path,
     invalid_path_in_generated_output_inventory,
-    output_claimed_by_conflicts_with,
+    conflicting_output_claim,
     cannot_read_generated_output_inventory,
     duplicate_or_reserved_generated_output_path,
     refusing_to_remove_non_generated_orphan,
@@ -92,7 +91,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     record_field_inline_members_requires_a_single_packed_record_value,
     record_has_ambiguous_field,
     record_has_constructor_argument,
-    record_field_has_no_registered_s7_default_for,
+    missing_registered_s7_default,
     record_positional_constructor_must_require_every_field,
     record_optional_field_has_no_default,
     record_group_names_unknown_field,
@@ -107,7 +106,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     expected_a_scheme_default_expression,
     expected_a_scalar_initializer_or_s7_expression,
     expected_a_scalar_initializer_or_cpp_expression,
-    view_function_must_be_const_use_mutable_view_function_for,
+    mutable_view_function,
     append_columns_requires_an_owning_soa_function,
     mask_dimensions_must_be_a_list,
     mask_dimension_must_contain_an_index_name_and_extent_expression,
@@ -161,10 +160,10 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     cannot_write,
     duplicate_module_name,
     duplicate_declaration_name,
-    registered_type_ambiguously_matches_multiple_declarations_of,
+    ambiguous_registered_type,
     external_scalar_registration_matches_a_lispb_declaration,
     unknown_logical_type_reference,
-    logical_layout_schema_has_no_cpp_owner_for,
+    missing_cpp_owner,
     relationship_target_must_resolve_to_a_declared_semantic_type,
     cyclic_nested_soa,
     illegal_by_value_aggregate_cycle,
@@ -200,7 +199,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     requires_a_numeric_initializer,
     initializer_exceeds_float_range,
     bit_width_must_be_between_1_and_64_bits,
-    enum_known_value_domain_requires_at_least_bits_but_its,
+    insufficient_enum_bit_width,
     has_an_invalid_or_duplicate_helper,
     enum_formatter_requires_the_to_string_helper,
     must_have_values,
@@ -216,7 +215,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     count_does_not_name_an_enum_value,
     count_must_be_the_final_enum_value,
     count_must_follow_at_least_one_value,
-    enum_array_enum_must_use_its_generated_count_instead_of,
+    enum_array_count_sentinel,
     enum_array_enum_value_must_have_the_zero_based_contiguous,
     index_must_be_an_enum_with_enum_array_true,
     cannot_contain_another_enum_array,
@@ -315,14 +314,20 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     unquote_outside_quasiquote,
     unquote_splicing_requires_a_quasiquoted_list,
     expects_at_least_operands_got,
-    incompatible_operand_for,
+    incompatible_operand,
+    incompatible_integer_operand,
+    incompatible_float32_operand,
+    incompatible_float64_operand,
+    expected_integer_got_float32,
+    expected_integer_got_float64,
+    expected_float_got_integer,
     float64_division_by_zero,
     float32_division_by_zero,
     floating_result_out_of_range,
     expected_number_got,
     integer_division_by_zero,
     integer_multiplication_overflow,
-    integer_overflow_applying_to_magnitudes_and,
+    integer_addition_or_subtraction_overflow,
     expected_for_list_pattern_sequence_body,
     expected_pattern_sequence_in_for_list,
     expected_a_distinct_binding_name_in_for_list,
@@ -342,7 +347,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     unknown_property,
     nested_declaration_must_begin_with_a_symbol,
     unexpected_nested_declaration,
-    unknown,
+    unknown_keyword,
     must_be_text_or_a_symbol,
     reserved_gensym_prefix,
     unterminated_raw_literal_expected,
@@ -356,7 +361,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     unterminated_text_literal,
     unsupported_text_escape,
     expected_defmacro_name_parameters_expression,
-    macro_name_must_start_with_a_lowercase_letter_and_not,
+    invalid_macro_name,
     rest_requires_one_final_parameter,
     invalid_or_duplicate_macro_parameter,
     expected_exactly_one_expanded_expression,
@@ -381,13 +386,13 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     cannot_read_file,
     cannot_write_file,
     cannot_load_module,
-    implicit_value_for_enumerator_overflows_the_supported_integer_range,
+    implicit_enumerator_overflow,
     explicitly_unsigned_enum_domain_contains_negative_value,
-    enum_value_domain_does_not_fit_its_signedness_within_the,
+    enum_domain_overflow,
 };
 
 using ioj::to_display_string;
-inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_string_values{
+inline constexpr std::array<DiagnosticKind, 158ULL> diagnostic_kind_diagnostic_string_values{
     DiagnosticKind::packed_projection_has_no_fixed_width_encoding,
     DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64,
     DiagnosticKind::invalid_value_exceeds_the_owning_storage,
@@ -409,7 +414,6 @@ inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_s
     DiagnosticKind::invalid_s7_field_name,
     DiagnosticKind::duplicate_s7_field_name,
     DiagnosticKind::no_clang_format_found_for_generated_file,
-    DiagnosticKind::cannot_launch_clang_format,
     DiagnosticKind::invalid_s7_constructor_tag,
     DiagnosticKind::duplicate_s7_record_tag,
     DiagnosticKind::duplicate_s7_record_function,
@@ -480,7 +484,7 @@ inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_s
     DiagnosticKind::has_a_gap_in_its_numeric_values,
     DiagnosticKind::count_must_be_the_final_enum_value,
     DiagnosticKind::count_must_follow_at_least_one_value,
-    DiagnosticKind::enum_array_enum_must_use_its_generated_count_instead_of,
+    DiagnosticKind::enum_array_count_sentinel,
     DiagnosticKind::index_must_be_an_enum_with_enum_array_true,
     DiagnosticKind::cannot_contain_another_enum_array,
     DiagnosticKind::must_select_at_least_one_field,
@@ -546,7 +550,7 @@ inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_s
     DiagnosticKind::unknown_action,
     DiagnosticKind::unknown_lispb_module,
     DiagnosticKind::cannot_load_module,
-    DiagnosticKind::enum_value_domain_does_not_fit_its_signedness_within_the,
+    DiagnosticKind::enum_domain_overflow,
 };
 
 [[nodiscard]] constexpr auto is_diagnostic_string(DiagnosticKind const value) noexcept -> bool {
@@ -592,8 +596,6 @@ inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_s
         case DiagnosticKind::duplicate_s7_field_name:
 
         case DiagnosticKind::no_clang_format_found_for_generated_file:
-
-        case DiagnosticKind::cannot_launch_clang_format:
 
         case DiagnosticKind::invalid_s7_constructor_tag:
 
@@ -735,7 +737,7 @@ inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_s
 
         case DiagnosticKind::count_must_follow_at_least_one_value:
 
-        case DiagnosticKind::enum_array_enum_must_use_its_generated_count_instead_of:
+        case DiagnosticKind::enum_array_count_sentinel:
 
         case DiagnosticKind::index_must_be_an_enum_with_enum_array_true:
 
@@ -867,25 +869,30 @@ inline constexpr std::array<DiagnosticKind, 159ULL> diagnostic_kind_diagnostic_s
 
         case DiagnosticKind::cannot_load_module:
 
-        case DiagnosticKind::enum_value_domain_does_not_fit_its_signedness_within_the:
+        case DiagnosticKind::enum_domain_overflow:
             return true;
         default:
             return false;
     }
 }
 
-inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_string_string_values{
+inline constexpr std::array<DiagnosticKind, 68ULL> diagnostic_kind_diagnostic_string_string_values{
     DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding,
     DiagnosticKind::owning_type_name_collides_with_generated_cpp_member,
     DiagnosticKind::projected_scalar_cpp_name_collision,
     DiagnosticKind::flattened_packed_factory_name_collision,
     DiagnosticKind::module_does_not_export,
+    DiagnosticKind::cannot_launch_clang_format,
+    DiagnosticKind::cannot_write_temporary_clang_format_input,
+    DiagnosticKind::cannot_write_temporary_clang_format_file_list,
+    DiagnosticKind::cannot_read_formatted_generated_output,
     DiagnosticKind::cannot_resolve_generated_output_root,
     DiagnosticKind::cannot_resolve_generated_output_directory,
     DiagnosticKind::cannot_inspect_generated_output_path,
     DiagnosticKind::cannot_replace_generated_file,
     DiagnosticKind::cannot_write_generated_file,
     DiagnosticKind::failed_while_writing_generated_file,
+    DiagnosticKind::cannot_lock_generated_output_inventory,
     DiagnosticKind::cannot_read_generated_output_inventory,
     DiagnosticKind::unknown_module_dependency,
     DiagnosticKind::module_cycle,
@@ -897,8 +904,8 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::soa_has_no_column,
     DiagnosticKind::cannot_open,
     DiagnosticKind::cannot_write,
-    DiagnosticKind::registered_type_ambiguously_matches_multiple_declarations_of,
-    DiagnosticKind::logical_layout_schema_has_no_cpp_owner_for,
+    DiagnosticKind::ambiguous_registered_type,
+    DiagnosticKind::missing_cpp_owner,
     DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type,
     DiagnosticKind::collides_with_generated_api,
     DiagnosticKind::must_be_a_cpp_identifier,
@@ -927,9 +934,8 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::duplicate_declaration_name_in_module,
     DiagnosticKind::generated_cpp_name_collision_in_module,
     DiagnosticKind::must_be_an_integer_got,
-    DiagnosticKind::incompatible_operand_for,
     DiagnosticKind::requires_a_float_got,
-    DiagnosticKind::unknown,
+    DiagnosticKind::unknown_keyword,
     DiagnosticKind::unterminated_raw_literal_expected,
     DiagnosticKind::cannot_open_lispb_source,
     DiagnosticKind::cannot_resolve_path,
@@ -938,7 +944,7 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::cannot_inspect_path,
     DiagnosticKind::cannot_read_file,
     DiagnosticKind::cannot_write_file,
-    DiagnosticKind::implicit_value_for_enumerator_overflows_the_supported_integer_range,
+    DiagnosticKind::implicit_enumerator_overflow,
 };
 
 [[nodiscard]] constexpr auto is_diagnostic_string_string(DiagnosticKind const value) noexcept
@@ -954,6 +960,14 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
 
         case DiagnosticKind::module_does_not_export:
 
+        case DiagnosticKind::cannot_launch_clang_format:
+
+        case DiagnosticKind::cannot_write_temporary_clang_format_input:
+
+        case DiagnosticKind::cannot_write_temporary_clang_format_file_list:
+
+        case DiagnosticKind::cannot_read_formatted_generated_output:
+
         case DiagnosticKind::cannot_resolve_generated_output_root:
 
         case DiagnosticKind::cannot_resolve_generated_output_directory:
@@ -965,6 +979,8 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
         case DiagnosticKind::cannot_write_generated_file:
 
         case DiagnosticKind::failed_while_writing_generated_file:
+
+        case DiagnosticKind::cannot_lock_generated_output_inventory:
 
         case DiagnosticKind::cannot_read_generated_output_inventory:
 
@@ -988,9 +1004,9 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
 
         case DiagnosticKind::cannot_write:
 
-        case DiagnosticKind::registered_type_ambiguously_matches_multiple_declarations_of:
+        case DiagnosticKind::ambiguous_registered_type:
 
-        case DiagnosticKind::logical_layout_schema_has_no_cpp_owner_for:
+        case DiagnosticKind::missing_cpp_owner:
 
         case DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type:
 
@@ -1048,11 +1064,9 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
 
         case DiagnosticKind::must_be_an_integer_got:
 
-        case DiagnosticKind::incompatible_operand_for:
-
         case DiagnosticKind::requires_a_float_got:
 
-        case DiagnosticKind::unknown:
+        case DiagnosticKind::unknown_keyword:
 
         case DiagnosticKind::unterminated_raw_literal_expected:
 
@@ -1070,7 +1084,7 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
 
         case DiagnosticKind::cannot_write_file:
 
-        case DiagnosticKind::implicit_value_for_enumerator_overflows_the_supported_integer_range:
+        case DiagnosticKind::implicit_enumerator_overflow:
             return true;
         default:
             return false;
@@ -1080,20 +1094,20 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
 inline constexpr std::array<DiagnosticKind, 4ULL>
     diagnostic_kind_diagnostic_string_string_string_values{
         DiagnosticKind::flattened_packed_cpp_name_collision_at,
-        DiagnosticKind::output_claimed_by_conflicts_with,
+        DiagnosticKind::conflicting_output_claim,
         DiagnosticKind::record_has_constructor_argument,
-        DiagnosticKind::record_field_has_no_registered_s7_default_for,
+        DiagnosticKind::missing_registered_s7_default,
 };
 
 [[nodiscard]] constexpr auto is_diagnostic_string_string_string(DiagnosticKind const value) noexcept
     -> bool {
     return value == DiagnosticKind::flattened_packed_cpp_name_collision_at ||
-           value == DiagnosticKind::output_claimed_by_conflicts_with ||
+           value == DiagnosticKind::conflicting_output_claim ||
            (value >= DiagnosticKind::record_has_constructor_argument &&
-            value <= DiagnosticKind::record_field_has_no_registered_s7_default_for);
+            value <= DiagnosticKind::missing_registered_s7_default);
 }
 
-inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_no_arguments_values{
+inline constexpr std::array<DiagnosticKind, 114ULL> diagnostic_kind_diagnostic_no_arguments_values{
     DiagnosticKind::expected_import_module_name,
     DiagnosticKind::import_requires_a_direct_manifest_dependency,
     DiagnosticKind::cannot_export_an_unbound_name,
@@ -1101,12 +1115,7 @@ inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_n
     DiagnosticKind::expected_a_top_level_declaration,
     DiagnosticKind::enum_string_table_exceeds_uint32_t_offsets,
     DiagnosticKind::clang_format_failed_for_generated_output,
-    DiagnosticKind::cannot_launch_clang_format_without_path,
-    DiagnosticKind::cannot_write_temporary_clang_format_input,
-    DiagnosticKind::cannot_write_temporary_clang_format_file_list,
-    DiagnosticKind::cannot_read_formatted_generated_output,
     DiagnosticKind::cpp_initializer_is_below_int64_min,
-    DiagnosticKind::cannot_lock_generated_output_inventory,
     DiagnosticKind::invalid_generated_output_inventory,
     DiagnosticKind::expected_one_entry_per_generated_output_path,
     DiagnosticKind::invalid_path_in_generated_output_inventory,
@@ -1118,7 +1127,7 @@ inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_n
     DiagnosticKind::expected_a_scheme_default_expression,
     DiagnosticKind::expected_a_scalar_initializer_or_s7_expression,
     DiagnosticKind::expected_a_scalar_initializer_or_cpp_expression,
-    DiagnosticKind::view_function_must_be_const_use_mutable_view_function_for,
+    DiagnosticKind::mutable_view_function,
     DiagnosticKind::append_columns_requires_an_owning_soa_function,
     DiagnosticKind::mask_dimensions_must_be_a_list,
     DiagnosticKind::mask_dimension_must_contain_an_index_name_and_extent_expression,
@@ -1201,7 +1210,7 @@ inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_n
     DiagnosticKind::unterminated_text_literal,
     DiagnosticKind::unsupported_text_escape,
     DiagnosticKind::expected_defmacro_name_parameters_expression,
-    DiagnosticKind::macro_name_must_start_with_a_lowercase_letter_and_not,
+    DiagnosticKind::invalid_macro_name,
     DiagnosticKind::rest_requires_one_final_parameter,
     DiagnosticKind::invalid_or_duplicate_macro_parameter,
     DiagnosticKind::expected_exactly_one_expanded_expression,
@@ -1232,17 +1241,7 @@ inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_n
 
         case DiagnosticKind::clang_format_failed_for_generated_output:
 
-        case DiagnosticKind::cannot_launch_clang_format_without_path:
-
-        case DiagnosticKind::cannot_write_temporary_clang_format_input:
-
-        case DiagnosticKind::cannot_write_temporary_clang_format_file_list:
-
-        case DiagnosticKind::cannot_read_formatted_generated_output:
-
         case DiagnosticKind::cpp_initializer_is_below_int64_min:
-
-        case DiagnosticKind::cannot_lock_generated_output_inventory:
 
         case DiagnosticKind::invalid_generated_output_inventory:
 
@@ -1266,7 +1265,7 @@ inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_n
 
         case DiagnosticKind::expected_a_scalar_initializer_or_cpp_expression:
 
-        case DiagnosticKind::view_function_must_be_const_use_mutable_view_function_for:
+        case DiagnosticKind::mutable_view_function:
 
         case DiagnosticKind::append_columns_requires_an_owning_soa_function:
 
@@ -1432,7 +1431,7 @@ inline constexpr std::array<DiagnosticKind, 119ULL> diagnostic_kind_diagnostic_n
 
         case DiagnosticKind::expected_defmacro_name_parameters_expression:
 
-        case DiagnosticKind::macro_name_must_start_with_a_lowercase_letter_and_not:
+        case DiagnosticKind::invalid_macro_name:
 
         case DiagnosticKind::rest_requires_one_final_parameter:
 
@@ -1503,13 +1502,13 @@ inline constexpr std::array<DiagnosticKind, 3ULL> diagnostic_kind_diagnostic_key
 
 inline constexpr std::array<DiagnosticKind, 2ULL>
     diagnostic_kind_diagnostic_string_uint32_uint32_values{
-        DiagnosticKind::enum_known_value_domain_requires_at_least_bits_but_its,
+        DiagnosticKind::insufficient_enum_bit_width,
         DiagnosticKind::bit_width_is_smaller_than_the_required_bits,
 };
 
 [[nodiscard]] constexpr auto is_diagnostic_string_uint32_uint32(DiagnosticKind const value) noexcept
     -> bool {
-    return value == DiagnosticKind::enum_known_value_domain_requires_at_least_bits_but_its ||
+    return value == DiagnosticKind::insufficient_enum_bit_width ||
            value == DiagnosticKind::bit_width_is_smaller_than_the_required_bits;
 }
 
@@ -1522,24 +1521,29 @@ inline constexpr std::array<DiagnosticKind, 1ULL>
     return value == DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous;
 }
 
-inline constexpr std::array<DiagnosticKind, 2ULL>
+inline constexpr std::array<DiagnosticKind, 3ULL>
     diagnostic_kind_diagnostic_string_magnitude_values{
         DiagnosticKind::has_duplicate_code_value,
+        DiagnosticKind::expected_float_got_integer,
         DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value,
 };
 
 [[nodiscard]] constexpr auto is_diagnostic_string_magnitude(DiagnosticKind const value) noexcept
     -> bool {
     return value == DiagnosticKind::has_duplicate_code_value ||
+           value == DiagnosticKind::expected_float_got_integer ||
            value == DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value;
 }
 
-inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_string_keyword_values{
-    DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar};
+inline constexpr std::array<DiagnosticKind, 2ULL> diagnostic_kind_diagnostic_string_keyword_values{
+    DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar,
+    DiagnosticKind::incompatible_operand,
+};
 
 [[nodiscard]] constexpr auto is_diagnostic_string_keyword(DiagnosticKind const value) noexcept
     -> bool {
-    return value == DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar;
+    return value == DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar ||
+           value == DiagnosticKind::incompatible_operand;
 }
 
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_int32_int32_values{
@@ -1551,12 +1555,53 @@ inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_int
 }
 
 inline constexpr std::array<DiagnosticKind, 1ULL>
-    diagnostic_kind_diagnostic_string_int32_uint64_values{
+    diagnostic_kind_diagnostic_keyword_int32_uint64_values{
         DiagnosticKind::expects_at_least_operands_got};
 
-[[nodiscard]] constexpr auto is_diagnostic_string_int32_uint64(DiagnosticKind const value) noexcept
+[[nodiscard]] constexpr auto is_diagnostic_keyword_int32_uint64(DiagnosticKind const value) noexcept
     -> bool {
     return value == DiagnosticKind::expects_at_least_operands_got;
+}
+
+inline constexpr std::array<DiagnosticKind, 1ULL>
+    diagnostic_kind_diagnostic_magnitude_keyword_values{
+        DiagnosticKind::incompatible_integer_operand};
+
+[[nodiscard]] constexpr auto is_diagnostic_magnitude_keyword(DiagnosticKind const value) noexcept
+    -> bool {
+    return value == DiagnosticKind::incompatible_integer_operand;
+}
+
+inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_float_keyword_values{
+    DiagnosticKind::incompatible_float32_operand};
+
+[[nodiscard]] constexpr auto is_diagnostic_float_keyword(DiagnosticKind const value) noexcept
+    -> bool {
+    return value == DiagnosticKind::incompatible_float32_operand;
+}
+
+inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_double_keyword_values{
+    DiagnosticKind::incompatible_float64_operand};
+
+[[nodiscard]] constexpr auto is_diagnostic_double_keyword(DiagnosticKind const value) noexcept
+    -> bool {
+    return value == DiagnosticKind::incompatible_float64_operand;
+}
+
+inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_string_float_values{
+    DiagnosticKind::expected_integer_got_float32};
+
+[[nodiscard]] constexpr auto is_diagnostic_string_float(DiagnosticKind const value) noexcept
+    -> bool {
+    return value == DiagnosticKind::expected_integer_got_float32;
+}
+
+inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_string_double_values{
+    DiagnosticKind::expected_integer_got_float64};
+
+[[nodiscard]] constexpr auto is_diagnostic_string_double(DiagnosticKind const value) noexcept
+    -> bool {
+    return value == DiagnosticKind::expected_integer_got_float64;
 }
 
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_double_double_values{
@@ -1591,12 +1636,12 @@ inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_uin
 }
 
 inline constexpr std::array<DiagnosticKind, 1ULL>
-    diagnostic_kind_diagnostic_string_uint64_uint64_values{
-        DiagnosticKind::integer_overflow_applying_to_magnitudes_and};
+    diagnostic_kind_diagnostic_keyword_uint64_uint64_values{
+        DiagnosticKind::integer_addition_or_subtraction_overflow};
 
-[[nodiscard]] constexpr auto is_diagnostic_string_uint64_uint64(DiagnosticKind const value) noexcept
-    -> bool {
-    return value == DiagnosticKind::integer_overflow_applying_to_magnitudes_and;
+[[nodiscard]] constexpr auto
+    is_diagnostic_keyword_uint64_uint64(DiagnosticKind const value) noexcept -> bool {
+    return value == DiagnosticKind::integer_addition_or_subtraction_overflow;
 }
 
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_uint64_values{
@@ -1627,7 +1672,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<lispb::DiagnosticKind> enum_range<lispb::DiagnosticKind>{
     lispb::DiagnosticKind::success,
-    lispb::DiagnosticKind::enum_value_domain_does_not_fit_its_signedness_within_the,
+    lispb::DiagnosticKind::enum_domain_overflow,
 };
 
 template <>
@@ -1652,45 +1697,44 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
         "type\000expected a top-level declaration\000C++ complete-definition dependency cycle: "
         "{}\000Invalid S7 field name '{}'\000Duplicate S7 field name: {}\000Enum string table "
         "exceeds uint32_t offsets\000No .clang-format found for generated file: {}\000Cannot "
-        "launch clang-format: {}\000clang-format failed for generated output\000Cannot launch "
-        "clang-format\000Cannot write temporary clang-format input\000Cannot write temporary "
-        "clang-format file list\000Cannot read formatted generated output\000Invalid S7 "
-        "constructor tag '{}'\000Duplicate S7 record tag '{}'\000Duplicate S7 record function "
-        "'{}'\000Duplicate generated output path: {}\000C++ initializer is below "
-        "INT64_MIN\000Generated output path is outside the output root: {}\000Cannot resolve "
-        "generated output root: {} ({})\000Cannot resolve generated output directory: {} "
-        "({})\000Generated output path escapes the output root: {}\000Cannot inspect generated "
-        "output path: {} ({})\000Generated output file must not be a symbolic link: {}\000Cannot "
-        "replace generated file: {} ({})\000Cannot write generated file: {} ({})\000Failed while "
-        "writing generated file: {} ({})\000Cannot lock generated output inventory\000Invalid "
-        "generated output inventory\000Expected one entry per generated output path\000Invalid "
-        "path in generated output inventory\000Output '{}' claimed by '{}' conflicts with "
-        "'{}'\000Cannot read generated output inventory: {} ({})\000Duplicate or reserved "
-        "generated output path: {}\000Refusing to remove non-generated orphan: {}\000enum-accessor "
-        "cannot independently set packed discriminator: {}\000enum-accessor needs an addressable "
-        "packed member: {}\000group field '{}' has no independent packed accessor\000duplicate "
-        "module '{}'\000duplicate module file '{}'\000unknown module dependency: {} -> "
-        "{}\000module cycle: {}{}\000{} must be a list\000{} must be (project-path ...)\000{} must "
-        "be relative\000project must contain exactly one 'lispb-project' form\000unsupported Lispb "
-        "language version; expected 2\000Expected a documentation path and a list of root record "
-        "tags\000Record '{}' field '{}': inline-members requires a single packed record value "
-        "inside a native record\000Record '{}' has ambiguous field '{}'\000Record '{}' has {} "
-        "constructor argument '{}'\000Record '{}' field '{}' has no registered S7 default for "
-        "'{}'\000Record '{}' positional constructor must require every field\000Record '{}' "
-        "optional field '{}' has no default\000Record group '{}' names unknown field "
-        "'{}'\000Record group '{}' repeats field '{}'\000S7 field names must contain lowercase "
-        "letters, digits or hyphens\000Unknown C++ type reference: {}\000{} must be in the range "
-        "{}..{}, got {}\000export specifier cannot be empty\000{} requires a nonnegative integer, "
-        "got -{}\000{} requires a #cpp raw literal; got #{}\000expected a #{} "
-        "initializer\000expected a Scheme default expression\000expected a scalar initializer or "
-        "#s7 expression\000expected a scalar initializer or #cpp expression\000view-function must "
-        "be const; use mutable-view-function for a mutable receiver\000append-columns requires an "
-        "owning SOA function\000mask-dimensions must be a list\000mask dimension must contain an "
-        "index name and extent expression\000Table column may have only one relationship\000only "
-        "one projections form is permitted\000S7 projection is not supported on this "
-        "declaration\000only one S7 projection is permitted\000only one C++ projection is "
-        "permitted\000helpers must be a list\000enum bit width must be between 1 and 64 "
-        "bits\000enum description must fit on one comment line\000expected 'pointer' or "
+        "launch clang-format: {} ({})\000clang-format failed for generated output\000Cannot write "
+        "temporary clang-format input: {} ({})\000Cannot write temporary clang-format file list: "
+        "{} ({})\000Cannot read formatted generated output: {} ({})\000Invalid S7 constructor tag "
+        "'{}'\000Duplicate S7 record tag '{}'\000Duplicate S7 record function '{}'\000Duplicate "
+        "generated output path: {}\000C++ initializer is below INT64_MIN\000Generated output path "
+        "is outside the output root: {}\000Cannot resolve generated output root: {} ({})\000Cannot "
+        "resolve generated output directory: {} ({})\000Generated output path escapes the output "
+        "root: {}\000Cannot inspect generated output path: {} ({})\000Generated output file must "
+        "not be a symbolic link: {}\000Cannot replace generated file: {} ({})\000Cannot write "
+        "generated file: {} ({})\000Failed while writing generated file: {} ({})\000Cannot lock "
+        "generated output inventory: {} ({})\000Invalid generated output inventory\000Expected one "
+        "entry per generated output path\000Invalid path in generated output inventory\000Output "
+        "'{}' claimed by '{}' conflicts with '{}'\000Cannot read generated output inventory: {} "
+        "({})\000Duplicate or reserved generated output path: {}\000Refusing to remove "
+        "non-generated orphan: {}\000enum-accessor cannot independently set packed discriminator: "
+        "{}\000enum-accessor needs an addressable packed member: {}\000group field '{}' has no "
+        "independent packed accessor\000duplicate module '{}'\000duplicate module file "
+        "'{}'\000unknown module dependency: {} -> {}\000module cycle: {}{}\000{} must be a "
+        "list\000{} must be (project-path ...)\000{} must be relative\000project must contain "
+        "exactly one 'lispb-project' form\000unsupported Lispb language version; expected "
+        "2\000Expected a documentation path and a list of root record tags\000Record '{}' field "
+        "'{}': inline-members requires a single packed record value inside a native "
+        "record\000Record '{}' has ambiguous field '{}'\000Record '{}' has {} constructor argument "
+        "'{}'\000Record '{}' field '{}' has no registered S7 default for '{}'\000Record '{}' "
+        "positional constructor must require every field\000Record '{}' optional field '{}' has no "
+        "default\000Record group '{}' names unknown field '{}'\000Record group '{}' repeats field "
+        "'{}'\000S7 field names must contain lowercase letters, digits or hyphens\000Unknown C++ "
+        "type reference: {}\000{} must be in the range {}..{}, got {}\000export specifier cannot "
+        "be empty\000{} requires a nonnegative integer, got -{}\000{} requires a #cpp raw literal; "
+        "got #{}\000expected a #{} initializer\000expected a Scheme default expression\000expected "
+        "a scalar initializer or #s7 expression\000expected a scalar initializer or #cpp "
+        "expression\000view-function must be const; use mutable-view-function for a mutable "
+        "receiver\000append-columns requires an owning SOA function\000mask-dimensions must be a "
+        "list\000mask dimension must contain an index name and extent expression\000Table column "
+        "may have only one relationship\000only one projections form is permitted\000S7 projection "
+        "is not supported on this declaration\000only one S7 projection is permitted\000only one "
+        "C++ projection is permitted\000helpers must be a list\000enum bit width must be between 1 "
+        "and 64 bits\000enum description must fit on one comment line\000expected 'pointer' or "
         "'reference'; got '{}'\000Declare the settings storage record before the settings "
         "module\000setting requires exactly one control declaration\000Setting category has no "
         "matching state record member\000Setting matches multiple state record members\000Setting "
@@ -1795,70 +1839,73 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
         "arguments\000expected (let ((name value) ...) body)\000expected (name value) in "
         "let\000duplicate let binding\000quotation requires one operand\000unquote outside "
         "quasiquote\000unquote-splicing requires a quasiquoted list\000{} expects at least {} "
-        "operands, got {}\000incompatible operand {} for {}\000{} / {}: division by zero\000{} / "
-        "{}: division by zero\000floating result out of range\000expected number, got {}\000{} / "
-        "0: division by zero\000{} * {} overflows\000integer overflow applying {} to magnitudes {} "
-        "and {}\000expected (for/list (pattern sequence) body)\000expected (pattern sequence) in "
-        "for/list\000expected a distinct binding name in for/list\000for/list requires list "
-        "syntax\000for/list expects a row with {} fields\000unquote-splicing requires one "
-        "operand\000unquote-splicing requires list syntax\000{} must be 'true' or 'false'\000{} is "
-        "out of range\000{} requires a float, got {}\000expected '{}' form\000'{}' requires {} "
-        "positional value{}\000property ':{}' requires a value\000duplicate property "
-        "':{}'\000expected a property or nested declaration\000missing required property "
-        "':{}'\000unknown property ':{}'\000nested declaration must begin with a "
-        "symbol\000unexpected nested declaration '{}'\000unknown {} '{}'\000{} must be text or a "
-        "symbol\000lispb_gensym_ is reserved for generated symbols\000unterminated raw literal "
-        "'#{}{{'; expected '{}'\000invalid numeric literal\000float32 literal out of "
-        "range\000float64 literal out of range\000invalid floating-point literal\000integer "
-        "literal out of range\000invalid integer literal\000unexpected character "
-        "'{}'\000unterminated text literal\000unsupported text escape\000expected (defmacro name "
-        "(parameters...) expression)\000macro name must start with a lowercase letter and not name "
-        "a built-in form\000&rest requires one final parameter\000invalid or duplicate macro "
-        "parameter\000expected exactly one expanded expression\000invalid binding "
-        "declaration\000macro '{}' expects {} arguments\000macro must return syntax\000unexpected "
-        "binding form; define, defmacro, import and export are top-level source "
-        "declarations\000expected an expression\000reader prefix requires an operand\000expected "
-        "')' after expression\000Cannot open LispB source: {} ({})\000Unterminated $column "
-        "reference in SOA '{}'\000Invalid $column path in SOA '{}'\000expected fmt all "
-        "<file>\000Expected a manifest, action and module name\000Unknown action: {}\000Unknown "
-        "Lispb module: {}\000Cannot resolve path: {} ({})\000Cannot create directory: {} "
-        "({})\000Cannot remove file: {} ({})\000Cannot inspect path: {} ({})\000Cannot read file: "
-        "{} ({})\000Cannot write file: {} ({})\000Cannot load module {}\000{}: Implicit value for "
-        "enumerator '{}' overflows the supported integer range\000{}: Explicitly unsigned enum "
-        "domain contains negative value {}.\000{}: Enum value domain does not fit its signedness "
-        "within the supported 64-bit range",
-        std::array<std::uint16_t, 371>{
+        "operands, got {}\000incompatible operand {} for {}\000incompatible operand {} for "
+        "{}\000incompatible operand {} for {}\000incompatible operand {} for {}\000{} must be an "
+        "integer, got {}\000{} must be an integer, got {}\000{} requires a float, got {}\000{} / "
+        "{}: division by zero\000{} / {}: division by zero\000floating result out of "
+        "range\000expected number, got {}\000{} / 0: division by zero\000{} * {} "
+        "overflows\000integer overflow applying {} to magnitudes {} and {}\000expected (for/list "
+        "(pattern sequence) body)\000expected (pattern sequence) in for/list\000expected a "
+        "distinct binding name in for/list\000for/list requires list syntax\000for/list expects a "
+        "row with {} fields\000unquote-splicing requires one operand\000unquote-splicing requires "
+        "list syntax\000{} must be 'true' or 'false'\000{} is out of range\000{} requires a float, "
+        "got {}\000expected '{}' form\000'{}' requires {} positional value{}\000property ':{}' "
+        "requires a value\000duplicate property ':{}'\000expected a property or nested "
+        "declaration\000missing required property ':{}'\000unknown property ':{}'\000nested "
+        "declaration must begin with a symbol\000unexpected nested declaration '{}'\000unknown {} "
+        "'{}'\000{} must be text or a symbol\000lispb_gensym_ is reserved for generated "
+        "symbols\000unterminated raw literal '#{}{{'; expected '{}'\000invalid numeric "
+        "literal\000float32 literal out of range\000float64 literal out of range\000invalid "
+        "floating-point literal\000integer literal out of range\000invalid integer "
+        "literal\000unexpected character '{}'\000unterminated text literal\000unsupported text "
+        "escape\000expected (defmacro name (parameters...) expression)\000macro name must start "
+        "with a lowercase letter and not name a built-in form\000&rest requires one final "
+        "parameter\000invalid or duplicate macro parameter\000expected exactly one expanded "
+        "expression\000invalid binding declaration\000macro '{}' expects {} arguments\000macro "
+        "must return syntax\000unexpected binding form; define, defmacro, import and export are "
+        "top-level source declarations\000expected an expression\000reader prefix requires an "
+        "operand\000expected ')' after expression\000Cannot open LispB source: {} "
+        "({})\000Unterminated $column reference in SOA '{}'\000Invalid $column path in SOA "
+        "'{}'\000expected fmt all <file>\000Expected a manifest, action and module name\000Unknown "
+        "action: {}\000Unknown Lispb module: {}\000Cannot resolve path: {} ({})\000Cannot create "
+        "directory: {} ({})\000Cannot remove file: {} ({})\000Cannot inspect path: {} "
+        "({})\000Cannot read file: {} ({})\000Cannot write file: {} ({})\000Cannot load module "
+        "{}\000{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis "
+        "range.\000{}: Explicitly unsigned enum domain contains negative value {}.\000{}: Enum "
+        "value domain does not fit its signedness within the supported 64-bit analysis range.",
+        std::array<std::uint16_t, 376>{
             0,     8,     58,    122,   167,   220,   272,   307,   366,   424,   487,   538,
             598,   642,   690,   742,   790,   835,   890,   942,   990,   1033,  1064,  1098,
-            1143,  1176,  1217,  1247,  1271,  1304,  1349,  1376,  1404,  1447,  1493,  1524,
-            1565,  1592,  1634,  1680,  1719,  1751,  1780,  1814,  1850,  1885,  1938,  1984,
-            2035,  2085,  2131,  2185,  2224,  2261,  2306,  2345,  2380,  2425,  2468,  2516,
-            2564,  2612,  2656,  2720,  2773,  2825,  2847,  2874,  2910,  2929,  2947,  2977,
-            2997,  3051,  3098,  3159,  3259,  3296,  3341,  3402,  3462,  3509,  3552,  3589,
-            3654,  3685,  3724,  3757,  3800,  3840,  3867,  3904,  3952,  4001,  4079,  4126,
-            4157,  4221,  4265,  4304,  4355,  4391,  4428,  4451,  4496,  4542,  4586,  4649,
-            4698,  4751,  4797,  4841,  4877,  4914,  4952,  4995,  5028,  5061,  5086,  5136,
-            5169,  5200,  5238,  5267,  5298,  5331,  5366,  5406,  5452,  5477,  5511,  5576,
-            5615,  5647,  5701,  5736,  5762,  5804,  5832,  5879,  5899,  5938,  5966,  5994,
-            6027,  6048,  6074,  6105,  6177,  6240,  6275,  6326,  6395,  6417,  6454,  6496,
-            6546,  6567,  6588,  6623,  6655,  6700,  6742,  6773,  6816,  6856,  6886,  6941,
-            7021,  7073,  7140,  7195,  7232,  7285,  7337,  7385,  7437,  7480,  7503,  7540,
-            7577,  7611,  7646,  7685,  7719,  7754,  7797,  7885,  7923,  7973,  7993,  8055,
-            8092,  8149,  8215,  8256,  8291,  8305,  8333,  8368,  8410,  8448,  8488,  8566,
-            8642,  8689,  8726,  8776,  8810,  8893,  8943,  8997,  9051,  9093,  9127,  9161,
-            9217,  9252,  9287,  9350,  9391,  9453,  9485,  9546,  9600,  9643,  9670,  9715,
-            9741,  9773,  9810,  9853,  9899,  9951,  9991,  10044, 10103, 10166, 10195, 10250,
-            10308, 10358, 10408, 10475, 10545, 10592, 10647, 10714, 10776, 10831, 10884, 10926,
-            10975, 11026, 11059, 11122, 11164, 11216, 11237, 11286, 11337, 11373, 11421, 11450,
-            11474, 11496, 11526, 11555, 11583, 11620, 11644, 11682, 11721, 11759, 11796, 11830,
-            11870, 11919, 11965, 12013, 12066, 12121, 12190, 12257, 12294, 12340, 12363, 12386,
-            12416, 12436, 12463, 12517, 12541, 12585, 12613, 12652, 12681, 12703, 12734, 12761,
-            12806, 12846, 12877, 12903, 12929, 12958, 12982, 13007, 13025, 13078, 13122, 13162,
-            13207, 13237, 13275, 13313, 13351, 13380, 13399, 13427, 13446, 13482, 13514, 13539,
-            13581, 13613, 13636, 13680, 13715, 13731, 13759, 13807, 13855, 13879, 13908, 13937,
-            13968, 13997, 14021, 14047, 14073, 14097, 14149, 14224, 14259, 14296, 14337, 14365,
-            14397, 14422, 14517, 14540, 14574, 14604, 14638, 14681, 14714, 14738, 14782, 14801,
-            14826, 14855, 14888, 14916, 14945, 14971, 14998, 15020, 15097, 15161, 15245},
+            1143,  1176,  1217,  1247,  1271,  1304,  1349,  1376,  1404,  1447,  1493,  1529,
+            1570,  1621,  1676,  1724,  1756,  1785,  1819,  1855,  1890,  1943,  1989,  2040,
+            2090,  2136,  2190,  2229,  2266,  2311,  2359,  2394,  2439,  2482,  2530,  2578,
+            2626,  2670,  2734,  2787,  2839,  2861,  2888,  2924,  2943,  2961,  2991,  3011,
+            3065,  3112,  3173,  3273,  3310,  3355,  3416,  3476,  3523,  3566,  3603,  3668,
+            3699,  3738,  3771,  3814,  3854,  3881,  3918,  3966,  4015,  4093,  4140,  4171,
+            4235,  4279,  4318,  4369,  4405,  4442,  4465,  4510,  4556,  4600,  4663,  4712,
+            4765,  4811,  4855,  4891,  4928,  4966,  5009,  5042,  5075,  5100,  5150,  5183,
+            5214,  5252,  5281,  5312,  5345,  5380,  5420,  5466,  5491,  5525,  5590,  5629,
+            5661,  5715,  5750,  5776,  5818,  5846,  5893,  5913,  5952,  5980,  6008,  6041,
+            6062,  6088,  6119,  6191,  6254,  6289,  6340,  6409,  6431,  6468,  6510,  6560,
+            6581,  6602,  6637,  6669,  6714,  6756,  6787,  6830,  6870,  6900,  6955,  7035,
+            7087,  7154,  7209,  7246,  7299,  7351,  7399,  7451,  7494,  7517,  7554,  7591,
+            7625,  7660,  7699,  7733,  7768,  7811,  7899,  7937,  7987,  8007,  8069,  8106,
+            8163,  8229,  8270,  8305,  8319,  8347,  8382,  8424,  8462,  8502,  8580,  8656,
+            8703,  8740,  8790,  8824,  8907,  8957,  9011,  9065,  9107,  9141,  9175,  9231,
+            9266,  9301,  9364,  9405,  9467,  9499,  9560,  9614,  9657,  9684,  9729,  9755,
+            9787,  9824,  9867,  9913,  9965,  10005, 10058, 10117, 10180, 10209, 10264, 10322,
+            10372, 10422, 10489, 10559, 10606, 10661, 10728, 10790, 10845, 10898, 10940, 10989,
+            11040, 11073, 11136, 11178, 11230, 11251, 11300, 11351, 11387, 11435, 11464, 11488,
+            11510, 11540, 11569, 11597, 11634, 11658, 11696, 11735, 11773, 11810, 11844, 11884,
+            11933, 11979, 12027, 12080, 12135, 12204, 12271, 12308, 12354, 12377, 12400, 12430,
+            12450, 12477, 12531, 12555, 12599, 12627, 12666, 12695, 12717, 12748, 12775, 12820,
+            12860, 12891, 12922, 12953, 12984, 13014, 13044, 13072, 13098, 13124, 13153, 13177,
+            13202, 13220, 13273, 13317, 13357, 13402, 13432, 13470, 13508, 13546, 13575, 13594,
+            13622, 13641, 13677, 13709, 13734, 13776, 13808, 13831, 13875, 13910, 13926, 13954,
+            14002, 14050, 14074, 14103, 14132, 14163, 14192, 14216, 14242, 14268, 14292, 14344,
+            14419, 14454, 14491, 14532, 14560, 14592, 14617, 14712, 14735, 14769, 14799, 14833,
+            14876, 14909, 14933, 14977, 14996, 15021, 15050, 15083, 15111, 15140, 15166, 15193,
+            15215, 15301, 15365, 15459},
     },
 };
 } // namespace ioj
