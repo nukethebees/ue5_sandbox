@@ -105,6 +105,50 @@ auto valid_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
         .modules.front();
 }
 
+TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
+    for (auto width : {0, 65, 257}) {
+        TestContext ctx;
+        auto const parsed{parse_test_manifest(
+            ctx,
+            std::format(
+                R"((schema widths :header "Widths.h" (enum Choice :bit-width {} (value First) (projections (cpp)))))",
+                width))};
+        ASSERT_FALSE(parsed);
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()),
+                  DiagnosticKind::enum_bit_width_must_be_between_1_and_64_bits);
+    }
+    for (auto width : {1, 64}) {
+        TestContext ctx;
+        auto const manifest{parse_ok(
+            ctx,
+            std::format(
+                R"((schema widths :header "Widths.h" (integer-scalar Index :signed false :bit-width {})))",
+                width))};
+        auto const& store{ctx.declarations};
+        auto const scalar{
+            store.items(store.normal_modules.declarations[manifest.modules.front()]).front()};
+        ASSERT_TRUE(store.integer_scalars.bit_width[scalar]);
+        EXPECT_EQ(store.integer_scalars.bit_width[scalar]->get(), width);
+    }
+}
+
+TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
+    for (auto member :
+         {"(member number double :default -9223372036854775809)",
+          "(function run void (parameter number double :default -9223372036854775809))"}) {
+        TestContext ctx;
+        auto const manifest{parse_ok(
+            ctx,
+            std::format(
+                R"((schema values :header "Values.h" (record Sample {} (projections (cpp)))))",
+                member))};
+        auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+        ASSERT_FALSE(graph);
+        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
+                  DiagnosticKind::cpp_initializer_is_below_int64_min);
+    }
+}
+
 TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
     TestContext ctx;
     auto render = [&](std::string_view values) {

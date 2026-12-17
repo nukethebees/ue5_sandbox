@@ -87,6 +87,18 @@ auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<s
     return ioj::ok<Result>(generated_headers(*files));
 }
 
+TEST(SingleAllocationSoa, ExpandsNestedAndRepeatedReferencesAcrossLines) {
+    TestContext ctx;
+    auto const headers{lispb::require_success(ctx.diagnostics, render(ctx, R"(
+ (table Child (column xs float))
+ (table Rows (column nested Child) (column ys float)
+  (view-function sum float :body ("auto x = $column(nested.xs)[0];"
+  "return x + $column(ys)[0] + $column(nested.xs)[1];"))))"))};
+    expect_contains_all(
+        headers,
+        {"auto x = this->nested().xs()[0];", "return x + this->ys()[0] + this->nested().xs()[1];"});
+}
+
 TEST(SingleAllocationSoa, AuthoredRowFunctionsSuppressAutomaticOverloads) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

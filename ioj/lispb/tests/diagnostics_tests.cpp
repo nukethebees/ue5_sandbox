@@ -1,4 +1,5 @@
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/sources.h>
 
@@ -6,6 +7,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <string_view>
 
 namespace lispb {
@@ -16,6 +18,45 @@ static_assert(FailureId::valid(DiagnosticId{1}));
 template <Kind kind>
 concept Recordable = requires(Diagnostics& diagnostics) { diagnostics.add<kind>({}); };
 static_assert(!Recordable<Kind::success>);
+TEST(Diagnostics, PropagatesOneEvaluationAcrossBothResultKinds) {
+    Strings strings;
+    Diagnostics diagnostics{strings};
+    auto const failure{diagnostics.add<Kind::unknown_property>({}, "bad")};
+    int calls{};
+    auto status = [&](auto read) -> DiagnosticId {
+        using Result = DiagnosticId;
+        RETURN_IF_ERROR(read());
+        return {};
+    };
+    auto value = [&](auto read) -> ErrorOr<int> {
+        using Result = ErrorOr<int>;
+        RETURN_IF_ERROR(read());
+        return ok<Result>(42);
+    };
+    auto failed_status = [&] {
+        ++calls;
+        return failure.get();
+    };
+    auto failed_value = [&]() -> ErrorOr<std::unique_ptr<int>> {
+        using Result = ErrorOr<std::unique_ptr<int>>;
+        ++calls;
+        return err<Result>(failure);
+    };
+    EXPECT_EQ(status(failed_status), failure.get());
+    EXPECT_EQ(status(failed_value), failure.get());
+    EXPECT_EQ(value(failed_status), std::unexpected{failure});
+    EXPECT_EQ(value(failed_value), std::unexpected{failure});
+    EXPECT_EQ(calls, 4);
+    EXPECT_EQ(status([] { return DiagnosticId{}; }), DiagnosticId{});
+    auto owned = [&]() -> ErrorOr<std::unique_ptr<int>> {
+        ++calls;
+        return std::make_unique<int>(1);
+    };
+    EXPECT_EQ(value(owned), 42);
+    EXPECT_EQ(calls, 5);
+    EXPECT_EQ(diagnostics.size(), 1u);
+}
+
 TEST(DiagnosticsDeathTest, RejectsRuntimeSuccessAsFailure) {
     DiagnosticId id{};
     EXPECT_DEATH(static_cast<void>(FailureId::make(id)), "A failure must identify");

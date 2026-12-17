@@ -25,6 +25,42 @@ namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 namespace {
 
+TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
+    for (auto name : {"not valid", "Second"}) {
+        TestContext ctx;
+        auto const manifest{parse_ok(ctx,
+                                     std::format(R"((schema inputs :header "Inputs.h"
+ (enum-array Bindings :index @Mapping :value int (projections (s7 :tag "bindings") (cpp)))
+ (enum Mapping :enum-array true (value First :serialized-name "{}") (value Second) (projections (cpp)))))",
+                                                 name))};
+        auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+        ASSERT_FALSE(graph);
+        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
+                  std::string_view{name} == "Second" ? DiagnosticKind::duplicate_s7_field_name
+                                                     : DiagnosticKind::invalid_s7_field_name);
+    }
+}
+
+TEST(RecordLowering, KeepsAuthoredGroupOrderForPackedAndInlineFields) {
+    TestContext ctx;
+    auto const manifest{parse_ok(ctx, R"(
+ (schema records :header "Records.h"
+  (packed-record Flags (member ready bool) (member active bool)
+   (group State active ready) (projections (cpp)))
+  (record Config (member flags @Flags :inline-members true) (member count int)
+   (group Values count ready active) (projections (cpp)))))")};
+    auto const files{render_ok(ctx, manifest)};
+    auto const& header{files.front().content};
+    auto const state{header.find("struct State")};
+    auto const values{header.find("struct Values")};
+    ASSERT_NE(state, std::string::npos);
+    ASSERT_NE(values, std::string::npos);
+    EXPECT_LT(header.find(" active;", state), header.find(" ready;", state));
+    EXPECT_LT(header.find(" count;", values), header.find(" ready;", values));
+    EXPECT_LT(header.find(" ready;", values), header.find(" active;", values));
+    EXPECT_NE(header.find(" active;", values), std::string::npos);
+}
+
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
