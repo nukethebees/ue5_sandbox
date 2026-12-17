@@ -87,21 +87,7 @@ void CppTypes::initialise_standard_types() {
 auto CppTypes::strings() const -> Strings& {
     return strings_;
 }
-void CppTypes::clear() {
-    spellings_.clear();
-    shapes_.clear();
-    name_components_.clear();
-    parts_.clear();
-    dependencies_.clear();
-    dependency_uses_.clear();
-    dependency_lists_.clear();
-    types_by_spelling_.clear();
-    dependency_spellings_.clear();
-    dependency_headers_.clear();
-    dependency_has_headers_.clear();
-    dependency_index_.clear();
-    initialise_standard_types();
-}
+
 auto CppTypes::append(StringId const spelling,
                       std::span<TypeDependencyId const> const dependencies,
                       CppTypeShape const shape) -> CppTypeId {

@@ -21,16 +21,6 @@ auto RegisteredTypes::index(RegisteredTypeId const id) const -> std::uint32_t {
     assert(id.value > 0 && id.value <= cpp_type.size());
     return id.value - 1;
 }
-void RegisteredTypes::clear() {
-    cpp_type.clear();
-    semantics.clear();
-    s7_defaults.clear();
-    integer_signedness.clear();
-    integer_minimums.clear();
-    integer_maximums.clear();
-    integer_widths.clear();
-    integer_codes.clear();
-}
 
 auto RegisteredTypes::add_integer(bool const signedness,
                                   PackedIntegerValue const minimum,

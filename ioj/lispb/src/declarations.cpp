@@ -31,46 +31,5 @@ auto Declarations::expanded_declarations(ModuleHandle const module) const
     }
     return expanded;
 }
-void Declarations::clear() {
-    initializers = {};
-    child_occurrences.clear();
-    child_occurrence_items_.clear();
-    enumerators.clear();
-    enums.clear();
-    enum_arrays.clear();
-    facade_methods.clear();
-    facades.clear();
-    functions.clear();
-    integer_scalars.clear();
-    module_settings_store.clear();
-    normal_modules.clear();
-    packed_named_codes.clear();
-    parameters.clear();
-    records.clear();
-    semantic_relations.clear();
-    setting_categories.clear();
-    setting_controls.clear();
-    settings.clear();
-    settings_modules.clear();
-    soa_mask_dimensions.clear();
-    soa_members.clear();
-    soas.clear();
-    type_refs.clear();
-    tagged_unions.clear();
-    type_ref_items_.clear();
-    declaration_handle_items_.clear();
-    enumerator_id_items_.clear();
-    facade_method_id_items_.clear();
-    function_schema_id_items_.clear();
-    keyword_items_.clear();
-    packed_named_code_id_items_.clear();
-    parameter_id_items_.clear();
-    record_group_items_.clear();
-    setting_category_id_items_.clear();
-    setting_id_items_.clear();
-    soa_mask_dimension_id_items_.clear();
-    soa_member_id_items_.clear();
-    string_id_items_.clear();
-}
 
 }

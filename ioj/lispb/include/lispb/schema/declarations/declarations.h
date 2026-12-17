@@ -53,7 +53,7 @@ class Declarations {
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
     [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
         -> std::vector<DeclarationHandle>;
-    void clear();
+
     template <typename Id>
     [[nodiscard]] auto items(SchemaRange<Id> range) const -> std::span<Id const> {
         return std::span<Id const>{item_storage<Id>()}.subspan(range.offset, range.count);

@@ -57,9 +57,6 @@ auto TypeRegistry::add(StringId const name,
     }
     return bind(name, registered.append(type, scalar));
 }
-void TypeRegistry::clear() {
-    entries.clear();
-}
 
 auto external_scalar_schema(Diagnostics& diagnostics,
                             TypeRegistry const& types,

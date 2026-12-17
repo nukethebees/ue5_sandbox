@@ -21,7 +21,7 @@ class Strings;
 class Forms {
   public:
     Forms();
-    void clear();
+
     [[nodiscard]] auto count() const -> std::uint32_t;
     [[nodiscard]] auto add_leaf(Tokens const& tokens, TokenId token, ExpansionId expansion = {})
         -> FormId;

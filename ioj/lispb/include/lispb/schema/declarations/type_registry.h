@@ -31,7 +31,6 @@ struct TypeRegistry {
     auto bind(StringId name, RegisteredTypeId type) -> bool;
     auto add(std::string_view name, cpp::CppTypeId type, ExternalScalarId scalar = {}) -> bool;
     auto add(StringId name, cpp::CppTypeId type, ExternalScalarId scalar = {}) -> bool;
-    void clear();
 
     cpp::CppTypes& cpp_types;
     Declarations& declarations;

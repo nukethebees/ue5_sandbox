@@ -1,61 +1,33 @@
 #pragma once
 #include <lispb/compiled_target.h>
-#include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/project_module_id.h>
-#include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/registered_types.h>
-#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/forms.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
 
 namespace lispb {
 class Project;
 
 class Compiler {
   public:
-    Compiler();
+    Compiler() = default;
     Compiler(Compiler const&) = delete;
     Compiler(Compiler&&) = delete;
     auto operator=(Compiler const&) -> Compiler& = delete;
     auto operator=(Compiler&&) -> Compiler& = delete;
 
-    auto strings() -> Strings& { return strings_; }
-    auto strings() const -> Strings const& { return strings_; }
+    auto diagnostics() -> Diagnostics& { return diagnostics_; }
     auto diagnostics() const -> Diagnostics const& { return diagnostics_; }
-    auto declarations() -> Declarations& { return declarations_; }
-    auto declarations() const -> Declarations const& { return declarations_; }
     auto sources() -> Sources& { return sources_; }
-    auto tokens() -> Tokens& { return tokens_; }
-    auto forms() -> Forms& { return forms_; }
-    auto cpp_types() -> cpp::CppTypes& { return cpp_types_; }
-    auto registered_types() -> RegisteredTypes& { return registered_types_; }
-    auto ir() -> cpp::CppIR& { return ir_; }
-    auto types() const -> schema::TypeGraph const& { return types_; }
-
-    auto compile(Project const& project, ProjectModuleId target) -> CompiledTarget&;
-    auto analyze(Project const& project, ProjectModuleId target) -> CompiledTarget&;
+    auto sources() const -> Sources const& { return sources_; }
+    auto compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget>;
   private:
     // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();
 
     Strings strings_;
     Diagnostics diagnostics_{strings_};
-    Declarations declarations_{strings_};
-    Sources sources_{strings_, diagnostics_};
-    Tokens tokens_;
-    Forms forms_;
-    cpp::CppTypes cpp_types_{strings_};
-    RegisteredTypes registered_types_{cpp_types_, declarations_};
-    cpp::CppIR ir_{strings_, cpp_types_};
-
-    Manifest manifest_;
-    schema::TypeGraph types_;
-    CompiledTarget output_;
+    Sources sources_{strings_};
 };
 
 } // namespace lispb

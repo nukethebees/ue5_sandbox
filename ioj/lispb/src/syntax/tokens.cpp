@@ -11,14 +11,7 @@
 namespace lispb {
 
 Tokens::Tokens() {
-    clear();
-}
 
-void Tokens::clear() {
-    integer_literals_.clear();
-    float32_literals_.clear();
-    float64_literals_.clear();
-    reference_names_.clear();
     spellings_.assign(1, {});
     payloads_.assign(1, 0);
     kinds_.assign(1, TokenKind::end);

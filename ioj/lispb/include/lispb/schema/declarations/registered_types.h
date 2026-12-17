@@ -35,7 +35,6 @@ class RegisteredTypes {
     // Require integer scalar metadata.
     auto integer_index(ExternalScalarId scalar) const -> std::uint32_t;
     static auto float_format(ExternalScalarId scalar) -> lispb::LanguageKeyword;
-    void clear();
 
     cpp::CppTypes& cpp_types;
     Declarations& declarations;

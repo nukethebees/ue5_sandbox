@@ -36,7 +36,6 @@ class CppTypes {
 
     auto strings() const -> Strings&;
     auto standard_types() const -> StandardTypes const& { return std; }
-    void clear();
 
     // Reuse a complete metadata match; equal spellings alone never identify types.
     auto intern(std::string_view spelling, std::span<TypeDependencyId const> dependencies = {})

@@ -25,16 +25,11 @@
 namespace lispb {
 
 Forms::Forms() {
-    clear();
-}
 
-void Forms::clear() {
     form_tokens_.assign(1, {});
     form_children_.assign(1, {});
     form_ends_.assign(1, 0);
     form_expansions_.assign(1, {});
-    child_ids_.clear();
-    file_forms_.clear();
 }
 
 auto Forms::count() const -> std::uint32_t {
