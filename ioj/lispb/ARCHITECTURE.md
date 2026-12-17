@@ -2,12 +2,16 @@
 
 ```mermaid
 flowchart LR
-    Project --> Closure["Dependency order including registry"]
-    Closure --> Source["Load all sources"] --> Lexer["Scan all files"] --> Tokens["Typed token columns"]
-    Tokens --> Parser --> AST["Forms"]
-    AST --> Evaluator["Evaluate in dependency order"] --> Registry --> Declarations["Expanded declarations and bindings"]
-    Declarations --> Analysis["Semantic analysis"] --> Models["Validated domain models"]
-    Models --> Lowering --> IR["C++ files"]
+    Project --> Closure["Resolved registry and ordered import closure"]
+    Closure --> Lexer --> Parser --> Forms
+    Forms --> Evaluation["Expansion and classified bindings"]
+    Evaluation --> Syntax["Classified declarations and checked properties"]
+    Syntax --> Analysis["Resolved declarations and enum domains"]
+    Analysis --> Types["Bound occurrences, fields, cases and table paths"]
+    Types --> Order["Aggregate dependency order"]
+    Order --> Layout["Widths, extents and complete packed layouts"]
+    Layout --> Dependencies["Definition order and forward declarations"]
+    Dependencies --> Lowering --> IR["C++ files"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
     Artifacts --> Publication["Publish files and update inventories"]
@@ -17,9 +21,11 @@ flowchart LR
 | --- | --- |
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
-| Evaluation | Own binding resolution, evaluation and macro expansion. Expansion uses the parser's typed representation and preserves provenance. |
-| Analysis | Interpret evaluated declarations and validate domain models for the complete selected entry before lowering. Domain forms belong here. |
-| Lowering | Construct target IR. |
+| Evaluation | Preserve the keyword and provenance of each expanded declaration through imports and exports. |
+| Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
+| Type graph | Bind names to typed IDs. Validate enum codes, tag coverage, reader requirements and generated names. Resolve C++ ownership and dependencies for emitted uses. |
+| Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
+| Lowering | Traverse resolved declarations and ordered layout collections to build target IR. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
 | Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
 
@@ -67,23 +73,6 @@ zero terminates through `ioj::require`. Propagation uses the enclosing function 
 `Result` alias and evaluates its argument once. Recovery loops return
 their first error after recording independent failures.
 
-## Domain models and outputs
-
-```mermaid
-flowchart LR
-    A[Parsed forms] --> E[Macro expansion]
-    E --> D[Declaration analysis]
-    D --> S[Resolved schema types]
-    D --> W[Widget document]
-    S --> C[Typed C++ IR]
-    W --> C
-    C --> R[C++ source]
-```
-
-Pass typed values/handles without repeating earlier stages. Never reinterpret numeric spelling downstream;
-analysis may convert typed payloads for its domain. Foreign-language text, intentional string operations,
-diagnostics and output rendering may operate on strings.
-
 ## Values and provenance
 
 ```mermaid
@@ -106,18 +95,20 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ```mermaid
 flowchart LR
-    Integers["Registered and generated integers"] --> Domains
-    Enums["Codes, aliases, groups and live values"] --> Domains
-    Widths["Authored widths 1–64"] --> Domains["Domain sufficiency and inferred widths"]
-    Domains --> Layout["Packed placements and independent accessors"]
-    Fields["Ordered record fields indexed by name"] --> Groups["Ordered group paths"]
-    Groups --> Layout
+    Domains["Integer and enum domains"] --> Cases["Ordered cases with enumerator IDs and codes"]
+    Cases --> Layout["Placements, visibility, guards and factory inputs"]
+    Fields["Direct members and visible field paths"] --> Groups["Group names and ordered fields"]
+    Fields --> Accessors["Accessor groups by enum occurrence"]
+    Layout --> Bind["Packed member ranges"]
+    Groups --> Bind
+    Accessors --> Bind
+    Bind --> IR["C++ IR"]
     Fields --> Settings["Bound settings and controls"] --> IR
-    Fields --> Keys["Validated Scheme keys and defaults"]
+    Fields --> Keys["Constructor positions, defaults and reader flags"]
     Keys --> Readers["Readers, constructors and documentation"]
-    Layout --> IR["C++ IR"]
+    Layout --> IR
     Defaults["Representable C++ initializers"] --> IR
-    Columns["Direct and flattened column paths"] --> Tables["Bound append columns and body references"] --> Views["Owner and view methods"] --> IR
+    Columns["Column paths and ordered mask members"] --> Tables["Bound append columns and body references"] --> Views["Owner and view methods"] --> IR
 ```
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
