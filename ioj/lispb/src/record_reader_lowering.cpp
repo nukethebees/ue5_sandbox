@@ -30,6 +30,7 @@
 #include <vector>
 
 namespace lispb::cpp::detail {
+
 auto record_reader_header_path(std::string_view const header) -> std::string {
     auto const path{std::filesystem::path{header}};
     return (path.parent_path() /
@@ -51,22 +52,26 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
+
         auto const definition{ctx.semantic.definition(type)};
         auto const& resolved{ctx.semantic.definitions().records};
         auto const& fields{resolved.arguments[definition]};
         auto const& requirements{resolved.readers[definition]};
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
+
         auto schema{node_list()};
         schema.add(
             constexpr_member(std_types().string_view, store_text("tag"), string_literal(s7.tag)));
 
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
+
         for (auto const& path : fields) {
             if (path.allows_none) {
                 absent.push_back(literal(names.size()));
             }
+
             names.push_back(string_literal(path.key));
         }
 
@@ -80,6 +85,7 @@ class RecordReaderLowering : public CppIRBuilder {
         if (requirements.projected) {
             bases.push_back(projection(ctx, value_type, fields));
         }
+
         auto const metadata{add_record({
             .name = template_id(name("RecordSchema"), {type_reference(value_type)}),
             .children = schema.build(),
@@ -99,16 +105,19 @@ class RecordReaderLowering : public CppIRBuilder {
         if (requirements.allows_none) {
             declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
         }
+
         if (!requirements.checked.empty()) {
             emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));
             declarations.add(field_checks(ctx, fields, requirements.checked), 2);
         }
+
         if (requirements.construct) {
             declarations.add(construction(ctx, fields), 2);
         }
 
         auto children{declarations.build()};
         auto const s7_namespace{store_text("ioj::s7")};
+
         if (!requirements.needs_reader()) {
             emission.header_global.push_back(namespace_node(s7_namespace, {metadata}));
             return;
@@ -129,6 +138,7 @@ class RecordReaderLowering : public CppIRBuilder {
         ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
         emission.reader_declarations.push_back(reader);
     }
+
   private:
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
@@ -140,25 +150,31 @@ class RecordReaderLowering : public CppIRBuilder {
                 symbol, NameOrigin::global, {dependency(symbol, "ioj/s7/record_projection.h")});
         }};
         std::vector<CppTypeId> descriptors;
+
         for (auto const& path : fields) {
             auto const member{path.member};
             auto const storage{path.storage};
             auto const field{members.name[member]};
+
             if (path.direct || path.kind == schema::ArgumentKind::excluded) {
                 descriptors.push_back(template_type(descriptor("DirectField"),
                                                     {address_of(scope_member(value_type, field))}));
                 continue;
             }
+
             auto const owner{storage.value ? ctx.resolve(members.type[storage]) : value_type};
             std::vector<Syntax> access{
                 address_of(scope_member(owner, field)),
                 address_of(scope_member(owner, "set_" + ctx.text(field))),
             };
+
             if (storage.value) {
                 access.push_back(address_of(scope_member(value_type, members.name[storage])));
             }
+
             descriptors.push_back(template_type(descriptor("PackedFieldAccess"), access));
         }
+
         return template_type(descriptor("RecordProjection"), descriptors);
     }
 
@@ -169,11 +185,14 @@ class RecordReaderLowering : public CppIRBuilder {
         if (bound.kind == BoundKind::float64) {
             return literal(bound.float64);
         }
+
         if (bound.integer.negative) {
             return literal(*packed_integer_as_signed(bound.integer));
         }
+
         return literal(bound.integer.magnitude);
     }
+
     auto constraint_arguments(LoweringContext& ctx, ChildOccurrenceId field)
         -> std::vector<Syntax> {
         auto const& members{ctx.declarations.child_occurrences};
@@ -183,36 +202,47 @@ class RecordReaderLowering : public CppIRBuilder {
             return type_reference(
                 named_type("ioj::s7::constraints::" + std::string{name}, NameOrigin::global));
         };
+
         auto const constraint{[&](std::string_view check) { checks.push_back(reference(check)); }};
+
         if (options.flags.nonzero()) {
             constraint("nonzero");
         }
+
         if (options.flags.positive()) {
             constraint("positive");
         }
+
         if (options.flags.nonnegative()) {
             constraint("nonnegative");
         }
+
         if (options.flags.finite()) {
             constraint("finite");
         }
+
         if (options.flags.nonempty()) {
             constraint("nonempty");
         }
+
         if (options.minimum.kind != BoundKind::absent) {
             checks.push_back(call(reference("minimum"), {bound_literal(options.minimum)}));
         }
+
         if (options.maximum.kind != BoundKind::absent) {
             checks.push_back(call(reference("maximum"), {bound_literal(options.maximum)}));
         }
+
         return checks;
     }
+
     auto array_member(std::string_view name, CppTypeId type, std::span<Syntax const> values)
         -> NodeId {
         auto const array_type{
             template_type(std_types().array, {type, intern_type(std::to_string(values.size()))})};
         return constexpr_member(array_type, store_text(name), init_list(values));
     }
+
     auto field_checks(LoweringContext& ctx,
                       std::span<schema::RecordArgument const> fields,
                       std::span<std::size_t const> checked) -> NodeId {
@@ -221,8 +251,10 @@ class RecordReaderLowering : public CppIRBuilder {
             std::vector<std::size_t> ordinals;
             std::vector<Syntax> checks;
         };
+
         std::vector<RuleGroup> groups;
         auto const& members{ctx.declarations.child_occurrences};
+
         for (auto index : checked) {
             auto const field{fields[index].member};
             auto const& rule{members.s7[field]};
@@ -244,6 +276,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         auto body{node_list()};
+
         for (auto const& group : groups) {
             auto const predicates{enum_group_predicates(
                 ctx.ir,
@@ -253,12 +286,15 @@ class RecordReaderLowering : public CppIRBuilder {
                 [](auto left, auto right) { return right == left + 1; },
                 [](auto index) { return index == 0; })};
             auto condition{predicates.front()};
+
             for (auto const predicate : std::span{predicates}.subspan(1)) {
                 condition = binary(BinaryOperator::logical_or, condition, predicate);
             }
+
             body.add(if_stmt(
                 condition, block({expr_stmt(call(named("check"), group.checks))}), {}, true));
         }
+
         return header_function(add_function({
             .name = name("checks"),
             .return_type = std_types().void_,
@@ -270,12 +306,14 @@ class RecordReaderLowering : public CppIRBuilder {
                 {value_template_parameter(std_types().size_t, store_text("I"))}),
         }));
     }
+
     auto construction(LoweringContext& ctx, std::span<schema::RecordArgument const> fields)
         -> NodeId {
         auto const& members{ctx.declarations.child_occurrences};
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};
         auto const count{fields.size()};
+
         for (std::size_t index{}; index < count; ++index) {
             auto const field{fields[index].member};
             if (fields[index].direct) {
@@ -285,6 +323,7 @@ class RecordReaderLowering : public CppIRBuilder {
                                   {literal(index)})));
             }
         }
+
         auto const factory{lambda({},
                                   {parameter("auto", initializers.empty() ? "" : "take")},
                                   block({return_stmt(init_list(initializers, value_type))}))};
@@ -292,6 +331,7 @@ class RecordReaderLowering : public CppIRBuilder {
             type_reference(named_type("ioj::s7::construct_record", NameOrigin::global)),
             {type_reference(value_type)},
             {named("ctx"), factory})};
+
         return header_function(add_function({
             .name = name("construct"),
             .return_type =

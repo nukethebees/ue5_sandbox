@@ -16,6 +16,7 @@
 
 namespace lispb::cpp::detail {
 namespace {
+
 class EnumAccessorLowering : public CppIRBuilder {
   public:
     EnumAccessorLowering(CppIR& ir, bool packed)
@@ -30,13 +31,16 @@ class EnumAccessorLowering : public CppIRBuilder {
         if (groups.empty()) {
             return {};
         }
+
         auto const& layout{graph.bit_layout(record)};
         auto const& members{ctx.declarations.child_occurrences};
         std::vector<CppTypeId> values(fields.direct.size());
+
         for (auto const& [key, group] : groups) {
             for (auto const& field : group.fields) {
                 auto& value{values[field.position]};
                 value = types[packed_ ? field.placements.begin : field.position];
+
                 if (packed_ && members.count[field.member]) {
                     value =
                         template_type(std_types().array,
@@ -44,10 +48,13 @@ class EnumAccessorLowering : public CppIRBuilder {
                 }
             }
         }
+
         auto functions{node_list()};
+
         for (auto setter : {false, true}) {
             functions.add(keyed_function(ctx, groups, layout, values, setter), 2);
         }
+
         for (auto const& [key, group] : groups) {
             auto const value{values[group.fields.front().position]};
             if (std::ranges::all_of(group.fields, [&](auto const& field) {
@@ -58,8 +65,10 @@ class EnumAccessorLowering : public CppIRBuilder {
                 }
             }
         }
+
         return functions.build();
     }
+
   private:
     auto matches(CppTypeId type) -> Expr {
         return reference(type_reference(template_type(std_types().same_as,
@@ -104,10 +113,12 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto const read = [&](StringId element) {
             return call(member_name(named("self"), element), {});
         };
+
         auto const write = [&](StringId element, Expr value) {
             auto const setter_name{std::string{"set_"} + std::string{type_strings().view(element)}};
             return expr_stmt(call(member_name(named("self"), setter_name), {value}));
         };
+
         auto const placements{layout.elements(field.placements)};
         if (!members.count[field.member]) {
             auto const name{store_text(placements.front().path)};
@@ -116,12 +127,15 @@ class EnumAccessorLowering : public CppIRBuilder {
 
         Nodes body;
         std::vector<Syntax> elements;
+
         if (setter) {
             auto const array_ref{decorate_type(value_type, "", " const&")};
             body.push_back(variable(
                 "auto const&", "array_value", static_cast_expr(array_ref, forwarded_value())));
         }
+
         std::uint64_t index{};
+
         for (auto const& placement : placements) {
             auto const element{store_text(placement.path)};
             if (setter) {
@@ -130,9 +144,11 @@ class EnumAccessorLowering : public CppIRBuilder {
                 elements.push_back(read(element));
             }
         }
+
         if (!setter) {
             body.push_back(return_stmt(init_list(elements, value_type)));
         }
+
         return block(body);
     }
 
@@ -144,15 +160,19 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto result{function(setter)};
         result.template_declaration = template_declaration(
             {value_template_parameter(intern_type("auto"), store_text("Key"))});
+
         if (setter) {
             result.parameters.push_back(parameter("auto&&", "value"));
         }
+
         auto const unsupported{
             static_assertion(literal(false), store_text("Unsupported enum accessor key"))};
         auto types{unsupported};
+
         for (auto const& [key, group] : groups | std::views::reverse) {
             auto const type{ctx.semantic.occurrences().cpp_type[group.enumeration]};
             auto values{unsupported};
+
             for (auto const& field : group.fields | std::views::reverse) {
                 auto const equal{binary(
                     BinaryOperator::equal,
@@ -163,6 +183,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                                  block({values}),
                                  true);
             }
+
             if (groups.size() == 1) {
                 result.requires_clause = matches(type);
                 result.implementation.body = {values};
@@ -170,9 +191,11 @@ class EnumAccessorLowering : public CppIRBuilder {
                 types = if_stmt(matches(type), block({values}), block({types}), true);
             }
         }
+
         if (groups.size() > 1) {
             result.implementation.body = {types};
         }
+
         return header_function(add_function(result));
     }
 
@@ -183,10 +206,13 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto const type{ctx.semantic.occurrences().cpp_type[group.enumeration]};
         auto result{function(setter)};
         result.parameters.push_back(parameter(type, "key"));
+
         if (setter) {
             result.parameters.push_back(parameter(value, "value"));
         }
+
         std::vector<SwitchCaseId> cases;
+
         for (auto const& field : group.fields) {
             auto const key{scope_member(type, ctx.declarations.enumerators.name[field.enumerator])};
             auto const callee{
@@ -195,6 +221,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                                      : template_call(callee, {key}, {})};
             cases.push_back(switch_case(key, block({return_stmt(invoke)}), false));
         }
+
         cases.push_back(
             switch_case({},
                         block({assertion(binary(BinaryOperator::logical_and,
@@ -203,8 +230,10 @@ class EnumAccessorLowering : public CppIRBuilder {
                                expr_stmt(call(std_types().unreachable))}),
                         false));
         result.implementation.body = {switch_stmt(named("key"), cases)};
+
         return header_function(add_function(result));
     }
+
     std::uint8_t packed_;
 };
 }

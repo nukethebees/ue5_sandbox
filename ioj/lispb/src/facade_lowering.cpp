@@ -36,11 +36,13 @@ class FacadeLowering : public CppIRBuilder {
   public:
     explicit FacadeLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
+
     auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission {
         auto const& facades{ctx.declarations.facades};
         auto const& method_schemas{ctx.declarations.functions};
         auto const& parameter_schemas{ctx.declarations.parameters};
         auto const& decls{ctx.declarations};
+
         auto const target_type{ctx.resolve(facades.target_type[facade])};
         auto const definitions_in_source{facades.definitions_in_source[facade]};
         auto const reference_target{facades.reference_target[facade]};
@@ -63,33 +65,41 @@ class FacadeLowering : public CppIRBuilder {
                                                                        named("new_target")))}},
             .flags = flags};
         std::vector<FunctionId> methods;
+
         for (auto const method : decls.items(facades.methods[facade])) {
             std::vector<Syntax> arguments;
+
             for (auto const parameter_id : decls.items(method_schemas.parameters[method])) {
                 auto type{ctx.resolve(parameter_schemas.type[parameter_id])};
                 auto const forwarding{type_spelling(type) == "auto&&"};
                 auto const is_pack{parameter_schemas.is_pack[parameter_id]};
                 auto const name{parameter_schemas.name[parameter_id]};
                 auto argument{named(name)};
+
                 if (forwarding) {
                     argument = template_call(type_reference(std_types().forward),
                                              {type_reference(decltype_type(argument))},
                                              {argument});
                 }
+
                 arguments.push_back(is_pack ? pack_expansion(argument) : Syntax{argument});
             }
+
             auto validation_dependencies{
                 schema_dependencies(ctx, facades.validation_dependencies[facade])};
             auto body{node_list()};
+
             if (!facades.validation_lines[facade].empty()) {
                 body.add(raw_lines(decls.items(facades.validation_lines[facade])));
             }
+
             auto const target{named(target_name)};
             auto const method_name{
                 method_schemas.target_name[method].value_or(method_schemas.name[method])};
             auto object{target};
             auto path{ctx.text(method_name)};
             bool pointer{!reference_target};
+
             for (auto separator{path.find('.')}; separator != std::string::npos;
                  separator = path.find('.')) {
                 auto const component{path.substr(0, separator)};
@@ -98,6 +108,7 @@ class FacadeLowering : public CppIRBuilder {
                 path.erase(0, separator + 1);
                 pointer = false;
             }
+
             auto const call_expr{call(member_name(object, path, pointer), arguments)};
             auto const return_type{ctx.resolve(method_schemas.return_type[method])};
             if (type_spelling(return_type) == "void") {
@@ -105,6 +116,7 @@ class FacadeLowering : public CppIRBuilder {
             } else {
                 body.add(return_stmt(call_expr, std::move(validation_dependencies)));
             }
+
             auto function{lower_schema_function(ctx, method, body.build())};
             function.flags = flags;
             methods.push_back(add_function(function));
@@ -126,25 +138,33 @@ class FacadeLowering : public CppIRBuilder {
                     std::unreachable();
             }
         };
+
         auto add_method = [&](lispb::LanguageKeyword visibility, FunctionId spec) {
             section(visibility).add(header_function(spec), 2);
         };
+
         add_method(facades.bind_access[facade], binding_id);
         auto const schemas{decls.items(facades.methods[facade])};
         auto const count{methods.size()};
+
         for (std::size_t i{}; i < count; ++i) {
             add_method(method_schemas.access[schemas[i]].value_or(facades.method_access[facade]),
                        methods[i]);
         }
+
         std::vector<StringId> friend_names;
+
         for (auto const friend_name : decls.items(facades.friends[facade])) {
             friend_names.push_back(store_text(ctx.text(friend_name)));
         }
+
         if (!friend_names.empty()) {
             private_nodes.add(friend_declaration(friend_names, facades.friend_kind[facade]), 1);
         }
+
         auto class_nodes{node_list()};
         std::optional<lispb::LanguageKeyword> last_access;
+
         for (auto const visibility : language_keyword_cpp_access_values) {
             auto const nodes{section(visibility).build()};
             if (!nodes.empty()) {
@@ -152,9 +172,11 @@ class FacadeLowering : public CppIRBuilder {
                 last_access = visibility;
             }
         }
+
         if (last_access != facades.target_access[facade]) {
             class_nodes.add(access(facades.target_access[facade], AccessIndentation::normal), 1);
         }
+
         class_nodes.add(reference_target
                             ? instance_member(decorate_type(target_type, "", "&"), target_name)
                             : instance_member(decorate_type(target_type, "", "*"),
@@ -167,13 +189,16 @@ class FacadeLowering : public CppIRBuilder {
                         .children = class_nodes.build(),
                         .export_specifier = facades.export_specifier[facade]})};
         auto definitions{node_list()};
+
         if (definitions_in_source) {
             auto const owner{intern_type(ctx.text(facades.name[facade]))};
             definitions.add(definition(binding_id, owner));
+
             for (auto const method : methods) {
                 definitions.new_lines(2).add(definition(method, owner));
             }
         }
+
         return DeclarationEmission{.header = {std::move(declaration_node)},
                                    .source = definitions.build()};
     }

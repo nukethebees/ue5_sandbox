@@ -16,6 +16,7 @@ namespace schema {
 class TypeGraph;
 }
 }
+
 namespace lispb::cpp {
 class CppIR;
 
@@ -28,6 +29,7 @@ struct ModuleLowerer {
     schema::TypeGraph const& graph;
 
     auto lower_modules(Manifest const& manifest) -> ErrorOr<std::vector<ModuleId>>;
+
   private:
     auto lower_output(Declarations& store, ModuleHandle module) -> ErrorOr<std::vector<ModuleId>>;
 };
@@ -37,6 +39,7 @@ struct ModuleRenderer {
     CppIR& ir;
 
     auto render_modules(std::span<ModuleId const> modules) -> ErrorOr<std::vector<GeneratedFile>>;
+
   private:
     auto schema_files(std::span<ModuleId const> modules) -> std::vector<CppFileId>;
     auto render_files(std::span<CppFileId const> files) -> ErrorOr<std::vector<GeneratedFile>>;

@@ -17,6 +17,7 @@ class TypeGraph;
 namespace lispb::cpp {
 class CppIR;
 }
+
 namespace lispb {
 class Declarations;
 }

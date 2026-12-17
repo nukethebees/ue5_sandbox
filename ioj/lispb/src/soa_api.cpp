@@ -55,6 +55,7 @@ class SoaApiLowering : public CppIRBuilder {
             has_custom_row_function(ctx, schema, receiver, "set")) {
             return base;
         }
+
         auto const operations{receiver == SoaReceiver::owner ? "OwnerRowOperations"
                                                              : "ViewRowOperations"};
         return template_type(named_type("ioj::soa_storage_detail::" + std::string{operations},
@@ -65,6 +66,7 @@ class SoaApiLowering : public CppIRBuilder {
                                                         : "ioj/single_allocation/view.h")}),
                              {named_type(type_name), base});
     }
+
     auto lower_soa_api(LoweringContext& parent_context,
                        DeclarationHandle schema,
                        SoaReceiver const receiver,
@@ -73,9 +75,11 @@ class SoaApiLowering : public CppIRBuilder {
         auto const& soas{ctx.declarations.soas};
         auto header{node_list()};
         auto source{node_list()};
+
         for (auto const alias : ctx.declarations.items(soas.using_declarations[schema])) {
             header.add(raw(std::format("using {};", ctx.text(alias)))).new_lines(1);
         }
+
         auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
             for (auto const function_id : ctx.declarations.items(functions)) {
                 auto const& function_schemas{ctx.declarations.functions};
@@ -84,22 +88,26 @@ class SoaApiLowering : public CppIRBuilder {
                 auto dependencies{
                     schema_dependencies(ctx, function_schemas.dependencies[function_id])};
                 Nodes implementation{raw_parts(body, dependencies)};
+
                 if (function_schemas.append_columns[function_id]) {
                     auto const& columns{resolved.append};
                     auto const parameters{
                         ctx.declarations.items(function_schemas.parameters[function_id])};
                     auto const& parameter_schemas{ctx.declarations.parameters};
                     std::string index_name{"row"};
+
                     while (std::ranges::any_of(parameters, [&](auto parameter_id) {
                         return ctx.text(parameter_schemas.name[parameter_id]) == index_name;
                     })) {
                         index_name += '_';
                     }
+
                     auto const index{named(index_name)};
                     auto append_body{node_list()};
                     append_body.add(variable("auto const", index_name, this_member_call("num")))
                         .add(expr_stmt(this_member_call("add_defaulted", {literal(1)})));
                     auto const count{columns.size()};
+
                     for (std::size_t column{}; column < count; ++column) {
                         append_body.add(assignment(
                             subscript(
@@ -109,6 +117,7 @@ class SoaApiLowering : public CppIRBuilder {
                                 index),
                             named(parameter_schemas.name[parameters[column]])));
                     }
+
                     auto const return_type{
                         ctx.resolve(function_schemas.trailing_return_type[function_id].value_or(
                             function_schemas.return_type[function_id]))};
@@ -118,6 +127,7 @@ class SoaApiLowering : public CppIRBuilder {
                                                     : init_list({index}, return_type)));
                     implementation = append_body.build();
                 }
+
                 auto const spec{
                     lower_schema_function(ctx, function_id, std::move(implementation), true)};
                 if (function_schemas.definition_in_source[function_id]) {
@@ -126,6 +136,7 @@ class SoaApiLowering : public CppIRBuilder {
                     auto const use_trailing_return{return_syntax == ReturnSyntax::direct &&
                                                    return_spelling != "auto" &&
                                                    return_spelling != "decltype(auto)"};
+
                     auto const published{add_function(spec)};
                     header.add(declaration(published)).new_lines(1);
                     source
@@ -139,6 +150,7 @@ class SoaApiLowering : public CppIRBuilder {
                 }
             }
         };
+
         if (receiver == SoaReceiver::owner) {
             append(soas.functions[schema]);
 
@@ -149,22 +161,27 @@ class SoaApiLowering : public CppIRBuilder {
                 append(soas.mutable_view_functions[schema]);
             }
         }
+
         return LoweredSoa{header.build(), source.build()};
     }
+
     auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes {
         auto const& soas{ctx.declarations.soas};
         auto const& members{ctx.declarations.soa_members};
         auto result{node_list()};
+
         if (soas.equivalent_type[schema]) {
             result
                 .add(using_declaration(store_text("equivalent_type"),
                                        ctx.resolve(*soas.equivalent_type[schema])))
                 .new_lines(1);
             std::vector<Syntax> args;
+
             for (auto member : ctx.declarations.items(soas.members[schema])) {
                 auto const name{ctx.text(members.name[member])};
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
+
             auto const constructor{soas.equivalent_constructor[schema]};
             auto const value{constructor
                                  ? call(reference_type(intern_type(ctx.text(*constructor))), args)
@@ -194,19 +211,24 @@ class SoaApiLowering : public CppIRBuilder {
                                        named_type("equivalent_type")))
                 .new_lines(1);
             std::vector<Syntax> values;
+
             for (auto const& column : table.columns) {
                 if (ctx.semantic.nested(column.path.back()).value) {
                     continue;
                 }
+
                 auto value{named("value")};
+
                 for (auto member : column.path) {
                     value = member_access(value, *members.equivalent_member[member]);
                     if (members.equivalent_accessor[member]) {
                         value = call(value);
                     }
                 }
+
                 values.push_back(value);
             }
+
             FunctionDefinition const function{
                 .name = this->name("equivalent_values"),
                 .return_type = intern_type("decltype(auto)"),
@@ -220,8 +242,10 @@ class SoaApiLowering : public CppIRBuilder {
                 .flags = FunctionDefinition::header_definition};
             result.add(header_function(add_function(function))).new_lines(1);
         }
+
         return result.build();
     }
+
   private:
     /* **************************************** */
     // Construction helpers
@@ -234,29 +258,35 @@ class SoaApiLowering : public CppIRBuilder {
         auto const& soas{decls.soas};
         auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
                                                             : soas.mutable_view_functions[schema]};
+
         return std::ranges::any_of(decls.items(functions), [&](auto function_id) {
             return ctx.text(decls.functions.name[function_id]) == name;
         });
     }
+
     auto expand_columns(LoweringContext& ctx,
                         schema::SoaBody const& resolved,
                         SoaReceiver const receiver) -> std::vector<Syntax> {
         std::string_view const body{resolved.text};
         std::vector<Syntax> result;
         std::size_t copied{};
+
         for (auto const& reference : resolved.columns) {
             auto const& path{reference.path};
             result.push_back(authored_fragment(body.substr(copied, reference.begin - copied)));
             auto const owner{receiver == SoaReceiver::owner};
             auto column{owner ? call(this->name("view")) : named("this")};
+
             for (std::size_t index{}; index < path.size(); ++index) {
                 column =
                     call(!owner && index == 0 ? pointer_member_access(column, ctx.text(path[index]))
                                               : member_access(column, ctx.text(path[index])));
             }
+
             result.push_back(column);
             copied = reference.end;
         }
+
         result.push_back(authored_fragment(body.substr(copied)));
         return result;
     }
@@ -267,6 +297,7 @@ class SoaApiLowering : public CppIRBuilder {
 auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes {
     return SoaApiLowering{ctx.ir}.schema_rows(ctx, schema);
 }
+
 auto soa_row_operations(LoweringContext& ctx,
                         DeclarationHandle schema,
                         SoaReceiver receiver,
@@ -274,6 +305,7 @@ auto soa_row_operations(LoweringContext& ctx,
                         CppTypeId base) -> CppTypeId {
     return SoaApiLowering{ctx.ir}.soa_row_operations(ctx, schema, receiver, type_name, base);
 }
+
 auto lower_soa_api(LoweringContext& ctx,
                    DeclarationHandle schema,
                    SoaReceiver const receiver,

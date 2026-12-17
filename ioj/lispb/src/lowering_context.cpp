@@ -18,18 +18,21 @@ namespace lispb::cpp::detail {
 auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
     auto const occurrence{semantic.resolved(module, reference)};
     auto const& occurrences{semantic.occurrences()};
+
     return occurrences.cpp_type[occurrence];
 }
 
 auto LoweringContext::for_declaration(DeclarationHandle declaration) const -> LoweringContext {
     auto result{*this};
     result.module = semantic.declaration_module(declaration);
+
     return result;
 }
 
 auto LoweringContext::nested_declaration(SoaMemberId member) const -> DeclarationHandle {
     return semantic.nested(member);
 }
+
 auto LoweringContext::text(StringId value) const -> std::string {
     return std::string{declarations.strings().view(value)};
 }

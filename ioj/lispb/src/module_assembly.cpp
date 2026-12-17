@@ -30,6 +30,7 @@ class ModuleAssembler : public CppIRBuilder {
   public:
     explicit ModuleAssembler(CppIR& ir)
         : CppIRBuilder{ir} {}
+
     auto assemble_module(LoweringContext& ctx,
                          ModuleSettingsId settings,
                          std::span<DeclarationEmission> emissions) -> std::vector<ModuleId> {
@@ -48,10 +49,12 @@ class ModuleAssembler : public CppIRBuilder {
         auto header{node_list()};
         auto source{node_list()};
         header.add(include_dependencies(), 2);
+
         if (!settings_store.prelude_lines[settings].empty()) {
             header.add(raw_lines(ctx.declarations.items(settings_store.prelude_lines[settings])),
                        2);
         }
+
         if (settings_store.source[settings].has_value()) {
             source.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted), 2);
             source.add(include_dependencies(), 2);
@@ -65,65 +68,82 @@ class ModuleAssembler : public CppIRBuilder {
         auto reader_declarations{node_list()};
         std::vector<StringId> reader_includes{store_text("ioj/s7/record_reader.h")};
         bool has_header{};
+
         auto flush_header_declarations = [&] {
             if (!has_header) {
                 return;
             }
+
             auto nodes{header_declarations.build()};
             if (auto const namespace_name{settings_store.namespace_name[settings]}) {
                 header_sections.add(namespace_node(*namespace_name, nodes));
             } else {
                 header_sections.append(nodes);
             }
+
             has_header = false;
         };
+
         bool has_source{};
         bool has_header_global{};
+
         for (auto& emission : emissions) {
             if (!emission.reader_declarations.empty()) {
                 reader_declarations.append(std::move(emission.reader_declarations)).new_lines(2);
             }
+
             for (auto const include_value : emission.reader_includes) {
                 if (std::ranges::find(reader_includes, include_value) == reader_includes.end()) {
                     reader_includes.push_back(include_value);
                 }
             }
+
             header.append(std::move(emission.header_prefix));
             if (!emission.header.empty()) {
                 if (has_header) {
                     header_declarations.new_lines(2);
                 }
+
                 header_declarations.append(std::move(emission.header));
                 has_header = true;
             }
+
             if (!emission.header_immediate_global.empty()) {
                 flush_header_declarations();
                 header_sections.new_lines(2).append(emission.header_immediate_global).new_lines(2);
             }
+
             if (!emission.header_global.empty()) {
                 if (has_header_global) {
                     header_global.new_lines(2);
                 }
+
                 header_global.append(std::move(emission.header_global));
                 has_header_global = true;
             }
+
             if (!emission.source.empty()) {
                 if (has_source) {
                     source_definitions.new_lines(2);
                 }
+
                 source_definitions.append(std::move(emission.source));
                 has_source = true;
             }
+
             format_generated = format_generated || emission.format_generated;
         }
+
         flush_header_declarations();
         auto source_nodes{source_definitions.build()};
         header.append(header_sections.build());
         header.append(header_global.build());
+
         if (!settings_store.epilogue_lines[settings].empty()) {
             header.add(raw_lines(ctx.declarations.items(settings_store.epilogue_lines[settings])),
                        2);
         }
+
         if (settings_store.namespace_name[settings]) {
             if (!source_nodes.empty()) {
                 source.add(namespace_node(*settings_store.namespace_name[settings],
@@ -132,6 +152,7 @@ class ModuleAssembler : public CppIRBuilder {
         } else {
             source.append(std::move(source_nodes));
         }
+
         CppFileFlags file_flags;
         file_flags.set_clang_format_off(!format_generated);
         file_flags.set_format_generated(format_generated);
@@ -139,10 +160,12 @@ class ModuleAssembler : public CppIRBuilder {
                                          .nodes = header.build(),
                                          .flags = file_flags})};
         CppFileId source_file;
+
         if (auto const path{settings_store.source[settings]}; path) {
             file_flags.set_pragma_once(false);
             source_file = add_file({.path = *path, .nodes = source.build(), .flags = file_flags});
         }
+
         std::vector<ModuleId> modules{
             append_module(settings_store.name[settings], header_file, source_file)};
 
@@ -151,9 +174,11 @@ class ModuleAssembler : public CppIRBuilder {
             auto reader{node_list()};
             reader.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
             reader.add(include_dependencies());
+
             for (auto const include_value : reader_includes) {
                 reader.add(include(include_value, IncludeStyle::quoted));
             }
+
             reader.new_lines(2);
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
             auto const reader_path{

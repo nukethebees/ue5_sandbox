@@ -16,11 +16,14 @@ auto enum_group_predicates(CppIR& ir,
                            auto starts_at_minimum) -> std::vector<Expr> {
     std::vector<Expr> predicates;
     auto const count{members.size()};
+
     for (std::size_t first{}; first < count;) {
         auto last{first};
+
         while (last + 1 < count && consecutive(members[last], members[last + 1])) {
             ++last;
         }
+
         auto const lower{member(members[first])};
         if (first == last) {
             predicates.push_back(ir.binary(BinaryOperator::equal, value, lower));
@@ -33,8 +36,10 @@ auto enum_group_predicates(CppIR& ir,
                                 ir.binary(BinaryOperator::greater_equal, value, lower),
                                 maximum));
         }
+
         first = last + 1;
     }
+
     return predicates;
 }
 }

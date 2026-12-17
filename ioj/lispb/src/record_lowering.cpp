@@ -33,6 +33,7 @@ class RecordLowering : public CppIRBuilder {
   public:
     explicit RecordLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
+
     auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
         auto const& records{ctx.declarations.records};
@@ -45,11 +46,14 @@ class RecordLowering : public CppIRBuilder {
                 {named_type(name + "Value"), reference_type(intern_type(ctx.text(*policy)))})};
             result.header.push_back(using_declaration(records.name[schema], constrained));
         }
+
         if (records.s7_projection[schema]) {
             lower_record_reader(ctx, schema, result);
         }
+
         return result;
     }
+
   private:
     auto record_node(LoweringContext& ctx, DeclarationHandle record_id) -> NodeId {
         auto const& records{ctx.declarations.records};
@@ -58,11 +62,14 @@ class RecordLowering : public CppIRBuilder {
                         (records.constraint_policy[record_id] ? "Value" : "")};
         auto members{node_list()};
         members.append(lower_record_groups(ctx, record_id, named_type(name)));
+
         if (records.generate_member_names[record_id]) {
             std::vector<Syntax> names;
+
             for (auto const field : ctx.declarations.items(records.members[record_id])) {
                 names.push_back(string_literal(record_members.name[field]));
             }
+
             auto const array_type{template_type(
                 std_types().array,
                 {std_types().string_view, intern_type(std::to_string(names.size()))})};
@@ -82,30 +89,39 @@ class RecordLowering : public CppIRBuilder {
                 .receiver = FunctionReceiver::const_};
             members.add(header_function(add_function(comparison)));
         }
+
         for (auto function_id : ctx.declarations.items(records.functions[record_id])) {
             members.add(header_function(add_function(lower_schema_function(ctx, function_id))));
         }
+
         if (records.comparison[record_id] != lispb::LanguageKeyword::none ||
             !records.functions[record_id].empty()) {
             members.new_lines(2);
         }
+
         std::vector<CppTypeId> types;
         auto const fields{ctx.declarations.items(records.members[record_id])};
         types.reserve(fields.size());
+
         for (auto member : fields) {
             types.push_back(lower_member_type(ctx, member));
         }
+
         members.append(lower_enum_accessors(ctx, ctx.semantic.declared(record_id), types));
         std::size_t position{};
+
         for (auto member : fields) {
             auto const initializer{record_members.initializer[member]};
             auto const type{types[position++]};
             std::optional<Syntax> default_syntax{};
+
             if (initializer.kind != InitializerKind::absent) {
                 default_syntax = lower_initializer(ctx, initializer, type);
             }
+
             members.add(instance_member(type, record_members.name[member], default_syntax), 1);
         }
+
         auto const created_record{
             add_record({.name = this->name(store_text(name)),
                         .children = members.build(),

@@ -28,16 +28,20 @@
 #include <vector>
 
 namespace lispb::cpp::detail {
+
 auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string {
     std::string result;
     bool first{true};
+
     for (auto const value : ctx.declarations.items(values)) {
         if (!first) {
             result += '\n';
         }
+
         result += ctx.declarations.strings().view(value);
         first = false;
     }
+
     return result;
 }
 
@@ -48,12 +52,15 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
 auto schema_dependencies(LoweringContext const& ctx, SchemaRange<BindingId> names)
     -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;
+
     for (auto name : ctx.declarations.items(names)) {
         result.append_range(
             ctx.declarations.cpp_types.dependencies(ctx.declarations.bindings.at(name).mapping));
     }
+
     return result;
 }
+
 namespace {
 
 class FunctionLowering : public CppIRBuilder {
@@ -71,8 +78,10 @@ class FunctionLowering : public CppIRBuilder {
         if (!count) {
             return element;
         }
+
         return template_type(std_types().array, {element, intern_type(std::to_string(*count))});
     }
+
     auto lower_schema_function(LoweringContext& ctx,
                                FunctionSchemaId schema,
                                std::optional<Nodes> body,
@@ -81,16 +90,20 @@ class FunctionLowering : public CppIRBuilder {
         auto const& functions{decls.functions};
         auto const& parameter_schemas{decls.parameters};
         std::vector<FunctionParameterId> parameters;
+
         for (auto const parameter_id : decls.items(functions.parameters[schema])) {
             auto const default_value{parameter_schemas.default_value[parameter_id]};
             auto type{ctx.resolve(parameter_schemas.type[parameter_id])};
+
             if (parameter_schemas.is_pack[parameter_id]) {
                 type = decorate_type(type, "", "...");
             }
+
             Syntax default_syntax{};
             if (default_value) {
                 default_syntax = lower_initializer(ctx, *default_value, type);
             }
+
             parameters.push_back(
                 parameter(type, parameter_schemas.name[parameter_id], default_syntax));
         }
@@ -103,6 +116,7 @@ class FunctionLowering : public CppIRBuilder {
         auto const return_type{ctx.resolve(trailing.value_or(functions.return_type[schema]))};
         auto const template_parameters{functions.template_parameters[schema]};
         auto const constraint{functions.requires_clause[schema]};
+
         FunctionFlags flags;
         flags.set_is_constexpr(functions.is_constexpr[schema] != 0);
         flags.set_is_inline(inline_header_definition && !functions.definition_in_source[schema]
@@ -142,6 +156,7 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
     auto& ir{ctx.ir};
     auto const& values{ctx.declarations.initializers};
     auto const index{initializer.index};
+
     switch (initializer.kind) {
         case InitializerKind::absent:
             std::unreachable();
@@ -151,9 +166,11 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
                 auto const value{packed_integer_as_signed(integer)};
                 return ir.literal(*value);
             }
+
             if (integer.magnitude <= std::numeric_limits<int>::max()) {
                 return ir.literal(static_cast<int>(integer.magnitude));
             }
+
             return ir.literal(integer.magnitude);
         }
         case InitializerKind::float32:
@@ -162,6 +179,7 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
             if (ir.types.spelling(destination) == "float") {
                 return ir.literal(static_cast<float>(values.float64_values[index]));
             }
+
             return ir.literal(values.float64_values[index]);
         case InitializerKind::boolean:
             return ir.literal(index != 0);
@@ -172,6 +190,7 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
         case InitializerKind::target:
             return ir.authored_fragment(values.texts[index]);
     }
+
     std::unreachable();
 }
 

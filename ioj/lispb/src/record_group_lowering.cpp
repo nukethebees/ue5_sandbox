@@ -31,13 +31,16 @@ class GroupLowering : public CppIRBuilder {
         auto result{node_list()};
         auto const& declarations{ctx_.declarations};
         auto const type{ctx_.semantic.declared(record)};
+
         for (auto const& group :
              ctx_.semantic.definitions().records.fields[ctx_.semantic.definition(type)].groups) {
             auto const unpack{name(group.unpack)};
+
             for (auto const read_only : {false, true}) {
                 auto const& view_name{read_only ? group.const_view : group.view};
                 auto members{node_list()};
                 std::vector<Syntax> initializers;
+
                 for (auto const& path : group.fields) {
                     auto const field{lower_field(path, self, read_only)};
                     members.add(instance_member(field.type,
@@ -45,6 +48,7 @@ class GroupLowering : public CppIRBuilder {
                                 1);
                     initializers.push_back(field.initializer);
                 }
+
                 result.add(add_record({.name = name(view_name), .children = members.build()}), 2);
                 FunctionDefinition const method{
                     .name = unpack,
@@ -57,6 +61,7 @@ class GroupLowering : public CppIRBuilder {
                     .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
                 result.add(header_function(add_function(method)), 2);
             }
+
             // A const lvalue receiver alone also accepts temporaries.
             result.add(header_function(add_function(
                            {.name = unpack,
@@ -65,6 +70,7 @@ class GroupLowering : public CppIRBuilder {
                             .receiver = FunctionReceiver::const_rvalue})),
                        2);
         }
+
         return result.build();
     }
 
@@ -86,17 +92,20 @@ class GroupLowering : public CppIRBuilder {
                                {dependency("std::remove_reference_t", "type_traits")}),
                     {type});
             }
+
             return GroupField{decorate_type(type, "", read_only ? " const&" : "&"),
                               named(members.name[path.member])};
         }
 
         auto owner_type{self};
         auto object{unary(UnaryOperator::dereference, named("this"))};
+
         if (path.storage.value != 0) {
             auto const reference{members.type[path.storage]};
             owner_type = ctx_.resolve(reference);
             object = named(members.name[path.storage]);
         }
+
         auto const proxy{template_type(
             named_type("ioj::PackedFieldRef",
                        NameOrigin::global,
@@ -108,6 +117,7 @@ class GroupLowering : public CppIRBuilder {
             return GroupField{nested_type(proxy, "value_type"),
                               call(member_name(object, path.accessor))};
         }
+
         return GroupField{proxy, init_list({object}, proxy)};
     }
 

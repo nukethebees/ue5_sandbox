@@ -52,6 +52,7 @@ class SettingsLowering : public CppIRBuilder {
         std::string name;
         std::vector<SettingId> settings;
     };
+
     std::vector<ValueType> types_;
     std::map<StringId, std::string> names_;
     auto title(std::string const& raw) -> std::string const& {
@@ -59,8 +60,10 @@ class SettingsLowering : public CppIRBuilder {
         if (inserted) {
             it->second = title_case(raw);
         }
+
         return it->second;
     }
+
     struct SettingsFunctions {
         std::array<FunctionId, 3> descriptors;
         FunctionId visitor;
@@ -83,6 +86,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& settings_store{ctx.declarations.module_settings_store};
         auto const settings{modules.settings[module]};
         auto const setting_list{ctx.declarations.items(modules.settings_list[module])};
+
         for (auto setting : setting_list) {
             auto const type{ctx.resolve(setting_schemas.value_type[setting])};
             auto const it{
@@ -94,6 +98,7 @@ class SettingsLowering : public CppIRBuilder {
                                            : *it};
             entry.settings.push_back(setting);
         }
+
         auto const functions{build_functions(ctx, module)};
         auto result_result{build_type_headers(ctx, module)};
         RETURN_IF_ERROR(result_result);
@@ -101,11 +106,13 @@ class SettingsLowering : public CppIRBuilder {
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
         auto header_nodes{node_list()};
+
         for (auto const type : {"GameSettingCategoryDescriptor", "GameSettingDescriptor"}) {
             auto const include_value{
                 (include_directory / (snake_case_type_name(type) + ".h")).generic_string()};
             header_nodes.add(include(store_text(include_value), IncludeStyle::quoted), 1);
         }
+
         auto const storage_module{modules.storage_module[module]};
         auto const state_include{source_include(ctx, storage_module)};
         header_nodes.add(include(store_text(state_include), IncludeStyle::quoted), 1)
@@ -114,23 +121,30 @@ class SettingsLowering : public CppIRBuilder {
         if (!prelude.empty()) {
             header_nodes.add(raw(join_lines(ctx, prelude)), 2);
         }
+
         auto declarations{node_list()};
+
         for (auto function_id : functions.descriptors) {
             declarations.add(declaration(function_id), 1);
         }
+
         declarations.add(header_function(functions.visitor), 2);
+
         for (auto const setter : functions.setters) {
             declarations.add(declaration(setter), 1);
         }
+
         if (auto const scope{settings_store.namespace_name[settings]}) {
             header_nodes.add(namespace_node(*scope, declarations.build()));
         } else {
             header_nodes.append(declarations.build());
         }
+
         auto const header_file{add_file({.path = settings_store.header[settings],
                                          .nodes = header_nodes.build(),
                                          .flags = CppFileDefinition::formatted_header})};
         CppFileId source_file;
+
         if (auto const path{settings_store.source[settings]}) {
             auto source_nodes{node_list()};
             source_nodes
@@ -141,9 +155,11 @@ class SettingsLowering : public CppIRBuilder {
                                     .nodes = source_nodes.build(),
                                     .flags = CppFileDefinition::formatted_source});
         }
+
         result.push_back(append_module(settings_store.name[settings], header_file, source_file));
         return ok<Result>(std::move(result));
     }
+
   private:
     /* **************************************** */
     // Construction helpers
@@ -156,6 +172,7 @@ class SettingsLowering : public CppIRBuilder {
             if (token.empty()) {
                 return;
             }
+
             if (token == "aa") {
                 result += "AA";
             } else if (token == "vsync") {
@@ -167,9 +184,11 @@ class SettingsLowering : public CppIRBuilder {
                     static_cast<char>(std::toupper(static_cast<unsigned char>(token.front())));
                 result += token;
             }
+
             token.clear();
             capitalize = true;
         };
+
         for (auto const character : value) {
             if (character == '_' || character == '-' || character == ':') {
                 flush_token();
@@ -180,9 +199,11 @@ class SettingsLowering : public CppIRBuilder {
                 capitalize = false;
             }
         }
+
         flush_token();
         return result;
     }
+
     auto control_name(lispb::LanguageKeyword const value) -> std::string_view {
         switch (value) {
             case lispb::LanguageKeyword::toggle:
@@ -199,6 +220,7 @@ class SettingsLowering : public CppIRBuilder {
                 std::unreachable();
         }
     }
+
     auto device_name(lispb::LanguageKeyword const value) -> std::string_view {
         switch (value) {
             case lispb::LanguageKeyword::shared:
@@ -211,25 +233,33 @@ class SettingsLowering : public CppIRBuilder {
                 std::unreachable();
         }
     }
+
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
         auto const& decls{ctx.declarations};
         auto const type{decls.settings.value_type[setting]};
+
         return title(ctx.text(decls.type_refs.unprefixed(type)));
     }
+
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
+
     auto read_setting(SettingSchemas const& settings, SettingId setting, Expr state) -> Expr {
         auto const group{member_access(state, settings.category[setting])};
         auto const name{settings.name[setting]};
+
         if (auto const storage{settings.packed_storage[setting]}) {
             return member_call(member_access(group, *storage), name);
         }
+
         return member_access(group, name);
     }
+
     auto build_functions(LoweringContext& ctx, ModuleHandle const module) -> SettingsFunctions {
         auto const& decls{ctx.declarations};
         auto const state_name{ctx.text(decls.settings_modules.state_name[module])};
         auto const settings{decls.items(decls.settings_modules.settings_list[module])};
+
         auto const state{named("state")};
         auto const id{named("id")};
         auto const value{named("value")};
@@ -247,10 +277,12 @@ class SettingsLowering : public CppIRBuilder {
                                       .export_specifier =
                                           decls.settings_modules.export_specifier[module]};
         };
+
         auto span_type = [&](std::string_view element) {
             return template_type(std_types().span,
                                  {decorate_type(named_type(element), "", " const")});
         };
+
         auto const categories{create("game_setting_category_descriptors",
                                      span_type("GameSettingCategoryDescriptor"),
                                      {},
@@ -267,6 +299,7 @@ class SettingsLowering : public CppIRBuilder {
                                           static_cast_expr(std_types().size_t, id)))})};
 
         std::vector<SwitchCaseId> visitor_cases;
+
         for (auto setting : settings) {
             auto const field{read_setting(decls.settings, setting, state)};
             auto const other_fields{read_setting(decls.settings, setting, named("other_states"))};
@@ -278,6 +311,7 @@ class SettingsLowering : public CppIRBuilder {
                                                     {field, pack_expansion(other_fields)}))}),
                             false));
         }
+
         FunctionDefinition const visitor{
             .name = this->name("visit_game_setting"),
             .return_type = intern_type("auto"),
@@ -293,9 +327,11 @@ class SettingsLowering : public CppIRBuilder {
 
         SettingsFunctions result{
             add_functions(categories, descriptors, descriptor), add_function(visitor), {}};
+
         for (auto const& entry : types_) {
             auto const type{entry.type};
             std::vector<SwitchCaseId> cases;
+
             for (auto setting : entry.settings) {
                 auto const name{decls.settings.name[setting]};
                 auto const group{member_access(state, decls.settings.category[setting])};
@@ -309,6 +345,7 @@ class SettingsLowering : public CppIRBuilder {
                                 block({write, return_stmt(literal(true))}),
                                 false));
             }
+
             cases.push_back(switch_case({}, block({return_stmt(literal(false))}), false));
             result.setters.push_back(add_function(create(
                 "set_game_setting_value",
@@ -316,8 +353,10 @@ class SettingsLowering : public CppIRBuilder {
                 {parameter(state_name + "&", "state"), id_parameter, parameter(type, "value")},
                 {switch_stmt(id, cases)})));
         }
+
         return result;
     }
+
     auto build_type_headers(LoweringContext& ctx, ModuleHandle const module)
         -> ErrorOr<std::vector<ModuleId>> {
         using Result = ErrorOr<std::vector<ModuleId>>;
@@ -328,6 +367,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const settings{modules.settings[module]};
         auto const setting_list{decls.items(modules.settings_list[module])};
+
         std::vector<std::string> setting_names;
         std::vector<std::string> category_names;
 
@@ -337,8 +377,10 @@ class SettingsLowering : public CppIRBuilder {
         auto const type_identity{named_type("std::type_identity",
                                             NameOrigin::global,
                                             {dependency("std::type_identity", "type_traits")})};
+
         std::vector<std::string> option_providers;
         std::vector<std::string> availability_providers;
+
         for (auto const& entry : types_) {
             auto const type{entry.type};
             auto const& type_name{entry.name};
@@ -352,20 +394,24 @@ class SettingsLowering : public CppIRBuilder {
                 .flags = FunctionDefinition::constexpr_header_definition};
             payload_types.add(header_function(add_function(payload_type)), 2);
         }
+
         for (auto setting : setting_list) {
             auto const control_row{setting_schemas.control[setting]};
             auto const type_name{setting_type_name(ctx, setting)};
             if (!std::ranges::contains(type_names, type_name)) {
                 type_names.push_back(type_name);
             }
+
             setting_names.push_back(title(ctx.text(setting_schemas.name[setting])));
             if (auto const provider{controls.options_provider[control_row]}) {
                 option_providers.push_back(ctx.text(*provider));
             }
+
             if (auto const provider{controls.availability_provider[control_row]}) {
                 availability_providers.push_back(ctx.text(*provider));
             }
         }
+
         for (auto const category : decls.items(modules.categories[module])) {
             category_names.push_back(title(ctx.text(decls.setting_categories.name[category])));
         }
@@ -383,20 +429,24 @@ class SettingsLowering : public CppIRBuilder {
                                Nodes const& global = {}) {
             auto header{node_list()};
             header.add(include_dependencies(), 1);
+
             for (auto const type : type_headers) {
                 auto const include_value{
                     (include_directory / (snake_case_type_name(type) + ".h")).generic_string()};
                 header.add(include(store_text(include_value), IncludeStyle::quoted), 1);
             }
+
             header.new_lines(2);
             if (!prelude.empty()) {
                 header.add(raw(join_lines(ctx, prelude)), 2);
             }
+
             if (auto const scope{settings_store.namespace_name[settings]}) {
                 header.add(namespace_node(*scope, declarations));
             } else {
                 header.append(declarations);
             }
+
             header.append(global);
             auto const path{output_directory / (snake_case_type_name(name) + ".h")};
             auto const file{add_file({.path = store_text(path.generic_string()),
@@ -404,22 +454,28 @@ class SettingsLowering : public CppIRBuilder {
                                       .flags = CppFileDefinition::formatted_header})};
             result.push_back(append_module(store_text(name), file));
         };
+
         auto add_enum = [&](std::string_view const name, std::vector<std::string> const& names) {
             std::vector<EnumValueId> values;
+
             for (auto const& value : names) {
                 values.push_back(enumerator(store_text(value)));
             }
+
             emit_header(name, {enumeration(store_text(name), std_types().u8, values)}, {});
         };
+
         add_enum("GameSetting", setting_names);
         add_enum("GameSettingCategory", category_names);
         add_enum("SettingControlKind",
                  {"Toggle", "Choice", "FloatRange", "IntegerRange", "Custom"});
         add_enum("GameSettingDevice", {"Shared", "KeyboardMouse", "Controller"});
         std::vector<EnumValueId> value_type_enumerators;
+
         for (auto const& name : type_names) {
             value_type_enumerators.push_back(enumerator(store_text(name)));
         }
+
         auto value_type_nodes{node_list()};
         value_type_nodes
             .add(enumeration(
@@ -441,11 +497,14 @@ class SettingsLowering : public CppIRBuilder {
             std::ranges::sort(names);
             auto const duplicates{std::ranges::unique(names)};
             names.erase(duplicates.begin(), duplicates.end());
+
             for (auto const& name : names) {
                 result.push_back(title(name));
             }
+
             return result;
         };
+
         add_enum("GameSettingOptionProvider", provider_names(option_providers, {"None"}));
         add_enum("GameSettingAvailabilityProvider",
                  provider_names(availability_providers, {"Always"}));
@@ -459,15 +518,18 @@ class SettingsLowering : public CppIRBuilder {
                                       std::initializer_list<RecordField> fields,
                                       std::initializer_list<std::string_view> const includes) {
             auto members{node_list()};
+
             for (auto const& [type, member] : fields) {
                 members.add(instance_member(type, store_text(member)), 1);
             }
+
             auto const record_id{
                 add_record({.name = this->name(store_text(name)),
                             .children = members.build(),
                             .export_specifier = modules.export_specifier[module]})};
             emit_header(name, {record_id}, includes);
         };
+
         emit_record_header(
             "GameSettingCategoryDescriptor",
             {{named_type("GameSettingCategory"), "id"}, {std_types().string_view, "label"}},
@@ -497,6 +559,7 @@ class SettingsLowering : public CppIRBuilder {
 
         return ok<Result>(std::move(result));
     }
+
     auto build_source(LoweringContext& ctx,
                       ModuleHandle const module,
                       SettingsFunctions const& functions) -> Nodes {
@@ -511,13 +574,16 @@ class SettingsLowering : public CppIRBuilder {
         };
 
         std::vector<Syntax> categories;
+
         for (auto const category : decls.items(modules.categories[module])) {
             categories.push_back(init_list({
                 enum_value("GameSettingCategory", title(ctx.text(category_schemas.name[category]))),
                 text_value(ctx.text(category_schemas.label[category])),
             }));
         }
+
         std::vector<Syntax> descriptors;
+
         for (auto const setting : decls.items(modules.settings_list[module])) {
             auto const control_row{setting_schemas.control[setting]};
             auto const options{controls.options_provider[control_row]};
@@ -550,6 +616,7 @@ class SettingsLowering : public CppIRBuilder {
                 "",
                 " const");
         };
+
         globals
             .add(instance_member(array_type("GameSettingCategoryDescriptor", categories.size()),
                                  store_text("category_descriptors"),
@@ -560,9 +627,11 @@ class SettingsLowering : public CppIRBuilder {
                                  init_list({init_list(descriptors)})));
         auto source{node_list()};
         source.add(namespace_node(store_text(""), globals.build()), 2);
+
         for (auto function_id : functions.descriptors) {
             source.add(definition(function_id), 2);
         }
+
         for (auto const setter : functions.setters) {
             source.add(definition(setter), 2);
         }
@@ -571,6 +640,7 @@ class SettingsLowering : public CppIRBuilder {
         if (auto const namespace_name{decls.module_settings_store.namespace_name[settings]}) {
             return {namespace_node(*namespace_name, nodes)};
         }
+
         return nodes;
     }
 };

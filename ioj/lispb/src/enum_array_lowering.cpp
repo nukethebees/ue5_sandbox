@@ -49,6 +49,7 @@ class EnumArrayLowering : public CppIRBuilder {
             {index})};
 
         std::vector<Syntax> names;
+
         for (auto const field :
              ctx.semantic.definitions().enum_arrays.field_names[ctx.semantic.definition(type)]) {
             names.push_back(string_literal(field));
@@ -69,6 +70,7 @@ class EnumArrayLowering : public CppIRBuilder {
             .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
         })};
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
+
         return emission;
     }
 };
