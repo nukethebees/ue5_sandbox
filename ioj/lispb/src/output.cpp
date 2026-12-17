@@ -408,17 +408,23 @@ auto is_generated_file(Diagnostics& diagnostics, std::filesystem::path const& pa
 
 } // namespace
 
+struct PreparedArtifact {
+    ArtifactId id;
+    std::filesystem::path relative;
+    std::string key;
+};
+using PreparedOutputs = std::vector<PreparedArtifact>;
 struct PublicationChanges {
-    std::vector<ArtifactId> outdated;
+    PreparedOutputs outdated;
     std::vector<std::string> orphans;
     std::string inventory;
 };
 
-static auto validate_outputs(Diagnostics& diagnostics,
-                             Compilation const& compilation,
-                             PublicationOptions const& options) -> DiagnosticId {
-    using Result = DiagnosticId;
-
+static auto prepare_outputs(Diagnostics& diagnostics,
+                            Compilation const& compilation,
+                            PublicationOptions const& options) -> ErrorOr<PreparedOutputs> {
+    using Result = ErrorOr<PreparedOutputs>;
+    PreparedOutputs result;
     auto const& output_root{options.output_root};
     std::set<std::string> selected;
     for (auto id : compilation.artifacts) {
@@ -428,15 +434,17 @@ static auto validate_outputs(Diagnostics& diagnostics,
         auto relative{std::move(*safe_relative_output_path_result)};
         auto key{lispb::output_path_key(relative)};
         if (key == output_inventory_name || !selected.insert(key).second) {
-            return diagnostics.add<DiagnosticKind::duplicate_or_reserved_generated_output_path>(
-                {}, relative.generic_string());
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::duplicate_or_reserved_generated_output_path>(
+                    {}, relative.generic_string()));
         }
         RETURN_IF_ERROR(validate_destination(diagnostics, output_root / relative, output_root));
+        result.push_back({id, std::move(relative), std::move(key)});
     }
-    return {};
+    return ok<Result>(std::move(result));
 }
-
 static auto compare_outputs(Diagnostics& diagnostics,
+                            PreparedOutputs& outputs,
                             Compilation const& compilation,
                             PublicationOptions const& options) -> ErrorOr<PublicationChanges> {
     using Result = ErrorOr<PublicationChanges>;
@@ -467,13 +475,10 @@ static auto compare_outputs(Diagnostics& diagnostics,
         }
     }
 
-    for (auto const id : compilation.artifacts) {
-        auto safe_relative_output_path_result{
-            safe_relative_output_path(diagnostics, compilation.path(id), options.path_base)};
-        RETURN_IF_ERROR(safe_relative_output_path_result);
-        auto const relative{std::move(*safe_relative_output_path_result)};
+    for (auto const& output : outputs) {
+        auto const& relative{output.relative};
         auto const path{relative.generic_string()};
-        auto const known{keys.find(lispb::output_path_key(relative))};
+        auto const known{keys.find(output.key)};
         if (known != keys.end() && known->second != path) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::duplicate_generated_output_path>({}, path));
@@ -508,18 +513,14 @@ static auto compare_outputs(Diagnostics& diagnostics,
         changes.orphans.push_back(path);
     }
 
-    for (auto id : compilation.artifacts) {
-        auto safe_relative_output_path_result2{
-            safe_relative_output_path(diagnostics, compilation.path(id), options.path_base)};
-        RETURN_IF_ERROR(safe_relative_output_path_result2);
-        auto relative{std::move(*safe_relative_output_path_result2)};
-        auto destination{output_root / relative};
+    for (auto& output : outputs) {
+        auto destination{output_root / output.relative};
         auto current_result{read_file(diagnostics, destination)};
         RETURN_IF_ERROR(current_result);
         auto const& current{*current_result};
-        auto const& content{compilation.text(id)};
+        auto const& content{compilation.text(output.id)};
         if (!current || *current != content) {
-            changes.outdated.push_back(id);
+            changes.outdated.push_back(std::move(output));
         }
     }
 
@@ -534,7 +535,8 @@ auto compare_artifacts(Diagnostics& diagnostics,
                        PublicationOptions const& options) -> ErrorOr<ArtifactComparison> {
     using Result = ErrorOr<ArtifactComparison>;
 
-    RETURN_IF_ERROR(validate_outputs(diagnostics, compilation, options));
+    auto outputs{prepare_outputs(diagnostics, compilation, options)};
+    RETURN_IF_ERROR(outputs);
 
     auto path_exists_result{path_exists(diagnostics, options.output_root)};
     RETURN_IF_ERROR(path_exists_result);
@@ -545,20 +547,17 @@ auto compare_artifacts(Diagnostics& diagnostics,
     InventoryLock lock;
     RETURN_IF_ERROR(lock.acquire(diagnostics, options.path_base));
 
-    auto changes_result{compare_outputs(diagnostics, compilation, options)};
+    auto changes_result{compare_outputs(diagnostics, *outputs, compilation, options)};
     RETURN_IF_ERROR(changes_result);
-    auto const& changes{*changes_result};
+    auto& changes{*changes_result};
     if (changes.outdated.empty() && changes.orphans.empty() && changes.inventory.empty()) {
         return ok<Result>(ArtifactComparison{ArtifactStatus::current, {}});
     }
 
     ArtifactComparison result{ArtifactStatus::stale, {}};
     result.outdated_paths.reserve(changes.outdated.size());
-    for (auto id : changes.outdated) {
-        auto safe_relative_output_path_result{
-            safe_relative_output_path(diagnostics, compilation.path(id), options.path_base)};
-        RETURN_IF_ERROR(safe_relative_output_path_result);
-        result.outdated_paths.push_back(std::move(*safe_relative_output_path_result));
+    for (auto& output : changes.outdated) {
+        result.outdated_paths.push_back(std::move(output.relative));
     }
     return ok<Result>(std::move(result));
 }
@@ -568,7 +567,8 @@ auto publish(Diagnostics& diagnostics,
              PublicationOptions const& options) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    RETURN_IF_ERROR(validate_outputs(diagnostics, compilation, options));
+    auto outputs{prepare_outputs(diagnostics, compilation, options)};
+    RETURN_IF_ERROR(outputs);
 
     auto const& root{options.output_root};
     RETURN_IF_ERROR(create_output_directory(diagnostics, root));
@@ -576,16 +576,12 @@ auto publish(Diagnostics& diagnostics,
     InventoryLock lock;
     RETURN_IF_ERROR(lock.acquire(diagnostics, options.path_base));
 
-    auto changes_result{compare_outputs(diagnostics, compilation, options)};
+    auto changes_result{compare_outputs(diagnostics, *outputs, compilation, options)};
     RETURN_IF_ERROR(changes_result);
     auto& changes{*changes_result};
-    for (auto id : changes.outdated) {
-        auto safe_relative_output_path_result{
-            safe_relative_output_path(diagnostics, compilation.path(id), options.path_base)};
-        RETURN_IF_ERROR(safe_relative_output_path_result);
-        auto relative{std::move(*safe_relative_output_path_result)};
-        RETURN_IF_ERROR(
-            write_file_atomically(diagnostics, root / relative, compilation.text(id), root));
+    for (auto const& output : changes.outdated) {
+        RETURN_IF_ERROR(write_file_atomically(
+            diagnostics, root / output.relative, compilation.text(output.id), root));
     }
     for (auto const& path : changes.orphans) {
         RETURN_IF_ERROR(remove_output(diagnostics, root / path));
