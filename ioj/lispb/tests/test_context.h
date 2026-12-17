@@ -35,7 +35,8 @@ struct TestContext {
     MacroExpansions expansions;
     Tokens tokens;
     Forms forms;
-    Declarations declarations{strings};
-    cpp::CppIR ir{strings, declarations.cpp_types};
+    Declarations declarations;
+    cpp::CppTypes types{strings};
+    cpp::CppIR ir{strings, types};
 };
 }

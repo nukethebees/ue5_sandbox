@@ -1,3 +1,11 @@
+(external-type target)
+(external-type assertion)
+(external-type fixture_optional_int)
+(external-type reader_nonempty_string)
+(external-type reader_string)
+(external-type reader_children)
+(external-type reader_recursive)
+
 (export target assertion fixture_optional_int reader_nonempty_string reader_string reader_children
   reader_recursive)
 

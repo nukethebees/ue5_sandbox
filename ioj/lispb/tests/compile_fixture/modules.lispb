@@ -1,3 +1,5 @@
+(import signature-second B A)
+(import common-scalars NativeInt Float32 Int64 Int32 UInt8 UInt16 Void Auto)
 (import fixture-types
   assertion
   fixture_optional_int
@@ -54,11 +56,11 @@
 (enum Symbolic (value One :value 2 :groups (selected)) (value Two :value 4))
 
 (record KeyedFields
-  (member count int :enum-accessor (@Sparse Negative))
+  (member count @NativeInt :enum-accessor (@Sparse Negative))
   (member enabled bool :enum-accessor (@Overlap Two))
   (member active bool :enum-accessor (@Action Move))
-  (member total int :enum-accessor (@Sparse Positive))
-  (member weight float :enum-accessor (@Action Kill)))
+  (member total @NativeInt :enum-accessor (@Sparse Positive))
+  (member weight @Float32 :enum-accessor (@Action Kill)))
 (packed-record KeyPadding :bits 2)
 (packed-record KeyedBits
   :bits 8
@@ -72,11 +74,11 @@
 (record PositionalChild
   :generate-member-names true
   (member name @reader_nonempty_string)
-  (member count int :nonnegative true)
+  (member count @NativeInt :nonnegative true)
   (projections (s7 :tag "position" :positional true)))
 (record DefaultReadable
   :generate-member-names true
-  (member count int :default 2)
+  (member count @NativeInt :default 2)
   (member maybe @fixture_optional_int :default 7)
   (constructor count)
   (projections (s7 :tag "default")))
@@ -85,30 +87,27 @@
   (member children @reader_recursive :default #cpp{}cpp#)
   (projections (s7 :tag "recursive")))
 (record BoundedInteger
-  (member value std::int64_t :minimum -9223372036854775808 :maximum 9223372036854775806)
+  (member value @Int64 :minimum -9223372036854775808 :maximum 9223372036854775806)
   (projections (s7 :tag "integer")))
 (record ReadableChild
   :generate-member-names true
   (member name @reader_nonempty_string)
-  (member count int :default 2 :nonnegative true)
+  (member count @NativeInt :default 2 :nonnegative true)
   (projections (s7 :tag "child")))
 (record ReadableRecord
   :generate-member-names true
-  (member child ReadableChild)
+  (member child @ReadableChild)
   (member values @reader_children :default #cpp{}cpp#)
-  (member points float :count 3 :default #cpp{}cpp#)
+  (member points @Float32 :count 3 :default #cpp{}cpp#)
   (member enabled bool :default true)
   (member maybe @fixture_optional_int :default 7)
-  (member scale float :default 1f32 :positive true :finite true :minimum 0.5 :maximum 5)
-  (member offset int :default 1 :nonzero true)
+  (member scale @Float32 :default 1f32 :positive true :finite true :minimum 0.5 :maximum 5)
+  (member offset @NativeInt :default 1 :nonzero true)
   (member title @reader_string :default "untitled" :nonempty true)
-  (member mode codegen_compile_fixture::EPlainFixture
-    :default #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#)
+  (member mode @EPlainFixture :default #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#)
   (projections (s7 :tag "record")))
 
-(record ReaderDependency
-  (member child codegen_compile_fixture::ReadableChild)
-  (projections (s7 :tag "dependent")))
+(record ReaderDependency (member child @ReadableChild) (projections (s7 :tag "dependent")))
 
 (integer-scalar ReaderHealth :bit-width 8 :minimum 0 :maximum 100)
 (record ScalarSettings
@@ -118,70 +117,73 @@
   :generate-member-names true
   :constraint-policy codegen_compile_fixture::range_policy
   :comparison equality
-  (member minimum int :default 0)
-  (member maximum int :default 10)
+  (member minimum @NativeInt :default 0)
+  (member maximum @NativeInt :default 10)
   (constructor all)
   (projections (s7 :tag "range")))
 (record RangeSettings
   :generate-member-names true
-  (member range Range :default #cpp{}cpp#)
+  (member range @Range :default #cpp{}cpp#)
   (member enabled bool :default true)
   (projections (s7 :tag "ranges")))
-(record ApiPair :generate-member-names true (member x float) (member y float))
-(record FormerVisitorNames :generate-member-names true (member count int) (member field_name int))
+(record ApiPair :generate-member-names true (member x @Float32) (member y @Float32))
+(record FormerVisitorNames
+  :generate-member-names true
+  (member count @NativeInt)
+  (member field_name @NativeInt))
 (record EmptySettings :generate-member-names true (projections (s7 :tag "empty-settings")))
 (record WeaponSettings
   :generate-member-names true
-  (member damage int :default 5 :nonnegative true)
-  (member turn_rate float :default 2f32)
-  (member asset_distance float :default 9f32 (s7 :exclude true))
+  (member damage @NativeInt :default 5 :nonnegative true)
+  (member turn_rate @Float32 :default 2f32)
+  (member asset_distance @Float32 :default 9f32 (s7 :exclude true))
   (constructor damage)
   (projections (s7 :tag "weapon")))
 (record ActorSettings
   :generate-member-names true
-  (member max_health int :default 100)
-  (member weapon WeaponSettings :default #cpp{}cpp#)
+  (member max_health @NativeInt :default 100)
+  (member weapon @WeaponSettings :default #cpp{}cpp#)
   (member optional_limit @fixture_optional_int :default 3)
   (projections (s7 :tag "actor")))
 
 (record SettingsTarget
   :generate-member-names true
-  (member first codegen_compile_fixture::ActorSettings :default #cpp{}cpp#)
-  (member second codegen_compile_fixture::ActorSettings :default #cpp{}cpp#)
-  (member external_value int :default 0)
+  (member first @ActorSettings :default #cpp{}cpp#)
+  (member second @ActorSettings :default #cpp{}cpp#)
+  (member external_value @NativeInt :default 0)
   (projections (s7 :tag "settings")))
 
 (table FMaskRows8
   :field-mask-name FFieldMask8
   :field-enum-name EField8
-  (column masks FFieldMask8)
-  (column values std::int32_t :mask-field true :mask-dimensions ((value_index "8"))))
+  (column masks @FFieldMask8)
+  (column values @Int32 :mask-field true :mask-dimensions ((value_index "8"))))
 (table FMaskRows9
   :field-mask-name FFieldMask9
   :field-enum-name EField9
-  (column masks FFieldMask9)
-  (column values std::int32_t :mask-field true :mask-dimensions ((value_index "8")))
-  (column tail std::int32_t :mask-field true))
+  (column masks @FFieldMask9)
+  (column values @Int32 :mask-field true :mask-dimensions ((value_index "8")))
+  (column tail @Int32 :mask-field true))
 (table FMaskRows16
   :field-mask-name FFieldMask16
   :field-enum-name EField16
-  (column masks FFieldMask16)
-  (column values std::int32_t :mask-field true :mask-dimensions ((value_index "16"))))
+  (column masks @FFieldMask16)
+  (column values @Int32 :mask-field true :mask-dimensions ((value_index "16"))))
 (table FMaskRows17
   :field-mask-name FFieldMask17
   :field-enum-name EField17
-  (column masks FFieldMask17)
-  (column values std::int32_t :mask-field true :mask-dimensions ((value_index "17"))))
+  (column masks @FFieldMask17)
+  (column values @Int32 :mask-field true :mask-dimensions ((value_index "17"))))
 (table FMaskRows32
   :field-mask-name FFieldMask32
   :field-enum-name EField32
-  (column masks FFieldMask32)
-  (column values std::int32_t :mask-field true :mask-dimensions ((value_index "32"))))
+  (column masks @FFieldMask32)
+  (column values @Int32 :mask-field true :mask-dimensions ((value_index "32"))))
 (table FMaskRows33
   :field-mask-name FFieldMask33
   :field-enum-name EField33
-  (column masks FFieldMask33)
-  (column values std::int32_t :mask-field true :mask-dimensions ((value_index "33"))))
+  (column masks @FFieldMask33)
+  (column values @Int32 :mask-field true :mask-dimensions ((value_index "33"))))
 
 (enum EPlainFixture
   :enum-array true
@@ -272,9 +274,9 @@
   :bits 32
   :bit-order msb-first
   (member version @NetworkHeader_versionEncoding)
-  (member kind std::uint8_t)
+  (member kind @UInt8)
   (member future @Padding4)
-  (member length std::uint16_t))
+  (member length @UInt16))
 (integer-scalar PackedWide_valueEncoding :minimum 0 :maximum 18446744073709551615)
 (packed-record PackedWide :bits 64 (member value @PackedWide_valueEncoding))
 (integer-scalar SignedDelta_deltaEncoding :signed true :bit-width 17)
@@ -309,127 +311,115 @@
 (facade FInlineFacade @target target_
   :validation #cpp{assert(target_ != nullptr);}cpp#
   :validation-dependencies (assertion)
-  (method get std::int32_t :const true (parameter offset "std::int32_t const" :default 0))
-  (method reset void :target-name clear))
+  (method get @Int32 :const true (parameter offset (type-ref @Int32 :const true) :default 0))
+  (method reset @Void :target-name clear))
 
 (facade FReferenceFacade @target target_
   :target-storage reference
   :target-access protected
   :bind-access protected
-  (public (method get std::int32_t :const true))
-  (protected (method set_value void :target-name set (parameter value "std::int32_t const")))
-  (private (method reset void :target-name clear)))
+  (public (method get @Int32 :const true))
+  (protected
+    (method set_value @Void :target-name set (parameter value (type-ref @Int32 :const true))))
+  (private (method reset @Void :target-name clear)))
 
 (facade FSourceFacade @target target_
   :validation #cpp{assert(target_ != nullptr);}cpp#
   :validation-dependencies (assertion)
   :definitions-in-source true
-  (method set_value void :target-name set (parameter value std::int32_t))
-  (method get std::int32_t :const true))
+  (method set_value @Void :target-name set (parameter value @Int32))
+  (method get @Int32 :const true))
 
 (record CrossSettings
   :generate-member-names true
-  (member actor codegen_compile_fixture::ActorSettings :default #cpp{}cpp#)
+  (member actor @ActorSettings :default #cpp{}cpp#)
   (projections (s7 :tag "cross")))
 (record DefaultArguments
-  (function value int (parameter value DefaultValue :default #cpp{{}}cpp#))
-  (function reference int
-    (parameter value (type-ref DefaultReference :suffix " const&") :default #cpp{{}}cpp#))
+  (function value @NativeInt (parameter value @DefaultValue :default #cpp{{}}cpp#))
+  (function reference @NativeInt
+    (parameter value
+      (type-ref @DefaultReference :const true :form reference)
+      :default #cpp{{}}cpp#))
   (function pointer bool
-    (parameter value (type-ref DefaultPointer :suffix "*") :default #cpp{nullptr}cpp#))
-  (function cross void (parameter value codegen_compile_fixture::second::B :default #cpp{{}}cpp#)))
-(record DefaultValue (member value int :default 7))
-(record DefaultReference (member value int :default 9))
+    (parameter value (type-ref @DefaultPointer :form pointer) :default #cpp{nullptr}cpp#))
+  (function cross @Void (parameter value @B :default #cpp{{}}cpp#)))
+(record DefaultValue (member value @NativeInt :default 7))
+(record DefaultReference (member value @NativeInt :default 9))
 (record DefaultPointer)
 (record MethodConsumer
-  (function make MethodProvider)
-  (function accept void (parameter value MethodProvider))
-  (function ref auto :trailing-return-type (type-ref MethodProvider :suffix " const&"))
-  (function mode Kind)
-  (function raw Payload)
-  (function count (type-ref MethodCount :suffix " const&")))
+  (function make @MethodProvider)
+  (function accept @Void (parameter value @MethodProvider))
+  (function ref @Auto :trailing-return-type (type-ref @MethodProvider :const true :form reference))
+  (function mode @Kind)
+  (function raw @Payload)
+  (function count (type-ref @MethodCount :const true :form reference)))
 (record PointerFactory
-  (function empty_pointer "void*"
+  (function empty_pointer
+    (type-ref @Void :form pointer)
     :static true
     :constexpr true
     :nodiscard true
     :body ("return nullptr;"))
-  (function pointer (type-ref MethodProvider :suffix "*") :body ("return nullptr;"))
+  (function pointer (type-ref @MethodProvider :form pointer) :body ("return nullptr;"))
   (function ref
-    (type-ref MethodProvider :suffix "&")
-    (parameter value (type-ref MethodProvider :suffix "&"))
+    (type-ref @MethodProvider :form reference)
+    (parameter value (type-ref @MethodProvider :form reference))
     :body ("return value;")))
 (record ValueFactory
-  (function make auto :trailing-return-type MethodProvider :body ("return {};"))
-  (function accept void (parameter value MethodArgument) :body ("(void)value;"))
-  (function self ValueFactory :body ("return *this;")))
-(record MethodProvider (function consumer MethodConsumer))
+  (function make @Auto :trailing-return-type @MethodProvider :body ("return {};"))
+  (function accept @Void (parameter value @MethodArgument) :body ("(void)value;"))
+  (function self @ValueFactory :body ("return *this;")))
+(record MethodProvider (function consumer @MethodConsumer))
 (record MethodArgument)
 (integer-scalar MethodCount :minimum 0 :maximum 255 :bit-width 8)
 (record CrossModuleReader
-  (function make codegen_compile_fixture::ApiPair)
-  (function accept void
-    (parameter value (type-ref codegen_compile_fixture::ApiPair :suffix " const&")))
-  (function pointer auto
-    :trailing-return-type (type-ref codegen_compile_fixture::ApiPair :suffix "*")))
-(record Uninitialized (member value int))
+  (function make @ApiPair)
+  (function accept @Void (parameter value (type-ref @ApiPair :const true :form reference)))
+  (function pointer @Auto :trailing-return-type (type-ref @ApiPair :form pointer)))
+(record Uninitialized (member value @NativeInt))
 (record ValueDefaults
   :comparison equality
-  (member uninitialized int)
-  (member zero int :default #cpp{}cpp#)
-  (member seven int :default 7)
+  (member uninitialized @NativeInt)
+  (member zero @NativeInt :default #cpp{}cpp#)
+  (member seven @NativeInt :default 7)
   (function valid bool :const true :noexcept true :nodiscard true))
 (record SpanValue
   :comparison three-way
-  (member offset std::int32_t :default 0)
-  (member count std::int32_t :default 0)
-  (function end std::int32_t
+  (member offset @Int32 :default 0)
+  (member count @Int32 :default 0)
+  (function end @Int32
     :const true
     :noexcept true
     :constexpr true
     :nodiscard true
     :body ("return offset + count;")))
-(record Packet (member payload Payload))
-(record EventPayload (member data Packet))
-(record Event (member tag Kind) (member payload EventPayload))
-(record Payload (member position Position))
-(record Position (member x float) (member y float))
+(record Packet (member payload @Payload))
+(record EventPayload (member data @Packet))
+(record Event (member tag @Kind) (member payload @EventPayload))
+(record Payload (member position @Position))
+(record Position (member x @Float32) (member y @Float32))
 (record NamespaceLookup
-  (member local codegen_compile_fixture::mixed::Position :count 2)
-  (member parent codegen_compile_fixture::ApiPair)
-  (member sibling codegen_compile_fixture::second::B))
+  (member local @Position :count 2)
+  (member parent @ApiPair)
+  (member sibling @B))
 (record HiddenLookup
-  (member position int :default 7)
-  (member token codegen_compile_fixture::mixed::Position :default #cpp{}cpp#)
-  (member mixed int :default 0))
+  (member position @NativeInt :default 7)
+  (member token @Position :default #cpp{}cpp#)
+  (member mixed @NativeInt :default 0))
 (record ParameterLookup
-  (function select codegen_compile_fixture::mixed::Position
+  (function select @Position
     :static true
-    (parameter mixed int)
-    (parameter value codegen_compile_fixture::mixed::Position)
+    (parameter mixed @NativeInt)
+    (parameter value @Position)
     :body ("(void)mixed;" "return value;")))
 (enum Kind (value Data))
 
-(record A
-  (function make codegen_compile_fixture::second::B)
-  (function accept void (parameter value codegen_compile_fixture::second::B))
-  (function pointer (type-ref codegen_compile_fixture::second::B :suffix "*"))
-  (function ref
-    (type-ref codegen_compile_fixture::second::B :suffix " const&")
-    (parameter value (type-ref codegen_compile_fixture::second::B :suffix " const&")))
-  (function move auto
-    :trailing-return-type (type-ref codegen_compile_fixture::second::B :suffix "&&")
-    (parameter value (type-ref codegen_compile_fixture::second::B :suffix "&&")))
-  (function payload codegen_compile_fixture::second::Payload))
-
 (record CrossModuleFactory
-  (function make codegen_compile_fixture::first::A :body ("return {};"))
-  (function make_second auto
-    :trailing-return-type codegen_compile_fixture::second::B
-    :body ("return {};"))
-  (function accept void (parameter value codegen_compile_fixture::first::A) :body ("(void)value;"))
-  (function count codegen_compile_fixture::StandardInt)
-  (function tag codegen_compile_fixture::mixed::Kind))
+  (function make @A :body ("return {};"))
+  (function make_second @Auto :trailing-return-type @B :body ("return {};"))
+  (function accept @Void (parameter value @A) :body ("(void)value;"))
+  (function count @StandardInt)
+  (function tag @Kind))
 
 (integer-scalar EntityIndex :bit-width 24)
 (integer-scalar EntityKind :bit-width 8)
@@ -467,7 +457,20 @@
 (packed-record CountedValue (member state @CountedState))
 (packed-record PackedLookup (member packed_insert @LookupByte) (member packed_extract @LookupByte))
 
+(external-type FFieldMask8)
+(external-type FFieldMask9)
+(external-type FFieldMask16)
+(external-type FFieldMask17)
+(external-type FFieldMask32)
+(external-type FFieldMask33)
+
 (export-cpp
+  (map FFieldMask8 "FFieldMask8")
+  (map FFieldMask9 "FFieldMask9")
+  (map FFieldMask16 "FFieldMask16")
+  (map FFieldMask17 "FFieldMask17")
+  (map FFieldMask32 "FFieldMask32")
+  (map FFieldMask33 "FFieldMask33")
   (header "GroupedEnums.h"
     :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
     :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#

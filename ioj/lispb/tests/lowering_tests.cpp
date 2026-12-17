@@ -245,12 +245,12 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
     TestContext ctx;
     auto const manifest{parse_ok(ctx, R"(
-(record VideoSettings (member vsync bool) (member frame_limit float))
-  (record FSettingsState (member video VideoSettings))
+(record VideoSettings (member vsync bool) (member frame_limit @Real))
+  (record FSettingsState (member video @VideoSettings))
 
 (export-cpp (header "Preferences.h" (namespace game VideoSettings FSettingsState)))
 (settings-module settings :namespace game :header "Settings.h" :source "Settings.cpp"
-  :storage FSettingsState
+  :storage @FSettingsState
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle))
   (setting frame_limit "Frame Limit" :category video

@@ -11,7 +11,6 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -45,7 +44,6 @@
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/schema/type_origin.h>
 
 #include <gtest/gtest.h>
 
@@ -88,7 +86,7 @@ class TemporaryManifest {
         if (!manifest) {
             return ioj::err<ErrorOr<TypeGraph>>(manifest.error());
         }
-        return resolve_type_graph(ctx.diagnostics, *manifest);
+        return resolve_test_graph(ctx, *manifest);
     }
     auto store() const -> Declarations& { return ctx.declarations; }
 
@@ -117,11 +115,11 @@ auto schema_at(Manifest const& manifest,
 
 TEST_F(SourceLoaderTest, ResolvesScalarAndMappedDefaultsForCppAndS7) {
     files_.write_root(R"(
-(export-cpp (map point "Point" :header "Point.h" (s7 :default #s7{#(0 0)}s7#))) (record Config
-          (member id int)
-          (member max_count int :default (+ 2 3))
+(external-type point (s7 :default #s7{#(0 0)}s7#)) (export-cpp (map point "Point" :header "Point.h")) (record Config
+          (member id @NativeInt)
+          (member max_count @NativeInt :default (+ 2 3))
           (member position @point :default 'default)
-          (member native int :default #cpp{}cpp#)
+          (member native @NativeInt :default #cpp{}cpp#)
           (projections (s7 :tag "config")))
 
 (export-cpp (header "Records.h" Config))
@@ -144,11 +142,11 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto& records{store.records};
     files_.write_root(R"(
 (record Value :comparison three-way
-        (member absent int)
-        (member zero int :default #cpp{}cpp#)
-        (member explicit_value int :default 7)
-        (member speed float :default (+ 2f32 3f32))
-        (function read int :const true :noexcept true :constexpr true :nodiscard true
+        (member absent @NativeInt)
+        (member zero @NativeInt :default #cpp{}cpp#)
+        (member explicit_value @NativeInt :default 7)
+        (member speed @Real :default (+ 2f32 3f32))
+        (function read @NativeInt :const true :noexcept true :constexpr true :nodiscard true
           :body ("return explicit_value;"))
         (function validate bool :const true :noexcept true))
 
@@ -183,13 +181,13 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () `,(+ 16777216f32 1e0f32))
       (record Values
-          (member decimal_count int :default 010)
-          (member binary_count int :default -0b1010)
-          (member direct float :default 16777217f32)
-          (member evaluated float :default (+ 16777216f32 1e0f32))
-          (member generated float :default (rounded))
-          (member wide double :default 16777217f64)
-          (member exponential double :default +1e3))
+          (member decimal_count @NativeInt :default 010)
+          (member binary_count @NativeInt :default -0b1010)
+          (member direct @Real :default 16777217f32)
+          (member evaluated @Real :default (+ 16777216f32 1e0f32))
+          (member generated @Real :default (rounded))
+          (member wide @Double :default 16777217f64)
+          (member exponential @Double :default +1e3))
 
 (export-cpp (header "Records.h" Values))
 )");
@@ -235,35 +233,38 @@ INSTANTIATE_TEST_SUITE_P(
     SourceLoader,
     SourceLoaderInvalidRecord,
     testing::Values(
-        InvalidSourceCase{"StatementInitializer",
-                          R"((record Value (member x int :default #cpp{0; int injected}cpp#)))"},
-        InvalidSourceCase{"QuotedInteger", R"((record Value (member x int :default "7")))"},
-        InvalidSourceCase{"LegacyFloatSuffix", R"((record Value (member x float :default 5.0f)))"},
+        InvalidSourceCase{
+            "StatementInitializer",
+            R"((record Value (member x @NativeInt :default #cpp{0; int injected}cpp#)))"},
+        InvalidSourceCase{"QuotedInteger", R"((record Value (member x @NativeInt :default "7")))"},
+        InvalidSourceCase{"LegacyFloatSuffix", R"((record Value (member x @Real :default 5.0f)))"},
         InvalidSourceCase{"IntegerOverflow",
-                          R"((record Value (member x std::int32_t :default 2147483648)))"},
+                          R"((record Value (member x @I32 :default 2147483648)))"},
         InvalidSourceCase{
             "ReversedMixedBounds",
-            R"((record Value (member x double :minimum 9007199254740993 :maximum 9007199254740992.0)))"},
-        InvalidSourceCase{"WrongRawTag", R"((record Value (member x int :default #s7{1}s7#)))"},
+            R"((record Value (member x @Double :minimum 9007199254740993 :maximum 9007199254740992.0)))"},
+        InvalidSourceCase{"WrongRawTag",
+                          R"((record Value (member x @NativeInt :default #s7{1}s7#)))"},
         InvalidSourceCase{"MemberMethodNameCollision",
-                          R"((record Value (member x int) (function x int)))"},
+                          R"((record Value (member x @NativeInt) (function x @NativeInt)))"},
         InvalidSourceCase{"StaticConstMethod",
-                          R"((record Value (function read int :static true :const true)))"},
+                          R"((record Value (function read @NativeInt :static true :const true)))"},
         InvalidSourceCase{"ConstexprWithoutBody",
-                          R"((record Value (function read int :constexpr true)))"},
-        InvalidSourceCase{"DuplicateMethod",
-                          R"((record Value (function read int) (function read int)))"}),
+                          R"((record Value (function read @NativeInt :constexpr true)))"},
+        InvalidSourceCase{
+            "DuplicateMethod",
+            R"((record Value (function read @NativeInt) (function read @NativeInt)))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeaderBodyValues) {
     auto& store{files_.store()};
     files_.write_root(R"(
 (record Consumer
-        (function tag Tag)
-        (function count (type-ref Count :suffix " const&"))
-        (function make auto :trailing-return-type Provider :body ("return {};"))
-        (function accept void (parameter value Argument) :body ("(void)value;"))
-        (function self Consumer :body ("return *this;")))
+        (function tag @Tag)
+        (function count (type-ref @Count :const true :form reference))
+        (function make @Auto :trailing-return-type @Provider :body ("return {};"))
+        (function accept @Void (parameter value @Argument) :body ("(void)value;"))
+        (function self @Consumer :body ("return *this;")))
       (record Provider)
       (record Argument)
       (enum Tag (value Value))
@@ -289,15 +290,15 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
 TEST_F(SourceLoaderTest,
        RecordParameterDefaultsRequireCompleteTypesWithoutChangingOtherSignatures) {
     for (auto const& [parameter_type, default_value] :
-         {ParameterDefaultCase{"B", "{}"},
-          ParameterDefaultCase{"(type-ref B :suffix \" const&\")", "{}"},
-          ParameterDefaultCase{"(type-ref B :suffix \"*\")", "nullptr"}}) {
+         {ParameterDefaultCase{"@B", "{}"},
+          ParameterDefaultCase{"(type-ref @B :const true :form reference)", "{}"},
+          ParameterDefaultCase{"(type-ref @B :form pointer)", "nullptr"}}) {
         files_.write_root(std::string{R"((export-cpp (header "Values.h" A B Result C))
           (record A
-            (function consume Result (parameter value )"} +
+            (function consume @Result (parameter value )"} +
                           parameter_type + " :default #cpp{" + default_value + R"(}cpp#))
-            (function inspect auto :trailing-return-type Result
-              (parameter existing (type-ref C :suffix " const&"))
+            (function inspect @Auto :trailing-return-type @Result
+              (parameter existing (type-ref @C :const true :form reference))
               (parameter value )" +
                           parameter_type + " :default #cpp{" + default_value + R"(}cpp#)))
           (record B)
@@ -318,18 +319,18 @@ TEST_F(SourceLoaderTest,
 TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) {
     for (auto const& schema : {
              R"(
-(record A (function inspect void
-                 (parameter value (type-ref B :suffix " const&") :default #cpp{{}}cpp#)))
-               (record B (function inspect void
-                 (parameter value (type-ref A :suffix " const&") :default #cpp{{}}cpp#)))
+(record A (function inspect @Void
+                 (parameter value (type-ref @B :const true :form reference) :default #cpp{{}}cpp#)))
+               (record B (function inspect @Void
+                 (parameter value (type-ref @A :const true :form reference) :default #cpp{{}}cpp#)))
 
 (export-cpp (header "Values.h" A B))
 )",
              R"(
-(record A (function consume void (parameter value second::B :default #cpp{{}}cpp#)))
+(record A (function consume @Void (parameter value @B :default #cpp{{}}cpp#)))
 
 (export-cpp (header "First.h" (namespace first A)))
-               (record B (function consume void (parameter value first::A :default #cpp{{}}cpp#)))
+               (record B (function consume @Void (parameter value @A :default #cpp{{}}cpp#)))
 
 (export-cpp (header "Second.h" (namespace second B)))
 )"}) {
@@ -343,14 +344,14 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) 
 
 TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAndExternalHeaders) {
     files_.write_root(R"(
-(export-cpp (map external "external::Value" :header "External.h")) (record Consumer
-        (function rows providers::Rows)
+(external-type external) (export-cpp (map external "external::Value" :header "External.h")) (record Consumer
+        (function rows @Rows)
         (function value @external)
 (function registered @Registered)
-        (function global Global))
+        (function global @Global))
 
 (export-cpp (header "Consumers.h" (namespace consumers Consumer)))
-      (table Rows (column xs float))
+      (table Rows (column xs @Real))
         (record Registered)
 
 (export-cpp (header "Providers.h" (namespace providers Rows Registered)))
@@ -367,8 +368,8 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAnd
 
 TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
     files_.write_root(R"(
-(record A (function make B :body ("return {};")))
-      (record B (function make A :body ("return {};")))
+(record A (function make @B :body ("return {};")))
+      (record B (function make @A :body ("return {};")))
 
 (export-cpp (header "Values.h" A B))
 )");
@@ -380,10 +381,10 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
         EXPECT_TRUE(message.contains("A -> B -> A"));
     }
     files_.write_root(R"(
-(record A (function make second::B :body ("return {};")))
+(record A (function make @B :body ("return {};")))
 
 (export-cpp (header "First.h" (namespace first A)))
-      (record B (member a first::A))
+      (record B (member a @A))
 
 (export-cpp (header "Second.h" (namespace second B)))
 )");
@@ -408,35 +409,37 @@ INSTANTIATE_TEST_SUITE_P(
     RemovedSoaSyntax,
     SourceLoaderInvalidDeclaration,
     testing::Values(
-        InvalidSourceCase{"VectorStorage", "(table Rows :storage vector (column values float))"},
+        InvalidSourceCase{"VectorStorage", "(table Rows :storage vector (column values @Real))"},
         InvalidSourceCase{"VectorComponents",
-                          "(table Rows :vector-components (values) (column values float))"},
+                          "(table Rows :vector-components (values) (column values @Real))"},
         InvalidSourceCase{"SingleAllocationOwner",
-                          "(table Rows (column values float) (single-allocation Owner))"},
-        InvalidSourceCase{"FixedOwner", "(table Rows (column values float) (fixed FixedRows))"},
-        InvalidSourceCase{"NestedSchema", "(table Rows (column child Child :nested-schema Child))"},
+                          "(table Rows (column values @Real) (single-allocation Owner))"},
+        InvalidSourceCase{"FixedOwner", "(table Rows (column values @Real) (fixed FixedRows))"},
+        InvalidSourceCase{"NestedSchema",
+                          "(table Rows (column child @Child :nested-schema Child))"},
         InvalidSourceCase{
             "VectorSoa",
-            "(vector-soa Rows :value-type float :components (xs ys) :equivalent-type Point)"},
-        InvalidSourceCase{"SingleAllocationAllocator",
-                          "(table Rows :single-allocation-allocator Allocator (column ids int))"},
+            "(vector-soa Rows :value-type float :components (xs ys) :equivalent-type @Point)"},
+        InvalidSourceCase{
+            "SingleAllocationAllocator",
+            "(table Rows :single-allocation-allocator Allocator (column ids @NativeInt))"},
         InvalidSourceCase{"SingleAllocationVariant",
-                          "(table Rows (column ids int) (single-allocation Owner (variant "
+                          "(table Rows (column ids @NativeInt) (single-allocation Owner (variant "
                           "Pool Allocator)))"},
-        InvalidSourceCase{"ViewName", "(table Rows :view-name Values (column ids int))"},
+        InvalidSourceCase{"ViewName", "(table Rows :view-name Values (column ids @NativeInt))"},
         InvalidSourceCase{"ConstViewName",
-                          "(table Rows :const-view-name ConstValues (column ids int))"}),
+                          "(table Rows :const-view-name ConstValues (column ids @NativeInt))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     files_.write_root(
         R"(
-(record Vessel (member health Health))
-      (table Fleet (column healths Health))
+(record Vessel (member health @Health))
+      (table Fleet (column healths @Health))
       (packed-record PackedHealth :bits 16 (member health @Health))
       (integer-scalar Health :signed false :minimum 0 :maximum 65534 :bit-width 16
         (code Invalid :value 65535 :sentinel true)
-        (relation references Vessel))
+        (relation references @Vessel))
 
 (export-cpp (header "Vitals.h" (namespace fixture Vessel Fleet PackedHealth Health)))
       (record Other (member health @Health))
@@ -445,28 +448,27 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
 )");
     auto manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
-    auto const health{*find_test_type(graph, "Health")};
+    auto const health{*find_test_type(files_.ctx.strings, graph, "Health")};
     auto const& domains{graph.declarations().integer_domains};
     auto const domain{graph.declarations().integer_scalars.domain[health.declaration()]};
     EXPECT_EQ(domains.bit_width[domain].get(), 16);
     EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{65534});
-    EXPECT_EQ(graph.bit_layout(health).storage_bits, 16U);
+    EXPECT_EQ(storage_bits(graph.bit_layout(health)), 16U);
     ASSERT_TRUE(is_valid(graph.definitions().scalar_relationships[health]));
     EXPECT_EQ(domains.named_codes[domain].size(), 1);
 
     auto const& definitions{graph.definitions()};
-    auto const& occurrences{graph.occurrences()};
     for (auto const name : {"Vessel", "PackedHealth", "Other"}) {
-        auto const record{*find_test_type(graph, name)};
+        auto const record{*find_test_type(files_.ctx.strings, graph, name)};
         auto const members{definitions.records.members_of(record)};
         ASSERT_EQ(members.size(), 1U);
-        EXPECT_EQ(occurrences.type[definitions.children.semantic_type[members.front()]], health);
+        EXPECT_EQ(graph.type(definitions.children.semantic_type[members.front()]), health);
     }
 
-    auto const fleet{*find_test_type(graph, "Fleet")};
+    auto const fleet{*find_test_type(files_.ctx.strings, graph, "Fleet")};
     auto const columns{definitions.soas.columns_of(fleet)};
     ASSERT_EQ(columns.size(), 1U);
-    EXPECT_EQ(occurrences.type[definitions.soa_columns.semantic_type[columns.front()]], health);
+    EXPECT_EQ(graph.type(definitions.soa_columns.semantic_type[columns.front()]), health);
 
     auto const generated{render_ok(files_.ctx, manifest, graph)};
     auto const& header{generated.front().content};
@@ -481,18 +483,18 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         TemporaryManifest files_;
         auto const projection{projected ? R"((export-cpp (header "Reasons.h" Reason)))" : ""};
         files_.write_root(
-            " (integer-scalar Context :minimum 0 :maximum 10 (relation references Reason))"
+            " (integer-scalar Context :minimum 0 :maximum 10 (relation references @Reason))"
             " (integer-scalar Reason :minimum 0 :maximum 10 :bit-width 8"
             " (code Unknown :value 0) (code Invalid :value 255 :sentinel true)"
-            " (relation references Context))" +
+            " (relation references @Context))" +
             std::string{projection});
         auto const manifest{files_.load_ok()};
         auto const graph{resolve_ok(files_.ctx, manifest)};
-        auto const reason{*find_test_type(graph, "Reason")};
-        auto const ctx{*find_test_type(graph, "Context")};
+        auto const reason{*find_test_type(files_.ctx.strings, graph, "Reason")};
+        auto const ctx{*find_test_type(files_.ctx.strings, graph, "Context")};
         auto const& relationships{graph.definitions().scalar_relationships};
-        EXPECT_EQ(graph.bit_layout(reason).storage_bits, 8U);
-        EXPECT_EQ(graph.cpp_spelling(reason).value != 0, projected);
+        EXPECT_EQ(storage_bits(graph.bit_layout(reason)), 8U);
+        EXPECT_EQ(export_ok(files_.ctx, manifest, graph).spelling(reason).value != 0, projected);
         auto const& domains{graph.declarations().integer_domains};
         auto const domain{graph.declarations().integer_scalars.domain[reason.declaration()]};
         EXPECT_EQ(domains.bit_width[domain].get(), 8U);
@@ -502,8 +504,8 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         auto const context_relationship{relationships[ctx]};
         ASSERT_TRUE(is_valid(reason_relationship));
         ASSERT_TRUE(is_valid(context_relationship));
-        EXPECT_EQ(graph.occurrences().type[reason_relationship], ctx);
-        EXPECT_EQ(graph.occurrences().type[context_relationship], reason);
+        EXPECT_EQ(graph.type(reason_relationship), ctx);
+        EXPECT_EQ(graph.type(context_relationship), reason);
 
         auto const generated{render_ok(files_.ctx, manifest, graph)};
         if (projected) {
@@ -542,7 +544,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
               PackedIntegerValue{1});
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto default_raw = [&](char const* name) {
-        return graph.bit_layout(*find_test_type(graph, name)).default_raw_value;
+        return graph.bit_layout(*find_test_type(files_.ctx.strings, graph, name)).default_raw_value;
     };
     EXPECT_EQ(default_raw("Order"), 1);
     EXPECT_EQ(default_raw("Partial"), std::nullopt);
@@ -568,7 +570,7 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
 )");
     auto manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
-    auto const packed{*find_test_type(graph, "Packed")};
+    auto const packed{*find_test_type(files_.ctx.strings, graph, "Packed")};
     auto const& layout{graph.bit_layout(packed)};
     ASSERT_EQ(layout.placements.size(), 2U);
     EXPECT_EQ(layout.placements[0].bits, 8U);
@@ -584,8 +586,10 @@ TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
  (integer-scalar unsigned64 :bit-width 64)
  (export-cpp (map signed64 "std::int64_t" :header "cstdint") (map unsigned64 "std::uint64_t" :header "cstdint")))");
     auto const graph{require_success(files_.ctx.diagnostics, files_.graph())};
-    auto const signed_domain{integer_domain(graph, *find_test_type(graph, "signed64"))};
-    auto const unsigned_domain{integer_domain(graph, *find_test_type(graph, "unsigned64"))};
+    auto const signed_domain{
+        integer_domain(graph, *find_test_type(files_.ctx.strings, graph, "signed64"))};
+    auto const unsigned_domain{
+        integer_domain(graph, *find_test_type(files_.ctx.strings, graph, "unsigned64"))};
     ASSERT_TRUE(signed_domain.has_value());
     ASSERT_TRUE(unsigned_domain.has_value());
     EXPECT_EQ(graph.declarations().integer_domains.minimum_value[*signed_domain],
@@ -606,14 +610,14 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     :minimum 0
     :maximum 100)
   (record Snapshot
-    (member state State)
-    (member health Health))
+    (member state @State)
+    (member health @Health))
 
 (export-cpp (header "Mixed.h" (namespace example State Health Snapshot)))
 )");
 
     auto manifest{files_.load_ok()};
-    ASSERT_TRUE(resolve_type_graph(files_.ctx.diagnostics, manifest));
+    ASSERT_TRUE(resolve_test_graph(files_.ctx, manifest));
     auto const& module{manifest.modules.front()};
     auto const declarations{store.items(output_groups.declarations[module])};
     ASSERT_EQ(declarations.size(), 3);
@@ -622,17 +626,15 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     EXPECT_EQ(files_.text(declaration_name(store, declarations[2])), "Snapshot");
 
     auto const graph{resolve_ok(files_.ctx, manifest)};
-    auto const snapshot{find_test_type(graph, "Snapshot")};
+    auto const snapshot{find_test_type(files_.ctx.strings, graph, "Snapshot")};
     ASSERT_TRUE(snapshot.has_value());
     auto const members{graph.definitions().records.members_of(*snapshot)};
     ASSERT_EQ(members.size(), 2);
     EXPECT_EQ(
-        files_.text(graph.name(
-            graph.occurrences().type[graph.definitions().children.semantic_type[members[0]]])),
+        files_.text(graph.name(graph.type(graph.definitions().children.semantic_type[members[0]]))),
         "State");
     EXPECT_EQ(
-        files_.text(graph.name(
-            graph.occurrences().type[graph.definitions().children.semantic_type[members[1]]])),
+        files_.text(graph.name(graph.type(graph.definitions().children.semantic_type[members[1]]))),
         "Health");
 
     auto const generated{render_ok(files_.ctx, manifest, graph)};
@@ -647,16 +649,16 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationIndices) {
     auto& store{files_.store()};
     files_.write_root(R"(
-(record Outer (member payload Payload))
+(record Outer (member payload @Payload))
   (integer-scalar Index :signed false :minimum 0 :maximum 255)
-  (record Payload (member inner Inner))
-  (record Inner (member value float (relation references Outer)))
+  (record Payload (member inner @Inner))
+  (record Inner (member value @Real (relation references @Outer)))
 
 (export-cpp (header "Mixed.h" Outer Payload Inner))
 )");
     auto manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
-    ASSERT_TRUE(find_test_type(graph, "Inner").has_value());
+    ASSERT_TRUE(find_test_type(files_.ctx.strings, graph, "Inner").has_value());
     auto const files_out{render_ok(files_.ctx, manifest, graph)};
     auto const& header{files_out.front().content};
     EXPECT_LT(header.find("struct Inner"), header.find("struct Payload"));
@@ -674,12 +676,12 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
 (enum f_data
     (value One))
   (table FData
-    (column items int32))
+    (column items @I32))
 
 (export-cpp (header "Mixed.h" f_data FData))
 )");
 
-    EXPECT_FALSE(resolve_type_graph(files_.ctx.diagnostics, files_.load_ok()));
+    EXPECT_FALSE(resolve_test_graph(files_.ctx, files_.load_ok()));
 }
 
 TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
@@ -688,10 +690,10 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto& soa_members{store.soa_members};
     files_.write_root(R"(
 ; Shared type definition.
- (export-cpp (map handle "FHandle" :header "Handle.h"))
+ (external-type handle) (export-cpp (map handle "FHandle" :header "Handle.h"))
 (table FData
     (column handles @handle
-      (relation offset_into FData :unit elements)))
+      (relation offset_into @FData :unit elements)))
 
 (export-cpp (header "Generated.h" FData))
 )");
@@ -710,7 +712,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 
 TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
     files_.write_root(R"(
-(table Data (column values std::int32_t))
+(table Data (column values @I32))
 
 (export-cpp (header "NativeData.h" Data))
 )");
@@ -720,9 +722,9 @@ TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
 
 TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
     files_.write_root(R"(
-(export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
-          (member signed_value int32)
-          (member unsigned_value uint16)
+(external-type engine_integer) (export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
+          (member signed_value @I32)
+          (member unsigned_value @U16)
           (member engine_value @engine_integer))
 
 (export-cpp (header "Values.h" Values))
@@ -748,15 +750,16 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     :bit-order msb-first
     :invalid-value 0x7fffffff
     (member entity_index @FighterState_entity_indexEncoding
-      (relation index_into FighterState))
-    (member state State))
+      (relation index_into @FighterState))
+    (member state @State))
+(external-type State)
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true))
 
 (export-cpp (header "Packed.h" (namespace project FighterState)))
 )");
 
     auto manifest{files_.load_ok()};
-    ASSERT_EQ(manifest.modules.size(), 2U);
+    ASSERT_EQ(manifest.modules.size(), 1U);
     auto const& value{schema_at(manifest, 0)};
     EXPECT_EQ(files_.text(packed_values.name[value]), "FighterState");
     EXPECT_EQ(packed_values.bit_order[value], lispb::LanguageKeyword::msb_first);
@@ -766,7 +769,10 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const& index{store.items(packed_values.members[value])[0]};
     auto const index_row{index};
 
-    auto const scalar{schema_at(manifest, 1)};
+    auto const scalar{find_test_type(files_.ctx.strings,
+                                     resolve_ok(files_.ctx, manifest),
+                                     "FighterState_entity_indexEncoding")
+                          ->declaration()};
     auto const& domains{store.integer_domains};
     auto const domain{store.integer_scalars.domain[scalar]};
     EXPECT_EQ(domains.minimum_value[domain], 0U);
@@ -808,9 +814,12 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
     EXPECT_FALSE(packed_values.bit_order[value].has_value());
     auto const& delta{store.items(packed_values.members[value])[0]};
     EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[delta]]),
-              "@SignedDelta_deltaEncoding");
+              "SignedDelta_deltaEncoding");
 
-    auto const scalar{schema_at(manifest, 1)};
+    auto const scalar{find_test_type(files_.ctx.strings,
+                                     resolve_ok(files_.ctx, manifest),
+                                     "SignedDelta_deltaEncoding")
+                          ->declaration()};
     auto const& domains{store.integer_domains};
     auto const domain{store.integer_scalars.domain[scalar]};
     EXPECT_EQ(domains.minimum_value[domain], PackedIntegerValue{-100});
@@ -848,7 +857,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     :maximum 10
     (code Unknown :value 0)
     (code Invalid :value 15 :sentinel true)
-    (relation index_into EntityTable))
+    (relation index_into @EntityTable))
   (integer-scalar EntityTable
     :signed false
     :minimum 0
@@ -859,13 +868,13 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     :minimum 0
     :maximum 65535
     :bit-width 16
-    (relation offset_into EntityTable :unit bytes))
+    (relation offset_into @EntityTable :unit bytes))
 
 (export-cpp (header "SemanticValues.h" (namespace project DamageReason)))
 )");
 
     auto manifest{files_.load_ok()};
-    ASSERT_EQ(manifest.modules.size(), 2U);
+    ASSERT_EQ(manifest.modules.size(), 1U);
     auto const& scalar{schema_at(manifest, 0)};
     EXPECT_EQ(files_.text(integer_scalars.name[scalar]), "DamageReason");
     auto const& domains{store.integer_domains};
@@ -885,7 +894,9 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
                   type_refs.name[semantic_relations.target[*integer_scalars.relationship[scalar]]]),
               "EntityTable");
     EXPECT_FALSE(semantic_relations.unit[*integer_scalars.relationship[scalar]].has_value());
-    auto const& offset{schema_at(manifest, 1, 1)};
+    auto const offset{
+        find_test_type(files_.ctx.strings, resolve_ok(files_.ctx, manifest), "PayloadOffset")
+            ->declaration()};
     ASSERT_TRUE(integer_scalars.relationship[offset].has_value());
     EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset]],
               lispb::LanguageKeyword::offset_into);
@@ -957,17 +968,18 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
 INSTANTIATE_TEST_SUITE_P(
     EnumOptions,
     SourceLoaderInvalidDeclaration,
-    testing::Values(
-        InvalidSourceCase{"EnumBackingType", "(enum State std::uint8_t (value Idle))"},
-        InvalidSourceCase{"CppStorage",
-                          "(enum State (value Idle) (projections (cpp :storage std::uint8_t)))"},
-        InvalidSourceCase{"AutoStorage",
-                          "(integer-scalar Index :bit-width 24 (projections (cpp :storage auto)))"},
-        InvalidSourceCase{"BitWidthOutsideNativeRange", "(enum State :bit-width 65 (value Idle))"},
-        InvalidSourceCase{"UnknownHelper",
-                          R"((enum State :helpers (unknown) (value Idle :value 0)))"},
-        InvalidSourceCase{"NonListHelpers",
-                          R"((enum State :helpers traits (value Idle :value 0)))"}),
+    testing::Values(InvalidSourceCase{"EnumBackingType", "(enum State std::uint8_t (value Idle))"},
+                    InvalidSourceCase{"CppStorage",
+                                      "(enum State (value Idle) (projections (cpp :storage @U8)))"},
+                    InvalidSourceCase{
+                        "AutoStorage",
+                        "(integer-scalar Index :bit-width 24 (projections (cpp :storage @Auto)))"},
+                    InvalidSourceCase{"BitWidthOutsideNativeRange",
+                                      "(enum State :bit-width 65 (value Idle))"},
+                    InvalidSourceCase{"UnknownHelper",
+                                      R"((enum State :helpers (unknown) (value Idle :value 0)))"},
+                    InvalidSourceCase{"NonListHelpers",
+                                      R"((enum State :helpers traits (value Idle :value 0)))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
@@ -1012,6 +1024,7 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     auto& facade_methods{store.functions};
     auto& facades{store.facades};
     files_.write_root(R"(
+(external-type target) (external-type vector)
 (facade FFacade @target target
     :target-storage reference
     :target-access protected
@@ -1019,11 +1032,11 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     :method-access private
     :definitions-in-source true
     (protected
-      (method get (type-ref @vector :suffix " const&")
+      (method get (type-ref @vector :const true :form reference)
         :const true
         :target-name get_value
-        (parameter index int32 :default 0)))
-    (method reset void))
+        (parameter index @I32 :default 0)))
+    (method reset @Void))
 
 (export-cpp (header "Facade.h" :source "Facade.cpp" (namespace project FFacade)))
 )");
@@ -1036,8 +1049,9 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     EXPECT_EQ(facades.bind_access[facade], lispb::LanguageKeyword::protected_);
     EXPECT_EQ(facades.method_access[facade], lispb::LanguageKeyword::private_);
     auto const method_row{store.items(facades.methods[facade])[0]};
-    EXPECT_EQ(files_.text(store.type_refs.suffix[facade_methods.return_type[method_row]]),
-              " const&");
+    auto const result{facade_methods.return_type[method_row]};
+    EXPECT_EQ(store.type_refs.form[result], LanguageKeyword::reference);
+    EXPECT_TRUE(store.type_refs.is_const[result]);
     EXPECT_EQ(files_.text(*facade_methods.target_name[method_row]), "get_value");
     EXPECT_TRUE(facade_methods.is_const[method_row]);
     EXPECT_EQ(facade_methods.access[method_row], lispb::LanguageKeyword::protected_);
@@ -1056,18 +1070,18 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
         "  :prelude #cpp{class FForward;\r\n"
         "#define GENERATED_PATH \"C:\\\\generated\"}cpp# FData))\n"
         "  (table FData\n"
-        "    (column values int32)\n"
-        "    (function update void\n"
+        "    (column values @I32)\n"
+        "    (function update @Void\n"
         "      :body #cpp{if (dt <= 0.0f) {\n"
         "    return;\n"
         "}\n"
         "\n"
         "values[0] += dt;}cpp#\n"
-        "      (parameter dt float))\n"
-        "    (function reset void\n"
+        "      (parameter dt @Real))\n"
+        "    (function reset @Void\n"
         "      :body (\"values[0] = 0;\")))\n"
         "(export-cpp (header \"Facade.h\" FFacade))\n"
-        "  (facade FFacade Target target\n"
+        "  (facade FFacade @NativeTarget target\n"
         "    :validation #cpp{checkf(target != nullptr, TEXT(\"missing target\"));}cpp#)");
 
     auto manifest{files_.load_ok()};
@@ -1099,7 +1113,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     auto& functions{store.functions};
     files_.write_root(R"(
 (table FData
-    (function empty void :body #cpp{}cpp#))
+    (function empty @Void :body #cpp{}cpp#))
 
 (export-cpp (header "Generated.h" FData))
 )");
@@ -1112,7 +1126,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
 (export-cpp (header "Generated.h" FData))
 
   (table FData
-    (function wrong void :body #hlsl{return 0;}hlsl#))
+    (function wrong @Void :body #hlsl{return 0;}hlsl#))
 )");
     auto const failure_result{files_.load()};
     ASSERT_FALSE(failure_result);
@@ -1135,13 +1149,13 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     auto& settings{store.settings};
     auto& settings_modules{store.settings_modules};
     files_.write_root(R"(
-(record VideoSettings (member resolution_scale float))
-  (record Preferences (member video VideoSettings))
+(record VideoSettings (member resolution_scale @Real))
+  (record Preferences (member video @VideoSettings))
 
 (export-cpp (header "Preferences.h" VideoSettings Preferences))
 (settings-module settings
   :header "Settings.h"
-  :storage Preferences
+  :storage @Preferences
   (category video "Video")
   (setting resolution_scale "Resolution Scale"
     :category video
@@ -1165,7 +1179,7 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
 TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     files_.write_root(R"(
 (record VideoSettings (member vsync bool))
-  (record User-Preferences (member video VideoSettings))
+  (record User-Preferences (member video @VideoSettings))
 
 (export-cpp (header "Preferences.h" (namespace game VideoSettings User-Preferences)))
 (settings-module settings :header "Settings.h" :source "Settings.cpp" :namespace game
@@ -1177,12 +1191,10 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const module{manifest.modules.back()};
     auto const& store{graph.declarations()};
-    EXPECT_EQ(store.settings_modules.storage_module[module],
-              store.output_groups.settings[manifest.modules.front()]);
     auto const setting{store.items(store.settings_modules.settings_list[module])[0]};
     auto const record{store.items(store.output_groups.declarations[manifest.modules.front()])[0]};
     auto const member{store.items(store.records.members[record])[0]};
-    EXPECT_EQ(store.settings.value_type[setting], store.child_occurrences.type[member]);
+    EXPECT_EQ(graph.setting(setting).member, member);
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
@@ -1191,12 +1203,12 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     files_.write_root(R"(
 (table Rows
     :export-specifier API :using-declarations ("Value = float")
-    :equivalent-type ValueRow
-    (column values float)
-    (function first float :const true :body #cpp{return $column(values)[0];}cpp#)
-    (function noop void :body ())
-    (view-function read float :body #cpp{return $column(values)[0];}cpp#)
-    (mutable-view-function write void :body #cpp{$column(values)[0] = 1;}cpp#))
+    :equivalent-type @ValueRow
+    (column values @Real)
+    (function first @Real :const true :body #cpp{return $column(values)[0];}cpp#)
+    (function noop @Void :body ())
+    (view-function read @Real :body #cpp{return $column(values)[0];}cpp#)
+    (mutable-view-function write @Void :body #cpp{$column(values)[0] = 1;}cpp#))
 
 (export-cpp (header "Api.h" :source "Api.cpp" Rows))
 )");
@@ -1216,8 +1228,8 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
 TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
     files_.write_root(R"(
 (table Rows
-    (column values float)
-    (view-function read float :const false :body #cpp{return 0;}cpp#))
+    (column values @Real)
+    (view-function read @Real :const false :body #cpp{return 0;}cpp#))
 
 (export-cpp (header "Api.h" Rows))
 )");

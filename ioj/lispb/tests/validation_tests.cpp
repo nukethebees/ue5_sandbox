@@ -95,7 +95,7 @@ void expect_invalid_module(TestContext& ctx,
 auto valid_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
     return parse_ok(ctx, R"(
 (export-cpp (header "Soa.h" :source "Soa.cpp" FData))
-(table FData (column values int32))
+(table FData (column values @I32))
 )")
         .modules.front();
 }
@@ -116,8 +116,8 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
         auto const manifest{parse_ok(
             ctx, std::format(R"((integer-scalar Index :signed false :bit-width {}))", width))};
         auto const& store{ctx.declarations};
-        auto const scalar{
-            store.items(store.output_groups.declarations[manifest.modules.front()]).front()};
+        auto const graph{resolve_ok(ctx, manifest)};
+        auto const scalar{find_test_type(ctx.strings, graph, "Index")->declaration()};
         EXPECT_EQ(store.integer_domains.bit_width[store.integer_scalars.domain[scalar]].get(),
                   width);
     }
@@ -125,13 +125,13 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
 
 TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
     for (auto member :
-         {"(member number double :default -9223372036854775809)",
-          "(function run void (parameter number double :default -9223372036854775809))"}) {
+         {"(member number @Double :default -9223372036854775809)",
+          "(function run @Void (parameter number @Double :default -9223372036854775809))"}) {
         TestContext ctx;
         auto const manifest{parse_ok(
             ctx,
             std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};
-        auto const graph{resolve_type_graph(ctx.diagnostics, manifest)};
+        auto const graph{resolve_test_graph(ctx, manifest)};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   DiagnosticKind::cpp_initializer_is_below_int64_min);
@@ -164,7 +164,6 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     TestContext ctx;
     auto& declarations{ctx.declarations};
     auto& functions_schemas{declarations.functions};
-    auto& type_refs{declarations.type_refs};
     auto& output_groups{declarations.output_groups};
     auto& records{declarations.records};
     auto& soas{declarations.soas};
@@ -172,7 +171,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     auto make_function = [&] {
         auto const function{functions_schemas.append()};
         functions_schemas.name[function] = strings.intern("read");
-        functions_schemas.return_type[function] = make_test_type_ref(ctx, "int");
+        functions_schemas.return_type[function] = make_test_type_ref(ctx, "NativeInt");
         functions_schemas.body_lines[function] =
             declarations.range<lispb::StringId>({strings.intern("return 7;")});
         functions_schemas.is_const[function] = true;
@@ -204,9 +203,9 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
             }
             auto const manifest{manifest_with(ctx, module)};
             if (diagnostic.empty()) {
-                EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, manifest));
+                EXPECT_TRUE(resolve_test_graph(ctx, manifest));
             } else {
-                auto const failure_result{resolve_type_graph(ctx.diagnostics, manifest)};
+                auto const failure_result{resolve_test_graph(ctx, manifest)};
                 ASSERT_FALSE(failure_result);
                 auto const message{ctx.diagnostics.message(failure_result.error())};
                 EXPECT_TRUE(message.contains(diagnostic)) << message;
@@ -221,12 +220,12 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     functions_schemas.definition_in_source[function] = true;
     check(function, "constexpr function requires a generated header body");
     function = make_function();
-    functions_schemas.return_type[function] = make_test_type_ref(ctx, "void");
+    functions_schemas.return_type[function] = make_test_type_ref(ctx, "Void");
     functions_schemas.body_lines[function] =
         declarations.range<lispb::StringId>({strings.intern("return;")});
     check(function, "nodiscard function must not return void");
-    functions_schemas.return_type[function] = make_test_type_ref(ctx, "auto");
-    functions_schemas.trailing_return_type[function] = make_test_type_ref(ctx, "void");
+    functions_schemas.return_type[function] = make_test_type_ref(ctx, "Auto");
+    functions_schemas.trailing_return_type[function] = make_test_type_ref(ctx, "Void");
     check(function, "nodiscard function must not return void");
     function = make_function();
     functions_schemas.is_static[function] = true;
@@ -242,19 +241,13 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
 
     function = make_function();
     functions_schemas.return_type[function] =
-        append_test_row(type_refs, [&](auto const new_type_refs) {
-            type_refs.name[new_type_refs] = strings.intern("void");
-            type_refs.suffix[new_type_refs] = strings.intern("*");
-        });
+        make_test_type_ref(ctx, "Void", LanguageKeyword::pointer);
     functions_schemas.body_lines[function] =
         declarations.range<lispb::StringId>({strings.intern("return nullptr;")});
     check(function, "");
-    functions_schemas.return_type[function] = make_test_type_ref(ctx, "auto");
+    functions_schemas.return_type[function] = make_test_type_ref(ctx, "Auto");
     functions_schemas.trailing_return_type[function] =
-        append_test_row(type_refs, [&](auto const new_type_refs) {
-            type_refs.name[new_type_refs] = strings.intern("void");
-            type_refs.suffix[new_type_refs] = strings.intern("*");
-        });
+        make_test_type_ref(ctx, "Void", LanguageKeyword::pointer);
     check(function, "");
     functions_schemas.is_constexpr[function] = false;
     functions_schemas.body_lines[function] = {};
@@ -265,8 +258,8 @@ auto valid_mask_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
     return parse_ok(ctx, R"(
 (export-cpp (header "Soa.h" :source "Soa.cpp" FData))
   (table FData :field-mask-name FFieldMask :field-enum-name EField
-    (column masks FFieldMask)
-    (column values int32 :mask-field true))
+    (column masks @FFieldMask)
+    (column values @I32 :mask-field true))
 )")
         .modules.front();
 }
@@ -274,8 +267,8 @@ auto valid_mask_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
 auto valid_facade_module(TestContext& ctx) -> lispb::ModuleHandle {
     return parse_ok(ctx, R"(
 (export-cpp (header "Facade.h" FFacade))
-  (facade FFacade FTarget target
-    (method reset void))
+  (facade FFacade @FTarget target
+    (method reset @Void))
 )")
         .modules.front();
 }
@@ -306,7 +299,7 @@ auto plain_soa(TestContext& ctx, std::string name = "Data") -> lispb::Declaratio
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "int32");
+                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "I32");
             })});
     });
 }
@@ -334,7 +327,7 @@ void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
         EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), kind) << declaration;
         return;
     }
-    auto graph{resolve_type_graph(ctx.diagnostics, *parsed)};
+    auto graph{resolve_test_graph(ctx, *parsed)};
     ASSERT_FALSE(graph) << declaration;
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), kind) << declaration;
 }
@@ -475,7 +468,7 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
 
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     TestContext ctx;
-    EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, parse_ok(ctx, R"(
+    EXPECT_TRUE(resolve_test_graph(ctx, parse_ok(ctx, R"(
         (integer-scalar Index :bit-width 24)
         (integer-scalar Delta :bit-width 16 :signed true)
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
@@ -493,13 +486,13 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
           Case{"offset_into Target", K::offset_into_requires_an_explicit_unit},
           Case{"references Target :unit elements", K::unit_is_only_valid_for_offset_into},
           Case{"offset_into Target :unit bytes", K::success}}) {
-        for (auto owner : {"(table User (column value std::uint32_t {}))",
-                           "(record User (member value std::uint32_t {}))",
+        for (auto owner : {"(table User (column value @U32 {}))",
+                           "(record User (member value @U32 {}))",
                            "(integer-scalar User :signed false :bit-width 8 {})"}) {
             TestContext ctx;
             auto relation{std::format("(relation {})", test.relation)};
             auto const source{std::format(
-                R"((record Target (member value std::uint32_t)) {} (export-cpp (header "Values.h" Target User)))",
+                R"((record Target (member value @U32)) {} (export-cpp (header "Values.h" Target User)))",
                 std::vformat(owner, std::make_format_args(relation)))};
             SCOPED_TRACE(source);
             auto manifest{parse_test_manifest(ctx, source)};
@@ -520,7 +513,7 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
                      std::format("(integer-scalar Target :bit-width 8) "
                                  "(integer-scalar User :signed true :bit-width 8 (relation {}))",
                                  relation))};
-        auto graph{resolve_type_graph(ctx.diagnostics, manifest)};
+        auto graph{resolve_test_graph(ctx, manifest)};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   K::relationship_s_requires_an_unsigned_integer_scalar);
@@ -565,11 +558,11 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
 }
 
 TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
-    for (auto const index : {"int", "@Key"}) {
+    for (auto const index : {"@NativeInt", "@Key"}) {
         TestContext ctx;
         auto const source{std::format(R"((export-cpp (header "Test.h" Key Values))
             (enum Key (value Idle))
-            (enum-array Values :index {} :value int))",
+            (enum-array Values :index {} :value @NativeInt))",
                                       index)};
         auto const manifest{parse_ok(ctx, source)};
         EXPECT_FALSE(lower_test_manifest(ctx, manifest)) << index;
@@ -769,7 +762,7 @@ TEST(Validation, RejectsEmptyNamespace) {
 
 TEST(Validation, RejectsInvalidExports) {
     for (auto source :
-         {R"((export-cpp (map Value "FValue" :header "")))",
+         {R"((external-type Value) (export-cpp (map Value "FValue" :header "")))",
           R"((record Value) (export-cpp (header "" Value)))",
           R"((export-cpp (header "A.h" Missing)))",
           R"((record Value) (export-cpp (header "A.h" Value) (header "B.h" Value)))",
@@ -796,7 +789,7 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
             auto rows{std::vector(original_items.begin(), original_items.end())};
             rows.push_back(append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "float");
+                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "Real");
             }));
             return declarations.range(rows);
         }();
@@ -830,7 +823,7 @@ TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
     auto module{valid_mask_soa_module(ctx)};
     soa_members.type[first_item(
         declarations, soas.members[first_item(declarations, output_groups.declarations[module])])] =
-        make_test_type_ref(ctx, "uint8");
+        make_test_type_ref(ctx, "U8");
 
     expect_invalid_module(ctx, module);
 
@@ -851,7 +844,7 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
     auto check = [](std::string_view dimensions, DiagnosticKind kind) {
         expect_invalid_schema(
             std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField
-(column masks FFieldMask) (column values int32 :mask-field true :mask-dimensions {})))",
+(column masks @FFieldMask) (column values @I32 :mask-field true :mask-dimensions {})))",
                         dimensions),
             kind);
     };
@@ -894,23 +887,15 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& soas{declarations.soas};
-    auto module{valid_soa_module(ctx)};
-    declarations.soa_members.type[first_item(
-        declarations, soas.members[first_item(declarations, output_groups.declarations[module])])] =
-        make_test_type_ref(ctx, "@missing");
-
-    expect_invalid_module(ctx, module);
+    EXPECT_FALSE(parse_test_manifest(ctx, "(table Data (column items @missing))"));
 }
 
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     TestContext ctx;
     auto const manifest{parse_ok(ctx, R"(
       (export-cpp (header "Soa.h" :source "Soa.cpp" FData F_Data))
-        (table FData (column values int32))
-        (table F_Data (column values int32)))")};
+        (table FData (column values @I32))
+        (table F_Data (column values @I32)))")};
     expect_invalid_module(ctx, manifest.modules.front());
 }
 
@@ -949,7 +934,7 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     TestContext ctx;
     auto parsed{parse_test_manifest(ctx, R"(
-      (table Data (column ids int) (function reset void :dependencies (missing)))
+      (table Data (column ids @NativeInt) (function reset @Void :dependencies (missing)))
       (export-cpp (header "Data.h" Data)))")};
     ASSERT_FALSE(parsed);
     EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::has_unknown_dependency);
@@ -968,7 +953,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("class");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
+                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
                 functions_schemas.is_inline[new_functions] = true;
             })});
 
@@ -979,7 +964,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("update");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
+                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
                 functions_schemas.is_inline[new_functions] = true;
                 functions_schemas.definition_in_source[new_functions] = true;
             })});
@@ -991,7 +976,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_static_const");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
+                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
                 functions_schemas.is_const[new_functions] = true;
                 functions_schemas.is_static[new_functions] = true;
             })});
@@ -1003,9 +988,9 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_trailing_return");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
+                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
                 functions_schemas.trailing_return_type[new_functions] =
-                    make_test_type_ref(ctx, "int32");
+                    make_test_type_ref(ctx, "I32");
             })});
 
     expect_invalid_module(ctx, module);
@@ -1015,7 +1000,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_template");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
+                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
                 functions_schemas.template_parameters[new_functions] = strings.intern(" \t");
             })});
 
@@ -1026,7 +1011,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_requires");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
+                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
                 functions_schemas.requires_clause[new_functions] = strings.intern(" \t");
             })});
 
@@ -1043,7 +1028,7 @@ TEST_P(SoaFunctionNameCollision, RejectsGeneratedApiAndTypeNames) {
     auto& functions{declarations.functions};
     auto const function{functions.append()};
     functions.name[function] = ctx.strings.intern(GetParam().value);
-    functions.return_type[function] = make_test_type_ref(ctx, "void");
+    functions.return_type[function] = make_test_type_ref(ctx, "Void");
     functions.is_inline[function] = true;
     declarations.soas.functions[soa] = declarations.range<FunctionSchemaId>({function});
 
@@ -1094,12 +1079,12 @@ TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
         declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(facade_methods, [&](auto const new_facade_methods) {
                 facade_methods.name[new_facade_methods] = strings.intern("bind");
-                facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "void");
+                facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "Void");
                 facade_methods.parameters[new_facade_methods] =
                     declarations.range<lispb::ParameterId>(
                         {append_test_row(parameters_schemas, [&](auto const new_parameters) {
                             parameters_schemas.type[new_parameters] =
-                                make_test_type_ref(ctx, "FTarget&");
+                                make_test_type_ref(ctx, "FTarget", LanguageKeyword::reference);
                             parameters_schemas.name[new_parameters] = strings.intern("target");
                         })});
             })});
@@ -1115,7 +1100,7 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     auto& strings{ctx.strings};
     auto module{valid_facade_module(ctx)};
     EXPECT_FALSE(parse_test_manifest(
-        ctx, R"((facade FFacade :target FTarget :friend-kind union (method reset void)))"));
+        ctx, R"((facade FFacade :target FTarget :friend-kind union (method reset @Void)))"));
 
     module = valid_facade_module(ctx);
     facades.friends[first_item(declarations, output_groups.declarations[module])] =
@@ -1143,10 +1128,10 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
     auto& declarations{ctx.declarations};
     auto const manifest{parse_ok(ctx, R"(
 (record VideoSettings (member vsync bool))
-(record Preferences (member video VideoSettings))
+(record Preferences (member video @VideoSettings))
 (export-cpp (header "Preferences.h" VideoSettings Preferences))
 (settings-module settings :header "Settings.h" :source "Settings.cpp"
-  :storage Preferences
+  :storage @Preferences
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
 )")};
@@ -1200,7 +1185,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
                  records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
                      {append_test_row(record_members, [&](auto const new_record_members) {
                          record_members.name[new_record_members] = strings.intern("value");
-                         record_members.type[new_record_members] = make_test_type_ref(ctx, "int32");
+                         record_members.type[new_record_members] = make_test_type_ref(ctx, "I32");
                      })});
              })},
         "Mixed.cpp");
@@ -1211,7 +1196,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "int32");
+                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "I32");
             })});
     });
     module = normal_module(
@@ -1243,7 +1228,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
              records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
                  {append_test_row(record_members, [&](auto const new_record_members) {
                      record_members.name[new_record_members] = strings.intern("value");
-                     record_members.type[new_record_members] = make_test_type_ref(ctx, "int32");
+                     record_members.type[new_record_members] = make_test_type_ref(ctx, "I32");
                  })});
          })});
     EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
@@ -1258,12 +1243,12 @@ TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
     auto& strings{ctx.strings};
     auto facade = append_test_row(facades, [&](auto const new_facades) {
         facades.name[new_facades] = strings.intern("InlineFacade");
-        facades.target_type[new_facades] = make_test_type_ref(ctx, "int32");
+        facades.target_type[new_facades] = make_test_type_ref(ctx, "I32");
         facades.target_member_name[new_facades] = strings.intern("target");
         facades.methods[new_facades] = declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(facade_methods, [&](auto const new_facade_methods) {
                 facade_methods.name[new_facade_methods] = strings.intern("reset");
-                facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "void");
+                facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "Void");
             })});
     });
     auto module = normal_module(ctx, {facade}, "Mixed.cpp");
@@ -1314,15 +1299,17 @@ INSTANTIATE_TEST_SUITE_P(
     Validation,
     IncompleteEquivalentType,
     testing::Values(
-        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs float :equivalent-member x))"},
-        InvalidSchemaTextCase{"MissingMember",
-                              "(table Rows :equivalent-type Pair (column xs float "
-                              ":equivalent-accessor true))"},
-        InvalidSchemaTextCase{"UnmappedMember",
-                              "(table Rows :equivalent-type Pair (column xs float "
-                              ":equivalent-member x) (column ys float))"},
+        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs @Real :equivalent-member x))"},
+        InvalidSchemaTextCase{
+            "MissingMember",
+            "(external-type Pair) (table Rows :equivalent-type @Pair (column xs @Real "
+            ":equivalent-accessor true))"},
+        InvalidSchemaTextCase{
+            "UnmappedMember",
+            "(external-type Pair) (table Rows :equivalent-type @Pair (column xs @Real "
+            ":equivalent-member x) (column ys @Real))"},
         InvalidSchemaTextCase{"ConstructorWithoutType",
-                              "(table Rows :equivalent-constructor make_pair (column xs float))"}),
+                              "(table Rows :equivalent-constructor make_pair (column xs @Real))"}),
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace

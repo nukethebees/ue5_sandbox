@@ -1,3 +1,9 @@
+(external-type odd_bytes)
+(external-type aligned32)
+(external-type aligned64)
+(external-type aligned256)
+(external-type vector3)
+
 (export odd_bytes aligned32 aligned64 aligned256 vector3)
 
 (export-cpp

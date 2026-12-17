@@ -30,14 +30,37 @@
 
 namespace lispb::cpp {
 
-auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefId {
-    auto& types{ctx.declarations.type_refs};
-    auto const type{types.append()};
-    types.name[type] = ctx.strings.intern(spelling);
-    if (auto logical{recognize_reference(ctx.strings, types.name[type])}) {
-        types.logical_names.emplace(type, *logical);
+auto make_test_type_ref(TestContext& ctx, std::string_view name, LanguageKeyword form)
+    -> TypeRefId {
+    if (ctx.declarations.bindings.empty()) {
+        parse_ok(ctx, "");
     }
-    return type;
+
+    auto& types{ctx.declarations.type_refs};
+    for (auto const& [id, binding] : ctx.declarations.bindings) {
+        if (ctx.strings.view(binding.name) == name) {
+            auto const type{types.append()};
+            types.name[type] = binding.name;
+            types.targets.emplace(type, id);
+            types.form[type] = form;
+            return type;
+        }
+    }
+    throw std::runtime_error{"Missing test type"};
+}
+
+auto resolve_test_graph(TestContext& ctx, Manifest const& manifest) -> ErrorOr<TypeGraph> {
+    using Result = ErrorOr<TypeGraph>;
+    auto graph{resolve_type_graph(ctx.diagnostics, manifest)};
+    RETURN_IF_ERROR(graph);
+    auto output{lispb::detail::resolve_cpp_export(ctx.diagnostics, manifest, *graph, ctx.types)};
+    RETURN_IF_ERROR(output);
+    return graph;
+}
+auto export_ok(TestContext& ctx, Manifest const& manifest, TypeGraph const& graph) -> CppExport {
+    return require_success(
+        ctx.diagnostics,
+        lispb::detail::resolve_cpp_export(ctx.diagnostics, manifest, graph, ctx.types));
 }
 auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
@@ -49,11 +72,49 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
     return lowerer.lower_modules(manifest);
 }
 auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest> {
-    auto const file{ctx.sources.add("test.lispb", source)};
+    static constexpr auto test_types = R"(
+(external-type NativeInt)
+(floating-point Real :format ieee754-binary32)
+(floating-point Double :format ieee754-binary64)
+(external-type Void)
+(external-type Auto)
+(external-type String)
+(integer-scalar U64 :bit-width 64)
+(integer-scalar U32 :bit-width 32)
+(integer-scalar I32 :bit-width 32 :signed true)
+(integer-scalar U8 :bit-width 8)
+(integer-scalar I8 :bit-width 8 :signed true)
+(integer-scalar U16 :bit-width 16)
+(external-type Aligned256)
+(external-type FTarget)
+(external-type FFieldMask)
+(external-type ValueRow)
+(external-type NativeTarget)
+(export-cpp
+  (map NativeInt "int")
+  (map Real "float")
+  (map Double "double")
+  (map Void "void")
+  (map Auto "auto")
+  (map String "std::string")
+  (map U64 "std::uint64_t" :header "cstdint")
+  (map U32 "std::uint32_t" :header "cstdint")
+  (map I32 "std::int32_t" :header "cstdint")
+  (map U8 "std::uint8_t" :header "cstdint")
+  (map I8 "std::int8_t" :header "cstdint")
+  (map U16 "std::uint16_t" :header "cstdint")
+  (map Aligned256 "Aligned256")
+  (map FTarget "FTarget")
+  (map FFieldMask "FFieldMask")
+  (map ValueRow "ValueRow")
+  (map NativeTarget "Target"))
+)";
+    auto const file{ctx.sources.add("test.lispb", std::string{test_types} + std::string{source})};
     return analyze_module_source(ctx, file);
 }
-auto find_test_type(TypeGraph const& graph, std::string_view name) -> std::optional<TypeId> {
-    auto const type_name{graph.strings().find(name)};
+auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
+    -> std::optional<TypeId> {
+    auto const type_name{strings.find(name)};
     for (auto const node : graph.types()) {
         if (graph.name(node) == type_name) {
             return node;

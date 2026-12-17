@@ -38,10 +38,10 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
 
 (export-cpp (header "Values.h" EntityId Owner))
 )"))};
-    auto const& child{graph.bit_layout(*find_test_type(graph, "EntityId"))};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "Owner"))};
+    auto const& child{graph.bit_layout(*find_test_type(ctx.strings, graph, "EntityId"))};
+    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Owner"))};
     EXPECT_EQ(child.encoded_bits, 33U);
-    EXPECT_EQ(child.storage_bits, 64U);
+    EXPECT_EQ(storage_bits(child), 64U);
     EXPECT_EQ(layout.encoded_bits, 64U);
     EXPECT_EQ(placement(layout, "target").offset, 8U);
     EXPECT_EQ(placement(layout, "target").bits, 33U);
@@ -60,7 +60,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
 (export-cpp (header "Values.h" Samples))
 )")};
     auto const graph{resolve_ok(ctx, manifest)};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "Samples"))};
+    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Samples"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "samples_0_value").offset, 0U);
     EXPECT_EQ(placement(layout, "samples_1_value").offset, 8U);
@@ -91,7 +91,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
         auto const hidden_source{std::string{R"((export-cpp (header "Hidden.h" (namespace )"} +
                                  name_space + R"( Hidden)))
           (packed-record Hidden
-            (member packed_insert std::uint8_t) (member packed_extract std::uint8_t)
+            (member packed_insert @U8) (member packed_extract @U8)
 ))"};
         auto const hidden_files{render_ok(hidden_context, parse_ok(hidden_context, hidden_source))};
         ASSERT_EQ(hidden_files.size(), 1U);
@@ -111,7 +111,7 @@ TEST(PackedRecord, LogicalReferencesNeedNoCppSpelling) {
 
 (export-cpp (header "Owners.h" Handle))
 )"))};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "Handle"))};
+    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Handle"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "target_index").offset, 0U);
 }
@@ -146,7 +146,7 @@ TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
 (export-cpp (header "Values.h" Header))
 )")};
     auto const graph{resolve_ok(ctx, manifest)};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "Header"))};
+    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
     EXPECT_EQ(placement(layout, "future").bits, 12U);
@@ -170,13 +170,13 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 (export-cpp (header "Values.h" Choice Pair))
 )")};
     auto const graph{resolve_ok(ctx, manifest)};
-    auto const choice{*find_test_type(graph, "Choice")};
-    auto const tag{*find_test_type(graph, "Operation")};
+    auto const choice{*find_test_type(ctx.strings, graph, "Choice")};
+    auto const tag{*find_test_type(ctx.strings, graph, "Operation")};
     EXPECT_EQ(choice.kind(), LanguageKeyword::tagged_union);
     EXPECT_EQ(tag.kind(), LanguageKeyword::enum_);
     auto const& layout{graph.bit_layout(choice)};
     EXPECT_EQ(layout.encoded_bits, 12U);
-    EXPECT_EQ(layout.storage_bits, 16U);
+    EXPECT_EQ(storage_bits(layout), 16U);
     EXPECT_EQ(placement(layout, "kind").bits, 3U);
     EXPECT_EQ(placement(layout, "first").offset, 3U);
     EXPECT_EQ(placement(layout, "second").offset, 3U);
@@ -185,7 +185,7 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     EXPECT_EQ(layout.root.alternatives[1].guard.value, 5U);
     EXPECT_EQ(layout.root.alternatives[2].guard.value, 7U);
     EXPECT_FALSE(is_valid(layout.root.alternatives[2].payload));
-    auto const& pair{graph.bit_layout(*find_test_type(graph, "Pair"))};
+    auto const& pair{graph.bit_layout(*find_test_type(ctx.strings, graph, "Pair"))};
     EXPECT_EQ(pair.encoded_bits, 24U);
     auto const left_kind_parent{placement(pair, "left_kind").parent};
     ASSERT_TRUE(is_valid(left_kind_parent));
@@ -197,10 +197,10 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     TestContext ctx;
     auto const graph{resolve_ok(ctx, parse_ok(ctx, R"((tagged-union Action (case Idle)))"))};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "Action"))};
-    EXPECT_TRUE(find_test_type(graph, "ActionKind"));
+    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Action"))};
+    EXPECT_TRUE(find_test_type(ctx.strings, graph, "ActionKind"));
     EXPECT_EQ(layout.encoded_bits, 1U);
-    EXPECT_EQ(layout.storage_bits, 8U);
+    EXPECT_EQ(storage_bits(layout), 8U);
     ASSERT_EQ(layout.placements.size(), 1U);
     EXPECT_TRUE(layout.placements.front().flags.discriminator());
     EXPECT_EQ(layout.root.alternatives.size(), 1U);
@@ -217,17 +217,21 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
           (member low @Low :default 5) (member gap @Padding2)
           (member delta @Delta :default -3))
         (packed-record SameInvalid :invalid-value 253
-          (member data std::uint8_t))
+          (member data @U8))
         (packed-record DistinctInvalid :invalid-value 254
-          (member data std::uint8_t :default 7))
+          (member data @U8 :default 7))
 
 (export-cpp (header "Values.h" Defaults SameInvalid DistinctInvalid))
 )")};
     auto const graph{resolve_ok(ctx, manifest)};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "Defaults"))};
+    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Defaults"))};
     EXPECT_EQ(layout.default_raw_value, std::uint64_t{5U | (29U << 5)});
-    EXPECT_EQ(graph.bit_layout(*find_test_type(graph, "SameInvalid")).default_raw_value, 253U);
-    EXPECT_EQ(graph.bit_layout(*find_test_type(graph, "DistinctInvalid")).default_raw_value, 7U);
+    EXPECT_EQ(
+        graph.bit_layout(*find_test_type(ctx.strings, graph, "SameInvalid")).default_raw_value,
+        253U);
+    EXPECT_EQ(
+        graph.bit_layout(*find_test_type(ctx.strings, graph, "DistinctInvalid")).default_raw_value,
+        7U);
 }
 
 class InvalidPackedRecord : public testing::TestWithParam<char const*> {};
@@ -248,7 +252,7 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
 (export-cpp (header "M.h" R))
 )",
                              R"(
-(packed-value R :storage std::uint32_t
+(packed-value R :storage @U32
       (field value std::uint32_t :bits 32))
 
 (export-cpp (header "M.h" R))
@@ -260,12 +264,12 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
                              R"((tagged-union R (case A :value 1) (case B :value 1)))",
                              R"((tagged-union R (case A :value -1)))",
                              R"((tagged-union R (case A :value "unknown")))",
-                             R"((tagged-union R (case A std::uint64_t)))",
+                             R"((tagged-union R (case A @U64)))",
                              R"((tagged-union R (case A @R)))",
                              R"((tagged-union R (case A)) (record RKind))",
-                             R"((tagged-union R :bits 2 (case A std::uint8_t)))",
+                             R"((tagged-union R :bits 2 (case A @U8)))",
                              R"(
-(tagged-union R (case Switch std::uint8_t))
+(tagged-union R (case Switch @U8))
 
 (export-cpp (header "M.h" R))
 )",
@@ -282,7 +286,7 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
 (export-cpp (header "M.h" R))
 )",
                              R"(
-(packed-record R (member value std::string))
+(packed-record R (member value @String))
 
 (export-cpp (header "M.h" R))
 )",
@@ -304,8 +308,8 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
 (export-cpp (header "M.h" R))
 )",
                              R"(
-(packed-record FooBar (member data std::uint8_t :default 1))
-      (packed-record Foo_Bar (member data std::uint8_t :default 2))
+(packed-record FooBar (member data @U8 :default 1))
+      (packed-record Foo_Bar (member data @U8 :default 2))
 
 (export-cpp (header "M.h" FooBar Foo_Bar))
 )",
@@ -315,27 +319,27 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
 (export-cpp (header "M.h" detail))
 )",
                              R"(
-(record detail (member data std::uint8_t))
+(record detail (member data @U8))
       (integer-scalar Byte :bit-width 8)
 
 (export-cpp (header "M.h" detail Byte))
 )",
                              R"(
 (integer-scalar Byte :bit-width 8)
-      (record detail (member data std::uint8_t))
+      (record detail (member data @U8))
 
 (export-cpp (header "M.h" Byte detail))
 )",
                              R"(
-(packed-record FooBar (member data std::uint8_t :default 1))
+(packed-record FooBar (member data @U8 :default 1))
 
 (export-cpp (header "A.h" (namespace shared FooBar)))
-      (packed-record Foo_Bar (member data std::uint8_t :default 2))
+      (packed-record Foo_Bar (member data @U8 :default 2))
 
 (export-cpp (header "B.h" (namespace shared Foo_Bar)))
 )",
                              R"(
-(record ByteBase (member data std::uint8_t))
+(record ByteBase (member data @U8))
 
 (export-cpp (header "A.h" (namespace shared::detail ByteBase)))
       (integer-scalar Byte :bit-width 8)

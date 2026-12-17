@@ -12,7 +12,7 @@
 namespace lispb::cpp {
 namespace {
 auto names(TestContext const& ctx, TypeGraph const& graph) -> std::vector<std::string> {
-    auto const type{*find_test_type(graph, "Example")};
+    auto const type{*find_test_type(ctx.strings, graph, "Example")};
     auto const& domains{graph.enum_domains()};
     auto const& declarations{ctx.declarations};
     std::vector<std::string> result;

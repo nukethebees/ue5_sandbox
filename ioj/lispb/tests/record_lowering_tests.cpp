@@ -6,7 +6,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
-#include <lispb/schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/indices.h>
@@ -34,10 +33,10 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
         auto const manifest{
             parse_ok(ctx,
                      std::format(R"((export-cpp (header "Inputs.h" Bindings Mapping))
- (enum-array Bindings :index @Mapping :value int (projections (s7 :tag "bindings")))
+ (enum-array Bindings :index @Mapping :value @NativeInt (projections (s7 :tag "bindings")))
  (enum Mapping :enum-array true (value First :serialized-name "{}") (value Second)))",
                                  name))};
-        auto const graph{resolve_type_graph(ctx.diagnostics, manifest)};
+        auto const graph{resolve_test_graph(ctx, manifest)};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   std::string_view{name} == "Second" ? DiagnosticKind::duplicate_s7_field_name
@@ -51,7 +50,7 @@ TEST(RecordLowering, KeepsAuthoredGroupOrderForPackedAndInlineFields) {
  (export-cpp (header "Records.h" Flags Config))
   (packed-record Flags (member ready bool) (member active bool)
    (group State active ready))
-  (record Config (member flags @Flags :inline-members true) (member count int)
+  (record Config (member flags @Flags :inline-members true) (member count @NativeInt)
    (group Values count ready active)))")};
     auto const files{render_ok(ctx, manifest)};
     auto const& header{files.front().content};
@@ -84,7 +83,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
       (export-cpp (header "Inputs.h" (namespace ioj Bindings Mapping)))
-        (enum-array Bindings :index @Mapping :value int
+        (enum-array Bindings :index @Mapping :value @NativeInt
           (projections (s7 :tag "bindings")))
         (enum Mapping :enum-array true
           (value Pause :serialized-name "General.Pause" :groups (general))
@@ -124,7 +123,7 @@ TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
 (enum Key (value First))
 (packed-record Flags (member ready bool :enum-accessor (@Key First)))
 )")};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest)};
+    auto const graph{resolve_test_graph(ctx, manifest)};
     ASSERT_FALSE(graph);
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::missing_cpp_owner);
 }
@@ -165,11 +164,11 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
     TestContext ctx;
     auto manifest{parse_ok(ctx,
                            R"(
-        (export-cpp (map value "Value" :header "Project/Value.h")
+        (external-type value) (export-cpp (map value "Value" :header "Project/Value.h")
                     (header "Records.h" (namespace project Position Sample)))
-            (record Position (member x float) (member y float))
+            (record Position (member x @Real) (member y @Real))
             (record Sample :export-specifier PROJECT_API
-                (member position Position) (member values @value :count 3)))")};
+                (member position @Position) (member values @value :count 3)))")};
 
     auto const files{render_ok(ctx, manifest)};
 
@@ -204,7 +203,7 @@ INSTANTIATE_TEST_SUITE_P(
     InvalidRecordDeclaration,
     testing::Values(R"((record Config :constraint-policy example::policy) (record ConfigValue)
     (export-cpp (header "Records.h" Config ConfigValue)))",
-                    R"((record Config :generate-member-names true (member member_names int))
+                    R"((record Config :generate-member-names true (member member_names @NativeInt))
     (export-cpp (header "Records.h" Config)))",
                     R"((record member_names :generate-member-names true)
     (export-cpp (header "Records.h" member_names)))"));
@@ -212,8 +211,8 @@ INSTANTIATE_TEST_SUITE_P(
 INSTANTIATE_TEST_SUITE_P(
     DuplicateAndZeroCountMembers,
     InvalidRecordDeclaration,
-    testing::Values("(record Record (member value float) (member value float))",
-                    "(record Record (member values float :count 0))"));
+    testing::Values("(record Record (member value @Real) (member value @Real))",
+                    "(record Record (member values @Real :count 0))"));
 
 TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
     TestContext ctx;
@@ -222,8 +221,8 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
         (packed-record Flags (member Is-Active bool))
         (record Config
           (member flags @Flags :inline-members true :default #cpp{}cpp#)
-          (member count int :default 5)
-          (member limit int :default 10)
+          (member count @NativeInt :default 5)
+          (member limit @NativeInt :default 10)
           (constructor limit Is_Active)
           (projections (s7 :tag "config"))))")};
     auto const output{scheme_constructors(ctx.diagnostics, resolve_ok(ctx, manifest)).value()};
@@ -235,12 +234,12 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
     auto const manifest{parse_ok(ctx, R"(
         (export-cpp (header "Records.h" Config Range))
           (record Config :generate-member-names true
-            (member max_speed float :default 2.)
-            (member asset float (s7 :exclude true))
+            (member max_speed @Real :default 2.)
+            (member asset @Real (s7 :exclude true))
     (projections (s7 :tag "config")))
           (record Range :constraint-policy example::policy
-            (member minimum int :default 0 )
-            (member maximum int :default 1)
+            (member minimum @NativeInt :default 0 )
+            (member maximum @NativeInt :default 1)
             (constructor all)
             (projections (s7 :tag "range")))
 )")};
@@ -254,7 +253,7 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
         auto const manifest{
             parse_ok(ctx,
                      std::format(R"((export-cpp (header "Records.h" (namespace example Config)))
-                (record Config (member max_speed float :default 2.) {}))",
+                (record Config (member max_speed @Real :default 2.) {}))",
                                  options))};
         auto const output{render_ok(ctx, manifest)};
         return output;
@@ -281,29 +280,30 @@ TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
 INSTANTIATE_TEST_SUITE_P(
     RecordLowering,
     InvalidRecordReader,
-    testing::Values("(record Config (member Max-Speed int) (member Max_Speed int) (projections "
-                    "(s7 :tag config)))",
-                    "(record Config (projections (s7)))",
-                    "(record Config (projections (s7 :tag a) (s7 :tag b)))",
-                    "(enum Config (value A) (projections (s7 :tag key)))",
-                    "(record Config (constructor))",
-                    "(record Config (member x int (s7 :exclude true)))",
-                    "(record Config (constructor) (constructor) (projections (s7 :tag a)))",
-                    "(record Config (member x int) (constructor x x) (projections (s7 :tag a)))",
-                    "(record Config (constructor missing) (projections (s7 :tag a)))",
-                    R"((record Config (member x int (s7 :exclude true)) (constructor x)
+    testing::Values(
+        "(record Config (member Max-Speed @NativeInt) (member Max_Speed @NativeInt) (projections "
+        "(s7 :tag config)))",
+        "(record Config (projections (s7)))",
+        "(record Config (projections (s7 :tag a) (s7 :tag b)))",
+        "(enum Config (value A) (projections (s7 :tag key)))",
+        "(record Config (constructor))",
+        "(record Config (member x @NativeInt (s7 :exclude true)))",
+        "(record Config (constructor) (constructor) (projections (s7 :tag a)))",
+        "(record Config (member x @NativeInt) (constructor x x) (projections (s7 :tag a)))",
+        "(record Config (constructor missing) (projections (s7 :tag a)))",
+        R"((record Config (member x @NativeInt (s7 :exclude true)) (constructor x)
                          (projections (s7 :tag a))))",
-                    R"((record Config (member x int :default #cpp{}cpp#) (constructor)
+        R"((record Config (member x @NativeInt :default #cpp{}cpp#) (constructor)
                          (projections (s7 :tag a))))",
-                    R"((record Config (member x int :default 'default)
+        R"((record Config (member x @NativeInt :default 'default)
                          (projections (s7 :tag a))))",
-                    R"((record Config (member x int :default 1) (constructor)
+        R"((record Config (member x @NativeInt :default 1) (constructor)
                          (projections (s7 :tag a :positional true))))",
-                    R"((record Config (member value int :minimum 4 :maximum 2)
+        R"((record Config (member value @NativeInt :minimum 4 :maximum 2)
             (projections (s7 :tag config))))",
-                    R"((record Config (member value int :minimum "1;bad")
+        R"((record Config (member value @NativeInt :minimum "1;bad")
             (projections (s7 :tag config))))",
-                    R"((record Config (member value int :minimum -9223372036854775809)
+        R"((record Config (member value @NativeInt :minimum -9223372036854775809)
             (projections (s7 :tag config))))"));
 
 TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
@@ -313,7 +313,7 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
                         R"((export-cpp (header "Records.h" Record)) (record Record )" +
                             std::string{members} + ")");
     };
-    EXPECT_TRUE(lower_test_manifest(ctx, record("(member value float)")));
+    EXPECT_TRUE(lower_test_manifest(ctx, record("(member value @Real)")));
     auto const files{render_ok(ctx, record(""))};
     ASSERT_EQ(files.size(), 1U);
     EXPECT_TRUE(files.front().content.contains("struct Record"));
@@ -323,8 +323,8 @@ TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
         (export-cpp (header "Records.h" Sample Position))
-        (record Sample (member position Position))
-        (record Position (member x float)))")};
+        (record Sample (member position @Position))
+        (record Position (member x @Real)))")};
 
     auto const files{render_ok(ctx, manifest)};
     auto const& output{files.front().content};
@@ -335,8 +335,8 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
         (export-cpp (header "Records.h" First Second))
-        (record First (member next (type-ref Second :suffix "*")))
-        (record Second (member next (type-ref First :suffix "*"))))")};
+        (record First (member next (type-ref @Second :form pointer)))
+        (record Second (member next (type-ref @First :form pointer))))")};
     auto const files{render_ok(ctx, manifest)};
     auto const& output{files.front().content};
     expect_contains_all(output,
@@ -347,23 +347,23 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
     TestContext ctx;
     std::array<std::string_view, 2> declarations{
         R"((table A
-            (column others (type-ref B :suffix "*"))))",
+            (column others (type-ref @B :form pointer))))",
         R"((table B
-            (column others (type-ref A :suffix "*"))))"};
+            (column others (type-ref @A :form pointer))))"};
     for (int order{}; order < 2; ++order) {
         auto manifest{
             parse_ok(ctx,
                      R"((export-cpp (header "Pointers.h" (namespace example::inner A B))))" +
                          std::string{declarations[0]} + std::string{declarations[1]})};
         auto const graph{resolve_ok(ctx, manifest)};
-        auto const a{*find_test_type(graph, "A")};
-        auto const b{*find_test_type(graph, "B")};
+        auto const a{*find_test_type(ctx.strings, graph, "A")};
+        auto const b{*find_test_type(ctx.strings, graph, "B")};
         auto const& definitions{graph.definitions()};
         auto const expect_target = [&](TypeId owner, TypeId target) {
             auto const columns{definitions.soas.columns_of(owner)};
             ASSERT_EQ(columns.size(), 1U);
             auto const occurrence{definitions.soa_columns.semantic_type[columns.front()]};
-            EXPECT_EQ(graph.occurrences().type[occurrence], target);
+            EXPECT_EQ(graph.type(occurrence), target);
         };
         expect_target(a, b);
         expect_target(b, a);
@@ -384,17 +384,18 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
     TestContext ctx;
     std::string source{
         R"((export-cpp (header "Kinds.h" :source "Kinds.cpp" Uses Record Tag Packed Facade Values Alias))
+        (external-type External) (external-type Table) (export-cpp (map External "External") (map Table "Table"))
         (record Uses )"};
     for (auto const name :
          {"Record", "Packed", "Table", "Facade", "Values", "Alias", "Tag", "External"}) {
-        source += "(member p" + std::string{name} + " (type-ref " + name + R"( :suffix "*")))";
+        source += "(member p" + std::string{name} + " (type-ref @" + name + R"( :form pointer)))";
     }
-    source += R"((member facade_reference (type-ref Facade :suffix "&")))
+    source += R"((member facade_reference (type-ref @Facade :form reference)))
         (record Record)
         (enum Tag (value Value))
-        (packed-record Packed :bits 8 (member value std::uint8_t))
-        (facade Facade External target (method reset void))
-        (table Values (column xs float) (column ys float))
+        (packed-record Packed :bits 8 (member value @U8))
+        (facade Facade @External target (method reset @Void))
+        (table Values (column xs @Real) (column ys @Real))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8))";
     auto manifest{parse_ok(ctx, source)};
     auto const files{render_ok(ctx, manifest)};

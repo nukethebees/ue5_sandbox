@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../src/validation.h"
 #include "schema_sources.h"
 #include "test_context.h"
 
@@ -49,27 +50,18 @@ inline auto test_text(Strings const& strings, std::optional<Id> const id)
     return id ? std::optional{strings.view(*id)} : std::nullopt;
 }
 
-template <typename Id>
-inline auto test_items(Declarations const& declarations, SchemaRange<Id> const range) {
-    auto const items{declarations.items(range)};
-    if constexpr (std::same_as<Id, StringId>) {
-        std::vector<std::string> result;
-        for (auto const item : items) {
-            result.emplace_back(declarations.strings().view(item));
-        }
-        return result;
-    } else {
-        return std::vector<Id>{items.begin(), items.end()};
-    }
-}
-
-auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefId;
+auto make_test_type_ref(TestContext& ctx,
+                        std::string_view name,
+                        LanguageKeyword form = LanguageKeyword::value) -> TypeRefId;
 
 auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>>;
 
 auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest>;
 
-auto find_test_type(TypeGraph const& graph, std::string_view name) -> std::optional<TypeId>;
+auto resolve_test_graph(TestContext& ctx, Manifest const& manifest) -> ErrorOr<TypeGraph>;
+auto export_ok(TestContext& ctx, Manifest const& manifest, TypeGraph const& graph) -> CppExport;
+auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
+    -> std::optional<TypeId>;
 
 auto render_test_manifest(TestContext& ctx, Manifest manifest)
     -> ErrorOr<std::vector<GeneratedFile>>;

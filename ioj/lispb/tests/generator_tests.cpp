@@ -14,7 +14,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/output.h>
-#include <lispb/schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
@@ -105,10 +104,10 @@ auto check_files(Diagnostics& diagnostics,
 auto example_manifest(TestContext& ctx) -> Manifest {
     return parse_ok(ctx,
                     R"(
-(export-cpp (map handle "FHandle" :header "Project/Handle.h"))
+(external-type handle) (export-cpp (map handle "FHandle" :header "Project/Handle.h"))
         (table FData :export-specifier EXAMPLE_API
             (column handles @handle)
-            (column weights float)
+            (column weights @Real)
 (column more_handles @handle))
 
 (export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" (namespace example FData)))
@@ -135,10 +134,10 @@ TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
 (table FRows :field-mask-name FFieldMask :field-enum-name EField
-            (column masks FFieldMask)
-            (column first std::int32_t :mask-field true)
-            (column matrix std::int32_t :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
-            (column last std::int32_t :mask-field true))
+            (column masks @FFieldMask)
+            (column first @I32 :mask-field true)
+            (column matrix @I32 :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
+            (column last @I32 :mask-field true))
 
 (export-cpp (header "Mask.h" :source "Mask.cpp" FRows))
 )")};
@@ -326,10 +325,10 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     TestContext ctx;
     auto manifest{parse_ok(ctx,
                            R"(
-(export-cpp (map target "FTarget" :header "Project/Target.h") (map check "check" :header "CoreMinimal.h"))
+(external-type check) (external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h") (map check "check" :header "CoreMinimal.h"))
         (facade FFacade @target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
-(method get int32 (parameter index int32)))
+(method get @I32 (parameter index @I32)))
 
 (export-cpp (header "Facade.h" :source "Facade.cpp" FFacade))
 )")};
@@ -354,8 +353,8 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
     TestContext ctx;
     auto manifest{parse_ok(ctx,
                            R"(
-(export-cpp (map target "FTarget" :header "Project/Target.h"))
-        (facade FFacade @target target :target-storage reference (method get int32))
+(external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h"))
+        (facade FFacade @target target :target-storage reference (method get @I32))
 
 (export-cpp (header "Facade.h" FFacade))
 )")};
@@ -373,7 +372,7 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 TEST(Generator, AppliesFacadePreludeSettings) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
-(facade FFacade FTarget target (method reset void))
+(facade FFacade @FTarget target (method reset @Void))
 
 (export-cpp (header "Facade.h" :prelude ("class FFacadeForward;") FFacade))
 )")};

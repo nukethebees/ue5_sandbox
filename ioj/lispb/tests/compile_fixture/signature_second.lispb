@@ -1,11 +1,25 @@
+(import common-scalars Void Auto NativeInt)
+(record A
+  (function make @B)
+  (function accept @Void (parameter value @B))
+  (function pointer (type-ref @B :form pointer))
+  (function ref
+    (type-ref @B :const true :form reference)
+    (parameter value (type-ref @B :const true :form reference)))
+  (function move @Auto
+    :trailing-return-type (type-ref @B :form rvalue-reference)
+    (parameter value (type-ref @B :form rvalue-reference)))
+  (function payload @Payload))
+
 (record B
-  (function make auto :trailing-return-type codegen_compile_fixture::first::A)
-  (function pointer auto
-    :trailing-return-type (type-ref codegen_compile_fixture::first::A :suffix "*"))
-  (function ref auto
-    :trailing-return-type (type-ref codegen_compile_fixture::first::A :suffix " const&")
-    (parameter value (type-ref codegen_compile_fixture::first::A :suffix " const&"))))
-(record Payload (member value int))
+  (function make @Auto :trailing-return-type @A)
+  (function pointer @Auto :trailing-return-type (type-ref @A :form pointer))
+  (function ref @Auto
+    :trailing-return-type (type-ref @A :const true :form reference)
+    (parameter value (type-ref @A :const true :form reference))))
+(record Payload (member value @NativeInt))
+
+(export B A)
 
 (export-cpp
   (header "SignatureSecond.h"
