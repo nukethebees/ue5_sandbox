@@ -419,6 +419,7 @@ auto analyze_entry(Project const& project,
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
     using Result = ErrorOr<CompiledTarget>;
     reset_compilation();
+
     TemporaryStringScope temporary_strings{strings_};
     Tokens tokens;
     Forms forms;
@@ -426,17 +427,23 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     cpp::CppTypes cpp_types{strings_};
     RegisteredTypes registered{cpp_types, declarations};
     Manifest manifest{manifest_schema_version, TypeRegistry{registered}, declarations, {}};
+
     auto graph{analyze_entry(project, target, sources_, tokens, forms, manifest, diagnostics_)};
     RETURN_IF_ERROR(graph);
+
     cpp::CppIR ir{strings_, cpp_types};
     auto modules{cpp::lower_modules(diagnostics_, ir, manifest, *graph)};
     RETURN_IF_ERROR(modules);
+
     auto rendered{cpp::render_modules(diagnostics_, ir, *modules)};
     RETURN_IF_ERROR(rendered);
+
     auto publication{publication_options(project, target)};
     RETURN_IF_ERROR(cpp::format_files(diagnostics_, *rendered, publication.path_base));
+
     auto compilation{collect_artifacts(project, target, manifest, *graph, *rendered, diagnostics_)};
     RETURN_IF_ERROR(compilation);
+
     return ok<Result>(std::move(*compilation), std::move(publication));
 }
 }
