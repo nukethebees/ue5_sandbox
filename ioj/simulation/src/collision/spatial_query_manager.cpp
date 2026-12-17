@@ -1,7 +1,6 @@
 #include "ioj/sim/collision/spatial_query_manager.h"
 
 #include <ioj/column_math.h>
-#include <ioj/diagnostics.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
@@ -20,7 +19,6 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
-#include <format>
 #include <memory_resource>
 #include <utility>
 
@@ -99,20 +97,6 @@ void trace_impl(ioj::sim::collision::CollisionUniformGrid const& uniform_grid,
             request.out_flags[i] = static_cast<ioj::sim::LineQueryResult>(
                 hit_flags[i].value() == 0 || hit_entities[i] == request.targets[i]);
         }
-    }
-}
-
-void validate_grid_for_range_query(ioj::sim::collision::CollisionUniformGrid const& grid,
-                                   ioj::Vector3f const& origin,
-                                   float const radius) {
-    if (!grid.is_configured()) {
-        ioj::fatal_error(std::format(
-            "Cannot query unconfigured grid: origin=({}, {}, {}), radius={}, dimensions={}",
-            origin.x(),
-            origin.y(),
-            origin.z(),
-            radius,
-            ioj::sim::collision::CollisionUniformGrid::to_string(grid.grid_dims())));
     }
 }
 }
@@ -203,10 +187,10 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 /* **************************************** */
 // Construction and setup
 /* **************************************** */
-void SpatialQueryManager::initialise(collision::CollisionGridSpec const grid_spec,
-                                     collision::EntityAABBs const& entity_bounds) {
-    collision_system_.initialise(grid_spec, entity_bounds);
-
+SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const spec,
+                                         collision::EntityAABBs const& entity_bounds,
+                                         std::pmr::memory_resource& memory)
+    : collision_system_{spec, entity_bounds, memory} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = collision::get_entity_radius(entity_bounds, type);
     }
@@ -304,7 +288,6 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     }
 
     auto const& grid{collision_system_.uniform_grid_};
-    validate_grid_for_range_query(grid, origin, radius);
     auto const teams{tables.teams()};
     {
         SANDBOX_PROFILE_SCOPE(
@@ -331,7 +314,6 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     }
 
     auto const& grid{collision_system_.uniform_grid_};
-    validate_grid_for_range_query(grid, origin, radius);
     return collect_entities_in_range(grid,
                                      tables,
                                      player,

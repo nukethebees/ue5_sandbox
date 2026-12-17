@@ -27,26 +27,10 @@
 
 namespace ioj::sim::collision {
 /* **************************************** */
-// Construction and lifecycle
-/* **************************************** */
-
-/* **************************************** */
 // Grid spec
 /* **************************************** */
-auto CollisionUniformGrid::is_configured() const noexcept -> bool {
-    return collision::is_configured(spec_);
-}
-void CollisionUniformGrid::set_spec(CollisionGridSpec const spec) noexcept {
-    spec_ = spec;
-}
-auto CollisionUniformGrid::grid_dims() const noexcept -> collision::CellCoord {
-    return spec_.dimensions;
-}
 auto CollisionUniformGrid::max_grid_coord() const noexcept -> collision::CellCoord {
-    return spec_.dimensions - 1;
-}
-auto CollisionUniformGrid::cell_dims() const noexcept -> Vector3f {
-    return spec_.cell_dimensions;
+    return spec_.ref().dimensions - 1;
 }
 auto CollisionUniformGrid::num_cells() const -> GridCellCount {
     return collision::num_cells(spec_);
@@ -83,10 +67,6 @@ auto CollisionUniformGrid::to_string(collision::CellCoord const value) -> std::s
 void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs,
                                             std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::set_static_aabbs");
-
-    if (!is_configured()) {
-        fatal_error("Cannot build static geometry for an unconfigured grid");
-    }
 
     static_storage_.set_aabbs(std::move(static_aabbs));
     rebuild_static_grid(scratch);
@@ -194,13 +174,7 @@ auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
 }
 void CollisionUniformGrid::begin_entity_grid() {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::begin_entity_grid");
-    if (!is_configured()) {
-        fatal_error("Cannot rebuild an unconfigured collision grid");
-    }
-
-    auto const& spec{spec_};
     auto& storage{entity_storage_};
-    auto const dimensions{spec.dimensions};
 
     for (auto const encoded_cell_index : storage.non_empty_cell_indices) {
         auto const cell_index{encoded_cell_index.value()};
@@ -208,20 +182,13 @@ void CollisionUniformGrid::begin_entity_grid() {
     }
 
     storage.non_empty_cell_indices.clear();
-    auto const cell_count{dimensions.product<std::size_t>()};
-    if (storage.cell_counts.size() != cell_count) {
-        storage.cell_counts.assign(cell_count, CollisionGridEntityStorage::CellEntryCount{});
-    }
-
-    storage.cell_offsets.resize(cell_count);
-    storage.cell_write_indices.resize(cell_count);
     storage.rebuild_entity_data.reset();
 }
 void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& output,
                                                EntityAabbRow const output_row,
                                                EntityId const id,
                                                WorldAABB const bounds) {
-    auto const& spec{spec_};
+    auto const spec{grid_spec()};
     auto& storage{entity_storage_};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
@@ -269,7 +236,7 @@ void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& out
     }
 }
 void CollisionUniformGrid::finish_entity_grid() {
-    auto const& spec{spec_};
+    auto const spec{grid_spec()};
     auto& storage{entity_storage_};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
@@ -385,8 +352,9 @@ auto CollisionUniformGrid::overlaps_impl(
     auto const entity_min_points{entity_aabbs.view_min_points().resolve()};
     auto const entity_max_points{entity_aabbs.view_max_points().resolve()};
 
-    auto const row_stride{spec_.dimensions.x()};
-    auto const plane_stride{row_stride * spec_.dimensions.y()};
+    auto const dimensions{spec_.ref().dimensions};
+    auto const row_stride{dimensions.x()};
+    auto const plane_stride{row_stride * dimensions.y()};
 
     auto const entity_storage_view{std::span{entity_storage_.entities}};
     auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
@@ -531,7 +499,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
         return;
     }
 
-    auto const spec{spec_};
+    auto const spec{grid_spec()};
     auto const max_cell_coord{max_grid_coord()};
     auto const static_aabbs{static_storage_.aabbs().const_view()};
     auto const entity_aabbs{entity_storage_.aabbs.const_view()};
@@ -562,7 +530,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
         auto const end{traces.ends[trace_index]};
         auto const delta{end - start};
         GridTraversal traversal;
-        if (!GridTraversal::create(spec, start, end, traversal)) {
+        if (!GridTraversal::create(spec_, start, end, traversal)) {
             continue;
         }
 

@@ -9,14 +9,11 @@ namespace ioj::sim::collision {
 /* **************************************** */
 // Grid traversal
 /* **************************************** */
-auto GridTraversal::create(CollisionGridSpec const spec,
+auto GridTraversal::create(ValidCollisionGridSpec const grid,
                            Vector3f const start,
                            Vector3f const end,
                            GridTraversal& result) noexcept -> bool {
-    if (!is_configured(spec)) {
-        return false;
-    }
-
+    auto const spec{grid.get()};
     if (!is_position_in_bounds(grid_half_size(spec), start)) {
         return false;
     }

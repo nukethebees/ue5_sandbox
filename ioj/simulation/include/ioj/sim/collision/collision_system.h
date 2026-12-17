@@ -1,6 +1,8 @@
 #pragma once
 
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_uniform_grid.h>
+#include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/entity_overlaps.h>
 #include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/entities/entity_id.h>
@@ -35,10 +37,12 @@ class CollisionSystem {
     /* **************************************** */
     // Construction and setup
     /* **************************************** */
-    explicit CollisionSystem(std::pmr::memory_resource& memory)
-        : uniform_grid_{memory} {}
+    CollisionSystem(ValidCollisionGridSpec const spec,
+                    EntityAABBs const& bounds,
+                    std::pmr::memory_resource& memory)
+        : uniform_grid_{spec, memory}
+        , entity_aabbs_{bounds} {}
 
-    void initialise(CollisionGridSpec grid_spec, EntityAABBs const& bounds);
     void set_static_collision(WorldAABBs bounds, std::pmr::memory_resource& scratch);
 
     /* **************************************** */
@@ -68,6 +72,6 @@ class CollisionSystem {
     // State
     /* **************************************** */
     CollisionUniformGrid uniform_grid_;
-    EntityAABBs entity_aabbs_{};
+    EntityAABBs entity_aabbs_;
 };
 }

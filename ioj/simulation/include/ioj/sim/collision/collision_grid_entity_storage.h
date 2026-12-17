@@ -7,6 +7,7 @@
 #include "ioj/sim/entities/entity_id.h"
 #include <ioj/enum_array.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory_resource>
 #include <vector>
@@ -16,13 +17,13 @@ struct CollisionGridEntityStorage {
     using CellEntryOffset = std::uint32_t;
     using CellEntryCount = std::uint16_t;
 
-    explicit CollisionGridEntityStorage(std::pmr::memory_resource& memory)
-        : cell_offsets{&memory}
-        , cell_counts{&memory}
+    CollisionGridEntityStorage(std::size_t const cell_count, std::pmr::memory_resource& memory)
+        : cell_offsets{cell_count, &memory}
+        , cell_counts{cell_count, &memory}
         , non_empty_cell_indices{&memory}
         , entities{&memory}
         , aabbs{memory}
-        , cell_write_indices{&memory}
+        , cell_write_indices{cell_count, &memory}
         , rebuild_entity_data{memory}
         , bounds_by_id{make_enum_array<EntityType>(
               [&memory] { return std::pmr::vector<EntityAabbRow>{&memory}; })} {}

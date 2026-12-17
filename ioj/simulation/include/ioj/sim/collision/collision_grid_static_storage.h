@@ -3,6 +3,7 @@
 #include "ioj/sim/collision/collision_grid.h"
 #include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/collision/world_aabbs.h"
+#include <ioj/levels/collision_grid_geometry.h>
 
 #include <cstdint>
 #include <expected>
@@ -53,7 +54,7 @@ class CollisionGridStaticStorage {
         , aabb_indices_{&memory} {}
 
     void set_aabbs(WorldAABBs aabbs);
-    [[nodiscard]] auto rebuild(CollisionGridSpec spec, std::pmr::memory_resource& scratch)
+    [[nodiscard]] auto rebuild(ValidCollisionGridSpec spec, std::pmr::memory_resource& scratch)
         -> std::expected<void, StaticGridBuildError>;
 
     /* **************************************** */

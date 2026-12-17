@@ -39,7 +39,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , missiles_{memory_manager_.level_memory(), data.missiles, clock_}
     , mines_{memory_manager_.level_memory()}
     , entity_tables_{memory_manager_.level_memory(),data.entity_limits}
-    , spatial_queries_{memory_manager_.level_memory()}
+    , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory_manager_.level_memory()}
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
     , lasers_simulation_{memory_manager_.level_memory()}
@@ -64,7 +64,6 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     timers_ = std::move(data.timers);
     event_manager_ = std::move(data.level_events);
 
-    spatial_queries_.initialise(data.collision.grid_spec, data.collision.entity_bounds);
     {
         auto& scratch{memory_manager_.phase_memory()};
         FrameScratchScope scope{scratch};

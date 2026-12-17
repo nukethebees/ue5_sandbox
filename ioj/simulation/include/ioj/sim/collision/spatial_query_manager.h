@@ -1,7 +1,9 @@
 #pragma once
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 #include <ioj/sim/collision/collision_system.h>
+#include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_hits.h>
@@ -37,19 +39,16 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Construction and setup
     /* **************************************** */
-    explicit SpatialQueryManager(
-        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : collision_system_{memory} {}
+    SpatialQueryManager(collision::ValidCollisionGridSpec spec,
+                        collision::EntityAABBs const& entity_bounds,
+                        std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
     SpatialQueryManager(SpatialQueryManager const&) = delete;
     SpatialQueryManager(SpatialQueryManager&&) = delete;
     auto operator=(SpatialQueryManager const&) -> SpatialQueryManager& = delete;
     auto operator=(SpatialQueryManager&&) -> SpatialQueryManager& = delete;
 
-    void initialise(collision::CollisionGridSpec grid_spec,
-                    collision::EntityAABBs const& entity_bounds);
     auto grid_spec() const noexcept -> collision::CollisionGridSpec {
-        auto const& grid{collision_system_.uniform_grid_};
-        return {grid.grid_dims(), grid.cell_dims()};
+        return collision_system_.uniform_grid_.grid_spec();
     }
 
     /* **************************************** */

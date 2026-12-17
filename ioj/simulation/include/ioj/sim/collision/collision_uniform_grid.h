@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/collision_grid_entity_storage.h>
 #include <ioj/sim/collision/collision_grid_static_storage.h>
@@ -32,8 +33,10 @@ struct CollisionUniformGrid {
     // Construction and lifecycle
     /* **************************************** */
     explicit CollisionUniformGrid(
+        ValidCollisionGridSpec const spec,
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entity_storage_{memory}
+        : spec_{spec}
+        , entity_storage_{collision::num_cells(spec).value(), memory}
         , static_storage_{memory} {}
     CollisionUniformGrid(CollisionUniformGrid const&) = delete;
     CollisionUniformGrid(CollisionUniformGrid&&) = delete;
@@ -43,12 +46,8 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // Grid spec
     /* **************************************** */
-    auto is_configured() const noexcept -> bool;
-    // Rebuild entity and static grids after changing the spec, before querying them.
-    void set_spec(CollisionGridSpec spec) noexcept;
-    auto grid_dims() const noexcept -> CellCoord;
+    auto grid_spec() const noexcept -> CollisionGridSpec { return spec_.get(); }
     auto max_grid_coord() const noexcept -> CellCoord;
-    auto cell_dims() const noexcept -> Vector3f;
     auto num_cells() const -> GridCellCount;
     auto to_cell_coord(Vector3f pos) const -> CellCoord;
     auto to_cell_coord_bounds(Vector3f min_point, Vector3f max_point) const -> CellCoordBounds;
@@ -77,7 +76,7 @@ struct CollisionUniformGrid {
                        std::span<EntityId> ids,
                        std::span<WorldAABB> bounds) const -> std::uint32_t;
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
-        auto const dimensions{spec_.dimensions};
+        auto const dimensions{spec_.ref().dimensions};
         assert(cell_coord.x() >= 0 && cell_coord.x() < dimensions.x() && cell_coord.y() >= 0 &&
                cell_coord.y() < dimensions.y() && cell_coord.z() >= 0 &&
                cell_coord.z() < dimensions.z());
@@ -107,8 +106,9 @@ struct CollisionUniformGrid {
         auto const bounds{entity_storage_.aabbs.const_view()};
         auto const mins{bounds.view_min_points().resolve()};
         auto const maxs{bounds.view_max_points().resolve()};
-        auto const stride{spec_.dimensions.x()};
-        auto const plane{stride * spec_.dimensions.y()};
+        auto const dimensions{spec_.ref().dimensions};
+        auto const stride{dimensions.x()};
+        auto const plane{stride * dimensions.y()};
         auto const max_x{last.x()};
         auto const max_y{last.y()};
         auto const max_z{last.z()};
@@ -201,7 +201,7 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // State
     /* **************************************** */
-    CollisionGridSpec spec_{};
+    ValidCollisionGridSpec const spec_;
     CollisionGridEntityStorage entity_storage_;
     CollisionGridStaticStorage static_storage_;
 };

@@ -17,14 +17,12 @@ namespace ioj::sim::collision {
 void CollisionGridStaticStorage::set_aabbs(WorldAABBs aabbs) {
     aabbs_ = std::move(aabbs);
 }
-auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec,
+auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
                                          std::pmr::memory_resource& scratch)
     -> std::expected<void, StaticGridBuildError> {
     using Result = std::expected<void, StaticGridBuildError>;
 
     SANDBOX_PROFILE_SCOPE("CollisionGridStaticStorage::rebuild");
-
-    assert(is_configured(spec));
 
     range_offsets_.clear();
     range_counts_.clear();
@@ -35,6 +33,7 @@ auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec,
         return {};
     }
 
+    auto const spec{grid.get()};
     auto const cell_count{num_cells(spec).value()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};

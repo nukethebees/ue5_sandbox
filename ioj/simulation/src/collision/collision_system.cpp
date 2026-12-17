@@ -24,11 +24,6 @@ namespace ioj::sim::collision {
 /* **************************************** */
 // Construction and setup
 /* **************************************** */
-void CollisionSystem::initialise(CollisionGridSpec const grid_spec,
-                                 collision::EntityAABBs const& bounds) {
-    uniform_grid_.set_spec(grid_spec);
-    entity_aabbs_ = bounds;
-}
 void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_resource& scratch) {
     uniform_grid_.set_static_aabbs(std::move(bounds), scratch);
 }
