@@ -941,24 +941,22 @@ class TypeGraphBuilder {
                         .add<DiagnosticKind::setting_category_has_no_matching_state_record_member>(
                             span);
                 }
-                auto const occurrence{graph_.resolved(group->module, children.type[group->member])};
                 auto const category{
-                    graph_.source_declaration(graph_.occurrences().type[occurrence])};
-                if (!fields_.contains(category) ||
-                    scopes[store_.module_settings(graph_.declaration_module(category))] != scope) {
+                    records.find(store_.type_refs.unprefixed(children.type[group->member]))};
+                if (category == records.end()) {
                     return diagnostics_
                         .add<DiagnosticKind::
                                  declare_the_settings_storage_record_before_the_settings_module>(
                             span);
                 }
-                auto const field{fields_.at(category).find(settings.name[setting])};
+                auto const field{fields_.at(category->second).find(settings.name[setting])};
                 if (!field) {
                     return diagnostics_
                         .add<DiagnosticKind::setting_has_no_matching_state_record_member>(span);
                 }
                 if (field->storage.value) {
-                    auto const nested{
-                        graph_.resolved(group->module, children.type[field->storage])};
+                    auto const nested{graph_.resolved(graph_.declaration_module(category->second),
+                                                      children.type[field->storage])};
                     if (!fields_.contains(
                             graph_.source_declaration(graph_.occurrences().type[nested])) ||
                         scopes[store_.module_settings(field->module)] != scope) {
