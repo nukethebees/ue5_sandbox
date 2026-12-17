@@ -6,10 +6,10 @@
 (integer-scalar UInt32 :bit-width 32)
 (integer-scalar Int64 :bit-width 64 :signed true)
 (integer-scalar UInt64 :bit-width 64)
-(floating-point Float32 :format ieee754-binary32)
-(floating-point Float64 :format ieee754-binary64)
+(floating-point float :format ieee754-binary32)
+(floating-point double :format ieee754-binary64)
 
-(export Int8 UInt8 Int16 UInt16 Int32 UInt32 Int64 UInt64 Float32 Float64)
+(export Int8 UInt8 Int16 UInt16 Int32 UInt32 Int64 UInt64 float double)
 
 (export-cpp
   (map Int8 "std::int8_t" :header "cstdint")
@@ -20,5 +20,5 @@
   (map UInt32 "std::uint32_t" :header "cstdint")
   (map Int64 "std::int64_t" :header "cstdint")
   (map UInt64 "std::uint64_t" :header "cstdint")
-  (map Float32 "float")
-  (map Float64 "double"))
+  (map float "float")
+  (map double "double"))

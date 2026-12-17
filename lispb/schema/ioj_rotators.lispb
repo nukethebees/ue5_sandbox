@@ -1,10 +1,10 @@
-(import common-scalars Float32)
+(import common-scalars float)
 (import sandbox-types ioj_rotator_3f)
 
 (table Rotators3f
   :equivalent-type @ioj_rotator_3f
-  (column pitches @Float32 :equivalent-member pitch)
-  (column yaws @Float32 :equivalent-member yaw)
-  (column rolls @Float32 :equivalent-member roll))
+  (column pitches @float :equivalent-member pitch)
+  (column yaws @float :equivalent-member yaw)
+  (column rolls @float :equivalent-member roll))
 
 (export-cpp (header "ioj/core/include/ioj/rotators3f.h" (namespace ioj Rotators3f)))

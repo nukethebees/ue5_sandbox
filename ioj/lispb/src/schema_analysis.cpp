@@ -299,7 +299,8 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
         records.name[record_id] = canonical_name(sources.strings(), records.name[record_id]);
     }
     if (auto target{evaluator.lookup(file, records.unprefixed(record_id))};
-        target && evaluator.binding(*target).kind == BindingKind::declaration) {
+        target && (records.logical(record_id) || forms.is_bare(tokens, name_form)) &&
+        evaluator.binding(*target).kind == BindingKind::declaration) {
         records.targets.emplace(record_id, *target);
     }
     return ok<Result>(record_id);
@@ -1677,6 +1678,11 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     RETURN_IF_ERROR(spelling);
     auto header{optional_string(*fields, P::header)};
     RETURN_IF_ERROR(header);
+    if (spelling->empty() || (*header && sources.strings().view(**header).empty()) ||
+        (binding.declaration.value && binding.declaration.kind() != P::integer_scalar)) {
+        return diagnostics.add<DiagnosticKind::invalid_cpp_export>(
+            forms.token_span(tokens, form), sources.strings().view(binding.name));
+    }
     auto& types{declarations.cpp_types};
     std::vector<cpp::TypeDependencyId> dependencies;
     if (*header) {

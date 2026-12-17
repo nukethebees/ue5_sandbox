@@ -1,4 +1,4 @@
-(import common-scalars Float32 Int32)
+(import common-scalars float Int32)
 (import s7-settings-records finite-float s7-settings-record)
 
 (s7-settings-record GenerationSettings

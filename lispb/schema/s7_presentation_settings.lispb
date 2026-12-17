@@ -1,4 +1,4 @@
-(import common-scalars Float32 Int32 UInt32)
+(import common-scalars float Int32 UInt32)
 (import packed-flags packed-flags)
 (import packed-index-handle packed-index-handle)
 (import s7-settings-records finite-float s7-settings-record)

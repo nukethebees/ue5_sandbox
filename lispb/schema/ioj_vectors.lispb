@@ -1,18 +1,18 @@
-(import common-scalars Float32)
+(import common-scalars float)
 (import sandbox-types ioj_quaternion_4f ioj_vector_3f)
 
 (table Vectors3f
   :equivalent-type @ioj_vector_3f
-  (column xs @Float32 :equivalent-member x :equivalent-accessor true)
-  (column ys @Float32 :equivalent-member y :equivalent-accessor true)
-  (column zs @Float32 :equivalent-member z :equivalent-accessor true))
+  (column xs @float :equivalent-member x :equivalent-accessor true)
+  (column ys @float :equivalent-member y :equivalent-accessor true)
+  (column zs @float :equivalent-member z :equivalent-accessor true))
 
 (table Quaternion4fs
   :equivalent-type @ioj_quaternion_4f
-  (column xs @Float32 :equivalent-member x :equivalent-accessor true)
-  (column ys @Float32 :equivalent-member y :equivalent-accessor true)
-  (column zs @Float32 :equivalent-member z :equivalent-accessor true)
-  (column ws @Float32 :equivalent-member w :equivalent-accessor true))
+  (column xs @float :equivalent-member x :equivalent-accessor true)
+  (column ys @float :equivalent-member y :equivalent-accessor true)
+  (column zs @float :equivalent-member z :equivalent-accessor true)
+  (column ws @float :equivalent-member w :equivalent-accessor true))
 
 (export Quaternion4fs Vectors3f)
 

@@ -1,4 +1,4 @@
-(import common-scalars Float32)
+(import common-scalars float)
 (import sandbox-types
   catalog_paths
   finite_position
@@ -111,7 +111,7 @@
   (member position @ioj_vector_3f :default #cpp{}cpp#)
   (member shape ioj::levels::MinefieldShape :default #cpp{}cpp#)
   (member half_extents @ioj_vector_3f :default 'default)
-  (member radius @Float32 :default 0 :finite true)
+  (member radius @float :default 0 :finite true)
   (member count std::uint32_t :default 0)
   (constructor position shape count)
   (projections (s7 :tag "minefield")))

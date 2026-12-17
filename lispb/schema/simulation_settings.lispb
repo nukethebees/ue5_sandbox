@@ -1,4 +1,4 @@
-(import common-scalars Float32)
+(import common-scalars float)
 (import s7-settings-records finite-float s7-settings-record)
 (import sandbox-types
   geometry_launch_points
@@ -110,7 +110,7 @@
   (member missile ioj::settings::MeshBounds :default #cpp{}cpp#)
   (member mine ioj::settings::MeshBounds :default #cpp{}cpp#)
   (member fighter_launch_points @geometry_launch_points :default #cpp{}cpp#)
-  (member fighter_fire_point_distance @Float32 :default 0f32)
+  (member fighter_fire_point_distance @float :default 0f32)
   (member player_body ioj::settings::AttachmentTransform :default #cpp{}cpp#)
   (member player_left_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#)
   (member player_middle_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#)

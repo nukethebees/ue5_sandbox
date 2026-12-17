@@ -433,16 +433,16 @@ class TypeGraphBuilder {
                         auto target_result{bind_reference(reference, module_id)};
                         RETURN_IF_ERROR(target_result);
                         auto target{*target_result};
+                        auto const node{graph_.occurrences().type[target]};
                         auto emitted{role.part != lispb::TypeReferencePart::relationship};
                         if (declaration.kind() == lispb::LanguageKeyword::record) {
                             emitted = emitted &&
                                       (!store_.records.packed[declaration] ||
+                                       graph_.cpp_spelling(node).value ||
                                        role.part == lispb::TypeReferencePart::enum_accessor ||
                                        role.category == lispb::TypeReferenceCategory::function);
                         } else if (declaration.kind() == lispb::LanguageKeyword::tagged_union) {
-                            auto const dependency{graph_.occurrences().type[target]};
-                            emitted =
-                                !graph_.strings().view(graph_.cpp_spelling(dependency)).empty();
+                            emitted = graph_.cpp_spelling(node).value != 0;
                         } else if (declaration.kind() == lispb::LanguageKeyword::integer_scalar) {
                             emitted = false;
                         }
@@ -455,7 +455,6 @@ class TypeGraphBuilder {
                                              kind != TypeReferenceKind::ordinary};
                         auto const forward{forward_declaration_kind(
                             target, signature ? kind : TypeReferenceKind::ordinary, graph_)};
-                        auto const node{graph_.occurrences().type[target]};
                         auto const cross_signature{
                             signature && kind == TypeReferenceKind::function_declaration &&
                             forward &&

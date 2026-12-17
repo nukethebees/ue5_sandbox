@@ -127,8 +127,8 @@ Each vector stores the tag followed by visible fields in declaration order. The 
 
 ```lisp
 (enum-array FlightBindings
-  :index @flight_mapping/FlightMapping
-  :value @physical_key/PhysicalKey
+  :index @FlightMapping
+  :value @PhysicalKey
   (projections (s7 :tag "flight-bindings")))
 ```
 
