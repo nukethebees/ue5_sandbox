@@ -5,7 +5,7 @@
   :header "ioj/levels/include/ioj/sim/levels/level_state.h"
   :header-include "ioj/sim/levels/level_state.h"
   :namespace ioj::sim
-  (enum LevelState std::uint8_t
+  (enum LevelState
     (value Uninitialised)
     (value Paused)
     (value Running)
@@ -16,7 +16,7 @@
   :header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
   :header-include "ioj/sim/time/simulation_phase.h"
   :namespace ioj::sim
-  (enum SimulationPhase @ioj_uint8
+  (enum SimulationPhase
     :native-api true
     :helpers (cycle-next)
     (value Preparation)
@@ -31,7 +31,7 @@
   :header "ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
   :header-include "ioj/sim/levels/tick_player_ship_state.h"
   :namespace ioj::sim
-  (enum TickPlayerShipState std::uint8_t
+  (enum TickPlayerShipState
     (value NotPresent)
     (value PresentAlive)
     (value PresentDead)
@@ -41,7 +41,7 @@
   :header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
   :header-include "ioj/sim/collision/trace_entity_filter.h"
   :namespace ioj::sim::collision
-  (enum TraceEntityFilter std::uint8_t (value None) (value ExcludeFighters) (projections (cpp))))
+  (enum TraceEntityFilter (value None) (value ExcludeFighters) (projections (cpp))))
 
 (schema ioj_fighters_navigation_records
   :header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
@@ -193,7 +193,7 @@
   (record PlayerHeldControls
     :layout packed
     (packed-flags boost brake emergency_brake)
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp))))
 
 (schema ioj_player_player_flight_intent
   :header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
@@ -310,7 +310,7 @@
   :header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
   :header-include "ioj/sim/player/player_input_kind.h"
   :namespace ioj::sim::player
-  (enum PlayerInputKind std::uint8_t
+  (enum PlayerInputKind
     (value BoostPressed)
     (value BoostReleased)
     (value BrakePressed)
@@ -326,7 +326,7 @@
   :header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
   :header-include "ioj/sim/player/player_event_kind.h"
   :namespace ioj::sim::player
-  (enum PlayerEventKind std::uint8_t (value BoostStarted) (value BoostStopped) (projections (cpp))))
+  (enum PlayerEventKind (value BoostStarted) (value BoostStopped) (projections (cpp))))
 
 (export ioj_level_state ioj_simulation_phase ioj_tick_player_ship_state
   ioj_collision_trace_entity_filter ioj_fighters_navigation_records ioj_collision_cell_coord_bounds

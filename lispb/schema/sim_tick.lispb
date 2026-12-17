@@ -6,15 +6,11 @@
     :minimum 0
     :maximum 18446744073709551615
     :bit-width 64
-    (projections (cpp :storage std::uint64_t))))
+    (projections (cpp))))
 
 (schema tick_count
   :header "ioj/levels/include/ioj/sim/tick_count.h"
   :namespace ioj::sim
-  (integer-scalar TickCount
-    :signed false
-    :bit-width 64
-    :operators (dec-pre)
-    (projections (cpp :storage std::uint64_t))))
+  (integer-scalar TickCount :signed false :bit-width 64 :operators (dec-pre) (projections (cpp))))
 
 (export sim_tick tick_count)

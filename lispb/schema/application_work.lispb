@@ -2,7 +2,7 @@
   :header "ioj/levels/include/ioj/menu/menu_destination.h"
   :header-include "ioj/menu/menu_destination.h"
   :namespace ioj
-  (enum SettingsPromptResult @ioj_uint8
+  (enum SettingsPromptResult
     :native-api true
     (value Stay)
     (value Discard)
@@ -28,7 +28,7 @@
   :header "ioj/app/application_work.h"
   :header-include "player/application_work.h"
   :namespace ioj
-  (enum ApplicationError @ioj_uint8
+  (enum ApplicationError
     :native-api true
     :helpers (to-string)
     (value LocateFiles)
@@ -58,13 +58,13 @@
     :maximum (- invalid-level-index 1)
     :bit-width level-index-bits
     (code invalid :value invalid-level-index :sentinel true)
-    (projections (cpp :storage std::uint16_t)))
+    (projections (cpp)))
   (record LevelHandle
     :layout packed
     :bits (+ level-index-bits generation-bits)
     (member index @LevelIndex)
     (member generation @ioj_uint16 :bits generation-bits)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar LaunchRequestIndex :signed false :bit-width work-payload-bits (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width work-payload-bits (projections (cpp)))
   (tagged-union ApplicationWork

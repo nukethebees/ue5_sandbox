@@ -40,7 +40,7 @@
   :namespace ioj
   ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
   (packed-index-handle ExplosionStyleIndex)
-  (enum ExplosionStyle @ioj_uint8
+  (enum ExplosionStyle
     :native-api true
     :helpers (traits)
     :enum-array true
@@ -61,7 +61,7 @@
     :layout packed
     :bits 1
     (member enabled bool :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (s7-settings-record SpaceDustTuning
     (:tag "space-dust" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
     (member visibility @SpaceDustVisibility :inline-members true :default true)
@@ -218,7 +218,7 @@
     :layout packed
     :bits 2
     (packed-flags fighter_debug_locations turret_debug_entities)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (s7-settings-record Presentation
     (:tag "presentation")
     (member team_colours ioj::settings::TeamColours :default #cpp{}cpp#)
@@ -243,7 +243,7 @@
     :layout packed
     :bits 3
     (packed-flags entity_counts player_status player_flight)
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp))))
 
 (export explosion_style_index spark_range_endpoints presentation_sparks presentation_space_dust
   presentation_styles presentation_explosion_effect presentation_fighters presentation_capitals

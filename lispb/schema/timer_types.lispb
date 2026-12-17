@@ -8,7 +8,7 @@
 (schema timer_state
   :header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
   :namespace ioj::sim::detail
-  (enum TimerState std::uint8_t
+  (enum TimerState
     :bit-width 2
     :native-api true
     (value NotStarted)

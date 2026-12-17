@@ -7,7 +7,7 @@
 (schema level_logic_handles
   :header "ioj/levels/include/ioj/levels/logic_handles.h"
   :namespace ioj::levels
-  (enum EffectKind @ioj_uint8
+  (enum EffectKind
     :bit-width effect-kind-bits
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
@@ -26,13 +26,13 @@
     :invalid-value 0xffffffff
     (member index @ExpressionPayloadIndex)
     (member kind @expression_expr_kind :bits expr-kind-bits)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (record EffectRef
     :layout packed
     :bits reference-bits
     :invalid-value 0xffffffff
     (member index @EffectPayloadIndex)
     (member kind EffectKind)
-    (projections (cpp :storage std::uint32_t))))
+    (projections (cpp))))
 
 (export level_logic_handles)

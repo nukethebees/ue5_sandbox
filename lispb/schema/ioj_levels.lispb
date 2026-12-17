@@ -30,7 +30,7 @@
   :header "ioj/levels/include/ioj/levels/team.h"
   :header-include "ioj/levels/team.h"
   :namespace ioj
-  (enum Team @ioj_uint8
+  (enum Team
     :native-api true
     :helpers (to-string traits to-serialized-string formatter)
     :enum-array true
@@ -46,7 +46,7 @@
   :header "ioj/levels/include/ioj/levels/entity_archetype.h"
   :header-include "ioj/levels/entity_archetype.h"
   :namespace ioj::levels
-  (enum EntityArchetype std::uint8_t
+  (enum EntityArchetype
     :native-api true
     :enum-array true
     :helpers (to-string traits to-serialized-string formatter)
@@ -61,7 +61,7 @@
   :header "ioj/s7/data/include/ioj/s7/ast_error_code.h"
   :header-include "ioj/s7/ast_error_code.h"
   :namespace ioj::s7
-  (enum AstErrorCode std::uint8_t
+  (enum AstErrorCode
     (value FileOpenFailed)
     (value FileReadFailed)
     (value EvaluationFailed)
@@ -80,7 +80,7 @@
   :header "ioj/levels/include/ioj/levels/diagnostic_code.h"
   :header-include "ioj/levels/diagnostic_code.h"
   :namespace ioj::levels
-  (enum DiagnosticCode std::uint8_t
+  (enum DiagnosticCode
     (value MissingLevelId)
     (value MissingTitle)
     (value InvalidParTime)

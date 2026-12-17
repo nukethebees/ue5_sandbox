@@ -3,7 +3,7 @@
 (schema latch_state
   :header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
   :namespace ioj::sim
-  (enum LatchState std::uint8_t
+  (enum LatchState
     :bit-width 2
     :native-api true
     (value Unset)
@@ -24,6 +24,6 @@
     :bits 8
     (member pending @latch_state)
     (member cached @latch_state)
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp))))
 
 (export latch_state latch_handle latch_memory)

@@ -4,7 +4,7 @@
   :header "ioj/levels/include/ioj/levels/level_outcome.h"
   :header-include "ioj/levels/level_outcome.h"
   :namespace ioj
-  (enum LevelOutcome std::uint8_t
+  (enum LevelOutcome
     :native-api true
     :helpers (traits to-serialized-string)
     (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped"))
@@ -16,7 +16,7 @@
   :header "ioj/core/include/ioj/expr_kind.h"
   :header-include "ioj/expr_kind.h"
   :namespace ioj
-  (enum ExprKind std::uint8_t
+  (enum ExprKind
     :bit-width expr-kind-bits
     :contiguous-groups (composite leaf)
     :native-api true

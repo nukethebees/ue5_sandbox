@@ -103,7 +103,7 @@
   :header "ioj/levels/include/ioj/levels/mine_placements.h"
   :header-include "ioj/levels/mine_placements.h"
   :namespace ioj::levels
-  (enum MinefieldShape @ioj_uint8
+  (enum MinefieldShape
     :native-api true
     :helpers (to-string traits to-serialized-string formatter)
     (value Box :serialized-name "box")

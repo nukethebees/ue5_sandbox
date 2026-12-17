@@ -5,7 +5,7 @@
     :layout packed
     :bits 32
     (member location_index std::uint32_t :bits 32)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (tagged-union Instruction
     :layout packed
     (tag InstructionKind :native-api true :helpers (to-serialized-string))

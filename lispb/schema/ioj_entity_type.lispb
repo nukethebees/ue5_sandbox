@@ -2,7 +2,7 @@
   :header "ioj/levels/include/ioj/sim/entities/entity_type.h"
   :header-include "ioj/sim/entities/entity_type.h"
   :namespace ioj::sim
-  (enum EntityType @ioj_uint8
+  (enum EntityType
     :bit-width 8
     :native-api true
     :helpers (to-string traits to-serialized-string)

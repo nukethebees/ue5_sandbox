@@ -10,25 +10,25 @@
     :maximum maximum-valid-index
     :bit-width 32
     (code invalid :value invalid-index :sentinel true)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar CellIndex
     :signed false
     :minimum 0
     :maximum maximum-valid-index
     :bit-width 32
     (code invalid :value invalid-index :sentinel true)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar GridCellCount
     :signed false
     :minimum 0
     :maximum 0xffffffff
     :bit-width 32
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar SphereInBoundsResult
     :signed false
     :minimum 0
     :maximum 1
     :bit-width 1
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp))))
 
 (export collision_scalars)

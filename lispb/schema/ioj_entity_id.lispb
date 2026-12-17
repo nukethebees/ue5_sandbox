@@ -11,6 +11,6 @@
     :invalid-value 0xffffffff
     (member index @EntityIndex)
     (member entity_type @ioj_entity_type :bits entity-type-bits)
-    (projections (cpp :storage std::uint32_t))))
+    (projections (cpp))))
 
 (export ioj_entity_id)

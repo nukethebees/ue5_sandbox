@@ -6,13 +6,13 @@
   :header "ioj/levels/include/ioj/input/physical/button_state.h"
   :header-include "ioj/input/physical/button_state.h"
   :namespace ioj
-  (enum ButtonState @ioj_uint8
+  (enum ButtonState
     :native-api true
     :helpers (traits)
     (value Released)
     (value Pressed)
     (projections (cpp)))
-  (enum WindowFocus @ioj_uint8
+  (enum WindowFocus
     :native-api true
     :helpers (traits)
     (value Lost)
@@ -30,7 +30,7 @@
   :header "ioj/levels/include/ioj/input/logical/actions.h"
   :header-include "ioj/input/logical/actions.h"
   :namespace ioj
-  (enum DigitalAction @ioj_uint8
+  (enum DigitalAction
     :native-api true
     :helpers (traits)
     (value Pause)
@@ -61,27 +61,27 @@
     (value BenchmarkToggle)
     (value BenchmarkEnd)
     (projections (cpp)))
-  (enum Axis1DAction @ioj_uint8
+  (enum Axis1DAction
     :enum-array true
     :native-api true
     :helpers (traits)
     (value Accelerate)
     (projections (cpp)))
-  (enum Axis2DAction @ioj_uint8
+  (enum Axis2DAction
     :enum-array true
     :native-api true
     :helpers (traits)
     (value FlightTurn)
     (value ObserverLookDelta)
     (projections (cpp)))
-  (enum MenuInputMode @ioj_uint8
+  (enum MenuInputMode
     :native-api true
     :helpers (traits)
     (value Navigation)
     (value BindingCapture)
     (value TextEntry)
     (projections (cpp)))
-  (enum InputContext @ioj_uint8
+  (enum InputContext
     :native-api true
     :helpers (traits)
     (value Menu)
@@ -89,8 +89,8 @@
     (value Observer)
     (value Benchmark)
     (projections (cpp)))
-  (enum ObserverLookMode @ioj_uint8 (value Pointer) (value Camera) (projections (cpp)))
-  (enum MenuCommand @ioj_uint8
+  (enum ObserverLookMode (value Pointer) (value Camera) (projections (cpp)))
+  (enum MenuCommand
     :native-api true
     :helpers (traits)
     (value Up)
@@ -102,7 +102,7 @@
     (value Accept :groups (single_press))
     (value Back :groups (single_press))
     (projections (cpp)))
-  (enum MenuControl @ioj_uint8
+  (enum MenuControl
     :native-api true
     (value ReturnToLevels)
     (value Launch)
@@ -124,7 +124,7 @@
     (value KeepDisplay)
     (value RevertDisplay)
     (projections (cpp)))
-  (enum MainMenuItem @ioj_uint8
+  (enum MainMenuItem
     :native-api true
     :helpers (traits cycle-next cycle-previous)
     (value SelectLevel)
@@ -137,20 +137,20 @@
     (value System)
     (value Quit)
     (projections (cpp)))
-  (enum BindingGroup @ioj_uint8
+  (enum BindingGroup
     :native-api true
     :helpers (traits to-string)
     (value Flight)
     (value Combat)
     (value Utility)
     (projections (cpp)))
-  (enum InputResponse @ioj_uint8
+  (enum InputResponse
     :native-api true
     :helpers (traits)
     (value TurnPointerDelta)
     (value GamepadTurn)
     (projections (cpp)))
-  (enum FlightAxis @ioj_uint8
+  (enum FlightAxis
     :native-api true
     :helpers (traits)
     (value None)
@@ -189,7 +189,7 @@
       (benchmark_activate BenchmarkActivate)
       (benchmark_toggle BenchmarkToggle)
       (benchmark_end BenchmarkEnd))
-    (projections (cpp :storage std::uint32_t))))
+    (projections (cpp))))
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
@@ -215,7 +215,7 @@
   :header "ioj/levels/include/ioj/input/physical/physical_key.h"
   :header-include "ioj/input/physical/physical_key.h"
   :namespace ioj
-  (enum PhysicalKey @ioj_uint16
+  (enum PhysicalKey
     :ordering manual
     :native-api true
     :helpers (traits to-display-string to-serialized-string)
@@ -391,7 +391,7 @@
   :header "ioj/levels/include/ioj/input/logical/flight_mapping.h"
   :header-include "ioj/input/logical/flight_mapping.h"
   :namespace ioj
-  (enum FlightMapping @ioj_uint8
+  (enum FlightMapping
     :enum-array true
     :native-api true
     :helpers (traits to-serialized-string)
@@ -448,13 +448,13 @@
     :bits 16
     (packed-flags left_shift right_shift left_control right_control left_alt right_alt left_command
       right_command caps_lock)
-    (projections (cpp :storage std::uint16_t))))
+    (projections (cpp))))
 
 (schema player_host_actions
   :header "ioj/levels/include/ioj/input/input_actions.h"
   :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
-  (enum PlayerAction @ioj_uint8
+  (enum PlayerAction
     :native-api true
     :helpers (traits)
     (value OpenPause)
@@ -464,8 +464,8 @@
     (value ToggleBenchmark)
     (value EndBenchmark)
     (projections (cpp)))
-  (enum BenchmarkAction @ioj_uint8 (value ToggleSimulation) (value End) (projections (cpp)))
-  (enum PauseMenuItem @ioj_uint8
+  (enum BenchmarkAction (value ToggleSimulation) (value End) (projections (cpp)))
+  (enum PauseMenuItem
     :native-api true
     :helpers (traits cycle-next cycle-previous)
     (value Resume)
@@ -495,12 +495,12 @@
   (record WindowInputEvents
     :layout packed
     (packed-flags close_requested viewport_changed display_changed keyboard_changed)
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp))))
 
 (schema physical_event_kind
   :header "ioj/app/include/ioj/input/physical/event_kind.h"
   :namespace ioj
-  (enum PhysicalEventKind @ioj_uint8
+  (enum PhysicalEventKind
     :native-api true
     (value Button)
     (value PointerButton)

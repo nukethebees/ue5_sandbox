@@ -3,7 +3,7 @@
 (schema type_definition_kind
   :header "schema/type_definition_kind.h"
   :namespace lispb::schema
-  (enum TypeDefinitionKind std::uint8_t
+  (enum TypeDefinitionKind
     (value external)
     (value enumeration)
     (value enum_array :groups (aggregate))
@@ -17,7 +17,7 @@
 (schema evaluation_value
   :header "value_id.h"
   :namespace lispb
-  (enum ValueKind std::uint8_t
+  (enum ValueKind
     :bit-width 3
     (value integer)
     (value float32)
@@ -31,12 +31,12 @@
     :bits 64
     (member index std::uint32_t)
     (member kind @ValueKind)
-    (projections (cpp :storage std::uint64_t))))
+    (projections (cpp))))
 
 (schema lexical_token_kind
   :header "token_kind.h"
   :namespace lispb
-  (enum TokenKind std::uint8_t
+  (enum TokenKind
     (value symbol)
     (value boolean)
     (value integer)
@@ -58,7 +58,7 @@
     :layout packed
     :bits 8
     (packed-flags macro_name identifier qualified_identifier generated_name)
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp))))
 
 (defmacro keyword-values
   (&rest entries)
@@ -70,7 +70,7 @@
 (schema language_keyword
   :header "language_keyword.h"
   :namespace lispb
-  (enum LanguageKeyword std::uint16_t
+  (enum LanguageKeyword
     :native-api true
     :helpers (try-parse-serialized to-serialized-string)
     (keyword-values

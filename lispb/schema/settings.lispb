@@ -6,7 +6,7 @@
   :header "ioj/levels/include/ioj/settings/launch_display_mode.h"
   :header-include "ioj/settings/launch_display_mode.h"
   :namespace ioj
-  (enum LaunchDisplayMode @ioj_uint8
+  (enum LaunchDisplayMode
     :description "Selects the initial display mode."
     :native-api true
     :helpers (try-parse-serialized)
@@ -17,7 +17,7 @@
   :header "ioj/levels/include/ioj/settings/game_window_mode.h"
   :header-include "ioj/settings/game_window_mode.h"
   :namespace ioj
-  (enum GameWindowMode @ioj_uint8
+  (enum GameWindowMode
     :native-api true
     :helpers (traits to-display-string to-serialized-string)
     (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen"))
@@ -27,7 +27,7 @@
   :header "ioj/levels/include/ioj/settings/game_quality_level.h"
   :header-include "ioj/settings/game_quality_level.h"
   :namespace ioj
-  (enum GameQualityLevel @ioj_uint8
+  (enum GameQualityLevel
     :native-api true
     :helpers (traits to-display-string to-serialized-string)
     (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic"))
@@ -37,7 +37,7 @@
   :header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
   :header-include "ioj/settings/game_graphics_preset.h"
   :namespace ioj
-  (enum GameGraphicsPreset @ioj_uint8
+  (enum GameGraphicsPreset
     :native-api true
     :helpers (traits to-display-string)
     (value Custom)
@@ -51,7 +51,7 @@
   :header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
   :header-include "ioj/settings/game_anti_aliasing_method.h"
   :namespace ioj
-  (enum GameAntiAliasingMethod @ioj_uint8
+  (enum GameAntiAliasingMethod
     :native-api true
     :helpers (traits to-display-string to-serialized-string)
     (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa"))
@@ -84,7 +84,7 @@
     (member start_levels_paused bool :bits 1)
     (member print_save_data bool :bits 1)
     (member frame_log_footer bool :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (record ApplicationSettings
     :comparison equality
     (member flags @ApplicationFlags :inline-members true :default #cpp{}cpp#)
@@ -102,7 +102,7 @@
     (member vsync bool :bits 1)
     (member bloom bool :bits 1)
     (member motion_blur bool :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (record VideoSettings
     :comparison equality
     :generate-member-names true
@@ -151,7 +151,7 @@
     (member invert_mouse_yaw bool :bits 1)
     (member invert_gamepad_pitch bool :bits 1)
     (member invert_gamepad_yaw bool :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (s7-settings-record ControlsSettings
     (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
     (member mouse_turn_sensitivity float :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
