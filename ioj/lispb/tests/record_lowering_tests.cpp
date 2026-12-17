@@ -185,13 +185,7 @@ class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
     TestContext ctx;
-    auto graph{analyze_source(ctx, GetParam())};
-    if (!graph) {
-        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
-                  DiagnosticKind::count_must_be_greater_than_zero);
-        return;
-    }
-    EXPECT_FALSE(lower_graph(ctx, *graph));
+    EXPECT_FALSE(lower_graph(ctx, analyze_ok(ctx, GetParam())));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -204,11 +198,20 @@ INSTANTIATE_TEST_SUITE_P(
                     R"((record member_names :generate-member-names true)
     (export-cpp (header "Records.h" member_names)))"));
 
-INSTANTIATE_TEST_SUITE_P(
-    DuplicateAndZeroCountMembers,
-    InvalidRecordDeclaration,
-    testing::Values("(record Record (member value @Real) (member value @Real))",
-                    "(record Record (member values @Real :count 0))"));
+TEST(RecordLowering, RejectsDuplicateFieldsDuringAnalysis) {
+    TestContext ctx;
+    auto const graph{
+        analyze_source(ctx, "(record Record (member value @Real) (member value @Real))")};
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::record_has_ambiguous_field);
+}
+
+TEST(RecordLowering, RejectsZeroCountDuringAnalysis) {
+    TestContext ctx;
+    auto const graph{analyze_source(ctx, "(record Record (member values @Real :count 0))")};
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::count_must_be_greater_than_zero);
+}
 
 TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
     TestContext ctx;

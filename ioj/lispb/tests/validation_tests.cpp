@@ -446,8 +446,11 @@ TEST(Validation, RejectsInvalidExports) {
 }
 
 TEST(Validation, RejectsDuplicateSoaMembers) {
-    expect_invalid_export(R"((table FData (column values @I32) (column values @Real))
-(export-cpp (header "Soa.h" FData)))");
+    TestContext ctx;
+    auto const graph{analyze_source(ctx, R"((table FData (column values @I32) (column values @Real))
+(export-cpp (header "Soa.h" FData)))")};
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::contains_duplicate_name);
 }
 
 TEST(Validation, RejectsIncompleteSoaFieldMaskDeclarations) {
@@ -542,7 +545,7 @@ TEST_P(BlankSoaUsingDeclaration, RejectsBlankDeclarations) {
 INSTANTIATE_TEST_SUITE_P(Validation,
                          BlankSoaUsingDeclaration,
                          testing::Values(InvalidSchemaTextCase{"Empty", ""},
-                                         InvalidSchemaTextCase{"Whitespace", " \t\r\n"}),
+                                         InvalidSchemaTextCase{"Whitespace", R"( \t\r\n)"}),
                          [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) {
                              return info.param.name;
                          });

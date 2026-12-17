@@ -121,15 +121,14 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const graph{analyze_source(ctx, R"(
 (enum State :helpers (formatter)
           (value Ready))
 
 (export-cpp (header States.h State))
 )")};
-    auto rendered{render_graph(ctx, graph)};
-    ASSERT_FALSE(rendered);
-    EXPECT_EQ(ctx.diagnostics.message(rendered.error()),
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.message(graph.error()),
               "Enum 'State' formatter requires the to-string helper");
 }
 
