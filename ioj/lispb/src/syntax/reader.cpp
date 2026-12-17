@@ -2,6 +2,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/lexer.h>
 #include <lispb/syntax/parser.h>
@@ -11,17 +12,12 @@
 
 namespace lispb {
 
-auto expand_source(Diagnostics& diagnostics,
-                   Sources const& sources,
-                   Tokens& tokens,
-                   Forms& forms,
-                   Evaluator& evaluator,
-                   SourceFileId file) -> ErrorOr<HandleRange> {
+auto Evaluator::expand_source(SourceFileId file) -> ErrorOr<HandleRange> {
     using Result = ErrorOr<HandleRange>;
 
-    auto read_forms_result{read_forms(diagnostics, sources, tokens, forms, file)};
+    auto read_forms_result{read_forms(diagnostics_, sources_, tokens_, forms_, file)};
     RETURN_IF_ERROR(read_forms_result);
-    return expand_forms(diagnostics, sources, tokens, forms, evaluator, *read_forms_result);
+    return expand_forms(*read_forms_result);
 }
 
 auto read_forms(Diagnostics& diagnostics,

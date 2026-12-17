@@ -5,30 +5,10 @@
 #include <lispb/syntax/indices.h>
 
 namespace lispb {
-class Evaluator;
-
-[[nodiscard]] auto expand_source(Diagnostics& diagnostics,
-                                 Sources const& sources,
-                                 Tokens& tokens,
-                                 Forms& forms,
-                                 Evaluator& evaluator,
-                                 SourceFileId file) -> ErrorOr<HandleRange>;
 [[nodiscard]] auto read_forms(Diagnostics& diagnostics,
                               Sources const& sources,
                               Tokens& tokens,
                               Forms& forms,
                               SourceFileId file) -> ErrorOr<HandleRange>;
-[[nodiscard]] auto expand_expression(Diagnostics& diagnostics,
-                                     Sources const& sources,
-                                     Tokens& tokens,
-                                     Forms& forms,
-                                     Evaluator& evaluator,
-                                     FormId form) -> ErrorOr<FormId>;
-[[nodiscard]] auto expand_forms(Diagnostics& diagnostics,
-                                Sources const& sources,
-                                Tokens& tokens,
-                                Forms& forms,
-                                Evaluator& evaluator,
-                                HandleRange roots) -> ErrorOr<HandleRange>;
 
 }

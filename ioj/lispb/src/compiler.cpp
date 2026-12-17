@@ -23,7 +23,6 @@
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/lexer.h>
 #include <lispb/syntax/parser.h>
-#include <lispb/syntax/reader.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/temporary_string_scope.h>
@@ -242,15 +241,13 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, Manifest& 
                             project.module_name(*provider),
                             sources.strings().view(name));
                     }
-                    RETURN_IF_ERROR(evaluator.import(
-                        diagnostics, sources, tokens, forms, file, *found, requested));
+                    RETURN_IF_ERROR(evaluator.import(file, *found, requested));
                 }
             } else {
                 body.push_back(form);
             }
         }
-        auto expand_forms_result{
-            lispb::expand_forms(diagnostics, sources, tokens, forms, evaluator, forms.range(body))};
+        auto expand_forms_result{evaluator.expand_forms(forms.range(body))};
         RETURN_IF_ERROR(expand_forms_result);
         RETURN_IF_ERROR(analysis.bind_file(file, forms.items(*expand_forms_result)));
         auto start{static_cast<std::uint32_t>(exported.size())};
@@ -326,7 +323,7 @@ auto analyze_entry(Project const& project,
     RETURN_IF_ERROR(scan(sources, tokens, *files, diagnostics));
 
     RETURN_IF_ERROR(parse(sources, tokens, forms, *files, diagnostics));
-    Evaluator evaluator{expansions};
+    Evaluator evaluator{diagnostics, sources, tokens, forms, expansions};
     EntryEvaluator evaluation{project, sources, tokens, forms, evaluator, diagnostics};
     RETURN_IF_ERROR(evaluation.evaluate(*files, manifest));
     return resolve_types(manifest, diagnostics);

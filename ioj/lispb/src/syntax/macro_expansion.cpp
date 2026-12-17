@@ -5,7 +5,6 @@
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/macro_expansions.h>
-#include <lispb/syntax/reader.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
@@ -109,35 +108,23 @@ class Expander {
                 auto name{tokens_.identifier(forms_.token(forms_.child(form, 1)))};
                 auto file{forms_.token_span(tokens_, form).file};
                 if (kind == LanguageKeyword::definition) {
-                    auto bind_result{evaluator_.bind(diagnostics_,
-                                                     sources_,
-                                                     tokens_,
-                                                     forms_,
-                                                     file,
-                                                     name,
-                                                     BindingKind::value,
-                                                     forms_.child(form, 2))};
+                    auto bind_result{
+                        evaluator_.bind(file, name, BindingKind::value, forms_.child(form, 2))};
                     RETURN_IF_ERROR(bind_result);
                     values.push_back(*bind_result);
                 } else {
                     auto macro_definition_result{
                         macro_definition(diagnostics_, tokens_, forms_, form)};
                     RETURN_IF_ERROR(macro_definition_result);
-                    RETURN_IF_ERROR(evaluator_.bind_macro(diagnostics_,
-                                                          sources_,
-                                                          tokens_,
-                                                          forms_,
-                                                          file,
-                                                          name,
-                                                          form,
-                                                          std::move(*macro_definition_result)));
+                    RETURN_IF_ERROR(evaluator_.bind_macro(
+                        file, name, form, std::move(*macro_definition_result)));
                 }
             } else {
                 output.push_back(form);
             }
         }
         for (auto id : values) {
-            auto resolve_result{evaluator_.resolve(diagnostics_, sources_, tokens_, forms_, id)};
+            auto resolve_result{evaluator_.resolve(id)};
             RETURN_IF_ERROR(resolve_result);
         }
         std::vector<FormId> expanded;
@@ -196,8 +183,7 @@ class Expander {
         }
         auto body{definition.body};
         expansion = evaluator_.expansions().add(name, invocation, forms_.token_span(tokens_, body));
-        auto value_result{
-            evaluator_.evaluate(diagnostics_, sources_, tokens_, forms_, body, {bindings})};
+        auto value_result{evaluator_.evaluate(body, {bindings})};
         RETURN_IF_ERROR(value_result);
         auto const value{*value_result};
         if (value.kind() != ValueKind::syntax) {
@@ -296,21 +282,11 @@ class Expander {
 };
 }
 
-auto expand_expression(Diagnostics& diagnostics,
-                       Sources const& sources,
-                       Tokens& tokens,
-                       Forms& forms,
-                       Evaluator& evaluator,
-                       FormId form) -> ErrorOr<FormId> {
-    return Expander{diagnostics, sources, tokens, forms, evaluator}.expression(form);
+auto Evaluator::expand_expression(FormId form) -> ErrorOr<FormId> {
+    return Expander{diagnostics_, sources_, tokens_, forms_, *this}.expression(form);
 }
 
-auto expand_forms(Diagnostics& diagnostics,
-                  Sources const& sources,
-                  Tokens& tokens,
-                  Forms& forms,
-                  Evaluator& evaluator,
-                  HandleRange roots) -> ErrorOr<HandleRange> {
-    return Expander{diagnostics, sources, tokens, forms, evaluator}.run(roots);
+auto Evaluator::expand_forms(HandleRange roots) -> ErrorOr<HandleRange> {
+    return Expander{diagnostics_, sources_, tokens_, forms_, *this}.run(roots);
 }
 }

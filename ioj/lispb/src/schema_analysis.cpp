@@ -121,7 +121,7 @@ auto SchemaAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate all
 }
 auto SchemaAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth> {
     using Result = ErrorOr<BitWidth>;
-    auto value{evaluator.bounded_integer(diagnostics, sources, tokens, forms, form, purpose)};
+    auto value{evaluator.bounded_integer(form, purpose)};
     RETURN_IF_ERROR(value);
     if (*value < 1 || *value > 64) {
         return err<Result>(diagnostics.add<DiagnosticKind::must_be_in_the_range_got>(
@@ -211,7 +211,7 @@ auto SchemaAnalyzer::unsigned_integer(FormId const form, std::string_view const 
     -> ErrorOr<std::uint64_t> {
     using Result = ErrorOr<std::uint64_t>;
 
-    auto value_result{evaluator.integer(diagnostics, sources, tokens, forms, form, purpose)};
+    auto value_result{evaluator.integer(form, purpose)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
     if (value.negative) {
@@ -255,8 +255,7 @@ auto SchemaAnalyzer::boolean_or(Fields const& fields,
 
     auto const value{fields.optional(key)};
     if (value) {
-        return evaluator.boolean(
-            diagnostics, sources, tokens, forms, *value, to_serialized_string(key));
+        return evaluator.boolean(*value, to_serialized_string(key));
     }
     return ok<Result>(fallback);
 }
@@ -355,7 +354,7 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
         return ok<Result>(
             add(InitializerKind::target, values.texts, tokens.text_id(forms.token(*form))));
     }
-    auto id_result{evaluator.evaluate(diagnostics, sources, tokens, forms, *form)};
+    auto id_result{evaluator.evaluate(*form)};
     RETURN_IF_ERROR(id_result);
     auto const id{*id_result};
     switch (id.kind()) {
@@ -703,9 +702,7 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
     auto const id{records.append()};
     ASSIGN_OR_RETURN(records.name[id], identifier(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::value)}) {
-        ASSIGN_OR_RETURN(
-            records.initializer[id],
-            evaluator.integer(diagnostics, sources, tokens, forms, *operand, "enum value"));
+        ASSIGN_OR_RETURN(records.initializer[id], evaluator.integer(*operand, "enum value"));
     }
     ASSIGN_OR_RETURN(records.display_name[id], optional_string(value, P::display_name));
     ASSIGN_OR_RETURN(records.serialized_name[id], optional_string(value, P::serialized_name));
@@ -778,8 +775,7 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<Enumera
     }
     records.signedness[record_id] = schema::EnumSignedness::unspecified;
     if (auto const signedness{fields->optional(P::signed_)}) {
-        auto boolean_result{
-            evaluator.boolean(diagnostics, sources, tokens, forms, *signedness, "signed")};
+        auto boolean_result{evaluator.boolean(*signedness, "signed")};
         RETURN_IF_ERROR(boolean_result);
         records.signedness[record_id] =
             (*boolean_result) ? schema::EnumSignedness::signed_ : schema::EnumSignedness::unsigned_;
@@ -915,12 +911,11 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
         }
         auto const name{to_serialized_string(key)};
         if (kind == LanguageKeyword::integer_range) {
-            auto bounded_integer_result{
-                evaluator.bounded_integer(diagnostics, sources, tokens, forms, *value, name)};
+            auto bounded_integer_result{evaluator.bounded_integer(*value, name)};
             RETURN_IF_ERROR(bounded_integer_result);
             return ok<Result>(*bounded_integer_result);
         }
-        auto number_result{evaluator.number(diagnostics, sources, tokens, forms, *value, name)};
+        auto number_result{evaluator.number(*value, name)};
         RETURN_IF_ERROR(number_result);
         return ok<Result>(*number_result);
     };
@@ -1037,9 +1032,7 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
 
             auto required_result{options.required(diagnostics, P::exclude)};
             RETURN_IF_ERROR(required_result);
-            ASSIGN_OR_RETURN(exclude,
-                             evaluator.boolean(
-                                 diagnostics, sources, tokens, forms, *required_result, "exclude"));
+            ASSIGN_OR_RETURN(exclude, evaluator.boolean(*required_result, "exclude"));
             continue;
         }
         if (relationship) {
@@ -1084,9 +1077,8 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     }
     if (packed) {
         if (auto const value{fields->optional(P::default_)}) {
-            ASSIGN_OR_RETURN(
-                records.packed_default[record_id],
-                evaluator.integer(diagnostics, sources, tokens, forms, *value, "member default"));
+            ASSIGN_OR_RETURN(records.packed_default[record_id],
+                             evaluator.integer(*value, "member default"));
         }
     } else {
         auto value{analyze_initializer(*fields, P::member)};
@@ -1130,7 +1122,7 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         if (!operand) {
             return ok<Result>(S7Bound{});
         }
-        auto id_result{evaluator.evaluate(diagnostics, sources, tokens, forms, *operand)};
+        auto id_result{evaluator.evaluate(*operand)};
         RETURN_IF_ERROR(id_result);
         auto const id{*id_result};
         if (evaluator.is_float(id)) {
@@ -1353,10 +1345,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     }
     bool signedness{};
     if (sign) {
-        ASSIGN_OR_RETURN(
-            signedness,
-            evaluator.boolean(
-                diagnostics, sources, tokens, forms, *sign, to_serialized_string(P::signed_)));
+        ASSIGN_OR_RETURN(signedness, evaluator.boolean(*sign, to_serialized_string(P::signed_)));
     }
     auto const lower{fields.optional(P::minimum)};
     auto const upper{fields.optional(P::maximum)};
@@ -1369,14 +1358,10 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     auto [minimum_value,
           maximum_value]{integer_range(bit_width ? bit_width->get() : 64U, signedness)};
     if (lower) {
-        ASSIGN_OR_RETURN(
-            minimum_value,
-            evaluator.integer(diagnostics, sources, tokens, forms, *lower, "integer minimum"));
+        ASSIGN_OR_RETURN(minimum_value, evaluator.integer(*lower, "integer minimum"));
     }
     if (upper) {
-        ASSIGN_OR_RETURN(
-            maximum_value,
-            evaluator.integer(diagnostics, sources, tokens, forms, *upper, "integer maximum"));
+        ASSIGN_OR_RETURN(maximum_value, evaluator.integer(*upper, "integer maximum"));
     }
     std::vector<PackedNamedCodeId> named_codes;
     std::vector<PackedIntegerValue> sentinels;
@@ -1403,9 +1388,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
         ASSIGN_OR_RETURN(codes.name[code], identifier(item->positional(0), "integer code name"));
         auto operand{item->required(diagnostics, P::value)};
         RETURN_IF_ERROR(operand);
-        ASSIGN_OR_RETURN(
-            codes.value[code],
-            evaluator.integer(diagnostics, sources, tokens, forms, *operand, "integer code value"));
+        ASSIGN_OR_RETURN(codes.value[code], evaluator.integer(*operand, "integer code value"));
         ASSIGN_OR_RETURN(codes.sentinel[code], boolean_or(*item, P::sentinel));
         named_codes.push_back(code);
 
@@ -1547,15 +1530,7 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
         if (keyword == P::map && evaluator.lookup(source, *name)) {
             return {};
         }
-        auto id{evaluator.bind(diagnostics,
-                               sources,
-                               tokens,
-                               forms,
-                               source,
-                               *name,
-                               BindingKind::declaration,
-                               form,
-                               keyword)};
+        auto id{evaluator.bind(source, *name, BindingKind::declaration, form, keyword)};
         RETURN_IF_ERROR(id);
         definitions.push_back(*id);
         return {};
