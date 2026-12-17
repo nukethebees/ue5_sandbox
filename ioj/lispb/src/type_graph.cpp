@@ -61,6 +61,7 @@
 #include <lispb/schema/type_identity.h>
 #include <lispb/schema/type_origin.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/indices.h>
 #include <lispb/type_dependency_edge.h>
 
 #include <algorithm>
@@ -124,6 +125,13 @@ static auto forward_declaration_kind(ResolvedOccurrenceId reference,
 #pragma clang diagnostic ignored "-Wioj-multimap"
 #endif
 class TypeGraphBuilder {
+    struct ModuleDeclarationName {
+        auto operator<=>(ModuleDeclarationName const&) const = default;
+
+        lispb::ModuleHandle module;
+        StringId name;
+    };
+
   public:
     TypeGraphBuilder(Diagnostics& diagnostics, lispb::Manifest const& manifest)
         : diagnostics_{diagnostics}
@@ -171,8 +179,7 @@ class TypeGraphBuilder {
 
                 auto const type{graph_.declared(declaration)};
 
-                for (auto edges :
-                     {graph_.dependencies_of(type), graph_.complete_dependencies().of(type)}) {
+                for (auto edges : {dependencies_of(type), complete_dependencies_.of(type)}) {
                     for (auto node : edges) {
                         if (graph_.origin(node) == TypeOrigin::declaration &&
                             graph_.module(node) == module) {
@@ -245,15 +252,13 @@ class TypeGraphBuilder {
             source)};
         declarations_.push_back(id);
 
-        if (!graph_.declarations_by_module_name_
-                 .emplace(TypeGraph::ModuleDeclarationName{module, name}, id)
-                 .second) {
+        if (!declarations_by_module_name_.emplace(ModuleDeclarationName{module, name}, id).second) {
             return diagnostics_.add<DiagnosticKind::duplicate_declaration_name>({}, str(name));
         }
 
         graph_.declared_.emplace(source, id);
         if (has_physical_name) {
-            graph_.declarations_by_spelling_.emplace(logical, id);
+            declarations_by_spelling_.emplace(logical, id);
         }
 
         return {};
@@ -339,7 +344,7 @@ class TypeGraphBuilder {
                 graph_.cpp_spellings_[id.value] = spelling;
             }
 
-            graph_.bound_types_.emplace(binding, id);
+            bound_types_.emplace(binding, id);
         }
     }
 
@@ -371,6 +376,38 @@ class TypeGraphBuilder {
         return id;
     }
 
+    auto find_declared(lispb::ModuleHandle const module, StringId const name) const
+        -> std::optional<TypeId> {
+        auto const found{declarations_by_module_name_.find({module, name})};
+        return found == declarations_by_module_name_.end() ? std::nullopt
+                                                           : std::optional{found->second};
+    }
+
+    auto find_reference(lispb::TypeRefId const reference_id, lispb::ModuleHandle const module) const
+        -> ErrorOr<std::optional<TypeId>> {
+        using Result = ErrorOr<std::optional<TypeId>>;
+
+        auto const& references{store_.type_refs};
+        if (auto target{references.targets.find(reference_id)};
+            target != references.targets.end()) {
+            return ok<Result>(bound_types_.at(target->second));
+        }
+
+        auto const identifier{references.unprefixed(reference_id)};
+        if (auto const local{find_declared(module, identifier)}) {
+            return ok<Result>(local);
+        }
+
+        if (references.logical(reference_id)) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::unknown_logical_type_reference>(
+                {}, store_.strings().view(references.name[reference_id])));
+        }
+
+        auto const [begin, end]{declarations_by_spelling_.equal_range(identifier)};
+        return ok<Result>(begin != end && std::next(begin) == end ? std::optional{begin->second}
+                                                                  : std::nullopt);
+    }
+
     auto bind_reference(lispb::TypeRefId const reference_id, lispb::ModuleHandle const module)
         -> ErrorOr<ResolvedOccurrenceId> {
         using Result = ErrorOr<ResolvedOccurrenceId>;
@@ -381,7 +418,7 @@ class TypeGraphBuilder {
         }
 
         auto const reference{reference_id};
-        auto found_result{graph_.find_reference(diagnostics_, reference_id, module)};
+        auto found_result{find_reference(reference_id, module)};
         RETURN_IF_ERROR(found_result);
         auto const found{*found_result};
         auto resolved{
@@ -538,7 +575,7 @@ class TypeGraphBuilder {
                                 {}, declaration_name(owner), str(entry.name));
                         }
 
-                        auto const target{graph_.bound_types_.at(binding)};
+                        auto const target{bound_types_.at(binding)};
                         if (declaration.kind() == LanguageKeyword::record && target != owner) {
                             function_edges_.emplace_back(owner, target);
                         }
@@ -1030,7 +1067,7 @@ class TypeGraphBuilder {
             } else if (edges == Edges::aggregate) {
                 RETURN_IF_ERROR(aggregate_edges(type, follow));
             } else {
-                for (auto target : graph_.complete_dependencies().of(type)) {
+                for (auto target : complete_dependencies_.of(type)) {
                     RETURN_IF_ERROR(follow(target));
                 }
             }
@@ -1162,6 +1199,11 @@ class TypeGraphBuilder {
         return {};
     }
 
+    auto dependencies_of(TypeId const id) const -> std::span<TypeId const> {
+        assert(is_valid(id) && id.value < graph_.types().size());
+        return dependencies_.of(id);
+    }
+
     void resolve_reader_includes() {
         auto const& projections{store_.records.s7_projection};
 
@@ -1190,7 +1232,7 @@ class TypeGraphBuilder {
                     includes.push_back({header, ReaderInclude::Kind::custom});
                 }
 
-                for (auto dependency : graph_.dependencies_of(type)) {
+                for (auto dependency : dependencies_of(type)) {
                     auto const target{graph_.source_declaration(dependency)};
                     if (target.value && target.kind() == LanguageKeyword::record &&
                         graph_.module(dependency) != owner && projections[target] &&
@@ -1315,9 +1357,9 @@ class TypeGraphBuilder {
 
         edges.append_range(function_edges_);
         complete.append_range(signature_edges_);
-        graph_.complete_dependencies_ =
+        complete_dependencies_ =
             lispb::detail::dependency_ranges(count, std::move(complete), false);
-        graph_.dependencies_ = lispb::detail::dependency_ranges(count, std::move(edges), true);
+        dependencies_ = lispb::detail::dependency_ranges(count, std::move(edges), true);
     }
 
     Diagnostics& diagnostics_;
@@ -1326,10 +1368,16 @@ class TypeGraphBuilder {
     TypeGraph graph_;
 
     std::vector<TypeId> declarations_;
+    std::map<BindingId, TypeId> bound_types_;
+    std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
+    std::multimap<StringId, TypeId> declarations_by_spelling_;
+
     std::set<ModuleHandle> reader_modules_;
     std::set<ResolvedOccurrenceId> forward_eligible_;
     std::vector<lispb::detail::TypeDependencyEdge> function_edges_;
     std::vector<lispb::detail::TypeDependencyEdge> signature_edges_;
+    lispb::detail::TypeDependencies complete_dependencies_;
+    lispb::detail::TypeDependencies dependencies_;
     std::vector<TypeId> aggregate_order_;
 
     std::map<DeclarationHandle, RecordFields> fields_;
@@ -1383,53 +1431,9 @@ auto TypeGraph::source_declaration(TypeId const id) const -> lispb::DeclarationH
     return source_declarations_[index(id)];
 }
 
-auto TypeGraph::find_declared(lispb::ModuleHandle const module, StringId const name) const
-    -> std::optional<TypeId> {
-    auto const found{declarations_by_module_name_.find({module, name})};
-    return found == declarations_by_module_name_.end() ? std::nullopt
-                                                       : std::optional{found->second};
-}
-
-auto TypeGraph::find_reference(Diagnostics& diagnostics,
-                               lispb::TypeRefId const reference_id,
-                               lispb::ModuleHandle const module) const
-    -> ErrorOr<std::optional<TypeId>> {
-    using Result = ErrorOr<std::optional<TypeId>>;
-
-    auto const& references{declarations().type_refs};
-    if (auto target{references.targets.find(reference_id)}; target != references.targets.end()) {
-        return ok<Result>(bound_types_.at(target->second));
-    }
-
-    auto const identifier{references.unprefixed(reference_id)};
-    if (auto const local{find_declared(module, identifier)}) {
-        return ok<Result>(local);
-    }
-
-    if (references.logical(reference_id)) {
-        return err<Result>(diagnostics.add<DiagnosticKind::unknown_logical_type_reference>(
-            {}, strings().view(references.name[reference_id])));
-    }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-multimap"
-#endif
-    auto const [begin, end]{declarations_by_spelling_.equal_range(identifier)};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-    return ok<Result>(begin != end && std::next(begin) == end ? std::optional{begin->second}
-                                                              : std::nullopt);
-}
-
 auto TypeGraph::resolved(lispb::ModuleHandle const module, lispb::TypeRefId const reference) const
     -> ResolvedOccurrenceId {
     return bindings_.at({module, reference});
-}
-
-auto TypeGraph::dependencies_of(TypeId const id) const -> std::span<TypeId const> {
-    assert(is_valid(id) && id.value < definitions_ids_.size());
-    return dependencies_.of(id);
 }
 
 auto TypeGraph::declaration_module(lispb::DeclarationHandle declaration) const

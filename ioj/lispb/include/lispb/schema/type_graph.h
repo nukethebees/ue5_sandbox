@@ -1,6 +1,5 @@
 #pragma once
 
-#include <lispb/complete_dependencies.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -17,12 +16,10 @@
 #include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definitions.h>
 #include <lispb/schema/type_origin.h>
-#include <lispb/syntax/indices.h>
 
 #include <compare>
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <ranges>
 #include <set>
 #include <span>
@@ -38,10 +35,6 @@ namespace cpp {
 class CppTypes;
 }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-multimap"
-#endif
 class TypeGraph {
   public:
     TypeGraph() = default;
@@ -100,25 +93,16 @@ class TypeGraph {
         return declared_.at(declaration);
     }
 
-    auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
-    auto find_reference(Diagnostics& diagnostics,
-                        lispb::TypeRefId reference,
-                        lispb::ModuleHandle module) const -> ErrorOr<std::optional<TypeId>>;
-
     // Every authored occurrence is bound before semantic definitions and lowering.
     auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
         -> ResolvedOccurrenceId;
 
-    auto dependencies_of(TypeId id) const -> std::span<TypeId const>;
     auto forward_declarations(ModuleHandle module) const
         -> std::map<TypeId, LanguageKeyword> const& {
         return forwards_.at(module);
     }
 
     auto declaration_module(lispb::DeclarationHandle declaration) const -> lispb::ModuleHandle;
-    auto complete_dependencies() const -> lispb::detail::TypeDependencies const& {
-        return complete_dependencies_;
-    }
 
   private:
     friend TypeGraphBuilder;
@@ -128,13 +112,6 @@ class TypeGraph {
 
         lispb::ModuleHandle module;
         lispb::TypeRefId reference;
-    };
-
-    struct ModuleDeclarationName {
-        auto operator<=>(ModuleDeclarationName const&) const = default;
-
-        lispb::ModuleHandle module;
-        StringId name;
     };
 
     auto index(TypeId id) const -> std::uint32_t;
@@ -159,8 +136,6 @@ class TypeGraph {
     std::vector<lispb::ModuleHandle> modules_;
     std::vector<lispb::DeclarationHandle> source_declarations_;
 
-    lispb::detail::TypeDependencies complete_dependencies_;
-    lispb::detail::TypeDependencies dependencies_;
     std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards_;
 
     std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_, order_;
@@ -168,15 +143,9 @@ class TypeGraph {
     std::set<ModuleHandle> emitting_;
 
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
-    std::map<BindingId, TypeId> bound_types_;
     std::set<TypeId> mapped_;
     std::map<DeclarationHandle, TypeId> declared_;
-    std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
-    std::multimap<StringId, TypeId> declarations_by_spelling_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifest)
     -> ErrorOr<TypeGraph>;
