@@ -6,14 +6,13 @@ flowchart LR
     Closure --> Lexer --> Parser --> Forms
     Forms --> Evaluation["Expansion and classified bindings"]
     Evaluation --> Syntax["Classified declarations and checked properties"]
-    Syntax --> Analysis["Authored declarations and bindings"]
-    Analysis --> Registration["Register type IDs by declaration keyword and row"]
+    Syntax --> Registration["Register type IDs by kind and row"]
     Registration --> Types["Bind occurrences and resolve fields, cases and table paths"]
     Types --> Order["Aggregate dependency order"]
     Order --> Layout["Widths, extents and complete packed layouts"]
     Layout --> Dependencies["C++ export, definition order and forward declarations"]
     Layout --> Scheme["Scheme and documentation"]
-    Analysis -->|export-cpp| Dependencies
+    Types -->|Bound output requests| Dependencies
     Dependencies --> Lowering --> IR["C++ files"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
@@ -45,15 +44,16 @@ flowchart TD
     Reset -->|Clear before each compile| Refresh
     Sources -->|Preserve overlays| Refresh
     Refresh --> Local["Compilation files, tokens, forms and evaluator"]
-    Local --> Manifest["Immutable declarations, module bindings and export requests"]
-    Manifest --> Semantic["Type graph and layouts"]
-    Manifest --> Export["C++ representations and emission decisions"]
-    Semantic --> Export
+    Local --> Semantic["TypeGraph owns resolved types, layouts and output requests"]
+    Semantic --> Export["C++ representations and emission decisions"]
+    Semantic --> Scheme["Scheme and documentation"]
+    Project -->|Documentation requests| Scheme
     Export --> IR["C++ IR"]
+    Semantic --> IR
     IR -->|Move out| Result["Caller owns artifacts and publication options"]
 ```
 
-`Compiler::compile` owns the passes and their intermediate stores. Diagnostics remain readable
+`Compiler::analyze` returns the complete graph. Front-end storage expires before export. Diagnostics remain readable
 after the stages end and until reset. Spans refer to retained sources and macro expansion records.
 
 ```mermaid

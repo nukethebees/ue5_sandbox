@@ -12,8 +12,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
-#include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
@@ -187,12 +185,8 @@ void Compiler::reset_compilation() {
     sources_.refresh();
 }
 
-auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
-    using Result = ErrorOr<CompiledTarget>;
-
-    reset_compilation();
-    TemporaryStringScope temporary_strings{strings_};
-
+auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorOr<TypeGraph> {
+    using Result = ErrorOr<TypeGraph>;
     auto files{load_files(project, target)};
     RETURN_IF_ERROR(files);
 
@@ -203,20 +197,24 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RETURN_IF_ERROR(parse(*files, tokens, forms));
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    Declarations declarations;
-    SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, declarations};
+    SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator};
     RETURN_IF_ERROR(evaluate(project, *files, tokens, forms, evaluator, analysis));
 
-    Manifest manifest{manifest_schema_version, declarations, {}};
-    RETURN_IF_ERROR(analysis.analyze(manifest));
+    return analysis.analyze();
+}
 
-    auto const graph{resolve_type_graph(diagnostics_, manifest)};
+auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
+    using Result = ErrorOr<CompiledTarget>;
+    reset_compilation();
+    TemporaryStringScope temporary_strings{strings_};
+
+    auto const graph{analyze(project, target)};
     RETURN_IF_ERROR(graph);
 
     cpp::CppTypes types{strings_};
     cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, *graph};
-    auto const modules{lowerer.lower_modules(manifest)};
+    auto const modules{lowerer.lower_modules()};
     RETURN_IF_ERROR(modules);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};
@@ -229,10 +227,8 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
     collect_cpp_artifacts(compilation, *rendered);
-    RETURN_IF_ERROR(
-        generate_constructors(diagnostics_, compilation, project, declarations, *graph));
-    RETURN_IF_ERROR(
-        generate_documentation(diagnostics_, compilation, project, target, declarations, *graph));
+    RETURN_IF_ERROR(generate_constructors(diagnostics_, compilation, project, *graph));
+    RETURN_IF_ERROR(generate_documentation(diagnostics_, compilation, project, target, *graph));
 
     return ok<Result>(std::move(compilation), std::move(publication));
 }

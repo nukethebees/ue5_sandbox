@@ -14,6 +14,7 @@
 
 namespace lispb {
 class Evaluator;
+class TypeGraph;
 class Project;
 struct SchemaAnalyzer;
 
@@ -36,6 +37,7 @@ class Compiler {
   private:
     struct CompilationFile;
 
+    auto analyze(Project const& project, ProjectModuleId target) -> ErrorOr<TypeGraph>;
     auto load_files(Project const& project, ProjectModuleId target)
         -> ErrorOr<std::vector<CompilationFile>>;
     auto scan(std::span<CompilationFile> files, Tokens& tokens) -> DiagnosticId;
