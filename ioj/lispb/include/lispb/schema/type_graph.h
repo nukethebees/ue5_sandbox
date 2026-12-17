@@ -18,7 +18,6 @@
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definitions.h>
-#include <lispb/schema/type_edge_range.h>
 #include <lispb/schema/type_origin.h>
 
 #include <compare>
@@ -105,16 +104,22 @@ class TypeGraph {
     auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
         -> ResolvedOccurrenceId;
     auto dependencies_of(TypeId id) const -> std::span<TypeId const>;
-    auto module(TypeUseId id) const -> lispb::ModuleHandle;
+    auto forward_eligible(ResolvedOccurrenceId id) const -> bool {
+        return forward_eligible_.contains(id);
+    }
+    auto forward_declarations(ModuleHandle module) const
+        -> std::map<TypeId, LanguageKeyword> const& {
+        return forwards_.at(module);
+    }
     auto owner(TypeUseId id) const -> std::optional<TypeId>;
     auto target(TypeUseId id) const -> ResolvedOccurrenceId;
     auto kind(TypeUseId id) const -> lispb::TypeReferenceKind;
     auto type_uses() const {
-        return std::views::iota(std::uint32_t{}, static_cast<std::uint32_t>(use_modules_.size())) |
+        return std::views::iota(std::uint32_t{}, static_cast<std::uint32_t>(use_targets_.size())) |
                std::views::transform([](std::uint32_t index) { return TypeUseId{index}; });
     }
     auto declaration_module(lispb::DeclarationHandle declaration) const -> lispb::ModuleHandle;
-    auto complete_dependencies() const -> lispb::detail::CompleteDependencies const& {
+    auto complete_dependencies() const -> lispb::detail::TypeDependencies const& {
         return complete_dependencies_;
     }
   private:
@@ -155,10 +160,10 @@ class TypeGraph {
     std::vector<lispb::ModuleHandle> modules_;
     std::vector<lispb::DeclarationHandle> source_declarations_;
 
-    lispb::detail::CompleteDependencies complete_dependencies_;
-    std::vector<TypeEdgeRange> dependency_ranges_;
-    std::vector<TypeId> dependencies_;
-    std::vector<lispb::ModuleHandle> use_modules_;
+    lispb::detail::TypeDependencies complete_dependencies_;
+    lispb::detail::TypeDependencies dependencies_;
+    std::set<ResolvedOccurrenceId> forward_eligible_;
+    std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards_;
     std::vector<std::optional<TypeId>> use_owners_;
     std::vector<lispb::TypeReferenceCategory> use_categories_;
     std::vector<ResolvedOccurrenceId> use_targets_;
@@ -180,13 +185,4 @@ class TypeGraph {
 
 auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifest)
     -> ErrorOr<TypeGraph>;
-auto forward_declaration_kind(TypeId node, TypeGraph const& graph)
-    -> std::optional<lispb::LanguageKeyword>;
-auto uses_forward_declaration(ResolvedOccurrenceId reference,
-                              TypeGraph const& graph,
-                              lispb::TypeReferenceKind kind = lispb::TypeReferenceKind::ordinary)
-    -> bool;
-auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId reference,
-                                                     lispb::TypeReferenceKind kind,
-                                                     TypeGraph const& graph) -> bool;
 }

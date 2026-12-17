@@ -1,7 +1,7 @@
 #pragma once
 
-#include <lispb/error_or.h>
 #include <lispb/schema/indices.h>
+#include <lispb/type_dependency_edge.h>
 
 #include <cstdint>
 #include <span>
@@ -13,14 +13,15 @@ class TypeGraph;
 
 namespace lispb::detail {
 
-struct CompleteDependencies {
+struct TypeDependencies {
     std::vector<std::uint32_t> offsets;
     std::vector<schema::TypeId> targets;
 
     auto of(schema::TypeId type) const -> std::span<schema::TypeId const>;
 };
 
-auto is_record_signature(schema::TypeUseId use, schema::TypeGraph const& graph) -> bool;
-auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependencies;
+auto dependency_ranges(std::size_t count, std::vector<TypeDependencyEdge> edges, bool unique)
+    -> TypeDependencies;
+auto complete_dependencies(schema::TypeGraph const& graph) -> TypeDependencies;
 
 }

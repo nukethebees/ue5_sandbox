@@ -15,21 +15,22 @@
 #include <cstddef>
 #include <ranges>
 #include <span>
-#include <string>
+#include <utility>
 
 namespace lispb::detail {
 
-auto CompleteDependencies::of(schema::TypeId type) const -> std::span<schema::TypeId const> {
+auto TypeDependencies::of(schema::TypeId type) const -> std::span<schema::TypeId const> {
     return std::span{targets}.subspan(offsets[type.value],
                                       offsets[type.value + 1] - offsets[type.value]);
 }
 
-auto is_record_signature(schema::TypeUseId const use, schema::TypeGraph const& graph) -> bool {
+static auto is_record_signature(schema::TypeUseId const use, schema::TypeGraph const& graph)
+    -> bool {
     return graph.kind(use) != TypeReferenceKind::ordinary && graph.owner(use) &&
            graph.definition(*graph.owner(use)).kind() == schema::TypeDefinitionKind::record;
 }
 
-auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependencies {
+auto complete_dependencies(schema::TypeGraph const& graph) -> TypeDependencies {
     using namespace lispb::schema;
     std::vector<TypeDependencyEdge> edges;
     auto const& definitions{graph.definitions()};
@@ -41,7 +42,7 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
                 !graph.strings()
                      .view(graph.cpp_spelling(graph.occurrences().type[reference]))
                      .empty() &&
-                !uses_forward_declaration(reference, graph)) {
+                !graph.forward_eligible(reference)) {
                 edges.push_back({owner, graph.occurrences().type[reference]});
             }
         };
@@ -94,19 +95,27 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
     for (auto const use : graph.type_uses()) {
         if (is_record_signature(use, graph) &&
             graph.occurrences().type[graph.target(use)] != *graph.owner(use) &&
-            !uses_forward_declaration(graph.target(use), graph, graph.kind(use))) {
+            !graph.forward_eligible(graph.target(use))) {
             edges.push_back({*graph.owner(use), graph.occurrences().type[graph.target(use)]});
         }
     }
+    return dependency_ranges(count, std::move(edges), false);
+}
+auto dependency_ranges(std::size_t count, std::vector<TypeDependencyEdge> edges, bool unique)
+    -> TypeDependencies {
     std::ranges::stable_sort(edges, {}, &TypeDependencyEdge::owner);
-    CompleteDependencies result;
+    TypeDependencies result;
     result.offsets.reserve(count + 1);
     result.targets.reserve(edges.size());
     std::size_t position{};
     for (std::uint32_t index{}; index < count; ++index) {
         result.offsets.push_back(static_cast<std::uint32_t>(result.targets.size()));
         while (position < edges.size() && edges[position].owner.value == index) {
-            result.targets.push_back(edges[position++].target);
+            auto const target{edges[position++].target};
+            if (!unique || !std::ranges::contains(
+                               std::span{result.targets}.subspan(result.offsets.back()), target)) {
+                result.targets.push_back(target);
+            }
         }
     }
     result.offsets.push_back(static_cast<std::uint32_t>(result.targets.size()));

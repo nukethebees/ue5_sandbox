@@ -90,29 +90,14 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     auto generated_forward_declarations(ModuleHandle module, schema::TypeGraph const& graph)
         -> detail::DeclarationEmission {
-        std::set<schema::TypeId> targets;
-        for (auto const use : graph.type_uses()) {
-            auto const signature{lispb::detail::is_record_signature(use, graph)};
-            if (graph.module(use) == module &&
-                uses_forward_declaration(graph.target(use),
-                                         graph,
-                                         signature ? graph.kind(use)
-                                                   : TypeReferenceKind::ordinary) &&
-                (graph.module(graph.occurrences().type[graph.target(use)]) == module ||
-                 (signature && uses_cross_module_signature_forward_declaration(
-                                   graph.target(use), graph.kind(use), graph)))) {
-                targets.insert(graph.occurrences().type[graph.target(use)]);
-            }
-        }
         auto decls{node_list()};
         auto prefix{node_list()};
-        for (auto const target : targets) {
-            auto const node{target};
+        for (auto const& [node, kind] : graph.forward_declarations(module)) {
             auto const namespace_name{std::string{text_view(graph.namespace_name(node))}};
             auto declaration{forward_declaration(
                 name(text_view(graph.cpp_spelling(node))
                          .substr(namespace_name.empty() ? 0 : namespace_name.size() + 2)),
-                *forward_declaration_kind(node, graph))};
+                kind)};
             if (graph.module(node) == module) {
                 decls.add(declaration);
             } else if (namespace_name.empty()) {

@@ -94,10 +94,19 @@ auto TypeGraph::strings() const -> Strings& {
     return declarations().strings();
 }
 
-auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
-    -> std::optional<lispb::LanguageKeyword> {
-    if (graph.origin(node) != TypeOrigin::declaration) {
-        return std::nullopt;
+static auto forward_declaration_kind(ResolvedOccurrenceId reference,
+                                     TypeReferenceKind kind,
+                                     TypeGraph const& graph) -> std::optional<LanguageKeyword> {
+    auto const& occurrences{graph.occurrences()};
+    auto const node{occurrences.type[reference]};
+    auto const form{occurrences.physical_form[reference]};
+    if (graph.origin(node) != TypeOrigin::declaration ||
+        kind == TypeReferenceKind::complete_definition ||
+        !occurrences.physical_flags[reference].names_semantic_type() ||
+        !((kind == TypeReferenceKind::function_declaration && form == PhysicalTypeForm::value) ||
+          form == PhysicalTypeForm::object_pointer || form == PhysicalTypeForm::lvalue_reference ||
+          form == PhysicalTypeForm::rvalue_reference)) {
+        return {};
     }
     switch (graph.definition(node).kind()) {
         case TypeDefinitionKind::facade:
@@ -110,29 +119,6 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         default:
             return std::nullopt;
     }
-}
-
-auto uses_forward_declaration(ResolvedOccurrenceId const reference,
-                              TypeGraph const& graph,
-                              lispb::TypeReferenceKind const kind) -> bool {
-    auto const& occurrences{graph.occurrences()};
-    auto const form{occurrences.physical_form[reference]};
-    return kind != lispb::TypeReferenceKind::complete_definition &&
-           occurrences.physical_flags[reference].names_semantic_type() &&
-           ((kind == lispb::TypeReferenceKind::function_declaration &&
-             form == lispb::PhysicalTypeForm::value) ||
-            form == lispb::PhysicalTypeForm::object_pointer ||
-            form == lispb::PhysicalTypeForm::lvalue_reference ||
-            form == lispb::PhysicalTypeForm::rvalue_reference) &&
-           forward_declaration_kind(occurrences.type[reference], graph).has_value();
-}
-
-auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId const reference,
-                                                     lispb::TypeReferenceKind const kind,
-                                                     TypeGraph const& graph) -> bool {
-    return kind == lispb::TypeReferenceKind::function_declaration &&
-           graph.cpp_types().dependencies(graph.occurrences().cpp_type[reference]).empty() &&
-           uses_forward_declaration(reference, graph, kind);
 }
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -457,8 +443,7 @@ class TypeGraphBuilder {
                                 lispb::TypeRefId const reference_id,
                                 lispb::ModuleHandle const module,
                                 lispb::TypeReferenceRole const& location,
-                                lispb::TypeReferenceKind const kind,
-                                bool const record_signature,
+                                bool const forward,
                                 bool const preserve_existing) -> ErrorOr<ResolvedOccurrenceId> {
         using Result = ErrorOr<ResolvedOccurrenceId>;
 
@@ -474,9 +459,7 @@ class TypeGraphBuilder {
         }
         auto const* logical{store_.type_refs.logical(reference_id)};
         auto const registered_reference{logical && manifest_.types.find(logical->spelling)};
-        if (graph_.module(node) == module || registered_reference ||
-            (record_signature &&
-             uses_cross_module_signature_forward_declaration(target, kind, graph_))) {
+        if (graph_.module(node) == module || registered_reference || forward) {
             return ok<Result>(target);
         }
         auto& types{manifest_.types.cpp_types};
@@ -506,12 +489,10 @@ class TypeGraphBuilder {
         return ok<Result>(occurrence);
     }
 
-    void add_use(lispb::ModuleHandle const module,
-                 lispb::DeclarationHandle const declaration,
+    void add_use(lispb::DeclarationHandle const declaration,
                  lispb::TypeReferenceCategory const category,
                  ResolvedOccurrenceId const target,
                  lispb::TypeReferenceKind const kind = lispb::TypeReferenceKind::ordinary) {
-        graph_.use_modules_.push_back(module);
         graph_.use_owners_.push_back(declaration.value ? std::optional{graph_.declared(declaration)}
                                                        : std::nullopt);
         graph_.use_categories_.push_back(category);
@@ -525,6 +506,7 @@ class TypeGraphBuilder {
         for (auto const module_id : manifest_.modules) {
             if (module_id.kind() == lispb::LanguageKeyword::schema_module) {
                 auto const module{module_id};
+                auto& forwards{graph_.forwards_[module]};
                 for (auto const declaration : graph_.expanded(module)) {
                     auto bind_use = [&](lispb::TypeReferenceRole const& role,
                                         lispb::TypeRefId const reference,
@@ -556,20 +538,34 @@ class TypeGraphBuilder {
                             role.part == lispb::TypeReferencePart::direct) {
                             emitted = !graph_.nested_table(target).value;
                         }
+                        auto const signature{declaration.kind() == LanguageKeyword::record &&
+                                             kind != TypeReferenceKind::ordinary};
+                        auto const forward{forward_declaration_kind(
+                            target, signature ? kind : TypeReferenceKind::ordinary, graph_)};
+                        auto const node{graph_.occurrences().type[target]};
+                        auto const cross_signature{
+                            signature && kind == TypeReferenceKind::function_declaration &&
+                            forward &&
+                            graph_.cpp_types()
+                                .dependencies(graph_.occurrences().cpp_type[target])
+                                .empty()};
                         if (emitted) {
-                            ASSIGN_OR_RETURN(
-                                target,
-                                resolve_cpp_occurrence(target,
-                                                       reference,
-                                                       module_id,
-                                                       role,
-                                                       kind,
-                                                       declaration.kind() ==
-                                                           lispb::LanguageKeyword::record,
-                                                       preserve_existing));
+                            ASSIGN_OR_RETURN(target,
+                                             resolve_cpp_occurrence(target,
+                                                                    reference,
+                                                                    module_id,
+                                                                    role,
+                                                                    cross_signature,
+                                                                    preserve_existing));
+                        }
+                        if (forward) {
+                            graph_.forward_eligible_.insert(target);
+                            if (graph_.module(node) == module || cross_signature) {
+                                forwards.emplace(node, *forward);
+                            }
                         }
                         graph_.bindings_.at({module_id, reference}) = target;
-                        add_use(module_id, declaration, role.category, target, kind);
+                        add_use(declaration, role.category, target, kind);
                         return {};
                     };
                     RETURN_IF_ERROR(lispb::visit_type_references(store_, declaration, bind_use));
@@ -586,7 +582,6 @@ class TypeGraphBuilder {
                         physical.flags.set_names_semantic_type(physical.form ==
                                                                PhysicalTypeForm::value);
                         add_use(
-                            module_id,
                             declaration,
                             category,
                             add_occurrence(*graph_.find_registered(name), found->second, physical));
@@ -962,7 +957,7 @@ class TypeGraphBuilder {
                 settings.value_type[setting] = reference;
                 auto const target{graph_.resolved(field->module, reference)};
                 graph_.bindings_.emplace(TypeGraph::ModuleTypeReference{module, reference}, target);
-                add_use(module, {}, lispb::TypeReferenceCategory::setting, target);
+                add_use({}, lispb::TypeReferenceCategory::setting, target);
             }
         }
         return {};
@@ -1231,22 +1226,7 @@ class TypeGraphBuilder {
                 }
             }
         }
-        std::ranges::stable_sort(edges, {}, &lispb::detail::TypeDependencyEdge::owner);
-        graph_.dependency_ranges_.resize(count);
-        auto edge{edges.begin()};
-        for (std::uint32_t index{}; index < count; ++index) {
-            auto& range{graph_.dependency_ranges_[index]};
-            range.begin = static_cast<std::uint32_t>(graph_.dependencies_.size());
-            while (edge != edges.end() && edge->owner.value == index) {
-                auto const dependency{edge->target};
-                auto const current{std::span{graph_.dependencies_}.subspan(range.begin)};
-                if (std::ranges::find(current, dependency) == current.end()) {
-                    graph_.dependencies_.push_back(dependency);
-                    ++range.count;
-                }
-                ++edge;
-            }
-        }
+        graph_.dependencies_ = lispb::detail::dependency_ranges(count, std::move(edges), true);
     }
 
     Diagnostics& diagnostics_;
@@ -1271,7 +1251,7 @@ auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
     return id.value;
 }
 auto TypeGraph::index(TypeUseId const id) const -> std::uint32_t {
-    assert(id.value < use_modules_.size());
+    assert(id.value < use_targets_.size());
     return id.value;
 }
 auto TypeGraph::origin(TypeId const id) const -> TypeOrigin {
@@ -1305,9 +1285,6 @@ auto TypeGraph::nested_table(ResolvedOccurrenceId const id) const -> lispb::Decl
 }
 auto TypeGraph::source_declaration(TypeId const id) const -> lispb::DeclarationHandle {
     return source_declarations_[index(id)];
-}
-auto TypeGraph::module(TypeUseId const id) const -> lispb::ModuleHandle {
-    return use_modules_[index(id)];
 }
 auto TypeGraph::owner(TypeUseId const id) const -> std::optional<TypeId> {
     return use_owners_[index(id)];
@@ -1379,8 +1356,7 @@ auto TypeGraph::resolved(lispb::ModuleHandle const module, lispb::TypeRefId cons
 }
 auto TypeGraph::dependencies_of(TypeId const id) const -> std::span<TypeId const> {
     assert(lispb::schema::is_valid(id) && id.value < definitions_ids_.size());
-    auto const range{dependency_ranges_[id.value]};
-    return std::span{dependencies_}.subspan(range.begin, range.count);
+    return dependencies_.of(id);
 }
 auto TypeGraph::declaration_module(lispb::DeclarationHandle declaration) const
     -> lispb::ModuleHandle {
