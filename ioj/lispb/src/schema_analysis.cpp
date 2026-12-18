@@ -1396,9 +1396,6 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
     auto& unions{graph.tagged_unions};
 
     ASSIGN_OR_RETURN(unions.export_specifier[id], analyze_export_specifier(*fields));
-    if (auto const bits{fields->optional(P::bits)}) {
-        ASSIGN_OR_RETURN(unions.bits[id], width(*bits, "tagged union bits"));
-    }
 
     std::optional<FormId> tag_form;
     std::vector<ResolvedChildId> cases;

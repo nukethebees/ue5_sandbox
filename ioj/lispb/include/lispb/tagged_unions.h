@@ -7,9 +7,6 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 
-#include <cstdint>
-#include <optional>
-
 namespace lispb {
 
 struct TaggedUnions {
@@ -19,7 +16,6 @@ struct TaggedUnions {
 
     Column<ResolvedChildId> tag;
     ListColumn<ResolvedChildId, Indexing> cases;
-    Column<std::optional<std::uint32_t>> bits;
     Column<StringId> export_specifier;
 };
 

@@ -49,7 +49,6 @@
 (integer-scalar LaunchRequestIndex :bit-width work-payload-bits)
 (integer-scalar ErrorHandle :bit-width work-payload-bits)
 (tagged-union ApplicationWork
-  :bits application-work-bits
   (tag LoopControl :bit-width loop-control-bits)
   (case Launch @LaunchRequestIndex)
   (case ReturnToMainMenu)

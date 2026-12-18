@@ -108,7 +108,7 @@
     (bind_access "bind-access" (schema_facade_properties))
     (bit_order "bit-order" (schema_record_properties))
     (bit_width "bit-width" (schema_enum_properties schema_integer_scalar_properties))
-    (bits "bits" (schema_record_properties schema_tagged_union_properties))
+    (bits "bits" (schema_record_properties))
     (body "body" (schema_function_properties))
     (category "category" (schema_setting_properties schema_settings_module_declarations))
     (case_ "case" (schema_tagged_union_declarations))

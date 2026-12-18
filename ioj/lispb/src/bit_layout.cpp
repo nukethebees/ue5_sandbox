@@ -162,8 +162,7 @@ class BitLayoutResolver {
                     }
 
                     auto const required{std::uint64_t{*tag_bits} + payload_bits};
-                    auto const specified{graph_.tagged_unions.bits[type]};
-                    if (required > 64 || (specified && *specified < required)) {
+                    if (required > 64) {
                         return err<Result>(
                             diagnostics.add<
                                 DiagnosticKind::
@@ -171,7 +170,7 @@ class BitLayoutResolver {
                                 {}, diagnostics.strings().view(graph_.name(type))));
                     }
 
-                    result = specified.value_or(static_cast<std::uint32_t>(required));
+                    result = static_cast<std::uint32_t>(required);
                     break;
                 }
                 case LanguageKeyword::record: {

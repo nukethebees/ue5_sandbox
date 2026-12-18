@@ -465,7 +465,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::tagged_union: {
             auto& rows{tagged_unions};
 
-            detail::append_defaults(rows.tag, rows.cases, rows.bits, rows.export_specifier);
+            detail::append_defaults(rows.tag, rows.cases, rows.export_specifier);
             break;
         }
         case LanguageKeyword::table: {
