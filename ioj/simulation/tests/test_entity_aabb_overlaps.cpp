@@ -2,6 +2,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -9,9 +10,12 @@
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <initializer_list>
+#include <memory_resource>
+#include <vector>
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -77,13 +81,6 @@ struct OverlapFixture {
         owners.refresh(query_manager);
     }
 
-    auto add_static(Vector3f const min_point, Vector3f const max_point)
-        -> collision::StaticGeometryIndex {
-        auto const index{collision::StaticGeometryIndex{static_bounds.num()}};
-        static_bounds.add(min_point, max_point);
-        return index;
-    }
-
     void run_tick(std::span<EntityMove const> const moves) {
         std::vector<EntityId> candidates;
         candidates.reserve(moves.size());
@@ -105,7 +102,7 @@ struct OverlapFixture {
     }
 
     collision::EntityEntityOverlaps entity_overlaps;
-    collision::EntityStaticOverlaps static_overlaps;
+    FrameArray<EntityId> static_overlaps{std::pmr::get_default_resource()};
     collision::WorldAABBs static_bounds;
     CollisionAgentStorage owners;
     // Include raw duplicate overlap pairs as well as sorting scratch in the frame budget.
@@ -128,16 +125,6 @@ void check_single_pair(collision::EntityEntityOverlaps::CompactConstView const o
     }
 }
 
-void check_single_static_overlap(collision::EntityStaticOverlaps::CompactConstView const overlaps,
-                                 EntityId const entity,
-                                 collision::StaticGeometryIndex const static_geometry_index) {
-    EXPECT_EQ(overlaps.num(), 1) << "Exactly one static overlap is reported";
-    if (overlaps.num() == 1) {
-        EXPECT_TRUE(overlaps.entities()[0] == entity &&
-                    overlaps.static_geometry_indices()[0] == static_geometry_index)
-            << "Static overlap identity is correct";
-    }
-}
 }
 
 TEST(EntityAABBOverlaps, FighterContactsTheWholeWorldBoxOfARotatedCapital) {
@@ -288,13 +275,14 @@ class StaticEntityAABBOverlaps : public ::testing::TestWithParam<StaticOverlapCa
 TEST_P(StaticEntityAABBOverlaps, ReportsExactOverlapOnce) {
     auto const& test{GetParam()};
     OverlapFixture fixture{{{test.half_extent, test.half_extent, test.half_extent}}};
-    auto const static_index{fixture.add_static(test.minimum, test.maximum)};
+    fixture.static_bounds.add(test.minimum, test.maximum);
     auto const moved{fixture.spawn(test.start)};
     fixture.finish_spawning();
     fixture.run_tick({{moved, test.end}});
 
     if (test.overlaps) {
-        check_single_static_overlap(fixture.static_overlaps.const_view(), moved, static_index);
+        ASSERT_EQ(fixture.static_overlaps.num(), 1u);
+        EXPECT_EQ(fixture.static_overlaps[0], moved);
     } else {
         EXPECT_EQ(fixture.static_overlaps.num(), 0);
     }
@@ -331,49 +319,21 @@ INSTANTIATE_TEST_SUITE_P(
                                         {10.f, 0.f, 0.f}}),
     [](auto const& test) { return test.param.name; });
 
-TEST(EntityAABBOverlaps, MovedEntityOverlapsMultipleStaticAABBs) {
-    OverlapFixture fixture;
-    auto const first_static{fixture.add_static({{-20.f, -20.f, -20.f}}, {{20.f, 20.f, 20.f}})};
-    auto const second_static{fixture.add_static({{-5.f, -30.f, -5.f}}, {{5.f, 30.f, 5.f}})};
-    auto const moved{fixture.spawn({{100.f, 0.f, 0.f}})};
-    fixture.finish_spawning();
-
-    fixture.run_tick({{moved, {}}});
-
-    auto const overlaps{fixture.static_overlaps.const_view()};
-    EXPECT_EQ(overlaps.num(), 2) << "Both static overlaps are reported";
-    if (overlaps.num() == 2) {
-        EXPECT_TRUE(overlaps.entities()[0] == moved &&
-                    overlaps.static_geometry_indices()[0] == first_static &&
-                    overlaps.entities()[1] == moved &&
-                    overlaps.static_geometry_indices()[1] == second_static)
-            << "Static overlaps are sorted by geometry index";
-    }
-}
-
 TEST(EntityAABBOverlaps, MultipleMovedEntitiesProduceDistinctStaticRecords) {
     OverlapFixture fixture;
-    auto const static_index{fixture.add_static({{-20.f, -20.f, -20.f}}, {{20.f, 20.f, 20.f}})};
+    fixture.static_bounds.add({-20.f, -20.f, -20.f}, {20.f, 20.f, 20.f});
     auto const first{fixture.spawn({{-100.f, 0.f, 0.f}})};
     auto const second{fixture.spawn({{100.f, 0.f, 0.f}})};
     fixture.finish_spawning();
 
     fixture.run_tick({{first, {-10.f, 0.f, 0.f}}, {second, {10.f, 0.f, 0.f}}});
 
-    auto const overlaps{fixture.static_overlaps.const_view()};
-    EXPECT_EQ(overlaps.num(), 2) << "Each moved entity has its own static overlap";
-    if (overlaps.num() == 2) {
-        EXPECT_TRUE(overlaps.entities()[0] == first &&
-                    overlaps.static_geometry_indices()[0] == static_index &&
-                    overlaps.entities()[1] == second &&
-                    overlaps.static_geometry_indices()[1] == static_index)
-            << "Static overlap records retain both identities";
-    }
+    EXPECT_TRUE(std::ranges::is_permutation(fixture.static_overlaps, std::array{first, second}));
 }
 
 TEST(EntityAABBOverlaps, RotationOnlyMovementUsesConservativeBounds) {
     OverlapFixture fixture{{{40.f, 5.f, 5.f}}, {{30.f, 0.f, 0.f}}, {{5.f, 5.f, 5.f}}};
-    auto const static_index{fixture.add_static({{-5.f, 55.f, -5.f}}, {{5.f, 65.f, 5.f}})};
+    fixture.static_bounds.add({-5.f, 55.f, -5.f}, {5.f, 65.f, 5.f});
     auto const rotated{fixture.spawn({{0.f, 0.f, 0.f}})};
     auto const stationary{fixture.spawn({{0.f, 60.f, 0.f}}, EntityType::Turret)};
     fixture.finish_spawning();
@@ -381,17 +341,17 @@ TEST(EntityAABBOverlaps, RotationOnlyMovementUsesConservativeBounds) {
     fixture.run_tick({{rotated, {}, Rotator3f{0.f, 90.f, 0.f}}});
 
     check_single_pair(fixture.entity_overlaps.const_view(), rotated, stationary);
-    check_single_static_overlap(fixture.static_overlaps.const_view(), rotated, static_index);
+    ASSERT_EQ(fixture.static_overlaps.num(), 1u);
+    EXPECT_EQ(fixture.static_overlaps[0], rotated);
 }
 
-TEST(EntityAABBOverlaps, ManyMovedEntitiesProduceSortedUniqueResults) {
+TEST(EntityAABBOverlaps, ManyMovedEntitiesProduceSortedUniquePairsAndOneStaticHitEach) {
     OverlapFixture fixture{{{60.f, 60.f, 60.f}}};
-    auto const large_static{
-        fixture.add_static({{-450.f, -450.f, -100.f}}, {{450.f, 450.f, 100.f}})};
+    fixture.static_bounds.add({-450.f, -450.f, -100.f}, {450.f, 450.f, 100.f});
     for (std::int32_t index{}; index < 8; ++index) {
         auto const x{static_cast<float>((index % 4) * 160 - 240)};
         auto const y{static_cast<float>((index / 4) * 240 - 120)};
-        fixture.add_static({{x - 80.f, y - 80.f, -80.f}}, {{x + 80.f, y + 80.f, 80.f}});
+        fixture.static_bounds.add({x - 80.f, y - 80.f, -80.f}, {x + 80.f, y + 80.f, 80.f});
     }
 
     constexpr std::int32_t entity_count{32};
@@ -429,43 +389,10 @@ TEST(EntityAABBOverlaps, ManyMovedEntitiesProduceSortedUniqueResults) {
         }
     }
 
-    auto const static_overlaps{fixture.static_overlaps.const_view()};
-    EXPECT_TRUE(static_overlaps.num() >= entity_count)
-        << "Every moved entity overlaps the large static AABB";
-    auto const static_overlap_count{static_overlaps.num()};
-    auto const static_geometry_count{fixture.query_manager.static_collision_bounds().num()};
-    auto const static_entities{static_overlaps.entities()};
-    auto const static_indices{static_overlaps.static_geometry_indices()};
-    for (std::uint32_t index{}; index < static_overlap_count; ++index) {
-        EXPECT_TRUE(entity_is_alive(fixture.owners, static_entities[index]))
-            << "Static overlap entity remains valid";
-        EXPECT_TRUE(static_indices[index].value() < static_geometry_count)
-            << "Static overlap index remains valid";
-        if (index > 0) {
-            auto const previous_entity{static_entities[index - 1]};
-            auto const previous_static{static_indices[index - 1]};
-            auto const current_entity{static_entities[index]};
-            auto const current_static{static_indices[index]};
-            EXPECT_TRUE(previous_entity < current_entity ||
-                        (previous_entity == current_entity && previous_static < current_static))
-                << "Static overlaps are sorted and unique";
-        }
-    }
-    for (auto const moved : moved_entities) {
-        bool found_large_static{};
-        for (std::uint32_t index{}; index < static_overlap_count; ++index) {
-            found_large_static = found_large_static || (static_entities[index] == moved &&
-                                                        static_indices[index] == large_static);
-        }
-        EXPECT_TRUE(found_large_static) << "Moved entity retains its large-static identity";
-    }
+    EXPECT_TRUE(std::ranges::is_permutation(fixture.static_overlaps, moved_entities));
 
     auto const expected_first{fixture.ids(entity_overlaps.first_entities())};
     auto const expected_second{fixture.ids(entity_overlaps.second_entities())};
-    auto const expected_static_entities{fixture.ids(static_overlaps.entities())};
-    std::vector<collision::StaticGeometryIndex> const expected_static_indices{
-        static_overlaps.static_geometry_indices().begin(),
-        static_overlaps.static_geometry_indices().end()};
     std::vector<EntityId> repeated_candidates;
     for (std::uint32_t repeat{}; repeat < 4; ++repeat) {
         repeated_candidates.insert(
@@ -473,19 +400,14 @@ TEST(EntityAABBOverlaps, ManyMovedEntitiesProduceSortedUniqueResults) {
     }
     fixture.refresh_and_detect_overlaps(repeated_candidates);
     auto const repeated_entities{fixture.entity_overlaps.const_view()};
-    auto const repeated_static{fixture.static_overlaps.const_view()};
     EXPECT_EQ(fixture.ids(repeated_entities.first_entities()), expected_first);
     EXPECT_EQ(fixture.ids(repeated_entities.second_entities()), expected_second);
-    EXPECT_EQ(fixture.ids(repeated_static.entities()), expected_static_entities);
-    EXPECT_EQ(std::vector<collision::StaticGeometryIndex>(
-                  repeated_static.static_geometry_indices().begin(),
-                  repeated_static.static_geometry_indices().end()),
-              expected_static_indices);
+    EXPECT_TRUE(std::ranges::is_permutation(fixture.static_overlaps, moved_entities));
 }
 
 TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
     OverlapFixture fixture;
-    auto const static_index{fixture.add_static({{-20.f, -20.f, -20.f}}, {{20.f, 20.f, 20.f}})};
+    fixture.static_bounds.add({-20.f, -20.f, -20.f}, {20.f, 20.f, 20.f});
     auto const live{fixture.spawn({{0.f, 0.f, 0.f}})};
     auto const removed{fixture.spawn({{100.f, 0.f, 0.f}})};
     fixture.finish_spawning();
@@ -511,7 +433,8 @@ TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
         static_cast<std::size_t>(static_cast<std::int32_t>(overlap_candidates.size()))});
 
     check_single_pair(fixture.entity_overlaps.const_view(), live, replacement);
-    check_single_static_overlap(fixture.static_overlaps.const_view(), live, static_index);
+    ASSERT_EQ(fixture.static_overlaps.num(), 1u);
+    EXPECT_EQ(fixture.static_overlaps[0], live);
 }
 
 } // namespace tests

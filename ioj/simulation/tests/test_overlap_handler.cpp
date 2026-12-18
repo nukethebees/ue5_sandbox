@@ -1,7 +1,10 @@
 #include "support/collision_agent_storage.h"
 #include "support/simulation_test_support.h"
+#include <ioj/sim/collision/overlap_response_config.h>
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/testing/entity_observations.h>
+
+#include <array>
 
 namespace ioj::sim::tests {
 
@@ -24,18 +27,10 @@ TEST(OverlapHandler, QueuesEnvironmentalDamageForEachSupportedOverlapParticipant
     collision::EntityEntityOverlaps entity_overlaps;
     add_overlap(entity_overlaps, capital, fighter);
     add_overlap(entity_overlaps, fighter, turret);
-    collision::EntityStaticOverlaps static_overlaps;
-    {
-        auto const index{static_overlaps.num()};
-        static_overlaps.add_defaulted(1);
-        auto const columns{static_overlaps.view()};
-        columns.entities()[index] = fighter;
-        columns.static_geometry_indices()[index] = collision::StaticGeometryIndex{7};
-    }
+    std::array const static_overlaps{fighter};
 
     OverlapHandler handler{Positive<Health::value_type>::make(37)};
-    handler.handle({entity_overlaps.const_view(), static_overlaps.const_view()},
-                   owners.damage_queue);
+    handler.handle(entity_overlaps.const_view(), static_overlaps, owners.damage_queue);
 
     auto const damage{owners.damage_queue.all_events().const_view()};
     EXPECT_EQ(damage.num(), 5) << "Every supported overlap endpoint queues damage";
@@ -72,7 +67,7 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     FrameScratchScope scope{memory};
     OverlapHandler handler{
         Positive<Health::value_type>::make(OverlapResponseConfig{}.damage_per_overlap_detection)};
-    handler.handle({first_pairs.const_view(), {}}, owners.damage_queue);
+    handler.handle(first_pairs.const_view(), {}, owners.damage_queue);
     owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
 
     auto const first_damage{owners.damage_queue.all_events().const_view()};
@@ -87,7 +82,7 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     owners.publish();
     collision::EntityEntityOverlaps retired_pair;
     add_overlap(retired_pair, fighter, doomed);
-    handler.handle({retired_pair.const_view(), {}}, owners.damage_queue);
+    handler.handle(retired_pair.const_view(), {}, owners.damage_queue);
     owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
     auto const second_damage{owners.damage_queue.all_events().const_view()};
     EXPECT_EQ(second_damage.num(), 1) << "Retired endpoint is skipped independently";
@@ -97,7 +92,7 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     owners.damage_queue.reset();
     owners.remove(fighter);
     owners.publish();
-    handler.handle({retired_pair.const_view(), {}}, owners.damage_queue);
+    handler.handle(retired_pair.const_view(), {}, owners.damage_queue);
     owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
     EXPECT_EQ(owners.damage_queue.all_events().num(), 0);
 }

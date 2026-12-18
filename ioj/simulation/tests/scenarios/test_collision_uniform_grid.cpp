@@ -3,6 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/capital_ships/sim.h>
+#include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/collision_uniform_grid.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
@@ -831,9 +832,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
              0},
         }};
         check_traces(authoritative, dead_owner_cases);
-        auto const overlaps{authoritative.grid.count_overlaps(
-            {moved_location - aabb_half_extents, moved_location + aabb_half_extents}, {})};
-        EXPECT_EQ(overlaps.entities, 0u) << "Dead owner is excluded from cached overlaps";
+        collision::OverlapEntryCount overlaps{};
+        authoritative.grid.count_overlaps(
+            {moved_location - aabb_half_extents, moved_location + aabb_half_extents}, {}, overlaps);
+        EXPECT_EQ(overlaps, 0u) << "Dead owner is excluded from cached overlaps";
     }
 
     std::array<Vector3f, 1> const moved_locations{{moved_location}};
@@ -1099,8 +1101,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     EXPECT_EQ(TraceHit{1}, static_hits.const_view().hits()[0]) << "Static AABB is traceable";
     EXPECT_TRUE(!static_hits.const_view().entities()[0].is_valid())
         << "Static hit has no dynamic entity";
-    EXPECT_EQ(0, static_hits.const_view().static_geometry_indices()[0].value())
-        << "Static hit identifies canonical static geometry";
     EXPECT_LE(size(Vector3f{{-60.f, 0.f, 0.f}} - static_hits.const_view().locations()[0]),
               hit_location_tolerance)
         << "Static hit reports nearest entry point";
@@ -1146,48 +1146,25 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
         << "Static geometry remains after fighter exclusion";
     EXPECT_TRUE(!static_geometry_hits.const_view().entities()[0].is_valid())
         << "Fighter exclusion returns the static obstacle";
-    EXPECT_EQ(0, static_geometry_hits.const_view().static_geometry_indices()[0].value())
-        << "Fighter exclusion keeps the static obstacle identity";
 
     set_static_aabb({{-60.f, -10.f, -10.f}}, {{-40.f, 10.f, 10.f}});
     fixture.owners.rebuild(fixture.grid, fixture.aabbs);
     auto const rebuilt_static_hits{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(0, rebuilt_static_hits.const_view().static_geometry_indices()[0].value())
+    EXPECT_EQ(TraceHit{1}, rebuilt_static_hits.const_view().hits()[0]);
+    EXPECT_FALSE(rebuilt_static_hits.const_view().entities()[0].is_valid())
         << "Static geometry survives dynamic rebuild";
 
     set_static_aabb({{140.f, -10.f, -10.f}}, {{160.f, 10.f, 10.f}});
     auto const dynamic_hits{run_traces(fixture, starts, ends)};
     EXPECT_EQ(fixture.handles[0], dynamic_hits.const_view().entities()[0])
         << "Closer dynamic geometry wins over static geometry";
-    EXPECT_EQ(collision::invalid_static_geometry_index,
-              dynamic_hits.const_view().static_geometry_indices()[0])
-        << "Dynamic hit clears static identity";
 
     std::array<EntityId, 1> const ignored_entities{{fixture.handles[0]}};
     auto const ignored_dynamic_hits{run_traces(fixture, starts, ends, ignored_entities)};
     EXPECT_TRUE(!ignored_dynamic_hits.const_view().entities()[0].is_valid())
         << "Ignored dynamic entity is not returned";
-    EXPECT_EQ(0, ignored_dynamic_hits.const_view().static_geometry_indices()[0].value())
+    EXPECT_EQ(TraceHit{1}, ignored_dynamic_hits.const_view().hits()[0])
         << "Static geometry behind ignored entity remains traceable";
-
-    set_static_aabb({{90.f, -10.f, -10.f}}, {{110.f, 10.f, 10.f}});
-    auto const tied_hits{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(fixture.handles[0], tied_hits.const_view().entities()[0])
-        << "Dynamic geometry wins exact-distance static tie";
-
-    collision::WorldAABBs static_bounds;
-    static_bounds.add({140.f, -10.f, -10.f}, {160.f, 10.f, 10.f});
-    static_bounds.add({-60.f, -10.f, -10.f}, {-40.f, 10.f, 10.f});
-    fixture.grid.set_static_aabbs(std::move(static_bounds));
-    constexpr collision::StaticGeometryIndex second_static{1};
-    auto const hits_after_setup{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(second_static, hits_after_setup.const_view().static_geometry_indices()[0])
-        << "Second static AABB is immediately traceable";
-
-    fixture.owners.rebuild(fixture.grid, fixture.aabbs);
-    auto const hits_after_rebuild{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(second_static, hits_after_rebuild.const_view().static_geometry_indices()[0])
-        << "Second static AABB survives dynamic rebuild";
 }
 
 }

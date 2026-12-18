@@ -2,6 +2,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_frame.h>
+#include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/memory/bump_resource.h>
@@ -184,7 +185,7 @@ TEST(QueryScratch, OverlapOutputsReleaseBeforeScratchReclaim) {
         {
             FrameScratchScope scope{frame.resource};
             collision::EntityEntityOverlaps entities{frame.resource};
-            collision::EntityStaticOverlaps statics{frame.resource};
+            FrameArray<EntityId> statics{&frame.resource};
             manager.detect_overlaps(owners.entity_tables, ids, entities, statics, &frame.resource);
             ASSERT_EQ(entities.num(), 1u);
             EXPECT_TRUE(frame.resource.owns(entities.first_entities().data()));
@@ -209,7 +210,7 @@ TEST(QueryScratch, DamagingOverlapBurstAllocatesOnceAndReusesStorage) {
     query_scratch_detail::FrameBacking frame;
     FrameScratchScope scope{frame.resource};
     collision::EntityEntityOverlaps entities{frame.resource};
-    collision::EntityStaticOverlaps statics{frame.resource};
+    FrameArray<EntityId> statics{&frame.resource};
     queries.detect_overlaps(owners.entity_tables, fighters, entities, statics, &frame.resource);
 
     auto const damage_count{fighters.size() * (fighters.size() - 1)};
@@ -217,9 +218,9 @@ TEST(QueryScratch, DamagingOverlapBurstAllocatesOnceAndReusesStorage) {
     query_scratch_detail::CountingResource damage_memory;
     DamageQueue damage{damage_memory};
     OverlapHandler handler{Positive<Health::value_type>{1}};
-    collision::DetectedOverlapsView const overlaps{entities.const_view(), statics.const_view()};
+    auto const overlaps{entities.const_view()};
     for (int burst{}; burst < 2; ++burst) {
-        handler.handle(overlaps, damage);
+        handler.handle(overlaps, statics, damage);
         EXPECT_EQ(damage.all_events().num(), damage_count);
         EXPECT_EQ(damage_memory.allocations.load(), 1u);
         damage.reset();
