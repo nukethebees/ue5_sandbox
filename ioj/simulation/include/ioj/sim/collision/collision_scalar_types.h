@@ -10,45 +10,6 @@
 #include <cstdint>
 
 namespace ioj::sim::collision {
-struct StaticGeometryIndex;
-
-namespace detail {
-using StaticGeometryIndexBase =
-    PackedValueBase<StaticGeometryIndex, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-
-struct StaticGeometryIndex : detail::StaticGeometryIndexBase {
-  public:
-    // Storage
-    using Base = detail::StaticGeometryIndexBase;
-    using packed_integer_tag = packed::ScalarTag;
-
-    // value
-    using value_type = std::uint32_t;
-    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{
-        {value_type{0}, value_type{4294967294}}};
-    static constexpr value_type invalid{value_type{4294967295}};
-
-    constexpr StaticGeometryIndex() noexcept = default;
-    constexpr explicit StaticGeometryIndex(value_type const value) noexcept
-        : Base{value} {}
-
-    [[nodiscard]] constexpr auto operator<=>(StaticGeometryIndex const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
-        return extract<decltype(value_layout)>();
-    }
-    constexpr void set_value(value_type const value) noexcept {
-        insert<decltype(value_layout)>(value);
-    }
-};
-
-static_assert(valid_packed_value_layout<StaticGeometryIndex>());
-
 struct CellIndex;
 
 namespace detail {

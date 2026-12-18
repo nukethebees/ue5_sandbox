@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/collision/query_result_types.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
@@ -29,21 +28,15 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      EntityId,
-                                      collision::StaticGeometryIndex,
-                                      TraceHit>;
+using Columns = soa_storage_detail::
+    SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>, EntityId, TraceHit>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto entities(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto static_geometry_indices(this ColumnReceiver auto&& self) {
-        return Columns::column<2>(self);
-    }
-    auto hits(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto hits(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -65,8 +58,7 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_ys_column{1ULL};
     static constexpr std::size_t locations_zs_column{2ULL};
     static constexpr std::size_t entities_column{3ULL};
-    static constexpr std::size_t static_geometry_indices_column{4ULL};
-    static constexpr std::size_t hits_column{5ULL};
+    static constexpr std::size_t hits_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.locations()};
@@ -74,7 +66,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     locations_view.ys(),
                     locations_view.zs(),
                     source.entities(),
-                    source.static_geometry_indices(),
                     source.hits());
     }
 };
@@ -98,10 +89,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 6 physical):
+// Columns (3 logical, 5 physical):
 // locations: Vector3f (3 x float)
 // entities: ioj::sim::EntityId
-// static_geometry_indices: ioj::sim::collision::StaticGeometryIndex
 // hits: ioj::sim::TraceHit
 struct TraceHits
     : soa_storage_detail::OwnerRowOperations<

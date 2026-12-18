@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
@@ -85,81 +84,6 @@ struct EntityEntityOverlaps
     : soa_storage_detail::OwnerRowOperations<EntityEntityOverlaps,
                                              soa::Owner<entity_entity_overlaps::CompactView,
                                                         entity_entity_overlaps::CompactConstView>> {
-    using implementation_type::implementation_type;
-};
-
-namespace entity_static_overlaps {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-
-using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityId, StaticGeometryIndex>;
-using Pointers = Columns::pointers;
-
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto entities(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto static_geometry_indices(this ColumnReceiver auto&& self) {
-        return Columns::column<1>(self);
-    }
-};
-
-/* **************************************** */
-// Views
-/* **************************************** */
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-
-/* **************************************** */
-// Layout
-/* **************************************** */
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t entities_column{0ULL};
-    static constexpr std::size_t static_geometry_indices_column{1ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.entities(), source.static_geometry_indices());
-    }
-};
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
-} // namespace entity_static_overlaps
-
-/* **************************************** */
-// Owner
-/* **************************************** */
-// Columns (2 logical, 2 physical):
-// entities: ioj::sim::EntityId
-// static_geometry_indices: ioj::sim::collision::StaticGeometryIndex
-struct EntityStaticOverlaps
-    : soa_storage_detail::OwnerRowOperations<EntityStaticOverlaps,
-                                             soa::Owner<entity_static_overlaps::CompactView,
-                                                        entity_static_overlaps::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim::collision
