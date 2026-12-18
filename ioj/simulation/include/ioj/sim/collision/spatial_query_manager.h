@@ -20,7 +20,6 @@
 namespace ioj::sim {
 struct EntityTables;
 struct PlayerSpatialData;
-class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
 }
@@ -116,7 +115,7 @@ struct SpatialQueryManager {
     void set_static_collision(
         collision::WorldAABBs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
-    void refresh_spatial_index(LevelReadAccess const& level);
+    void refresh_spatial_index(EntityTables const& tables, PlayerSpatialData const& player);
     void detect_overlaps(EntityTables const& lookups,
                          std::span<EntityId const> overlap_candidates,
                          collision::EntityEntityOverlaps& entity_overlaps,

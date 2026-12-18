@@ -13,7 +13,7 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
-#include <ioj/sim/levels/level_read_access.h>
+#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/turrets/sim.h>
@@ -358,9 +358,9 @@ void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
                                                std::pmr::memory_resource& scratch) {
     uniform_grid_.set_static_aabbs(std::move(bounds), scratch);
 }
-void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
+void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables,
+                                                PlayerSpatialData const& player) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
-    auto const& tables{level.entity_tables()};
     using enum EntityType;
     std::array const batches{
         collision::collision_batch(tables, Mine),
@@ -369,8 +369,7 @@ void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
         collision::collision_batch(tables, Turret),
         collision::collision_batch(tables, Fighter),
     };
-    uniform_grid_.rebuild_entity_grid(entity_aabbs_,
-                                      {tables, level.player_spatial_data(), batches});
+    uniform_grid_.rebuild_entity_grid(entity_aabbs_, {tables, player, batches});
 }
 void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
                                           std::span<EntityId const> const overlap_candidates,

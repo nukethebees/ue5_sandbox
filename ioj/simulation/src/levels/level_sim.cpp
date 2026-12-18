@@ -487,7 +487,7 @@ void LevelSim::advance_tick(float const tick_period) {
 /* **************************************** */
 
 void LevelSim::refresh_spatial_index() {
-    spatial_queries_.refresh_spatial_index(read_access());
+    spatial_queries_.refresh_spatial_index(entity_tables_, read_access().player_spatial_data());
 }
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
     auto const& issued_counts{entity_ledger_.issued_counts()};
