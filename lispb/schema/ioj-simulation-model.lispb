@@ -202,8 +202,6 @@
 
 (enum PlayerEventKind (value BoostStarted) (value BoostStopped))
 
-(export LaserSource LaserWeaponSimConfig LaserSimConfig FighterSimConfig OverlapResponseConfig)
-
 (export-cpp
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim LevelState))
   (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"

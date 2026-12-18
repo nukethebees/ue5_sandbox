@@ -21,8 +21,6 @@
   (value LatchedFalse :serialized-name "latched-false" :groups (leaf))
   (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf)))
 
-(export ExprKind expr-kind-bits LevelOutcome)
-
 (export-cpp
   (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj LevelOutcome))
   (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj ExprKind)))

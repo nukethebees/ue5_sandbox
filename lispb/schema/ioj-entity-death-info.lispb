@@ -16,8 +16,6 @@
   (column teams Team)
   (column ids EntityId))
 
-(export EntityFrameChanges)
-
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_death_info.h"
     (namespace ioj::sim EntityDeathInfo))

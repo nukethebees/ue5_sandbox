@@ -153,8 +153,6 @@
   (member presentation Presentation :default #cpp{}cpp#)
   (member starfield Settings :default #cpp{}cpp#))
 
-(export TurretSimConfig)
-
 (export-cpp
   (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings EntityLimits))
   (header "ioj/levels/include/ioj/settings/tick_settings.h" (namespace ioj::settings TickSettings))

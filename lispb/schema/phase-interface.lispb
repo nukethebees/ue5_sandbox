@@ -9,5 +9,3 @@
     :friend-kind struct
     :target-storage reference
     ,@methods))
-
-(export phase-interface)

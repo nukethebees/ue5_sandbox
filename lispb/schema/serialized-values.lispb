@@ -1,5 +1,3 @@
 (defmacro serialized-values
   (&rest entries)
   `(splice ,@(for/list ((name spelling) entries) `(value ,name :serialized-name ,spelling))))
-
-(export serialized-values)

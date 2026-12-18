@@ -412,8 +412,6 @@
 
 (table PhysicalWheelsRows (column positions input_point) (column steps Float32))
 
-(export FlightBindings MainMenuItem PauseMenuItem)
-
 (export-cpp
   (header "ioj/levels/include/ioj/input/physical/button_state.h"
     (namespace ioj ButtonState WindowFocus))

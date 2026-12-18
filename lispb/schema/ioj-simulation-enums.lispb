@@ -29,8 +29,6 @@
 
 (enum BlastKind :helpers (traits) :enum-array true (value Mine) (value Missile))
 
-(export BoostBrakeState RunEndReason ShipLaserMode ShipTriggerMode)
-
 (export-cpp
   (header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
     (namespace ioj::sim::player BoostBrakeState))

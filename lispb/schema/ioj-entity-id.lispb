@@ -10,7 +10,5 @@
   (member index EntityIndex)
   (member entity_type EntityType))
 
-(export EntityId)
-
 (export-cpp
   (header "ioj/levels/include/ioj/sim/entities/entity_id.h" (namespace ioj::sim EntityId)))

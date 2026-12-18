@@ -60,8 +60,6 @@
   (member galactic_core GalacticCoreSettings :default #cpp{}cpp#)
   (member nebular_knot NebularKnotSettings :default #cpp{}cpp#))
 
-(export Settings)
-
 (export-cpp
   (header "ioj/levels/include/ioj/gfx/starfield_settings.h"
     (namespace ioj::starfield GenerationSettings StarSettings GalacticBandSettings

@@ -5,8 +5,6 @@
 
 (packed-index-handle TaskId)
 
-(export InstructionHandle)
-
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/tasks/instruction_handle.h"
     (namespace ioj::sim::tasks InstructionHandle))

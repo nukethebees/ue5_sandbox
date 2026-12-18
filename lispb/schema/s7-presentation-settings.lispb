@@ -171,8 +171,6 @@
 
 (packed-record HudChanges :bits 3 (packed-flags entity_counts player_status player_flight))
 
-(export Presentation)
-
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
     (namespace ioj::presentation SparkRangeEndpoints))

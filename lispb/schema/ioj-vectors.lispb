@@ -14,8 +14,6 @@
   (column zs Float32 :equivalent-member z :equivalent-accessor true)
   (column ws Float32 :equivalent-member w :equivalent-accessor true))
 
-(export Quaternion4fs Vectors3f)
-
 (export-cpp
   (header "ioj/core/include/ioj/vectors3f.h" (namespace ioj Vectors3f))
   (header "ioj/core/include/ioj/quaternion4fs.h" (namespace ioj Quaternion4fs)))
