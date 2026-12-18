@@ -3,7 +3,6 @@
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
-#include <lispb/enum_signedness.h>
 #include <lispb/generated_file.h>
 #include <lispb/semantic_model.h>
 #include <lispb/signed_magnitude.h>
@@ -79,7 +78,7 @@ TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
     }
 }
 
-TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
+TEST(Validation, EnumStringTablesRequireUniqueCodes) {
     TestContext ctx;
     auto render = [&](std::string_view values) {
         auto const source{std::format("(export-cpp (header \"Test.h\" :source \"Test.cpp\" State)) "
@@ -97,7 +96,7 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
     auto const failure_result{render("(value First :value 0) (value Second :value 0)")};
     ASSERT_FALSE(failure_result);
     auto const message{ctx.diagnostics.message(failure_result.error())};
-    EXPECT_NE(message.find("known, unique codes"), std::string_view::npos);
+    EXPECT_NE(message.find("require unique codes"), std::string_view::npos);
     EXPECT_FALSE(render("(value First :value \"external_code\")"));
 }
 
@@ -169,6 +168,12 @@ void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
 TEST(Validation, RejectsInvalidEnumDefinitions) {
     using K = DiagnosticKind;
     expect_invalid_schema("(enum Mode)", K::must_have_values);
+    expect_invalid_schema("(enum Mode :signed false (value Idle))", K::unknown_property);
+    expect_invalid_schema("(enum Mode :count Count (value Count))",
+                          K::count_must_follow_at_least_one_value);
+    expect_invalid_schema(
+        "(enum Mode (value Low :value -1) (value High :value 9223372036854775808))",
+        K::enum_domain_overflow);
     expect_invalid_schema("(enum Mode (value Value) (value Value))", K::contains_duplicate_name);
     expect_invalid_schema(R"((enum Mode (value bad.name)) (export-cpp (header "Mode.h" Mode)))",
                           K::must_be_a_cpp_identifier);
@@ -182,21 +187,17 @@ struct EnumValueCase {
 struct EnumDomainCase {
     char const* name;
     std::optional<std::uint8_t> bit_width;
-    EnumSignedness signedness;
     std::vector<EnumValueCase> values;
     std::string_view expected_type;
 };
 
 using EnumDomainValidation = testing::TestWithParam<EnumDomainCase>;
 
-TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
+TEST_P(EnumDomainValidation, InfersStorageFromCodesAndWidth) {
     auto const& test_case{GetParam()};
     std::string source{"(enum EMode"};
     if (test_case.bit_width) {
         source += std::format(" :bit-width {}", *test_case.bit_width);
-    }
-    if (test_case.signedness != EnumSignedness::unspecified) {
-        source += std::format(" :signed {}", test_case.signedness == EnumSignedness::signed_);
     }
     for (auto const& [name, initializer] : test_case.values) {
         source += std::format(" (value {} :value {})", name, to_string(initializer));
@@ -214,56 +215,23 @@ TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
         std::format("using EModeUnderlying = {};", test_case.expected_type)));
 }
 
-INSTANTIATE_TEST_SUITE_P(Validation,
-                         EnumDomainValidation,
-                         testing::Values(EnumDomainCase{"InsufficientUnsignedWidth",
-                                                        2,
-                                                        EnumSignedness::unspecified,
-                                                        {{"Zero", 0}, {"Seven", 7}},
-                                                        {}},
-                                         EnumDomainCase{"SufficientUnsignedWidth",
-                                                        3,
-                                                        EnumSignedness::unspecified,
-                                                        {{"Zero", 0}, {"Seven", 7}},
-                                                        "std::uint8_t"},
-                                         EnumDomainCase{"NegativeUnsignedValue",
-                                                        std::nullopt,
-                                                        EnumSignedness::unsigned_,
-                                                        {{"Negative", -1}, {"Positive", 1}},
-                                                        {}},
-                                         EnumDomainCase{"InsufficientSignedWidth",
-                                                        3,
-                                                        EnumSignedness::signed_,
-                                                        {{"Zero", 0}, {"Seven", 7}},
-                                                        {}},
-                                         EnumDomainCase{"SufficientSignedWidth",
-                                                        4,
-                                                        EnumSignedness::signed_,
-                                                        {{"Zero", 0}, {"Seven", 7}},
-                                                        "std::int8_t"},
-                                         EnumDomainCase{"ByteLimit",
-                                                        std::nullopt,
-                                                        EnumSignedness::unspecified,
-                                                        {{"Maximum", 255}},
-                                                        "std::uint8_t"},
-                                         EnumDomainCase{"AboveByteLimit",
-                                                        std::nullopt,
-                                                        EnumSignedness::unspecified,
-                                                        {{"Maximum", 256}},
-                                                        "std::uint16_t"},
-                                         EnumDomainCase{"SignedByteLimits",
-                                                        std::nullopt,
-                                                        EnumSignedness::unspecified,
-                                                        {{"Minimum", -128}, {"Maximum", 127}},
-                                                        "std::int8_t"},
-                                         EnumDomainCase{"AboveSignedByteLimit",
-                                                        std::nullopt,
-                                                        EnumSignedness::unspecified,
-                                                        {{"Minimum", -128}, {"Maximum", 128}},
-                                                        "std::int16_t"}),
-                         [](testing::TestParamInfo<EnumDomainCase> const& info) {
-                             return info.param.name;
-                         });
+INSTANTIATE_TEST_SUITE_P(
+    Validation,
+    EnumDomainValidation,
+    testing::Values(
+        EnumDomainCase{"InsufficientUnsignedWidth", 2, {{"Zero", 0}, {"Seven", 7}}, {}},
+        EnumDomainCase{"SufficientUnsignedWidth", 3, {{"Zero", 0}, {"Seven", 7}}, "std::uint8_t"},
+        EnumDomainCase{"InsufficientSignedWidth", 3, {{"Negative", -1}, {"Seven", 7}}, {}},
+        EnumDomainCase{"SufficientSignedWidth", 4, {{"Negative", -1}, {"Seven", 7}}, "std::int8_t"},
+        EnumDomainCase{"ByteLimit", std::nullopt, {{"Maximum", 255}}, "std::uint8_t"},
+        EnumDomainCase{"AboveByteLimit", std::nullopt, {{"Maximum", 256}}, "std::uint16_t"},
+        EnumDomainCase{
+            "SignedByteLimits", std::nullopt, {{"Minimum", -128}, {"Maximum", 127}}, "std::int8_t"},
+        EnumDomainCase{"AboveSignedByteLimit",
+                       std::nullopt,
+                       {{"Minimum", -128}, {"Maximum", 128}},
+                       "std::int16_t"}),
+    [](testing::TestParamInfo<EnumDomainCase> const& info) { return info.param.name; });
 
 TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     using K = DiagnosticKind;
@@ -369,15 +337,20 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     }
 }
 
-TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
+TEST(Validation, RejectsImplicitEnumOverflowDuringAnalysis) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
-(enum NativeMode :bit-width 12 :signed false (value Idle :value 0) (value Active))
-(export-cpp (header "NativeEnums.h" (namespace project NativeMode))))")};
-    EXPECT_TRUE(lower_graph(ctx, graph));
-    expect_rejected(R"(
-(enum NativeMode (value Idle :value 18446744073709551615) (value Active))
-(export-cpp (header "NativeEnums.h" (namespace project NativeMode))))");
+    auto const graph{analyze_source(
+        ctx, "(enum Mode (value Last :value 18446744073709551615) (value Overflow))")};
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::implicit_enumerator_overflow);
+}
+
+TEST(Validation, RequiresOneExplicitTag) {
+    using K = DiagnosticKind;
+    expect_invalid_schema("(tagged-union R (case A))", K::expected_form);
+    expect_invalid_schema("(tagged-union R (tag Kind) (tag Other) (case A))",
+                          K::tagged_union_has_more_than_one_tag);
+    expect_invalid_schema("(tagged-union R (tag Kind :signed true) (case A))", K::unknown_property);
 }
 
 TEST(Validation, RejectsEmptyNamespace) {

@@ -507,8 +507,6 @@
       FMaskRows33))
   (header "PlainEnums.h"
     :source "PlainEnums.cpp"
-    :prelude #cpp{// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.}cpp#
-    :epilogue #cpp{// NOLINTEND(readability-enum-initial-value)}cpp#
     (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture
       EMissingNames))
   (header "PackedEnums.h"
@@ -537,9 +535,9 @@
     (namespace codegen_compile_fixture CrossModuleFactory))
   (header "UnifiedPacked.h"
     :prelude #cpp{
-// NOLINTBEGIN(bugprone-branch-clone,readability-enum-initial-value): packed union case and ordinal fixtures.
+// NOLINTBEGIN(bugprone-branch-clone): packed union case fixtures.
 }cpp#
-    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone,readability-enum-initial-value)}cpp#
+    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
     (namespace codegen_compile_fixture::unified EntityIndex SignedOffset Opcode EntityId
       WideEntityId NestedId PaddedInvalid EmbeddedPaddedInvalid TaggedEnvelope NestedSelection
       Selection Flag LogicalContainer Samples))

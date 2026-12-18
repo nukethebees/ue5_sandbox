@@ -162,7 +162,7 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"((tagged-union Action (case Idle)))")};
+    auto const analyzed{analyze_ok(ctx, R"((tagged-union Action (tag ActionKind) (case Idle)))")};
     auto const& layout{
         analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Action"))};
     EXPECT_TRUE(find_test_type(ctx.strings, analyzed.graph, "ActionKind"));
@@ -229,17 +229,18 @@ INSTANTIATE_TEST_SUITE_P(
 )",
         R"(
 (tagged-union R :discriminant std::uint8_t
+      (tag RKind)
       (alternative value std::uint32_t :tag Value))
 )",
-        R"((tagged-union R (case A :value 1) (case B :value 1)))",
-        R"((tagged-union R (case A :value -1)))",
-        R"((tagged-union R (case A :value "unknown")))",
-        R"((tagged-union R (case A @U64)))",
-        R"((tagged-union R (case A @R)))",
-        R"((tagged-union R (case A)) (record RKind) (export-cpp (header "R.h" R RKind)))",
-        R"((tagged-union R :bits 16 (case A @U8)))",
+        R"((tagged-union R (tag RKind) (case A :value 1) (case B :value 1)))",
+        R"((tagged-union R (tag RKind) (case A :value -1)))",
+        R"((tagged-union R (tag RKind) (case A :value "unknown")))",
+        R"((tagged-union R (tag RKind) (case A @U64)))",
+        R"((tagged-union R (tag RKind) (case A @R)))",
+        R"((tagged-union R (tag RKind) (case A)) (record RKind) (export-cpp (header "R.h" R RKind)))",
+        R"((tagged-union R :bits 16 (tag RKind) (case A @U8)))",
         R"(
-(tagged-union R (case Switch @U8))
+(tagged-union R (tag RKind) (case Switch @U8))
 
 (export-cpp (header "M.h" R))
 )",

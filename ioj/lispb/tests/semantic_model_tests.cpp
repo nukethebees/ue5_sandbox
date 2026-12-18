@@ -5,7 +5,6 @@
 #include <lispb/child_occurrences.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/declaration_indices.h>
-#include <lispb/enum_signedness.h>
 #include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/indices.h>
@@ -65,7 +64,7 @@ TEST(SemanticTypeGraph, ResolvesForwardReferencesAcrossKindsWithMatchingRowIndic
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
-(enum State :bit-width 3 :signed false
+(enum State :bit-width 3
             (value Idle :value 0)
             (value Active :value 7 :sentinel true))
 
@@ -78,7 +77,8 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     auto const enumeration{*state};
     auto const values{analyzed.graph.enums.values[enumeration]};
     EXPECT_EQ(domains.width[enumeration], 3);
-    EXPECT_EQ(domains.signedness[enumeration], EnumSignedness::unsigned_);
+    EXPECT_EQ(domains.minimum_value[enumeration], SignedMagnitude{0});
+    EXPECT_EQ(domains.largest[enumeration], SignedMagnitude{7});
     ASSERT_EQ(values.size(), 2U);
     EXPECT_FALSE(analyzed.semantic.enumerators.sentinel[values[0]]);
     EXPECT_TRUE(analyzed.semantic.enumerators.sentinel[values[1]]);
@@ -305,7 +305,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(
-(enum Kind :signed true :bit-width 8 (value First) (value Second))
+(enum Kind :bit-width 8 (value First :value -1) (value Second))
         (packed-record Value (member kind @Kind))
 
 (export-cpp (header "Values.h" Kind Value))

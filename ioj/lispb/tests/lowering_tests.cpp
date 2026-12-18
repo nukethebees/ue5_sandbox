@@ -132,10 +132,25 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
               "Enum 'State' formatter requires the to-string helper");
 }
 
+TEST(Lowering, EmitsResolvedCodesRegardlessOfExplicitInitializers) {
+    auto render = [](std::string_view values) {
+        TestContext ctx;
+        auto const source{
+            std::format(R"((enum State {}) (export-cpp (header "State.h" State)))", values)};
+        auto const files{render_ok(ctx, analyze_ok(ctx, source))};
+        return files.at(0).content;
+    };
+
+    auto const implicit{render("(value Idle) (value Busy :value 4) (value Done)")};
+    EXPECT_EQ(implicit,
+              render("(value Idle :value 0) (value Busy :value 4) (value Done :value 5)"));
+    expect_contains_all(implicit, {"Idle = 0,", "Busy = 4,", "Done = 5,"});
+}
+
 TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum SignedState :bit-width 12 :signed true
+(enum SignedState :bit-width 12
           (value Below :value -1)
           (value Above :value 1))
 
@@ -155,7 +170,7 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
 TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum EState :bit-width 12 :signed false
+(enum EState :bit-width 12
           (value Idle :value 0)
           (value Maximum :value 4095))
 

@@ -736,7 +736,6 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
 (enum State
     :helpers (to-string traits)
     :bit-width 3
-    :signed false
     (value Idle :value 0)
     (value Active :value 7))
 
@@ -747,18 +746,17 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto const& enums{analyzed.graph.enums};
     auto const& schema{schema_at(analyzed, 0)};
     EXPECT_EQ(enums.width[schema], 3);
-    EXPECT_EQ(enums.signedness[schema], EnumSignedness::unsigned_);
     EXPECT_TRUE(std::ranges::equal(
         enums.helpers[schema],
         std::array{lispb::LanguageKeyword::to_string, lispb::LanguageKeyword::traits}));
 }
 
-TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
+TEST_F(SourceLoaderTest, InfersSignedEnumDomain) {
     files_.write_root(R"(
 (enum Delta
-    :signed true
     (value Below :value -1)
-    (value Above :value 1))
+    (value Zero)
+    (value Above))
 
 (export-cpp (header "States.h" Delta))
 )");
@@ -766,7 +764,8 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
     auto analyzed{files_.load_ok()};
     auto const& enums{analyzed.graph.enums};
     auto const& schema{schema_at(analyzed, 0)};
-    EXPECT_EQ(enums.signedness[schema], EnumSignedness::signed_);
+    EXPECT_EQ(enums.minimum_value[schema], lispb::SignedMagnitude{-1});
+    EXPECT_EQ(enums.largest[schema], lispb::SignedMagnitude{1});
     EXPECT_EQ(enums.width[schema], 2);
 }
 
@@ -816,8 +815,8 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     auto const& enums{analyzed.graph.enums};
     auto const& values{enums.values[schema_at(analyzed, 0)]};
     ASSERT_EQ(values.size(), 2);
-    EXPECT_EQ(enumerators.initializer[values[0]], lispb::SignedMagnitude{0});
-    EXPECT_EQ(enumerators.initializer[values[1]], lispb::SignedMagnitude{0x7f});
+    EXPECT_EQ(enumerators.code[values[0]], lispb::SignedMagnitude{0});
+    EXPECT_EQ(enumerators.code[values[1]], lispb::SignedMagnitude{0x7f});
 
     files_.write_root(R"schema(
 (enum State
@@ -827,7 +826,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 )schema");
     auto const negative_graph{files_.load_ok()};
     auto const& negative_values{negative_graph.graph.enums.values[schema_at(negative_graph, 0)]};
-    EXPECT_EQ(negative_graph.semantic.enumerators.initializer[negative_values[0]],
+    EXPECT_EQ(negative_graph.semantic.enumerators.code[negative_values[0]],
               lispb::SignedMagnitude{-1});
 
     files_.write_root(R"schema(
