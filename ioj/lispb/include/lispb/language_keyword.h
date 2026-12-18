@@ -69,15 +69,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     float_range,
     integer_range,
     custom,
-    index_into,
-    count_of,
-    offset_into,
-    discriminates,
-    contains,
-    member_of,
-    quantises,
-    encoded_as,
-    references,
     append_columns,
     availability_provider,
     bind_access,
@@ -154,7 +145,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     template_parameters,
     tooltip,
     trailing_return_type,
-    unit,
     using_declarations,
     validation,
     validation_dependencies,
@@ -170,8 +160,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     formatter,
     cycle_next,
     cycle_previous,
-    elements,
-    bytes,
     lsb_first,
     msb_first,
     shared,
@@ -196,7 +184,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     constructor,
     positional,
     reader_includes,
-    relation,
     control,
     setting,
     group,
@@ -343,12 +330,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'u': {
-                    if (value == "unit") {
-                        return LanguageKeyword::unit;
-                    }
-                    return std::nullopt;
-                }
                 default: {
                     return std::nullopt;
                 }
@@ -359,12 +340,6 @@ using ioj::to_serialized_string;
                 case '&': {
                     if (value == "&rest") {
                         return LanguageKeyword::rest;
-                    }
-                    return std::nullopt;
-                }
-                case 'b': {
-                    if (value == "bytes") {
-                        return LanguageKeyword::bytes;
                     }
                     return std::nullopt;
                 }
@@ -670,12 +645,6 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'c': {
-                    if (value == "count_of") {
-                        return LanguageKeyword::count_of;
-                    }
-                    if (value == "contains") {
-                        return LanguageKeyword::contains;
-                    }
                     if (value == "category") {
                         return LanguageKeyword::category;
                     }
@@ -693,9 +662,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "epilogue") {
                         return LanguageKeyword::epilogue;
-                    }
-                    if (value == "elements") {
-                        return LanguageKeyword::elements;
                     }
                     return std::nullopt;
                 }
@@ -726,9 +692,6 @@ using ioj::to_serialized_string;
                 case 'r': {
                     if (value == "requires") {
                         return LanguageKeyword::requires_;
-                    }
-                    if (value == "relation") {
-                        return LanguageKeyword::relation;
                     }
                     return std::nullopt;
                 }
@@ -779,9 +742,6 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'm': {
-                    if (value == "member_of") {
-                        return LanguageKeyword::member_of;
-                    }
                     if (value == "msb-first") {
                         return LanguageKeyword::msb_first;
                     }
@@ -808,12 +768,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "protected") {
                         return LanguageKeyword::protected_;
-                    }
-                    return std::nullopt;
-                }
-                case 'q': {
-                    if (value == "quantises") {
-                        return LanguageKeyword::quantises;
                     }
                     return std::nullopt;
                 }
@@ -858,17 +812,8 @@ using ioj::to_serialized_string;
                     if (value == "export-cpp") {
                         return LanguageKeyword::export_cpp;
                     }
-                    if (value == "encoded_as") {
-                        return LanguageKeyword::encoded_as;
-                    }
                     if (value == "enum-array") {
                         return LanguageKeyword::enum_array;
-                    }
-                    return std::nullopt;
-                }
-                case 'i': {
-                    if (value == "index_into") {
-                        return LanguageKeyword::index_into;
                     }
                     return std::nullopt;
                 }
@@ -887,12 +832,6 @@ using ioj::to_serialized_string;
                 case 'q': {
                     if (value == "quasiquote") {
                         return LanguageKeyword::quasiquote;
-                    }
-                    return std::nullopt;
-                }
-                case 'r': {
-                    if (value == "references") {
-                        return LanguageKeyword::references;
                     }
                     return std::nullopt;
                 }
@@ -952,9 +891,6 @@ using ioj::to_serialized_string;
                     if (value == "output-root") {
                         return LanguageKeyword::output_root;
                     }
-                    if (value == "offset_into") {
-                        return LanguageKeyword::offset_into;
-                    }
                     return std::nullopt;
                 }
                 case 'p': {
@@ -1013,12 +949,6 @@ using ioj::to_serialized_string;
         }
         case 13ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
-                case 'd': {
-                    if (value == "discriminates") {
-                        return LanguageKeyword::discriminates;
-                    }
-                    return std::nullopt;
-                }
                 case 'e': {
                     if (value == "external-type") {
                         return LanguageKeyword::external_type;
@@ -1625,34 +1555,6 @@ inline constexpr std::array<LanguageKeyword, 2ULL>
     return value >= LanguageKeyword::float_range && value <= LanguageKeyword::integer_range;
 }
 
-inline constexpr std::array<LanguageKeyword, 9ULL> language_keyword_schema_relation_values{
-    LanguageKeyword::index_into,
-    LanguageKeyword::count_of,
-    LanguageKeyword::offset_into,
-    LanguageKeyword::discriminates,
-    LanguageKeyword::contains,
-    LanguageKeyword::member_of,
-    LanguageKeyword::quantises,
-    LanguageKeyword::encoded_as,
-    LanguageKeyword::references,
-};
-
-[[nodiscard]] constexpr auto is_schema_relation(LanguageKeyword const value) noexcept -> bool {
-    return value >= LanguageKeyword::index_into && value <= LanguageKeyword::references;
-}
-
-inline constexpr std::array<LanguageKeyword, 3ULL>
-    language_keyword_schema_relation_unsigned_index_relation_values{
-        LanguageKeyword::index_into,
-        LanguageKeyword::count_of,
-        LanguageKeyword::offset_into,
-};
-
-[[nodiscard]] constexpr auto
-    is_schema_relation_unsigned_index_relation(LanguageKeyword const value) noexcept -> bool {
-    return value >= LanguageKeyword::index_into && value <= LanguageKeyword::offset_into;
-}
-
 inline constexpr std::array<LanguageKeyword, 13ULL>
     language_keyword_schema_function_properties_values{
         LanguageKeyword::append_columns,
@@ -2057,14 +1959,6 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
     return value == LanguageKeyword::tag;
 }
 
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_relation_properties_values{LanguageKeyword::unit};
-
-[[nodiscard]] constexpr auto is_schema_relation_properties(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::unit;
-}
-
 inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_scalar_operator_values{
     LanguageKeyword::dec_pre};
 
@@ -2098,15 +1992,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
 [[nodiscard]] constexpr auto
     is_schema_enum_helper_string_conversion(LanguageKeyword const value) noexcept -> bool {
     return value >= LanguageKeyword::to_string && value <= LanguageKeyword::to_serialized_string;
-}
-
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_relation_unit_values{
-    LanguageKeyword::elements,
-    LanguageKeyword::bytes,
-};
-
-[[nodiscard]] constexpr auto is_schema_relation_unit(LanguageKeyword const value) noexcept -> bool {
-    return value >= LanguageKeyword::elements && value <= LanguageKeyword::bytes;
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_bit_order_values{
@@ -2217,15 +2102,12 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
     return value == LanguageKeyword::s7;
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_member_declarations_values{
-        LanguageKeyword::s7,
-        LanguageKeyword::relation,
-};
+inline constexpr std::array<LanguageKeyword, 1ULL>
+    language_keyword_schema_member_declarations_values{LanguageKeyword::s7};
 
 [[nodiscard]] constexpr auto is_schema_member_declarations(LanguageKeyword const value) noexcept
     -> bool {
-    return value == LanguageKeyword::s7 || value == LanguageKeyword::relation;
+    return value == LanguageKeyword::s7;
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
@@ -2244,23 +2126,20 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
     return value == LanguageKeyword::exclude;
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_integer_scalar_declarations_values{
-        LanguageKeyword::relation,
-        LanguageKeyword::code,
-};
-
-[[nodiscard]] constexpr auto
-    is_schema_integer_scalar_declarations(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::relation || value == LanguageKeyword::code;
-}
-
 inline constexpr std::array<LanguageKeyword, 1ULL>
     language_keyword_schema_setting_declarations_values{LanguageKeyword::control};
 
 [[nodiscard]] constexpr auto is_schema_setting_declarations(LanguageKeyword const value) noexcept
     -> bool {
     return value == LanguageKeyword::control;
+}
+
+inline constexpr std::array<LanguageKeyword, 1ULL>
+    language_keyword_schema_integer_scalar_declarations_values{LanguageKeyword::code};
+
+[[nodiscard]] constexpr auto
+    is_schema_integer_scalar_declarations(LanguageKeyword const value) noexcept -> bool {
+    return value == LanguageKeyword::code;
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_project_declarations_values{
@@ -2353,15 +2232,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::float_range,
             lispb::LanguageKeyword::integer_range,
             lispb::LanguageKeyword::custom,
-            lispb::LanguageKeyword::index_into,
-            lispb::LanguageKeyword::count_of,
-            lispb::LanguageKeyword::offset_into,
-            lispb::LanguageKeyword::discriminates,
-            lispb::LanguageKeyword::contains,
-            lispb::LanguageKeyword::member_of,
-            lispb::LanguageKeyword::quantises,
-            lispb::LanguageKeyword::encoded_as,
-            lispb::LanguageKeyword::references,
             lispb::LanguageKeyword::append_columns,
             lispb::LanguageKeyword::availability_provider,
             lispb::LanguageKeyword::bind_access,
@@ -2438,7 +2308,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::template_parameters,
             lispb::LanguageKeyword::tooltip,
             lispb::LanguageKeyword::trailing_return_type,
-            lispb::LanguageKeyword::unit,
             lispb::LanguageKeyword::using_declarations,
             lispb::LanguageKeyword::validation,
             lispb::LanguageKeyword::validation_dependencies,
@@ -2454,8 +2323,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::formatter,
             lispb::LanguageKeyword::cycle_next,
             lispb::LanguageKeyword::cycle_previous,
-            lispb::LanguageKeyword::elements,
-            lispb::LanguageKeyword::bytes,
             lispb::LanguageKeyword::lsb_first,
             lispb::LanguageKeyword::msb_first,
             lispb::LanguageKeyword::shared,
@@ -2480,7 +2347,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::constructor,
             lispb::LanguageKeyword::positional,
             lispb::LanguageKeyword::reader_includes,
-            lispb::LanguageKeyword::relation,
             lispb::LanguageKeyword::control,
             lispb::LanguageKeyword::setting,
             lispb::LanguageKeyword::group,
@@ -2503,10 +2369,8 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "scalar\000record\000packed-record\000struct\000table\000facade\000tagged-"
             "union\000value\000form\000ieee754-binary16\000ieee754-binary32\000ieee754-"
             "binary64\000signed\000none\000equality\000three-way\000toggle\000choice\000float-"
-            "range\000integer-range\000custom\000index_into\000count_of\000offset_"
-            "into\000discriminates\000contains\000member_of\000quantises\000encoded_"
-            "as\000references\000append-columns\000availability-provider\000bind-access\000bit-"
-            "order\000bit-width\000bits\000body\000category\000case\000enum-"
+            "range\000integer-range\000custom\000append-columns\000availability-provider\000bind-"
+            "access\000bit-order\000bit-width\000bits\000body\000category\000case\000enum-"
             "accessor\000comparison\000const\000constexpr\000constraint-policy\000count\000custom-"
             "row\000default\000definition-in-source\000definitions-in-"
             "source\000dependencies\000device\000description\000display-name\000enum-"
@@ -2521,32 +2385,31 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "constructors\000sentinel\000serialized-"
             "name\000source\000static\000step\000storage\000rvalue-reference\000tag\000target-"
             "name\000target-storage\000target-access\000template-parameters\000tooltip\000trailing-"
-            "return-type\000unit\000using-declarations\000validation\000validation-"
+            "return-type\000using-declarations\000validation\000validation-"
             "dependencies\000pack\000groups\000contiguous-groups\000dec-pre\000to-string\000to-"
             "display-string\000to-serialized-string\000try-parse-"
-            "serialized\000traits\000formatter\000cycle-next\000cycle-"
-            "previous\000elements\000bytes\000lsb-first\000msb-first\000shared\000keyboard-"
+            "serialized\000traits\000formatter\000cycle-next\000cycle-previous\000lsb-first\000msb-"
+            "first\000shared\000keyboard-"
             "mouse\000controller\000function\000parameter\000class\000public\000protected\000privat"
             "e\000type-ref\000member\000column\000view-function\000mutable-view-"
             "function\000projections\000cpp\000s7\000exclude\000all\000constructor\000positional"
             "\000reader-"
-            "includes\000relation\000control\000setting\000group\000code\000pointer\000reference"
-            "\000module\000method\000line-length\000indent-width\000true\000false",
-            std::array<std::uint16_t, 194>{
+            "includes\000control\000setting\000group\000code\000pointer\000reference\000module\000m"
+            "ethod\000line-length\000indent-width\000true\000false",
+            std::array<std::uint16_t, 181>{
                 0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
                 93,   100,  107,  118,  122,  137,  151,  156,  172,  180,  194,  200,  213,  230,
                 243,  251,  263,  272,  277,  292,  299,  313,  320,  326,  333,  346,  352,  357,
-                374,  391,  408,  415,  420,  429,  439,  446,  453,  465,  479,  486,  497,  506,
-                518,  532,  541,  551,  561,  572,  583,  598,  620,  632,  642,  652,  657,  662,
-                671,  676,  690,  701,  707,  717,  735,  741,  752,  760,  781,  803,  816,  823,
-                835,  848,  859,  865,  885,  908,  926,  942,  959,  975,  991,  998,  1005, 1017,
-                1025, 1047, 1054, 1062, 1072, 1079, 1094, 1108, 1124, 1135, 1139, 1147, 1161, 1165,
-                1173, 1183, 1193, 1202, 1211, 1223, 1231, 1248, 1257, 1265, 1274, 1283, 1299, 1308,
-                1324, 1331, 1338, 1343, 1351, 1368, 1372, 1384, 1399, 1413, 1433, 1441, 1462, 1467,
-                1486, 1497, 1521, 1526, 1533, 1551, 1559, 1569, 1587, 1608, 1629, 1636, 1646, 1657,
-                1672, 1681, 1687, 1697, 1707, 1714, 1729, 1740, 1749, 1759, 1765, 1772, 1782, 1790,
-                1799, 1806, 1813, 1827, 1849, 1861, 1865, 1868, 1876, 1880, 1892, 1903, 1919, 1928,
-                1936, 1944, 1950, 1955, 1963, 1973, 1980, 1987, 1999, 2012, 2017, 2023},
+                374,  391,  408,  415,  420,  429,  439,  446,  453,  465,  479,  486,  501,  523,
+                535,  545,  555,  560,  565,  574,  579,  593,  604,  610,  620,  638,  644,  655,
+                663,  684,  706,  719,  726,  738,  751,  762,  768,  788,  811,  829,  845,  862,
+                878,  894,  901,  908,  920,  928,  950,  957,  965,  975,  982,  997,  1011, 1027,
+                1038, 1042, 1050, 1064, 1068, 1076, 1086, 1096, 1105, 1114, 1126, 1134, 1151, 1160,
+                1168, 1177, 1186, 1202, 1211, 1227, 1234, 1241, 1246, 1254, 1271, 1275, 1287, 1302,
+                1316, 1336, 1344, 1365, 1384, 1395, 1419, 1424, 1431, 1449, 1457, 1467, 1485, 1506,
+                1527, 1534, 1544, 1555, 1570, 1580, 1590, 1597, 1612, 1623, 1632, 1642, 1648, 1655,
+                1665, 1673, 1682, 1689, 1696, 1710, 1732, 1744, 1748, 1751, 1759, 1763, 1775, 1786,
+                1802, 1810, 1818, 1824, 1829, 1837, 1847, 1854, 1861, 1873, 1886, 1891, 1897},
         },
     },
 };
