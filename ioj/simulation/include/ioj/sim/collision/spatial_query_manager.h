@@ -2,8 +2,9 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
-#include <ioj/sim/collision/collision_system.h>
+#include <ioj/sim/collision/collision_uniform_grid.h>
 #include <ioj/sim/collision/entity_aabbs.h>
+#include <ioj/sim/collision/entity_overlaps.h>
 #include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_hits.h>
@@ -48,7 +49,7 @@ struct SpatialQueryManager {
     auto operator=(SpatialQueryManager&&) -> SpatialQueryManager& = delete;
 
     auto grid_spec() const noexcept -> collision::CollisionGridSpec {
-        return collision_system_.uniform_grid_.grid_spec();
+        return uniform_grid_.grid_spec();
     }
 
     /* **************************************** */
@@ -103,10 +104,10 @@ struct SpatialQueryManager {
                                float radius,
                                std::span<collision::SphereInBoundsResult> out_results) const;
     auto local_entity_bounds() const noexcept -> collision::EntityAABBs const& {
-        return collision_system_.entity_aabbs_;
+        return entity_aabbs_;
     }
     void for_each_entity_intersecting_sphere(Vector3f origin, float radius, auto visit) const {
-        collision_system_.uniform_grid_.for_each_entity_intersecting_sphere(origin, radius, visit);
+        uniform_grid_.for_each_entity_intersecting_sphere(origin, radius, visit);
     }
     auto entity_type_radius(EntityType entity_type) const noexcept -> float;
     auto entity_type_radii() const noexcept -> EntityTypeRadii const&;
@@ -129,10 +130,15 @@ struct SpatialQueryManager {
   private:
     friend SpatialQueryManagerTestAccess;
 
+    void finalize_overlaps(collision::EntityEntityOverlaps& entity_overlaps,
+                           collision::EntityStaticOverlaps& static_overlaps,
+                           FrameMemoryResource* scratch_resource);
+
     /* **************************************** */
     // State
     /* **************************************** */
-    collision::CollisionSystem collision_system_;
+    collision::CollisionUniformGrid uniform_grid_;
+    collision::EntityAABBs entity_aabbs_;
     EntityTypeRadii entity_radii_{};
 };
 }
