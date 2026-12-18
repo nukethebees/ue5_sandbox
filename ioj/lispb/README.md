@@ -154,6 +154,8 @@ An ordinary field binds by reference. A mutable packed flag binds through a prox
 
 ## Packed values
 
+Packed records place members in declaration order, starting at the least significant bit.
+
 Each member takes its type's encoded width multiplied by its element count. A nested type uses its logical width even when its standalone C++ storage is wider. Use `:bits` on the enclosing type for additional space. An empty `(packed-record Padding2 :bits 2)` without a projection can occupy a gap between members. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb)
 
 A packed `tagged-union` owns its discriminator. Declare each case once, with an optional payload and the usual enum value metadata:

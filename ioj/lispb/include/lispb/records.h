@@ -33,7 +33,6 @@ struct Records {
     Column<std::vector<RecordArgument>> arguments;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
-    Column<std::optional<lispb::LanguageKeyword>> bit_order;
     Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
     ListColumn<ResolvedChildId, Indexing> members;

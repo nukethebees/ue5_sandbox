@@ -403,7 +403,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             detail::append_defaults(rows.packed,
                                     rows.bits,
                                     rows.invalid_value,
-                                    rows.bit_order,
                                     rows.constraint_policy,
                                     rows.generate_member_names,
                                     rows.readers,

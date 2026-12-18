@@ -1304,11 +1304,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                          unsigned_integer(*invalid, "invalid value"));
     }
 
-    if (auto const order{fields->optional(P::bit_order)}) {
-        ASSIGN_OR_RETURN(records.bit_order[record_id],
-                         keyword(*order, "bit order", is_schema_bit_order));
-    }
-
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
     records.comparison[record_id] = comparison;
     ASSIGN_OR_RETURN(records.constraint_policy[record_id],

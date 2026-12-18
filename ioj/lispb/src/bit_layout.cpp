@@ -312,8 +312,6 @@ class BitLayoutResolver {
             return flatten_tagged(strings, result, type, prefix, base, parent, guards);
         }
 
-        auto const msb{type.kind() == LanguageKeyword::record &&
-                       graph_.records.bit_order[type] == lispb::LanguageKeyword::msb_first};
         std::uint32_t cursor{};
         auto const first{result.placements.size()};
 
@@ -321,9 +319,6 @@ class BitLayoutResolver {
             auto const name{lispb::soa_namespace_name(strings.view(children_.name[child]))};
             auto const path{prefix.empty() ? name : std::format("{}_{}", prefix, name)};
 
-            auto const child_extent{extents_[child]};
-            auto const relative{
-                msb ? *layouts_[graph_.index(type)].encoded_bits - cursor - child_extent : cursor};
             auto const count{children_.count[child].value_or(1)};
             auto const encoded{*layouts_[graph_.index(child_type(child))].encoded_bits};
 
@@ -342,12 +337,12 @@ class BitLayoutResolver {
                         .type = child_type(child),
                         .path = element_path,
                         .parent = parent,
-                        .offset = base + relative + static_cast<std::uint32_t>(element * encoded),
+                        .offset = base + cursor + static_cast<std::uint32_t>(element * encoded),
                         .bits = encoded,
                         .guards = guards});
             }
 
-            cursor += child_extent;
+            cursor += extents_[child];
         }
 
         auto const end{result.placements.size()};
