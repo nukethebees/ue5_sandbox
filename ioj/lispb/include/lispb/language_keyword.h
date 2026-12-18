@@ -1401,15 +1401,12 @@ inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_enum_
     return value == LanguageKeyword::value;
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_integer_code_properties_values{
-        LanguageKeyword::value,
-        LanguageKeyword::sentinel,
-};
+inline constexpr std::array<LanguageKeyword, 1ULL>
+    language_keyword_schema_integer_code_properties_values{LanguageKeyword::value};
 
 [[nodiscard]] constexpr auto is_schema_integer_code_properties(LanguageKeyword const value) noexcept
     -> bool {
-    return value == LanguageKeyword::value || value == LanguageKeyword::sentinel;
+    return value == LanguageKeyword::value;
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL>
