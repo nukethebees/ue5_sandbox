@@ -163,6 +163,8 @@ class ModuleTests(unittest.TestCase):
     def test_bad_graphs_and_definitions(self):
         self.project('(module a "a" :imports (b)) (module b "b" :imports (a))')
         self.invoke("--compile", "a", error="a -> b -> a")
+        self.project('(module entry "entry") (module a "a" :imports (b)) (module b "b" :imports (a))')
+        self.invoke("--compile", "entry", error="a -> b -> a")
         self.project('(module a "a" :imports (b))')
         self.invoke("--compile", "a", error="unknown module dependency")
         self.project('(module a "a") (module a "b")')
