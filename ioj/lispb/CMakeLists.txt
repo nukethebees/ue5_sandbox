@@ -5,18 +5,18 @@ target_sources(lispb
   PRIVATE
     ../core/src/require.cpp
     src/strings.cpp
-    src/ast/cpp_declaration_id.cpp
-    src/ast/cpp_files.cpp
-    src/ast/cpp_ir.cpp
-    src/ast/cpp_renderer.cpp
-    src/ast/cpp_types.cpp
-    src/ast/environment_guard.cpp
-    src/ast/environments.cpp
-    src/ast/include.cpp
-    src/ast/modules.cpp
-    src/ast/node_list_builder.cpp
-    src/ast/render_context.cpp
-    src/ast/render_state.cpp
+    src/cpp_declaration_id.cpp
+    src/cpp_files.cpp
+    src/cpp_ir.cpp
+    src/cpp_renderer.cpp
+    src/cpp_types.cpp
+    src/environment_guard.cpp
+    src/environments.cpp
+    src/include.cpp
+    src/modules.cpp
+    src/node_list_builder.cpp
+    src/render_context.cpp
+    src/render_state.cpp
     src/bit_layout.cpp
     src/child_occurrences.cpp
     src/complete_dependencies.cpp
@@ -75,21 +75,21 @@ function(lispb_unity_group group)
 endfunction()
 
 lispb_unity_group(syntax
-  src/syntax/evaluator.cpp
-  src/syntax/fields.cpp
-  src/syntax/lexer.cpp
-  src/syntax/macro_expansion.cpp
-  src/syntax/parser.cpp
-  src/syntax/reader.cpp
+  src/evaluator.cpp
+  src/fields.cpp
+  src/lexer.cpp
+  src/macro_expansion.cpp
+  src/parser.cpp
+  src/reader.cpp
   src/diagnostic_reader.cpp
   src/diagnostics.cpp
 )
 lispb_unity_group(sources
-  src/syntax/forms.cpp
-  src/syntax/macro_expansions.cpp
-  src/syntax/source_location.cpp
-  src/syntax/sources.cpp
-  src/syntax/tokens.cpp
+  src/forms.cpp
+  src/macro_expansions.cpp
+  src/source_location.cpp
+  src/sources.cpp
+  src/tokens.cpp
 )
 lispb_unity_group(project
   src/project.cpp
@@ -130,9 +130,9 @@ endif()
 add_library(lispb-form-output OBJECT)
 target_sources(lispb-form-output
   PRIVATE
-    src/output/form_builder.cpp
-    src/output/sexpr_ir.cpp
-    src/output/sexpr_renderer.cpp
+    src/form_builder.cpp
+    src/sexpr_ir.cpp
+    src/sexpr_renderer.cpp
 )
 target_include_directories(lispb-form-output
   PUBLIC

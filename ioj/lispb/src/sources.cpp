@@ -1,6 +1,6 @@
 #include <lispb/syntax/sources.h>
 
-#include "../read_contents.h"
+#include "read_contents.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
