@@ -37,8 +37,6 @@
 
 namespace ioj::sim {
 
-struct LevelSimTestAccess;
-
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -125,7 +123,7 @@ struct LevelSim {
     auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
     void refresh_spatial_index();
-    friend LevelSimTestAccess, LevelReadAccess;
+    friend LevelReadAccess;
 
     /* **************************************** */
     // Subsystem setup
