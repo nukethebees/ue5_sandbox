@@ -49,7 +49,6 @@ class Compiler {
                   Evaluator& evaluator,
                   SchemaAnalyzer& analysis) -> DiagnosticId;
 
-    // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();
 
     Strings strings_;

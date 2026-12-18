@@ -19,12 +19,10 @@
 #include <fstream>
 #include <ios>
 #include <limits>
-#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 
 namespace lispb {
 
@@ -50,7 +48,6 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
     texts_.push_back(strings_.intern(text));
     paths_.push_back(strings_.intern(path_text));
     lines_.push_back({lines_begin, static_cast<std::uint32_t>(line_offsets_.size()) - lines_begin});
-    states_.push_back(SourceFileState::current);
 
     return id;
 }
@@ -77,13 +74,12 @@ auto Sources::load(Diagnostics& diagnostics,
     }
 
     auto const path_text{absolute.generic_string()};
-    std::string const displayed{display_path.empty() ? path_text : display_path};
-    auto const key{strings_.intern(path_text)};
-    auto const found{loaded_files_.find(key)};
-    if (found != loaded_files_.end() && states_[found->second.value] != SourceFileState::stale) {
-        return ok<Result>(found->second);
+    auto const found{std::ranges::find(overlays_, strings_.find(path_text), &Overlay::path)};
+    if (found != overlays_.end()) {
+        return ok<Result>(add(path_text, strings_.view(found->text)));
     }
 
+    auto const displayed{display_path.empty() ? path_text : display_path};
     std::ifstream input{absolute, std::ios::binary};
     if (!input) {
         auto const open_error{errno};
@@ -95,17 +91,8 @@ auto Sources::load(Diagnostics& diagnostics,
 
     auto contents{read_contents(diagnostics, input, absolute)};
     RETURN_IF_ERROR(contents);
-    auto const& text{*contents};
-    if (found != loaded_files_.end() && this->text(found->second) == text) {
-        states_[found->second.value] = SourceFileState::current;
 
-        return ok<Result>(found->second);
-    }
-
-    auto const file{add(displayed, text)};
-    loaded_files_.insert_or_assign(key, file);
-
-    return ok<Result>(file);
+    return ok<Result>(add(displayed, *contents));
 }
 
 auto Sources::text(SourceFileId const file) const -> std::string_view {
@@ -114,22 +101,24 @@ auto Sources::text(SourceFileId const file) const -> std::string_view {
 
 auto Sources::overlay(Diagnostics& diagnostics,
                       std::filesystem::path const& path,
-                      std::string_view const text) -> ErrorOr<SourceFileId> {
-    using Result = ErrorOr<SourceFileId>;
-
+                      std::string_view const text) -> DiagnosticId {
     std::error_code ec;
     auto const absolute{std::filesystem::absolute(path, ec).lexically_normal().generic_string()};
     if (ec) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, path.string(), ec.message()));
+        return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+            {}, path.string(), ec.message());
     }
 
-    auto const file{add(absolute, text)};
-    auto const key{strings_.find(absolute)};
-    states_[file.value] = SourceFileState::overlay;
-    loaded_files_.insert_or_assign(key, file);
+    auto const replacement{strings_.intern(text)};
+    auto const key{strings_.intern(absolute)};
+    auto const found{std::ranges::find(overlays_, key, &Overlay::path)};
+    if (found == overlays_.end()) {
+        overlays_.push_back({key, replacement});
+    } else {
+        found->text = replacement;
+    }
 
-    return ok<Result>(file);
+    return {};
 }
 
 auto Sources::path_id(SourceFileId const file) const -> lispb::StringId {
@@ -160,12 +149,11 @@ auto Sources::location(SourceSpan const span) const -> SourceLocation {
     return {line, span.offset - offsets[line - 1] + 1, path(span.file)};
 }
 
-void Sources::refresh() {
-    for (auto const& [path, file] : loaded_files_) {
-        if (states_[file.value] != SourceFileState::overlay) {
-            states_[file.value] = SourceFileState::stale;
-        }
-    }
+void Sources::clear() {
+    paths_.resize(1);
+    texts_.resize(1);
+    lines_.resize(1);
+    line_offsets_.clear();
 }
 
 }

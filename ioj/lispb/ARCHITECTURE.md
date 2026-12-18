@@ -45,13 +45,17 @@ flowchart LR
 ```mermaid
 flowchart TD
     Compiler --> Strings["Interned strings for the compiler lifetime"]
-    Compiler --> Sources["Sources and overlays"]
+    Compiler --> Sources
+    Sources --> Overlays["Unsaved overlays for the compiler lifetime"]
+    Sources --> Records["Source records and line offsets"]
     Compiler --> Expansions["MacroExpansions"]
     Compiler --> Diagnostics
-    Expansions -->|Clear before each compile| Refresh["Refresh disk sources"]
-    Diagnostics -->|Clear before each compile| Refresh
-    Sources -->|Preserve overlays| Refresh
-    Refresh --> Local["Compilation files, tokens, forms and evaluator"]
+    Expansions --> Reset["Clear before each compile"]
+    Diagnostics --> Reset
+    Records --> Reset
+    Reset --> Load["Load each source from its overlay or disk"]
+    Overlays --> Load
+    Load --> Local["Compilation files, tokens, forms and evaluator"]
     Local --> ResultData["AnalyzedSchema"]
     ResultData --> Semantic["Immutable TypeGraph"]
     ResultData --> Requests["Bound C++ requests"]
@@ -67,8 +71,8 @@ flowchart TD
 
 Tokens, forms, unresolved names and evaluator bindings expire when `Compiler::analyze` returns.
 Each exported header owns its file options, include path, definition order and forward declarations.
-Diagnostics remain readable
-after the stages end and until reset. Spans refer to retained sources and macro expansion records.
+Diagnostics, source file IDs, spans and macro expansion records remain valid until the next
+compilation reset. Interned strings and unsaved overlays survive the reset.
 
 ```mermaid
 flowchart LR

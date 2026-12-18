@@ -180,7 +180,7 @@ auto Compiler::evaluate(Project const& project,
 void Compiler::reset_compilation() {
     diagnostics_.clear();
     expansions_.clear();
-    sources_.refresh();
+    sources_.clear();
 }
 
 auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorOr<AnalyzedSchema> {
