@@ -1,4 +1,11 @@
-lispb_add_manifest_target(check-generated-ioj-soa-fixture check ioj-soa-fixture)
+set(soa_fixture
+  ioj-soa-fixture ${soa_output} ${inventories} --
+  ${soa_output}/schema/soa-types.lispb
+  ${schema}/common-scalars.lispb
+  ${soa_output}/schema/ioj-soa-fixture.lispb
+)
+set(soa_fixture ${soa_fixture} PARENT_SCOPE)
+lispb_add_target(check-generated-ioj-soa-fixture check soa_fixture)
 
 add_executable(ioj-soa-tests)
 target_sources(ioj-soa-tests

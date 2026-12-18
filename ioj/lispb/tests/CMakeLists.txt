@@ -1,8 +1,17 @@
 set(CODEGEN_COMPILE_FIXTURE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/compile_fixture")
 set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated")
 
-lispb_add_manifest_target(generate-codegen-compile-fixture compile cpp-compile-fixture)
-lispb_add_manifest_target(check-generated-codegen-compile-fixture check cpp-compile-fixture)
+set(fixture_schema ioj/lispb/tests/compile_fixture)
+set(compile_fixture
+  cpp-compile-fixture ${fixture_output} ${inventories} --
+  ${fixture_schema}/fixture-types.lispb
+  ${schema}/common-scalars.lispb
+  ${fixture_schema}/signature-second.lispb
+  ${fixture_schema}/cpp-compile-fixture.lispb
+)
+set(compile_fixture ${compile_fixture} PARENT_SCOPE)
+lispb_add_target(generate-codegen-compile-fixture compile compile_fixture)
+lispb_add_target(check-generated-codegen-compile-fixture check compile_fixture)
 
 add_library(codegen-generated-compile-fixture OBJECT)
 target_sources(codegen-generated-compile-fixture
@@ -99,3 +108,4 @@ add_test(NAME LispBModules
 set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;ioj;codegen")
 
 add_subdirectory(soa)
+set(soa_fixture ${soa_fixture} PARENT_SCOPE)
