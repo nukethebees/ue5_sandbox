@@ -9,7 +9,6 @@
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/reference_name.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/token_range.h>
@@ -22,23 +21,12 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
 
 namespace lispb {
-
-auto recognize_reference(Strings& strings, StringId text) -> std::optional<ReferenceName> {
-    auto const word{strings.view(text)};
-    if (!word.starts_with('@')) {
-        return std::nullopt;
-    }
-
-    auto const size{static_cast<std::uint32_t>(word.size())};
-    return ReferenceName{strings.slice(text, 1, size - 1)};
-}
 
 auto classify_word(std::string_view text) -> WordClassification {
     auto const keyword{try_parse_serialized_language_keyword(text)};

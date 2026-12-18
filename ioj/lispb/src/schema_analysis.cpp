@@ -15,7 +15,6 @@
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/reference_name.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/tagged_union_schemas.h>
@@ -282,9 +281,12 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
         return ok<Result>(expression);
     }
 
-    auto const* reference{tokens.reference_name(token)};
-    if (reference) {
-        auto const name{canonical_name(sources.strings(), reference->spelling)};
+    auto& strings{sources.strings()};
+    auto const text{tokens.text_id(token)};
+    auto const word{strings.view(text)};
+    if (word.starts_with('@')) {
+        auto const size{static_cast<std::uint32_t>(word.size())};
+        auto const name{canonical_name(strings, strings.slice(text, 1, size - 1))};
         auto const target{evaluator.lookup(file, name)};
         if (target && evaluator.binding(*target).kind == BindingKind::declaration) {
             expression.type = definitions.at(*target);
@@ -293,7 +295,7 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
     }
 
     return err<Result>(diagnostics.add<DiagnosticKind::unknown_logical_type_reference>(
-        forms.token_span(tokens, name_form), tokens.text(sources.strings(), token)));
+        forms.token_span(tokens, name_form), strings.view(text)));
 }
 
 auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
@@ -1167,7 +1169,8 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         }
 
         auto const parts{forms.children(*key)};
-        if (forms.is_list(tokens, parts[0]) || !tokens.reference_name(forms.token(parts[0]))) {
+        if (forms.is_list(tokens, parts[0]) ||
+            !tokens.text(sources.strings(), forms.token(parts[0])).starts_with('@')) {
             return err<Result>(diagnostics.add<DiagnosticKind::expected_a_lispb_enum_reference>(
                 forms.token_span(tokens, parts[0])));
         }

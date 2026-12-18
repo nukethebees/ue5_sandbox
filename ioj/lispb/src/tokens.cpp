@@ -24,7 +24,7 @@ auto Tokens::count() const -> std::uint32_t {
     return static_cast<std::uint32_t>(kinds_.size());
 }
 
-auto Tokens::add(Strings& strings,
+auto Tokens::add(Strings const& strings,
                  TokenKind const kind,
                  StringId const text,
                  SourceSpan const span,
@@ -32,13 +32,6 @@ auto Tokens::add(Strings& strings,
                  std::uint32_t payload,
                  WordSpelling spelling) -> TokenId {
     auto const id{TokenId{count()}};
-    if ((kind == TokenKind::symbol || kind == TokenKind::string || kind == TokenKind::raw_literal ||
-         kind == TokenKind::attribute) &&
-        !reference_names_.contains(text)) {
-        if (auto name{recognize_reference(strings, text)}) {
-            reference_names_.emplace(text, *name);
-        }
-    }
 
     if (kind == TokenKind::string) {
         auto const word{classify_word(strings.view(text))};
@@ -94,11 +87,6 @@ auto Tokens::keyword(TokenId const id) const -> std::optional<LanguageKeyword> {
         default:
             return std::nullopt;
     }
-}
-
-auto Tokens::reference_name(TokenId id) const -> ReferenceName const* {
-    auto const found{reference_names_.find(text_id(id))};
-    return found == reference_names_.end() ? nullptr : &found->second;
 }
 
 auto format_float_literal(float value) -> std::string {

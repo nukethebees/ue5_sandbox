@@ -4,7 +4,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/reference_name.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/token_kind.h>
 #include <lispb/word_spelling.h>
@@ -13,7 +12,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 namespace lispb {
@@ -27,7 +25,7 @@ class Tokens {
     Tokens();
 
     [[nodiscard]] auto count() const -> std::uint32_t;
-    [[nodiscard]] auto add(Strings& strings,
+    [[nodiscard]] auto add(Strings const& strings,
                            TokenKind kind,
                            StringId text,
                            SourceSpan span,
@@ -43,7 +41,6 @@ class Tokens {
     [[nodiscard]] auto span(TokenId id) const -> SourceSpan { return spans_[id.value]; }
     [[nodiscard]] auto keyword(TokenId id) const -> std::optional<LanguageKeyword>;
     [[nodiscard]] auto spelling(TokenId id) const -> WordSpelling { return spellings_[id.value]; }
-    [[nodiscard]] auto reference_name(TokenId id) const -> ReferenceName const*;
     [[nodiscard]] auto payload(TokenId id) const -> std::uint32_t { return payloads_[id.value]; }
 
     [[nodiscard]] auto is_number(TokenId id) const -> bool {
@@ -75,7 +72,6 @@ class Tokens {
     std::vector<double> float64_literals_;
     std::vector<std::uint32_t> payloads_;
 
-    std::unordered_map<StringId, ReferenceName> reference_names_;
     std::vector<WordSpelling> spellings_;
 
     std::vector<TokenKind> kinds_;
