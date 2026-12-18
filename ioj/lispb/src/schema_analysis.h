@@ -149,6 +149,7 @@ struct SchemaAnalyzer {
 
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId>;
     auto analyze_module_settings(Fields const& fields, bool header = false)
         -> ErrorOr<cpp::FileOptions>;
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;

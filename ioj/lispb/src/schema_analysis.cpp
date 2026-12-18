@@ -637,6 +637,17 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     return {};
 }
 
+auto SchemaAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+    auto name{symbol(form, "namespace")};
+    RETURN_IF_ERROR(name);
+    if (!name->value) {
+        return err<Result>(diagnostics.add<DiagnosticKind::must_not_be_empty>(
+            forms.token_span(tokens, form), std::format("Module '{}' namespace", str(module))));
+    }
+    return name;
+}
+
 auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
     -> ErrorOr<cpp::FileOptions> {
     using Result = ErrorOr<cpp::FileOptions>;
@@ -662,7 +673,7 @@ auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
     }
 
     if (auto scope{fields.optional(P::namespace_)}) {
-        ASSIGN_OR_RETURN(file_options.namespace_name, symbol(*scope, "namespace"));
+        ASSIGN_OR_RETURN(file_options.namespace_name, analyze_namespace(*scope, file_options.name));
     }
     ASSIGN_OR_RETURN(file_options.prelude_lines, cpp_lines_or(fields, P::prelude));
     ASSIGN_OR_RETURN(file_options.epilogue_lines, cpp_lines_or(fields, P::epilogue));
@@ -1870,7 +1881,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
                 forms.token_span(tokens, form), "namespace"));
         }
 
-        ASSIGN_OR_RETURN(settings->namespace_name, symbol(body[1], "namespace"));
+        ASSIGN_OR_RETURN(settings->namespace_name, analyze_namespace(body[1], settings->name));
         names = body.subspan(2);
     }
 
