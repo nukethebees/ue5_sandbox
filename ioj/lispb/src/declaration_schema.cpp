@@ -1,10 +1,10 @@
-#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/declaration_schema.h>
 
 #include <ioj/ascii.h>
 
 #include <lispb/language_keyword.h>
-#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <cctype>
 #include <cstddef>

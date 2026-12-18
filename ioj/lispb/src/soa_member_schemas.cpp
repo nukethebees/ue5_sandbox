@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/soa_member_schemas.h>
+#include <lispb/soa_member_schemas.h>
 
 #include "schema_columns.h"
 

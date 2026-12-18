@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/semantic_relation_schemas.h>
+#include <lispb/semantic_relation_schemas.h>
 
 #include <cassert>
 

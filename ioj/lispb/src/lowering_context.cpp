@@ -3,10 +3,10 @@
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <cassert>
 #include <optional>

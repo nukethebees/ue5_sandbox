@@ -6,9 +6,9 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/schema_indices.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <format>
 #include <string>

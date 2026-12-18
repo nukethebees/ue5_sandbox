@@ -15,14 +15,14 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
+#include <lispb/declaration_indices.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
-#include <lispb/schema/declarations/soa_member_schemas.h>
-#include <lispb/schema/declarations/soa_schemas.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/soa_mask_dimension_schemas.h>
+#include <lispb/soa_member_schemas.h>
+#include <lispb/soa_schemas.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <cstddef>
 #include <format>

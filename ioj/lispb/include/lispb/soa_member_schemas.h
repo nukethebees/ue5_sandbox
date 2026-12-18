@@ -1,10 +1,10 @@
 #pragma once
 
+#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/type_expressions.h>
+#include <lispb/schema_range.h>
+#include <lispb/type_expressions.h>
 
 #include <cstdint>
 #include <optional>

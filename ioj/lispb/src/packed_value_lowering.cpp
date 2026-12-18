@@ -5,18 +5,18 @@
 #include "record_group_lowering.h"
 #include <ioj/min_max_formatter.h>
 
+#include <lispb/bit_layout.h>
+#include <lispb/bit_placement_flags.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/declaration_indices.h>
+#include <lispb/declaration_schema.h>
+#include <lispb/enum_schemas.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/bit_layout.h>
-#include <lispb/schema/declarations/bit_placement_flags.h>
-#include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/enum_schemas.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/schema_indices.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cmath>

@@ -1,9 +1,9 @@
 #pragma once
 
+#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/packed_integer_value.h>
 
 #include <cstdint>
 

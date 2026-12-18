@@ -4,12 +4,12 @@
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/error_or.h>
+#include <lispb/function_schemas.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/function_schemas.h>
-#include <lispb/schema/declarations/schema_initializer.h>
-#include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema_initializer.h>
+#include <lispb/schema_range.h>
 #include <lispb/syntax/indices.h>
 
 #include <optional>

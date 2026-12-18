@@ -15,16 +15,16 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/setting_category_schemas.h>
-#include <lispb/schema/declarations/setting_control_schemas.h>
-#include <lispb/schema/declarations/setting_schemas.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/setting_category_schemas.h>
+#include <lispb/setting_control_schemas.h>
+#include <lispb/setting_schemas.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <array>

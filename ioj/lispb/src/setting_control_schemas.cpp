@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/setting_control_schemas.h>
+#include <lispb/setting_control_schemas.h>
 
 #include "schema_columns.h"
 

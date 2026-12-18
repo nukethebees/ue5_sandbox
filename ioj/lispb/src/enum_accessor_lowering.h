@@ -2,7 +2,7 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 
 #include <span>
 

@@ -30,7 +30,7 @@
 
   (module compiler-schema "ioj/lispb/schema/compiler_schema.lispb"
     :imports (packed-flags)
-    :output-root (project-path "ioj/lispb/include/lispb/schema/declarations"))
+    :output-root (project-path "ioj/lispb/include/lispb"))
 
   (module compiler-diagnostics "ioj/lispb/schema/diagnostics.lispb")
 

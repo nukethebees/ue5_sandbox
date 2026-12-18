@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 
 namespace lispb::cpp::detail {
 struct DeclarationEmission;

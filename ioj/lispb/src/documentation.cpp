@@ -10,10 +10,10 @@
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
 #include <lispb/publication_options.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/record_fields.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/record_fields.h>
+#include <lispb/schema_indices.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cstddef>

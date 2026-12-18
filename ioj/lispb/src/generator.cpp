@@ -19,20 +19,20 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/modules.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/declaration_indices.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/generated_file.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/path_utils.h>
-#include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/record_fields.h>
-#include <lispb/schema/soa_types.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/record_fields.h>
+#include <lispb/schema_indices.h>
+#include <lispb/soa_types.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <array>

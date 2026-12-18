@@ -1,13 +1,13 @@
 #pragma once
 
+#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/s7_projection.h>
-#include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/record_fields.h>
+#include <lispb/record_fields.h>
+#include <lispb/s7_projection.h>
+#include <lispb/schema_indices.h>
+#include <lispb/schema_range.h>
 #include <lispb/syntax/source_span.h>
 
 #include <cstdint>

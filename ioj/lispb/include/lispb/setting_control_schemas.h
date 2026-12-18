@@ -1,9 +1,9 @@
 #pragma once
 
+#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/indices.h>
 
 #include <optional>
 

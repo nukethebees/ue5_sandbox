@@ -1,14 +1,14 @@
 #pragma once
 #include "cpp_requests.h"
 
+#include <lispb/bit_layout.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/index.h>
 #include <lispb/indexed_column.h>
-#include <lispb/schema/bit_layout.h>
-#include <lispb/schema/record_fields.h>
-#include <lispb/schema/soa_types.h>
-#include <lispb/schema/type_expressions.h>
+#include <lispb/record_fields.h>
+#include <lispb/soa_types.h>
+#include <lispb/type_expressions.h>
 
 #include <map>
 #include <set>

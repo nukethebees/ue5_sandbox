@@ -1,7 +1,7 @@
 #pragma once
 #include <lispb/indexed_column.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 
 #include <cstdint>
 #include <vector>

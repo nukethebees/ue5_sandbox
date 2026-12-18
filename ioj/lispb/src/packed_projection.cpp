@@ -1,10 +1,10 @@
 #include "cpp_export.h"
 
+#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
-#include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <format>

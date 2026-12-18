@@ -2,13 +2,13 @@
 
 #include <ioj/min_max.h>
 
+#include <lispb/declaration_indices.h>
+#include <lispb/enum_signedness.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
+#include <lispb/schema_range.h>
 #include <lispb/signed_magnitude.h>
 
 #include <cstddef>

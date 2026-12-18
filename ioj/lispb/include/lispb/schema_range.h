@@ -1,6 +1,6 @@
 #pragma once
 #include <lispb/indexed_column.h>
-#include <lispb/schema/semantic_range.h>
+#include <lispb/semantic_range.h>
 
 #include <cassert>
 #include <cstdint>

@@ -1,9 +1,9 @@
 #pragma once
+#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/schema_initializer.h>
-#include <lispb/schema/type_expressions.h>
+#include <lispb/schema_initializer.h>
+#include <lispb/type_expressions.h>
 
 #include <optional>
 

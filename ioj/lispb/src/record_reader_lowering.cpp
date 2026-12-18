@@ -10,12 +10,12 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/s7_field_options.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/record_fields.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/packed_integer_value.h>
+#include <lispb/record_fields.h>
+#include <lispb/s7_field_options.h>
+#include <lispb/schema_indices.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cstddef>

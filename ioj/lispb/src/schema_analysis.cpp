@@ -1,17 +1,15 @@
 #include "schema_analysis.h"
 
+#include <lispb/bit_width.h>
+#include <lispb/child_occurrences.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/bit_width.h>
-#include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/packed_integer_value.h>
+#include <lispb/record_schemas.h>
+#include <lispb/schema_indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
@@ -20,7 +18,9 @@
 #include <lispb/syntax/reference_name.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
+#include <lispb/tagged_union_schemas.h>
 #include <lispb/token_kind.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cmath>

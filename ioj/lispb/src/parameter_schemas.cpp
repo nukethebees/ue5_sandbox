@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/parameter_schemas.h>
+#include <lispb/parameter_schemas.h>
 
 #include "schema_columns.h"
 

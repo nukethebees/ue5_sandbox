@@ -2,9 +2,9 @@
 #include "cpp_export.h"
 
 #include <lispb/cpp/indices.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 
 #include <optional>
 #include <string>

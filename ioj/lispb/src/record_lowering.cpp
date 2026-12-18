@@ -14,9 +14,9 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/schema_indices.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <optional>
 #include <string>

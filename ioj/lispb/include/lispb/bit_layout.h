@@ -1,9 +1,9 @@
 #pragma once
+#include <lispb/bit_placement_flags.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
-#include <lispb/schema/declarations/bit_placement_flags.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/semantic_range.h>
+#include <lispb/schema_indices.h>
+#include <lispb/semantic_range.h>
 
 #include <cstdint>
 #include <map>

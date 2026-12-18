@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
+#include <lispb/soa_mask_dimension_schemas.h>
 
 #include <cassert>
 

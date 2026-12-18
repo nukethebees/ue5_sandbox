@@ -13,7 +13,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
-#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
@@ -25,6 +24,7 @@
 #include <lispb/syntax/token_range.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/temporary_string_scope.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cstdint>

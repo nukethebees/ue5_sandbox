@@ -1,7 +1,7 @@
 #pragma once
+#include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 #include <lispb/syntax/source_span.h>
 
 #include <map>

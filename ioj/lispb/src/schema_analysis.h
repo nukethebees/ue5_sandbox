@@ -1,19 +1,19 @@
 #pragma once
 #include "cpp_requests.h"
 
+#include <lispb/bit_width.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/bit_width.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/schema_initializer.h>
-#include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/packed_integer_value.h>
+#include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
+#include <lispb/schema_range.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/type_graph.h>
 
 #include <cstddef>
 #include <cstdint>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 
 #include <cstdint>
 

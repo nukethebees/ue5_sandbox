@@ -18,14 +18,14 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enum_schemas.h>
+#include <lispb/enum_signedness.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/enum_schemas.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cstddef>

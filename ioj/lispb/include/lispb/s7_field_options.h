@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/schema/declarations/s7_field_flags.h>
+#include <lispb/s7_field_flags.h>
 #include <lispb/signed_magnitude.h>
 
 namespace lispb {

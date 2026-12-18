@@ -38,7 +38,7 @@
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

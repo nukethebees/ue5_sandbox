@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/setting_category_schemas.h>
+#include <lispb/setting_category_schemas.h>
 
 #include <cassert>
 

@@ -2,10 +2,10 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/soa_member_schemas.h>
-#include <lispb/schema/declarations/soa_schemas.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/soa_member_schemas.h>
+#include <lispb/soa_schemas.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cstddef>

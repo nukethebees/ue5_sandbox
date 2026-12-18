@@ -1,4 +1,4 @@
-#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/child_occurrences.h>
 
 #include "schema_columns.h"
 

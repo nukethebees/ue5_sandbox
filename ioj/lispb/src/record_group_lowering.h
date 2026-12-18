@@ -3,7 +3,7 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/nodes.h>
-#include <lispb/schema/indices.h>
+#include <lispb/schema_indices.h>
 
 #include <optional>
 #include <string>
