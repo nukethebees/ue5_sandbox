@@ -30,6 +30,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -665,6 +666,18 @@ TEST_F(AstTest, RetainsTypeStructureAcrossCompositionAndDependencies) {
     EXPECT_EQ(types_.derive(named, types_.spelling(named)), named);
     EXPECT_NE(named, types_.intern("a::Token", {dependency}));
     EXPECT_NE(emit(types_.intern("a::Token")).find("a::Token value{};"), std::string::npos);
+}
+
+TEST_F(AstTest, PreservesAliasedDependenciesAsTypeStorageGrows) {
+    std::vector const expected{types_.dependency("First"), types_.dependency("Second")};
+    auto const base{types_.intern("Base", expected)};
+
+    for (int index{}; index < 64; ++index) {
+        auto const derived{types_.derive(base, "Derived" + std::to_string(index))};
+        EXPECT_TRUE(std::ranges::equal(types_.dependencies(derived), expected));
+    }
+
+    EXPECT_TRUE(std::ranges::equal(types_.dependencies(base), expected));
 }
 
 TEST_F(AstTest, PreservesQualificationAcrossOpaqueScopesUnlessBindingsAreProvided) {
