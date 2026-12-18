@@ -13,7 +13,6 @@
 #include "ioj/soa/storage.h"
 
 #include <cstddef>
-#include <cstdint>
 
 namespace ioj::sim {
 namespace missile_entities {
@@ -28,15 +27,14 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityId, std::uint8_t, TickCount, EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, TickCount, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto separated(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -55,15 +53,11 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
-    static constexpr std::size_t separated_column{1ULL};
-    static constexpr std::size_t remaining_ticks_column{2ULL};
-    static constexpr std::size_t instigator_ids_column{3ULL};
+    static constexpr std::size_t remaining_ticks_column{1ULL};
+    static constexpr std::size_t instigator_ids_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.entity_ids(),
-                    source.separated(),
-                    source.remaining_ticks(),
-                    source.instigator_ids());
+        return func(source.entity_ids(), source.remaining_ticks(), source.instigator_ids());
     }
 };
 
@@ -86,9 +80,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 4 physical):
+// Columns (3 logical, 3 physical):
 // entity_ids: ioj::sim::EntityId
-// separated: std::uint8_t
 // remaining_ticks: ioj::sim::TickCount
 // instigator_ids: ioj::sim::EntityId
 struct MissileEntities
