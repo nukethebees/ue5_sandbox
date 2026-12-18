@@ -16,7 +16,6 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -597,89 +596,35 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
         }};
 
         if constexpr (Kind == TraceKind::Sweep) {
-            auto const trace_z_range{[&](std::int32_t const x,
-                                         std::int32_t const y,
-                                         std::int32_t const min_z,
-                                         std::int32_t const max_z) {
-                auto cell_index{to_index(spec, {x, y, min_z}).value()};
-                auto const plane_stride{spec.dimensions.x() * spec.dimensions.y()};
-                for (auto z{min_z}; z <= max_z; ++z) {
-                    trace_cell(cell_index);
-                    cell_index += plane_stride;
-                }
-            }};
-            auto const trace_yz_plane{
-                [&](std::int32_t const x, CellCoord const min_cell, CellCoord const max_cell) {
-                    auto const max_y{max_cell.y()};
-                    for (auto y{min_cell.y()}; y <= max_y; ++y) {
-                        trace_z_range(x, y, min_cell.z(), max_cell.z());
-                    }
-                }};
-            auto const trace_x_range{[&](std::int32_t const min_x,
-                                         std::int32_t const max_x,
-                                         CellCoord const min_cell,
-                                         CellCoord const max_cell) {
-                for (auto x{min_x}; x <= max_x; ++x) {
-                    trace_yz_plane(x, min_cell, max_cell);
-                }
-            }};
-            auto const trace_y_range{[&](std::int32_t const x,
-                                         std::int32_t const min_y,
-                                         std::int32_t const max_y,
-                                         std::int32_t const min_z,
-                                         std::int32_t const max_z) {
-                for (auto y{min_y}; y <= max_y; ++y) {
-                    trace_z_range(x, y, min_z, max_z);
-                }
-            }};
             auto const get_padded_cell_range{[&](CellCoord const centre_cell) {
                 return CellCoordBounds{component_max(centre_cell - cell_padding, CellCoord{}),
                                        component_min(centre_cell + cell_padding, max_cell_coord)};
             }};
+            auto const contains{[](CellCoordBounds const bounds, CellCoord const cell) {
+                return bounds.min.x() <= cell.x() && cell.x() <= bounds.max.x() &&
+                       bounds.min.y() <= cell.y() && cell.y() <= bounds.max.y() &&
+                       bounds.min.z() <= cell.z() && cell.z() <= bounds.max.z();
+            }};
 
-            auto [previous_min_cell, previous_max_cell]{get_padded_cell_range(current_cell)};
-            trace_x_range(
-                previous_min_cell.x(), previous_max_cell.x(), previous_min_cell, previous_max_cell);
-
-            while (try_advance_traversal()) {
-                auto const [min_cell, max_cell]{get_padded_cell_range(current_cell)};
-                trace_x_range(min_cell.x(),
-                              std::min(max_cell.x(), previous_min_cell.x() - 1),
-                              min_cell,
-                              max_cell);
-
-                auto const overlap_min_x{std::max(min_cell.x(), previous_min_cell.x())};
-                auto const overlap_max_x{std::min(max_cell.x(), previous_max_cell.x())};
-                for (auto x{overlap_min_x}; x <= overlap_max_x; ++x) {
-                    trace_y_range(x,
-                                  min_cell.y(),
-                                  std::min(max_cell.y(), previous_min_cell.y() - 1),
-                                  min_cell.z(),
-                                  max_cell.z());
-
-                    auto const overlap_min_y{std::max(min_cell.y(), previous_min_cell.y())};
-                    auto const overlap_max_y{std::min(max_cell.y(), previous_max_cell.y())};
-                    for (auto y{overlap_min_y}; y <= overlap_max_y; ++y) {
-                        trace_z_range(
-                            x, y, min_cell.z(), std::min(max_cell.z(), previous_min_cell.z() - 1));
-                        trace_z_range(
-                            x, y, std::max(min_cell.z(), previous_max_cell.z() + 1), max_cell.z());
+            CellCoordBounds previous_bounds{{}, {-1, -1, -1}};
+            do {
+                auto const bounds{get_padded_cell_range(current_cell)};
+                auto const max_x{bounds.max.x()};
+                auto const max_y{bounds.max.y()};
+                auto const max_z{bounds.max.z()};
+                for (auto z{bounds.min.z()}; z <= max_z; ++z) {
+                    for (auto y{bounds.min.y()}; y <= max_y; ++y) {
+                        for (auto x{bounds.min.x()}; x <= max_x; ++x) {
+                            CellCoord const cell{x, y, z};
+                            if (!contains(previous_bounds, cell)) {
+                                trace_cell(to_index(spec, cell).value());
+                            }
+                        }
                     }
-
-                    trace_y_range(x,
-                                  std::max(min_cell.y(), previous_max_cell.y() + 1),
-                                  max_cell.y(),
-                                  min_cell.z(),
-                                  max_cell.z());
                 }
 
-                trace_x_range(std::max(min_cell.x(), previous_max_cell.x() + 1),
-                              max_cell.x(),
-                              min_cell,
-                              max_cell);
-                previous_min_cell = min_cell;
-                previous_max_cell = max_cell;
-            }
+                previous_bounds = bounds;
+            } while (try_advance_traversal());
         } else {
             while (true) {
                 trace_cell(to_index(spec, current_cell).value());
