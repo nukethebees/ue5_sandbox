@@ -61,16 +61,19 @@ TEST(EnumGroups, KeepsMembershipSeparateAcrossEnums) {
 )")};
     auto const files{render_ok(ctx, analyzed)};
     auto const& content{files.front().content};
-    test_support::expect_contains_all(
-        content,
-        {"alpha_selected_values{Alpha::High, Alpha::Low, Alpha::Alias}",
-         "alpha_extra_values{Alpha::High}",
-         "alpha_selected_range{Alpha::Low, Alpha::High}",
-         "return value <= Alpha::High || value == Alpha::Count;",
-         "return value == Alpha::High;",
-         "beta_selected_values{Beta::Only}",
-         "beta_selected_range{Beta::Only, Beta::Only}",
-         "return value == Beta::Only;"});
+    test_support::expect_contains_all(content,
+                                      {R"(alpha_selected_values{
+    Alpha::High,
+    Alpha::Low,
+    Alpha::Alias,
+})",
+                                       "alpha_extra_values{Alpha::High}",
+                                       "alpha_selected_range{Alpha::Low, Alpha::High}",
+                                       "return value <= Alpha::High || value == Alpha::Count;",
+                                       "return value == Alpha::High;",
+                                       "beta_selected_values{Beta::Only}",
+                                       "beta_selected_range{Beta::Only, Beta::Only}",
+                                       "return value == Beta::Only;"});
     EXPECT_FALSE(content.contains("is_selected(Empty"));
 }
 
