@@ -25,7 +25,7 @@ class EnumArrayLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto lower(LoweringContext& ctx, TypeId array) -> DeclarationEmission {
-        auto const& arrays{ctx.semantic.enum_arrays};
+        auto const& arrays{ctx.graph.enum_arrays};
         auto const index{ctx.resolve(arrays.index_type[array])};
         auto const value{ctx.resolve(arrays.value_type[array])};
         auto const alias{
@@ -33,8 +33,7 @@ class EnumArrayLowering : public CppIRBuilder {
                                      NameOrigin::global,
                                      {dependency("ioj::EnumArray", "ioj/enum_array.h")}),
                           {value, index})};
-        DeclarationEmission emission{
-            .header = {using_declaration(ctx.semantic.name(array), alias)}};
+        DeclarationEmission emission{.header = {using_declaration(ctx.graph.name(array), alias)}};
         auto const& s7{arrays.s7_projection[array]};
         if (!s7) {
             return emission;
@@ -49,7 +48,7 @@ class EnumArrayLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
 
-        for (auto const field : ctx.semantic.enum_arrays.field_names[array]) {
+        for (auto const field : ctx.graph.enum_arrays.field_names[array]) {
             names.push_back(string_literal(field));
         }
 

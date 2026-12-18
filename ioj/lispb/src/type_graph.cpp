@@ -18,6 +18,7 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_model.h>
 #include <lispb/semantic_relations.h>
 #include <lispb/settings.h>
 #include <lispb/soa_columns.h>
@@ -49,7 +50,7 @@ namespace lispb {
 
 auto SchemaAnalyzer::finalize() -> DiagnosticId {
     using Result = DiagnosticId;
-    graph.settings_.resize(graph.settings.name.size());
+    semantic.settings_.resize(semantic.settings.name.size());
 
     RETURN_IF_ERROR(check_cycles(Edges::tables));
     for (auto type : graph.types()) {
@@ -58,7 +59,8 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
 
     RETURN_IF_ERROR(resolve_settings());
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
-    ASSIGN_OR_RETURN(graph.bit_layouts_, resolve_bit_layouts(diagnostics, graph, aggregate_order));
+    ASSIGN_OR_RETURN(graph.bit_layouts_,
+                     resolve_bit_layouts(diagnostics, graph, semantic.children, aggregate_order));
     return {};
 }
 
@@ -96,7 +98,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const& unions{graph.tagged_unions};
     auto const name{str(graph.name(owner))};
 
-    auto const tag{graph.children.type.type(unions.tag[owner])};
+    auto const tag{semantic.children.type.type(unions.tag[owner])};
     auto const& domains{graph.enums};
 
     auto const cases{unions.cases[owner]};
@@ -112,7 +114,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
         if (index.live_ordinals[ordinal] != (ordinal < cases.size())) {
             return diagnostics.add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
-                {}, name, str(graph.enumerators.name[values[ordinal]]));
+                {}, name, str(semantic.enumerators.name[values[ordinal]]));
         }
     }
 
@@ -130,7 +132,7 @@ auto SchemaAnalyzer::validate_integer_scalar(lispb::TypeId const& scalar) -> Dia
     if (representations.relationship[scalar].has_value()) {
 
         auto const relation_kind{
-            graph.semantic_relations.kind[*representations.relationship[scalar]]};
+            semantic.semantic_relations.kind[*representations.relationship[scalar]]};
         if (is_schema_relation_unsigned_index_relation(relation_kind) &&
             graph.integer_scalars.signedness[scalar]) {
             return diagnostics
@@ -145,7 +147,7 @@ auto SchemaAnalyzer::validate_integer_scalar(lispb::TypeId const& scalar) -> Dia
 auto SchemaAnalyzer::relationship(std::optional<SemanticRelationId> source, std::string_view ctx)
     -> DiagnosticId {
     if (source) {
-        auto const target{graph.semantic_relations.target[*source]};
+        auto const target{semantic.semantic_relations.target[*source]};
         if (target == TypeId::boolean() || target.kind() == LanguageKeyword::external_type) {
             return diagnostics
                 .add<DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
@@ -159,7 +161,7 @@ auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::
     using Result = ErrorOr<std::vector<StringId>>;
 
     auto const values{graph.enums.values[enumeration]};
-    auto const& enumerators{graph.enumerators};
+    auto const& enumerators{semantic.enumerators};
 
     std::vector<StringId> names;
     names.reserve(values.size());
@@ -206,7 +208,7 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
             return resolve_record(type);
         case LanguageKeyword::table:
             for (auto member : graph.soas.members[type]) {
-                auto const& columns{graph.soa_columns};
+                auto const& columns{semantic.soa_columns};
                 if (columns.relationship[member]) {
                     RETURN_IF_ERROR(relationship(columns.relationship[member],
                                                  std::format("SOA '{}' member '{}'",
@@ -228,7 +230,7 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
 }
 
 auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
-    auto const& settings{graph.settings};
+    auto const& settings{semantic.settings};
     auto const& fields{graph.records.fields};
     for (auto const& module : requests.settings) {
         auto const state{module.storage};
@@ -246,7 +248,7 @@ auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
                         settings.span[setting]);
             }
 
-            auto const category{graph.children.type.type(group->member)};
+            auto const category{semantic.children.type.type(group->member)};
             if (category.kind() != LanguageKeyword::record) {
                 return diagnostics.add<
                     DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
@@ -259,9 +261,9 @@ auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
                     settings.span[setting]);
             }
 
-            auto const owner{field->storage.value ? graph.children.type.type(field->storage)
+            auto const owner{field->storage.value ? semantic.children.type.type(field->storage)
                                                   : category};
-            graph.settings_[setting] = {*field, owner};
+            semantic.settings_[setting] = {*field, owner};
         }
     }
 
@@ -330,7 +332,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
         return {};
     }
 
-    auto const& members{graph.soa_columns};
+    auto const& members{semantic.soa_columns};
     auto const schema{type};
 
     auto& table{graph.tables_[schema]};
@@ -339,7 +341,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
     auto append = [&](TableColumn column) -> DiagnosticId {
         auto const member{column.path.back()};
         auto const& name{column.name};
-        if (!is_valid(graph.nested(member)) && !leaves.insert(name).second) {
+        if (!is_valid(semantic.nested(member)) && !leaves.insert(name).second) {
             return diagnostics.add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>(
                 {}, name);
         }
@@ -360,7 +362,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
         }
 
         table.mapped &= members.equivalent_member[member].has_value();
-        auto const child{graph.nested(member)};
+        auto const child{semantic.nested(member)};
         RETURN_IF_ERROR(append({str(name), {member}}));
         if (is_valid(child)) {
             RETURN_IF_ERROR(follow(child));
@@ -398,15 +400,15 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
             break;
         case LanguageKeyword::record: {
             for (auto const id : graph.records.members[type]) {
-                RETURN_IF_ERROR(follow(graph.children.type[id]));
+                RETURN_IF_ERROR(follow(semantic.children.type[id]));
             }
             break;
         }
         case LanguageKeyword::tagged_union:
-            RETURN_IF_ERROR(follow(graph.children.type[graph.tagged_unions.tag[type]]));
+            RETURN_IF_ERROR(follow(semantic.children.type[graph.tagged_unions.tag[type]]));
 
             for (auto const id : graph.tagged_unions.cases[type]) {
-                RETURN_IF_ERROR(follow(graph.children.type[id]));
+                RETURN_IF_ERROR(follow(semantic.children.type[id]));
             }
             break;
 

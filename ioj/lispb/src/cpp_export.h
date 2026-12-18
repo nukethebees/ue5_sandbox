@@ -15,6 +15,11 @@
 #include <string>
 #include <vector>
 
+namespace lispb {
+class SemanticModel;
+class TypeGraph;
+}
+
 namespace lispb::cpp {
 class CppTypes;
 
@@ -47,7 +52,7 @@ struct PackedProjection {
 };
 
 enum class Use { ordinary, member, encoded, declaration, definition, complete };
-auto function_use(TypeGraph const& graph, TypeId owner, lispb::FunctionId function) -> Use;
+auto function_use(SemanticModel const& semantic, TypeId owner, lispb::FunctionId function) -> Use;
 auto parameter_use(Use function, bool has_default) -> Use;
 
 struct ResolvedHeader {
@@ -96,12 +101,15 @@ struct CppExport {
     auto hidden(BitLayout const& layout, BitPlacement const& placement) const -> bool;
     auto resolve(Diagnostics& diagnostics,
                  TypeGraph const& graph,
+                 SemanticModel const& semantic,
                  Requests requests,
                  CppTypes& types) -> DiagnosticId;
 };
 
 auto storage_bits(BitLayout const& layout) -> std::uint32_t;
 auto read_only(BitLayout const& layout, TypeId type, BitPlacement const& placement) -> bool;
-auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
-    -> DiagnosticId;
+auto project_packed(Diagnostics& diagnostics,
+                    TypeGraph const& graph,
+                    SemanticModel const& semantic,
+                    CppExport& output) -> DiagnosticId;
 }

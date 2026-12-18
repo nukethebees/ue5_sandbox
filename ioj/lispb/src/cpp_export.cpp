@@ -4,6 +4,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -94,11 +95,11 @@ auto check_complete(Diagnostics& diagnostics,
 }
 }
 
-auto function_use(TypeGraph const& graph, TypeId owner, lispb::FunctionId function) -> Use {
+auto function_use(SemanticModel const& semantic, TypeId owner, lispb::FunctionId function) -> Use {
     if (owner.kind() == K::facade) {
         return Use::ordinary;
     }
-    auto const& functions{graph.functions};
+    auto const& functions{semantic.functions};
     auto const declaration{owner.kind() == K::record && (functions.definition_in_source[function] ||
                                                          (functions.body_lines[function].empty() &&
                                                           !functions.append_columns[function]))};
@@ -147,6 +148,7 @@ auto
 
 auto CppExport::resolve(Diagnostics& diagnostics,
                         TypeGraph const& graph,
+                        SemanticModel const& semantic,
                         Requests requests,
                         CppTypes& types) -> DiagnosticId {
     using Result = DiagnosticId;
@@ -257,13 +259,13 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         };
         auto relation = [&](std::optional<SemanticRelationId> id) {
             if (id) {
-                auto const target{graph.semantic_relations.target[*id]};
+                auto const target{semantic.semantic_relations.target[*id]};
                 if (target != owner) {
                     edges.emplace_back(row, target);
                 }
             }
         };
-        auto const& functions{graph.functions};
+        auto const& functions{semantic.functions};
         auto methods = [&](std::span<lispb::FunctionId const> ids,
                            std::string_view label) -> DiagnosticId {
             std::size_t index{};
@@ -273,13 +275,14 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     where += std::format(" [{}]", index);
                 }
                 ++index;
-                auto const use{function_use(graph, owner, id)};
+                auto const use{function_use(semantic, owner, id)};
                 RETURN_IF_ERROR(bind(functions.return_type[id], where + " return", use));
                 for (auto parameter : functions.parameters[id]) {
-                    RETURN_IF_ERROR(bind(
-                        graph.parameters.type[parameter],
-                        where + " parameter " + text(graph.parameters.name[parameter]),
-                        parameter_use(use, graph.parameters.default_value[parameter].has_value())));
+                    RETURN_IF_ERROR(
+                        bind(semantic.parameters.type[parameter],
+                             where + " parameter " + text(semantic.parameters.name[parameter]),
+                             parameter_use(
+                                 use, semantic.parameters.default_value[parameter].has_value())));
                 }
                 if (auto trailing{functions.trailing_return_type[id]}; is_valid(trailing.type)) {
                     RETURN_IF_ERROR(bind(trailing, where + " trailing return", use));
@@ -289,7 +292,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             return {};
         };
 
-        auto const& children{graph.children};
+        auto const& children{semantic.children};
         switch (owner.kind()) {
             case K::enum_array:
                 RETURN_IF_ERROR(bind(graph.enum_arrays.index_type[owner], "index"));
@@ -317,7 +320,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 RETURN_IF_ERROR(methods(graph.records.functions[owner], "function"));
                 break;
             case K::table: {
-                auto const& columns{graph.soa_columns};
+                auto const& columns{semantic.soa_columns};
                 for (auto column : graph.soas.members[owner]) {
                     RETURN_IF_ERROR(bind(
                         columns.type[column], "member " + text(columns.name[column]), Use::member));

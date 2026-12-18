@@ -14,6 +14,7 @@
 #include <lispb/record_fields.h>
 #include <lispb/s7_field_options.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -46,13 +47,13 @@ class RecordReaderLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     void lower(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
-        auto const& records{ctx.semantic.records};
+        auto const& records{ctx.graph.records};
 
         auto const value_type{
             named_type(ctx.spelling(record) + (records.constraint_policy[record] ? "Value" : ""),
                        NameOrigin::global)};
 
-        auto const& resolved{ctx.semantic.records};
+        auto const& resolved{ctx.graph.records};
         auto const& fields{resolved.arguments[record]};
         auto const& requirements{resolved.readers[record]};
         auto const& s7{*records.s7_projection[record]};

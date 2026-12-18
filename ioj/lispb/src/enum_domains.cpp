@@ -4,6 +4,7 @@
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -48,7 +49,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     std::map<SignedMagnitude, EnumeratorId> aliases;
 
     std::size_t ordinal{};
-    auto const& enumerators{graph.enumerators};
+    auto const& enumerators{semantic.enumerators};
     auto const helpers{enums.helpers[id]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};

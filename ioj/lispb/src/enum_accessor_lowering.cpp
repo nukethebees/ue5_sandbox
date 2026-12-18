@@ -4,6 +4,7 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
@@ -23,7 +24,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         , packed_{packed} {}
 
     auto emit(LoweringContext& ctx, TypeId record, std::span<CppTypeId const> types) -> Nodes {
-        auto const& graph{ctx.semantic};
+        auto const& graph{ctx.graph};
         auto const& fields{graph.records.fields[record]};
         auto const& groups{fields.accessors};
         if (groups.empty()) {

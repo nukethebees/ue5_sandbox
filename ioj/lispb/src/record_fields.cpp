@@ -8,6 +8,7 @@
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -21,7 +22,7 @@ namespace lispb {
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const& children{graph.children};
+    auto const& children{semantic.children};
     auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
 
@@ -135,7 +136,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
     auto& records{graph.records};
     auto const& fields{records.fields[record]};
     auto& reader{records.readers[record]};
-    auto const& members{graph.children};
+    auto const& members{semantic.children};
     auto const& policy{constructors[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{diagnostics.strings().view(graph.name(record))};
@@ -227,7 +228,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
         argument.direct = !path.storage.value && !records.packed[record];
         argument.allows_none =
             value.kind == InitializerKind::target &&
-            diagnostics.strings().view(graph.initializers.texts[value.index]) == ":none";
+            diagnostics.strings().view(semantic.initializers.texts[value.index]) == ":none";
         argument.requires_construction =
             argument.direct && members.initializer[member].kind == InitializerKind::absent;
 

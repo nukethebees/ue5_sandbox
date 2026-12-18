@@ -18,6 +18,7 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soa_mask_dimensions.h>
 #include <lispb/soas.h>
@@ -47,9 +48,8 @@ class SoaLowering : public CppIRBuilder {
             header.new_lines(2).append(masks).new_lines(2);
         }
 
-        auto const& soas{ctx.semantic.soas};
-        auto const namespace_name{
-            store_text(soa_namespace_name(ctx.text(ctx.semantic.name(schema))))};
+        auto const& soas{ctx.graph.soas};
+        auto const namespace_name{store_text(soa_namespace_name(ctx.text(ctx.graph.name(schema))))};
         auto source{node_list()};
 
         auto view_source{node_list()};
@@ -87,14 +87,14 @@ class SoaLowering : public CppIRBuilder {
     auto schema_namespace(LoweringContext& ctx, TypeId schema) -> std::string {
         auto const scope{ctx.output.headers[ctx.output.owner(schema)].file.namespace_name};
         return (scope.value ? ctx.text(scope) + "::" : "") +
-               soa_namespace_name(ctx.text(ctx.semantic.name(schema)));
+               soa_namespace_name(ctx.text(ctx.graph.name(schema)));
     }
 
     void describe_columns(LoweringContext& ctx,
                           TypeId schema,
                           NodeListBuilder& result,
                           std::string const& indent) {
-        auto const& soas{ctx.semantic.soas};
+        auto const& soas{ctx.graph.soas};
         auto const& members{ctx.semantic.soa_columns};
 
         for (auto member : soas.members[schema]) {
@@ -187,7 +187,7 @@ class SoaLowering : public CppIRBuilder {
                 add_record({.name = this->name(store_text(name)),
                             .children = children.build(),
                             .bases = {base},
-                            .export_specifier = ctx.semantic.soas.export_specifier[schema]})};
+                            .export_specifier = ctx.graph.soas.export_specifier[schema]})};
             result.add(record_id).new_lines(1).append(view_validation_nodes(name)).new_lines(1);
         }
 
@@ -195,8 +195,8 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_container(LoweringContext& ctx, TypeId schema, NodeListBuilder& source) -> NodeId {
-        auto const& soas{ctx.semantic.soas};
-        auto const owner_name{ctx.semantic.name(schema)};
+        auto const& soas{ctx.graph.soas};
+        auto const owner_name{ctx.graph.name(schema)};
         auto const scope{schema_namespace(ctx, schema)};
 
         auto children{node_list()};
@@ -249,7 +249,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& members{ctx.semantic.soa_columns};
         std::vector<CppTypeId> types;
 
-        for (auto member : ctx.semantic.soas.members[schema]) {
+        for (auto member : ctx.graph.soas.members[schema]) {
             if (auto const child{ctx.semantic.nested(member)}; is_valid(child)) {
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
@@ -278,7 +278,7 @@ class SoaLowering : public CppIRBuilder {
         auto body{node_list()};
         std::vector<Syntax> arguments;
 
-        for (auto const& column : ctx.semantic.table(schema).columns) {
+        for (auto const& column : ctx.graph.table(schema).columns) {
             auto const member{column.path.back()};
             auto const name{ctx.text(ctx.semantic.soa_columns.name[member])};
             auto const receiver{
@@ -325,7 +325,7 @@ class SoaLowering : public CppIRBuilder {
         auto children{node_list()};
         std::size_t index{};
 
-        for (auto member : ctx.semantic.soas.members[schema]) {
+        for (auto member : ctx.graph.soas.members[schema]) {
             auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
@@ -361,7 +361,7 @@ class SoaLowering : public CppIRBuilder {
     auto child_dependencies(LoweringContext& ctx, TypeId schema) -> std::vector<TypeDependencyId> {
         std::vector<TypeDependencyId> deps;
 
-        for (auto member : ctx.semantic.soas.members[schema]) {
+        for (auto member : ctx.graph.soas.members[schema]) {
             auto const child{ctx.semantic.nested(member)};
             if (!is_valid(child)) {
                 continue;
@@ -491,10 +491,10 @@ class SoaLowering : public CppIRBuilder {
 
     auto field_mask_nodes(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& decls{ctx.semantic};
-        auto const& soas{decls.soas};
+        auto const& soas{ctx.graph.soas};
         auto const& members{decls.soa_columns};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const& selected{ctx.semantic.table(schema).mask_members};
+        auto const& selected{ctx.graph.table(schema).mask_members};
         if (selected.empty()) {
             return {};
         }

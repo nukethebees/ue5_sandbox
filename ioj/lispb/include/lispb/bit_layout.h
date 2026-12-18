@@ -68,5 +68,6 @@ struct BitLayout {
 
 auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
+                         ChildOccurrences const& children,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>>;
 }

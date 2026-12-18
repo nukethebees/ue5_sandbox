@@ -18,6 +18,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soa_types.h>
 #include <lispb/soas.h>
@@ -70,7 +71,7 @@ class SoaApiLowering : public CppIRBuilder {
                        SoaReceiver const receiver,
                        std::string const& type_name) -> LoweredSoa {
         auto& ctx{parent_context};
-        auto const& soas{ctx.semantic.soas};
+        auto const& soas{ctx.graph.soas};
         auto header{node_list()};
         auto source{node_list()};
 
@@ -162,7 +163,7 @@ class SoaApiLowering : public CppIRBuilder {
     }
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto const& soas{ctx.semantic.soas};
+        auto const& soas{ctx.graph.soas};
         auto const& members{ctx.semantic.soa_columns};
         auto result{node_list()};
 
@@ -198,7 +199,7 @@ class SoaApiLowering : public CppIRBuilder {
             result.add(header_function(add_function(function))).new_lines(1);
         }
 
-        auto const& table{ctx.semantic.table(schema)};
+        auto const& table{ctx.graph.table(schema)};
         if (table.mapped) {
             result
                 .add(using_declaration(store_text("writable_equivalent"),
@@ -248,13 +249,12 @@ class SoaApiLowering : public CppIRBuilder {
                                  TypeId schema,
                                  SoaReceiver receiver,
                                  std::string_view name) -> bool {
-        auto const& decls{ctx.semantic};
-        auto const& soas{decls.soas};
+        auto const& soas{ctx.graph.soas};
         auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
                                                             : soas.mutable_view_functions[schema]};
 
         return std::ranges::any_of(functions, [&](auto function_id) {
-            return ctx.text(decls.functions.name[function_id]) == name;
+            return ctx.text(ctx.semantic.functions.name[function_id]) == name;
         });
     }
 

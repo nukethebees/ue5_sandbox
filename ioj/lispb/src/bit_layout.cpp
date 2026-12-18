@@ -25,9 +25,9 @@ namespace {
 
 class BitLayoutResolver {
   public:
-    explicit BitLayoutResolver(TypeGraph const& graph)
+    BitLayoutResolver(TypeGraph const& graph, ChildOccurrences const& children)
         : graph_{graph}
-        , children_{graph.children}
+        , children_{children}
         , layouts_(graph.slot_count())
         , extents_(children_.name.size()) {}
 
@@ -513,8 +513,9 @@ class BitLayoutResolver {
 
 auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
+                         ChildOccurrences const& children,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
-    return BitLayoutResolver{graph}.resolve(diagnostics, order);
+    return BitLayoutResolver{graph, children}.resolve(diagnostics, order);
 }
 
 }

@@ -2,6 +2,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -19,14 +20,14 @@ namespace lispb {
 auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> DiagnosticId {
     auto const schema_name{str(graph.name(schema))};
     auto const ctx{
-        std::format("SOA '{}' function '{}'", schema_name, str(graph.functions.name[function]))};
+        std::format("SOA '{}' function '{}'", schema_name, str(semantic.functions.name[function]))};
     if (auto pending{append_columns.find(function)}; pending != append_columns.end()) {
-        auto& resolved{graph.functions.append_columns[function].emplace()};
+        auto& resolved{semantic.functions.append_columns[function].emplace()};
         auto const& direct{graph.table(schema).direct};
 
         for (auto column : pending->second) {
             auto it{direct.find(column)};
-            if (it == direct.end() || is_valid(graph.nested(it->second))) {
+            if (it == direct.end() || is_valid(semantic.nested(it->second))) {
                 return diagnostics
                     .add<DiagnosticKind::append_column_must_name_a_direct_array_member>(
                         {}, ctx, diagnostics.strings().view(column));
@@ -41,13 +42,13 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
     }
 
     std::size_t offset{};
-    for (auto line : graph.functions.body_lines[function]) {
+    for (auto line : semantic.functions.body_lines[function]) {
         auto const body{diagnostics.strings().view(line)};
         constexpr std::string_view marker{"$column("};
         std::size_t begin{};
 
         while ((begin = body.find(marker, begin)) != std::string::npos) {
-            if (graph.functions.is_static[function]) {
+            if (semantic.functions.is_static[function]) {
                 return diagnostics
                     .add<DiagnosticKind::static_function_cannot_access_a_receiver_column>({}, ctx);
             }
@@ -86,7 +87,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
                 column.path.push_back(member);
 
                 if (separator < end) {
-                    current = graph.nested(member);
+                    current = semantic.nested(member);
                     if (!is_valid(current)) {
                         return diagnostics
                             .add<DiagnosticKind::table_column_path_requires_a_nested_column>({},
@@ -97,7 +98,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
                 part = separator + 1;
             }
 
-            graph.functions.columns[function].push_back(std::move(column));
+            semantic.functions.columns[function].push_back(std::move(column));
             begin = end + 1;
         }
         offset += body.size() + 1;

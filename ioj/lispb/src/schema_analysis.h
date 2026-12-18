@@ -12,6 +12,7 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_model.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 
@@ -30,6 +31,7 @@ class Evaluator;
 
 struct AnalyzedSchema {
     TypeGraph graph;
+    SemanticModel semantic;
     cpp::Requests cpp;
     StringId constructors_path;
 };
@@ -43,6 +45,7 @@ struct SchemaAnalyzer {
 
     SourceFileId file{};
     TypeGraph graph;
+    SemanticModel semantic;
     cpp::Requests requests;
     std::map<BindingId, TypeId> definitions;
 

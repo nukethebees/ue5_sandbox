@@ -18,6 +18,7 @@
 #include <lispb/parser.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
+#include <lispb/semantic_model.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -208,13 +209,15 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     auto analyzed{analyze(project, target)};
     RETURN_IF_ERROR(analyzed);
     auto const& graph{analyzed->graph};
+    auto const& semantic{analyzed->semantic};
 
     cpp::CppTypes types{strings_};
-    auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(analyzed->cpp), types)};
+    auto output{
+        detail::resolve_cpp_export(diagnostics_, graph, semantic, std::move(analyzed->cpp), types)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
-    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph};
+    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph, semantic};
     auto const modules{lowerer.lower_modules(std::move(*output))};
     RETURN_IF_ERROR(modules);
 
@@ -229,8 +232,9 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
 
     collect_cpp_artifacts(compilation, *rendered);
     RETURN_IF_ERROR(generate_constructors(
-        diagnostics_, compilation, project, graph, analyzed->constructors_path));
-    RETURN_IF_ERROR(generate_documentation(diagnostics_, compilation, project, target, graph));
+        diagnostics_, compilation, project, graph, semantic, analyzed->constructors_path));
+    RETURN_IF_ERROR(
+        generate_documentation(diagnostics_, compilation, project, target, graph, semantic));
 
     return ok<Result>(std::move(compilation), std::move(publication));
 }

@@ -7,7 +7,7 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
-#include <lispb/type_graph.h>
+#include <lispb/semantic_model.h>
 
 #include <utility>
 #include <vector>

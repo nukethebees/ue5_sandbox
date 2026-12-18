@@ -12,8 +12,8 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
-#include <lispb/type_graph.h>
 
 #include <cstddef>
 #include <optional>

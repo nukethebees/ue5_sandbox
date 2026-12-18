@@ -3,6 +3,7 @@
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/packed_integer_value.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -60,6 +61,7 @@ static void inputs(CppExport const& output_types,
 
 static auto validate_names(Diagnostics& diagnostics,
                            TypeGraph const& graph,
+                           SemanticModel const& semantic,
                            CppExport const& output,
                            BitLayout const& result,
                            TypeId const type) -> DiagnosticId {
@@ -100,7 +102,7 @@ static auto validate_names(Diagnostics& diagnostics,
     if (root_kind == LanguageKeyword::integer_scalar) {
         for (auto const code : graph.integer_scalars.named_codes[type]) {
             auto const name{
-                std::string{diagnostics.strings().view(graph.packed_named_codes.name[code])}};
+                std::string{diagnostics.strings().view(semantic.packed_named_codes.name[code])}};
             if (!names.insert(name).second) {
                 return diagnostics.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
                     {}, name, diagnostics.strings().view(graph.name(type)));
@@ -161,10 +163,10 @@ static auto validate_names(Diagnostics& diagnostics,
 
         if (value.type.kind() == LanguageKeyword::integer_scalar) {
             for (auto const code : graph.integer_scalars.named_codes[value.type]) {
-                auto const name{std::format(
-                    "{}_{}",
-                    accessor,
-                    std::string{diagnostics.strings().view(graph.packed_named_codes.name[code])})};
+                auto const name{std::format("{}_{}",
+                                            accessor,
+                                            std::string{diagnostics.strings().view(
+                                                semantic.packed_named_codes.name[code])})};
                 RETURN_IF_ERROR(add_name(name));
             }
         }
@@ -173,10 +175,12 @@ static auto validate_names(Diagnostics& diagnostics,
     return {};
 }
 
-auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
-    -> DiagnosticId {
+auto project_packed(Diagnostics& diagnostics,
+                    TypeGraph const& graph,
+                    SemanticModel const& semantic,
+                    CppExport& output) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& children{graph.children};
+    auto const& children{semantic.children};
 
     for (auto& [type, projection] : output.packed) {
         auto const& layout{graph.bit_layout(type)};
@@ -233,8 +237,8 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
                 auto& factory{projection.factories.emplace_back()};
                 factory.name =
                     "make_" + (is_valid(parent) ? layout.placements[parent.value].path + "_" : "") +
-                    soa_namespace_name(
-                        diagnostics.strings().view(graph.enumerators.name[item.guard.enumerator]));
+                    soa_namespace_name(diagnostics.strings().view(
+                        semantic.enumerators.name[item.guard.enumerator]));
                 if (is_valid(parent)) {
                     factory.guards = layout.placements[parent.value].guards;
                 }
@@ -254,7 +258,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
         };
         factories(factories, {}, true);
         factories(factories, {}, false);
-        RETURN_IF_ERROR(validate_names(diagnostics, graph, output, layout, type));
+        RETURN_IF_ERROR(validate_names(diagnostics, graph, semantic, output, layout, type));
         if (projection.factories.empty()) {
             BitFactory constructor;
             inputs(output, layout, {}, {}, constructor.inputs);

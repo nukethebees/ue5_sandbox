@@ -20,6 +20,7 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/semantic_model.h>
 #include <lispb/setting_categories.h>
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>
@@ -235,7 +236,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& decls{ctx.semantic};
         auto const type{decls.children.type[ctx.semantic.setting(setting).member]};
 
-        return title(ctx.text(ctx.semantic.name(type.type)));
+        return title(ctx.text(ctx.graph.name(type.type)));
     }
 
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
@@ -255,7 +256,7 @@ class SettingsLowering : public CppIRBuilder {
 
     auto build_functions(LoweringContext& ctx, SettingsRequest const& module) -> SettingsFunctions {
         auto const& decls{ctx.semantic};
-        auto const state_name{ctx.text(ctx.semantic.name(module.storage))};
+        auto const state_name{ctx.text(ctx.graph.name(module.storage))};
         auto const& settings{module.settings};
 
         auto const state{named("state")};

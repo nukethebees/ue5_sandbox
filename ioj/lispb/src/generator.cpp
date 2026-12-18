@@ -30,6 +30,7 @@
 #include <lispb/path_utils.h>
 #include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_types.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -104,7 +105,9 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string> {
+auto scheme_constructors(Diagnostics& diagnostics,
+                         TypeGraph const& graph,
+                         SemanticModel const& semantic) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     auto const projection_of{[&](TypeId id) -> auto const& {
@@ -182,7 +185,7 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
                 }
 
                 auto const value{path.default_value};
-                auto const& payloads{graph.initializers};
+                auto const& payloads{semantic.initializers};
                 std::string expression;
 
                 switch (value.kind) {
@@ -249,7 +252,7 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<Modul
     using Result = ErrorOr<std::vector<ModuleId>>;
     ModuleLowering emitter{ir};
     std::vector<ModuleId> result;
-    detail::LoweringContext ctx{ir, diagnostics, graph, {}, std::move(output)};
+    detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output)};
     for (auto const& header : ctx.output.headers) {
         ++ctx.header.value;
         auto const& decls{header.order};

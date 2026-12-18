@@ -10,15 +10,16 @@ flowchart LR
     Registration --> Types["Resolve every declaration"]
     Types --> Order["Aggregate dependency order"]
     Order --> Graph["TypeGraph with packed layouts"]
+    Types --> Semantic["SemanticModel"]
     Types --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and settings"]
     Binding --> Path["Constructor path"]
-    Graph --> Scheme["Scheme and documentation"]
+    Graph & Semantic --> Scheme["Scheme and documentation"]
     Path --> Scheme
-    Graph --> Export["C++ export"]
+    Graph & Semantic --> Export["C++ export"]
     Requests --> Export
     Export --> Lowering
-    Graph --> Lowering
+    Graph & Semantic --> Lowering
     Lowering --> IR["Typed C++ IR"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
@@ -32,11 +33,12 @@ flowchart LR
 | Evaluation | Bind local declarations and explicitly imported names per file. Collect output requests once per reachable file and exports. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
-| Type graph | Each declaration stores its resolved type expressions in parallel columns for logical identity, form and packed const flags. Relationships use logical IDs directly. |
+| Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |
+| Semantic model | Own declarations indexed by their individual IDs, initializer values and resolved setting paths. Both models use logical IDs for relationships. |
 | Output binding | Resolve imported and local names to logical IDs. Preserve request order within headers and settings. |
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
-| Lowering | Consume the completed export and immutable graph. Decorate interned C++ types in the context of each use and build typed IR. |
+| Lowering | Consume the completed export, immutable type graph and semantic model. Decorate interned C++ types in the context of each use and build typed IR. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
 | Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
 
@@ -57,15 +59,16 @@ flowchart TD
     Overlays --> Load
     Load --> Local["Compilation files, tokens, forms and evaluator"]
     Local --> ResultData["AnalyzedSchema"]
-    ResultData --> Semantic["Immutable TypeGraph"]
+    ResultData --> Graph["Immutable TypeGraph"]
+    ResultData --> Semantic["Immutable SemanticModel"]
     ResultData --> Requests["Bound C++ requests"]
     ResultData -->|Constructor path| Scheme
     Requests -->|Move file options| Export
-    Semantic --> Export["C++ representations and emission decisions"]
-    Semantic --> Scheme["Scheme and documentation"]
+    Graph & Semantic --> Export["C++ representations and emission decisions"]
+    Graph & Semantic --> Scheme["Scheme and documentation"]
     Project -->|Documentation requests| Scheme
     Export --> IR["C++ IR"]
-    Semantic --> IR
+    Graph & Semantic --> IR
     IR -->|Move out| Result["Caller owns artifacts and publication options"]
 ```
 

@@ -16,6 +16,7 @@
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
@@ -42,7 +43,7 @@ class PackedEmitter : public CppIRBuilder {
     PackedEmitter(LoweringContext& ctx, TypeId type)
         : CppIRBuilder{ctx.ir}
         , context_{ctx}
-        , graph_{ctx.semantic}
+        , graph_{ctx.graph}
         , type_{type}
         , name_{ctx.text(graph_.name(type))} {
         field_metadata_.resize(bit_layout().placements.size());
@@ -148,9 +149,9 @@ class PackedEmitter : public CppIRBuilder {
         StringId export_specifier{};
 
         if (kind == LanguageKeyword::record) {
-            export_specifier = context_.semantic.records.export_specifier[type_];
+            export_specifier = context_.graph.records.export_specifier[type_];
         } else if (kind == LanguageKeyword::tagged_union) {
-            export_specifier = context_.semantic.tagged_unions.export_specifier[type_];
+            export_specifier = context_.graph.tagged_unions.export_specifier[type_];
         }
 
         auto const record_id{add_record({.name = this->name(text(name_)),
@@ -557,7 +558,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
 
-            auto const& codes{graph_.packed_named_codes};
+            auto const& codes{context_.semantic.packed_named_codes};
             auto const named_codes{scalars.named_codes[scalar]};
 
             if (scalars.covers_encoding[scalar]) {
@@ -614,7 +615,7 @@ class PackedEmitter : public CppIRBuilder {
 
                 for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
                     auto const enumerator{
-                        context_.text(graph_.enumerators.name[enumerators[ordinal]])};
+                        context_.text(context_.semantic.enumerators.name[enumerators[ordinal]])};
                     auto const code{domains.indices[enumeration].codes[ordinal]};
                     auto const projected{context_.output.representation(scalar).type.value != 0};
                     auto const enumerator_value{
@@ -734,7 +735,7 @@ class PackedEmitter : public CppIRBuilder {
             return {};
         }
 
-        return context_.semantic.records.invalid_value[record_id];
+        return context_.graph.records.invalid_value[record_id];
     }
 
     void integer_constants(BitPlacement const& placement,
@@ -745,7 +746,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         auto const& scalars{graph_.integer_scalars};
-        auto const& codes{graph_.packed_named_codes};
+        auto const& codes{context_.semantic.packed_named_codes};
         auto const decoded{access_type(placement)};
 
         for (auto const code : scalars.named_codes[placement.type]) {
