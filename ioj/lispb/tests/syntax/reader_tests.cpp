@@ -297,10 +297,7 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
     auto evaluator{fixture.make_evaluator()};
-    auto const parsed{
-        read_forms(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, file)
-            .value()};
-    auto roots{forms.items(evaluator.expand_forms(parsed).value())};
+    auto roots{forms.items(evaluator.expand_source(file).value())};
     ASSERT_EQ(roots.size(), 2u);
     auto first{forms.children(roots[0])};
     auto second{forms.children(roots[1])};

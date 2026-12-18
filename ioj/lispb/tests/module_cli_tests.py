@@ -104,25 +104,41 @@ class ModuleTests(unittest.TestCase):
         self.write("foo", "(import records base)")
         self.invoke("--compile", "foo", "records", error="does not export")
 
-    def test_diamond_imports_and_exclusive_output_ownership(self):
-        diamond = ["diamond", "left", "right", "shared"]
+    def test_mutual_imports_with_macro_generated_declarations(self):
+        self.write("user", """
+            (import model Value)
+            (defmacro declare () '(splice (record Extra) (record Value)))
+            (export declare)
+            (export-cpp (header "Value.h" Value))
+        """)
+        self.write("model", "(import user declare) (declare) (export Value)")
+        self.invoke("--compile", "user", "model")
+        self.assertIn("struct Value", (self.root / "Value.h").read_text())
+        self.invoke("--check", "model", "user")
+
+    def test_exports_require_local_definitions(self):
+        self.write("shared", "(record Value) (export Value)")
+        self.write("user", "(import shared Value) (export Value)")
+        self.invoke("--compile", "user", "shared", error="exports require a local definition")
+
+    def test_direct_imports_and_exclusive_output_ownership(self):
+        sources = ["entry", "left", "shared"]
         self.write("shared", '(record Value) (export Value) (export-cpp (header "Shared.h" Value))')
-        for name in ["left", "right"]:
-            self.write(name, "(import shared Value) (export Value)")
-        self.write("diamond", "(import left Value) (import right Value)")
-        self.invoke("--compile", *diamond)
+        for name in ["entry", "left"]:
+            self.write(name, "(import shared Value)")
+        self.invoke("--compile", *sources)
         self.invoke("--check", "left", "shared", owner="left", error="claimed")
         self.invoke("--compile", "left", "shared", owner="left", error="claimed")
-        self.invoke("--check", *diamond)
+        self.invoke("--check", *sources)
 
-        self.write("diamond", '(record Own) (export-cpp (header "Own.h" Own))')
-        self.invoke("--compile", "diamond")
+        self.write("entry", '(record Own) (export-cpp (header "Own.h" Own))')
+        self.invoke("--compile", "entry")
         self.assertFalse((self.root / "Shared.h").exists())
         self.invoke("--compile", "left", "shared", owner="left")
-        self.invoke("--check", "diamond")
+        self.invoke("--check", "entry")
 
-        self.write("diamond", '(record Other) (export-cpp (header "Shared.h" Other))')
-        self.invoke("--compile", "diamond", error="claimed")
+        self.write("entry", '(record Other) (export-cpp (header "Shared.h" Other))')
+        self.invoke("--compile", "entry", error="claimed")
         self.assertIn("struct Value", (self.root / "Shared.h").read_text())
         self.assertTrue((self.root / "Own.h").is_file())
         self.write("left", "")
@@ -170,14 +186,12 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "a", other="subdir", error="claimed")
         self.assertIn("struct B", (self.root / "subdir/Value.h").read_text())
 
-    def test_bad_graphs_and_definitions(self):
+    def test_bad_imports_and_definitions(self):
         self.write("entry", "")
-        self.write("a", "(import b x)")
-        self.write("b", "(import a x)")
-        self.invoke("--compile", "entry", "a", "b", error="a -> b -> a")
+        self.write("a", "(import b y) (define x y) (export x)")
+        self.write("b", "(import a x) (define y x) (export y)")
+        self.invoke("--compile", "entry", "a", "b", error="cyclic definition")
         self.invoke("--compile", "a", error="Unknown Lispb module: b")
-        self.write("a", "(import a x)")
-        self.invoke("--compile", "a", error="a -> a")
         self.write("a", "(define x y) (define y x)")
         self.invoke("--compile", "a", error="cyclic definition")
         self.write("a", '(record A) (record B) (export-cpp (header "A.h" A) (header "A.h" B))')
