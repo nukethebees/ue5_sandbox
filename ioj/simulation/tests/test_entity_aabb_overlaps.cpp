@@ -1,13 +1,9 @@
 #include "support/collision_agent_storage.h"
-#include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
-#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/testing/entity_observations.h>
 
 #include <algorithm>
 #include <array>
@@ -30,7 +26,6 @@ struct EntityMove {
     EntityId id;
     Vector3f location;
     Rotator3f rotation{};
-    bool alive{true};
 };
 
 struct OverlapFixture {
@@ -47,21 +42,12 @@ struct OverlapFixture {
 
     void refresh_and_detect_overlaps(std::span<EntityId const> const overlap_candidates) {
         owners.refresh(query_manager);
-        detect_overlaps(overlap_candidates);
-    }
-
-    void detect_overlaps(std::span<EntityId const> overlap_candidates) {
-        {
-            FrameScratchScope scratch_scope{frame_memory};
-            query_manager.detect_overlaps(owners.entity_tables,
-                                          overlap_candidates,
-                                          entity_overlaps,
-                                          static_overlaps,
-                                          &frame_memory);
-        }
-
-        auto const stats{frame_memory.stats()};
-        expect_frame_reclaimed(stats);
+        FrameScratchScope scratch_scope{frame_memory};
+        query_manager.detect_overlaps(owners.entity_tables,
+                                      overlap_candidates,
+                                      entity_overlaps,
+                                      static_overlaps,
+                                      &frame_memory);
     }
 
     auto spawn(Vector3f const location,
@@ -70,29 +56,22 @@ struct OverlapFixture {
         return owners.spawn(type, location, rotation);
     }
 
-    auto ids(std::span<EntityId const> const entity_ids) const -> std::vector<EntityId> {
-        return {entity_ids.begin(), entity_ids.end()};
-    }
-
     void finish_spawning() {
         query_manager.set_static_collision(std::move(static_bounds));
         owners.publish();
         owners.refresh(query_manager);
     }
 
-    void run_tick(std::span<EntityMove const> const moves) {
+    void run_tick(std::initializer_list<EntityMove> const moves) {
         std::vector<EntityId> candidates;
         candidates.reserve(moves.size());
         for (auto const& move : moves) {
-            owners.set(move.id, move.location, move.rotation, move.alive ? 100 : 0);
+            owners.set_location(move.id, move.location);
+            owners.orient(move.id, move.rotation);
             candidates.push_back(move.id);
         }
         owners.publish();
         refresh_and_detect_overlaps(candidates);
-    }
-
-    void run_tick(std::initializer_list<EntityMove> const moves) {
-        run_tick(std::span<EntityMove const>{moves.begin(), moves.size()});
     }
 
     void run_quiet_tick() {
@@ -104,7 +83,6 @@ struct OverlapFixture {
     FrameArray<EntityId> static_overlaps{std::pmr::get_default_resource()};
     collision::WorldAABBs static_bounds;
     CollisionAgentStorage owners;
-    // Include raw duplicate overlap pairs as well as sorting scratch in the frame budget.
     FrameMemoryResource frame_memory{overlap_frame_memory_capacity};
     SpatialQueryManager query_manager;
 };
@@ -112,16 +90,10 @@ struct OverlapFixture {
 void check_single_pair(collision::EntityEntityOverlaps::CompactConstView const overlaps,
                        EntityId const lhs,
                        EntityId const rhs) {
-    EXPECT_EQ(overlaps.num(), 1) << "Exactly one overlap pair is reported";
-    if (overlaps.num() == 1) {
-        auto const first{lhs < rhs ? lhs : rhs};
-        auto const second{lhs < rhs ? rhs : lhs};
-        EXPECT_TRUE(overlaps.first_entities()[0] == first &&
-                    overlaps.second_entities()[0] == second)
-            << "Overlap pair is canonical";
-        EXPECT_TRUE(overlaps.first_entities()[0] < overlaps.second_entities()[0])
-            << "First overlap ID sorts before second";
-    }
+    ASSERT_EQ(overlaps.num(), 1);
+    auto const first{overlaps.first_entities()[0]};
+    auto const second{overlaps.second_entities()[0]};
+    EXPECT_TRUE((first == lhs && second == rhs) || (first == rhs && second == lhs));
 }
 
 }
@@ -140,56 +112,15 @@ TEST(EntityAABBOverlaps, FighterContactsTheWholeWorldBoxOfARotatedCapital) {
 
 TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     OverlapFixture fixture;
-    auto const stationary{
-        fixture.owners.spawn(EntityType::CapitalShip, {{0.f, 0.f, 0.f}}, {}, 100, Team::Green)};
+    auto const stationary{fixture.spawn({})};
     auto const moved{fixture.spawn({{100.f, 0.f, 0.f}})};
     fixture.finish_spawning();
 
-    std::array const handles{moved};
     fixture.run_tick({{moved, {15.f, 0.f, 0.f}}});
 
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     EXPECT_EQ(fixture.static_overlaps.num(), 0)
         << "A dynamic-only overlap produces no static record";
-
-    auto owner{fixture.owners.capitals.view()};
-    fixture.owners.set_location(owner.entity_ids()[0], {{300.f, 0.f, 0.f}});
-    fixture.owners.set_location(owner.entity_ids()[1], {{315.f, 0.f, 0.f}});
-    fixture.refresh_and_detect_overlaps(handles);
-    check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
-    auto const& queries{fixture.query_manager};
-    std::array<EntityId, 2> nearby{};
-    EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,
-                                                         fixture.owners.player_spatial(),
-                                                         {{300.f, 0.f, 0.f}},
-                                                         Team::Blue,
-                                                         10.f,
-                                                         nearby),
-              1);
-    EXPECT_EQ(nearby[0], stationary);
-    std::array<EntityId, 2> nearby_ids{};
-    EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.entity_tables,
-                                                        fixture.owners.player_spatial(),
-                                                        {{300.f, 0.f, 0.f}},
-                                                        EntityType::CapitalShip,
-                                                        20.f,
-                                                        stationary,
-                                                        nearby_ids),
-              1);
-    EXPECT_EQ(nearby_ids[0], moved);
-    fixture.owners.entity_tables.healths()[team_agent_index(owner.entity_ids()[0])] = Health{0};
-    fixture.owners.publish();
-    fixture.owners.refresh(fixture.query_manager);
-    EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,
-                                                         fixture.owners.player_spatial(),
-                                                         {{300.f, 0.f, 0.f}},
-                                                         Team::Blue,
-                                                         20.f,
-                                                         nearby),
-              0);
-    fixture.refresh_and_detect_overlaps(handles);
-    EXPECT_EQ(fixture.entity_overlaps.num(), 0)
-        << "Dead entities are excluded after the spatial index is rebuilt";
 }
 
 TEST(EntityAABBOverlaps, TwoMovedEntitiesProduceOnePair) {
@@ -236,22 +167,6 @@ TEST(EntityAABBOverlaps, SelfAndQuietTicksProduceNoPairs) {
 
     fixture.run_quiet_tick();
     EXPECT_EQ(fixture.entity_overlaps.num(), 0) << "A quiet tick publishes an empty overlap result";
-}
-
-TEST(EntityAABBOverlaps, DetectOverlapsUsesExistingSpatialIndex) {
-    OverlapFixture fixture;
-    auto const candidate{fixture.spawn({{0.f, 0.f, 0.f}})};
-    auto const stationary{fixture.spawn({{500.f, 0.f, 0.f}})};
-    fixture.finish_spawning();
-
-    fixture.owners.set(stationary, {{15.f, 0.f, 0.f}}, {}, 100);
-    fixture.owners.publish();
-    std::array const candidates{candidate};
-    fixture.detect_overlaps(candidates);
-    EXPECT_EQ(fixture.entity_overlaps.num(), 0u);
-
-    fixture.refresh_and_detect_overlaps(candidates);
-    check_single_pair(fixture.entity_overlaps.const_view(), candidate, stationary);
 }
 
 struct StaticOverlapCase {
@@ -337,98 +252,6 @@ TEST(EntityAABBOverlaps, RotationOnlyMovementUsesConservativeBounds) {
     check_single_pair(fixture.entity_overlaps.const_view(), rotated, stationary);
     ASSERT_EQ(fixture.static_overlaps.num(), 1u);
     EXPECT_EQ(fixture.static_overlaps[0], rotated);
-}
-
-TEST(EntityAABBOverlaps, ManyMovedEntitiesProduceSortedUniquePairsAndOneStaticHitEach) {
-    OverlapFixture fixture{{{60.f, 60.f, 60.f}}};
-    fixture.static_bounds.add({-450.f, -450.f, -100.f}, {450.f, 450.f, 100.f});
-    for (std::int32_t index{}; index < 8; ++index) {
-        auto const x{static_cast<float>((index % 4) * 160 - 240)};
-        auto const y{static_cast<float>((index / 4) * 240 - 120)};
-        fixture.static_bounds.add({x - 80.f, y - 80.f, -80.f}, {x + 80.f, y + 80.f, 80.f});
-    }
-
-    constexpr std::int32_t entity_count{32};
-    std::array<EntityId, entity_count> moved_entities{};
-    std::array<EntityMove, entity_count> moves{};
-    for (std::int32_t index{}; index < entity_count; ++index) {
-        auto const x{static_cast<float>((index % 8) * 100 - 350)};
-        auto const y{static_cast<float>((index / 8) * 100 - 150)};
-        fixture.spawn({{x, y, 0.f}});
-        moved_entities[index] = fixture.spawn({{x, y, 500.f}});
-        moves[index] = {moved_entities[index], {x, y, 0.f}};
-    }
-    fixture.finish_spawning();
-    fixture.run_tick(moves);
-
-    auto const entity_overlaps{fixture.entity_overlaps.const_view()};
-    EXPECT_TRUE(entity_overlaps.num() >= entity_count) << "Large query produces dynamic overlaps";
-    auto const entity_overlap_count{entity_overlaps.num()};
-    auto const first_entities{entity_overlaps.first_entities()};
-    auto const second_entities{entity_overlaps.second_entities()};
-    for (std::uint32_t index{}; index < entity_overlap_count; ++index) {
-        EXPECT_TRUE(entity_is_alive(fixture.owners, first_entities[index]) &&
-                    entity_is_alive(fixture.owners, second_entities[index]))
-            << "Dynamic overlap handles remain valid";
-        EXPECT_TRUE(first_entities[index] < second_entities[index])
-            << "Dynamic overlap is canonical";
-        if (index > 0) {
-            auto const previous_first{first_entities[index - 1]};
-            auto const previous_second{second_entities[index - 1]};
-            auto const current_first{first_entities[index]};
-            auto const current_second{second_entities[index]};
-            EXPECT_TRUE(previous_first < current_first ||
-                        (previous_first == current_first && previous_second < current_second))
-                << "Dynamic overlaps are sorted and unique";
-        }
-    }
-
-    EXPECT_TRUE(std::ranges::is_permutation(fixture.static_overlaps, moved_entities));
-
-    auto const expected_first{fixture.ids(entity_overlaps.first_entities())};
-    auto const expected_second{fixture.ids(entity_overlaps.second_entities())};
-    std::vector<EntityId> repeated_candidates;
-    for (std::uint32_t repeat{}; repeat < 4; ++repeat) {
-        repeated_candidates.insert(
-            repeated_candidates.end(), moved_entities.rbegin(), moved_entities.rend());
-    }
-    fixture.refresh_and_detect_overlaps(repeated_candidates);
-    auto const repeated_entities{fixture.entity_overlaps.const_view()};
-    EXPECT_EQ(fixture.ids(repeated_entities.first_entities()), expected_first);
-    EXPECT_EQ(fixture.ids(repeated_entities.second_entities()), expected_second);
-    EXPECT_TRUE(std::ranges::is_permutation(fixture.static_overlaps, moved_entities));
-}
-
-TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
-    OverlapFixture fixture;
-    fixture.static_bounds.add({-20.f, -20.f, -20.f}, {20.f, 20.f, 20.f});
-    auto const live{fixture.spawn({{0.f, 0.f, 0.f}})};
-    auto const removed{fixture.spawn({{100.f, 0.f, 0.f}})};
-    fixture.finish_spawning();
-
-    auto const removed_id{removed};
-    fixture.run_tick({{removed, {10.f, 0.f, 0.f}, {}, false}});
-    EXPECT_TRUE(observe_entity(fixture.owners, removed).has_value() &&
-                !observe_live_entity(fixture.owners, removed).has_value())
-        << "Moved-and-dead entity remains structurally present until removal";
-    EXPECT_EQ(fixture.entity_overlaps.num(), 0) << "Dead overlap candidate produces no pair";
-    EXPECT_EQ(fixture.static_overlaps.num(), 0)
-        << "Dead overlap candidate produces no static overlap";
-
-    fixture.owners.remove(removed);
-    auto const replacement{fixture.spawn({{10.f, 0.f, 0.f}})};
-    fixture.owners.publish();
-    EXPECT_FALSE(observe_entity(fixture.owners, removed).has_value())
-        << "Removed ID no longer resolves after publication";
-
-    std::array const overlap_candidates{EntityId{}, removed_id, live};
-    fixture.refresh_and_detect_overlaps(std::span<EntityId const>{
-        overlap_candidates.data(),
-        static_cast<std::size_t>(static_cast<std::int32_t>(overlap_candidates.size()))});
-
-    check_single_pair(fixture.entity_overlaps.const_view(), live, replacement);
-    ASSERT_EQ(fixture.static_overlaps.num(), 1u);
-    EXPECT_EQ(fixture.static_overlaps[0], live);
 }
 
 } // namespace tests

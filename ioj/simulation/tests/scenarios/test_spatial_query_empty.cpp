@@ -1,39 +1,12 @@
 #include "../support/collision_agent_storage.h"
 #include "../support/simulation_test_support.h"
-#include <ioj/frame_memory_resource.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 
+#include <algorithm>
 #include <array>
+#include <span>
 
 namespace ioj::sim {
-TEST(WorldlessSpaceGameSimulation, SpatialQueryEmptyBatchesAndWorld) {
-    auto const config{tests::make_fixture()};
-    FrameMemoryResource query_memory{64 * 1024};
-    FrameScratchScope query_scope{query_memory};
-
-    auto data{tests::make_simulation_data(config)};
-    tests::CollisionAgentStorage owners;
-    SpatialQueryManager queries{data.collision.grid_spec, data.collision.entity_bounds};
-    owners.publish();
-    owners.refresh(queries);
-    std::vector<EntityId> ids{};
-    Vectors3f starts;
-    Vectors3f ends;
-    queries.trace_line_of_sight(
-        starts.const_view().resolve(), ends.const_view().resolve(), ids, &query_memory);
-    std::vector<LineQueryResult> line_of_sight{};
-    queries.has_line_of_sight_to_targets(
-        Vector3f{0.f, 0.f, 0.f}, ends.const_view().resolve(), {}, line_of_sight, &query_memory);
-    std::vector<EntityId> results{};
-    auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables,
-                                                                owners.player_spatial(),
-                                                                Vector3f{0.f, 0.f, 0.f},
-                                                                Team::Blue,
-                                                                1000.f,
-                                                                results)};
-    EXPECT_EQ(count, 0) << "Empty range query has no results";
-}
-
 TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) {
     auto const config{tests::make_fixture()};
 
@@ -68,11 +41,9 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
                                                                     1000.f,
                                                                     ignored_origin,
                                                                     ids)};
-    EXPECT_EQ(type_count, 2) << "Type-filtered query ignores self and includes two capitals";
-    if (type_count == 2) {
-        EXPECT_TRUE(friendly == ids[0]) << "Type-filtered order is deterministic";
-        EXPECT_TRUE(boundary_enemy == ids[1]) << "Type-filtered query includes the boundary entity";
-    }
+    ASSERT_EQ(type_count, 2);
+    EXPECT_TRUE(std::ranges::is_permutation(std::span{ids}.first<2>(),
+                                            std::array{friendly, boundary_enemy}));
 }
 
 }

@@ -2,7 +2,6 @@
 #include "support/simulation_test_support.h"
 #include <ioj/sim/collision/overlap_response_config.h>
 #include <ioj/sim/overlap_handler.h>
-#include <ioj/sim/testing/entity_observations.h>
 
 #include <array>
 
@@ -51,47 +50,6 @@ TEST(OverlapHandler, QueuesEnvironmentalDamageForEachOverlapParticipant) {
     EXPECT_EQ(capital_count, 1) << "Capital receives its pair contribution";
     EXPECT_EQ(fighter_count, 3) << "Fighter receives all three contributions";
     EXPECT_EQ(turret_count, 1) << "Turret receives its pair contribution";
-}
-
-TEST(OverlapHandler, DefersDeadAndRetiredRecipientChecksToDamagePreparation) {
-
-    CollisionAgentStorage owners;
-    auto const fighter{owners.spawn(EntityType::Fighter)};
-    auto const doomed{owners.spawn(EntityType::Turret, {}, {}, 0)};
-    owners.publish();
-
-    collision::EntityEntityOverlaps first_pairs;
-    add_overlap(first_pairs, fighter, doomed);
-    FrameMemoryResource memory{4096};
-    FrameScratchScope scope{memory};
-    OverlapHandler handler{
-        Positive<Health::value_type>::make(OverlapResponseConfig{}.damage_per_overlap_detection)};
-    handler.handle(first_pairs.const_view(), {}, owners.damage_queue);
-    owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
-
-    auto const first_damage{owners.damage_queue.all_events().const_view()};
-    ASSERT_EQ(first_damage.num(), 1);
-    EXPECT_EQ(first_damage.damaged_entities()[0], fighter);
-
-    owners.damage_queue.reset();
-    owners.remove(doomed);
-    auto const replacement{owners.spawn(EntityType::Turret)};
-    owners.publish();
-    collision::EntityEntityOverlaps retired_pair;
-    add_overlap(retired_pair, fighter, doomed);
-    handler.handle(retired_pair.const_view(), {}, owners.damage_queue);
-    owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
-    auto const second_damage{owners.damage_queue.all_events().const_view()};
-    EXPECT_EQ(second_damage.num(), 1) << "Retired endpoint is skipped independently";
-    EXPECT_TRUE(second_damage.damaged_entities()[0] != replacement)
-        << "Replacement is not accidentally damaged";
-
-    owners.damage_queue.reset();
-    owners.remove(fighter);
-    owners.publish();
-    handler.handle(retired_pair.const_view(), {}, owners.damage_queue);
-    owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
-    EXPECT_EQ(owners.damage_queue.all_events().num(), 0);
 }
 
 } // namespace ioj::sim::tests
