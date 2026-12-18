@@ -150,12 +150,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     enums.minimum_value[id] = minimum;
     enums.width[id] = requested_width.value_or(*required);
 
-    if (info.unique_codes && !minimum.negative && maximum.magnitude < count) {
-        for (auto const& entry : aliases) {
-            info.dense.push_back(entry.second);
-        }
-    }
-
     auto numeric = [&](auto n) { return enumerators.code[values[n]]; };
 
     for (auto& group : info.groups) {

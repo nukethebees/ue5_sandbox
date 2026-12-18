@@ -18,6 +18,7 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -161,13 +162,29 @@ class EnumLowering : public CppIRBuilder {
                 namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
         }
 
+        std::vector<EnumeratorId> dense;
+        if (std::ranges::any_of(helpers, is_schema_enum_helper_string_conversion)) {
+            auto const values{enums.values[schema]};
+            auto const count{values.size()};
+            auto const& codes{ctx.semantic.enumerators.code};
+            if (std::ranges::all_of(values, [&](EnumeratorId id) {
+                    auto const code{codes[id]};
+                    return !code.negative && code.magnitude < count;
+                })) {
+                dense.resize(count);
+                for (auto const id : values) {
+                    dense[codes[id].magnitude] = id;
+                }
+            }
+        }
+
         for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
             if (std::ranges::contains(helpers, helper)) {
                 auto const category{helper == lispb::LanguageKeyword::to_string ? "Name"
                                     : helper == lispb::LanguageKeyword::to_display_string
                                         ? "Display"
                                         : "Serialized"};
-                auto packed_enum_strings_result{packed_enum_strings(ctx, schema, category)};
+                auto packed_enum_strings_result{packed_enum_strings(ctx, schema, category, dense)};
                 RETURN_IF_ERROR(packed_enum_strings_result);
                 emission.header_global.push_back(*packed_enum_strings_result);
             }
@@ -184,19 +201,18 @@ class EnumLowering : public CppIRBuilder {
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
-    auto packed_enum_strings(LoweringContext& ctx, TypeId schema, std::string_view category)
-        -> ErrorOr<NodeId> {
+    auto packed_enum_strings(LoweringContext& ctx,
+                             TypeId schema,
+                             std::string_view category,
+                             std::span<EnumeratorId const> dense) -> ErrorOr<NodeId> {
 
         auto const& enums{ctx.graph.enums};
         auto const& enumerators{ctx.semantic.enumerators};
-        auto const declared_values{enums.values[schema]};
-        auto const value_count{declared_values.size()};
+        auto const values{dense.empty() ? enums.values[schema] : dense};
 
         auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified, NameOrigin::global)};
 
-        auto const& dense{enums.indices[schema].dense};
-        auto const values{dense.empty() ? declared_values : std::span<EnumeratorId const>{dense}};
         std::vector<Syntax> sparse_keys;
 
         if (dense.empty()) {
@@ -207,7 +223,7 @@ class EnumLowering : public CppIRBuilder {
 
         auto const name{ctx.text(ctx.graph.name(schema))};
         std::vector<std::string> names;
-        names.reserve(value_count);
+        names.reserve(values.size());
 
         for (auto const value : values) {
             auto const value_name{ctx.text(enumerators.name[value])};

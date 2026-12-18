@@ -29,7 +29,6 @@ struct EnumGroup {
 struct EnumIndex {
     std::vector<EnumGroup> groups;
     std::map<StringId, ioj::MinMax<std::size_t>> ranges;
-    std::vector<EnumeratorId> dense;
     std::set<SignedMagnitude> live;
     std::uint8_t unique_codes{};
     EnumeratorId first;
