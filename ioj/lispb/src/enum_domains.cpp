@@ -24,24 +24,6 @@
 #include <vector>
 
 namespace lispb {
-namespace {
-
-void allocate_group_members(std::span<ioj::IndexSpan> ranges,
-                            std::span<std::uint32_t> counts,
-                            std::vector<EnumeratorId>& values) {
-    auto size{values.size()};
-    auto const group_count{ranges.size()};
-    for (std::size_t g{}; g < group_count; ++g) {
-        assert(size + counts[g] <= UINT32_MAX);
-        ranges[g] = {static_cast<std::uint32_t>(size), counts[g]};
-        size += counts[g];
-        counts[g] = 0;
-    }
-
-    values.resize(size);
-}
-
-}
 
 auto SchemaAnalyzer::resolve_enum(TypeId id,
                                   std::optional<std::uint8_t> requested_width,
@@ -74,12 +56,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     }
 
     std::vector<StringId> group_names;
-    std::vector<std::uint32_t> ordered_counts;
-    std::vector<std::uint32_t> distinct_counts;
-    auto const group_index = [&](StringId group) {
-        auto const found{std::ranges::find(group_names, group)};
-        return static_cast<std::size_t>(found - group_names.begin());
-    };
 
     for (auto const value : values) {
         auto const key{enumerators.name[value]};
@@ -124,31 +100,23 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx, spelling);
         }
 
-        auto const [prior, inserted]{aliases.try_emplace(code, value)};
         auto const groups{enumerators.groups[value]};
         auto const group_count{groups.size()};
+
         for (std::size_t index{}; index < group_count; ++index) {
             auto const group{groups[index]};
+
             if (std::ranges::contains(groups.first(index), group)) {
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                     {}, ctx + " enumerator groups", diagnostics.strings().view(group));
             }
 
-            auto const g{group_index(group)};
-            if (g == group_names.size()) {
+            if (!std::ranges::contains(group_names, group)) {
                 group_names.push_back(group);
-                ordered_counts.push_back(0);
-                distinct_counts.push_back(0);
-            }
-
-            if (!is_count) {
-                ++ordered_counts[g];
-            }
-            if (inserted) {
-                ++distinct_counts[g];
             }
         }
 
+        auto const [prior, inserted]{aliases.try_emplace(code, value)};
         if (!inserted && !std::ranges::is_permutation(groups, enumerators.groups[prior->second])) {
             return diagnostics.add<
                 DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
@@ -192,43 +160,60 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     metadata.minimum_value()[row] = minimum;
     metadata.width()[row] = requested_width.value_or(*required);
 
-    assert(group_names.size() <= UINT32_MAX - enums.groups.num());
-    ioj::IndexSpan const chunk{enums.groups.num(), static_cast<std::uint32_t>(group_names.size())};
-    metadata.groups()[row] = chunk;
-    enums.groups.add_defaulted(chunk.count);
-    auto const groups{enums.groups.view(chunk.offset, chunk.count).resolve()};
-    std::ranges::copy(group_names, groups.names().begin());
+    auto const first_group{enums.groups.num()};
+    assert(group_names.size() <= UINT32_MAX - first_group);
 
-    if (!chunk.is_empty()) {
-        auto const ordered{groups.ordered()};
-        auto const distinct{groups.distinct()};
-        allocate_group_members(ordered, ordered_counts, enums.group_ordered_values);
-        allocate_group_members(distinct, distinct_counts, enums.group_distinct_values);
+    auto const non_count_values{enums.non_count_values(id)};
+    auto& ordered_values{enums.group_ordered_values};
+    auto& distinct_values{enums.group_distinct_values};
 
-        for (auto value : enums.non_count_values(id)) {
-            for (auto name_id : enumerators.groups[value]) {
-                auto const g{group_index(name_id)};
-                enums.group_ordered_values[ordered[g].offset + ordered_counts[g]++] = value;
+    for (auto const group : group_names) {
+        auto const ordered_offset{ordered_values.size()};
+
+        for (auto const value : non_count_values) {
+            if (std::ranges::contains(enumerators.groups[value], group)) {
+                ordered_values.push_back(value);
             }
         }
+
+        auto const distinct_offset{distinct_values.size()};
 
         for (auto const& entry : aliases) {
             auto const value{entry.second};
-            for (auto name_id : enumerators.groups[value]) {
-                auto const g{group_index(name_id)};
-                enums.group_distinct_values[distinct[g].offset + distinct_counts[g]++] = value;
+
+            if (std::ranges::contains(enumerators.groups[value], group)) {
+                distinct_values.push_back(value);
             }
         }
+
+        assert(ordered_values.size() <= UINT32_MAX);
+        assert(distinct_values.size() <= UINT32_MAX);
+
+        ioj::IndexSpan const ordered{
+            static_cast<std::uint32_t>(ordered_offset),
+            static_cast<std::uint32_t>(ordered_values.size() - ordered_offset)};
+
+        ioj::IndexSpan const distinct{
+            static_cast<std::uint32_t>(distinct_offset),
+            static_cast<std::uint32_t>(distinct_values.size() - distinct_offset)};
+
+        enums.groups.add(group, ordered, distinct, std::nullopt);
     }
+
+    ioj::IndexSpan const chunk{first_group, enums.groups.num() - first_group};
+    metadata.groups()[row] = chunk;
+
+    auto const groups{enums.groups.view(chunk.offset, chunk.count).resolve()};
 
     for (auto key : contiguous_groups) {
         auto const context{
             std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
-        auto const g{group_index(key)};
-        if (g == group_names.size()) {
+        auto const found{std::ranges::find(group_names, key)};
+        if (found == group_names.end()) {
             return diagnostics.add<DiagnosticKind::is_unknown>({}, context);
         }
 
+        auto const g{static_cast<std::size_t>(found - group_names.begin())};
         auto& range{groups.ranges()[g]};
         if (range) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
@@ -240,8 +225,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         }
 
         auto const distinct{groups.distinct()[g]};
-        auto const members{
-            std::span{enums.group_distinct_values}.subspan(distinct.offset, distinct.count)};
+        auto const members{std::span{distinct_values}.subspan(distinct.offset, distinct.count)};
         for (auto value : members) {
             if (value == count_value) {
                 continue;
