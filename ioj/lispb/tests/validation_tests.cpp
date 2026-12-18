@@ -510,6 +510,20 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                              return info.param.name;
                          });
 
+TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+      (integer-scalar Max_Speed :bit-width 32)
+      (record Limits (member speed @Max-Speed)))")};
+    auto const& graph{analyzed.graph};
+    auto const limits{find_test_type(ctx.strings, graph, "Limits").value()};
+    auto const speed{find_test_type(ctx.strings, graph, "Max_Speed").value()};
+
+    auto const& members{graph.records.members[limits]};
+    ASSERT_EQ(members.size(), 1U);
+    EXPECT_EQ(graph.children.type.type(members.front()), speed);
+}
+
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
     TestContext ctx;
     EXPECT_FALSE(analyze_source(ctx, "(table Data (column items @missing))"));
