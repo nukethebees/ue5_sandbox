@@ -146,16 +146,6 @@ TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
         {"float plain;", "float const fixed;", "float* ptr;", "float& ref;"});
 }
 
-TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
-    TestContext ctx;
-    EXPECT_FALSE(lispb::cpp::analyze_source(ctx,
-                                            R"(
-(external-type external_table) (export-cpp (map external_table "project::ExternalTable"))
-        (integer-scalar EntityIndex :signed false :minimum 0 :maximum 1023 :bit-width 10
- (relation index_into @external_table))
-)"));
-}
-
 TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
@@ -219,63 +209,29 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     EXPECT_EQ(members.type.type(row), child);
 }
 
-TEST(SemanticTypeGraph, OrdersSoaColumnRelationshipTargetBeforeUser) {
-    TestContext ctx;
-    auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
-(table Target (column values @Real))
-          (table User
-            (column identifiers @U32 (relation index_into @Target)))
-
-(export-cpp (header "Tables.h" User Target))
-)")};
-
-    auto const& soas{analyzed.graph.soas};
-    auto const& soa_columns{analyzed.semantic.soa_columns};
-    auto const target{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Target")};
-    auto const user{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "User")};
-    ASSERT_TRUE(target.has_value());
-    ASSERT_TRUE(user.has_value());
-    auto const columns{soas.members[*user]};
-    ASSERT_EQ(columns.size(), 1U);
-    auto const related{soa_columns.relationship[columns.front()]};
-    ASSERT_TRUE(related.has_value());
-    EXPECT_EQ(analyzed.semantic.semantic_relations.target[*related], *target);
-
-    auto const order{cpp::export_ok(ctx, analyzed).headers.front().order};
-    ASSERT_EQ(order.size(), 2U);
-    EXPECT_EQ(order.front(), *target);
-    EXPECT_EQ(order.back(), *user);
-}
-
-TEST(SemanticTypeGraph, OrdersFixedArrayElementAndRelationshipTargetBeforeRecord) {
+TEST(SemanticTypeGraph, OrdersFixedArrayElementBeforeRecord) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
 (record Position (member x @Real))
-          (record Table (member value @Real))
           (record Path
-            (member points @Position :count 8 (relation member_of @Table)))
+            (member points @Position :count 8))
 
-(export-cpp (header "Records.h" Path Position Table))
+(export-cpp (header "Records.h" Path Position))
 )")};
 
     auto const& records{analyzed.graph.records};
     auto const& record_members{analyzed.semantic.children};
     auto const position{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Position")};
-    auto const table{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Table")};
     auto const path{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Path")};
     ASSERT_TRUE(position.has_value());
-    ASSERT_TRUE(table.has_value());
     ASSERT_TRUE(path.has_value());
     auto const members{records.members[*path]};
     ASSERT_EQ(members.size(), 1U);
     EXPECT_EQ(record_members.type.type(members[0]), *position);
     EXPECT_EQ(record_members.count[members[0]], 8);
-    auto const related{record_members.relationship[members.front()]};
-    ASSERT_TRUE(related.has_value());
-    EXPECT_EQ(analyzed.semantic.semantic_relations.target[*related], *table);
 
     auto const order{cpp::export_ok(ctx, analyzed).headers.front().order};
-    ASSERT_EQ(order.size(), 3U);
+    ASSERT_EQ(order.size(), 2U);
     EXPECT_EQ(order.back(), *path);
 }
 

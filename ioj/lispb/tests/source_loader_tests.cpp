@@ -25,7 +25,6 @@
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/semantic_relations.h>
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>
 #include <lispb/soa_columns.h>
@@ -403,8 +402,7 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
       (table Fleet (column healths @Health))
       (packed-record PackedHealth :bits 16 (member health @Health))
       (integer-scalar Health :signed false :minimum 0 :maximum 65534 :bit-width 16
-        (code Invalid :value 65535 :sentinel true)
-        (relation references @Vessel))
+        (code Invalid :value 65535 :sentinel true))
 
 (export-cpp (header "Vitals.h" (namespace fixture Vessel Fleet PackedHealth Health)))
       (record Other (member health @Health))
@@ -418,7 +416,6 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     EXPECT_EQ(domains.bit_width[health].get(), 16);
     EXPECT_EQ(domains.maximum_value[health], PackedIntegerValue{65534});
     EXPECT_EQ(storage_bits(analyzed.graph.bit_layout(health)), 16U);
-    ASSERT_TRUE(analyzed.graph.integer_scalars.relationship[health].has_value());
     EXPECT_EQ(domains.named_codes[health].size(), 1);
 
     for (auto const name : {"Vessel", "PackedHealth", "Other"}) {
@@ -445,30 +442,18 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
     for (auto const projected : {false, true}) {
         SchemaSource files_;
         auto const projection{projected ? R"((export-cpp (header "Reasons.h" Reason)))" : ""};
-        files_.write_root(
-            " (integer-scalar Context :minimum 0 :maximum 10 (relation references @Reason))"
-            " (integer-scalar Reason :minimum 0 :maximum 10 :bit-width 8"
-            " (code Unknown :value 0) (code Invalid :value 255 :sentinel true)"
-            " (relation references @Context))" +
-            std::string{projection});
+        files_.write_root(" (integer-scalar Reason :minimum 0 :maximum 10 :bit-width 8"
+                          " (code Unknown :value 0) (code Invalid :value 255 :sentinel true))" +
+                          std::string{projection});
         auto const analyzed{files_.load_ok()};
 
         auto const reason{*find_test_type(files_.ctx.strings, analyzed.graph, "Reason")};
-        auto const ctx{*find_test_type(files_.ctx.strings, analyzed.graph, "Context")};
-        auto const& relationships{analyzed.graph.integer_scalars.relationship};
         EXPECT_EQ(storage_bits(analyzed.graph.bit_layout(reason)), 8U);
         EXPECT_EQ(export_ok(files_.ctx, analyzed).representation(reason).type.value != 0,
                   projected);
         auto const& domains{analyzed.graph.integer_scalars};
         EXPECT_EQ(domains.bit_width[reason].get(), 8U);
         EXPECT_EQ(domains.named_codes[reason].size(), 2U);
-
-        auto const reason_relationship{relationships[reason]};
-        auto const context_relationship{relationships[ctx]};
-        ASSERT_TRUE(reason_relationship.has_value());
-        ASSERT_TRUE(context_relationship.has_value());
-        EXPECT_EQ(analyzed.semantic.semantic_relations.target[*reason_relationship], ctx);
-        EXPECT_EQ(analyzed.semantic.semantic_relations.target[*context_relationship], reason);
 
         auto const generated{render_ok(files_.ctx, analyzed)};
         if (projected) {
@@ -606,7 +591,7 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
 (record Outer (member payload @Payload))
   (integer-scalar Index :signed false :minimum 0 :maximum 255)
   (record Payload (member inner @Inner))
-  (record Inner (member value @Real (relation references @Outer)))
+  (record Inner (member value @Real))
 
 (export-cpp (header "Mixed.h" Outer Payload Inner))
 )");
@@ -643,24 +628,14 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 ; Shared type definition.
  (external-type handle) (export-cpp (map handle "FHandle" :header "Handle.h"))
 (table FData
-    (column handles @handle
-      (relation offset_into @FData :unit elements)))
+    (column handles @handle))
 
 (export-cpp (header "Generated.h" FData))
 )");
     auto analyzed{files_.load_ok()};
-    auto const& semantic_relations{analyzed.semantic.semantic_relations};
-    auto const& soa_members{analyzed.semantic.soa_columns};
 
     ASSERT_EQ(analyzed.cpp.headers.size(), 1);
-    auto const& schema{schema_at(analyzed, 0)};
-    auto const& member{analyzed.graph.soas.members[schema][0]};
     EXPECT_TRUE(render_ok(files_.ctx, analyzed).front().content.contains("FHandle"));
-    ASSERT_TRUE(soa_members.relationship[member].has_value());
-    auto const relation_row{*soa_members.relationship[member]};
-    EXPECT_EQ(semantic_relations.kind[relation_row], lispb::LanguageKeyword::offset_into);
-    EXPECT_EQ(files_.text(analyzed.graph.name(semantic_relations.target[relation_row])), "FData");
-    EXPECT_EQ(semantic_relations.unit[relation_row], lispb::LanguageKeyword::elements);
 }
 
 TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
@@ -686,8 +661,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
 (packed-record FighterState :bits 32
     :bit-order msb-first
     :invalid-value 0x7fffffff
-    (member entity_index @FighterState_entity_indexEncoding
-      (relation index_into @FighterState))
+    (member entity_index @FighterState_entity_indexEncoding)
     (member state @State))
 (integer-scalar State :bit-width 12)
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true))
@@ -696,10 +670,8 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& packed_fields{analyzed.semantic.children};
     auto const& packed_named_codes{analyzed.semantic.packed_named_codes};
     auto const& packed_values{analyzed.graph.records};
-    auto const& semantic_relations{analyzed.semantic.semantic_relations};
     auto const& domains{analyzed.graph.integer_scalars};
     ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
     auto const& value{schema_at(analyzed, 0)};
@@ -708,8 +680,6 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     EXPECT_EQ(packed_values.invalid_value[value], std::uint64_t{0x7fffffff});
     EXPECT_TRUE(packed_values.packed[value]);
     ASSERT_EQ(packed_values.members[value].size(), 2);
-    auto const& index{packed_values.members[value][0]};
-    auto const index_row{index};
 
     auto const scalar{
         find_test_type(files_.ctx.strings, analyzed.graph, "FighterState_entity_indexEncoding")
@@ -726,12 +696,6 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     EXPECT_EQ(files_.text(packed_named_codes.name[invalid_row]), "Invalid");
     EXPECT_EQ(packed_named_codes.value[invalid_row], 1'048'575U);
     EXPECT_TRUE(packed_named_codes.sentinel[invalid_row]);
-    ASSERT_TRUE(packed_fields.relationship[index_row].has_value());
-    EXPECT_EQ(semantic_relations.kind[*packed_fields.relationship[index_row]],
-              lispb::LanguageKeyword::index_into);
-    EXPECT_EQ(files_.text(analyzed.graph.name(
-                  semantic_relations.target[*packed_fields.relationship[index_row]])),
-              "FighterState");
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -753,27 +717,13 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     :minimum 0
     :maximum 10
     (code Unknown :value 0)
-    (code Invalid :value 15 :sentinel true)
-    (relation index_into @EntityTable))
-  (integer-scalar EntityTable
-    :signed false
-    :minimum 0
-    :maximum 1023
-    :bit-width 10)
-  (integer-scalar PayloadOffset
-    :signed false
-    :minimum 0
-    :maximum 65535
-    :bit-width 16
-    (relation offset_into @EntityTable :unit bytes))
+    (code Invalid :value 15 :sentinel true))
 
 (export-cpp (header "SemanticValues.h" (namespace project DamageReason)))
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& integer_scalars{analyzed.graph.integer_scalars};
     auto const& packed_named_codes{analyzed.semantic.packed_named_codes};
-    auto const& semantic_relations{analyzed.semantic.semantic_relations};
     auto const& domains{analyzed.graph.integer_scalars};
     ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
     auto const& scalar{schema_at(analyzed, 0)};
@@ -785,19 +735,6 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     ASSERT_EQ(domains.named_codes[scalar].size(), 2U);
     EXPECT_EQ(packed_named_codes.value[domains.named_codes[scalar][1]], PackedIntegerValue{15});
     EXPECT_TRUE(packed_named_codes.sentinel[domains.named_codes[scalar][1]]);
-    ASSERT_TRUE(integer_scalars.relationship[scalar].has_value());
-    EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[scalar]],
-              lispb::LanguageKeyword::index_into);
-    EXPECT_EQ(files_.text(analyzed.graph.name(
-                  semantic_relations.target[*integer_scalars.relationship[scalar]])),
-              "EntityTable");
-    EXPECT_FALSE(semantic_relations.unit[*integer_scalars.relationship[scalar]].has_value());
-    auto const offset{find_test_type(files_.ctx.strings, analyzed.graph, "PayloadOffset").value()};
-    ASSERT_TRUE(integer_scalars.relationship[offset].has_value());
-    EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset]],
-              lispb::LanguageKeyword::offset_into);
-    EXPECT_EQ(semantic_relations.unit[*integer_scalars.relationship[offset]],
-              lispb::LanguageKeyword::bytes);
 }
 
 TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {

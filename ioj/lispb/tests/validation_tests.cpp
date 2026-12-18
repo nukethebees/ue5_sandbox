@@ -298,50 +298,6 @@ TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     )")));
 }
 
-TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
-    using K = DiagnosticKind;
-    struct Case {
-        std::string_view relation;
-        K expected;
-    };
-    for (auto test :
-         {Case{"references @Target", K::success},
-          Case{"offset_into @Target", K::offset_into_requires_an_explicit_unit},
-          Case{"references @Target :unit elements", K::unit_is_only_valid_for_offset_into},
-          Case{"offset_into @Target :unit bytes", K::success}}) {
-        for (auto owner : {"(table User (column value @U32 {}))",
-                           "(record User (member value @U32 {}))",
-                           "(integer-scalar User :signed false :bit-width 8 {})"}) {
-            TestContext ctx;
-            auto relation{std::format("(relation {})", test.relation)};
-            auto const source{std::format(
-                R"((record Target (member value @U32)) {} (export-cpp (header "Values.h" Target User)))",
-                std::vformat(owner, std::make_format_args(relation)))};
-            SCOPED_TRACE(source);
-            auto graph{analyze_source(ctx, source)};
-            if (test.expected == K::success) {
-                ASSERT_TRUE(graph);
-                EXPECT_TRUE(lower_graph(ctx, *graph));
-            } else {
-                ASSERT_FALSE(graph);
-                EXPECT_EQ(ctx.diagnostics.kind(graph.error()), test.expected);
-            }
-        }
-    }
-    for (auto relation :
-         {"index_into @Target", "count_of @Target", "offset_into @Target :unit bytes"}) {
-        TestContext ctx;
-        auto graph{analyze_source(
-            ctx,
-            std::format("(integer-scalar Target :bit-width 8) "
-                        "(integer-scalar User :signed true :bit-width 8 (relation {}))",
-                        relation))};
-        ASSERT_FALSE(graph);
-        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
-                  K::relationship_s_requires_an_unsigned_integer_scalar);
-    }
-}
-
 TEST(Validation, ValidatesEnumModuleConfiguration) {
     TestContext ctx;
     auto const graph{analyze_ok(ctx, R"(
