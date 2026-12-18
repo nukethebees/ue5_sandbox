@@ -54,14 +54,30 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
 
-    ASSERT_TRUE(compiler.sources().overlay(compiler.diagnostics(),
-                                           files.path("values.lispb"),
-                                           R"(
+    auto const path{files.path("values.lispb")};
+    auto const overlay{compiler.sources().overlay(compiler.diagnostics(), path, R"(
 (record Unsaved)
 
 (export-cpp (header "Values.h" Unsaved))
-)"));
+)")};
+    ASSERT_EQ(overlay.value, 0u);
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
+
+    files.write("values.lispb", R"(
+(record Saved)
+
+(export-cpp (header "Values.h" Saved))
+)");
+    EXPECT_TRUE(compile_text().contains("struct Unsaved"));
+
+    auto const replacement{compiler.sources().overlay(compiler.diagnostics(), path, R"(
+(record Replacement)
+
+(export-cpp (header "Values.h" Replacement))
+)")};
+    ASSERT_EQ(replacement.value, 0u);
+    EXPECT_TRUE(compile_text().contains("struct Replacement"));
+
     EXPECT_EQ(project.module_name(target), "test");
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
 }
