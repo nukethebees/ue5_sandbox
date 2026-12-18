@@ -12,7 +12,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 namespace lispb {
@@ -54,6 +53,7 @@ class Project {
     auto resolve(Diagnostics& diagnostics, SourceSpan location) -> DiagnosticId;
 
   private:
+    [[nodiscard]] auto find_module(StringId name) const -> std::optional<ProjectModuleId>;
     auto visit(Diagnostics& diagnostics,
                SourceSpan location,
                ProjectModuleId id,
@@ -65,6 +65,5 @@ class Project {
     std::vector<StringId> import_names_;
     std::vector<ProjectModuleId> edges_;
     std::vector<std::vector<ProjectModuleId>> closures_;
-    std::unordered_map<StringId, ProjectModuleId> names_;
 };
 }

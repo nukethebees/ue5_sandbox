@@ -23,12 +23,17 @@
 namespace lispb {
 
 auto Project::find_module(std::string_view name) const -> std::optional<ProjectModuleId> {
-    auto found{names_.find(strings_->find(name))};
-    if (found == names_.end()) {
+    return find_module(strings_->find(name));
+}
+
+auto Project::find_module(StringId name) const -> std::optional<ProjectModuleId> {
+    auto const names{modules_.names()};
+    auto const found{std::ranges::find(names, name)};
+    if (found == names.end()) {
         return {};
     }
 
-    return found->second;
+    return ProjectModuleId{static_cast<std::uint32_t>(found - names.begin())};
 }
 
 auto Project::module_name(ProjectModuleId id) const -> std::string_view {
@@ -53,7 +58,7 @@ auto Project::append(Diagnostics& diagnostics,
     using Result = ErrorOr<ProjectModuleId>;
 
     ProjectModuleId id{static_cast<std::uint32_t>(modules_.num())};
-    if (names_.contains(name)) {
+    if (find_module(name)) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::duplicate_module>(location, strings_->view(name)));
     }
@@ -68,7 +73,6 @@ auto Project::append(Diagnostics& diagnostics,
     modules_.add(name,
                  HandleRange{offset, static_cast<std::uint32_t>(imports.size())},
                  strings_->intern(output.generic_string()));
-    names_.emplace(name, id);
     source_paths_.push_back(std::move(source));
 
     return ok<Result>(id);
@@ -85,13 +89,13 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
         auto const range{modules.imports()[i]};
 
         for (auto name : std::span{import_names_}.subspan(range.offset, range.count)) {
-            auto found{names_.find(name)};
-            if (found == names_.end()) {
+            auto const found{find_module(name)};
+            if (!found) {
                 return diagnostics.add<DiagnosticKind::unknown_module_dependency>(
                     location, strings_->view(modules.names()[i]), strings_->view(name));
             }
 
-            edges_.push_back(found->second);
+            edges_.push_back(*found);
         }
     }
 
