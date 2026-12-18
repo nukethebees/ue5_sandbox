@@ -72,7 +72,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     append_columns,
     availability_provider,
     bind_access,
-    bit_order,
     bit_width,
     bits,
     body,
@@ -160,8 +159,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     formatter,
     cycle_next,
     cycle_previous,
-    lsb_first,
-    msb_first,
     shared,
     keyboard_mouse,
     controller,
@@ -715,9 +712,6 @@ using ioj::to_serialized_string;
         case 9ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
                 case 'b': {
-                    if (value == "bit-order") {
-                        return LanguageKeyword::bit_order;
-                    }
                     if (value == "bit-width") {
                         return LanguageKeyword::bit_width;
                     }
@@ -732,18 +726,6 @@ using ioj::to_serialized_string;
                 case 'f': {
                     if (value == "formatter") {
                         return LanguageKeyword::formatter;
-                    }
-                    return std::nullopt;
-                }
-                case 'l': {
-                    if (value == "lsb-first") {
-                        return LanguageKeyword::lsb_first;
-                    }
-                    return std::nullopt;
-                }
-                case 'm': {
-                    if (value == "msb-first") {
-                        return LanguageKeyword::msb_first;
                     }
                     return std::nullopt;
                 }
@@ -1678,8 +1660,7 @@ inline constexpr std::array<LanguageKeyword, 10ULL>
     }
 }
 
-inline constexpr std::array<LanguageKeyword, 7ULL> language_keyword_schema_record_properties_values{
-    LanguageKeyword::bit_order,
+inline constexpr std::array<LanguageKeyword, 6ULL> language_keyword_schema_record_properties_values{
     LanguageKeyword::bits,
     LanguageKeyword::comparison,
     LanguageKeyword::constraint_policy,
@@ -1691,8 +1672,6 @@ inline constexpr std::array<LanguageKeyword, 7ULL> language_keyword_schema_recor
 [[nodiscard]] constexpr auto is_schema_record_properties(LanguageKeyword const value) noexcept
     -> bool {
     switch (value) {
-        case LanguageKeyword::bit_order:
-
         case LanguageKeyword::bits:
 
         case LanguageKeyword::comparison:
@@ -1994,15 +1973,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
     return value >= LanguageKeyword::to_string && value <= LanguageKeyword::to_serialized_string;
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_bit_order_values{
-    LanguageKeyword::lsb_first,
-    LanguageKeyword::msb_first,
-};
-
-[[nodiscard]] constexpr auto is_schema_bit_order(LanguageKeyword const value) noexcept -> bool {
-    return value >= LanguageKeyword::lsb_first && value <= LanguageKeyword::msb_first;
-}
-
 inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_setting_device_values{
     LanguageKeyword::shared,
     LanguageKeyword::keyboard_mouse,
@@ -2235,7 +2205,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::append_columns,
             lispb::LanguageKeyword::availability_provider,
             lispb::LanguageKeyword::bind_access,
-            lispb::LanguageKeyword::bit_order,
             lispb::LanguageKeyword::bit_width,
             lispb::LanguageKeyword::bits,
             lispb::LanguageKeyword::body,
@@ -2323,8 +2292,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::formatter,
             lispb::LanguageKeyword::cycle_next,
             lispb::LanguageKeyword::cycle_previous,
-            lispb::LanguageKeyword::lsb_first,
-            lispb::LanguageKeyword::msb_first,
             lispb::LanguageKeyword::shared,
             lispb::LanguageKeyword::keyboard_mouse,
             lispb::LanguageKeyword::controller,
@@ -2370,7 +2337,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "union\000value\000form\000ieee754-binary16\000ieee754-binary32\000ieee754-"
             "binary64\000signed\000none\000equality\000three-way\000toggle\000choice\000float-"
             "range\000integer-range\000custom\000append-columns\000availability-provider\000bind-"
-            "access\000bit-order\000bit-width\000bits\000body\000category\000case\000enum-"
+            "access\000bit-width\000bits\000body\000category\000case\000enum-"
             "accessor\000comparison\000const\000constexpr\000constraint-policy\000count\000custom-"
             "row\000default\000definition-in-source\000definitions-in-"
             "source\000dependencies\000device\000description\000display-name\000enum-"
@@ -2388,28 +2355,28 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "return-type\000using-declarations\000validation\000validation-"
             "dependencies\000pack\000groups\000contiguous-groups\000dec-pre\000to-string\000to-"
             "display-string\000to-serialized-string\000try-parse-"
-            "serialized\000traits\000formatter\000cycle-next\000cycle-previous\000lsb-first\000msb-"
-            "first\000shared\000keyboard-"
+            "serialized\000traits\000formatter\000cycle-next\000cycle-"
+            "previous\000shared\000keyboard-"
             "mouse\000controller\000function\000parameter\000class\000public\000protected\000privat"
             "e\000type-ref\000member\000column\000view-function\000mutable-view-"
             "function\000projections\000cpp\000s7\000exclude\000all\000constructor\000positional"
             "\000reader-"
             "includes\000control\000setting\000group\000code\000pointer\000reference\000module\000m"
             "ethod\000line-length\000indent-width\000true\000false",
-            std::array<std::uint16_t, 181>{
+            std::array<std::uint16_t, 178>{
                 0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
                 93,   100,  107,  118,  122,  137,  151,  156,  172,  180,  194,  200,  213,  230,
                 243,  251,  263,  272,  277,  292,  299,  313,  320,  326,  333,  346,  352,  357,
                 374,  391,  408,  415,  420,  429,  439,  446,  453,  465,  479,  486,  501,  523,
-                535,  545,  555,  560,  565,  574,  579,  593,  604,  610,  620,  638,  644,  655,
-                663,  684,  706,  719,  726,  738,  751,  762,  768,  788,  811,  829,  845,  862,
-                878,  894,  901,  908,  920,  928,  950,  957,  965,  975,  982,  997,  1011, 1027,
-                1038, 1042, 1050, 1064, 1068, 1076, 1086, 1096, 1105, 1114, 1126, 1134, 1151, 1160,
-                1168, 1177, 1186, 1202, 1211, 1227, 1234, 1241, 1246, 1254, 1271, 1275, 1287, 1302,
-                1316, 1336, 1344, 1365, 1384, 1395, 1419, 1424, 1431, 1449, 1457, 1467, 1485, 1506,
-                1527, 1534, 1544, 1555, 1570, 1580, 1590, 1597, 1612, 1623, 1632, 1642, 1648, 1655,
-                1665, 1673, 1682, 1689, 1696, 1710, 1732, 1744, 1748, 1751, 1759, 1763, 1775, 1786,
-                1802, 1810, 1818, 1824, 1829, 1837, 1847, 1854, 1861, 1873, 1886, 1891, 1897},
+                535,  545,  550,  555,  564,  569,  583,  594,  600,  610,  628,  634,  645,  653,
+                674,  696,  709,  716,  728,  741,  752,  758,  778,  801,  819,  835,  852,  868,
+                884,  891,  898,  910,  918,  940,  947,  955,  965,  972,  987,  1001, 1017, 1028,
+                1032, 1040, 1054, 1058, 1066, 1076, 1086, 1095, 1104, 1116, 1124, 1141, 1150, 1158,
+                1167, 1176, 1192, 1201, 1217, 1224, 1231, 1236, 1244, 1261, 1265, 1277, 1292, 1306,
+                1326, 1334, 1355, 1374, 1385, 1409, 1414, 1421, 1439, 1447, 1457, 1475, 1496, 1517,
+                1524, 1534, 1545, 1560, 1567, 1582, 1593, 1602, 1612, 1618, 1625, 1635, 1643, 1652,
+                1659, 1666, 1680, 1702, 1714, 1718, 1721, 1729, 1733, 1745, 1756, 1772, 1780, 1788,
+                1794, 1799, 1807, 1817, 1824, 1831, 1843, 1856, 1861, 1867},
         },
     },
 };
