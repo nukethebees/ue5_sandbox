@@ -11,14 +11,12 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/soa_types.h>
 #include <lispb/soas.h>
 #include <lispb/tagged_unions.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <span>
 #include <vector>
 
@@ -38,8 +36,6 @@ class TypeGraph {
     Soas soas;
     TaggedUnions tagged_unions;
 
-    auto table(TypeId schema) const -> Table const& { return tables_.at(schema); }
-
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
 
     auto name(TypeId id) const -> StringId;
@@ -53,7 +49,6 @@ class TypeGraph {
     auto register_type(LanguageKeyword kind) -> TypeId;
     void finish_registration();
 
-    std::map<TypeId, Table> tables_;
     std::vector<BitLayout> bit_layouts_;
 
     std::array<std::uint32_t, 256> bases_{};

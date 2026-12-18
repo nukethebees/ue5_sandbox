@@ -20,7 +20,6 @@
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
 #include <lispb/soa_columns.h>
-#include <lispb/soa_types.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -199,15 +198,14 @@ class SoaApiLowering : public CppIRBuilder {
             result.add(header_function(add_function(function))).new_lines(1);
         }
 
-        auto const& table{ctx.graph.table(schema)};
-        if (table.mapped) {
+        if (soas.mapped[schema]) {
             result
                 .add(using_declaration(store_text("writable_equivalent"),
                                        named_type("equivalent_type")))
                 .new_lines(1);
             std::vector<Syntax> values;
 
-            for (auto const& column : table.columns) {
+            for (auto const& column : soas.columns[schema]) {
                 if (is_valid(ctx.semantic.nested(column.path.back()))) {
                     continue;
                 }

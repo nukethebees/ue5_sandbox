@@ -7,7 +7,6 @@
 #include <lispb/index.h>
 #include <lispb/indexed_column.h>
 #include <lispb/record_fields.h>
-#include <lispb/soa_types.h>
 #include <lispb/type_expressions.h>
 
 #include <map>

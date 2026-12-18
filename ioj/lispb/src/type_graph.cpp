@@ -22,7 +22,6 @@
 #include <lispb/semantic_relations.h>
 #include <lispb/settings.h>
 #include <lispb/soa_columns.h>
-#include <lispb/soa_types.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -35,7 +34,6 @@
 #include <cstdint>
 #include <format>
 #include <iterator>
-#include <map>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -333,10 +331,10 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
     }
 
     auto const& members{semantic.soa_columns};
-    auto const schema{type};
+    auto& soas{graph.soas};
+    auto& mapped{soas.mapped[type]};
+    mapped = is_valid(soas.equivalent_type.type(type));
 
-    auto& table{graph.tables_[schema]};
-    table.mapped = is_valid(graph.soas.equivalent_type.type(schema));
     std::set<std::string> leaves;
     auto append = [&](TableColumn column) -> DiagnosticId {
         auto const member{column.path.back()};
@@ -346,30 +344,29 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
                 {}, name);
         }
 
-        table.columns.push_back(std::move(column));
+        soas.columns[type].push_back(std::move(column));
         return {};
     };
 
-    for (auto member : graph.soas.members[schema]) {
+    for (auto member : soas.members[type]) {
         auto const name{members.name[member]};
-        if (!table.direct.emplace(name, member).second) {
+        if (!soas.direct[type].emplace(name, member).second) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                {}, std::format("Table '{}' columns", str(graph.name(schema))), str(name));
+                {}, std::format("Table '{}' columns", str(graph.name(type))), str(name));
         }
 
         if (members.mask_field[member]) {
-            table.mask_members.push_back(member);
+            soas.mask_members[type].push_back(member);
         }
 
-        table.mapped &= members.equivalent_member[member].has_value();
+        mapped &= members.equivalent_member[member].has_value();
         auto const child{semantic.nested(member)};
         RETURN_IF_ERROR(append({str(name), {member}}));
         if (is_valid(child)) {
             RETURN_IF_ERROR(follow(child));
-            auto const& nested{graph.table(child)};
-            table.mapped &= nested.mapped;
+            mapped &= soas.mapped[child];
 
-            for (auto const& leaf : nested.columns) {
+            for (auto const& leaf : soas.columns[child]) {
                 TableColumn column{std::format("{}_{}", str(name), leaf.name), {member}};
                 column.path.append_range(leaf.path);
                 RETURN_IF_ERROR(append(std::move(column)));
@@ -483,7 +480,11 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.equivalent_constructor,
                                     rows.field_mask_name,
                                     rows.field_enum_name,
-                                    rows.const_view_functions);
+                                    rows.const_view_functions,
+                                    rows.direct,
+                                    rows.columns,
+                                    rows.mask_members,
+                                    rows.mapped);
             break;
         }
         case LanguageKeyword::facade: {

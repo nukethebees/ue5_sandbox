@@ -23,7 +23,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
         std::format("SOA '{}' function '{}'", schema_name, str(semantic.functions.name[function]))};
     if (auto pending{append_columns.find(function)}; pending != append_columns.end()) {
         auto& resolved{semantic.functions.append_columns[function].emplace()};
-        auto const& direct{graph.table(schema).direct};
+        auto const& direct{graph.soas.direct[schema]};
 
         for (auto column : pending->second) {
             auto it{direct.find(column)};
@@ -76,7 +76,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
 
                 std::string key{name};
                 std::ranges::replace(key, '-', '_');
-                auto const& members{graph.table(current).direct};
+                auto const& members{graph.soas.direct[current]};
                 auto const found{members.find(diagnostics.strings().find(key))};
                 if (found == members.end()) {
                     return diagnostics.add<DiagnosticKind::soa_has_no_column>(

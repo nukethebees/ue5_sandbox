@@ -9,9 +9,17 @@
 #include <lispb/type_expressions.h>
 
 #include <cstdint>
+#include <map>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace lispb {
+
+struct TableColumn {
+    std::string name;
+    std::vector<SoaColumnId> path;
+};
 
 struct Soas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::table>;
@@ -28,6 +36,11 @@ struct Soas {
     Column<std::optional<StringId>> field_mask_name;
     Column<std::optional<StringId>> field_enum_name;
     ListColumn<FunctionId, Indexing> const_view_functions;
+
+    Column<std::map<StringId, SoaColumnId>> direct;
+    Column<std::vector<TableColumn>> columns;
+    Column<std::vector<SoaColumnId>> mask_members;
+    Column<std::uint8_t> mapped;
 };
 
 }

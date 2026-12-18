@@ -3,7 +3,6 @@
 #include "cpp_export.h"
 
 #include <lispb/error_or.h>
-#include <lispb/soa_types.h>
 
 namespace lispb {
 class SemanticModel;

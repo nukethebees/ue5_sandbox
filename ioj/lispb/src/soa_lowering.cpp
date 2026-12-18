@@ -278,7 +278,7 @@ class SoaLowering : public CppIRBuilder {
         auto body{node_list()};
         std::vector<Syntax> arguments;
 
-        for (auto const& column : ctx.graph.table(schema).columns) {
+        for (auto const& column : ctx.graph.soas.columns[schema]) {
             auto const member{column.path.back()};
             auto const name{ctx.text(ctx.semantic.soa_columns.name[member])};
             auto const receiver{
@@ -494,7 +494,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& soas{ctx.graph.soas};
         auto const& members{decls.soa_columns};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const& selected{ctx.graph.table(schema).mask_members};
+        auto const& selected{soas.mask_members[schema]};
         if (selected.empty()) {
             return {};
         }

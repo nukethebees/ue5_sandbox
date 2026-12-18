@@ -34,7 +34,6 @@
 #include <lispb/settings.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soa_mask_dimensions.h>
-#include <lispb/soa_types.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/tagged_unions.h>
@@ -724,8 +723,7 @@ class Validator {
                 }
             }
 
-            auto const& table{graph_.table(schema)};
-            for (auto const& column : table.columns) {
+            for (auto const& column : soas.columns[schema]) {
                 auto const& name{column.name};
                 if (name == "column_count" || name.contains("__") || name.back() == '_') {
                     return diagnostics_.add<
@@ -734,7 +732,7 @@ class Validator {
                 }
             }
 
-            for (auto member : table.mask_members) {
+            for (auto member : soas.mask_members[schema]) {
                 if (!soas.field_mask_name[schema].has_value()) {
                     return diagnostics_.add<
                         DiagnosticKind::table_column_is_a_mask_field_without_a_generated_field>(
@@ -772,13 +770,13 @@ class Validator {
                         {}, schema_name);
             }
 
-            if (soas.field_mask_name[schema].has_value() && table.mask_members.empty()) {
+            if (soas.field_mask_name[schema].has_value() && soas.mask_members[schema].empty()) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_generated_field_mask_must_contain_at_least_one_field>(
                         {}, schema_name);
             }
 
-            if (mapped_members != 0 && mapped_members != table.direct.size()) {
+            if (mapped_members != 0 && mapped_members != soas.direct[schema].size()) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_equivalent_member_mappings_must_cover_every_column>(
                         {});
