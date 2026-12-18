@@ -180,7 +180,6 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const locations{instances.locations().const_view().resolve()};
     auto const velocities{instances.velocities().const_view().resolve()};
     auto const lifetimes{instances.lifetimes_remaining()};
-    auto const instigator_ids{instances.instigator_ids()};
 
     parallel_for(n, [=](std::uint32_t const begin, std::uint32_t const end) {
         SANDBOX_PROFILE_SCOPE("trace_job");
@@ -197,14 +196,8 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         }
 
         auto const hits{trace_results.slice(begin, trace_count)};
-        auto const ignored_entities{
-            std::span<EntityId const>{instigator_ids}.subspan(begin, trace_count)};
-        inputs.spatial_query_manager.trace_closest_lines(&inputs.tables,
-                                                         inputs.player_id,
-                                                         trace_locations,
-                                                         ends.const_view(),
-                                                         hits,
-                                                         ignored_entities);
+        inputs.spatial_query_manager.trace_closest_lines(
+            &inputs.tables, inputs.player_id, trace_locations, ends.const_view(), hits);
     });
 
     auto const trace_hits{hit_storage.const_view()};
@@ -221,6 +214,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
     inputs.impacts.reserve(inputs.impacts.num() + hit_count);
     auto const damages{instances.damages()};
+    auto const instigator_ids{instances.instigator_ids()};
     auto const sources{instances.sources()};
 
     auto const writable{instances_.view()};

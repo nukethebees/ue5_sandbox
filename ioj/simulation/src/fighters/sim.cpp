@@ -959,7 +959,6 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     Vectors3f line_of_sight_starts{*scratch_resource};
     Vectors3f line_of_sight_ends{*scratch_resource};
     FrameArray<LineQueryResult> line_of_sight_results{scratch_resource};
-    FrameArray<EntityId> firing_ignored_entities{scratch_resource};
 
     auto const los_check_buffer{config_.settings.los_check_buffer};
     TickCountdownView<std::int16_t> const cooldowns{
@@ -995,13 +994,11 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     auto const firing_count{can_fire.num()};
     line_of_sight_starts.set_num(firing_count);
     line_of_sight_ends.set_num(firing_count);
-    firing_ignored_entities.set_num(firing_count);
     for (std::uint32_t index{}; index < firing_count; ++index) {
         auto const fighter_index{can_fire[index]};
         auto const element{static_cast<std::size_t>(fighter_index)};
         auto const direction{aim(fighter_index)};
         auto const end_offset{los_check_buffer + target_radii[element]};
-        firing_ignored_entities[index] = entity_ids[element];
         line_of_sight_starts.set(index,
                                  predicted_location(fighter_index) +
                                      direction * config_.settings.fire_point_distance);
@@ -1020,8 +1017,7 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
         line_of_sight_starts.const_view().resolve(),
         line_of_sight_ends.const_view().resolve(),
         {line_of_sight_results.data(), static_cast<std::size_t>(line_of_sight_results.num())},
-        scratch_resource,
-        {firing_ignored_entities.data(), static_cast<std::size_t>(firing_ignored_entities.num())});
+        scratch_resource);
 
     for (auto remaining{can_fire.num()}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
