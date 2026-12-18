@@ -37,8 +37,6 @@
 
   (diagnostic diagnostic_no_arguments expected_import_module_name
     "expected (import module name ...)")
-  (diagnostic diagnostic_no_arguments import_requires_a_direct_manifest_dependency
-    "import requires a direct manifest dependency")
   (diagnostic diagnostic_no_arguments cannot_export_an_unbound_name "cannot export an unbound name")
   (diagnostic diagnostic_no_arguments enum_string_table_exceeds_uint32_t_offsets
     "Enum string table exceeds uint32_t offsets")
@@ -52,12 +50,6 @@
     "Expected one entry per generated output path")
   (diagnostic diagnostic_no_arguments invalid_path_in_generated_output_inventory
     "Invalid path in generated output inventory")
-  (diagnostic diagnostic_no_arguments project_must_contain_exactly_one_lispb_project_form
-    "project must contain exactly one 'lispb-project' form")
-  (diagnostic diagnostic_no_arguments unsupported_lispb_language_version_expected_2
-    "unsupported Lispb language version; expected 2")
-  (diagnostic diagnostic_no_arguments expected_a_documentation_path_and_a_list_of_root_record
-    "Expected a documentation path and a list of root record tags")
   (diagnostic diagnostic_no_arguments expected_a_scheme_default_expression
     "expected a Scheme default expression")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_s7_expression
@@ -208,8 +200,6 @@
     "reader prefix requires an operand")
   (diagnostic diagnostic_no_arguments expected_closing_parenthesis "expected ')' after expression")
   (diagnostic diagnostic_no_arguments expected_fmt_all_file "expected fmt all <file>")
-  (diagnostic diagnostic_no_arguments expected_a_manifest_action_and_module_name
-    "Expected a manifest, action and module name")
 
   (diagnostic diagnostic_string packed_projection_has_no_fixed_width_encoding
     "Packed projection has no fixed-width encoding: {}")
@@ -266,10 +256,7 @@
   (diagnostic diagnostic_string group_field_has_no_independent_packed_accessor
     "group field '{}' has no independent packed accessor")
   (diagnostic diagnostic_string duplicate_module "duplicate module '{}'")
-  (diagnostic diagnostic_string duplicate_module_file "duplicate module file '{}'")
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
-  (diagnostic diagnostic_string must_be_project_path "{} must be (project-path ...)")
-  (diagnostic diagnostic_string must_be_relative "{} must be relative")
   (diagnostic diagnostic_string record_positional_constructor_must_require_every_field
     "Record '{}' positional constructor must require every field")
   (diagnostic diagnostic_string expected_pointer_or_reference_got
@@ -481,8 +468,6 @@
     "Cannot lock generated output inventory: {} ({})")
   (diagnostic diagnostic_string_string cannot_read_generated_output_inventory
     "Cannot read generated output inventory: {} ({})")
-  (diagnostic diagnostic_string_string unknown_module_dependency
-    "unknown module dependency: {} -> {}")
   (diagnostic diagnostic_string_string module_cycle "module cycle: {}{}")
   (diagnostic diagnostic_string_string
     record_field_inline_members_requires_a_single_packed_record_value

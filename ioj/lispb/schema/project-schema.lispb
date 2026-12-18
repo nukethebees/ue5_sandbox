@@ -1,6 +1,4 @@
 (import common-scalars UInt32)
-(import compiler-types index_span project_module_id string_id)
-
 (import packed-flags packed-flags)
 
 (enum ValueKind
@@ -62,14 +60,7 @@
     (bool_ "bool" (reserved_macro_name))
     (settings_module "settings-module" (reserved_macro_name declaration_form))
     (include "include" (reserved_macro_name))
-    (project "lispb-project" (reserved_macro_name))
     (rest "&rest" (reserved_macro_name))
-    (project_path "project-path" ())
-    (language_version "language-version" (project_properties))
-    (project_root "project-root" (project_properties))
-    (imports "imports" (project_module_properties))
-    (output_root "output-root" (project_module_properties))
-    (artifact "artifact" (project_module_properties))
     (enum_ "enum" (schema_declaration declaration_form))
     (integer_scalar "integer-scalar" (schema_declaration declaration_form))
     (record "record" (schema_declaration declaration_form))
@@ -226,25 +217,14 @@
     (code "code" (schema_integer_scalar_declarations))
     (pointer "pointer" (type_form))
     (reference "reference" (type_form))
-    (module_ "module" (project_declarations))
     (method "method" (schema_facade_declarations schema_facade_access_section_declarations))
     (line_length "line-length" (formatter_properties))
     (indent_width "indent-width" (formatter_properties))
     (true_ "true" ())
     (false_ "false" ())))
 
-(table ProjectModules
-  (column names @string_id)
-  (column imports @index_span)
-  (column output_paths @string_id))
-(table DocumentationOutputs
-  (column targets @project_module_id)
-  (column paths @string_id)
-  (column roots @index_span))
-
 (export-cpp
   (header "value_id.h" (namespace lispb ValueKind ValueId))
   (header "token_kind.h" (namespace lispb TokenKind))
   (header "word_spelling.h" (namespace lispb WordSpelling))
-  (header "language_keyword.h" (namespace lispb LanguageKeyword))
-  (header "project_tables.h" (namespace lispb ProjectModules DocumentationOutputs)))
+  (header "language_keyword.h" (namespace lispb LanguageKeyword)))
