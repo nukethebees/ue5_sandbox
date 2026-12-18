@@ -521,7 +521,6 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     FrameArray<EntityId> static_overlaps{&scratch};
     spatial_queries_.detect_overlaps(
         entity_tables_, overlap_candidates_, entity_overlaps, static_overlaps, &scratch);
-    missiles_.filter_launch_contacts(entity_overlaps);
     overlap_handler_.handle(entity_overlaps.const_view(), static_overlaps, damage_queue_);
 }
 

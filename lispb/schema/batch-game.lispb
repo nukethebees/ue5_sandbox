@@ -51,7 +51,6 @@
 
 (table MissileEntities
   (column entity_ids EntityId)
-  (column separated UInt8)
   (column remaining_ticks TickCount)
   (column instigator_ids EntityId))
 

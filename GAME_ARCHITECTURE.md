@@ -284,7 +284,7 @@ flowchart TD
 
 The hit that depletes health receives kill credit. Same-tick hit order is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
 
-Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target and ignore launch contact with their source until separated. A missile can pass through an object between successive overlap checks.
+Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target. A missile can pass through an object between successive overlap checks.
 
 
 [Level timing](LevelScripts/docs/logic.md)

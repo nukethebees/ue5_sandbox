@@ -3,7 +3,6 @@
 #include <ioj/duration.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
-#include <ioj/sim/collision/entity_overlaps.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -56,38 +55,6 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
         ticks[i] = lifetime_;
     }
     launches_.reset();
-}
-
-void Missiles::filter_launch_contacts(collision::EntityEntityOverlaps& pairs) {
-    if (entities_.is_empty()) {
-        return;
-    }
-    auto const rows{entities_.view()};
-    auto const separated{rows.separated()};
-    auto const sources{rows.instigator_ids()};
-    auto const contacts{pairs.view()};
-    auto const first{contacts.first_entities()};
-    auto const second{contacts.second_entities()};
-    auto const count{pairs.num()};
-    std::uint32_t output{};
-    for (std::uint32_t i{}; i < count; ++i) {
-        auto const missile{first[i].entity_type() == EntityType::Missile ? first[i] : second[i]};
-        if (missile.entity_type() == EntityType::Missile) {
-            auto const row{local_rows_[missile]};
-            auto& state{separated[row]};
-            auto const other{first[i] == missile ? second[i] : first[i]};
-            if (!state && sources[row] == other) {
-                state = 2;
-                continue;
-            }
-        }
-        first[output] = first[i];
-        second[output++] = second[i];
-    }
-    pairs.set_num(output);
-    for (auto& state : separated) {
-        state = state == 2 ? 0 : 1;
-    }
 }
 
 void Missiles::expire(DamageQueue& damage) {

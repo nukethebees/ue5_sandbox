@@ -11,9 +11,6 @@
 #include <vector>
 
 namespace ioj::sim {
-namespace collision {
-struct EntityEntityOverlaps;
-}
 class ExplosionSystem;
 struct EntityTables;
 class EntityLedger;
@@ -29,7 +26,6 @@ class Missiles {
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.add(origin, direction, instigator);
     }
-    void filter_launch_contacts(collision::EntityEntityOverlaps& pairs);
     void expire(DamageQueue& damage);
     void resolve(EntityTables& tables,
                  DamageQueue const& damage,
