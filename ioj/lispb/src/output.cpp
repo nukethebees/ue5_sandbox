@@ -427,11 +427,9 @@ auto other_claims(Diagnostics& diagnostics, PublicationOptions const& options)
         RETURN_IF_ERROR(parse_inventory_result);
 
         for (auto const& [relative, entry] : *parse_inventory_result) {
-            if (options.entries.contains(entry)) {
-                auto const destination{inventory.parent_path() / relative};
-                RETURN_IF_ERROR(
-                    claim_output(diagnostics, claims, lispb::output_path_key(destination), entry));
-            }
+            auto const destination{inventory.parent_path() / relative};
+            RETURN_IF_ERROR(
+                claim_output(diagnostics, claims, lispb::output_path_key(destination), entry));
         }
     }
 
@@ -527,7 +525,7 @@ static auto compare_outputs(Diagnostics& diagnostics,
 
     for (auto const& [path, owner] : previous_inventory) {
         keys.emplace(lispb::output_path_key(path), path);
-        if (owner != entry && options.entries.contains(owner)) {
+        if (owner != entry) {
             inventory.emplace(path, owner);
         }
     }
