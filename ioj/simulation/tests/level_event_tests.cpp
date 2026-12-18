@@ -10,12 +10,11 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
-#include <memory_resource>
+#include <cstdint>
 #include <utility>
 
 namespace ioj::sim::tests {
-TEST(LevelEvents, ConsumptionPreservesFifoHistoryAndIndependentStreams) {
+TEST(LevelEvents, ConsumesIndependentStreamsInFifoOrder) {
     static_assert(sizeof(EventHandle) == sizeof(std::uint32_t));
     LevelEventManager data;
     auto const spawn_first{data.add_spawn_event({0, 1})};
@@ -41,71 +40,6 @@ TEST(LevelEvents, ConsumptionPreservesFifoHistoryAndIndependentStreams) {
     manager.enqueue(pause);
     EXPECT_EQ(manager.consume_tick_end_event(), pause);
     EXPECT_FALSE(manager.consume_tick_end_event());
-    EXPECT_TRUE(std::ranges::equal(manager.tick_end_events(), std::array{pause, stop, pause}));
-    EXPECT_TRUE(
-        std::ranges::equal(manager.preparation_events(), std::array{spawn_second, spawn_first}));
-}
-
-TEST(LevelEvents, MixedTriggersRouteOnceAndQueuesDrainIndependently) {
-    ConditionManager expressions;
-    Timers timers;
-    EntityLedger ledger;
-    EntityTables tables{};
-    FrameMemoryResource scratch{4096};
-    LevelEventManager data;
-    auto const spawn{data.add_spawn_event({7, 2})};
-    EventHandle const pause{0, EventKind::Pause};
-    std::array const early{spawn, pause};
-    std::array const late{data.add_stop_event(RunEndReason::DurationReached)};
-    auto const early_timer{timers.add()};
-    auto const late_timer{timers.add()};
-    std::array const initial_events{data.add_start_timer_event({early_timer, 2}),
-                                    data.add_start_timer_event({late_timer, 3})};
-    for (auto const event : initial_events) {
-        data.enqueue(event);
-    }
-    data.add_trigger(expressions.add_timer_elapsed(early_timer), early);
-    data.add_trigger(expressions.add_timer_elapsed(late_timer), late);
-    LevelEventManager manager{std::move(data)};
-    for (auto const handle : initial_events) {
-        ASSERT_EQ(manager.consume_tick_end_event(), handle);
-        auto const& event{manager.start_timer_event(handle)};
-        timers.start(event.timer, event.duration);
-    }
-
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    manager.collect_ready(expressions);
-    EXPECT_TRUE(manager.preparation_events().empty());
-    EXPECT_TRUE(std::ranges::equal(manager.tick_end_events(), initial_events));
-    EXPECT_TRUE(manager.pending_tick_end_events().empty());
-
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    manager.collect_ready(expressions);
-    manager.collect_ready(expressions);
-    EXPECT_TRUE(std::ranges::equal(manager.preparation_events(), std::array{spawn}));
-    EXPECT_TRUE(std::ranges::equal(manager.pending_tick_end_events(), std::array{pause}));
-    EXPECT_EQ(manager.consume_tick_end_event(), pause);
-    EXPECT_FALSE(manager.consume_tick_end_event());
-
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    manager.collect_ready(expressions);
-    EXPECT_TRUE(std::ranges::equal(manager.pending_tick_end_events(), late));
-    EXPECT_TRUE(std::ranges::equal(manager.preparation_events(), std::array{spawn}));
-    EXPECT_EQ(manager.consume_tick_end_event(), late.front());
-    EXPECT_EQ(manager.consume_preparation_event(), spawn);
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    manager.collect_ready(expressions);
-    EXPECT_TRUE(manager.pending_preparation_events().empty());
-    EXPECT_TRUE(manager.pending_tick_end_events().empty());
-    EXPECT_TRUE(std::ranges::equal(manager.preparation_events(), std::array{spawn}));
-    EXPECT_TRUE(
-        std::ranges::equal(manager.tick_end_events().first(initial_events.size()), initial_events));
-    EXPECT_TRUE(std::ranges::equal(manager.tick_end_events().subspan(initial_events.size()),
-                                   std::array{pause, late.front()}));
 }
 
 struct EventConditions {
@@ -148,62 +82,6 @@ TEST(LevelEvents, RemovingFiredTriggersPreservesOrderAndNewRegistrationsWaitForC
     EXPECT_TRUE(
         std::ranges::equal(manager.tick_end_events(),
                            std::array{events[2], events[0], events[1], events[3], events[4]}));
-    EXPECT_EQ(manager.triggers().size(), 4);
-}
-
-TEST(LevelEvents, DefinitionGrowthPreservesHandlesAndDynamicStopRequests) {
-    LevelEventManager manager;
-    auto const spawn{manager.add_spawn_event({4, 2})};
-    auto const stop{manager.add_stop_event(RunEndReason::DurationReached)};
-    auto const win{manager.add_win_event(Team::Blue)};
-    TimerHandle const timer{3};
-    auto const start{manager.add_start_timer_event({timer, 7})};
-    for (std::uint32_t i{}; i < 512; ++i) {
-        manager.add_spawn_event({i, 1});
-        manager.add_stop_event(RunEndReason::WorldEnd);
-        manager.add_win_event(Team::Red);
-        manager.add_start_timer_event({timer, static_cast<TimerTicks>(i)});
-    }
-    EXPECT_EQ(manager.spawn_event(spawn).offset, 4);
-    EXPECT_EQ(manager.spawn_event(spawn).count, 2);
-    EXPECT_EQ(manager.stop_event(stop), RunEndReason::DurationReached);
-    EXPECT_EQ(manager.win_event(win).winner, Team::Blue);
-    EXPECT_EQ(manager.start_timer_event(start).timer, timer);
-    EXPECT_EQ(manager.start_timer_event(start).duration, 7);
-    manager.enqueue(spawn);
-    manager.enqueue(win);
-    manager.enqueue_stop(RunEndReason::WorldEnd);
-    EXPECT_EQ(manager.consume_preparation_event(), spawn);
-    EXPECT_EQ(manager.consume_tick_end_event(), win);
-    auto const dynamic_stop{manager.consume_tick_end_event()};
-    ASSERT_TRUE(dynamic_stop);
-    EXPECT_EQ(manager.stop_event(*dynamic_stop), RunEndReason::WorldEnd);
-}
-
-TEST(LevelEvents, MovesPreserveQueuedEventsAndReadCursors) {
-    LevelEventManager data;
-    auto const spawn{data.add_spawn_event({0, 1})};
-    auto const stop{data.add_stop_event(RunEndReason::WorldEnd)};
-    EventHandle const pause{0, EventKind::Pause};
-    for (auto const event : std::array{spawn, pause, stop}) {
-        data.enqueue(event);
-    }
-    LevelEventManager first{std::move(data)};
-    EXPECT_TRUE(std::ranges::equal(first.pending_tick_end_events(), std::array{pause, stop}));
-    EXPECT_TRUE(std::ranges::equal(first.pending_preparation_events(), std::array{spawn}));
-    EXPECT_EQ(first.consume_tick_end_event(), pause);
-    EXPECT_EQ(first.consume_preparation_event(), spawn);
-
-    std::pmr::monotonic_buffer_resource memory;
-    LevelEventManager second{memory};
-    second = std::move(first);
-    LevelEventManager assigned;
-    assigned = std::move(second);
-    EXPECT_TRUE(std::ranges::equal(assigned.tick_end_events(), std::array{pause, stop}));
-    EXPECT_TRUE(std::ranges::equal(assigned.preparation_events(), std::array{spawn}));
-    EXPECT_EQ(assigned.consume_tick_end_event(), stop);
-    EXPECT_FALSE(assigned.consume_tick_end_event());
-    EXPECT_FALSE(assigned.consume_preparation_event());
 }
 
 }

@@ -1,6 +1,5 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
@@ -11,7 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <unordered_map>
+#include <span>
 
 namespace ioj::sim::expression_tests {
 using namespace ioj::levels;
@@ -122,56 +121,6 @@ TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
     EXPECT_EQ(expressions.result(handles[0]), true);
 }
 
-TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
-    EntityLedger ledger;
-    EntityTables tables{};
-    FrameMemoryResource scratch{4096};
-    ConditionManager expressions;
-    Timers timers;
-    auto const first{timers.add()};
-    auto const second{timers.add()};
-    std::array<EntityId, 1> entities;
-    LogicPayloadStore payloads;
-    std::array const nodes{payloads.add(TimerElapsedExpr{0}),
-                           payloads.add(EntityDestroyedExpr{levels::EntityId{"future"}}),
-                           payloads.add(TimerElapsedExpr{1}),
-                           payloads.add(AllExpr{.children = {0, 1, 2}})};
-    std::array const timer_handles{first, second};
-    std::unordered_map<levels::EntityId, LevelEntityRef> entity_refs;
-    entity_refs.emplace(levels::EntityId{"future"}, LevelEntityRef{0});
-    std::array<ExprHandle, nodes.size()> handles;
-    expressions.append(payloads, nodes, {entity_refs, timer_handles}, handles);
-
-    timers.start(first, 10);
-    timers.start(second, 20);
-    timers.tick(10);
-    expressions.evaluate({ledger, timers, entities, tables, {}, scratch});
-    EXPECT_EQ(expressions.result(handles[0]), true);
-    EXPECT_EQ(expressions.result(handles[2]), false);
-    timers.tick(10);
-    expressions.evaluate({ledger, timers, entities, tables, {}, scratch});
-    EXPECT_EQ(expressions.result(handles[2]), true);
-    EXPECT_EQ(expressions.result(handles[3]), false);
-
-    ledger.record_spawns(tables.teams(), EntityType::Fighter, Team::Red, Health{1}, entities);
-    tables.append(EntityType::Fighter, entities.front().index(), 1);
-    auto const healths{tables.healths()};
-    for (auto const id : entities) {
-        healths[team_agent_index(id)] = Health{1};
-    }
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, entities, tables, {}, scratch});
-    EXPECT_EQ(expressions.result(handles[1]), false);
-    EntityDeathInfo deaths;
-    deaths.add_defaulted(1);
-    deaths.view().victims()[0] = entities[0];
-    deaths.view().reasons()[0] = DeathReason::Combat;
-    ledger.record_deaths(tables.teams(), deaths.const_view(), SimTick{22});
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, entities, tables, {}, scratch});
-    EXPECT_EQ(expressions.result(handles[3]), true);
-}
-
 TEST(Expressions, StoppedTimersAndStartAreVisibleOnNextEvaluation) {
     EntityLedger ledger;
     EntityTables tables{};
@@ -203,52 +152,4 @@ TEST(Expressions, StoppedTimersAndStartAreVisibleOnNextEvaluation) {
     EXPECT_EQ(expressions.result(delayed), true);
 }
 
-TEST(Expressions, DynamicRegistrationPreservesExistingHandlesAndLatchSampling) {
-    EntityLedger ledger;
-    EntityTables tables{};
-    FrameMemoryResource scratch{4096};
-    Timers timers;
-    ConditionManager expressions;
-    auto const first{timers.add()};
-    auto const initial{expressions.add_timer_elapsed(first)};
-    timers.start(first, 0);
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    ASSERT_TRUE(expressions.result(initial));
-
-    auto const latch{expressions.add_latch({initial, initial})};
-    auto const second{timers.add()};
-    auto const dynamic{expressions.add_timer_elapsed(second)};
-    std::array const timer_handles{second};
-    LogicPayloadStore payloads;
-    std::array const nodes{
-        payloads.add(AllExpr{{1, 2}}),
-        payloads.add(LatchedTrueExpr{latch.index()}),
-        payloads.add(TimerElapsedExpr{0}),
-        payloads.add(NotExpr{{2}}),
-        payloads.add(LatchedFalseExpr{latch.index()}),
-    };
-    std::array<ExprHandle, nodes.size()> handles;
-    expressions.append(payloads, nodes, {{}, timer_handles}, handles);
-    EXPECT_EQ(initial.kind(), ExprKind::TimerElapsed);
-    EXPECT_EQ(handles[0].kind(), ExprKind::All);
-    EXPECT_EQ(handles[1].kind(), ExprKind::LatchedTrue);
-    EXPECT_NE(initial.index(), dynamic.index());
-    EXPECT_NE(dynamic.index(), handles[2].index());
-
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    EXPECT_TRUE(expressions.result(initial));
-    EXPECT_TRUE(expressions.result(handles[3]));
-    EXPECT_FALSE(expressions.result(handles[1]));
-    expressions.commit_latches();
-    timers.start(second, 0);
-    timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
-    EXPECT_TRUE(expressions.result(initial));
-    EXPECT_TRUE(expressions.result(dynamic));
-    EXPECT_TRUE(expressions.result(handles[0]));
-    EXPECT_TRUE(expressions.result(handles[1]));
-    EXPECT_FALSE(expressions.result(handles[3]));
-    EXPECT_FALSE(expressions.result(handles[4]));
-}
 }

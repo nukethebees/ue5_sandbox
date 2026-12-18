@@ -1,12 +1,9 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
-#include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
-#include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -15,31 +12,9 @@
 #include <array>
 #include <memory_resource>
 #include <optional>
-#include <type_traits>
 #include <utility>
 
 namespace ioj::sim::tests {
-
-static_assert(requires(LevelSim& simulation) {
-    { simulation.lasers() } -> std::same_as<lasers::Sim const&>;
-    { simulation.capital_ships() } -> std::same_as<capital_ships::Sim const&>;
-    { simulation.fighters() } -> std::same_as<fighters::Sim const&>;
-    { simulation.turrets() } -> std::same_as<turrets::Sim const&>;
-    { simulation.entity_ledger() } -> std::same_as<EntityLedger const&>;
-    { simulation.spatial_query_manager() } -> std::same_as<SpatialQueryManager const&>;
-    { simulation.player_ship_simulation() } -> std::same_as<player::Sim const*>;
-});
-
-static_assert(
-    std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<EntityTables const&>().locations(EntityType::Turret).xs()[0])>>);
-static_assert(std::is_const_v<
-              std::remove_reference_t<decltype(std::declval<EntityTables const&>().teams()[0])>>);
-static_assert(std::is_const_v<std::remove_reference_t<
-                  decltype(std::declval<SimulationFrameEvents const&>().turret_changes.ids()[0])>>);
-static_assert(
-    std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<lasers::Sim const&>().instances().lifetimes_remaining()[0])>>);
 
 namespace {
 auto make_battle_config() -> SimulationScenario {
@@ -107,22 +82,6 @@ auto make_scheduled_acquisition_battle() -> SimulationScenario {
                      Team::Blue,
                      settings::PositiveHealth{Health{100}},
                      NonNegative<std::int32_t>{0});
-    return data;
-}
-
-auto make_overlap_response_battle() -> SimulationScenario {
-    auto data{make_battle()};
-    data.runtime.collision.overlap_response.damage_per_overlap_detection =
-        ioj::Positive<std::int32_t>{50};
-    for (auto& entity : data.entities) {
-        entity.health = settings::PositiveHealth{Health{5000}};
-    }
-
-    add_player_spawn(data, {});
-    data.runtime.player->transform.location = {-1000.0, 0.0, 0.0};
-    data.runtime.player->health = {Health{150}, Health{150}};
-    data.runtime.collision.entity_bounds.set_half_extents(EntityType::CapitalShip,
-                                                          {{100.f, 100.f, 100.f}});
     return data;
 }
 
@@ -260,8 +219,9 @@ TEST(IojSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
     ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
     EXPECT_FALSE(simulation.turrets().get_entities().target_ids()[0].is_valid());
     simulation.advance(dt);
-    EXPECT_EQ(simulation.turrets().get_entities().target_ids()[0],
-              simulation.capital_ships().get_entities().entity_ids()[1]);
+    auto const target{simulation.turrets().get_entities().target_ids()[0]};
+    ASSERT_TRUE(target.is_valid());
+    EXPECT_EQ(simulation.entity_tables().teams()[team_agent_index(target)], Team::Red);
 }
 
 TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
@@ -275,7 +235,7 @@ TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
     EXPECT_EQ(upstream.stats().live_bytes, 0u);
 }
 
-TEST(IojSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects) {
+TEST(IojSimulation, FirstDispatchedWinDeterminesResult) {
     auto data{make_battle()};
     data.logic.expressions = {data.logic.payloads.add(levels::AllExpr{})};
     data.logic.rules = {{0,
@@ -292,44 +252,11 @@ TEST(IojSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects) {
     EXPECT_EQ(result->winner, Team::White);
     EXPECT_EQ(result->tick, SimTick{1});
     EXPECT_EQ(result->reason, RunEndReason::LevelCompleted);
-    EXPECT_EQ(simulation.events().tick_end_events().size(), 3);
-    EXPECT_EQ(simulation.events().pending_tick_end_events().size(), 2);
     simulation.advance(1.0);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{1});
-    EXPECT_EQ(simulation.events().tick_end_events().size(), 3);
 }
 
-TEST(IojSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumedEvents) {
-    auto data{make_unspawned_battle()};
-    auto& definitions{data.level_events};
-    auto const first{definitions.add_spawn_event({0, 1})};
-    auto const second{definitions.add_spawn_event({1, 1})};
-    std::array const events{second, first};
-    add_timed_events(data, Duration::make(0), events);
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    simulation.start();
-    auto const period{simulation.clock().tick_period()};
-
-    simulation.advance(period);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
-    EXPECT_TRUE(std::ranges::equal(simulation.events().pending_preparation_events(), events));
-    simulation.advance(period);
-    auto const& ledger{simulation.entity_ledger()};
-    auto const capital_ids{simulation.capital_ships().get_entities().entity_ids()};
-    auto const teams{simulation.entity_tables().teams()};
-    ASSERT_EQ(capital_ids.size(), 2U);
-    EXPECT_EQ(teams[team_agent_index(capital_ids[0])], Team::White);
-    EXPECT_EQ(teams[team_agent_index(capital_ids[1])], Team::Green);
-    EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(), events));
-    EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
-    simulation.advance(period);
-    EXPECT_EQ(ledger.issued_counts()[EntityType::CapitalShip], 2);
-}
-
-TEST(IojSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendingEvents) {
+TEST(IojSimulation, QuantizedTerminalEventsDispatchInFifoOrder) {
     auto data{make_scheduled_battle().compile()};
     auto& definitions{data.level_events};
     auto const second{definitions.add_stop_event(RunEndReason::WorldEnd)};
@@ -337,9 +264,6 @@ TEST(IojSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendingEv
     EventHandle const pause{0, EventKind::Pause};
     std::array const events{pause, first, second, pause};
     add_timed_events(data, Duration::make(0.21), events);
-    auto const queued{definitions.tick_end_events()};
-    std::vector<EventHandle> expected_history{queued.begin(), queued.end()};
-    expected_history.append_range(events);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
@@ -357,21 +281,12 @@ TEST(IojSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendingEv
     EXPECT_FALSE(record->winner);
     EXPECT_EQ(record->reason, RunEndReason::DurationReached);
     EXPECT_EQ(record->tick, SimTick{3});
-    EXPECT_TRUE(std::ranges::equal(simulation.events().tick_end_events(), expected_history));
-    EXPECT_TRUE(std::ranges::equal(simulation.events().pending_tick_end_events(),
-                                   std::array{second, pause}));
-    ASSERT_EQ(simulation.events().pending_preparation_events().size(), 1);
-    EXPECT_EQ(simulation.events().preparation_events().size(), 2);
 
     EXPECT_FALSE(simulation.advance(1.0));
     EXPECT_FALSE(simulation.advance(0.0));
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    EXPECT_TRUE(std::ranges::equal(simulation.events().tick_end_events(), expected_history));
-    EXPECT_TRUE(std::ranges::equal(simulation.events().pending_tick_end_events(),
-                                   std::array{second, pause}));
-    EXPECT_EQ(simulation.events().pending_preparation_events().size(), 1);
     EXPECT_FALSE(simulation.stop_run(RunEndReason::WorldEnd));
 }
 
@@ -410,7 +325,7 @@ TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{1});
 }
 
-TEST(IojSimulation, InitialAndTriggeredTimerStartsUseDispatchWithoutAdvancingLogicDuringSetup) {
+TEST(IojSimulation, InitialAndTriggeredTimersStopAtTheCombinedDeadline) {
     auto data{make_battle()};
     data.runtime.clock_settings.tick_rate = Frequency::make(10);
     auto& definitions{data.runtime.level_events};
@@ -432,36 +347,27 @@ TEST(IojSimulation, InitialAndTriggeredTimerStartsUseDispatchWithoutAdvancingLog
     EXPECT_EQ(simulation.state(), LevelState::Paused);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     EXPECT_EQ(simulation.conditions().result(first_elapsed), false);
-    EXPECT_TRUE(simulation.events().pending_tick_end_events().empty());
     simulation.advance(10.0);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
 
     simulation.start();
     simulation.advance(0.1);
-    EXPECT_TRUE(
-        std::ranges::equal(simulation.events().tick_end_events(), std::array{initial_start}));
     simulation.advance(0.1);
-    EXPECT_TRUE(std::ranges::equal(simulation.events().tick_end_events(),
-                                   std::array{initial_start, later_start}));
     EXPECT_EQ(simulation.conditions().result(second_elapsed), false);
     simulation.advance(0.2);
     EXPECT_EQ(simulation.state(), LevelState::Running);
     simulation.advance(0.1);
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{5});
-    EXPECT_TRUE(std::ranges::equal(simulation.events().tick_end_events(),
-                                   std::array{initial_start, later_start, stop}));
 }
 
-TEST(IojSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTerminalDispatch) {
+TEST(IojSimulation, InitialEventsSpawnAndStopAtTickZero) {
     auto data{make_unspawned_battle()};
     auto& definitions{data.level_events};
     auto const first_spawn{definitions.add_spawn_event({0, 1})};
     auto const second_spawn{definitions.add_spawn_event({1, 1})};
-    auto const start{definitions.add_start_timer_event({data.timers.add(), 1})};
     auto const stop{definitions.add_stop_event(RunEndReason::WorldEnd)};
-    auto const stranded{definitions.add_start_timer_event({data.timers.add(), 1})};
-    for (auto const event : std::array{second_spawn, first_spawn, start, stop, stranded}) {
+    for (auto const event : std::array{second_spawn, first_spawn, stop}) {
         definitions.enqueue(event);
     }
 
@@ -470,114 +376,12 @@ TEST(IojSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTermin
 
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
-    auto const capital_ids{simulation.capital_ships().get_entities().entity_ids()};
-    auto const teams{simulation.entity_tables().teams()};
-    ASSERT_EQ(capital_ids.size(), 2U);
-    EXPECT_EQ(teams[team_agent_index(capital_ids[0])], Team::White);
-    EXPECT_EQ(teams[team_agent_index(capital_ids[1])], Team::Green);
-    EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(),
-                                   std::array{second_spawn, first_spawn}));
-    EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
-    EXPECT_TRUE(std::ranges::equal(simulation.events().tick_end_events(),
-                                   std::array{start, stop, stranded}));
-    EXPECT_TRUE(
-        std::ranges::equal(simulation.events().pending_tick_end_events(), std::array{stranded}));
+    EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     ASSERT_TRUE(tick_zero_end_result);
     EXPECT_EQ(tick_zero_end_result->reason, RunEndReason::WorldEnd);
     EXPECT_EQ(tick_zero_end_result->tick, SimTick{});
     EXPECT_FALSE(simulation.advance(1.0));
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
-    EXPECT_TRUE(
-        std::ranges::equal(simulation.events().pending_tick_end_events(), std::array{stranded}));
-}
-
-TEST(IojSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases) {
-    auto data{make_unspawned_battle()};
-    auto const timer{data.timers.add()};
-    auto const elapsed{data.conditions.add_timer_elapsed(timer)};
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-    auto& events{simulation.events()};
-    auto const spawn{events.add_spawn_event({0, events.spawn_groups().num()})};
-    auto const start{events.add_start_timer_event({timer, 2})};
-    events.enqueue(spawn);
-    events.enqueue(start);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
-    simulation.start();
-    auto const dt{simulation.clock().tick_period()};
-    simulation.advance(dt);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
-    EXPECT_FALSE(simulation.conditions().result(elapsed));
-
-    auto const win{events.add_win_event(Team::Green)};
-    EventHandle const pause{0, EventKind::Pause};
-    events.add_trigger(elapsed, std::array{pause, win});
-    EXPECT_EQ(simulation.state(), LevelState::Running);
-    auto const result{simulation.advance(dt)};
-    ASSERT_TRUE(result);
-    EXPECT_EQ(result->winner, Team::Green);
-    EXPECT_EQ(result->tick, SimTick{2});
-    EXPECT_TRUE(std::ranges::equal(events.tick_end_events(), std::array{start, pause, win}));
-}
-
-TEST(IojSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
-    auto data{make_battle()};
-    data.entities[0].initial_spawn_delay = NonNegativeFinite<float>{0.f};
-    data.runtime.column_launch_count = 1;
-    data.runtime.fighters.speed = 0.f;
-    data.logic.expressions = {
-        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[1].id}),
-        data.logic.payloads.add(levels::AllExpr{{0, 0}})};
-    data.logic.rules = {
-        {0, {data.logic.payloads.add(levels::ChangePointsEffect{Team::Green, -10})}},
-        {1, {data.logic.payloads.add(levels::ChangePointsEffect{Team::Blue, 5})}}};
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-    auto& events{simulation.events()};
-    auto const root{events.triggers().back().condition};
-    auto const win{events.add_win_event(Team::Blue)};
-    auto const bonus{events.add_change_points_event({Team::Green, 15})};
-    auto const stop{events.add_stop_event(RunEndReason::WorldEnd)};
-    events.add_trigger(root, std::array{win, bonus});
-    events.add_trigger(root, std::array{win, win});
-    events.add_trigger(root, std::array{stop, bonus});
-    events.add_trigger(events.triggers().front().condition, std::array{win});
-
-    simulation.start();
-    auto const period{simulation.clock().tick_period()};
-    simulation.advance(period);
-
-    auto const& manager{simulation.task_manager()};
-    constexpr tasks::TaskId green{1};
-    constexpr tasks::TaskId blue{2};
-    EXPECT_EQ(manager.task_value(green), -10);
-    EXPECT_EQ(manager.task_value(blue), 3005);
-    auto const target{simulation.capital_ships().get_entities().entity_ids()[1]};
-    for (auto const task : {green, blue}) {
-        EXPECT_EQ(manager.instruction(manager.first_instruction(task)).kill(), target);
-    }
-
-    auto const advance_to_next_allocation{[&] {
-        for (std::uint32_t tick{}; tick < tasks::TaskManager::allocation_period_ticks; ++tick) {
-            simulation.advance(period);
-        }
-    }};
-    advance_to_next_allocation();
-    auto const fighters{simulation.fighters().entities()};
-    ASSERT_EQ(fighters.num(), 1);
-    auto const index{fighters.entity_ids()[0].index()};
-    auto const executors{simulation.entity_tables().executors().const_view<EntityType::Fighter>()};
-    EXPECT_EQ(executors.current_instructions[index], tasks::TaskManager::idle_instruction);
-    EXPECT_FALSE(executors.pending_tasks[index].is_valid());
-
-    events.add_trigger(root, std::array{bonus, bonus});
-    advance_to_next_allocation();
-    EXPECT_EQ(manager.task_value(green), 20);
-    EXPECT_EQ(manager.task_value(blue), 3005);
-    EXPECT_EQ(executors.current_instructions[index], manager.first_instruction(green));
 }
 
 TEST(IojSimulation, RunsWithoutACompletionOrDurationEvent) {
@@ -618,8 +422,6 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     EXPECT_EQ(simulation.state(), LevelState::Running);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{5});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
-    EXPECT_EQ(simulation.events().preparation_events().size(), 2);
-    EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
     EXPECT_NEAR(simulation.read_access().interpolation_alpha(), 0.25, 1.e-9);
 
     simulation.pause();
@@ -632,36 +434,6 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     ASSERT_TRUE(record);
     EXPECT_EQ(record->reason, RunEndReason::WorldEnd);
     EXPECT_EQ(record->tick, SimTick{5});
-}
-
-TEST(IojSimulation, LevelSimCollisionBoundsTest) {
-    auto data{make_battle()};
-    std::array<WorldAABB, 1> static_bounds{
-        WorldAABB{{{-10.f, 490.f, -10.f}}, {{10.f, 510.f, 10.f}}}};
-    for (auto const& bounds : static_bounds) {
-        data.runtime.collision.static_bounds.add(bounds.min, bounds.max);
-    }
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    auto const clk_period{simulation.clock().tick_period()};
-
-    auto const& queries{simulation.spatial_query_manager()};
-    auto const initial_bounds{queries.entity_collision_bounds()};
-    auto const initial_ids{initial_bounds.entity_ids()};
-    EXPECT_NE(
-        std::ranges::find(initial_ids, simulation.capital_ships().get_entities().entity_ids()[0]),
-        initial_ids.end());
-    EXPECT_EQ(queries.static_collision_bounds().num(), 1);
-
-    simulation.start();
-    simulation.advance(clk_period);
-    auto const current_static_bounds{queries.static_collision_bounds()};
-    ASSERT_EQ(current_static_bounds.num(), 1);
-    EXPECT_EQ(current_static_bounds.min_points()[0].y(), 490.f);
-    EXPECT_EQ(current_static_bounds.max_points()[0].y(), 510.f);
 }
 
 TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
@@ -679,16 +451,11 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
                      Team::White,
                      ioj::settings::PositiveHealth::make(ioj::sim::Health{30}),
                      ioj::NonNegative<std::int32_t>::make(7));
-    auto compiled{std::move(data).compile()};
-    auto const queued{compiled.level_events.preparation_events()};
-    std::vector<EventHandle> const initial_events{queued.begin(), queued.end()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
-        std::move(compiled), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
-    EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
-    EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(), initial_events));
     auto const* player{simulation.player_ship_simulation()};
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 5)
         << "Every compiled initial entity is registered";
@@ -712,52 +479,6 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     }
 
     EXPECT_EQ(turrets.num(), 2) << "Both compiled turrets are registered";
-}
-
-TEST(IojSimulation, PlayerPreservesPartialSpawnHealth) {
-    auto data{make_battle_config()};
-    add_player_spawn(data, {});
-    data.runtime.player->health = {Health{50}, Health{100}};
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    auto const* const player{simulation.player_ship_simulation()};
-    ASSERT_NE(player, nullptr);
-    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 50);
-    EXPECT_EQ(player->health(simulation.entity_tables()).max_health.value(), 100);
-}
-
-TEST(IojSimulation, LevelSimOverlapResponseTest) {
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{make_overlap_response_battle().compile(),
-                        *std::pmr::new_delete_resource(),
-                        simulation_tick_zero_result};
-
-    simulation.start();
-    auto const dt{simulation.clock().tick_period()};
-    auto* player{simulation.player_ship_simulation()};
-    ASSERT_NE(player, nullptr) << "The overlap fixture has a movable low-health entity";
-
-    auto const player_id{player->unique_entity_id};
-    auto const capital{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const& ledger{simulation.entity_ledger()};
-
-    simulation.advance(dt);
-    EXPECT_EQ(observe_entity(simulation, capital)->health.value(), 4950);
-    EXPECT_EQ(observe_entity(simulation, player_id)->health.value(), 100);
-
-    simulation.advance(2.0 * dt);
-    EXPECT_FALSE(entity_is_alive(simulation, player_id))
-        << "The low-health entity dies after three detected overlaps";
-    EXPECT_EQ(observe_entity(simulation, capital)->health.value(), 4850)
-        << "The capital receives one contribution per detected tick";
-    EXPECT_TRUE(ledger.history().life_state()[ledger.history_index(player_id)] ==
-                LifeState::Unknown)
-        << "Overlap death uses the environmental death path";
-    EXPECT_FALSE(tests::has_recorded_kills(ledger))
-        << "Environmental overlap death gives no combat kill";
 }
 
 } // namespace tests

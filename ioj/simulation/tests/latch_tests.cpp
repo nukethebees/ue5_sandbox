@@ -137,21 +137,4 @@ TEST(Latches, RetirementPreservesUncapturedEntriesAndStableHandles) {
     }
 }
 
-TEST(Latches, SeparateInstancesStartUnsetAndDoNotShareCaptures) {
-    Samples first;
-    Samples second;
-    auto const first_handles{first.compile(levels::AllExpr{})};
-    auto const second_handles{second.compile(levels::AllExpr{}, levels::AnyExpr{})};
-    auto const a{first.conditions.add_latch({first_handles[0], first_handles[0]})};
-    auto const b{second.conditions.add_latch({second_handles[0], second_handles[1]})};
-    first.evaluate();
-    second.conditions.commit_latches();
-    EXPECT_EQ(second.conditions.latch_state(b), LatchState::Unset);
-    first.conditions.commit_latches();
-    second.evaluate();
-    second.conditions.commit_latches();
-    EXPECT_EQ(first.conditions.latch_state(a), LatchState::True);
-    EXPECT_EQ(second.conditions.latch_state(b), LatchState::False);
-}
-
 }

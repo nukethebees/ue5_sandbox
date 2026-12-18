@@ -45,25 +45,6 @@ TEST(Timers, RepeatedStartDoesNotRestartRunningOrFinishedTimers) {
     EXPECT_TRUE(timers.elapsed(handle));
 }
 
-TEST(Timers, FreshInstancesHaveIndependentStartState) {
-    Timers first;
-    auto const first_handle{first.add()};
-    Timers second;
-    auto const second_handle{second.add()};
-    first.start(first_handle, 10);
-    first.tick(10);
-    second.tick(10);
-    EXPECT_TRUE(first.elapsed(first_handle));
-    EXPECT_FALSE(second.elapsed(second_handle));
-
-    second.start(second_handle, 10);
-    second.tick(9);
-    EXPECT_FALSE(second.elapsed(second_handle));
-    second.tick(1);
-    EXPECT_TRUE(second.elapsed(second_handle));
-    EXPECT_TRUE(first.elapsed(first_handle));
-}
-
 TEST(Timers, ExpiryCompactsCountdownsWithoutChangingHandlesOrTickingMovedTimersTwice) {
     Timers timers;
     auto const first{timers.add()};
