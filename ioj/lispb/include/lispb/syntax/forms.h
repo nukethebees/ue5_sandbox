@@ -49,9 +49,6 @@ class Forms {
     [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
     [[nodiscard]] auto range(std::span<FormId const> ids) -> HandleRange;
 
-    [[nodiscard]] auto cached_forms(SourceFileId file) const -> std::optional<HandleRange>;
-    void cache_forms(SourceFileId file, HandleRange forms);
-
     [[nodiscard]] auto text(Diagnostics& diagnostics,
                             Sources const& sources,
                             Tokens const& tokens,
@@ -82,7 +79,6 @@ class Forms {
     std::vector<ExpansionId> form_expansions_;
 
     std::vector<FormId> child_ids_;
-    std::vector<std::optional<HandleRange>> file_forms_;
 };
 
 }

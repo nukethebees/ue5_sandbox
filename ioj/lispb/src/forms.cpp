@@ -141,22 +141,6 @@ auto Forms::range(std::span<FormId const> const ids) -> HandleRange {
     return range;
 }
 
-auto Forms::cached_forms(SourceFileId const file) const -> std::optional<HandleRange> {
-    if (file.value < file_forms_.size() && file_forms_[file.value].has_value()) {
-        return file_forms_[file.value];
-    }
-
-    return std::nullopt;
-}
-
-void Forms::cache_forms(SourceFileId const file, HandleRange const forms) {
-    if (file_forms_.size() <= file.value) {
-        file_forms_.resize(static_cast<std::size_t>(file.value) + 1);
-    }
-
-    file_forms_[file.value] = forms;
-}
-
 auto Forms::keyword(Diagnostics& diagnostics,
                     Sources const& sources,
                     Tokens const& tokens,

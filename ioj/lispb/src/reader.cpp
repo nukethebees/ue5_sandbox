@@ -28,20 +28,11 @@ auto read_forms(Diagnostics& diagnostics,
                 SourceFileId const file) -> ErrorOr<HandleRange> {
     using Result = ErrorOr<HandleRange>;
 
-    if (auto const cached{forms.cached_forms(file)}; cached.has_value()) {
-        return ok<Result>(*cached);
-    }
-
     auto range_result{lex(diagnostics, sources, tokens, file)};
     RETURN_IF_ERROR(range_result);
     auto const range{*range_result};
 
-    auto roots_result{Parser{diagnostics, sources.strings(), tokens, forms, range}.parse()};
-    RETURN_IF_ERROR(roots_result);
-    auto const roots{*roots_result};
-    forms.cache_forms(file, roots);
-
-    return ok<Result>(roots);
+    return Parser{diagnostics, sources.strings(), tokens, forms, range}.parse();
 }
 
 }

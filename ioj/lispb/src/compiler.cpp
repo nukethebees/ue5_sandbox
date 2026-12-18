@@ -82,7 +82,6 @@ auto Compiler::parse(std::span<CompilationFile> files, Tokens& tokens, Forms& fo
         RETURN_IF_ERROR(roots);
 
         file.roots = *roots;
-        forms.cache_forms(file.source, *roots);
     }
 
     return {};
