@@ -4,14 +4,13 @@
 #include <ioj/diagnostics.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
-#include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/collision/grid_traversal.h>
-#include <ioj/sim/collision/line_trace_batch.h>
+#include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -33,80 +32,6 @@
 #include <format>
 #include <memory_resource>
 #include <utility>
-
-namespace {
-enum class QueryMode : std::uint8_t {
-    HitEntity,
-    ClearLine,
-    TargetLineOfSight,
-};
-
-struct TraceRequest {
-    ioj::vectors3f::ConstView start_locations{};
-    ioj::vectors3f::ConstView end_locations{};
-    ioj::Vector3f scalar_start{};
-    std::span<ioj::sim::EntityId const> targets{};
-    std::span<ioj::sim::EntityId> out_entity_ids{};
-    std::span<ioj::sim::LineQueryResult> out_flags{};
-};
-
-template <QueryMode Mode>
-void trace_impl(ioj::sim::SpatialQueryManager const& queries,
-                ioj::FrameMemoryResource* const scratch_resource,
-                TraceRequest const& request) {
-    auto const count{request.end_locations.num()};
-
-    if constexpr (Mode == QueryMode::HitEntity) {
-        assert(static_cast<std::size_t>(count) == request.out_entity_ids.size());
-    } else if constexpr (Mode == QueryMode::ClearLine) {
-        assert(static_cast<std::size_t>(count) == request.out_flags.size());
-    } else if constexpr (Mode == QueryMode::TargetLineOfSight) {
-        assert(static_cast<std::size_t>(count) == request.targets.size());
-        assert(static_cast<std::size_t>(count) == request.out_flags.size());
-    }
-
-    ioj::sim::LineTraces traces{*scratch_resource};
-    ioj::sim::TraceHits trace_hits{*scratch_resource};
-    trace_hits.set_num(count);
-    auto const hits{trace_hits.view()};
-    auto const hit_flags{hits.hits()};
-    auto const hit_entities{hits.entities()};
-
-    auto const trace_view{[&] {
-        if constexpr (Mode == QueryMode::TargetLineOfSight) {
-            traces.set_num(count);
-            auto const trace_columns{traces.view()};
-            auto const starts{trace_columns.starts().resolve()};
-            auto const ends{trace_columns.ends().resolve()};
-            for (std::uint32_t i{}; i < count; ++i) {
-                ioj::set_vector(starts, i, request.scalar_start);
-                ioj::set_vector(ends, i, request.end_locations[i]);
-            }
-            return ioj::sim::LineTraceBatch{traces.const_view()};
-        } else {
-            return ioj::sim::LineTraceBatch{request.start_locations, request.end_locations};
-        }
-    }()};
-
-    queries.trace_closest_lines(nullptr, {}, trace_view.starts, trace_view.ends, hits);
-
-    if constexpr (Mode == QueryMode::HitEntity) {
-        for (std::uint32_t i{}; i < count; ++i) {
-            request.out_entity_ids[i] = hit_entities[i];
-        }
-    } else if constexpr (Mode == QueryMode::ClearLine) {
-        for (std::uint32_t i{}; i < count; ++i) {
-            request.out_flags[i] =
-                static_cast<ioj::sim::LineQueryResult>(hit_flags[i].value() == 0);
-        }
-    } else if constexpr (Mode == QueryMode::TargetLineOfSight) {
-        for (std::uint32_t i{}; i < count; ++i) {
-            request.out_flags[i] = static_cast<ioj::sim::LineQueryResult>(
-                hit_flags[i].value() == 0 || hit_entities[i] == request.targets[i]);
-        }
-    }
-}
-}
 
 namespace ioj::sim {
 
@@ -217,46 +142,6 @@ SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const
 /* **************************************** */
 // Batched line queries
 /* **************************************** */
-void SpatialQueryManager::trace_line_of_sight(vectors3f::ConstView const start_locations,
-                                              vectors3f::ConstView const end_locations,
-                                              std::span<EntityId> const out_entity_ids,
-                                              FrameMemoryResource* const scratch_resource) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_line_of_sight");
-
-    trace_impl<QueryMode::HitEntity>(*this,
-                                     scratch_resource,
-                                     {.start_locations = start_locations,
-                                      .end_locations = end_locations,
-                                      .out_entity_ids = out_entity_ids});
-}
-
-void SpatialQueryManager::has_line_of_sight_to_targets(
-    Vector3f const& start_location,
-    vectors3f::ConstView const end_locations,
-    std::span<EntityId const> const targets,
-    std::span<LineQueryResult> const has_los,
-    FrameMemoryResource* const scratch_resource) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::has_line_of_sight_to_targets");
-
-    trace_impl<QueryMode::TargetLineOfSight>(*this,
-                                             scratch_resource,
-                                             {.end_locations = end_locations,
-                                              .scalar_start = start_location,
-                                              .targets = targets,
-                                              .out_flags = has_los});
-}
-
-void SpatialQueryManager::have_clear_lines(vectors3f::ConstView const start_locations,
-                                           vectors3f::ConstView const end_locations,
-                                           std::span<LineQueryResult> const clear_lines,
-                                           FrameMemoryResource* const scratch_resource) const {
-    trace_impl<QueryMode::ClearLine>(*this,
-                                     scratch_resource,
-                                     {.start_locations = start_locations,
-                                      .end_locations = end_locations,
-                                      .out_flags = clear_lines});
-}
-
 void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
                                               EntityId player_id,
                                               vectors3f::ConstView const start_locations,
@@ -265,7 +150,7 @@ void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     trace_aabbs_impl<TraceKind::Line, collision::TraceEntityFilter::None>(
-        {start_locations, end_locations}, out_hits, {}, tables, player_id);
+        start_locations, end_locations, out_hits, {}, tables, player_id);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(
@@ -276,34 +161,35 @@ void SpatialQueryManager::sweep_closest_aabbs(
     collision::TraceEntityFilter const entity_filter) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
-    LineTraceBatch const centre_paths{start_locations, end_locations};
     assert(is_nonnegative_finite(moving_half_extent));
 
     switch (entity_filter) {
         case collision::TraceEntityFilter::None:
             trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::None>(
-                centre_paths, out_hits, moving_half_extent, nullptr, {});
+                start_locations, end_locations, out_hits, moving_half_extent, nullptr, {});
             return;
         case collision::TraceEntityFilter::ExcludeFighters:
             trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::ExcludeFighters>(
-                centre_paths, out_hits, moving_half_extent, nullptr, {});
+                start_locations, end_locations, out_hits, moving_half_extent, nullptr, {});
             return;
     }
 }
 
 template <SpatialQueryManager::TraceKind Kind, collision::TraceEntityFilter EntityFilter>
-void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
+void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_locations,
+                                           vectors3f::ConstView const end_locations,
                                            TraceHits::CompactView const hits,
                                            Vector3f const moving_half_extent,
                                            EntityTables const* const tables,
                                            EntityId player_id) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
 
-    traces.validate();
+    auto const trace_count{start_locations.num()};
+    assert(trace_count == end_locations.num());
     hits.validate();
-    assert(traces.num() == hits.num());
+    assert(trace_count == hits.num());
 
-    if (traces.num() == 0) {
+    if (trace_count == 0) {
         return;
     }
 
@@ -326,13 +212,13 @@ void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
     auto const hit_entities{hits.entities()};
     auto const half_size{collision::grid_half_size(spec)};
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
-    auto const trace_count{traces.num()};
+
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
         hit_flags[trace_index] = TraceHit{};
         hit_entities[trace_index] = EntityId{};
 
-        auto const start{traces.starts[trace_index]};
-        auto const end{traces.ends[trace_index]};
+        auto const start{start_locations[trace_index]};
+        auto const end{end_locations[trace_index]};
         auto const delta{end - start};
         collision::GridTraversal traversal;
         if (!collision::GridTraversal::create(spec_, start, end, traversal)) {

@@ -10,14 +10,13 @@
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/entity_cell_data.h>
-#include <ioj/sim/collision/line_traces.h>
-#include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_entity_filter.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/vector_value_math.h>
+#include <ioj/vectors3f.h>
 #include <ioj/world_aabb.h>
 
 #include <cstddef>
@@ -27,12 +26,7 @@
 
 namespace ioj::sim {
 struct EntityTables;
-struct LineTraceBatch;
 struct PlayerSpatialData;
-}
-
-namespace ioj {
-class FrameMemoryResource;
 }
 
 namespace ioj::sim {
@@ -57,19 +51,6 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Batched line queries
     /* **************************************** */
-    void trace_line_of_sight(vectors3f::ConstView start_locations,
-                             vectors3f::ConstView end_locations,
-                             std::span<EntityId> out_entity_ids,
-                             FrameMemoryResource* scratch_resource) const;
-    void has_line_of_sight_to_targets(Vector3f const& start_location,
-                                      vectors3f::ConstView end_locations,
-                                      std::span<EntityId const> targets,
-                                      std::span<LineQueryResult> has_los,
-                                      FrameMemoryResource* scratch_resource) const;
-    void have_clear_lines(vectors3f::ConstView start_locations,
-                          vectors3f::ConstView end_locations,
-                          std::span<LineQueryResult> clear_lines,
-                          FrameMemoryResource* scratch_resource) const;
     void trace_closest_lines(EntityTables const* tables,
                              EntityId player_id,
                              vectors3f::ConstView start_locations,
@@ -168,7 +149,8 @@ struct SpatialQueryManager {
     };
 
     template <TraceKind Kind, collision::TraceEntityFilter EntityFilter>
-    void trace_aabbs_impl(LineTraceBatch traces,
+    void trace_aabbs_impl(vectors3f::ConstView start_locations,
+                          vectors3f::ConstView end_locations,
                           TraceHits::CompactView hits,
                           Vector3f moving_half_extent,
                           EntityTables const* tables,
