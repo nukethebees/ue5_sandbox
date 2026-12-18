@@ -3,7 +3,6 @@
 #include <ioj/min_max.h>
 
 #include <lispb/declaration_indices.h>
-#include <lispb/enum_signedness.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -32,9 +31,7 @@ struct EnumIndex {
     std::map<StringId, ioj::MinMax<std::size_t>> ranges;
     std::vector<EnumeratorId> dense;
     std::set<SignedMagnitude> live;
-    std::vector<bool> live_ordinals;
     std::uint8_t unique_codes{};
-    std::uint8_t nonnegative{};
     EnumeratorId first;
     EnumeratorId last;
 };
@@ -47,13 +44,12 @@ struct Enums {
     Column<std::optional<StringId>> description;
     ListColumn<EnumeratorId, Indexing> values;
     Column<EnumeratorId> count_value;
-    Column<std::optional<std::uint8_t>> width;
+    Column<std::uint8_t> width;
     Column<EnumIndex> indices;
-    Column<std::optional<SignedMagnitude>> minimum_value;
-    Column<std::optional<SignedMagnitude>> largest;
+    Column<SignedMagnitude> minimum_value;
+    Column<SignedMagnitude> largest;
     // Includes sentinels, excludes count. Gaps and negative codes have no range.
     Column<std::optional<ioj::MinMax<std::uint64_t>>> contiguous;
-    Column<EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
     ListColumn<lispb::LanguageKeyword, Indexing> helpers;
 

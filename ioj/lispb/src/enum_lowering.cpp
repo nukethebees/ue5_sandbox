@@ -18,7 +18,6 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enum_signedness.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -241,12 +240,12 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
-        return std_types().integer(*ctx.graph.enums.width[schema],
-                                   ctx.graph.enums.signedness[schema] == EnumSignedness::signed_);
+        auto const& enums{ctx.graph.enums};
+        return std_types().integer(enums.width[schema], enums.minimum_value[schema].negative);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
-        return line_comment(std::format("Logical bit width: {}.", *ctx.graph.enums.width[schema]));
+        return line_comment(std::format("Logical bit width: {}.", ctx.graph.enums.width[schema]));
     }
 
     auto enum_range_declaration(LoweringContext& ctx,
@@ -255,10 +254,6 @@ class EnumLowering : public CppIRBuilder {
         auto const& info{ctx.graph.enums.indices[schema]};
         auto const first{info.first};
         auto const last{info.last};
-
-        if (!first.value) {
-            return {};
-        }
 
         auto const range_type{template_type(
             named_type(
@@ -286,8 +281,7 @@ class EnumLowering : public CppIRBuilder {
         auto const values{ctx.graph.enums.values[schema]};
 
         auto result{node_list()};
-        auto const unsigned_storage{ctx.graph.enums.signedness[schema] ==
-                                    EnumSignedness::unsigned_};
+        auto const unsigned_storage{!ctx.graph.enums.minimum_value[schema].negative};
 
         auto code = [&](std::size_t const ordinal) { return enumerators.code[values[ordinal]]; };
         auto member = [&](std::size_t const ordinal) {

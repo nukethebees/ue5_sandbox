@@ -158,7 +158,7 @@ Packed records place members in declaration order, starting at the least signifi
 
 Each member takes its type's encoded width multiplied by its element count. A nested type uses its logical width even when its standalone C++ storage is wider. Use `:bits` on the enclosing type for additional space. An empty `(packed-record Padding2 :bits 2)` without a projection can occupy a gap between members. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb)
 
-A packed `tagged-union` owns its discriminator. Declare each case once, with an optional payload and the usual enum value metadata:
+A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give each case a unique nonnegative code, implicit or explicit, and an optional payload.
 
 ```lisp
 (tagged-union Command
@@ -171,7 +171,7 @@ A packed `tagged-union` owns its discriminator. Declare each case once, with an 
 
 ## Enum-keyed record members
 
-Enums preserve declaration order and explicit codes. Select optional generated operations with `:helpers`.
+Enums preserve declaration order. An omitted `:value` starts at zero or follows the previous code by one. Generated C++ spells out every resolved code. Select optional generated operations with `:helpers`.
 
 Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field's existing read and write operations.
 
@@ -179,7 +179,7 @@ A record may map keys from several enums and may use a subset of each enum. Keys
 
 ## C++ integer storage
 
-The generator selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use `:bit-width` when specified, otherwise the width required by all codes, including sentinels and count values. They infer signed storage for negative codes unless `:signed` specifies the domain. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
+The generator selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use signed storage exactly when a code is negative. The minimum width includes all codes, including sentinels and count values. Use `:bit-width` to reserve additional encoding space. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
 
 ## Integer scalar operators
 
@@ -187,4 +187,4 @@ Use `:operators (dec-pre)` on an `integer-scalar` to generate prefix decrement. 
 
 ## Enum helpers
 
-Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require known, unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/ioj_simulation_enums.lispb)
+Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/ioj_simulation_enums.lispb)

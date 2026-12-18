@@ -12,12 +12,11 @@
 #include <format>
 #include <map>
 #include <set>
-#include <string_view>
-#include <utility>
 
 namespace lispb {
 
 auto SchemaAnalyzer::resolve_enum(TypeId id,
+                                  std::optional<std::uint8_t> requested_width,
                                   std::optional<StringId> count_name,
                                   std::span<StringId const> contiguous_groups) -> DiagnosticId {
     auto& enums{graph.enums};
@@ -104,9 +103,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
             target.distinct.push_back(ordinal);
         }
 
-        info.live_ordinals.push_back(!is_count && !enumerators.sentinel[value]);
-        ++ordinal;
-
         auto const [prior, inserted]{aliases.try_emplace(code, value)};
         if (!inserted && !std::ranges::is_permutation(groups, enumerators.groups[prior->second])) {
             return diagnostics.add<
@@ -114,9 +110,11 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx);
         }
 
-        if (info.live_ordinals.back()) {
+        if (!is_count && !enumerators.sentinel[value]) {
             info.live.insert(code);
         }
+
+        ++ordinal;
     }
 
     auto const count{values.size()};
@@ -138,9 +136,21 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     }
 
     auto const minimum{aliases.begin()->first};
+    auto const maximum{aliases.rbegin()->first};
+    auto const required{minimum_packed_integer_bits(minimum, maximum, minimum.negative)};
+    if (!required) {
+        return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
+    }
+
+    if (requested_width && *requested_width < *required) {
+        return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
+            {}, name, *required, *requested_width);
+    }
+
     enums.minimum_value[id] = minimum;
-    info.nonnegative = !minimum.negative;
-    if (info.unique_codes && info.nonnegative && aliases.rbegin()->first.magnitude < count) {
+    enums.width[id] = requested_width.value_or(*required);
+
+    if (info.unique_codes && !minimum.negative && maximum.magnitude < count) {
         for (auto const& entry : aliases) {
             info.dense.push_back(entry.second);
         }
@@ -191,32 +201,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         }
 
         info.ranges.emplace(key, ioj::MinMax<std::size_t>{first, last});
-    }
-
-    if (enums.signedness[id] == EnumSignedness::unspecified) {
-        enums.signedness[id] =
-            minimum.negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
-    }
-
-    auto const is_signed{enums.signedness[id] == EnumSignedness::signed_};
-    if (!is_signed && minimum.negative) {
-        return diagnostics
-            .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
-                {}, ctx, minimum);
-    }
-
-    auto const minimum_required_bits{
-        minimum_packed_integer_bits(minimum, aliases.rbegin()->first, is_signed)};
-    if (!minimum_required_bits) {
-        return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
-    }
-
-    auto& bits{enums.width[id]};
-    if (!bits) {
-        bits = minimum_required_bits;
-    } else if (*minimum_required_bits > *bits) {
-        return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
-            {}, name, *minimum_required_bits, *bits);
     }
 
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::formatter) &&

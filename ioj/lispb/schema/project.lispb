@@ -85,7 +85,7 @@
     (ieee754_binary16 "ieee754-binary16" (schema_float_format))
     (ieee754_binary32 "ieee754-binary32" (schema_float_format))
     (ieee754_binary64 "ieee754-binary64" (schema_float_format))
-    (signed_ "signed" (schema_enum_properties schema_integer_scalar_properties))
+    (signed_ "signed" (schema_integer_scalar_properties))
     (none "none" (schema_comparison))
     (equality "equality" (schema_comparison))
     (three_way "three-way" (schema_comparison))

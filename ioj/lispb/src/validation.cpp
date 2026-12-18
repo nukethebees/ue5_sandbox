@@ -9,7 +9,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enum_signedness.h>
 #include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>

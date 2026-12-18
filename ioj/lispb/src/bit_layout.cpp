@@ -133,15 +133,7 @@ class BitLayoutResolver {
                 }
                 case LanguageKeyword::tagged_union: {
                     auto const& tagged{graph_.tagged_unions};
-                    auto const tag{tagged.tag[type]};
-                    auto const tag_bits{extent(tag)};
-                    if (!tag_bits) {
-                        return err<Result>(
-                            diagnostics
-                                .add<DiagnosticKind::
-                                         tagged_union_discriminator_has_no_fixed_width_encoding>(
-                                    {}, diagnostics.strings().view(graph_.name(type))));
-                    }
+                    auto const tag_bits{graph_.enums.width[child_type(tagged.tag[type])]};
 
                     std::uint32_t payload_bits{};
 
@@ -164,7 +156,7 @@ class BitLayoutResolver {
                         payload_bits = std::max(payload_bits, *bits);
                     }
 
-                    auto const required{std::uint64_t{*tag_bits} + payload_bits};
+                    auto const required{std::uint64_t{tag_bits} + payload_bits};
                     if (required > 64) {
                         return err<Result>(
                             diagnostics.add<
@@ -244,9 +236,8 @@ class BitLayoutResolver {
         };
 
         auto const tag_type{child_type(tag)};
-        auto const tag_bits{*layouts_[graph_.index(tag_type)].encoded_bits};
+        auto const tag_bits{graph_.enums.width[tag_type]};
         auto const tag_path{member_path(tag)};
-        auto const tag_extent{extents_[tag]};
         append(result,
                {.child = tag,
                 .type = tag_type,
@@ -277,7 +268,7 @@ class BitLayoutResolver {
                                   .type = payload_type,
                                   .path = path,
                                   .parent = parent,
-                                  .offset = base + tag_extent,
+                                  .offset = base + tag_bits,
                                   .bits = *layouts_[graph_.index(payload_type)].encoded_bits,
                                   .flags = lispb::BitPlacementFlags{false, true},
                                   .guards = case_guards});
@@ -293,7 +284,7 @@ class BitLayoutResolver {
                         result,
                         child_type(child),
                         path,
-                        base + tag_extent,
+                        base + tag_bits,
                         payload,
                         case_guards);
             }

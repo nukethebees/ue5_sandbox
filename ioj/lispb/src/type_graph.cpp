@@ -7,7 +7,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enum_signedness.h>
 #include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
@@ -100,24 +99,21 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const& domains{graph.enums};
 
     auto const cases{unions.cases[owner]};
-    auto const& index{domains.indices[tag]};
-    if (!index.unique_codes || !index.nonnegative) {
+    if (!domains.indices[tag].unique_codes || domains.minimum_value[tag].negative) {
         return diagnostics
             .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({}, name);
     }
 
-    auto const values{graph.enums.values[tag]};
+    auto const values{domains.values[tag]};
     auto const count{values.size()};
 
     for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-        if (index.live_ordinals[ordinal] != (ordinal < cases.size())) {
+        auto const value{values[ordinal]};
+        auto const live{value != domains.count_value[tag] && !semantic.enumerators.sentinel[value]};
+        if (live != (ordinal < cases.size())) {
             return diagnostics.add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
-                {}, name, str(semantic.enumerators.name[values[ordinal]]));
+                {}, name, str(semantic.enumerators.name[value]));
         }
-    }
-
-    if (domains.signedness[tag] == EnumSignedness::signed_) {
-        return diagnostics.add<DiagnosticKind::tagged_union_requires_an_unsigned_tag>({}, name);
     }
 
     return {};
@@ -379,7 +375,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             break;
         case LanguageKeyword::enum_: {
             auto& rows{enums};
-            rows.signedness.push_back(EnumSignedness::unspecified);
             detail::append_defaults(rows.description,
                                     rows.values,
                                     rows.count_value,

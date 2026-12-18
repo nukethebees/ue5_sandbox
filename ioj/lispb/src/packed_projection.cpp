@@ -205,13 +205,11 @@ auto project_packed(Diagnostics& diagnostics,
                 projection.accessors.push_back(BitPlacementId{index});
             }
             ++index;
-            if (p.type.kind() == LanguageKeyword::enum_) {
-                auto const& domains{graph.enums};
-                if (domains.signedness[p.type] == EnumSignedness::signed_) {
-                    return diagnostics
-                        .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
-                            {}, diagnostics.strings().view(graph.name(p.type)));
-                }
+            if (p.type.kind() == LanguageKeyword::enum_ &&
+                graph.enums.minimum_value[p.type].negative) {
+                return diagnostics
+                    .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
+                        {}, diagnostics.strings().view(graph.name(p.type)));
             }
         }
 

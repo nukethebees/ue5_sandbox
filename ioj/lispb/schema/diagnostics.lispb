@@ -219,10 +219,6 @@
     "Invalid value exceeds the owning storage: {}")
   (diagnostic diagnostic_string packed_enum_members_require_an_unsigned_encoding
     "Packed enum members require an unsigned encoding: {}")
-  (diagnostic diagnostic_string logical_only_packed_enums_require_numeric_codes
-    "Logical-only packed enums require numeric codes: {}")
-  (diagnostic diagnostic_string tagged_union_discriminator_has_no_fixed_width_encoding
-    "Tagged union discriminator has no fixed-width encoding: {}")
   (diagnostic diagnostic_string tagged_union_discriminator_and_payload_exceed_the_encoding
     "Tagged union discriminator and payload exceed the encoding: {}")
   (diagnostic diagnostic_string declared_width_cannot_truncate_child_encodings
@@ -332,12 +328,11 @@
     "Enum '{}' formatter requires the to-string helper")
   (diagnostic diagnostic_string must_have_values "{} must have values")
   (diagnostic diagnostic_string enum_cycling_requires_real_values_with_known_unique_codes
-    "{} enum cycling requires real values with known, unique codes")
+    "{} cycling requires unique codes")
   (diagnostic diagnostic_string enum_string_conversions_require_known_unique_codes
-    "Enum '{}' string conversions require known, unique codes")
+    "Enum '{}' string conversions require unique codes")
   (diagnostic diagnostic_string aliases_with_the_same_numeric_value_must_have_identical_groups
     "{} aliases with the same numeric value must have identical groups")
-  (diagnostic diagnostic_string requires_resolved_numeric_codes "{} requires resolved numeric codes")
   (diagnostic diagnostic_string is_unknown "{} is unknown")
   (diagnostic diagnostic_string has_no_non_count_members "{} has no non-count members")
   (diagnostic diagnostic_string has_a_gap_in_its_numeric_values "{} has a gap in its numeric values")
@@ -366,8 +361,6 @@
     "{} requires an ordinary header method or bodyless declaration")
   (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
     "Tagged union '{}' needs unique nonnegative numeric tag codes")
-  (diagnostic diagnostic_string tagged_union_requires_an_unsigned_tag
-    "Tagged union '{}' requires an unsigned tag")
   (diagnostic diagnostic_string minimum_exceeds_maximum "{} minimum exceeds maximum")
   (diagnostic diagnostic_string unsigned_domain_contains_a_negative_value
     "{} unsigned domain contains a negative value")
@@ -458,8 +451,6 @@
 
   (diagnostic diagnostic_string_magnitude has_duplicate_code_value "{} has duplicate code value: {}")
   (diagnostic diagnostic_string_magnitude expected_float_got_integer "{} requires a float, got {}")
-  (diagnostic diagnostic_string_magnitude explicitly_unsigned_enum_domain_contains_negative_value
-    "{}: Explicitly unsigned enum domain contains negative value {}.")
 
   (diagnostic diagnostic_string_string tagged_union_payload_has_no_fixed_width_encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")

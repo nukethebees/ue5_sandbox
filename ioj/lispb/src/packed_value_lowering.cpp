@@ -641,8 +641,8 @@ class PackedEmitter : public CppIRBuilder {
 
         if (logical.kind() == LanguageKeyword::enum_) {
             auto const& domains{graph_.enums};
-            return domains.largest[logical] && !domains.minimum_value[logical]->negative &&
-                   domains.largest[logical]->magnitude <= integer_mask(bits);
+            return !domains.minimum_value[logical].negative &&
+                   domains.largest[logical].magnitude <= integer_mask(bits);
         }
 
         return false;
