@@ -4,6 +4,7 @@
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/facades.h>
+#include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
@@ -26,7 +27,8 @@ namespace lispb {
 class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
-    std::map<TypeId, SchemaInitializer> external_defaults;
+    IndexedColumn<SchemaInitializer, TaggedIndex<TypeId, LanguageKeyword::external_type>>
+        external_defaults;
 
     Enums enums;
     EnumArrays enum_arrays;

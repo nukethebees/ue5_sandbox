@@ -192,7 +192,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
             auto const reference{members.type[member]};
             auto const target{reference.type};
             if (target.kind() == LanguageKeyword::external_type && reference.plain()) {
-                value = graph.external_defaults.at(target);
+                value = graph.external_defaults[target];
             }
 
             if (value.kind == InitializerKind::type_default ||
