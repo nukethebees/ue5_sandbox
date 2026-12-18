@@ -165,6 +165,8 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "a", error="a -> b -> a")
         self.project('(module a "a" :imports (b))')
         self.invoke("--compile", "a", error="unknown module dependency")
+        self.project('(module a "a") (module a "b")')
+        self.invoke("--compile", "a", error="duplicate module 'a'")
         self.project('(module a "a") (module b "./a")')
         self.invoke("--compile", "a", error="duplicate module file")
         self.project('(module a "a") (module b "b")')
