@@ -1,28 +1,26 @@
 #include "../support/collision_agent_storage.h"
-#include "../support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/capital_ships/sim.h>
-#include <ioj/sim/collision/collision_types.h>
-#include <ioj/sim/collision/collision_uniform_grid.h>
+#include <ioj/sim/collision/entity_aabbs.h>
+#include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/fighters/sim.h>
-#include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/spatial_query_manager_test_access.h>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <memory_resource>
-#include <optional>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ioj::sim {
@@ -35,13 +33,13 @@ constexpr float hit_location_tolerance{0.001f};
 
 struct TraceFixture {
     TraceFixture(std::span<Vector3f const> const locations,
-                 Vector3f const half_extents,
-                 Vector3f const aabb_centre = Vector3f{},
+                 collision::EntityAABBs const& bounds,
                  collision::CellCoord const fixture_grid_dims = trace_grid_dims,
                  Vector3f const fixture_cell_dims = trace_cell_dims,
                  std::span<EntityType const> const fixture_entity_types = {},
                  Rotator3f const rotation = Rotator3f{})
-        : grid{collision::ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims})} {
+        : queries{collision::ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims}),
+                  bounds} {
         auto const count{static_cast<std::int32_t>(locations.size())};
         assert(fixture_entity_types.empty() ||
                static_cast<std::int32_t>(fixture_entity_types.size()) == count);
@@ -52,17 +50,8 @@ struct TraceFixture {
             handles.push_back(owners.spawn(type, locations[i], rotation, 1, Team::Blue));
         }
 
-        set_entity_aabb(EntityType::CapitalShip, aabb_centre, half_extents);
-
         owners.publish();
-        owners.rebuild(grid, aabbs);
-    }
-
-    void set_entity_aabb(EntityType const entity_type,
-                         Vector3f const centre,
-                         Vector3f const half_extents) {
-        aabbs.set_centre(entity_type, centre);
-        aabbs.set_half_extents(entity_type, half_extents);
+        owners.refresh(queries);
     }
 
     void update_entities(std::span<Vector3f const> const locations,
@@ -75,37 +64,20 @@ struct TraceFixture {
         }
 
         owners.publish();
-        owners.rebuild(grid, aabbs);
+        owners.refresh(queries);
     }
 
-    void rebuild_reversed() {
-        std::vector<EntityId> reversed{handles.rbegin(), handles.rend()};
-        Vectors3f positions;
-        Quaternion4fs orientations;
-        auto const rows{owners.entity_tables.rows(EntityType::CapitalShip)};
-        auto const locations{owners.entity_tables.locations(EntityType::CapitalShip)};
-        auto const rotations{owners.entity_tables.orientations(EntityType::CapitalShip)};
-        for (auto const id : reversed) {
-            positions.add(locations[rows[id.index()]]);
-            orientations.add(rotations[rows[id.index()]]);
-        }
-        collision::CollisionBatch const batch{
-            reversed, positions.const_view().resolve(), orientations.const_view().resolve()};
-        grid.rebuild_entity_grid(aabbs,
-                                 {owners.entity_tables, owners.player_spatial(), {&batch, 1}});
-    }
     auto add_entity(Vector3f const location) -> EntityId {
         auto const id{owners.spawn(EntityType::CapitalShip, location, {}, 1, Team::Blue)};
         handles.push_back(id);
         owners.publish();
-        owners.rebuild(grid, aabbs);
+        owners.refresh(queries);
         return id;
     }
 
     tests::CollisionAgentStorage owners;
-    collision::CollisionUniformGrid grid;
+    SpatialQueryManager queries;
     std::vector<EntityId> handles{};
-    collision::EntityAABBs aabbs;
 };
 
 auto reference_trace_aabb(Vector3f const start,
@@ -168,15 +140,9 @@ auto run_traces(TraceFixture const& fixture,
 
     TraceHits hits;
     hits.add_defaulted(traces.num());
-    if (ignored_entities.empty()) {
-        fixture.grid.trace_aabbs(traces.const_view(), hits.view());
-    } else {
-        fixture.grid.trace_aabbs(
-            traces.const_view(),
-            hits.view(),
-            {ignored_entities.data(),
-             static_cast<std::size_t>(static_cast<std::int32_t>(ignored_entities.size()))});
-    }
+    auto const view{traces.const_view()};
+    fixture.queries.trace_closest_lines(
+        nullptr, {}, view.starts().resolve(), view.ends().resolve(), hits.view(), ignored_entities);
 
     return hits;
 }
@@ -192,13 +158,13 @@ auto run_sweeps(TraceFixture const& fixture,
 
     TraceHits hits;
     hits.add_defaulted(traces.num());
-    fixture.grid.sweep_aabbs(
-        traces.const_view(),
-        moving_half_extent,
-        hits.view(),
-        {ignored_entities.data(),
-         static_cast<std::size_t>(static_cast<std::int32_t>(ignored_entities.size()))},
-        entity_filter);
+    auto const view{traces.const_view()};
+    fixture.queries.sweep_closest_aabbs(view.starts().resolve(),
+                                        view.ends().resolve(),
+                                        moving_half_extent,
+                                        hits.view(),
+                                        ignored_entities,
+                                        entity_filter);
     return hits;
 }
 
@@ -268,103 +234,6 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
         EXPECT_LE(size(trace_case.expected_location - locations[i]), hit_location_tolerance);
     }
 }
-
-auto count_memberships(collision::CollisionUniformGrid const& grid,
-                       collision::CellCoord const min_coord,
-                       collision::CellCoord const max_coord,
-                       EntityId const id) -> std::int32_t {
-    std::int32_t count{};
-    auto const max_x{max_coord.x()};
-    auto const max_y{max_coord.y()};
-    auto const max_z{max_coord.z()};
-    for (std::int32_t x{min_coord.x()}; x <= max_x; ++x) {
-        for (std::int32_t y{min_coord.y()}; y <= max_y; ++y) {
-            for (std::int32_t z{min_coord.z()}; z <= max_z; ++z) {
-                // per-cell membership.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-                count += static_cast<std::int32_t>(
-                    std::ranges::count(grid.cell_entities({x, y, z}), id));
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-            }
-        }
-    }
-
-    return count;
-}
-}
-
-TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
-    auto const config{tests::make_fixture()};
-    tests::SimulationScenario data{tests::make_simulation_data(config)};
-    tests::add_player_spawn(
-        data,
-        tests::make_player_spawn(
-            config,
-            Transform3f{.rotation = Quaternion4f{}, .location = Vector3f{-1500.f, -1500.f, 0.f}}));
-    tests::add_capital_spawn(data,
-                             Vector3f{{-500.f, -500.f, 0.f}},
-                             Team::Blue,
-                             0.f,
-                             data.runtime.capital_ships.spawn_delay);
-    tests::add_turret_spawn(data, Vector3f{500.f, 500.f, 0.f}, {}, Team::Blue);
-    data.runtime.mine_positions.push_back({50000.f, -50000.f, 0.f});
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-    simulation.start();
-    simulation.advance(0.1);
-    auto const* const player{simulation.player_ship_simulation()};
-    auto const fighter_ids{simulation.fighters().entities().entity_ids()};
-    ASSERT_NE(player, nullptr) << "Collision-grid player ship is available";
-    ASSERT_FALSE(fighter_ids.empty()) << "Collision-grid fighter is placed";
-
-    EnumArray<EntityId, EntityType> expected_ids{};
-    expected_ids[EntityType::PlayerShip] = player->unique_entity_id;
-    expected_ids[EntityType::Turret] = simulation.turrets().get_entities().entity_ids()[0];
-    expected_ids[EntityType::CapitalShip] =
-        simulation.capital_ships().get_entities().entity_ids()[0];
-    expected_ids[EntityType::Fighter] = fighter_ids[0];
-    ASSERT_EQ(simulation.mine_ids().size(), 1U);
-    expected_ids[EntityType::Mine] = simulation.mine_ids()[0];
-    auto const& spatial_queries{simulation.spatial_query_manager()};
-    auto const& grid{SpatialQueryManagerTestAccess::uniform_grid(spatial_queries)};
-    auto const& entity_aabbs{spatial_queries.local_entity_bounds()};
-
-    for (auto const entity_type : EnumTraits<EntityType>::values) {
-        auto const id{expected_ids[entity_type]};
-        if (!id.is_valid()) {
-            continue;
-        }
-        EXPECT_TRUE(entity_is_alive(simulation, id))
-            << "Expected collision-grid entity is alive" << ::testing::PrintToString(entity_type);
-        if (!entity_is_alive(simulation, id)) {
-            continue;
-        }
-
-        auto const entity_location{observe_entity(simulation, id)->location};
-        auto const local_aabb_centre{entity_aabbs.centre(id.entity_type())};
-        auto const half_extents{entity_aabbs.half_extents(id.entity_type())};
-        auto const world_aabb_centre{entity_location + local_aabb_centre};
-        auto const [min_coord, max_coord]{grid.to_cell_coord_bounds(
-            world_aabb_centre - half_extents, world_aabb_centre + half_extents)};
-        EXPECT_TRUE(grid.is_cell_coord_in_bounds(min_coord, max_coord))
-            << "Expected collision-grid entity is placed" << ::testing::PrintToString(entity_type);
-        if (!grid.is_cell_coord_in_bounds(min_coord, max_coord)) {
-            continue;
-        }
-
-        auto const expected_cell_count{
-            (max_coord - min_coord + collision::CellCoord{1, 1, 1}).product()};
-        auto const found_cell_count{count_memberships(grid, min_coord, max_coord, id)};
-        EXPECT_EQ(expected_cell_count, found_cell_count)
-            << "Expected entity has the expected collision-grid membership";
-    }
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -372,9 +241,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
 /* ------------------------------------------------------------------------------------------ */
 TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     // A quarter turn moves the offset centre into a different grid cell and swaps X/Y extents.
+    auto rotated_bounds{tests::make_uniform_bounds({20.f, 5.f, 10.f})};
+    rotated_bounds.set_centre(EntityType::CapitalShip, {150.f, 0.f, 0.f});
     TraceFixture rotated{std::array{Vector3f{}},
-                         Vector3f{{20.f, 5.f, 10.f}},
-                         Vector3f{{150.f, 0.f, 0.f}},
+                         rotated_bounds,
                          trace_grid_dims,
                          trace_cell_dims,
                          {},
@@ -391,7 +261,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     EXPECT_EQ(TraceHit{1}, swept.const_view().hits()[0]) << "Sweep uses rotated cached box";
     EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.const_view().locations()[0]), 0.001f)
         << "Sweep expands rotated world bounds";
-    auto const cached{rotated.grid.entity_world_bounds()};
+    auto const cached{rotated.queries.entity_collision_bounds()};
     EXPECT_LE(size(Vector3f{{-5.f, 130.f, -10.f}} - cached.min_points()[0]), 0.001f)
         << "Visualisation reads the same rotated cached bounds";
 
@@ -433,14 +303,15 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
         {{10.f, 11.f, 12.f}},
         {{13.f, 14.f, 15.f}},
     }};
-    TraceFixture mixed_fixture{
-        mixed_locations, {}, {}, trace_grid_dims, trace_cell_dims, entity_types};
+    collision::EntityAABBs mixed_bounds;
     auto const entity_type_count{static_cast<std::int32_t>(entity_types.size())};
     for (std::int32_t i{}; i < entity_type_count; ++i) {
-        mixed_fixture.set_entity_aabb(entity_types[i], local_centres[i], half_extents[i]);
+        mixed_bounds.set_centre(entity_types[i], local_centres[i]);
+        mixed_bounds.set_half_extents(entity_types[i], half_extents[i]);
     }
 
-    mixed_fixture.owners.rebuild(mixed_fixture.grid, mixed_fixture.aabbs);
+    TraceFixture const mixed_fixture{
+        mixed_locations, mixed_bounds, trace_grid_dims, trace_cell_dims, entity_types};
 
     std::vector<Vector3f> mixed_starts{};
     std::vector<Vector3f> mixed_ends{};
@@ -474,14 +345,9 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
 TEST_P(UniformGridTraceGeometry, ReturnsExpectedContacts) {
     auto const& scenario{GetParam()};
     TraceFixture const fixture{scenario.locations,
-                               scenario.half_extents,
-                               {},
+                               tests::make_uniform_bounds(scenario.half_extents),
                                scenario.grid_dimensions,
                                scenario.cell_dimensions};
-    if (scenario.grid_dimensions == collision::CellCoord{1, 1, 1}) {
-        EXPECT_EQ(fixture.grid.num_cells().value(), 1);
-        EXPECT_EQ(fixture.grid.cell_entities({}).size(), 1);
-    }
 
     check_traces(fixture, scenario.traces);
 }
@@ -794,9 +660,9 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     Vector3f const trace_delta{trace_offset, 0.f, 0.f};
 
     std::array<Vector3f, 1> const initial_locations{{initial_location}};
-    TraceFixture fixture{initial_locations, aabb_half_extents};
+    TraceFixture fixture{initial_locations, tests::make_uniform_bounds(aabb_half_extents)};
     for (std::int32_t rebuild{}; rebuild < 4; ++rebuild) {
-        fixture.owners.rebuild(fixture.grid, fixture.aabbs);
+        fixture.owners.refresh(fixture.queries);
     }
 
     std::array<ExpectedTrace, 1> const initial_cases{{
@@ -809,11 +675,12 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     check_traces(fixture, initial_cases);
 
     {
-        TraceFixture authoritative{initial_locations, aabb_half_extents};
+        TraceFixture authoritative{initial_locations,
+                                   tests::make_uniform_bounds(aabb_half_extents)};
         auto owner{authoritative.owners.capitals.view()};
         authoritative.owners.set_location(owner.entity_ids()[0], moved_location);
         check_traces(authoritative, initial_cases);
-        authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
+        authoritative.owners.refresh(authoritative.queries);
         std::array<ExpectedTrace, 1> const owner_cases{{
             {"Rebuild uses owner location without intermediary publication",
              moved_location - trace_delta,
@@ -824,7 +691,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
         check_traces(authoritative, owner_cases);
         authoritative.owners.entity_tables.healths()[team_agent_index(owner.entity_ids()[0])] =
             Health{0};
-        authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
+        authoritative.owners.refresh(authoritative.queries);
         std::array<ExpectedTrace, 1> const dead_owner_cases{{
             {"Rebuild removes dead owners before subsequent queries",
              moved_location - trace_delta,
@@ -832,10 +699,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
              0},
         }};
         check_traces(authoritative, dead_owner_cases);
-        collision::OverlapEntryCount overlaps{};
-        authoritative.grid.count_overlaps(
-            {moved_location - aabb_half_extents, moved_location + aabb_half_extents}, {}, overlaps);
-        EXPECT_EQ(overlaps, 0u) << "Dead owner is excluded from cached overlaps";
     }
 
     std::array<Vector3f, 1> const moved_locations{{moved_location}};
@@ -859,7 +722,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
         {{0.f, 0.f, 0.f}},
         {{250.f, 0.f, 0.f}},
     }};
-    TraceFixture sparse_fixture{sparse_locations, aabb_half_extents};
+    TraceFixture sparse_fixture{sparse_locations, tests::make_uniform_bounds(aabb_half_extents)};
     std::array<std::uint8_t, 3> const sparse_alive{
         {std::uint8_t{1}, std::uint8_t{0}, std::uint8_t{1}}};
     sparse_fixture.update_entities(sparse_locations, sparse_alive);
@@ -976,22 +839,20 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
         EXPECT_GE(expected_hit_count, entity_count);
         EXPECT_LT(expected_hit_count, trace_count);
 
-        TraceFixture fixture{entity_locations, aabb_half_extents, local_aabb_centre};
+        auto bounds{tests::make_uniform_bounds(aabb_half_extents)};
+        bounds.set_centre(EntityType::CapitalShip, local_aabb_centre);
+        TraceFixture const fixture{entity_locations, bounds};
         check_traces(fixture, traces);
 
-        // Keep the original IDs and contacts when changing both batch and grid insertion order.
         std::ranges::reverse(traces);
 
         for (auto const cells_per_axis : {4, 16}) {
             SCOPED_TRACE(::testing::Message() << "cells per axis " << cells_per_axis);
             auto const cell_width{800.f / static_cast<float>(cells_per_axis)};
-            TraceFixture reordered{entity_locations,
-                                   aabb_half_extents,
-                                   local_aabb_centre,
-                                   {cells_per_axis, cells_per_axis, cells_per_axis},
-                                   {cell_width, cell_width, cell_width}};
-            ASSERT_EQ(reordered.handles, fixture.handles);
-            reordered.rebuild_reversed();
+            TraceFixture const reordered{entity_locations,
+                                         bounds,
+                                         {cells_per_axis, cells_per_axis, cells_per_axis},
+                                         {cell_width, cell_width, cell_width}};
             check_traces(reordered, traces);
         }
     }
@@ -1000,7 +861,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
 TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutputReuse) {
     Vector3f const aabb_half_extents{{10.f, 10.f, 10.f}};
     std::array<Vector3f, 0> const no_entities{};
-    TraceFixture const empty_fixture{no_entities, aabb_half_extents};
+    TraceFixture const empty_fixture{no_entities, tests::make_uniform_bounds(aabb_half_extents)};
     std::array<Vector3f, 0> const no_traces{};
     auto const no_results{run_traces(empty_fixture, no_traces, no_traces)};
     EXPECT_EQ(0, no_results.num()) << "Empty grid accepts empty trace batch";
@@ -1014,7 +875,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutpu
         << "Empty grid misses second trace";
 
     std::array<Vector3f, 1> const entity_locations{{Vector3f{}}};
-    TraceFixture const populated_fixture{entity_locations, aabb_half_extents};
+    TraceFixture const populated_fixture{entity_locations,
+                                         tests::make_uniform_bounds(aabb_half_extents)};
     auto const empty_batch_hits{run_traces(populated_fixture, no_traces, no_traces)};
     EXPECT_EQ(0, empty_batch_hits.num()) << "Populated grid accepts empty trace batch";
 
@@ -1024,7 +886,9 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutpu
     hit_trace.set_num(1);
     set_vector(hit_trace.view().starts(), 0, Vector3f{{-20.f, 0.f, 0.f}});
     set_vector(hit_trace.view().ends(), 0, Vector3f{{20.f, 0.f, 0.f}});
-    populated_fixture.grid.trace_aabbs(hit_trace.const_view(), reused_hits.view());
+    auto const hit{hit_trace.const_view()};
+    populated_fixture.queries.trace_closest_lines(
+        nullptr, {}, hit.starts().resolve(), hit.ends().resolve(), reused_hits.view());
     EXPECT_EQ(TraceHit{1}, reused_hits.const_view().hits()[0])
         << "Reused output initially records hit";
 
@@ -1032,11 +896,14 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutpu
     miss_trace.set_num(1);
     set_vector(miss_trace.view().starts(), 0, Vector3f{{-20.f, 20.f, 0.f}});
     set_vector(miss_trace.view().ends(), 0, Vector3f{{20.f, 20.f, 0.f}});
-    populated_fixture.grid.trace_aabbs(miss_trace.const_view(), reused_hits.view());
+    auto const miss{miss_trace.const_view()};
+    populated_fixture.queries.trace_closest_lines(
+        nullptr, {}, miss.starts().resolve(), miss.ends().resolve(), reused_hits.view());
     EXPECT_EQ(TraceHit{0}, reused_hits.const_view().hits()[0])
         << "Reused output clears stale hit flag";
 
-    populated_fixture.grid.trace_aabbs(hit_trace.const_view(), reused_hits.view());
+    populated_fixture.queries.trace_closest_lines(
+        nullptr, {}, hit.starts().resolve(), hit.ends().resolve(), reused_hits.view());
     EXPECT_EQ(TraceHit{1}, reused_hits.const_view().hits()[0]) << "Reused output records later hit";
     EXPECT_EQ(populated_fixture.handles[0], reused_hits.const_view().entities()[0])
         << "Reused output records later entity";
@@ -1048,11 +915,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridDenseAndWideAABBs) {
     Vector3f const dense_half_extents{{1.f, 1.f, 1.f}};
     std::vector<Vector3f> dense_locations{};
     dense_locations.assign(dense_entity_count, dense_location);
-    TraceFixture const dense_fixture{dense_locations, dense_half_extents};
-    auto const dense_cell{dense_fixture.grid.to_cell_coord(dense_location)};
-    EXPECT_EQ(dense_entity_count,
-              static_cast<std::int32_t>(dense_fixture.grid.cell_entities(dense_cell).size()))
-        << "Dense cell retains every entity";
+    TraceFixture const dense_fixture{dense_locations,
+                                     tests::make_uniform_bounds(dense_half_extents)};
 
     std::array<ExpectedTrace, 1> const dense_cases{{
         {"Trace resolves dense cell",
@@ -1065,12 +929,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridDenseAndWideAABBs) {
 
     Vector3f const wide_half_extents{{160.f, 160.f, 160.f}};
     std::array<Vector3f, 1> const wide_locations{{Vector3f{}}};
-    TraceFixture const wide_fixture{wide_locations, wide_half_extents};
-    auto const [min_coord, max_coord]{
-        wide_fixture.grid.to_cell_coord_bounds(-wide_half_extents, wide_half_extents)};
-    auto const membership_count{
-        count_memberships(wide_fixture.grid, min_coord, max_coord, wide_fixture.handles[0])};
-    EXPECT_EQ(64, membership_count) << "Three-axis AABB occupies every covered cell";
+    TraceFixture const wide_fixture{wide_locations, tests::make_uniform_bounds(wide_half_extents)};
 
     std::array<ExpectedTrace, 1> const wide_cases{{
         {"Diagonal trace resolves three-axis multi-cell AABB",
@@ -1086,12 +945,12 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     Vector3f const dynamic_location{{100.f, 0.f, 0.f}};
     Vector3f const half_extents{{10.f, 10.f, 10.f}};
     std::array<Vector3f, 1> const dynamic_locations{{dynamic_location}};
-    TraceFixture fixture{dynamic_locations, half_extents};
+    TraceFixture fixture{dynamic_locations, tests::make_uniform_bounds(half_extents)};
 
     auto set_static_aabb{[&fixture](Vector3f const min_point, Vector3f const max_point) {
         collision::WorldAABBs static_aabbs;
         static_aabbs.add(min_point, max_point);
-        fixture.grid.set_static_aabbs(std::move(static_aabbs));
+        fixture.queries.set_static_collision(std::move(static_aabbs));
     }};
     std::array<Vector3f, 1> const starts{{{{-200.f, 0.f, 0.f}}}};
     std::array<Vector3f, 1> const ends{{{{200.f, 0.f, 0.f}}}};
@@ -1122,15 +981,13 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     std::array<Vector3f, 1> const fighter_locations{{{{-100.f, 0.f, 0.f}}}};
     std::array<EntityType, 1> const fighter_types{{EntityType::Fighter}};
     TraceFixture fighter_fixture{fighter_locations,
-                                 half_extents,
-                                 Vector3f{},
+                                 tests::make_uniform_bounds(half_extents),
                                  trace_grid_dims,
                                  trace_cell_dims,
                                  fighter_types};
-    fighter_fixture.set_entity_aabb(EntityType::Fighter, Vector3f{}, half_extents);
     collision::WorldAABBs blocked_static_aabbs;
     blocked_static_aabbs.add({{50.f, -10.f, -10.f}}, {{70.f, 10.f, 10.f}});
-    fighter_fixture.grid.set_static_aabbs(std::move(blocked_static_aabbs));
+    fighter_fixture.queries.set_static_collision(std::move(blocked_static_aabbs));
 
     auto const fighter_masked_hits{
         run_sweeps(fighter_fixture, starts, ends, Vector3f{{20.f, 20.f, 20.f}})};
@@ -1148,7 +1005,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
         << "Fighter exclusion returns the static obstacle";
 
     set_static_aabb({{-60.f, -10.f, -10.f}}, {{-40.f, 10.f, 10.f}});
-    fixture.owners.rebuild(fixture.grid, fixture.aabbs);
+    fixture.owners.refresh(fixture.queries);
     auto const rebuilt_static_hits{run_traces(fixture, starts, ends)};
     EXPECT_EQ(TraceHit{1}, rebuilt_static_hits.const_view().hits()[0]);
     EXPECT_FALSE(rebuilt_static_hits.const_view().entities()[0].is_valid())

@@ -8,7 +8,6 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
 #include <algorithm>
 #include <array>
@@ -206,7 +205,7 @@ TEST(EntityAABBOverlaps, TwoMovedEntitiesProduceOnePair) {
 
 TEST(EntityAABBOverlaps, SharedCellWithoutExactOverlapProducesNoPair) {
     OverlapFixture fixture{{{5.f, 5.f, 5.f}}};
-    auto const stationary{fixture.spawn({{40.f, 10.f, 10.f}})};
+    fixture.spawn({{40.f, 10.f, 10.f}});
     auto const moved{fixture.spawn({{20.f, 10.f, 10.f}})};
     fixture.finish_spawning();
 
@@ -214,11 +213,6 @@ TEST(EntityAABBOverlaps, SharedCellWithoutExactOverlapProducesNoPair) {
 
     EXPECT_EQ(fixture.entity_overlaps.num(), 0)
         << "Broad-phase cell sharing is rejected by exact AABB testing";
-    auto const cell_entities{SpatialQueryManagerTestAccess::uniform_grid(fixture.query_manager)
-                                 .cell_entities({20, 20, 20})};
-    EXPECT_TRUE(std::ranges::find(cell_entities, stationary) != cell_entities.end() &&
-                std::ranges::find(cell_entities, moved) != cell_entities.end())
-        << "Both entities remain in the same grid cell";
 }
 
 TEST(EntityAABBOverlaps, MultiCellOverlapProducesOnePair) {

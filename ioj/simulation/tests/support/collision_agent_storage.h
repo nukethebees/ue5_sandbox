@@ -3,18 +3,17 @@
 #include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/collision/entity_aabbs.h>
+#include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
 #include <algorithm>
-#include <array>
 
 namespace ioj::sim::tests {
 struct CollisionAgentStorage {
@@ -124,18 +123,7 @@ struct CollisionAgentStorage {
             player_ids[0], player_transform.location, player_transform.rotation, player_velocity};
     }
     void refresh(SpatialQueryManager& queries) const {
-        rebuild(SpatialQueryManagerTestAccess::uniform_grid(queries),
-                queries.local_entity_bounds());
-    }
-    void rebuild(collision::CollisionUniformGrid& grid,
-                 collision::EntityAABBs const& bounds) const {
-        using enum EntityType;
-        std::array const batches{
-            collision::collision_batch(entity_tables, CapitalShip),
-            collision::collision_batch(entity_tables, Turret),
-            collision::collision_batch(entity_tables, Fighter),
-        };
-        grid.rebuild_entity_grid(bounds, {entity_tables, player_spatial(), batches});
+        queries.refresh_spatial_index(entity_tables, player_spatial());
     }
 
     SimClock clock;

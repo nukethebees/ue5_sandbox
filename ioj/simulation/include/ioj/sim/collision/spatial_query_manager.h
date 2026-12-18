@@ -21,7 +21,6 @@ namespace ioj::sim {
 struct EntityTables;
 struct PlayerSpatialData;
 struct SpatialQueryManager;
-struct SpatialQueryManagerTestAccess;
 }
 
 namespace ioj {
@@ -125,8 +124,6 @@ struct SpatialQueryManager {
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
-    friend SpatialQueryManagerTestAccess;
-
     void finalize_overlaps(collision::EntityEntityOverlaps& entity_overlaps,
                            FrameMemoryResource* scratch_resource);
 
