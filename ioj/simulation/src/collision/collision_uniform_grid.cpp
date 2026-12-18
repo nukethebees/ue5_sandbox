@@ -287,28 +287,26 @@ auto CollisionUniformGrid::entity_world_bounds() const -> EntityCellData::Compac
 // Spatial queries
 /* **************************************** */
 auto CollisionUniformGrid::count_overlaps(WorldAABB const& query_bounds,
-                                          EntityId const ignored_entity) const -> OverlapCounts {
+                                          EntityId const ignored_entity,
+                                          OverlapEntryCount& entity_count) const -> bool {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::count_overlaps");
-    return overlaps_impl<false>(query_bounds, ignored_entity, {}, {});
+    return overlaps_impl<false>(query_bounds, ignored_entity, entity_count, {});
 }
-void CollisionUniformGrid::write_overlaps(
-    WorldAABB const& query_bounds,
-    EntityId const ignored_entity,
-    std::span<EntityId> const out_entities,
-    std::span<StaticGeometryIndex> const out_static_geometry_indices) const {
+void CollisionUniformGrid::write_overlaps(WorldAABB const& query_bounds,
+                                          EntityId const ignored_entity,
+                                          std::span<EntityId> const out_entities) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::write_overlaps");
-    [[maybe_unused]] auto const counts{overlaps_impl<true>(
-        query_bounds, ignored_entity, out_entities, out_static_geometry_indices)};
-    assert(counts.entities == out_entities.size());
-    assert(counts.static_geometry == out_static_geometry_indices.size());
+    OverlapEntryCount entity_count{};
+    overlaps_impl<true>(query_bounds, ignored_entity, entity_count, out_entities);
+    assert(entity_count == out_entities.size());
 }
 template <bool Write>
-auto CollisionUniformGrid::overlaps_impl(
-    WorldAABB const& query_bounds,
-    EntityId const ignored_entity,
-    std::span<EntityId> const out_entities,
-    std::span<StaticGeometryIndex> const out_static_geometry_indices) const -> OverlapCounts {
-    OverlapCounts result{};
+auto CollisionUniformGrid::overlaps_impl(WorldAABB const& query_bounds,
+                                         EntityId const ignored_entity,
+                                         OverlapEntryCount& out_count,
+                                         std::span<EntityId> const out_entities) const -> bool {
+    OverlapEntryCount dynamic_count{};
+    bool overlaps_static{};
     auto const [min_coord, max_coord]{to_cell_coord_bounds(query_bounds.min, query_bounds.max)};
     assert(is_cell_coord_in_bounds(min_coord, max_coord));
 
@@ -321,10 +319,15 @@ auto CollisionUniformGrid::overlaps_impl(
                    query_bounds.min.z() <= candidate_max.z() &&
                    query_bounds.max.z() >= candidate_min.z();
         }};
-    auto const static_aabbs{static_storage_.aabbs().const_view()};
+    vectors3f::ConstView static_min_points{};
+    vectors3f::ConstView static_max_points{};
+    if constexpr (!Write) {
+        auto const static_aabbs{static_storage_.aabbs().const_view()};
+        static_min_points = static_aabbs.min_points().resolve();
+        static_max_points = static_aabbs.max_points().resolve();
+    }
+
     auto const entity_aabbs{entity_storage_.aabbs.const_view()};
-    auto const static_min_points{static_aabbs.min_points().resolve()};
-    auto const static_max_points{static_aabbs.max_points().resolve()};
     auto const entity_min_points{entity_aabbs.min_points().resolve()};
     auto const entity_max_points{entity_aabbs.max_points().resolve()};
 
@@ -370,35 +373,34 @@ auto CollisionUniformGrid::overlaps_impl(
                         if (overlaps_query(entity_min_points[aabb_index],
                                            entity_max_points[aabb_index])) {
                             if constexpr (Write) {
-                                assert(result.entities < out_entities.size());
-                                out_entities[result.entities] = id;
+                                assert(dynamic_count < out_entities.size());
+                                out_entities[dynamic_count] = id;
                             }
-                            ++result.entities;
+                            ++dynamic_count;
                         }
                     }
                 }
 
-                // per-cell geometry.
+                if constexpr (!Write) {
+                    if (overlaps_static) {
+                        continue;
+                    }
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-                auto const static_indices{static_storage_.aabb_indices_for_cell(
-                    CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
+                    auto const static_indices{static_storage_.aabb_indices_for_cell(
+                        CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                for (auto const static_index : static_indices) {
-                    auto const static_aabb_index{
-                        static_cast<StaticGeometryIndex::value_type>(static_index)};
-                    if (overlaps_query(static_min_points[static_aabb_index],
-                                       static_max_points[static_aabb_index])) {
-                        if constexpr (Write) {
-                            assert(result.static_geometry < out_static_geometry_indices.size());
-                            out_static_geometry_indices[result.static_geometry] =
-                                StaticGeometryIndex{static_aabb_index};
+                    for (auto const static_index : static_indices) {
+                        if (overlaps_query(static_min_points[static_index],
+                                           static_max_points[static_index])) {
+                            overlaps_static = true;
+                            break;
                         }
-                        ++result.static_geometry;
                     }
                 }
             }
@@ -406,7 +408,9 @@ auto CollisionUniformGrid::overlaps_impl(
         }
         plane_index += plane_stride;
     }
-    return result;
+
+    out_count = dynamic_count;
+    return overlaps_static;
 }
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
                                        TraceHits::CompactView const& hits,

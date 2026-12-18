@@ -16,7 +16,6 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 struct EntityTables;
@@ -131,19 +130,15 @@ struct CollisionUniformGrid {
             }
         }
     }
-    struct OverlapCounts {
-        OverlapEntryCount entities{};
-        OverlapEntryCount static_geometry{};
-    };
 
-    // Count multi-cell duplicates so the caller can allocate exact output spans before writing.
-    auto count_overlaps(WorldAABB const& query_bounds, EntityId ignored_entity) const
-        -> OverlapCounts;
+    // Return static contact and count dynamic entries including multi-cell duplicates.
+    auto count_overlaps(WorldAABB const& query_bounds,
+                        EntityId ignored_entity,
+                        OverlapEntryCount& entity_count) const -> bool;
     // Keep the grid and entity state unchanged between counting and writing.
     void write_overlaps(WorldAABB const& query_bounds,
                         EntityId ignored_entity,
-                        std::span<EntityId> out_entities,
-                        std::span<StaticGeometryIndex> out_static_geometry_indices) const;
+                        std::span<EntityId> out_entities) const;
     void trace_aabbs(LineTraceBatch const& traces,
                      TraceHits::CompactView const& hits,
                      std::span<EntityId const> ignored_entities = {},
@@ -169,9 +164,8 @@ struct CollisionUniformGrid {
     template <bool Write>
     auto overlaps_impl(WorldAABB const& query_bounds,
                        EntityId ignored_entity,
-                       std::span<EntityId> out_entities,
-                       std::span<StaticGeometryIndex> out_static_geometry_indices) const
-        -> OverlapCounts;
+                       OverlapEntryCount& entity_count,
+                       std::span<EntityId> out_entities) const -> bool;
 
     enum class TraceKind : std::uint8_t {
         Line,

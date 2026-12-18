@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
@@ -12,12 +13,9 @@
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory_resource>
 #include <span>
-#include <utility>
-#include <vector>
 
 namespace ioj::sim {
 struct EntityTables;
@@ -122,7 +120,7 @@ struct SpatialQueryManager {
     void detect_overlaps(EntityTables const& lookups,
                          std::span<EntityId const> overlap_candidates,
                          collision::EntityEntityOverlaps& entity_overlaps,
-                         collision::EntityStaticOverlaps& static_overlaps,
+                         FrameArray<EntityId>& static_overlaps,
                          FrameMemoryResource* scratch_resource);
     // Debug snapshot of the last rebuild; may include entities removed later in Resolution.
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
@@ -131,7 +129,6 @@ struct SpatialQueryManager {
     friend SpatialQueryManagerTestAccess;
 
     void finalize_overlaps(collision::EntityEntityOverlaps& entity_overlaps,
-                           collision::EntityStaticOverlaps& static_overlaps,
                            FrameMemoryResource* scratch_resource);
 
     /* **************************************** */

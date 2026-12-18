@@ -375,13 +375,13 @@ void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
 void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
                                           std::span<EntityId const> const overlap_candidates,
                                           collision::EntityEntityOverlaps& entity_overlaps,
-                                          collision::EntityStaticOverlaps& static_overlaps,
+                                          FrameArray<EntityId>& static_overlaps,
                                           FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
 
     if (overlap_candidates.empty()) {
         entity_overlaps.reset();
-        static_overlaps.reset();
+        static_overlaps.clear();
         return;
     }
 
@@ -399,11 +399,12 @@ void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
     auto const valid_count{
         uniform_grid_.gather_bounds(lookups, EntityRuns{sorted}, sorted, bounds)};
 
-    // Count first so each candidate can write into a disjoint output span without allocating.
-    FrameArray<collision::CollisionUniformGrid::OverlapCounts> counts{scratch_resource};
-    FrameArray<collision::CollisionUniformGrid::OverlapCounts> offsets{scratch_resource};
+    FrameArray<collision::OverlapEntryCount> counts{scratch_resource};
+    FrameArray<collision::OverlapEntryCount> offsets{scratch_resource};
     counts.set_num(valid_count);
     offsets.set_num(valid_count);
+    static_overlaps.set_num(valid_count);
+
     constexpr std::uint32_t grain_size{64};
     auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, valid_count, grain_size}};
     {
@@ -413,7 +414,9 @@ void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
             auto const end{chunk.end()};
             for (auto index{chunk.begin()}; index < end; ++index) {
                 auto const id{sorted[index]};
-                counts[index] = uniform_grid_.count_overlaps(bounds[index], id);
+                auto const overlaps_static{
+                    uniform_grid_.count_overlaps(bounds[index], id, counts[index])};
+                static_overlaps[index] = overlaps_static ? id : EntityId{};
             }
         });
     }
@@ -421,25 +424,29 @@ void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
     {
         SANDBOX_PROFILE_SCOPE("overlap_output_setup");
         std::uint64_t entity_total{};
-        std::uint64_t static_total{};
+        std::uint32_t static_count{};
         for (std::uint32_t index{}; index < valid_count; ++index) {
-            offsets[index] = {static_cast<collision::OverlapEntryCount>(entity_total),
-                              static_cast<collision::OverlapEntryCount>(static_total)};
-            entity_total += counts[index].entities;
-            static_total += counts[index].static_geometry;
+            offsets[index] = static_cast<collision::OverlapEntryCount>(entity_total);
+            entity_total += counts[index];
             assert(std::in_range<std::int32_t>(entity_total));
-            assert(std::in_range<std::int32_t>(static_total));
+
+            auto const id{static_overlaps[index]};
+            if (id.is_valid()) {
+                static_overlaps[static_count++] = id;
+            }
         }
+
         entity_overlaps.set_num(static_cast<collision::OverlapEntryCount>(entity_total));
-        static_overlaps.set_num(static_cast<collision::OverlapEntryCount>(static_total));
+        static_overlaps.set_num(static_count);
+    }
+
+    if (entity_overlaps.is_empty()) {
+        return;
     }
 
     auto const entity_output{entity_overlaps.view()};
-    auto const static_output{static_overlaps.view()};
     auto const first_entity_output{entity_output.first_entities()};
     auto const second_entity_output{entity_output.second_entities()};
-    auto const static_entity_output{static_output.entities()};
-    auto const static_index_output{static_output.static_geometry_indices()};
     {
         SANDBOX_PROFILE_SCOPE("overlap_fill");
         oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
@@ -447,101 +454,63 @@ void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
             auto const end{chunk.end()};
             for (auto index{chunk.begin()}; index < end; ++index) {
                 auto const count{counts[index]};
-                if (count.entities == 0 && count.static_geometry == 0) {
+                if (count == 0) {
                     continue;
                 }
+
                 auto const id{sorted[index]};
                 auto const offset{offsets[index]};
-                auto const first_entities{
-                    first_entity_output.subspan(offset.entities, count.entities)};
-                auto const second_entities{
-                    second_entity_output.subspan(offset.entities, count.entities)};
-                auto const static_entities{
-                    static_entity_output.subspan(offset.static_geometry, count.static_geometry)};
-                auto const static_indices{
-                    static_index_output.subspan(offset.static_geometry, count.static_geometry)};
+                auto const first_entities{first_entity_output.subspan(offset, count)};
+                auto const second_entities{second_entity_output.subspan(offset, count)};
 
-                uniform_grid_.write_overlaps(bounds[index], id, first_entities, static_indices);
-                for (collision::OverlapEntryCount pair{}; pair < count.entities; ++pair) {
+                uniform_grid_.write_overlaps(bounds[index], id, first_entities);
+                for (collision::OverlapEntryCount pair{}; pair < count; ++pair) {
                     auto const other{first_entities[pair]};
                     first_entities[pair] = std::min(id, other);
                     second_entities[pair] = std::max(id, other);
                 }
-                std::ranges::fill(static_entities, id);
             }
         });
     }
 
-    finalize_overlaps(entity_overlaps, static_overlaps, scratch_resource);
+    finalize_overlaps(entity_overlaps, scratch_resource);
 }
 void SpatialQueryManager::finalize_overlaps(collision::EntityEntityOverlaps& entity_overlaps,
-                                            collision::EntityStaticOverlaps& static_overlaps,
                                             FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::finalize_overlaps");
     auto const entity_overlap_count{entity_overlaps.num()};
-    auto const static_overlap_count{static_overlaps.num()};
-    auto const sort_index_count{std::max(entity_overlap_count, static_overlap_count)};
-    FrameArray<std::int32_t> sort_indices{scratch_resource};
-    sort_indices.reserve(sort_index_count);
+    if (entity_overlap_count < 2) {
+        return;
+    }
 
     auto const entity_columns{entity_overlaps.view()};
-    auto const static_columns{static_overlaps.view()};
     auto const first_entities{entity_columns.first_entities()};
     auto const second_entities{entity_columns.second_entities()};
-    auto const static_entities{static_columns.entities()};
-    auto const static_indices{static_columns.static_geometry_indices()};
 
-    if (entity_overlap_count > 1) {
-        sort_indices.set_num(entity_overlap_count);
-        auto const indices{sort_indices.view()};
-        std::iota(indices.begin(), indices.end(), 0);
-        std::ranges::sort(indices, [&](std::int32_t const lhs, std::int32_t const rhs) {
-            auto const lhs_first{first_entities[lhs]};
-            auto const rhs_first{first_entities[rhs]};
-            return lhs_first < rhs_first ||
-                   (lhs_first == rhs_first && second_entities[lhs] < second_entities[rhs]);
-        });
-        apply_permutation(first_entities, indices);
-        apply_permutation(second_entities, indices);
+    FrameArray<std::int32_t> sort_indices{scratch_resource};
+    sort_indices.set_num(entity_overlap_count);
+    auto const indices{sort_indices.view()};
+    std::iota(indices.begin(), indices.end(), 0);
+    std::ranges::sort(indices, [&](std::int32_t const lhs, std::int32_t const rhs) {
+        auto const lhs_first{first_entities[lhs]};
+        auto const rhs_first{first_entities[rhs]};
+        return lhs_first < rhs_first ||
+               (lhs_first == rhs_first && second_entities[lhs] < second_entities[rhs]);
+    });
+    apply_permutation(first_entities, indices);
+    apply_permutation(second_entities, indices);
 
-        collision::OverlapEntryCount write_index{1};
-        for (collision::OverlapEntryCount read_index{1}; read_index < entity_overlap_count;
-             ++read_index) {
-            if (first_entities[read_index] == first_entities[write_index - 1] &&
-                second_entities[read_index] == second_entities[write_index - 1]) {
-                continue;
-            }
-            entity_overlaps.copy_element(write_index, entity_columns, read_index);
-            ++write_index;
+    collision::OverlapEntryCount write_index{1};
+    for (collision::OverlapEntryCount read_index{1}; read_index < entity_overlap_count;
+         ++read_index) {
+        if (first_entities[read_index] == first_entities[write_index - 1] &&
+            second_entities[read_index] == second_entities[write_index - 1]) {
+            continue;
         }
-        entity_overlaps.set_num(write_index);
+        entity_overlaps.copy_element(write_index, entity_columns, read_index);
+        ++write_index;
     }
-
-    if (static_overlap_count > 1) {
-        sort_indices.set_num(static_overlap_count);
-        auto const indices{sort_indices.view()};
-        std::iota(indices.begin(), indices.end(), 0);
-        std::ranges::sort(indices, [&](std::int32_t const lhs, std::int32_t const rhs) {
-            auto const lhs_entity{static_entities[lhs]};
-            auto const rhs_entity{static_entities[rhs]};
-            return lhs_entity < rhs_entity ||
-                   (lhs_entity == rhs_entity && static_indices[lhs] < static_indices[rhs]);
-        });
-        apply_permutation(static_entities, indices);
-        apply_permutation(static_indices, indices);
-
-        collision::OverlapEntryCount write_index{1};
-        for (collision::OverlapEntryCount read_index{1}; read_index < static_overlap_count;
-             ++read_index) {
-            if (static_entities[read_index] == static_entities[write_index - 1] &&
-                static_indices[read_index] == static_indices[write_index - 1]) {
-                continue;
-            }
-            static_overlaps.copy_element(write_index, static_columns, read_index);
-            ++write_index;
-        }
-        static_overlaps.set_num(write_index);
-    }
+    entity_overlaps.set_num(write_index);
 }
 auto SpatialQueryManager::entity_collision_bounds() const
     -> collision::EntityCellData::CompactConstView {
