@@ -2,6 +2,8 @@
 (import common-scalars UInt8)
 (import compiler-types
   string_id
+  source_file_id
+  definition_state
   index_span
   optional_string_id
   enumerator_id
@@ -12,6 +14,14 @@
 (packed-record S7FieldFlags (packed-flags exclude nonzero positive nonnegative finite nonempty))
 
 (packed-record BitPlacementFlags (member discriminator bool) (member alternative bool))
+
+(table CompilationFiles
+  (column names @string_id)
+  (column sources @source_file_id)
+  (column tokens @index_span)
+  (column roots @index_span)
+  (column exports @index_span)
+  (column states @definition_state))
 
 (table EnumMetadata
   (column description @optional_string_id)
@@ -32,6 +42,7 @@
   (column ranges @optional_enumerator_range))
 
 (export-cpp
+  (header "compilation_files.h" (namespace lispb CompilationFiles))
   (header "enum_tables.h"
     :prelude ("#include <optional>")
     (namespace lispb EnumMetadata EnumGroups))
