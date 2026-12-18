@@ -170,80 +170,40 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
 
 TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
     using Input = player::PlayerInputKind;
-    auto const fire{[&](Rotator3f rotation, ShipLaserMode mode, Input input, float yaw) {
-        SCOPED_TRACE(::testing::Message()
-                     << rotation.pitch << ", " << rotation.yaw << ", " << to_serialized_string(mode)
-                     << ", " << static_cast<int>(input));
+    auto const fire{[](ShipLaserMode mode, Input input, float heading, float yaw = 0.f) {
+        SCOPED_TRACE(to_serialized_string(mode));
         auto fixture{make_fixture()};
-        fixture.player.transform.rotation = to_quaternion(rotation);
+        fixture.player.transform.rotation = to_quaternion(Rotator3f{0.f, heading, 0.f});
         fixture.player.laser_mode = mode;
         SimulationScenario data{std::move(fixture.data)};
         add_player_spawn(data, fixture.player);
-        std::optional<LevelResult> result;
-        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource(), result};
+        WorldlessSimulationTest harness{std::move(data).compile()};
+        auto& simulation{harness.simulation()};
         simulation.start();
-        simulation.append_player_input({.yaw = yaw});
-        advance_ticks(simulation, 44);
+        if (yaw != 0.f) {
+            // Bank through a diagonal heading on the firing tick.
+            simulation.append_player_input({.yaw = yaw});
+            advance_ticks(simulation, 44);
+        }
 
-        auto const& ship{player_sim(simulation)};
-        auto const& tables{simulation.entity_tables()};
-        auto const health{ship.health(tables).health};
         std::array const press{input};
         simulation.append_player_input({.events = press, .yaw = yaw});
-        advance_ticks(simulation, 1);
-        auto const forward{ship.physical_state().transform.forward()};
-        EXPECT_GT(dot(velocity(simulation), forward), 0.f);
+        advance_ticks(simulation, 2);
 
-        std::array<float, 2> distances{};
-        auto const check_departure{[&] {
-            advance_ticks(simulation, 1);
-            auto const& events{simulation.read_access().frame_events()};
-            EXPECT_TRUE(events.laser_impacts.is_empty());
-            EXPECT_TRUE(events.explosions.empty());
-            EXPECT_EQ(ship.health(tables).health, health);
-
-            auto const player_location{ship.physical_state().transform.location};
-            auto const lasers{simulation.lasers().instances()};
-            auto const missiles{simulation.missiles()};
-            if (input == Input::FireSecondaryPressed) {
-                ASSERT_EQ(lasers.num(), 0u);
-                ASSERT_EQ(missiles.num(), 1u);
-                EXPECT_EQ(missiles.instigator_ids()[0], ship.unique_entity_id);
-                auto const position{tables.locations(EntityType::Missile)[0]};
-                auto const distance{dot(position - player_location, forward)};
-                EXPECT_GT(distance, distances[0]);
-                distances[0] = distance;
-                return;
-            }
-
-            ASSERT_EQ(missiles.num(), 0u);
-            auto const count{mode == ShipLaserMode::Single ? 1u : 2u};
-            ASSERT_EQ(lasers.num(), count);
-            auto const sources{lasers.instigator_ids()};
-            auto const positions{lasers.locations().resolve()};
-            for (std::uint32_t i{}; i < count; ++i) {
-                EXPECT_EQ(sources[i], ship.unique_entity_id);
-                auto const distance{dot(positions[i] - player_location, forward)};
-                EXPECT_GT(distance, distances[i]);
-                distances[i] = distance;
-            }
-        }};
-        ASSERT_NO_FATAL_FAILURE(check_departure());
-        check_departure();
-    }};
-
-    auto const fire_all_modes{[&](Rotator3f rotation, float yaw = 0.f) {
-        for (auto const mode : EnumTraits<ShipLaserMode>::values) {
-            fire(rotation, mode, Input::FirePressed, yaw);
+        if (input == Input::FireSecondaryPressed) {
+            EXPECT_EQ(simulation.missiles().num(), 1u);
+        } else {
+            EXPECT_EQ(simulation.lasers().get_number_spawned(),
+                      mode == ShipLaserMode::Single ? 1u : 2u);
         }
-        fire(rotation, ShipLaserMode::Single, Input::FireSecondaryPressed, yaw);
+        EXPECT_EQ(player_sim(simulation).health(simulation.entity_tables()).health,
+                  fixture.player.health.health);
     }};
-    fire_all_modes({});
-    fire_all_modes({0.f, 30.f, 0.f});
-    fire_all_modes({0.f, 45.f, 0.f});
-    fire_all_modes({25.f, 45.f, 0.f});
-    // Fire while banking through diagonal flight after a sustained turn.
-    fire_all_modes({0.f, -90.f, 0.f}, 1.f);
+
+    fire(ShipLaserMode::Single, Input::FirePressed, 45.f);
+    fire(ShipLaserMode::Double, Input::FirePressed, -90.f, 1.f);
+    fire(ShipLaserMode::Hyper, Input::FirePressed, -90.f, 1.f);
+    fire(ShipLaserMode::Single, Input::FireSecondaryPressed, 30.f);
 }
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {

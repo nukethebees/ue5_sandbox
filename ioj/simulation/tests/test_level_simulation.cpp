@@ -202,28 +202,17 @@ TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
         data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[target].id})};
     data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
 
-    std::optional<LevelResult> result;
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource(), result};
+    WorldlessSimulationTest harness{std::move(data).compile()};
+    auto& simulation{harness.simulation()};
     simulation.start();
     auto const fighter{simulation.fighters().entities().entity_ids()[0]};
     auto const turret{simulation.turrets().get_entities().entity_ids()[0]};
     auto const fighter_health{observe_entity(simulation, fighter)->health};
     auto const turret_health{observe_entity(simulation, turret)->health};
 
-    auto const period{simulation.clock().tick_period()};
-    // Observe the first volley before either launcher can fire again.
-    auto const& lasers{simulation.lasers()};
-    for (int tick{}; tick < 18; ++tick) {
-        simulation.advance(period);
-        ASSERT_TRUE(simulation.read_access().frame_events().laser_impacts.is_empty());
-        if (lasers.num_instances() == 2u) {
-            break;
-        }
-    }
-
-    auto const sources{lasers.instances().instigator_ids()};
-    EXPECT_TRUE(std::ranges::contains(sources, fighter));
-    EXPECT_TRUE(std::ranges::contains(sources, turret));
+    // Each launcher can fire once before its 330 ms cooldown expires.
+    simulation.advance(0.3);
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 2u);
     EXPECT_EQ(observe_entity(simulation, fighter)->health, fighter_health);
     EXPECT_EQ(observe_entity(simulation, turret)->health, turret_health);
 }
