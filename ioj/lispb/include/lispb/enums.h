@@ -1,59 +1,34 @@
 #pragma once
 
-#include <ioj/min_max.h>
-
 #include <lispb/declaration_indices.h>
+#include <lispb/enum_tables.h>
 #include <lispb/indexed_column.h>
-#include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
-#include <lispb/signed_magnitude.h>
 
-#include <cstddef>
-#include <cstdint>
-#include <map>
-#include <optional>
 #include <span>
 #include <vector>
 
 namespace lispb {
 
-struct EnumGroup {
-    StringId name;
-    std::vector<std::size_t> ordered;
-    std::vector<std::size_t> distinct;
-};
-
-struct EnumIndex {
-    std::vector<EnumGroup> groups;
-    std::map<StringId, ioj::MinMax<std::size_t>> ranges;
-    std::uint8_t unique_codes{};
-    EnumeratorId first;
-    EnumeratorId last;
-};
-
 struct Enums {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::enum_>;
-    template <typename T>
-    using Column = IndexedColumn<T, Indexing>;
-
-    Column<std::optional<StringId>> description;
-    ListColumn<EnumeratorId, Indexing> values;
-    Column<EnumeratorId> count_value;
-    Column<std::uint8_t> width;
-    Column<EnumIndex> indices;
-    Column<SignedMagnitude> minimum_value;
-    Column<SignedMagnitude> largest;
-    // Includes sentinels, excludes count. Gaps and negative codes have no range.
-    Column<std::optional<ioj::MinMax<std::uint64_t>>> contiguous;
-    Column<std::uint8_t> enum_array;
-    ListColumn<lispb::LanguageKeyword, Indexing> helpers;
 
     auto non_count_values(TypeId id) const -> std::span<EnumeratorId const> {
         auto const all{values[id]};
-        return count_value[id].value ? all.first(all.size() - 1) : all;
+        auto const row{Indexing::offset(id)};
+        return metadata.count_value()[row].value ? all.first(all.size() - 1) : all;
     }
+
+    EnumMetadata metadata;
+    EnumGroups groups;
+
+    ListColumn<EnumeratorId, Indexing> values;
+    ListColumn<LanguageKeyword, Indexing> helpers;
+
+    std::vector<EnumeratorId> group_ordered_values;
+    std::vector<EnumeratorId> group_distinct_values;
 };
 
 }

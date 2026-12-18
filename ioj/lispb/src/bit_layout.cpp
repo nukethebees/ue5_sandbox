@@ -4,6 +4,7 @@
 
 #include <lispb/bit_placement_flags.h>
 #include <lispb/child_occurrences.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enumerators.h>
@@ -131,12 +132,14 @@ class BitLayoutResolver {
                     result = 1;
                     break;
                 case LanguageKeyword::enum_: {
-                    result = graph_.enums.width[type];
+                    result = graph_.enums.metadata.width()[Enums::Indexing::offset(type)];
                     break;
                 }
                 case LanguageKeyword::tagged_union: {
                     auto const& tagged{graph_.tagged_unions};
-                    auto const tag_bits{graph_.enums.width[child_type(tagged.tag[type])]};
+                    auto const tag{child_type(tagged.tag[type])};
+                    auto const tag_bits{
+                        graph_.enums.metadata.width()[Enums::Indexing::offset(tag)]};
 
                     std::uint32_t payload_bits{};
 
@@ -239,7 +242,7 @@ class BitLayoutResolver {
         };
 
         auto const tag_type{child_type(tag)};
-        auto const tag_bits{graph_.enums.width[tag_type]};
+        auto const tag_bits{graph_.enums.metadata.width()[Enums::Indexing::offset(tag_type)]};
         auto const tag_path{member_path(tag)};
         append(result,
                {.child = tag,

@@ -77,8 +77,8 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const index{arrays.index_type[array]};
     auto const source{index.type};
-    if (source.kind() != LanguageKeyword::enum_ || !graph.enums.enum_array[source] ||
-        !index.plain()) {
+    if (source.kind() != LanguageKeyword::enum_ ||
+        !graph.enums.metadata.enum_array()[Enums::Indexing::offset(source)] || !index.plain()) {
         return diagnostics.add<DiagnosticKind::index_must_be_an_enum_with_enum_array_true>({},
                                                                                            context);
     }
@@ -97,19 +97,22 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
 
     auto const tag{semantic.children.type.type(unions.tag[owner])};
     auto const& domains{graph.enums};
+    auto const row{Enums::Indexing::offset(tag)};
+    auto const metadata{domains.metadata.view().resolve()};
 
     auto const cases{unions.cases[owner]};
-    if (!domains.indices[tag].unique_codes || domains.minimum_value[tag].negative) {
+    if (!metadata.unique_codes()[row] || metadata.minimum_value()[row].negative) {
         return diagnostics
             .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({}, name);
     }
 
     auto const values{domains.values[tag]};
     auto const count{values.size()};
+    auto const count_value{metadata.count_value()[row]};
 
     for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
         auto const value{values[ordinal]};
-        auto const live{value != domains.count_value[tag] && !semantic.enumerators.sentinel[value]};
+        auto const live{value != count_value && !semantic.enumerators.sentinel[value]};
         if (live != (ordinal < cases.size())) {
             return diagnostics.add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
                 {}, name, str(semantic.enumerators.name[value]));
@@ -373,20 +376,9 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::external_type:
             external_defaults.emplace_back();
             break;
-        case LanguageKeyword::enum_: {
-            auto& rows{enums};
-            detail::append_defaults(rows.description,
-                                    rows.values,
-                                    rows.count_value,
-                                    rows.width,
-                                    rows.indices,
-                                    rows.minimum_value,
-                                    rows.largest,
-                                    rows.contiguous,
-                                    rows.enum_array,
-                                    rows.helpers);
+        case LanguageKeyword::enum_:
+            detail::append_defaults(enums.values, enums.helpers);
             break;
-        }
         case LanguageKeyword::enum_array: {
             auto& rows{enum_arrays};
 
@@ -464,6 +456,8 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
 }
 
 void TypeGraph::finish_registration() {
+    enums.metadata.set_num(bases_[std::to_underlying(LanguageKeyword::enum_)]);
+
     std::uint32_t offset{};
     for (auto& base : bases_) {
         auto const count{base};

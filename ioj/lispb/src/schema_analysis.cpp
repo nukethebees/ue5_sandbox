@@ -4,6 +4,7 @@
 #include <lispb/child_occurrences.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
 #include <lispb/fields.h>
@@ -780,7 +781,8 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     auto fields{read_fields(form, head, 1, is_schema_enum_properties, is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto& records{graph.enums};
+    auto& enums{graph.enums};
+    auto const row{Enums::Indexing::offset(record_id)};
     if (head == P::tag) {
         ASSIGN_OR_RETURN(graph.names_[graph.index(record_id)],
                          symbol(fields->positional(0), "enum name"));
@@ -792,8 +794,9 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(record_id, *value, values));
     }
 
-    ASSIGN_OR_RETURN(records.description[record_id], optional_string(*fields, P::description));
-    if (auto const description{records.description[record_id]}) {
+    auto& description{enums.metadata.description()[row]};
+    ASSIGN_OR_RETURN(description, optional_string(*fields, P::description));
+    if (description) {
         auto const text{sources.strings().view(*description)};
         if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
             return diagnostics.add<DiagnosticKind::enum_description_must_fit_on_one_comment_line>(
@@ -801,7 +804,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         }
     }
 
-    records.values.set(record_id, values);
+    enums.values.set(record_id, values);
     auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
     auto count{optional_string(*fields, P::count, &SchemaAnalyzer::symbol)};
@@ -814,10 +817,10 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         requested_width = bits->get();
     }
 
-    ASSIGN_OR_RETURN(records.enum_array[record_id], boolean_or(*fields, P::enum_array));
+    ASSIGN_OR_RETURN(enums.metadata.enum_array()[row], boolean_or(*fields, P::enum_array));
     auto helpers_result{keywords(*fields, P::helpers, is_schema_enum_helper)};
     RETURN_IF_ERROR(helpers_result);
-    records.helpers.set(record_id, *helpers_result);
+    enums.helpers.set(record_id, *helpers_result);
 
     return resolve_enum(record_id, requested_width, *count, *groups);
 }

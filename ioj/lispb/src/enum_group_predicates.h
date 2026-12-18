@@ -7,10 +7,11 @@
 #include <vector>
 
 namespace lispb::cpp::detail {
-// Members are sorted by their numeric enum values and contain no aliases.
+// Members are distinct and sorted by numeric value.
+template <typename Member>
 auto enum_group_predicates(CppIR& ir,
                            Expr value,
-                           std::span<std::size_t const> members,
+                           std::span<Member const> members,
                            auto member,
                            auto consecutive,
                            auto starts_at_minimum) -> std::vector<Expr> {

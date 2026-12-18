@@ -2,6 +2,7 @@
 
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enums.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
@@ -206,7 +207,7 @@ auto project_packed(Diagnostics& diagnostics,
             }
             ++index;
             if (p.type.kind() == LanguageKeyword::enum_ &&
-                graph.enums.minimum_value[p.type].negative) {
+                graph.enums.metadata.minimum_value()[Enums::Indexing::offset(p.type)].negative) {
                 return diagnostics
                     .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
                         {}, diagnostics.strings().view(graph.name(p.type)));

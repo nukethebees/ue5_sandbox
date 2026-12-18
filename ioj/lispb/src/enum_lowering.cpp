@@ -17,6 +17,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enumerators.h>
 #include <lispb/enums.h>
@@ -157,7 +158,8 @@ class EnumLowering : public CppIRBuilder {
         emission.header = decls.build();
         emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
 
-        if (enums.enum_array[schema] || std::ranges::contains(helpers, LanguageKeyword::traits)) {
+        if (enums.metadata.enum_array()[Enums::Indexing::offset(schema)] ||
+            std::ranges::contains(helpers, LanguageKeyword::traits)) {
             emission.header_global = {
                 namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
         }
@@ -256,20 +258,23 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
-        auto const& enums{ctx.graph.enums};
-        return std_types().integer(enums.width[schema], enums.minimum_value[schema].negative);
+        auto const& metadata{ctx.graph.enums.metadata};
+        auto const row{Enums::Indexing::offset(schema)};
+        return std_types().integer(metadata.width()[row], metadata.minimum_value()[row].negative);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
-        return line_comment(std::format("Logical bit width: {}.", ctx.graph.enums.width[schema]));
+        auto const width{ctx.graph.enums.metadata.width()[Enums::Indexing::offset(schema)]};
+        return line_comment(std::format("Logical bit width: {}.", width));
     }
 
     auto enum_range_declaration(LoweringContext& ctx,
                                 TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
-        auto const& info{ctx.graph.enums.indices[schema]};
-        auto const first{info.first};
-        auto const last{info.last};
+        auto const& metadata{ctx.graph.enums.metadata};
+        auto const row{Enums::Indexing::offset(schema)};
+        auto const first{metadata.first()[row]};
+        auto const last{metadata.last()[row]};
 
         auto const range_type{template_type(
             named_type(
@@ -293,24 +298,33 @@ class EnumLowering : public CppIRBuilder {
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
         auto const& enumerators{ctx.semantic.enumerators};
-        auto const& index{ctx.graph.enums.indices[schema]};
-        auto const values{ctx.graph.enums.values[schema]};
+        auto const& enums{ctx.graph.enums};
+        auto const row{Enums::Indexing::offset(schema)};
+        auto const chunk{enums.metadata.groups()[row]};
+        auto const groups{enums.groups.view(chunk.offset, chunk.count).resolve()};
 
         auto result{node_list()};
-        auto const unsigned_storage{!ctx.graph.enums.minimum_value[schema].negative};
+        auto const unsigned_storage{!enums.metadata.minimum_value()[row].negative};
 
-        auto code = [&](std::size_t const ordinal) { return enumerators.code[values[ordinal]]; };
-        auto member = [&](std::size_t const ordinal) {
-            return scope_member(enum_type, enumerators.name[values[ordinal]]);
+        auto code = [&](EnumeratorId id) { return enumerators.code[id]; };
+        auto member = [&](EnumeratorId id) {
+            return scope_member(enum_type, enumerators.name[id]);
         };
 
-        for (auto const& resolved : index.groups) {
-            auto const group{resolved.name};
-            auto const& members{resolved.distinct};
-            std::vector<Syntax> array_values;
+        auto const group_count{groups.num()};
+        for (std::uint32_t g{}; g < group_count; ++g) {
+            auto const group{groups.names()[g]};
+            auto const ordered{groups.ordered()[g]};
+            auto const distinct{groups.distinct()[g]};
+            auto const values{
+                std::span{enums.group_ordered_values}.subspan(ordered.offset, ordered.count)};
+            auto const members{
+                std::span{enums.group_distinct_values}.subspan(distinct.offset, distinct.count)};
 
-            for (auto ordinal : resolved.ordered) {
-                array_values.push_back(member(ordinal));
+            std::vector<Syntax> array_values;
+            array_values.reserve(values.size());
+            for (auto value : values) {
+                array_values.push_back(member(value));
             }
 
             auto const array_name{std::format(
@@ -323,8 +337,7 @@ class EnumLowering : public CppIRBuilder {
                                 {.flags = VariableOptions::inline_constexpr}),
                        2);
 
-            auto const& ranges{index.ranges};
-            if (auto range{ranges.find(group)}; range != ranges.end()) {
+            if (auto const range{groups.ranges()[g]}) {
                 auto const range_type{template_type(
                     named_type("ioj::EnumeratorRange",
                                NameOrigin::global,
@@ -333,12 +346,11 @@ class EnumLowering : public CppIRBuilder {
                 auto const range_name{std::format("{}_{}_range",
                                                   snake_case_type_name(ctx.text(enum_name), false),
                                                   ctx.text(group))};
-                result.add(
-                    variable(range_type,
-                             this->name(range_name),
-                             init_list({member(range->second.min), member(range->second.max)}),
-                             {.flags = VariableOptions::inline_constexpr}),
-                    2);
+                result.add(variable(range_type,
+                                    this->name(range_name),
+                                    init_list({member(range->min), member(range->max)}),
+                                    {.flags = VariableOptions::inline_constexpr}),
+                           2);
             }
 
             Nodes body;
@@ -348,16 +360,15 @@ class EnumLowering : public CppIRBuilder {
                 members,
                 member,
                 [&](auto left, auto right) { return consecutive(code(left), code(right)); },
-                [&](auto ordinal) { return unsigned_storage && code(ordinal).magnitude == 0; })};
+                [&](auto id) { return unsigned_storage && code(id).magnitude == 0; })};
 
             if (predicates.size() > 4) {
                 std::vector<SwitchCaseId> cases;
 
-                for (auto const ordinal : members) {
-                    auto const body_block{ordinal == members.back()
-                                              ? block({return_stmt(literal(true))})
-                                              : block({})};
-                    cases.push_back(switch_case(member(ordinal), body_block, false));
+                for (auto const id : members) {
+                    auto const body_block{id == members.back() ? block({return_stmt(literal(true))})
+                                                               : block({})};
+                    cases.push_back(switch_case(member(id), body_block, false));
                 }
 
                 cases.push_back(
@@ -396,7 +407,7 @@ class EnumLowering : public CppIRBuilder {
         decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)), 2);
         decls.add(enum_bit_width_comment(ctx, schema), 1);
 
-        if (auto const description{ctx.graph.enums.description[schema]}) {
+        if (auto const description{enums.metadata.description()[Enums::Indexing::offset(schema)]}) {
             decls.add(line_comment(ctx.text(*description)), 1);
         }
 
@@ -506,7 +517,7 @@ class EnumLowering : public CppIRBuilder {
             result.add(traits, 2);
         }
 
-        if (enums.enum_array[schema]) {
+        if (enums.metadata.enum_array()[Enums::Indexing::offset(schema)]) {
             result.add(enum_count_specialization(enum_type, members.size()));
         }
 

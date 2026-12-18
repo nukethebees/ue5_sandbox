@@ -12,6 +12,7 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
+#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
@@ -395,7 +396,8 @@ class PackedEmitter : public CppIRBuilder {
             maximum = graph_.integer_scalars.maximum_value[logical];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.representation(logical).type.value) {
-                if (auto const range{graph_.enums.contiguous[logical]}) {
+                if (auto const range{
+                        graph_.enums.metadata.contiguous()[Enums::Indexing::offset(logical)]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
                 }
@@ -587,7 +589,8 @@ class PackedEmitter : public CppIRBuilder {
             case LanguageKeyword::enum_: {
                 auto const& domains{graph_.enums};
                 auto const enumeration{scalar};
-                if (auto const range{domains.contiguous[enumeration]}) {
+                if (auto const range{
+                        domains.metadata.contiguous()[Enums::Indexing::offset(enumeration)]}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
                         checks.push_back(binary(
@@ -633,9 +636,11 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         if (logical.kind() == LanguageKeyword::enum_) {
-            auto const& domains{graph_.enums};
-            return !domains.minimum_value[logical].negative &&
-                   domains.largest[logical].magnitude <= integer_mask(bits);
+            auto const& metadata{graph_.enums.metadata};
+            auto const row{Enums::Indexing::offset(logical)};
+            auto const last{metadata.last()[row]};
+            return !metadata.minimum_value()[row].negative &&
+                   context_.semantic.enumerators.code[last].magnitude <= integer_mask(bits);
         }
 
         return false;

@@ -279,7 +279,7 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const predicates{enum_group_predicates(
                 ctx.ir,
                 named("I"),
-                group.ordinals,
+                std::span{group.ordinals},
                 [&](std::size_t index) { return literal(index); },
                 [](auto left, auto right) { return right == left + 1; },
                 [](auto index) { return index == 0; })};
