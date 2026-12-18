@@ -1,5 +1,6 @@
 #include "test_context.h"
 #include "test_utilities.h"
+#include "text_expectations.h"
 
 #include <gtest/gtest.h>
 
@@ -43,6 +44,34 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
     EXPECT_NE(content.find("Example::Upper};"), std::string::npos);
     EXPECT_NE(content.find("example_singleton_range{Example::Only, Example::Only}"),
               std::string::npos);
+}
+
+TEST(EnumGroups, KeepsMembershipSeparateAcrossEnums) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+(enum Alpha :count Count :contiguous-groups (selected)
+  (value High :value 1 :groups (selected extra))
+  (value Low :value 0 :groups (selected))
+  (value Alias :value 0 :groups (selected))
+  (value Count :value 9 :groups (selected)))
+(enum Empty (value None))
+(enum Beta :contiguous-groups (selected)
+  (value Only :value 5 :groups (selected)))
+(export-cpp (header "Groups.h" (namespace example Alpha Empty Beta)))
+)")};
+    auto const files{render_ok(ctx, analyzed)};
+    auto const& content{files.front().content};
+    test_support::expect_contains_all(
+        content,
+        {"alpha_selected_values{Alpha::High, Alpha::Low, Alpha::Alias}",
+         "alpha_extra_values{Alpha::High}",
+         "alpha_selected_range{Alpha::Low, Alpha::High}",
+         "return value <= Alpha::High || value == Alpha::Count;",
+         "return value == Alpha::High;",
+         "beta_selected_values{Beta::Only}",
+         "beta_selected_range{Beta::Only, Beta::Only}",
+         "return value == Beta::Only;"});
+    EXPECT_FALSE(content.contains("is_selected(Empty"));
 }
 
 class InvalidEnumGroups : public testing::TestWithParam<char const*> {};

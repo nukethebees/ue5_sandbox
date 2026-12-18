@@ -742,7 +742,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto analyzed{files_.load_ok()};
     auto const& enums{analyzed.graph.enums};
     auto const& schema{schema_at(analyzed, 0)};
-    EXPECT_EQ(enums.width[schema], 3);
+    EXPECT_EQ(enums.metadata.width()[lispb::Enums::Indexing::offset(schema)], 3);
     EXPECT_TRUE(std::ranges::equal(
         enums.helpers[schema],
         std::array{lispb::LanguageKeyword::to_string, lispb::LanguageKeyword::traits}));
@@ -759,11 +759,11 @@ TEST_F(SourceLoaderTest, InfersSignedEnumDomain) {
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& enums{analyzed.graph.enums};
-    auto const& schema{schema_at(analyzed, 0)};
-    EXPECT_EQ(enums.minimum_value[schema], lispb::SignedMagnitude{-1});
-    EXPECT_EQ(enums.largest[schema], lispb::SignedMagnitude{1});
-    EXPECT_EQ(enums.width[schema], 2);
+    auto const metadata{analyzed.graph.enums.metadata.view().resolve()};
+    auto const row{lispb::Enums::Indexing::offset(schema_at(analyzed, 0))};
+    EXPECT_EQ(metadata.minimum_value()[row], lispb::SignedMagnitude{-1});
+    EXPECT_EQ(analyzed.semantic.enumerators.code[metadata.last()[row]], lispb::SignedMagnitude{1});
+    EXPECT_EQ(metadata.width()[row], 2);
 }
 
 TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {

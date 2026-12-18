@@ -38,6 +38,20 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
     }
 }
 
+TEST(Lowering, IncludesCountWhenSelectingEnumStringStorage) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+(enum State :helpers (to-string) :count Count
+  (value First)
+  (value Second)
+  (value Count :value 17))
+(export-cpp (header "State.h" (namespace ioj State)))
+)")};
+    auto const files{render_ok(ctx, analyzed)};
+    expect_contains_all(files.front().content,
+                        {"SparseEnumStrings", "State::First, State::Second, State::Count"});
+}
+
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx,

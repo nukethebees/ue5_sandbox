@@ -5,6 +5,7 @@
 #include <lispb/child_occurrences.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/declaration_indices.h>
+#include <lispb/diagnostics.h>
 #include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/indices.h>
@@ -19,6 +20,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -76,13 +78,15 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     auto const& domains{analyzed.graph.enums};
     auto const enumeration{*state};
     auto const values{analyzed.graph.enums.values[enumeration]};
-    EXPECT_EQ(domains.width[enumeration], 3);
-    EXPECT_EQ(domains.minimum_value[enumeration], SignedMagnitude{0});
-    EXPECT_EQ(domains.largest[enumeration], SignedMagnitude{7});
+    auto const row{Enums::Indexing::offset(enumeration)};
+    auto const metadata{domains.metadata.view().resolve()};
+    EXPECT_EQ(metadata.width()[row], 3);
+    EXPECT_EQ(metadata.minimum_value()[row], SignedMagnitude{0});
+    EXPECT_EQ(analyzed.semantic.enumerators.code[metadata.last()[row]], SignedMagnitude{7});
     ASSERT_EQ(values.size(), 2U);
     EXPECT_FALSE(analyzed.semantic.enumerators.sentinel[values[0]]);
     EXPECT_TRUE(analyzed.semantic.enumerators.sentinel[values[1]]);
-    EXPECT_NE(domains.count_value[enumeration], values[1]);
+    EXPECT_NE(metadata.count_value()[row], values[1]);
 }
 
 TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes) {
@@ -95,7 +99,7 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
 
         auto const enumeration{*cpp::find_test_type(ctx.strings, analyzed.graph, "State")};
         auto const& domains{analyzed.graph.enums};
-        EXPECT_EQ(domains.contiguous[enumeration], expected);
+        EXPECT_EQ(domains.metadata.contiguous()[Enums::Indexing::offset(enumeration)], expected);
     };
     check("(value First) (value Second) (value Third)", ioj::MinMax<std::uint64_t>{0, 2});
     check("(value Last :value 9) (value First :value 7) (value Middle :value 8) "
@@ -299,6 +303,30 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
           (packed-record Value )"} +
                           body + ")"};
         EXPECT_FALSE(lispb::cpp::analyze_source(ctx, source));
+    }
+}
+
+TEST(SemanticTypeGraph, ValidatesPackedEnumDefaultsAgainstLiveAliases) {
+    for (auto const code : {0, 1, 2, 3}) {
+        SCOPED_TRACE(code);
+        TestContext ctx;
+        auto const source{std::format(R"(
+(enum State :count Count
+  (value Reserved :value 0 :sentinel true)
+  (value Ready :value 0)
+  (value Invalid :value 1 :sentinel true)
+  (value Count :value 2))
+(packed-record Value (member state @State :default {}))
+)",
+                                      code)};
+        auto const analyzed{cpp::analyze_source(ctx, source)};
+        if (code == 0) {
+            EXPECT_TRUE(analyzed);
+        } else {
+            ASSERT_FALSE(analyzed);
+            EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()),
+                      DiagnosticKind::packed_default_is_not_a_live_enum_code);
+        }
     }
 }
 
