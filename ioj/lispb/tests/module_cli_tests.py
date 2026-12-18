@@ -114,6 +114,25 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("struct Value", (self.root / "Value.h").read_text())
         self.invoke("--check", "model", "user")
 
+    def test_rejects_unused_transitive_import(self):
+        self.write("provider", "(record Value)")
+        self.write("middle", "(import provider Value)")
+        self.write("entry", "(import middle Value)")
+        self.invoke("--compile", "entry", "middle", "provider",
+                    error="module 'middle' does not define 'Value'")
+
+    def test_repeated_and_conflicting_imports(self):
+        self.write("left", "(record Value)")
+        self.write("right", "(record Value)")
+        self.write("entry", "(import left Value) (import left Value)")
+        self.invoke("--compile", "entry", "left", "right")
+
+        for conflict in ["(import right Value)", "(record Value)",
+                         "(defmacro declare () '(record Value)) (declare)"]:
+            with self.subTest(conflict=conflict):
+                self.write("entry", f"(import left Value) {conflict}")
+                self.invoke("--compile", "entry", "left", "right", error="duplicate binding 'Value'")
+
     def test_direct_imports_and_exclusive_output_ownership(self):
         sources = ["entry", "left", "shared"]
         self.write("shared", '(record Value) (export-cpp (header "Shared.h" Value))')
