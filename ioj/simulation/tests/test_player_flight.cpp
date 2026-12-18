@@ -170,7 +170,7 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
 
 TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
     using Input = player::PlayerInputKind;
-    auto const fire{[&](Rotator3f rotation, ShipLaserMode mode, Input input, float yaw = 0.f) {
+    auto const fire{[&](Rotator3f rotation, ShipLaserMode mode, Input input, float yaw) {
         SCOPED_TRACE(::testing::Message()
                      << rotation.pitch << ", " << rotation.yaw << ", " << to_serialized_string(mode)
                      << ", " << static_cast<int>(input));
@@ -189,7 +189,7 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
         auto const& tables{simulation.entity_tables()};
         auto const health{ship.health(tables).health};
         std::array const press{input};
-        simulation.append_player_input({.yaw = yaw, .events = press});
+        simulation.append_player_input({.events = press, .yaw = yaw});
         advance_ticks(simulation, 1);
         auto const forward{ship.physical_state().transform.forward()};
         EXPECT_GT(dot(velocity(simulation), forward), 0.f);
@@ -232,21 +232,18 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
         check_departure();
     }};
 
-    for (auto const rotation : {Rotator3f{},
-                                Rotator3f{0.f, 30.f, 0.f},
-                                Rotator3f{0.f, 45.f, 0.f},
-                                Rotator3f{25.f, 45.f, 0.f}}) {
+    auto const fire_all_modes{[&](Rotator3f rotation, float yaw = 0.f) {
         for (auto const mode : EnumTraits<ShipLaserMode>::values) {
-            fire(rotation, mode, Input::FirePressed);
+            fire(rotation, mode, Input::FirePressed, yaw);
         }
-        fire(rotation, ShipLaserMode::Single, Input::FireSecondaryPressed);
-    }
-
+        fire(rotation, ShipLaserMode::Single, Input::FireSecondaryPressed, yaw);
+    }};
+    fire_all_modes({});
+    fire_all_modes({0.f, 30.f, 0.f});
+    fire_all_modes({0.f, 45.f, 0.f});
+    fire_all_modes({25.f, 45.f, 0.f});
     // Fire while banking through diagonal flight after a sustained turn.
-    for (auto const mode : EnumTraits<ShipLaserMode>::values) {
-        fire({0.f, -90.f, 0.f}, mode, Input::FirePressed, 1.f);
-    }
-    fire({0.f, -90.f, 0.f}, ShipLaserMode::Single, Input::FireSecondaryPressed, 1.f);
+    fire_all_modes({0.f, -90.f, 0.f}, 1.f);
 }
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
