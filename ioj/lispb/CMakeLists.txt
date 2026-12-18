@@ -61,7 +61,6 @@ target_sources(lispb
     src/source_formatter.cpp
     src/string_enum_parser.cpp
     src/type_graph.cpp
-    src/type_refs.cpp
     src/validation.cpp
 )
 if(WIN32)

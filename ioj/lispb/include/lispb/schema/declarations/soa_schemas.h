@@ -6,6 +6,7 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/type_expressions.h>
 
 #include <cstdint>
 #include <optional>
@@ -22,7 +23,7 @@ struct SoaSchemas {
     ListColumn<FunctionSchemaId, Indexing> functions;
     ListColumn<FunctionSchemaId, Indexing> mutable_view_functions;
     ListColumn<StringId, Indexing> using_declarations;
-    Column<std::optional<TypeRefId>> equivalent_type;
+    TypeExpressions<Indexing> equivalent_type;
     Column<std::optional<StringId>> equivalent_constructor;
     Column<std::optional<StringId>> field_mask_name;
     Column<std::optional<StringId>> field_enum_name;

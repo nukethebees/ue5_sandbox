@@ -16,7 +16,6 @@ struct SettingControlSchemas;
 struct SettingSchemas;
 struct SoaMaskDimensionSchemas;
 struct SoaMemberSchemas;
-struct TypeRefs;
 
 using EnumeratorId = Index<EnumeratorSchemas>;
 using FunctionSchemaId = Index<FunctionSchemas>;
@@ -30,10 +29,5 @@ using SettingControlId = Index<SettingControlSchemas>;
 using SettingId = Index<SettingSchemas>;
 using SoaMaskDimensionId = Index<SoaMaskDimensionSchemas>;
 using SoaColumnId = Index<SoaMemberSchemas>;
-using TypeRefId = Index<TypeRefs>;
-
-[[nodiscard]] constexpr auto is_valid(TypeRefId id) -> bool {
-    return id.value != 0;
-}
 
 }

@@ -91,13 +91,11 @@ class BitLayoutResolver {
         return {};
     }
 
-    auto child_type(ResolvedChildId const row) const -> TypeId {
-        return graph_.type(children_.type[row]);
-    }
+    auto child_type(ResolvedChildId const row) const -> TypeId { return children_.type.type(row); }
 
     auto extent(ResolvedChildId id) -> std::optional<std::uint32_t> {
         auto const occurrence{children_.type[id]};
-        if (!graph_.type_refs.plain(occurrence)) {
+        if (!occurrence.plain()) {
             return {};
         }
 
@@ -145,7 +143,7 @@ class BitLayoutResolver {
                     std::uint32_t payload_bits{};
 
                     for (auto const child : tagged.cases[type]) {
-                        if (!is_valid(children_.type[child])) {
+                        if (!is_valid(children_.type.type(child))) {
                             continue;
                         }
 
@@ -269,7 +267,7 @@ class BitLayoutResolver {
             case_guards.push_back(guard);
             BitPlacementId payload;
 
-            if (is_valid(children_.type[child])) {
+            if (is_valid(children_.type.type(child))) {
                 auto const payload_type{child_type(child)};
                 payload = append(result,
                                  {.child = child,

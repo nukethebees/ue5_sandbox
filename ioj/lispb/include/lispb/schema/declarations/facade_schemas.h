@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/type_expressions.h>
 #include <lispb/syntax/indices.h>
 
 #include <cstdint>
@@ -16,7 +17,7 @@ struct FacadeSchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    Column<TypeRefId> target_type;
+    TypeExpressions<Indexing> target_type;
     Column<StringId> target_member_name;
     ListColumn<FunctionSchemaId, Indexing> methods;
     ListColumn<StringId, Indexing> validation_lines;

@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/type_expressions.h>
 #include <lispb/syntax/indices.h>
 
 #include <cstddef>
@@ -30,13 +31,13 @@ struct FunctionSchemas {
     Column<StringId> name;
     Column<std::optional<StringId>> target_name;
     Column<std::optional<LanguageKeyword>> access;
-    Column<TypeRefId> return_type;
+    TypeExpressions<Indexing> return_type;
     ListColumn<ParameterId, Indexing> parameters;
     ListColumn<StringId, Indexing> body_lines;
     Column<std::optional<std::vector<SoaColumnId>>> append_columns;
     Column<std::vector<ColumnReference>> columns;
     ListColumn<TypeId, Indexing> dependencies;
-    Column<std::optional<TypeRefId>> trailing_return_type;
+    TypeExpressions<Indexing> trailing_return_type;
     Column<std::uint8_t> is_const;
     Column<std::uint8_t> is_noexcept;
     Column<std::uint8_t> is_static;

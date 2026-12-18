@@ -301,8 +301,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
                     continue;
                 }
 
-                auto const owner{field.storage.value ? graph.type(children.type[field.storage])
-                                                     : type};
+                auto const owner{field.storage.value ? children.type.type(field.storage) : type};
                 auto const& layout{graph.bit_layout(owner)};
                 auto const found{layout.members.find(field.member)};
                 if (found == layout.members.end() || children.count[field.member] ||

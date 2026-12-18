@@ -22,7 +22,6 @@
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
@@ -80,15 +79,15 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     auto const context{std::format("Enum-array '{}'", name)};
 
     auto const index{arrays.index_type[array]};
-    auto const source{graph.type(index)};
+    auto const source{index.type};
     if (source.kind() != LanguageKeyword::enum_ || !graph.enums.enum_array[source] ||
-        !graph.type_refs.plain(index)) {
+        !index.plain()) {
         return diagnostics.add<DiagnosticKind::index_must_be_an_enum_with_enum_array_true>({},
                                                                                            context);
     }
 
     auto const value{arrays.value_type[array]};
-    if (graph.type(value).kind() == LanguageKeyword::enum_array) {
+    if (value.type.kind() == LanguageKeyword::enum_array) {
         return diagnostics.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
     }
 
@@ -99,7 +98,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const& unions{graph.tagged_unions};
     auto const name{str(graph.name(owner))};
 
-    auto const tag{graph.type(graph.children.type[unions.tag[owner]])};
+    auto const tag{graph.children.type.type(unions.tag[owner])};
     auto const& domains{graph.enums};
 
     auto const cases{unions.cases[owner]};
@@ -148,7 +147,7 @@ auto SchemaAnalyzer::validate_integer_scalar(lispb::TypeId const& scalar) -> Dia
 auto SchemaAnalyzer::relationship(std::optional<SemanticRelationId> source, std::string_view ctx)
     -> DiagnosticId {
     if (source) {
-        auto const target{graph.type(graph.semantic_relations.target[*source])};
+        auto const target{graph.semantic_relations.target[*source]};
         if (target == TypeId::boolean() || target.kind() == LanguageKeyword::external_type) {
             return diagnostics
                 .add<DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
@@ -158,10 +157,9 @@ auto SchemaAnalyzer::relationship(std::optional<SemanticRelationId> source, std:
     return {};
 }
 
-auto SchemaAnalyzer::enum_array_field_names(TypeRefId index) -> ErrorOr<std::vector<StringId>> {
+auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
-    auto const enumeration{graph.type(index)};
     auto const values{graph.enums.values[enumeration]};
     auto const& enumerators{graph.enumerators};
 
@@ -200,7 +198,7 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
             auto& arrays{graph.enum_arrays};
             if (arrays.s7_projection[type]) {
                 ASSIGN_OR_RETURN(arrays.field_names[type],
-                                 enum_array_field_names(arrays.index_type[type]));
+                                 enum_array_field_names(arrays.index_type.type(type)));
             }
             return {};
         }
@@ -240,7 +238,7 @@ auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
             continue;
         }
 
-        auto const state{graph.type(modules.storage[module])};
+        auto const state{modules.storage[module]};
         if (state.kind() != LanguageKeyword::record) {
             return diagnostics.add<
                 DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
@@ -255,7 +253,7 @@ auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
                         settings.span[setting]);
             }
 
-            auto const category{graph.type(graph.children.type[group->member])};
+            auto const category{graph.children.type.type(group->member)};
             if (category.kind() != LanguageKeyword::record) {
                 return diagnostics.add<
                     DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
@@ -341,7 +339,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
     auto const schema{type};
 
     auto& table{graph.tables_[schema]};
-    table.mapped = graph.soas.equivalent_type[schema].has_value();
+    table.mapped = is_valid(graph.soas.equivalent_type.type(schema));
     std::set<std::string> leaves;
     auto append = [&](TableColumn column) -> DiagnosticId {
         auto const member{column.path.back()};
@@ -388,11 +386,11 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
 auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto follow = [&](TypeRefId const reference) -> DiagnosticId {
+    auto follow = [&](TypeExpression reference) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        if (is_valid(reference) && graph.type_refs.form[reference] == LanguageKeyword::value) {
-            RETURN_IF_ERROR(visit(graph.type(reference)));
+        if (is_valid(reference.type) && reference.by_value()) {
+            RETURN_IF_ERROR(visit(reference.type));
         }
 
         return {};

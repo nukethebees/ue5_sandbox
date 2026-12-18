@@ -37,7 +37,6 @@
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/soa_types.h>
@@ -325,7 +324,6 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& functions{graph_.functions};
-        auto const& type_refs{graph_.type_refs};
 
         if (auto const& columns{functions.append_columns[function]}) {
             if (functions.is_static[function] || functions.is_const[function] ||
@@ -343,7 +341,7 @@ class Validator {
 
             for (auto const parameter : functions.parameters[function]) {
                 auto const type{graph_.parameters.type[parameter]};
-                auto const form{type_refs.form[type]};
+                auto const form{type.form};
                 if (form == LanguageKeyword::reference ||
                     form == LanguageKeyword::rvalue_reference) {
                     return diagnostics_
@@ -386,25 +384,23 @@ class Validator {
 
         auto const return_type{functions.return_type[function]};
 
-        if (functions.trailing_return_type[function]) {
+        auto const trailing{functions.trailing_return_type[function]};
+        if (is_valid(trailing.type)) {
             if (types.spelling(resolved_type(return_type)) != "auto") {
                 return diagnostics_
                     .add<DiagnosticKind::trailing_return_type_requires_an_auto_return>({}, ctx);
             }
         }
 
-        auto const effective_return{functions.trailing_return_type[function]
-                                        ? *functions.trailing_return_type[function]
-                                        : return_type};
-        auto const base{output.representations.at(graph_.type(effective_return)).type};
+        auto const effective_return{is_valid(trailing.type) ? trailing : return_type};
+        auto const base{output.representations.at(effective_return.type).type};
         auto const is_void{base.value && types.spelling(base) == "void"};
         if (functions.append_columns[function] && is_void) {
             return diagnostics_
                 .add<DiagnosticKind::append_columns_must_return_a_row_index_or_row_id>({}, ctx);
         }
 
-        if (functions.is_nodiscard[function] &&
-            type_refs.form[effective_return] == LanguageKeyword::value && is_void) {
+        if (functions.is_nodiscard[function] && effective_return.by_value() && is_void) {
             return diagnostics_.add<DiagnosticKind::nodiscard_function_must_not_return_void>({},
                                                                                              ctx);
         }
@@ -451,7 +447,7 @@ class Validator {
 
     auto validate_initializer(cpp::CppTypes const& types,
                               SchemaInitializer initializer,
-                              TypeRefId reference,
+                              TypeExpression reference,
                               std::string const& context,
                               bool emit_cpp) -> DiagnosticId {
         if (initializer.kind == InitializerKind::target) {
@@ -699,7 +695,8 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
             }
 
-            if (soas.equivalent_constructor[schema] && !soas.equivalent_type[schema]) {
+            if (soas.equivalent_constructor[schema] &&
+                !is_valid(soas.equivalent_type.type(schema))) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_equivalent_constructor_requires_an_equivalent_type>(
                         {});
@@ -711,7 +708,7 @@ class Validator {
             for (auto const member : soas.members[schema]) {
                 if (members.equivalent_member[member]) {
                     ++mapped_members;
-                    if (!soas.equivalent_type[schema]) {
+                    if (!is_valid(soas.equivalent_type.type(schema))) {
                         return diagnostics_
                             .add<DiagnosticKind::
                                      soa_equivalent_member_mapping_requires_an_equivalent_type>({});
@@ -954,7 +951,7 @@ class Validator {
         auto const& modules{graph_.settings_modules};
         auto const& settings{graph_.settings};
         auto const& controls{graph_.setting_controls};
-        auto const storage{graph_.type(modules.storage[module])};
+        auto const storage{modules.storage[module]};
         if (!output.module(storage).value) {
             return diagnostics_.add<
                 DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(

@@ -4,6 +4,7 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/type_expressions.h>
 
 #include <cstdint>
 #include <optional>
@@ -18,7 +19,7 @@ struct SoaMemberSchemas {
     [[nodiscard]] auto append() -> SoaColumnId;
 
     Column<StringId> name;
-    Column<TypeRefId> type;
+    TypeExpressions<Indexing> type;
     Column<std::optional<StringId>> equivalent_member;
     Column<std::uint8_t> equivalent_accessor;
     Column<std::uint8_t> mask_field;

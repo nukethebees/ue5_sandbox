@@ -169,7 +169,8 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto types{unsupported};
 
         for (auto const& [key, group] : groups | std::views::reverse) {
-            auto const type{ctx.resolve(group.enumeration)};
+            auto const type{
+                ctx.resolve(ctx.semantic.children.enum_accessor[group.fields.front().member])};
             auto values{unsupported};
 
             for (auto const& field : group.fields | std::views::reverse) {
@@ -202,7 +203,8 @@ class EnumAccessorLowering : public CppIRBuilder {
                           AccessorGroup const& group,
                           CppTypeId value,
                           bool setter) -> NodeId {
-        auto const type{ctx.resolve(group.enumeration)};
+        auto const type{
+            ctx.resolve(ctx.semantic.children.enum_accessor[group.fields.front().member])};
         auto result{function(setter)};
         result.parameters.push_back(parameter(type, "key"));
 

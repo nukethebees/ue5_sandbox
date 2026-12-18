@@ -85,7 +85,7 @@ struct SchemaAnalyzer {
     auto validate_integer_scalar(lispb::TypeId const& scalar) -> DiagnosticId;
     auto relationship(std::optional<SemanticRelationId> source, std::string_view ctx)
         -> DiagnosticId;
-    auto enum_array_field_names(TypeRefId index) -> ErrorOr<std::vector<StringId>>;
+    auto enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>>;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto resolve_settings() -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
@@ -104,8 +104,7 @@ struct SchemaAnalyzer {
     auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
         -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
-    auto optional_type(Fields const& fields, LanguageKeyword key)
-        -> ErrorOr<std::optional<TypeRefId>>;
+    auto optional_type(Fields const& fields, LanguageKeyword key) -> ErrorOr<TypeExpression>;
     auto text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
 
@@ -132,7 +131,7 @@ struct SchemaAnalyzer {
     auto boolean_or(Fields const& fields, LanguageKeyword key, bool fallback = false)
         -> ErrorOr<bool>;
 
-    auto analyze_type_ref(FormId form) -> ErrorOr<TypeRefId>;
+    auto analyze_type_expression(FormId form) -> ErrorOr<TypeExpression>;
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<std::optional<SchemaInitializer>>;
     auto analyze_parameter(FormId form) -> ErrorOr<ParameterId>;

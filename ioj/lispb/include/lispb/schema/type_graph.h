@@ -30,7 +30,6 @@
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/soa_types.h>
 
@@ -84,15 +83,13 @@ class TypeGraph {
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
 
-    TypeRefs type_refs;
-    auto type(TypeRefId reference) const -> TypeId { return type_refs.target[reference]; }
     auto setting(SettingId id) const -> RecordFieldPath { return settings_[id]; }
 
     auto table(TypeId schema) const -> Table const& { return tables_.at(schema); }
     auto nested(SoaColumnId member) const -> TypeId {
         auto const ref{soa_columns.type[member]};
-        auto const id{type(ref)};
-        return id.kind() == LanguageKeyword::table && type_refs.plain(ref) ? id : TypeId{};
+        auto const id{ref.type};
+        return id.kind() == LanguageKeyword::table && ref.plain() ? id : TypeId{};
     }
 
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }

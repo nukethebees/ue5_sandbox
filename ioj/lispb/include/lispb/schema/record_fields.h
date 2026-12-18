@@ -31,7 +31,6 @@ struct Accessor {
 };
 
 struct AccessorGroup {
-    TypeRefId enumeration;
     std::vector<Accessor> fields;
 };
 

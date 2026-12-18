@@ -3,6 +3,7 @@
 #include <lispb/indexed_column.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/indices.h>
 
 #include <optional>
 
@@ -16,7 +17,7 @@ struct SemanticRelationSchemas {
     [[nodiscard]] auto append() -> SemanticRelationId;
 
     Column<lispb::LanguageKeyword> kind;
-    Column<TypeRefId> target;
+    Column<TypeId> target;
     Column<std::optional<lispb::LanguageKeyword>> unit;
 };
 

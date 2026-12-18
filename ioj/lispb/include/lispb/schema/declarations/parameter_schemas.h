@@ -3,6 +3,7 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_initializer.h>
+#include <lispb/schema/type_expressions.h>
 
 #include <optional>
 
@@ -15,7 +16,7 @@ struct ParameterSchemas {
 
     [[nodiscard]] auto append() -> ParameterId;
 
-    Column<TypeRefId> type;
+    TypeExpressions<Indexing> type;
     Column<StringId> name;
     Column<std::optional<SchemaInitializer>> default_value;
     Column<bool> is_pack;

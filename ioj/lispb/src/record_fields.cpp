@@ -46,8 +46,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
 
         auto const ref{children.type[member]};
-        if (graph.type(ref) == TypeId::boolean() &&
-            graph.type_refs.form[ref] == LanguageKeyword::value) {
+        if (ref.type == TypeId::boolean() && ref.by_value()) {
             auto const kind{children.initializer[member].kind};
             if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
                 kind != InitializerKind::type_default && kind != InitializerKind::target) {
@@ -56,12 +55,12 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             }
         }
         RETURN_IF_ERROR(relationship(children.relationship[member], "Child occurrence"));
-        if (auto const occurrence{children.enum_accessor[member]}; is_valid(occurrence)) {
+        if (auto const occurrence{children.enum_accessor[member]}; is_valid(occurrence.type)) {
             auto const key{accessor_keys.at(member)};
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
                                        diagnostics.strings().view(children.name[member]))};
-            auto const type{graph.type(occurrence)};
+            auto const type{occurrence.type};
             if (type.kind() != LanguageKeyword::enum_) {
                 return diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
                                                                                                ctx);
@@ -82,8 +81,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                 return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);
             }
 
-            auto& group{
-                result.accessors.try_emplace(type, AccessorGroup{occurrence, {}}).first->second};
+            auto& group{result.accessors[type]};
             group.fields.push_back({member, enumerator, result.direct.size() - 1});
         }
 
@@ -92,8 +90,8 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             continue;
         }
 
-        auto const nested{graph.type(ref)};
-        if (records.packed[record] || children.count[member] || !graph.type_refs.plain(ref) ||
+        auto const nested{ref.type};
+        if (records.packed[record] || children.count[member] || !ref.plain() ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
             return diagnostics.add<
                 DiagnosticKind::record_field_inline_members_requires_a_single_packed_record_value>(
@@ -177,8 +175,8 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
         auto const field{members.name[member]};
         if (records.packed[record] || path.storage.value) {
             auto const occurrence{members.type[member]};
-            if (members.count[member] || !graph.type_refs.plain(occurrence) ||
-                graph.type(occurrence) != TypeId::boolean()) {
+            if (members.count[member] || !occurrence.plain() ||
+                occurrence.type != TypeId::boolean()) {
                 return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
                     {}, std::format("Record '{}'", name), diagnostics.strings().view(field));
             }
@@ -191,9 +189,8 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
             value = {};
         } else if (value.kind == InitializerKind::type_default) {
             auto const reference{members.type[member]};
-            auto const target{graph.type(reference)};
-            if (target.kind() == LanguageKeyword::external_type &&
-                graph.type_refs.plain(reference)) {
+            auto const target{reference.type};
+            if (target.kind() == LanguageKeyword::external_type && reference.plain()) {
                 value = graph.external_defaults.at(target);
             }
 

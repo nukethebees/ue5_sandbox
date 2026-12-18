@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/s7_field_options.h>
 #include <lispb/schema/declarations/schema_initializer.h>
+#include <lispb/schema/type_expressions.h>
 
 #include <cstdint>
 #include <optional>
@@ -22,9 +23,9 @@ struct ChildOccurrences {
 
     Column<MemberVisibility> member_visibility;
     Column<StringId> name;
-    Column<TypeRefId> type;
+    TypeExpressions<Indexing> type;
     Column<std::optional<std::uint64_t>> count;
-    Column<TypeRefId> enum_accessor;
+    TypeExpressions<Indexing> enum_accessor;
     Column<std::optional<SemanticRelationId>> relationship;
     Column<SchemaInitializer> initializer;
     Column<S7FieldOptions> s7;

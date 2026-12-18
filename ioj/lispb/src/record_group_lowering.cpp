@@ -76,10 +76,9 @@ class GroupLowering : public CppIRBuilder {
         if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};
             auto const ref{members.type[path.member]};
-            auto const& uses{ctx_.semantic.type_refs};
-            auto const form{uses.form[ref]};
+            auto const form{ref.form};
             if (form == LanguageKeyword::reference || form == LanguageKeyword::rvalue_reference ||
-                uses.is_const[ref]) {
+                ref.is_const) {
                 type = template_type(
                     named_type("std::remove_reference_t",
                                NameOrigin::global,

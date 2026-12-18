@@ -25,7 +25,6 @@
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
-#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -113,8 +112,8 @@ class SettingsLowering : public CppIRBuilder {
             header_nodes.add(include(store_text(include_value), IncludeStyle::quoted), 1);
         }
 
-        auto const storage_module{ctx.semantic.module_settings(
-            ctx.output.module(ctx.semantic.type(modules.storage[module])))};
+        auto const storage_module{
+            ctx.semantic.module_settings(ctx.output.module(modules.storage[module]))};
         auto const state_include{source_include(ctx, storage_module)};
         header_nodes.add(include(store_text(state_include), IncludeStyle::quoted), 1)
             .add(include_dependencies(), 2);
@@ -239,7 +238,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& decls{ctx.semantic};
         auto const type{decls.children.type[ctx.semantic.setting(setting).member]};
 
-        return title(ctx.text(ctx.semantic.name(ctx.semantic.type(type))));
+        return title(ctx.text(ctx.semantic.name(type.type)));
     }
 
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
@@ -259,8 +258,7 @@ class SettingsLowering : public CppIRBuilder {
 
     auto build_functions(LoweringContext& ctx, ModuleHandle const module) -> SettingsFunctions {
         auto const& decls{ctx.semantic};
-        auto const state_name{
-            ctx.text(ctx.semantic.name(ctx.semantic.type(decls.settings_modules.storage[module])))};
+        auto const state_name{ctx.text(ctx.semantic.name(decls.settings_modules.storage[module]))};
         auto const settings{decls.settings_modules.settings_list[module]};
 
         auto const state{named("state")};
