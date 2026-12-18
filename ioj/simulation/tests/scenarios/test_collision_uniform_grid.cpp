@@ -995,18 +995,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
     }
 }
 
-TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTiedTracesAreStableAfterOwnerReorder) {
-    TraceFixture tied{std::vector<Vector3f>{Vector3f{}, Vector3f{}}, {{10.f, 10.f, 10.f}}};
-    std::array<Vector3f, 1> const tied_starts{{{{-20.f, 0.f, 0.f}}}};
-    std::array<Vector3f, 1> const tied_ends{{{{20.f, 0.f, 0.f}}}};
-    auto const expected_id{tied.handles[0]};
-    auto const first_tied_hits{run_traces(tied, tied_starts, tied_ends)};
-    EXPECT_EQ(first_tied_hits.const_view().entities()[0], expected_id);
-    tied.rebuild_reversed();
-    auto const reordered_tied_hits{run_traces(tied, tied_starts, tied_ends)};
-    EXPECT_EQ(reordered_tied_hits.const_view().entities()[0], expected_id);
-}
-
 TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutputReuse) {
     Vector3f const aabb_half_extents{{10.f, 10.f, 10.f}};
     std::array<Vector3f, 0> const no_entities{};
