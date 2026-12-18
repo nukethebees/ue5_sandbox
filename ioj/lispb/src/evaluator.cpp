@@ -59,15 +59,15 @@ auto Evaluator::bind(SourceFileId file,
     return ok<Result>(id);
 }
 
-auto
-    Evaluator::bind_macro(SourceFileId file, StringId name, FormId form, MacroDefinition definition)
-        -> DiagnosticId {
+auto Evaluator::evaluate_definitions() -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto id_result{bind(file, name, BindingKind::macro, form)};
-    RETURN_IF_ERROR(id_result);
-    auto const id{*id_result};
-    macros_.emplace(id, std::move(definition));
+    auto const count{definitions_.size()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        if (definitions_[i].kind == BindingKind::value) {
+            RETURN_IF_ERROR(resolve(BindingId{i}));
+        }
+    }
 
     return {};
 }

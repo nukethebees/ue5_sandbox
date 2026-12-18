@@ -11,8 +11,8 @@
 #include <lispb/tokens.h>
 
 #include <algorithm>
-#include <format>
-#include <iterator>
+#include <cstdint>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -101,55 +101,28 @@ class Expander {
         return ok<Result>(output.front());
     }
 
-    auto run(ioj::IndexSpan roots) -> ErrorOr<ioj::IndexSpan> {
-        using Result = ErrorOr<ioj::IndexSpan>;
-
-        std::vector<FormId> output;
-        std::vector<BindingId> values;
-
-        for (auto form : forms_.items(roots)) {
-            auto kind{forms_.head_keyword(tokens_, form)};
-            if (kind == LanguageKeyword::macro || kind == LanguageKeyword::definition) {
-                if (forms_.children(form).size() !=
-                        (kind == LanguageKeyword::definition ? 3u : 4u) ||
-                    !forms_.is_bare(tokens_, forms_.child(form, 1))) {
-                    return err<Result>(
-                        diagnostics_.add<DiagnosticKind::invalid_binding_declaration>(
-                            forms_.token_span(tokens_, form)));
-                }
-
-                auto name{tokens_.identifier(forms_.token(forms_.child(form, 1)))};
-                auto file{forms_.token_span(tokens_, form).file};
-
-                if (kind == LanguageKeyword::definition) {
-                    auto bind_result{
-                        evaluator_.bind(file, name, BindingKind::value, forms_.child(form, 2))};
-                    RETURN_IF_ERROR(bind_result);
-                    values.push_back(*bind_result);
-                } else {
-                    auto macro_definition_result{
-                        macro_definition(diagnostics_, tokens_, forms_, form)};
-                    RETURN_IF_ERROR(macro_definition_result);
-                    RETURN_IF_ERROR(evaluator_.bind_macro(
-                        file, name, form, std::move(*macro_definition_result)));
-                }
-            } else {
-                output.push_back(form);
-            }
-        }
-
-        for (auto id : values) {
-            auto resolve_result{evaluator_.resolve(id)};
-            RETURN_IF_ERROR(resolve_result);
-        }
+    auto run(std::span<ioj::IndexSpan> roots) -> DiagnosticId {
+        using Result = DiagnosticId;
 
         std::vector<FormId> expanded;
+        for (auto& range : roots) {
+            expanded.clear();
+            steps_ = 0;
+            for (std::uint32_t i{}; i < range.count; ++i) {
+                auto const form{forms_.items(range)[i]};
+                auto const kind{forms_.head_keyword(tokens_, form)};
+                if (kind == LanguageKeyword::import_names ||
+                    kind == LanguageKeyword::export_names) {
+                    expanded.push_back(form);
+                } else if (kind != LanguageKeyword::definition && kind != LanguageKeyword::macro) {
+                    RETURN_IF_ERROR(expand(form, 0, {}, expanded));
+                }
+            }
 
-        for (auto form : output) {
-            RETURN_IF_ERROR(expand(form, 0, {}, expanded));
+            forms_.replace_roots(range, expanded);
         }
 
-        return ok<Result>(forms_.range(expanded));
+        return {};
     }
 
   private:
@@ -332,7 +305,41 @@ auto Evaluator::expand_expression(FormId form) -> ErrorOr<FormId> {
     return Expander{diagnostics_, sources_, tokens_, forms_, *this}.expression(form);
 }
 
-auto Evaluator::expand_forms(ioj::IndexSpan roots) -> ErrorOr<ioj::IndexSpan> {
+auto Evaluator::bind_definitions(std::span<ioj::IndexSpan const> roots) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    for (auto range : roots) {
+        for (auto form : forms_.items(range)) {
+            auto const kind{forms_.head_keyword(tokens_, form)};
+            if (kind != LanguageKeyword::definition && kind != LanguageKeyword::macro) {
+                continue;
+            }
+
+            auto const value{kind == LanguageKeyword::definition};
+            auto const children{forms_.children(form)};
+            if (children.size() != (value ? 3u : 4u) || !forms_.is_bare(tokens_, children[1])) {
+                return diagnostics_.add<DiagnosticKind::invalid_binding_declaration>(
+                    forms_.token_span(tokens_, form));
+            }
+
+            auto const name{tokens_.identifier(forms_.token(children[1]))};
+            auto const file{forms_.token_span(tokens_, form).file};
+            if (value) {
+                RETURN_IF_ERROR(bind(file, name, BindingKind::value, children[2]));
+            } else {
+                auto definition{macro_definition(diagnostics_, tokens_, forms_, form)};
+                RETURN_IF_ERROR(definition);
+                auto id{bind(file, name, BindingKind::macro, form)};
+                RETURN_IF_ERROR(id);
+                macros_.emplace(*id, std::move(*definition));
+            }
+        }
+    }
+
+    return {};
+}
+
+auto Evaluator::expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId {
     return Expander{diagnostics_, sources_, tokens_, forms_, *this}.run(roots);
 }
 }

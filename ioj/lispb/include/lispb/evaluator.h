@@ -63,21 +63,20 @@ class Evaluator {
 
     auto expansions() -> MacroExpansions& { return expansions_; }
     [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<ioj::IndexSpan>;
-    [[nodiscard]] auto expand_forms(ioj::IndexSpan roots) -> ErrorOr<ioj::IndexSpan>;
+    auto bind_definitions(std::span<ioj::IndexSpan const> roots) -> DiagnosticId;
+    auto evaluate_definitions() -> DiagnosticId;
+    auto expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId;
 
     auto bind(SourceFileId file,
               StringId name,
               BindingKind kind,
               FormId form,
               LanguageKeyword declaration_keyword = {}) -> ErrorOr<BindingId>;
-    auto bind_macro(SourceFileId file, StringId name, FormId form, MacroDefinition definition)
-        -> DiagnosticId;
     auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
     auto import(SourceFileId file, BindingId id, FormId at) -> DiagnosticId;
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
 
-    auto resolve(BindingId id) -> ErrorOr<ValueId>;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ErrorOr<ValueId>;
     auto syntax_value(FormId form) -> ValueId;
     auto origin(ValueId id) const -> FormId {
@@ -103,6 +102,7 @@ class Evaluator {
     auto spelling(ValueId id) const -> std::string;
 
   private:
+    auto resolve(BindingId id) -> ErrorOr<ValueId>;
     [[nodiscard]] auto expand_expression(FormId form) -> ErrorOr<FormId>;
     auto collect(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId>;
     auto materialize(FormId form, ValueId value) -> FormId;

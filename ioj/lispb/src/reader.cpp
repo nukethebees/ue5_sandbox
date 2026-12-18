@@ -10,17 +10,21 @@
 #include <lispb/parser.h>
 #include <lispb/sources.h>
 
-#include <utility>
+#include <span>
 
 namespace lispb {
 
 auto Evaluator::expand_source(SourceFileId file) -> ErrorOr<ioj::IndexSpan> {
     using Result = ErrorOr<ioj::IndexSpan>;
 
-    auto read_forms_result{read_forms(diagnostics_, sources_, tokens_, forms_, file)};
-    RETURN_IF_ERROR(read_forms_result);
+    auto parsed{read_forms(diagnostics_, sources_, tokens_, forms_, file)};
+    RETURN_IF_ERROR(parsed);
 
-    return expand_forms(*read_forms_result);
+    std::span roots{&*parsed, 1};
+    RETURN_IF_ERROR(bind_definitions(roots));
+    RETURN_IF_ERROR(evaluate_definitions());
+    RETURN_IF_ERROR(expand_macros(roots));
+    return parsed;
 }
 
 auto read_forms(Diagnostics& diagnostics,

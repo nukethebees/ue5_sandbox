@@ -49,6 +49,7 @@ class Forms {
     [[nodiscard]] auto children(FormId id) const -> std::span<FormId const>;
     [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
     [[nodiscard]] auto range(std::span<FormId const> ids) -> ioj::IndexSpan;
+    void replace_roots(ioj::IndexSpan& roots, std::span<FormId const> ids);
 
     [[nodiscard]] auto text(Diagnostics& diagnostics,
                             Sources const& sources,
