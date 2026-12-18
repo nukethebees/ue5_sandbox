@@ -35,6 +35,9 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     auto const before{compiler.compile(project, target)};
     ASSERT_TRUE(before);
     auto const& original{before->compilation};
+    auto const& strings{compiler.sources().strings()};
+    auto const before_name{strings.find("Before")};
+    ASSERT_NE(before_name, StringId{});
 
     files.write("values.lispb", R"(
 (record After)
@@ -46,6 +49,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
         return std::string{compiled.compilation.text(compiled.compilation.artifacts.front())};
     };
     auto const changed{compile_text()};
+    EXPECT_EQ(strings.view(before_name), "Before");
     EXPECT_TRUE(original.text(original.artifacts.front()).contains("struct Before"));
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
