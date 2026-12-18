@@ -237,7 +237,7 @@ INSTANTIATE_TEST_SUITE_P(
         R"((tagged-union R (case A @U64)))",
         R"((tagged-union R (case A @R)))",
         R"((tagged-union R (case A)) (record RKind) (export-cpp (header "R.h" R RKind)))",
-        R"((tagged-union R :bits 2 (case A @U8)))",
+        R"((tagged-union R :bits 16 (case A @U8)))",
         R"(
 (tagged-union R (case Switch @U8))
 
