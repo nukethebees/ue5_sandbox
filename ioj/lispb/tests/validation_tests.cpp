@@ -240,13 +240,10 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
         K kind;
     };
     for (auto test :
-         {Case{":minimum 0 :maximum 7 :bit-width 3 (code Invalid :value 8 :sentinel true)",
+         {Case{":minimum 0 :maximum 7 :bit-width 3 (code Invalid :value 8)",
                K::bit_width_is_smaller_than_the_required_bits},
           Case{":minimum -1 :maximum 10", K::unsigned_domain_contains_a_negative_value},
-          Case{":bit-width 4 (code Invalid :value 10 :sentinel true)",
-               K::sentinel_must_be_outside_the_live_range},
-          Case{":minimum 0 :maximum 10 (code Unknown :value 11)",
-               K::non_sentinel_must_be_inside_the_live_range},
+          Case{":bit-width 4 (code Invalid :value 10 :sentinel true)", K::unknown_property},
           Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::has_duplicate_code},
           Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::has_duplicate_code_value}}) {
         TestContext ctx;

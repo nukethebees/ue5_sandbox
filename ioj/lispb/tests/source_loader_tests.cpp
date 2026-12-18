@@ -402,7 +402,7 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
       (table Fleet (column healths @Health))
       (packed-record PackedHealth :bits 16 (member health @Health))
       (integer-scalar Health :signed false :minimum 0 :maximum 65534 :bit-width 16
-        (code Invalid :value 65535 :sentinel true))
+        (code Invalid :value 65535))
 
 (export-cpp (header "Vitals.h" (namespace fixture Vessel Fleet PackedHealth Health)))
       (record Other (member health @Health))
@@ -443,7 +443,7 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         SchemaSource files_;
         auto const projection{projected ? R"((export-cpp (header "Reasons.h" Reason)))" : ""};
         files_.write_root(" (integer-scalar Reason :minimum 0 :maximum 10 :bit-width 8"
-                          " (code Unknown :value 0) (code Invalid :value 255 :sentinel true))" +
+                          " (code Unknown :value 0) (code Invalid :value 255))" +
                           std::string{projection});
         auto const analyzed{files_.load_ok()};
 
@@ -507,7 +507,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
 
 TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
     files_.write_root(R"(
-(integer-scalar index :bit-width 8 :maximum 254 (code invalid :value 255 :sentinel true))
+(integer-scalar index :bit-width 8 :maximum 254 (code invalid :value 255))
  (export-cpp (map index "NativeIndex"))
  (packed-record Packed :bits 32
         (member index @index)
@@ -663,7 +663,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     (member entity_index @FighterState_entity_indexEncoding)
     (member state @State))
 (integer-scalar State :bit-width 12)
-      (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true))
+      (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575))
 
 (export-cpp (header "Packed.h" (namespace project FighterState)))
 )");
@@ -690,10 +690,8 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const invalid_row{codes[1]};
     EXPECT_EQ(files_.text(packed_named_codes.name[player_row]), "Player");
     EXPECT_EQ(packed_named_codes.value[player_row], 42U);
-    EXPECT_FALSE(packed_named_codes.sentinel[player_row]);
     EXPECT_EQ(files_.text(packed_named_codes.name[invalid_row]), "Invalid");
     EXPECT_EQ(packed_named_codes.value[invalid_row], 1'048'575U);
-    EXPECT_TRUE(packed_named_codes.sentinel[invalid_row]);
 }
 
 INSTANTIATE_TEST_SUITE_P(PackedRecords,
@@ -711,7 +709,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     :minimum 0
     :maximum 10
     (code Unknown :value 0)
-    (code Invalid :value 15 :sentinel true))
+    (code Invalid :value 15))
 
 (export-cpp (header "SemanticValues.h" (namespace project DamageReason)))
 )");
@@ -728,7 +726,6 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     EXPECT_EQ(domains.bit_width[scalar].get(), 4U);
     ASSERT_EQ(domains.named_codes[scalar].size(), 2U);
     EXPECT_EQ(packed_named_codes.value[domains.named_codes[scalar][1]], PackedIntegerValue{15});
-    EXPECT_TRUE(packed_named_codes.sentinel[domains.named_codes[scalar][1]]);
 }
 
 TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {

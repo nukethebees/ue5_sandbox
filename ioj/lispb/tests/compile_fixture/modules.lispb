@@ -224,7 +224,7 @@
   :maximum 10
   (code unknown :value 0)
   (code laser :value 1)
-  (code invalid :value 255 :sentinel true))
+  (code invalid :value 255))
 (integer-scalar Health :minimum 0 :maximum 1000)
 
 (packed-record Padding2 :bits 2)
@@ -282,7 +282,7 @@
   :minimum -100
   :maximum 100
   (code freezing :value 0)
-  (code unknown :value -128 :sentinel true))
+  (code unknown :value -128))
 (packed-record SignedTemperature
   :bits 32
   (member temperature @SignedTemperature_temperatureEncoding))

@@ -150,7 +150,7 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
 (integer-scalar Health :minimum 0 :maximum 1000
-          (code Invalid :value 4095 :sentinel true))
+          (code Invalid :value 4095))
       (packed-record Status (member health @Health))
 
 (export-cpp (header "Packed.h" (namespace project Status)))
@@ -290,11 +290,11 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
         TestContext ctx;
         auto const source{std::string{R"((export-cpp (header "Values.h" Value))
           (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
-            (code Absent :value 255 :sentinel true))
+            (code Absent :value 255))
           (integer-scalar Signed :signed true :bit-width 8)
           (integer-scalar Unsigned :signed false :bit-width 8)
           (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
-            (code Absent :value -127 :sentinel true))
+            (code Absent :value -127))
           (record Child (member value @Health))
           (packed-record Value )"} +
                           body + ")"};
