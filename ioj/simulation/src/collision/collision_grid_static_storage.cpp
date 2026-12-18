@@ -1,11 +1,12 @@
 #include "ioj/sim/collision/collision_grid_static_storage.h"
 
-#include <ioj/expected.h>
+#include <ioj/diagnostics.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/profiling.h>
 
 #include <cassert>
 #include <cstddef>
-#include <limits>
+#include <cstdint>
 #include <memory_resource>
 #include <utility>
 #include <vector>
@@ -14,12 +15,9 @@ namespace ioj::sim::collision {
 /* **************************************** */
 // Storage lifecycle and building
 /* **************************************** */
-auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
+void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
                                          WorldAABBs static_aabbs,
-                                         std::pmr::memory_resource& scratch)
-    -> std::expected<void, StaticGridBuildError> {
-    using Result = std::expected<void, StaticGridBuildError>;
-
+                                         std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("CollisionGridStaticStorage::rebuild");
 
     aabbs_ = std::move(static_aabbs);
@@ -29,7 +27,7 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
 
     if (aabbs_.is_empty()) {
         cell_range_indices_.clear();
-        return {};
+        return;
     }
 
     auto const spec{grid.get()};
@@ -41,8 +39,7 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
                                                       &scratch);
 
     auto const aabbs{aabbs_.const_view()};
-    assert(aabbs.num() <= invalid_aabb_index);
-    auto const aabb_count{static_cast<StaticGeometryIndex::value_type>(aabbs.num())};
+    auto const aabb_count{aabbs.num()};
     auto const min_points{aabbs.min_points().resolve()};
     auto const max_points{aabbs.max_points().resolve()};
 
@@ -52,10 +49,7 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
         auto const max_point{max_points[aabb_index]};
         auto const [min_cell, max_cell]{to_cell_coord_bounds(spec, min_point, max_point)};
         if (!is_cell_coord_in_bounds(spec, min_cell) || !is_cell_coord_in_bounds(spec, max_cell)) {
-            return ioj::err<Result>(StaticGridBuildError{
-                .code = StaticGridBuildErrorCode::AabbOutOfBounds,
-                .aabb_index = StaticGeometryIndex{aabb_index},
-            });
+            fatal_error("Static AABB maps outside the collision grid");
         }
 
         auto plane_index{min_cell.x() + min_cell.y() * row_stride + min_cell.z() * plane_stride};
@@ -76,29 +70,18 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
     }
 
     // Build compact ranges for occupied cells.
-    StaticGridBuildError::MembershipCount membership_count{};
+    std::int64_t membership_count{};
     for (CellIndex::value_type cell_index{}; cell_index < cell_count; ++cell_index) {
         auto const count{cell_counts[static_cast<std::size_t>(cell_index)]};
         if (count == 0) {
             continue;
         }
-        if (count > std::numeric_limits<RangeCount>::max()) {
-            return ioj::err<Result>(StaticGridBuildError{
-                .code = StaticGridBuildErrorCode::CellCountOverflow,
-                .cell_index = CellIndex{cell_index},
-                .count = count,
-            });
-        }
-        if (membership_count + count > std::numeric_limits<CellRangeIndex>::max()) {
-            return ioj::err<Result>(StaticGridBuildError{
-                .code = StaticGridBuildErrorCode::MembershipCountOverflow,
-                .count = membership_count + count,
-            });
-        }
 
         cell_range_indices_[static_cast<std::size_t>(cell_index)] =
             static_cast<CellRangeIndex>(range_offsets_.size());
+        assert(std::in_range<RangeOffset>(membership_count + count));
         range_offsets_.push_back(static_cast<RangeOffset>(membership_count));
+        assert(std::in_range<RangeCount>(count));
         range_counts_.push_back(static_cast<RangeCount>(count));
         membership_count += count;
     }
@@ -107,6 +90,8 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
     aabb_indices_.resize(static_cast<std::size_t>(membership_count));
     std::pmr::vector<RangeOffset> write_indices{range_offsets_, &scratch};
     for (StaticGeometryIndex::value_type aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
+        assert(aabb_index < invalid_aabb_index);
+        auto const packed_index{static_cast<AabbIndex>(aabb_index)};
         auto const min_point{min_points[aabb_index]};
         auto const max_point{max_points[aabb_index]};
         auto const [min_cell, max_cell]{to_cell_coord_bounds(spec, min_point, max_point)};
@@ -123,27 +108,13 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
                     auto const range_index{
                         cell_range_indices_[static_cast<std::size_t>(cell_index)]};
                     auto& write_index{write_indices[static_cast<std::size_t>(range_index)]};
-                    aabb_indices_[static_cast<std::size_t>(write_index++)] =
-                        static_cast<AabbIndex>(aabb_index);
+                    aabb_indices_[static_cast<std::size_t>(write_index++)] = packed_index;
                 }
                 row_index += row_stride;
             }
             plane_index += plane_stride;
         }
     }
-
-    // Verify every range was filled completely.
-    auto const range_count{static_cast<CellRangeIndex>(range_offsets_.size())};
-    for (CellRangeIndex range_index{}; range_index < range_count; ++range_index) {
-        auto const element{static_cast<std::size_t>(range_index)};
-        if (write_indices[element] != range_offsets_[element] + range_counts_[element]) {
-            return ioj::err<Result>(StaticGridBuildError{
-                .code = StaticGridBuildErrorCode::InconsistentWriteIndex,
-                .cell_index = CellIndex{range_index},
-            });
-        }
-    }
-    return {};
 }
 
 /* **************************************** */

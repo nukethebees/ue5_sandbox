@@ -1,34 +1,16 @@
 #pragma once
 
-#include "ioj/sim/collision/collision_grid.h"
-#include "ioj/sim/collision/collision_types.h"
+#include "ioj/sim/collision/collision_scalar_types.h"
 #include "ioj/sim/collision/world_aabbs.h"
 #include <ioj/levels/collision_grid_geometry.h>
 
 #include <cstdint>
-#include <expected>
 #include <limits>
 #include <memory_resource>
 #include <span>
 #include <vector>
 
 namespace ioj::sim::collision {
-enum class StaticGridBuildErrorCode : std::uint8_t {
-    AabbOutOfBounds,
-    CellCountOverflow,
-    MembershipCountOverflow,
-    InconsistentWriteIndex,
-};
-
-struct StaticGridBuildError {
-    using MembershipCount = std::int64_t;
-
-    StaticGridBuildErrorCode code;
-    StaticGeometryIndex aabb_index{invalid_static_geometry_index};
-    CellIndex cell_index{invalid_cell_index};
-    MembershipCount count{};
-};
-
 // Index static AABBs by occupied grid cell.
 class CollisionGridStaticStorage {
   public:
@@ -53,10 +35,9 @@ class CollisionGridStaticStorage {
         , range_counts_{&memory}
         , aabb_indices_{&memory} {}
 
-    [[nodiscard]] auto rebuild(ValidCollisionGridSpec grid,
-                               WorldAABBs static_aabbs,
-                               std::pmr::memory_resource& scratch)
-        -> std::expected<void, StaticGridBuildError>;
+    void rebuild(ValidCollisionGridSpec grid,
+                 WorldAABBs static_aabbs,
+                 std::pmr::memory_resource& scratch);
 
     /* **************************************** */
     // Accessors

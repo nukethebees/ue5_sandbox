@@ -65,16 +65,7 @@ void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs,
                                             std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::set_static_aabbs");
 
-    auto const result{static_storage_.rebuild(spec_, std::move(static_aabbs), scratch)};
-    if (!result) {
-        auto const error{result.error()};
-        fatal_error(
-            std::format("Static collision grid build failed: code={}, AABB={}, cell={}, count={}",
-                        std::to_underlying(error.code),
-                        error.aabb_index.value(),
-                        error.cell_index.value(),
-                        error.count));
-    }
+    static_storage_.rebuild(spec_, std::move(static_aabbs), scratch);
 }
 
 /* **************************************** */
