@@ -1,5 +1,6 @@
 #include <lispb/cpp/cpp_renderer.h>
 
+#include <ioj/index_span.h>
 #include <ioj/is_any.h>
 
 #include <lispb/cpp/access_indentation.h>
@@ -26,7 +27,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
-#include <lispb/cpp/range.h>
 #include <lispb/cpp/range_storage.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_kind.h>
@@ -330,7 +330,7 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
         std::vector<StringId> components;
 
         for (auto const component :
-             std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)) {
+             std::span{ir_.types.name_components_}.subspan(shape.parts.offset, shape.parts.count)) {
             components.push_back(component);
         }
 
@@ -351,7 +351,7 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
         output += ir_.strings.view(shape.member);
     } else {
         for (auto const part :
-             std::span{ir_.types.parts_}.subspan(shape.parts.begin, shape.parts.count)) {
+             std::span{ir_.types.parts_}.subspan(shape.parts.offset, shape.parts.count)) {
             if (part.type.value != 0) {
                 RETURN_IF_ERROR(append_type(output, part.type, ctx));
 
@@ -373,7 +373,7 @@ auto CppRenderer::alias_scope(SymbolBinding alias) -> ErrorOr<EnvironmentId> {
     }
 
     auto const components{
-        std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)};
+        std::span{ir_.types.name_components_}.subspan(shape.parts.offset, shape.parts.count)};
     auto resolved_result{resolve_name(components, shape.origin, alias.declaring_scope)};
     RETURN_IF_ERROR(resolved_result);
     auto const resolved{*resolved_result};
@@ -641,7 +641,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                     assert(shape.form == CppTypeForm::named && shape.parts.count > 1);
 
                     auto const components{std::span{ir_.types.name_components_}.subspan(
-                        shape.parts.begin, shape.parts.count)};
+                        shape.parts.offset, shape.parts.count)};
                     auto resolve_name_result{resolve_name(
                         components.first(components.size() - 1), shape.origin, environment)};
                     RETURN_IF_ERROR(resolve_name_result);
@@ -784,7 +784,7 @@ auto CppRenderer::type_symbol(CppTypeId type, EnvironmentId environment) -> Erro
     auto const shape{ir_.types.shapes_[type.value - 1]};
     if (shape.form == CppTypeForm::named) {
         auto const components{
-            std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)};
+            std::span{ir_.types.name_components_}.subspan(shape.parts.offset, shape.parts.count)};
         auto resolved_result{resolve_name(components, shape.origin, environment)};
         RETURN_IF_ERROR(resolved_result);
         auto const resolved{*resolved_result};
@@ -1243,7 +1243,7 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
     return ok<Result>(true);
 }
 
-auto CppRenderer::call_destinations(Syntax callee, ir::Range arguments)
+auto CppRenderer::call_destinations(Syntax callee, ioj::IndexSpan arguments)
     -> ErrorOr<std::vector<TypeDestination>> {
     using Result = ErrorOr<std::vector<TypeDestination>>;
 
@@ -1386,7 +1386,7 @@ auto CppRenderer::append_initializer(std::string& output,
 }
 
 auto CppRenderer::append_initializer_list(std::string& output,
-                                          ir::Range const elements,
+                                          ioj::IndexSpan const elements,
                                           TypeDestination destination,
                                           RenderContext const& ctx,
                                           bool const followed_by_semicolon) -> DiagnosticId {
@@ -1554,8 +1554,9 @@ auto CppRenderer::append_braced_list(std::string& output,
     return {};
 }
 
-auto CppRenderer::append_arguments(std::string& output, RenderContext const& ctx, ir::Range range)
-    -> DiagnosticId {
+auto CppRenderer::append_arguments(std::string& output,
+                                   RenderContext const& ctx,
+                                   ioj::IndexSpan range) -> DiagnosticId {
     using Result = DiagnosticId;
 
     bool first{true};
@@ -1819,10 +1820,10 @@ auto CppRenderer::append_template(std::string& output,
         state_.environments.mark_unknown(state_.current);
     } else if (declaration.kind() == TemplateKind::parameters) {
         auto const range{ir_.templates_.parameters[row]};
-        auto const end{range.begin + range.count};
+        auto const end{range.end()};
 
-        for (auto position{range.begin}; position < end; ++position) {
-            if (position != range.begin) {
+        for (auto position{range.offset}; position < end; ++position) {
+            if (position != range.offset) {
                 output += ", ";
             }
 
@@ -2151,7 +2152,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
     auto type = [&](CppTypeId id) -> DiagnosticId { return append_type(output, id, ctx); };
     auto text = [&](StringId id) { output += ir_.strings.view(id); };
     auto expr = [&](Syntax id) -> DiagnosticId { return append_expr(output, id, ctx); };
-    auto scoped_nodes = [&](ir::Range children) -> DiagnosticId {
+    auto scoped_nodes = [&](ioj::IndexSpan children) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto block_environment_result{block_environment(ir_.nodes(children))};
@@ -2225,10 +2226,10 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         }
         case NodeKind::raw_lines: {
             auto const range{ir_.raw_lines_nodes_.lines[i]};
-            auto const end{range.begin + range.count};
+            auto const end{range.end()};
 
-            for (auto line{range.begin}; line < end; ++line) {
-                if (line != range.begin) {
+            for (auto line{range.offset}; line < end; ++line) {
+                if (line != range.offset) {
                     output += '\n';
                 }
 
@@ -2490,10 +2491,10 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             write_prefix("friend ");
             auto const& declarations{ir_.friend_declaration_nodes_};
             auto const range{declarations.names[i]};
-            auto const end{range.begin + range.count};
+            auto const end{range.end()};
 
-            for (auto index{range.begin}; index < end; ++index) {
-                if (index != range.begin) {
+            for (auto index{range.offset}; index < end; ++index) {
+                if (index != range.offset) {
                     output += ", ";
                 }
 
@@ -2514,7 +2515,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 auto const imported{ir_.using_declaration_nodes_.type[i]};
                 auto const shape{ir_.types.shapes_[imported.value - 1]};
                 auto const components{std::span{ir_.types.name_components_}.subspan(
-                    shape.parts.begin, shape.parts.count)};
+                    shape.parts.offset, shape.parts.count)};
                 auto target_result{resolve_name(components, shape.origin, state_.current)};
                 RETURN_IF_ERROR(target_result);
                 auto const target{*target_result};
@@ -2616,9 +2617,9 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
             output += " {\n";
             auto const range{ir_.enum_nodes_.values[i]};
-            auto const end{range.begin + range.count};
+            auto const end{range.end()};
 
-            for (auto e{range.begin}; e < end; ++e) {
+            for (auto e{range.offset}; e < end; ++e) {
                 auto const row{ir_.enumerator_references_[e].value};
                 append_indented(output, ir_.strings.view(ir_.enumerators_.name[row]), ctx.indent());
 

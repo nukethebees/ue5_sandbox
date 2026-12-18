@@ -1,11 +1,11 @@
 #pragma once
 
-#include <lispb/cpp/cpp_type_dependency_range.h>
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/cpp_type_part.h>
 #include <lispb/cpp/cpp_type_shape.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/integer_type.h>
-#include <lispb/cpp/range.h>
 #include <lispb/cpp/standard_types.h>
 #include <lispb/indices.h>
 
@@ -120,7 +120,7 @@ class CppTypes {
     std::vector<CppTypeShape> shapes_;
     std::vector<StringId> name_components_;
     std::vector<CppTypePart> parts_;
-    std::vector<CppTypeDependencyRange> dependencies_;
+    std::vector<ioj::IndexSpan> dependencies_;
     std::vector<TypeDependencyId> dependency_uses_;
     std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;
     std::vector<StringId> dependency_spellings_;

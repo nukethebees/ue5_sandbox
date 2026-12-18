@@ -1,6 +1,7 @@
 #include <lispb/cpp/cpp_types.h>
 
-#include <lispb/cpp/cpp_type_dependency_range.h>
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/indices.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
@@ -98,7 +99,7 @@ auto CppTypes::append(StringId const spelling,
     assert(dependency_uses_.size() + dependencies.size() <=
            std::numeric_limits<std::uint32_t>::max());
 
-    CppTypeDependencyRange range{};
+    ioj::IndexSpan range{};
     if (!dependencies.empty()) {
         range = {static_cast<std::uint32_t>(dependency_uses_.size()),
                  static_cast<std::uint32_t>(dependencies.size())};
@@ -113,7 +114,7 @@ auto CppTypes::append(StringId const spelling,
             dependency_uses_.resize(dependency_uses_.size() + dependencies.size());
             std::copy_n(dependency_uses_.data() + offset,
                         range.count,
-                        dependency_uses_.data() + range.begin);
+                        dependency_uses_.data() + range.offset);
         } else {
             dependency_uses_.insert(
                 dependency_uses_.end(), dependencies.begin(), dependencies.end());
@@ -144,8 +145,8 @@ auto CppTypes::find(StringId const spelling,
             candidate_shape.initializer_element_type != shape.initializer_element_type ||
             candidate_shape.unqualified_type != shape.unqualified_type ||
             (shape.form == CppTypeForm::composed &&
-             !std::ranges::equal(std::span{parts_}.subspan(shape.parts.begin, shape.parts.count),
-                                 std::span{parts_}.subspan(candidate_shape.parts.begin,
+             !std::ranges::equal(std::span{parts_}.subspan(shape.parts.offset, shape.parts.count),
+                                 std::span{parts_}.subspan(candidate_shape.parts.offset,
                                                            candidate_shape.parts.count))) ||
             !std::ranges::equal(this->dependencies(candidate), dependencies)) {
             continue;
@@ -229,8 +230,8 @@ auto CppTypes::named(std::string_view const spelling,
         begin = separator + 2;
     } while (true);
     auto const result{intern_shape(name, dependencies, shape)};
-    if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
-        name_components_.resize(shape.parts.begin);
+    if (shapes_[result.value - 1].parts.offset != shape.parts.offset) {
+        name_components_.resize(shape.parts.offset);
     }
 
     return result;
@@ -278,8 +279,8 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
                              .unqualified_type = unqualified_type};
     parts_.insert(parts_.end(), parts.begin(), parts.end());
     auto const result{intern_shape(spelling, dependencies, shape)};
-    if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
-        parts_.resize(shape.parts.begin);
+    if (shapes_[result.value - 1].parts.offset != shape.parts.offset) {
+        parts_.resize(shape.parts.offset);
     }
 
     return result;
@@ -456,7 +457,7 @@ auto CppTypes::dependencies(CppTypeId const type) const -> std::span<TypeDepende
     assert(type.value != 0 && type.value <= spellings_.size());
 
     auto const range{dependencies_[type.value - 1]};
-    return std::span{dependency_uses_}.subspan(range.begin, range.count);
+    return std::span{dependency_uses_}.subspan(range.offset, range.count);
 }
 
 auto CppTypes::dependency(std::string_view const spelling,

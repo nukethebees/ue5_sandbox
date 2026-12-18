@@ -1,7 +1,8 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/expr.h>
-#include <lispb/cpp/range.h>
 
 #include <optional>
 #include <vector>
@@ -10,8 +11,8 @@ namespace lispb::cpp::ir {
 
 struct IfStmts {
     std::vector<Expr> condition;
-    std::vector<Range> then_children;
-    std::vector<std::optional<Range>> else_children;
+    std::vector<ioj::IndexSpan> then_children;
+    std::vector<std::optional<ioj::IndexSpan>> else_children;
     std::vector<bool> is_constexpr;
 };
 

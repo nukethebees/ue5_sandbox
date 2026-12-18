@@ -1,6 +1,7 @@
 #pragma once
 
-#include <lispb/cpp/range.h>
+#include <ioj/index_span.h>
+
 #include <lispb/indices.h>
 
 #include <vector>
@@ -9,8 +10,8 @@ namespace lispb::cpp::ir {
 
 struct RawNodes {
     std::vector<StringId> text;
-    std::vector<Range> parts;
-    std::vector<Range> dependencies;
+    std::vector<ioj::IndexSpan> parts;
+    std::vector<ioj::IndexSpan> dependencies;
 };
 
 } // namespace lispb::cpp::ir

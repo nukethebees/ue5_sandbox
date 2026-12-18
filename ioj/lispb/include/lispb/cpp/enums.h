@@ -1,6 +1,7 @@
 #pragma once
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/range.h>
 #include <lispb/indices.h>
 
 #include <cstdint>
@@ -11,7 +12,7 @@ namespace lispb::cpp::ir {
 struct Enums {
     std::vector<StringId> name;
     std::vector<CppTypeId> underlying_type;
-    std::vector<Range> values;
+    std::vector<ioj::IndexSpan> values;
     std::vector<StringId> export_specifier;
     std::vector<std::uint8_t> scoped;
 };

@@ -1,5 +1,6 @@
 #include <lispb/cpp/cpp_ir.h>
 
+#include <ioj/index_span.h>
 #include <ioj/is_any.h>
 
 #include <lispb/cpp/access_indentation.h>
@@ -24,7 +25,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
-#include <lispb/cpp/range.h>
 #include <lispb/cpp/range_storage.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_kind.h>
@@ -78,35 +78,35 @@ auto CppIR::store_text(std::string_view value) -> StringId {
     return strings.intern(value);
 }
 
-auto CppIR::save_nodes(std::span<NodeId const> values) -> ir::Range {
+auto CppIR::save_nodes(std::span<NodeId const> values) -> ioj::IndexSpan {
     return ir::save_range(children_, values);
 }
 
-auto CppIR::nodes(ir::Range range) const -> std::span<NodeId const> {
+auto CppIR::nodes(ioj::IndexSpan range) const -> std::span<NodeId const> {
     return ir::range_values(children_, range);
 }
 
-auto CppIR::save_exprs(std::span<Syntax const> values) -> ir::Range {
+auto CppIR::save_exprs(std::span<Syntax const> values) -> ioj::IndexSpan {
     return ir::save_range(arguments_, values);
 }
 
-auto CppIR::exprs(ir::Range range) const -> std::span<Syntax const> {
+auto CppIR::exprs(ioj::IndexSpan range) const -> std::span<Syntax const> {
     return ir::range_values(arguments_, range);
 }
 
-auto CppIR::save_types(std::span<CppTypeId const> values) -> ir::Range {
+auto CppIR::save_types(std::span<CppTypeId const> values) -> ioj::IndexSpan {
     return ir::save_range(type_references_, values);
 }
 
-auto CppIR::type_list(ir::Range range) const -> std::span<CppTypeId const> {
+auto CppIR::type_list(ioj::IndexSpan range) const -> std::span<CppTypeId const> {
     return ir::range_values(type_references_, range);
 }
 
-auto CppIR::save_dependencies(std::span<TypeDependencyId const> values) -> ir::Range {
+auto CppIR::save_dependencies(std::span<TypeDependencyId const> values) -> ioj::IndexSpan {
     return ir::save_range(dependencies_, values);
 }
 
-auto CppIR::dependency_list(ir::Range range) const -> std::span<TypeDependencyId const> {
+auto CppIR::dependency_list(ioj::IndexSpan range) const -> std::span<TypeDependencyId const> {
     return ir::range_values(dependencies_, range);
 }
 

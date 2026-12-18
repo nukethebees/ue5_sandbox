@@ -1,10 +1,11 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
-#include <lispb/cpp/range.h>
 #include <lispb/indices.h>
 
 #include <cstddef>
@@ -33,12 +34,12 @@ class CppFiles {
     std::vector<CppFileFlags> flags;
 
   private:
-    auto save_nodes(std::span<NodeId const> nodes) -> ir::Range;
-    auto save_text(std::span<StringId const> text) -> ir::Range;
-    auto text(ir::Range range) const -> std::span<StringId const>;
-    std::vector<ir::Range> nodes_;
-    std::vector<ir::Range> prologue_;
-    std::vector<ir::Range> epilogue_;
+    auto save_nodes(std::span<NodeId const> nodes) -> ioj::IndexSpan;
+    auto save_text(std::span<StringId const> text) -> ioj::IndexSpan;
+    auto text(ioj::IndexSpan range) const -> std::span<StringId const>;
+    std::vector<ioj::IndexSpan> nodes_;
+    std::vector<ioj::IndexSpan> prologue_;
+    std::vector<ioj::IndexSpan> epilogue_;
     std::vector<NodeId> node_references_;
     std::vector<StringId> text_references_;
 };

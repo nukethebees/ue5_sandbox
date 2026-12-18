@@ -1,11 +1,12 @@
 #pragma once
-#include <lispb/cpp/range.h>
+#include <ioj/index_span.h>
+
 #include <lispb/indices.h>
 
 #include <vector>
 namespace lispb::cpp::ir {
 struct Templates {
-    std::vector<Range> parameters;
+    std::vector<ioj::IndexSpan> parameters;
     std::vector<StringId> authored_text;
 };
 }

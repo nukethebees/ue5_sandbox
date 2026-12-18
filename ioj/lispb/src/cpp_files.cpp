@@ -1,5 +1,7 @@
 #include <lispb/cpp/cpp_files.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/range_storage.h>
 
 #include <cassert>
@@ -40,15 +42,15 @@ void CppFiles::set_nodes(CppFileId file, std::span<NodeId const> nodes) {
     nodes_[index(file)] = save_nodes(nodes);
 }
 
-auto CppFiles::save_nodes(std::span<NodeId const> nodes) -> ir::Range {
+auto CppFiles::save_nodes(std::span<NodeId const> nodes) -> ioj::IndexSpan {
     return ir::save_range(node_references_, nodes);
 }
 
-auto CppFiles::save_text(std::span<StringId const> text) -> ir::Range {
+auto CppFiles::save_text(std::span<StringId const> text) -> ioj::IndexSpan {
     return ir::save_range(text_references_, text);
 }
 
-auto CppFiles::text(ir::Range range) const -> std::span<StringId const> {
+auto CppFiles::text(ioj::IndexSpan range) const -> std::span<StringId const> {
     return ir::range_values(text_references_, range);
 }
 

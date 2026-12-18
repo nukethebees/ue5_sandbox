@@ -1,14 +1,14 @@
 #pragma once
 
-#include <lispb/cpp/range.h>
+#include <ioj/index_span.h>
 
 #include <vector>
 
 namespace lispb::cpp::ir {
 
 struct RawLines {
-    std::vector<Range> lines;
-    std::vector<Range> dependencies;
+    std::vector<ioj::IndexSpan> lines;
+    std::vector<ioj::IndexSpan> dependencies;
 };
 
 } // namespace lispb::cpp::ir

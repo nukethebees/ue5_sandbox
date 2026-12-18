@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/enum_array.h>
+#include <ioj/index_span.h>
 
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/access_specifiers.h>
@@ -54,7 +55,6 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/parameters.h>
 #include <lispb/cpp/parenthesized_exprs.h>
-#include <lispb/cpp/range.h>
 #include <lispb/cpp/raw_exprs.h>
 #include <lispb/cpp/raw_lines.h>
 #include <lispb/cpp/raw_nodes.h>
@@ -555,14 +555,14 @@ class CppIR {
                        bool header,
                        std::optional<ReturnSyntax> return_syntax) -> NodeId;
 
-    auto save_nodes(std::span<NodeId const> values) -> ir::Range;
-    auto save_exprs(std::span<Syntax const> values) -> ir::Range;
-    auto save_types(std::span<CppTypeId const> values) -> ir::Range;
-    auto save_dependencies(std::span<TypeDependencyId const> values) -> ir::Range;
-    auto nodes(ir::Range range) const -> std::span<NodeId const>;
-    auto exprs(ir::Range range) const -> std::span<Syntax const>;
-    auto type_list(ir::Range range) const -> std::span<CppTypeId const>;
-    auto dependency_list(ir::Range range) const -> std::span<TypeDependencyId const>;
+    auto save_nodes(std::span<NodeId const> values) -> ioj::IndexSpan;
+    auto save_exprs(std::span<Syntax const> values) -> ioj::IndexSpan;
+    auto save_types(std::span<CppTypeId const> values) -> ioj::IndexSpan;
+    auto save_dependencies(std::span<TypeDependencyId const> values) -> ioj::IndexSpan;
+    auto nodes(ioj::IndexSpan range) const -> std::span<NodeId const>;
+    auto exprs(ioj::IndexSpan range) const -> std::span<Syntax const>;
+    auto type_list(ioj::IndexSpan range) const -> std::span<CppTypeId const>;
+    auto dependency_list(ioj::IndexSpan range) const -> std::span<TypeDependencyId const>;
 
     std::unordered_map<std::uint32_t, std::vector<StringId>> scope_bindings_;
     std::vector<FunctionParameterId> parameter_references_;
@@ -639,7 +639,7 @@ class CppIR {
 };
 
 void CppIR::for_each_child(NodeId node, auto&& visit) const {
-    auto visit_range = [&](ir::Range range) {
+    auto visit_range = [&](ioj::IndexSpan range) {
         for (auto const child : nodes(range)) {
             visit(child);
         }
@@ -678,9 +678,9 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
             break;
         case NodeKind::switch_stmt: {
             auto const range{switch_stmt_nodes_.cases[i]};
-            auto const end{range.begin + range.count};
+            auto const end{range.end()};
 
-            for (auto c{range.begin}; c < end; ++c) {
+            for (auto c{range.offset}; c < end; ++c) {
                 visit_range(cases_.body[case_references_[c].value]);
             }
             break;

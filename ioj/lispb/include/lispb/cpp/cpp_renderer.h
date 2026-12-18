@@ -1,11 +1,12 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/integer_type.h>
 #include <lispb/cpp/name_origin.h>
 #include <lispb/cpp/node_id.h>
-#include <lispb/cpp/range.h>
 #include <lispb/cpp/render_context.h>
 #include <lispb/cpp/render_state.h>
 #include <lispb/cpp/resolved_name.h>
@@ -90,7 +91,7 @@ class CppRenderer {
     auto expression(Expr expr, RenderContext const& ctx) -> ErrorOr<std::string>;
     auto expression(Syntax syntax, RenderContext const& ctx) -> ErrorOr<std::string>;
     auto expr_precedence(Syntax syntax) -> int;
-    auto append_arguments(std::string& output, RenderContext const& ctx, ir::Range range)
+    auto append_arguments(std::string& output, RenderContext const& ctx, ioj::IndexSpan range)
         -> DiagnosticId;
     auto append_expr(std::string& output,
                      Syntax syntax,
@@ -114,7 +115,7 @@ class CppRenderer {
                             RenderContext const& ctx,
                             int minimum = 0) -> DiagnosticId;
     auto append_initializer_list(std::string& output,
-                                 ir::Range elements,
+                                 ioj::IndexSpan elements,
                                  TypeDestination destination,
                                  RenderContext const& ctx,
                                  bool followed_by_semicolon = false) -> DiagnosticId;
@@ -138,7 +139,7 @@ class CppRenderer {
                                         CppTypeId destination,
                                         RenderContext const& ctx,
                                         int minimum) -> ErrorOr<bool>;
-    auto call_destinations(Syntax callee, ir::Range arguments)
+    auto call_destinations(Syntax callee, ioj::IndexSpan arguments)
         -> ErrorOr<std::vector<TypeDestination>>;
     auto aggregate_members(TypeDestination type) -> ErrorOr<std::vector<SymbolBinding>>;
     auto append_expr(std::string& output,

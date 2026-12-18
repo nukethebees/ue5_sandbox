@@ -1,7 +1,8 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/cpp/expr.h>
-#include <lispb/cpp/range.h>
 
 #include <vector>
 
@@ -9,7 +10,7 @@ namespace lispb::cpp::ir {
 
 struct ExprStmts {
     std::vector<Expr> expr;
-    std::vector<Range> dependencies;
+    std::vector<ioj::IndexSpan> dependencies;
 };
 
 } // namespace lispb::cpp::ir
