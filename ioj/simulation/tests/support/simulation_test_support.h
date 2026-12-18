@@ -1,6 +1,5 @@
 #pragma once
 #include "simulation_fixture.h"
-#include "simulation_test_data.h"
 #include "worldless_simulation_test.h"
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>

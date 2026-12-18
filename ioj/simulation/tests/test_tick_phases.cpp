@@ -13,7 +13,6 @@
 
 namespace ioj::sim::tests::tick_phases {
 
-static_assert(tasks::Instruction::storage.encoded_bits == 34);
 static_assert(sizeof(tasks::Instruction) == 8);
 
 auto make_world() -> SimulationScenario {

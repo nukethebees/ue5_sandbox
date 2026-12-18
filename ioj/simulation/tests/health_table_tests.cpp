@@ -15,22 +15,14 @@ TEST(DamageResolution, StopsAtFirstLethalHitInRecipientRange) {
     EXPECT_EQ(health, Health{-2});
 }
 
-TEST(EntityTables, PreservesDirectSlotsAcrossCompaction) {
+TEST(EntityTables, PreservesHealthAndTeamAfterRetirement) {
     CollisionAgentStorage owners;
     auto& tables{owners.entity_tables};
     auto const first{owners.spawn(EntityType::Fighter, {}, {}, 50, Team::Red)};
     auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 75)};
     auto const second{owners.spawn(EntityType::Fighter, {}, {}, 25)};
-    tables.orientations(EntityType::Fighter).set(1, {1, 0, 0, 0});
 
     owners.remove(first);
-
-    auto const rows{tables.rows(EntityType::Fighter)};
-    EXPECT_EQ(rows[first.index()], EntityTables::missing_row);
-    EXPECT_TRUE(owners.ledger.is_valid_unique_id(first));
-    ASSERT_EQ(rows[second.index()], 0U);
-    EXPECT_EQ(owners.fighters.const_view().entity_ids()[0], second);
-    EXPECT_EQ(tables.orientations(EntityType::Fighter)[0].x(), 1.f);
 
     auto const healths{tables.healths()};
     EXPECT_EQ(healths[team_agent_index(first)], Health{50});

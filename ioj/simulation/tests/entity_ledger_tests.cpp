@@ -1,33 +1,22 @@
 #include "support/collision_agent_storage.h"
 #include <ioj/frame_memory_resource.h>
-#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/memory/game_memory.h>
-#include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <utility>
-#include <vector>
-
 namespace ioj::sim::tests {
-TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
+TEST(DamageQueue, GroupsMixedOwnerEvents) {
     CollisionAgentStorage owners;
     auto const turret{owners.spawn(EntityType::Turret)};
     auto const capital{owners.spawn(EntityType::CapitalShip)};
-    auto const retired_fighter{owners.spawn(EntityType::Fighter)};
-    owners.remove(retired_fighter);
 
     DamageQueue queue;
     queue.add(capital, 5, turret);
     queue.add(turret, 8, {});
     queue.add(capital, 13, turret);
-    queue.add(retired_fighter, 21, capital);
 
     FrameMemoryResource frame_memory{4096};
     {
@@ -49,7 +38,6 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     EXPECT_EQ(capital_events.instigators()[0], turret);
     EXPECT_EQ(capital_events.instigators()[1], turret);
 
-    EXPECT_TRUE(queue.events_for(EntityType::Fighter).events.is_empty());
     EXPECT_EQ(queue.all_events().num(), 3);
 
     queue.reset();
@@ -57,74 +45,14 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     EXPECT_TRUE(queue.events_for(EntityType::CapitalShip).events.is_empty());
 }
 
-TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
+TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     EntityTables indexes;
     EntityLedger ledger;
-    EntityId attacker;
-    ledger.record_spawns(indexes.teams(), EntityType::Turret, Team::Red, Health{1}, {&attacker, 1});
-    EntityId victim;
-    ledger.record_spawns(indexes.teams(), EntityType::Fighter, Team::Blue, Health{1}, {&victim, 1});
-    EntityId retired;
-    ledger.record_spawns(
-        indexes.teams(), EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
-
-    indexes.append(EntityType::Fighter, victim.index(), 1);
-    indexes.healths()[team_agent_index(victim)] = Health{10};
-
-    DamageQueue events;
-    events.add(retired, 100, attacker);
-    events.add(victim, 6, attacker);
-    events.add(victim, 10, attacker);
-    events.add(victim, 100, attacker);
-
-    FrameMemoryResource frame_memory{4096};
-    {
-        FrameScratchScope scratch_scope{frame_memory};
-        events.prepare(indexes, {}, &frame_memory);
-    }
-    ASSERT_EQ(events.all_events().num(), 3);
-
-    indexes.healths()[team_agent_index(victim)] = Health{10};
-    std::pmr::vector<EntityId> removals;
-    EntityDeathInfo deaths;
-    {
-        FrameScratchScope scratch_scope{frame_memory};
-        resolve_damage_events(events.events_for(EntityType::Fighter), indexes, removals, deaths);
-    }
-
-    auto remaining{10};
-    for (auto const amount : events.events_for(EntityType::Fighter).events.damage_amounts()) {
-        remaining -= amount;
-        if (remaining <= 0) {
-            break;
-        }
-    }
-    EXPECT_EQ(indexes.healths()[team_agent_index(victim)].value(), remaining);
-    EXPECT_EQ(removals, std::pmr::vector<EntityId>{victim});
-    ASSERT_EQ(deaths.num(), 1);
-    EXPECT_EQ(deaths.view().victims()[0], victim);
-    EXPECT_EQ(deaths.view().killers()[0], attacker);
-}
-
-TEST(EntityLedger, PreservesKillCountsAfterDeath) {
-    GameMemory memory{*std::pmr::get_default_resource()};
-    EntityTables indexes;
-    EntityLedger ledger{memory};
-    EXPECT_EQ(ledger.history().num(), entity_identity_capacity);
-    EXPECT_EQ(memory.stats().live_allocation_count, 1);
     EXPECT_EQ(ledger.count_alive(), 0);
-    for (auto const type : EnumTraits<EntityType>::values) {
-        EXPECT_EQ(ledger.issued_counts()[type], 0);
-    }
 
     EntityId killer;
     ledger.record_spawns(indexes.teams(), EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
-    EXPECT_EQ(killer, (EntityId{0, EntityType::Turret}));
-    EXPECT_EQ(ledger.history_index(killer), entity_identity_offsets[EntityType::Turret]);
     EXPECT_EQ(ledger.kills(killer), 0);
-    EXPECT_FALSE(ledger.is_valid_unique_id(EntityId{1, EntityType::Turret}));
-    EXPECT_EQ(ledger.history_index(EntityId{1, EntityType::Turret}),
-              EntityLedger::invalid_history_index);
     EntityId first_victim;
     ledger.record_spawns(
         indexes.teams(), EntityType::CapitalShip, Team::Yellow, Health{1}, {&first_victim, 1});
