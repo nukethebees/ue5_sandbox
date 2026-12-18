@@ -48,7 +48,7 @@ class Fields {
 
     SourceSpan span_;
     std::vector<FormId> positionals_;
-    std::vector<std::optional<FormId>> properties_;
+    std::vector<ClassifiedForm> properties_;
     std::vector<ClassifiedForm> declarations_;
     std::vector<FormId> references_;
     FormId projections_{};

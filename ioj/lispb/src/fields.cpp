@@ -54,17 +54,12 @@ auto Fields::make(Diagnostics& diagnostics,
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
 
-            auto const slot{std::to_underlying(*keyword)};
-            if (slot >= fields.properties_.size()) {
-                fields.properties_.resize(slot + 1U);
-            }
-
-            if (fields.properties_[slot]) {
+            if (fields.optional(*keyword)) {
                 return err<Result>(diagnostics.add<DiagnosticKind::duplicate_property>(
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
 
-            fields.properties_[slot] = children[index + 1];
+            fields.properties_.push_back({children[index + 1], *keyword});
             index += 2;
             continue;
         }
@@ -111,8 +106,13 @@ auto Fields::make(Diagnostics& diagnostics,
 }
 
 auto Fields::optional(LanguageKeyword name) const -> std::optional<FormId> {
-    auto const slot{std::to_underlying(name)};
-    return slot < properties_.size() ? properties_[slot] : std::nullopt;
+    for (auto const [form, keyword] : properties_) {
+        if (keyword == name) {
+            return form;
+        }
+    }
+
+    return std::nullopt;
 }
 
 auto Fields::required(Diagnostics& diagnostics, LanguageKeyword name) const -> ErrorOr<FormId> {
