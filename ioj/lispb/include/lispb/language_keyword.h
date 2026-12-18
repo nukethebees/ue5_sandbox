@@ -1808,17 +1808,6 @@ inline constexpr std::array<LanguageKeyword, 7ULL> language_keyword_schema_recor
     }
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_tagged_union_properties_values{
-        LanguageKeyword::bits,
-        LanguageKeyword::export_specifier,
-};
-
-[[nodiscard]] constexpr auto is_schema_tagged_union_properties(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::bits || value == LanguageKeyword::export_specifier;
-}
-
 inline constexpr std::array<LanguageKeyword, 3ULL>
     language_keyword_schema_setting_properties_values{
         LanguageKeyword::category,
@@ -1961,6 +1950,14 @@ inline constexpr std::array<LanguageKeyword, 6ULL> language_keyword_schema_soa_p
            (value >= LanguageKeyword::equivalent_type &&
             value <= LanguageKeyword::field_mask_name) ||
            value == LanguageKeyword::using_declarations;
+}
+
+inline constexpr std::array<LanguageKeyword, 1ULL>
+    language_keyword_schema_tagged_union_properties_values{LanguageKeyword::export_specifier};
+
+[[nodiscard]] constexpr auto is_schema_tagged_union_properties(LanguageKeyword const value) noexcept
+    -> bool {
+    return value == LanguageKeyword::export_specifier;
 }
 
 inline constexpr std::array<LanguageKeyword, 6ULL>
