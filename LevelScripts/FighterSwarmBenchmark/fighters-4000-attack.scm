@@ -2,7 +2,7 @@
 (import "Libraries/constructors.scm" camera entity level)
 (import "Libraries/logic.scm" logic on entity-destroyed change-points)
 (import "Libraries/records.scm" copy-with)
-(import "Libraries/units.scm" q km m)
+(import "Libraries/units.scm" q km m minute)
 (import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
 
@@ -13,9 +13,11 @@
 
 (define capitals
   (list (entity :id 'blue-capital :archetype 'capital-ship :team 'blue
-                :position (vector 0 (q -1800 m) 0) :rotation #(0 90 0))
+                :position (vector 0 (q -1800 m) 0) :rotation #(0 90 0)
+                :initial-spawn-delay (q 1 minute))
         (entity :id 'red-capital :archetype 'capital-ship :team 'red
-                :position (vector 0 (q 1800 m) 0) :rotation #(0 -90 0))))
+                :position (vector 0 (q 1800 m) 0) :rotation #(0 -90 0)
+                :initial-spawn-delay (q 1 minute))))
 
 (define level-definition
   (level :id 'fighter-attack-benchmark :title "4,000 Fighter Capital Attack"
