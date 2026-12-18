@@ -7,11 +7,10 @@
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
 #include <lispb/forms.h>
-#include <lispb/source_span.h>
+#include <lispb/indices.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
-#include <lispb/type_graph.h>
 
 namespace lispb {
 auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<AnalyzedSchema> {
@@ -21,8 +20,20 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Analy
     Evaluator evaluator{ctx.diagnostics, ctx.sources, tokens, forms, ctx.expansions};
     auto roots{evaluator.expand_source(file)};
     RETURN_IF_ERROR(roots);
-    SchemaAnalyzer analyzer{ctx.diagnostics, ctx.sources, tokens, forms, evaluator};
+
+    Result analyzed{};
+    SchemaAnalyzer analyzer{ctx.diagnostics,
+                            ctx.sources,
+                            tokens,
+                            forms,
+                            evaluator,
+                            analyzed->graph,
+                            analyzed->semantic,
+                            analyzed->cpp};
     RETURN_IF_ERROR(analyzer.bind_file(file, forms.items(*roots)));
-    return analyzer.analyze();
+
+    StringId constructors_path{};
+    RETURN_IF_ERROR(analyzer.analyze(constructors_path));
+    return analyzed;
 }
 }
