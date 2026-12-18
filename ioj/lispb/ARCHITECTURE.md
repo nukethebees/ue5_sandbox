@@ -7,13 +7,19 @@ flowchart LR
     Forms --> Evaluation["Expansion and classified bindings"]
     Evaluation --> Syntax["Classified declarations and checked properties"]
     Syntax --> Registration["Register type IDs by kind and row"]
-    Registration --> Types["Bind occurrences and resolve fields, cases and table paths"]
+    Registration --> Types["Resolve every declaration"]
     Types --> Order["Aggregate dependency order"]
-    Order --> Layout["Widths, extents and complete packed layouts"]
-    Layout --> Dependencies["C++ export, definition order and forward declarations"]
-    Layout --> Scheme["Scheme and documentation"]
-    Types -->|Bound output requests| Dependencies
-    Dependencies --> Lowering --> IR["C++ files"]
+    Order --> Graph["TypeGraph with packed layouts"]
+    Types --> Binding["Bind output names to logical IDs"]
+    Binding --> Requests["C++ mappings, headers and settings"]
+    Binding --> Path["Constructor path"]
+    Graph --> Scheme["Scheme and documentation"]
+    Path --> Scheme
+    Graph --> Export["C++ export"]
+    Requests --> Export
+    Export --> Lowering
+    Graph --> Lowering
+    Lowering --> IR["Typed C++ IR"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
     Artifacts --> Publication["Publish files and update inventories"]
@@ -25,10 +31,12 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Evaluation | Bind local declarations and explicitly imported names per file. Collect output requests once per reachable file and exports. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
-| Type graph | Resolve references to typed IDs. Validate enum codes, tag coverage and logical field paths. |
+| Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
+| Type graph | Each declaration stores its resolved type expressions in parallel columns for logical identity, form and packed const flags. Relationships use logical IDs directly. |
+| Output binding | Resolve imported and local names to logical IDs. Preserve request order within headers and settings. |
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
-| Lowering | Traverse resolved declarations and ordered layout collections to build target IR. |
+| Lowering | Consume the completed export and immutable graph. Decorate interned C++ types in the context of each use and build typed IR. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
 | Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
 
@@ -44,7 +52,11 @@ flowchart TD
     Reset -->|Clear before each compile| Refresh
     Sources -->|Preserve overlays| Refresh
     Refresh --> Local["Compilation files, tokens, forms and evaluator"]
-    Local --> Semantic["TypeGraph owns resolved types, layouts and output requests"]
+    Local --> ResultData["AnalyzedSchema"]
+    ResultData --> Semantic["Immutable TypeGraph"]
+    ResultData --> Requests["Bound C++ requests"]
+    ResultData -->|Constructor path| Scheme
+    Requests -->|Move file options| Export
     Semantic --> Export["C++ representations and emission decisions"]
     Semantic --> Scheme["Scheme and documentation"]
     Project -->|Documentation requests| Scheme
@@ -53,7 +65,9 @@ flowchart TD
     IR -->|Move out| Result["Caller owns artifacts and publication options"]
 ```
 
-`Compiler::analyze` returns the complete graph. Front-end storage expires before export. Diagnostics remain readable
+Tokens, forms, unresolved names and evaluator bindings expire when `Compiler::analyze` returns.
+Each exported header owns its file options, include path, definition order and forward declarations.
+Diagnostics remain readable
 after the stages end and until reset. Spans refer to retained sources and macro expansion records.
 
 ```mermaid
@@ -109,7 +123,7 @@ flowchart LR
     Domains["Integer and enum domains"] --> Cases["Ordered cases with enumerator IDs and codes"]
     Cases --> Layout["Placements and guards"]
     Fields["Direct members and visible field paths"] --> Groups["Group names and ordered fields"]
-    Fields --> Accessors["Accessor groups by enum occurrence"]
+    Fields --> Accessors["Accessor groups by enum ID"]
     Layout --> Bind["C++ visibility, accessors and factory inputs"]
     Groups --> Bind
     Accessors --> Bind
@@ -123,7 +137,7 @@ flowchart LR
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
-  and metadata-owned property names remain strings. Packed declaration and module handles
+  and metadata-owned property names remain strings. Logical type IDs
   store keyword tags with compile-time checks that their allowed values fit eight bits.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
   with qualified names in text or local namespace stripping. Opaque text is for authored C++ or syntax
