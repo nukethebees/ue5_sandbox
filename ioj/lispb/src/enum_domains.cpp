@@ -110,10 +110,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx);
         }
 
-        if (!is_count && !enumerators.sentinel[value]) {
-            info.live.insert(code);
-        }
-
         ++ordinal;
     }
 

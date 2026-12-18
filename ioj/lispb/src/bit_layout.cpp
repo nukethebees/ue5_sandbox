@@ -82,7 +82,8 @@ class BitLayoutResolver {
             append(result, {.type = type, .path = "value", .bits = bits});
             result.default_raw_value = 0;
         } else {
-            ASSIGN_OR_RETURN(result.default_raw_value, default_value(diagnostics, type, result));
+            ASSIGN_OR_RETURN(result.default_raw_value,
+                             default_value(diagnostics, enumerators, type, result));
         }
 
         return {};
@@ -361,8 +362,10 @@ class BitLayoutResolver {
         }
     }
 
-    auto default_value(Diagnostics& diagnostics, TypeId const type, BitLayout const& result) const
-        -> ErrorOr<std::optional<std::uint64_t>> {
+    auto default_value(Diagnostics& diagnostics,
+                       Enumerators const& enumerators,
+                       TypeId const type,
+                       BitLayout const& result) const -> ErrorOr<std::optional<std::uint64_t>> {
         using Result = ErrorOr<std::optional<std::uint64_t>>;
 
         if (!result.encoded_bits || *result.encoded_bits > 64) {
@@ -394,7 +397,7 @@ class BitLayoutResolver {
                         {}, placement.path));
             }
 
-            RETURN_IF_ERROR(validate_default(diagnostics, placement, *value));
+            RETURN_IF_ERROR(validate_default(diagnostics, enumerators, placement, *value));
 
             auto const encoded{
                 (value->negative ? std::uint64_t{} - value->magnitude : value->magnitude) &
@@ -468,6 +471,7 @@ class BitLayoutResolver {
     }
 
     auto validate_default(Diagnostics& diagnostics,
+                          Enumerators const& enumerators,
                           BitPlacement const& placement,
                           lispb::PackedIntegerValue const value) const -> DiagnosticId {
         auto const scalar{placement.type.kind() == LanguageKeyword::integer_scalar};
@@ -488,7 +492,11 @@ class BitLayoutResolver {
         }
 
         if (kind == LanguageKeyword::enum_) {
-            if (!graph_.enums.indices[placement.type].live.contains(value)) {
+            auto const values{graph_.enums.non_count_values(placement.type)};
+            auto const live{std::ranges::any_of(values, [&](EnumeratorId id) {
+                return !enumerators.sentinel[id] && enumerators.code[id] == value;
+            })};
+            if (!live) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_not_a_live_enum_code>(
                     {}, placement.path);
             }
