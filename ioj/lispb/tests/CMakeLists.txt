@@ -50,7 +50,7 @@ target_sources(lispb-tests
     lowering_tests.cpp
     packed_value_tests.cpp
     diagnostics_tests.cpp
-    project_tests.cpp
+    compiler_tests.cpp
     record_lowering_tests.cpp
     schema_sources.cpp
     semantic_model_tests.cpp

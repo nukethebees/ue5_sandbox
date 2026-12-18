@@ -5,7 +5,7 @@
 #include "text_expectations.h"
 #include <ioj/expected.h>
 
-#include <lispb/compiled_target.h>
+#include <lispb/compilation.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
@@ -15,6 +15,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/output.h>
+#include <lispb/publication_options.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 
@@ -34,47 +35,33 @@ using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
 
-auto generated_target(Diagnostics& diagnostics,
-                      std::vector<GeneratedFile> files,
-                      std::filesystem::path const& project_root,
-                      std::filesystem::path const& output_root) -> ErrorOr<CompiledTarget> {
-    using Result = ErrorOr<CompiledTarget>;
+auto generated_compilation(Diagnostics& diagnostics,
+                           std::vector<GeneratedFile> files,
+                           std::filesystem::path const& project_root) -> ErrorOr<Compilation> {
+    using Result = ErrorOr<Compilation>;
 
     FileFormatter formatter{diagnostics, project_root};
     RETURN_IF_ERROR(formatter.format_files(files));
 
-    CompiledTarget target{
-        .publication =
-            {
-                .path_base = project_root,
-                .output_root = output_root,
-                .entry = "fixture",
-                .entries = {"fixture"},
-            },
-    };
-
-    for (auto const& file : files) {
-        target.compilation.add_text(file.path, file.content);
+    Compilation compilation;
+    for (auto& file : files) {
+        compilation.add_text(std::move(file.path), std::move(file.content));
     }
 
-    return ioj::ok<Result>(std::move(target));
+    return ioj::ok<Result>(std::move(compilation));
 }
 
 auto publish_files(Diagnostics& diagnostics,
                    std::vector<GeneratedFile> files,
                    std::filesystem::path const& project_root,
                    std::filesystem::path const& output_root) -> DiagnosticId {
-    auto generated_target_result{
-        generated_target(diagnostics, std::move(files), project_root, output_root)};
-    if (!generated_target_result) {
-        return generated_target_result.error();
-    }
-    auto const& target{*generated_target_result};
-    if (auto error{publish(diagnostics, target.compilation, target.publication)}; error.value) {
-        return error;
-    }
+    using Result = DiagnosticId;
 
-    return {};
+    auto compilation{generated_compilation(diagnostics, std::move(files), project_root)};
+    RETURN_IF_ERROR(compilation);
+    return publish(diagnostics,
+                   *compilation,
+                   {.path_base = project_root, .output_root = output_root, .entry = "fixture"});
 }
 
 auto check_files(Diagnostics& diagnostics,
@@ -82,18 +69,14 @@ auto check_files(Diagnostics& diagnostics,
                  std::filesystem::path const& directory) -> ErrorOr<ArtifactStatus> {
     using Result = ErrorOr<ArtifactStatus>;
 
-    auto generated_target_result{
-        generated_target(diagnostics, std::move(files), directory, directory)};
-    if (!generated_target_result) {
-        return ioj::err<Result>(generated_target_result.error());
-    }
-    auto const& target{*generated_target_result};
-    auto compare_artifacts_result{
-        compare_artifacts(diagnostics, target.compilation, target.publication)};
-    if (!compare_artifacts_result) {
-        return ioj::err<Result>(compare_artifacts_result.error());
-    }
-    return ioj::ok<Result>((*compare_artifacts_result).status);
+    auto compilation{generated_compilation(diagnostics, std::move(files), directory)};
+    RETURN_IF_ERROR(compilation);
+    auto comparison{
+        compare_artifacts(diagnostics,
+                          *compilation,
+                          {.path_base = directory, .output_root = directory, .entry = "fixture"})};
+    RETURN_IF_ERROR(comparison);
+    return ioj::ok<Result>(comparison->status);
 }
 
 auto example_graph(TestContext& ctx) -> AnalyzedSchema {
