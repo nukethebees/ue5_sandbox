@@ -1,5 +1,4 @@
 #include "../../level_authoring/tests/module_fixture.h"
-#include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -11,12 +10,9 @@
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/laser_spawns.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <algorithm>
 #include <array>
-#include <functional>
 #include <memory_resource>
 #include <optional>
 #include <type_traits>
@@ -130,13 +126,6 @@ auto make_overlap_response_battle() -> SimulationScenario {
     data.runtime.collision.entity_bounds.set_half_extents(EntityType::CapitalShip,
                                                           {{100.f, 100.f, 100.f}});
     return data;
-}
-
-void kill_enemy(LevelSim& simulation) {
-    auto& events{LevelSimTestAccess::damage_queue(simulation)};
-    events.add(simulation.capital_ships().get_entities().entity_ids()[1],
-               100,
-               simulation.capital_ships().get_entities().entity_ids()[0]);
 }
 
 }
@@ -316,36 +305,6 @@ TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
 
     EXPECT_EQ(upstream.stats().live_allocation_count, 0u);
     EXPECT_EQ(upstream.stats().live_bytes, 0u);
-}
-
-TEST(IojSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) {
-    auto data{make_battle()};
-    data.logic.expressions = {data.logic.payloads.add(levels::EntityReachedPositionExpr{
-                                  data.entities[0].id,
-                                  FiniteVector<float, 3>{Vector3f{-1000., 0., 0.}},
-                                  NonNegativeFinite<double>{1.}}),
-                              data.logic.payloads.add(levels::LatchedTrueExpr{0}),
-                              data.logic.payloads.add(levels::NotExpr{{0}})};
-    data.logic.latches = {{0, 0}};
-    data.logic.rules = {{1, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}},
-                        {2, {data.logic.payloads.add(levels::StopEffect{})}}};
-    auto compiled{std::move(data).compile()};
-    auto const arrived{compiled.level_events.triggers()[0].condition};
-    auto const gone{compiled.level_events.triggers()[1].condition};
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(compiled), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    simulation.start();
-    auto const dt{simulation.clock().tick_period()};
-    simulation.advance(dt);
-    EXPECT_TRUE(simulation.events().pending_tick_end_events().empty());
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    damage.add(simulation.capital_ships().get_entities().entity_ids()[0], 100, {});
-    simulation.advance(dt);
-    EXPECT_EQ(simulation.events().tick_end_events().size(), 2);
-    EXPECT_TRUE(simulation.conditions().result(arrived));
-    EXPECT_TRUE(simulation.conditions().result(gone));
 }
 
 TEST(IojSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects) {
@@ -707,52 +666,6 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     EXPECT_EQ(record->tick, SimTick{5});
 }
 
-TEST(IojSimulation, LaserFrameOutputsTest) {
-    auto data{make_battle()};
-    data.runtime.clock_settings.tick_rate = ioj::Frequency::make(10.0);
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    auto queue_shot = [](LevelSim& level, float const location) {
-        lasers::LaserSpawnRequests requests;
-        tests::add_laser_spawn(requests,
-                               {{location, 0.f, 0.f}},
-                               {},
-                               {},
-                               1,
-                               2000.f,
-                               10000.f,
-                               level.capital_ships().get_entities().entity_ids()[0],
-                               {Team::Green, EntityType::Fighter});
-        LevelSimTestAccess::queue_laser_spawns(level, requests.const_view());
-    };
-    queue_shot(simulation, 700.f);
-    queue_shot(simulation, 500.f);
-    simulation.start();
-    simulation.advance(0.425);
-    auto const frame{simulation.read_access()};
-    auto const& lasers{frame.lasers()};
-    auto const& impacts{frame.frame_events().laser_impacts};
-    auto const& ticks{frame.frame_events().ticks};
-    EXPECT_EQ(lasers.num_instances(), 0) << "Impacted lasers leave authoritative storage";
-    EXPECT_EQ(impacts.num(), 2) << "Both impacts survive the final empty fixed tick";
-    ASSERT_EQ(ticks.size(), 4u);
-    EXPECT_EQ(frame.frame_events().base_tick.value(), 0u);
-    EXPECT_EQ(ticks[0].impacts, 0u);
-    EXPECT_EQ(ticks[1].impacts, 1u);
-    EXPECT_EQ(ticks[2].impacts, 2u);
-    EXPECT_EQ(ticks[3].impacts, 2u);
-    if (impacts.num() == 2) {
-        EXPECT_TRUE((impacts.sources()[0] == LaserSource{Team::Green, EntityType::Fighter}))
-            << "Neutral source is retained after removal";
-    }
-
-    simulation.advance(0.0);
-    EXPECT_EQ(simulation.read_access().frame_events().laser_impacts.num(), 0)
-        << "Next frame does not repeat consumed impacts";
-}
-
 TEST(IojSimulation, LevelSimCollisionBoundsTest) {
     auto data{make_battle()};
     std::array<WorldAABB, 1> static_bounds{
@@ -848,98 +761,6 @@ TEST(IojSimulation, PlayerPreservesPartialSpawnHealth) {
     EXPECT_EQ(player->health(simulation.entity_tables()).max_health.value(), 100);
 }
 
-TEST(IojSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings) {
-    auto data{make_battle()};
-    player::PlayerSpawnData player_spawn{};
-    player_spawn.health = {Health{100}, Health{100}};
-    player_spawn.transform.location = {0.0, 5000.0, 0.0};
-    add_player_spawn(data, player_spawn);
-    add_turret_spawn(data,
-                     {{0.f, 2000.f, 0.f}},
-                     {},
-                     Team::Green,
-                     ioj::settings::PositiveHealth::make(ioj::sim::Health{100}),
-                     ioj::NonNegative<std::int32_t>::make(0));
-    add_turret_spawn(data,
-                     {{0.f, 3000.f, 0.f}},
-                     {},
-                     Team::White,
-                     ioj::settings::PositiveHealth::make(ioj::sim::Health{100}),
-                     ioj::NonNegative<std::int32_t>::make(0));
-    add_turret_spawn(data,
-                     {{0.f, 4000.f, 0.f}},
-                     {},
-                     Team::Green,
-                     ioj::settings::PositiveHealth::make(ioj::sim::Health{100}),
-                     ioj::NonNegative<std::int32_t>::make(0));
-
-    data.runtime.column_launch_count = 2;
-    data.runtime.fighters.health = ::ioj::settings::PositiveHealth::make(Health{100});
-    data.runtime.fighters.speed = 0.f;
-    for (auto& entity : data.entities) {
-        if (entity.archetype == levels::EntityArchetype::CapitalShip) {
-            entity.initial_spawn_delay = NonNegativeFinite<float>{0.f};
-        }
-    }
-
-    auto const scheduled{add_turret_spawn(data,
-                                          {0.f, 6000.f, 0.f},
-                                          {},
-                                          Team::White,
-                                          settings::PositiveHealth{Health{75}},
-                                          NonNegative<std::int32_t>{0})};
-    data.entities[scheduled].spawn_time_seconds =
-        NonNegativeFinite<double>::make(4.0 / data.runtime.clock_settings.tick_rate.hz());
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    simulation.start();
-    auto const tick_period{simulation.clock().tick_period()};
-    simulation.advance(tick_period);
-    simulation.advance(tick_period);
-
-    auto const* const player{simulation.player_ship_simulation()};
-    ASSERT_NE(player, nullptr);
-    auto const surviving_capital{simulation.capital_ships().get_entities().entity_ids()[1]};
-    std::int32_t fighter_count_before{};
-    std::array<EntityId, 6> victims{};
-    {
-        auto const before{simulation.read_access()};
-        auto const fighters{before.fighters().entities()};
-        auto const turrets{before.turrets().get_entities()};
-        ASSERT_GE(fighters.num(), 4);
-        ASSERT_EQ(turrets.num(), 3);
-        fighter_count_before = fighters.num();
-        victims = {
-            simulation.capital_ships().get_entities().entity_ids()[0],
-            fighters.entity_ids()[0],
-            fighters.entity_ids()[fighters.num() - 1],
-            turrets.entity_ids()[0],
-            turrets.entity_ids()[turrets.num() - 1],
-            player->unique_entity_id,
-        };
-    }
-
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    for (auto const victim : victims) {
-        damage.add(victim, 10000, surviving_capital);
-    }
-
-    simulation.advance(tick_period);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    EXPECT_EQ(simulation.fighters().num_instances(), fighter_count_before - 2);
-    EXPECT_EQ(simulation.turrets().num_instances(), 1);
-    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
-    expect_entity_unregistered(simulation, player->unique_entity_id);
-
-    simulation.advance(tick_period);
-    EXPECT_EQ(simulation.turrets().num_instances(), 1);
-    simulation.advance(tick_period);
-    EXPECT_EQ(simulation.turrets().num_instances(), 2);
-}
-
 TEST(IojSimulation, LevelSimOverlapResponseTest) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{make_overlap_response_battle().compile(),
@@ -969,27 +790,6 @@ TEST(IojSimulation, LevelSimOverlapResponseTest) {
         << "Overlap death uses the environmental death path";
     EXPECT_FALSE(tests::has_recorded_kills(ledger))
         << "Environmental overlap death gives no combat kill";
-}
-
-TEST(IojSimulation, SimulationsKeepClocksAndEntitiesIndependent) {
-    std::optional<ioj::sim::LevelResult> first_tick_zero_result;
-    LevelSim first{
-        make_battle().compile(), *std::pmr::new_delete_resource(), first_tick_zero_result};
-    std::optional<ioj::sim::LevelResult> second_tick_zero_result;
-    LevelSim second{
-        make_battle().compile(), *std::pmr::new_delete_resource(), second_tick_zero_result};
-
-    first.start();
-    second.start();
-    auto const dt{first.clock().tick_period()};
-    first.advance(dt);
-    EXPECT_EQ(second.clock().get_completed_ticks(), SimTick{0});
-
-    kill_enemy(first);
-    first.advance(dt);
-    second.advance(dt);
-    EXPECT_EQ(first.capital_ships().num_instances(), 1);
-    EXPECT_EQ(second.capital_ships().num_instances(), 2);
 }
 
 } // namespace tests

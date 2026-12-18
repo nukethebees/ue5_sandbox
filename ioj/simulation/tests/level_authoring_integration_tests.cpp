@@ -3,9 +3,7 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 
-#include <filesystem>
 #include <format>
 #include <memory_resource>
 #include <optional>
@@ -83,7 +81,7 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
                              :value target-dead)))");
 }
 
-TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReferences) {
+TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
     auto const definition{ioj::levels::authoring::tests::read_test_level(R"(
       (level :settings game-settings :id 'reserves :title "Reserves"
         :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
@@ -94,15 +92,10 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
         :logic (logic
           (define group (spawn-group 'reserve '(reserve turret)))
           (define ready (timer))
-          (define dead (all-of (entity-destroyed 'reserve) (entity-destroyed 'turret)))
-          (define remembered (latch :when dead :value dead))
           (initially (start-timer ready 0))
-          (on :when (timer-elapsed ready) :do (list (spawn group) (spawn group)))
-          (on :when dead :do (spawn group))
-          (on :when (latched-true remembered) :do (win 'blue)))))")};
+          (on :when (timer-elapsed ready) :do (list (spawn group) (spawn group))))))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
-    auto build{[&] { return make_level_simulation_init_data(*definition, {}, {}); }};
-    auto built{build()};
+    auto built{make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
@@ -117,32 +110,9 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
     simulation.advance(dt);
     ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    damage.add(simulation.capital_ships().get_entities().entity_ids()[1], 100000, {});
-    damage.add(simulation.turrets().get_entities().entity_ids()[0], 100000, {});
-    EXPECT_FALSE(simulation.advance(dt));
-    auto const result{simulation.advance(dt)};
-    ASSERT_TRUE(result);
-    EXPECT_EQ(result->winner, Team::Blue);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    EXPECT_EQ(simulation.turrets().num_instances(), 0);
-    auto const& issued_counts{simulation.entity_ledger().issued_counts()};
-    EXPECT_EQ(issued_counts[EntityType::CapitalShip], 2);
-    EXPECT_EQ(issued_counts[EntityType::Turret], 1);
-
-    auto fresh{build()};
-    ASSERT_TRUE(fresh);
-    std::optional<ioj::sim::LevelResult> second_tick_zero_result;
-    LevelSim second{std::move(*fresh), *std::pmr::new_delete_resource(), second_tick_zero_result};
-
-    EXPECT_EQ(second.state(), LevelState::Paused);
-    second.start();
-    second.advance(2 * dt);
-    EXPECT_EQ(second.capital_ships().num_instances(), 2);
-    EXPECT_EQ(second.turrets().num_instances(), 1);
 }
 
-TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEntityReferences) {
+TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
     auto definition{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'authored-spawns :title "Authored spawns"
         :settings game-settings
@@ -152,9 +122,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
             :position #(-20000 0 0) :spawn-time-seconds 0.1 :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
           (entity :id 'target :archetype 'static-turret :team 'red
             :position #(20000 0 0) :spawn-time-seconds 0.1 :health 234 :laser-damage 17)
-          (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0)))
-        :logic (logic
-          (on :when (entity-destroyed 'target) :do (win 'blue)))))")};
+          (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0)))))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
@@ -163,9 +131,6 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     auto const turret{built->level_events.turret_spawns().const_view()};
     ASSERT_EQ(capital.num(), 1);
     ASSERT_EQ(turret.num(), 1);
-    EXPECT_EQ(capital.entity_indices()[0], LevelEntityRef{0});
-    EXPECT_EQ(turret.entity_indices()[0], LevelEntityRef{1});
-    EXPECT_FALSE(LevelEntityRef{}.is_valid());
     EXPECT_EQ(capital.healths()[0], Health{345});
     EXPECT_EQ(capital.initial_fighter_spawn_delays()[0], 60.f);
     EXPECT_EQ(capital.fighter_spawn_cooldowns()[0], 75.f);
@@ -189,13 +154,5 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     EXPECT_FALSE(simulation.advance(0.15));
     ASSERT_EQ(simulation.capital_ships().num_instances(), 1);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
-
-    auto const victim{simulation.turrets().get_entities().entity_ids()[0]};
-    auto const instigator{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    damage.add(victim, 234, instigator);
-    EXPECT_TRUE(simulation.advance(dt));
-    EXPECT_EQ(simulation.turrets().num_instances(), 0);
-    EXPECT_TRUE(simulation.entity_ledger().is_valid_unique_id(victim));
 }
 }

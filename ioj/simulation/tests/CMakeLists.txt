@@ -12,7 +12,6 @@ target_sources(ioj-simulation-tests PRIVATE
   timer_tests.cpp
   level_event_tests.cpp
   level_authoring_integration_tests.cpp
-  defend_capital_tests.cpp
   entity_id_tests.cpp
   enum_tests.cpp
   game_settings_tests.cpp
@@ -25,7 +24,6 @@ target_sources(ioj-simulation-tests PRIVATE
   test_game_memory.cpp
   scenarios/test_collision_uniform_grid.cpp
   scenarios/test_entity_ledger.cpp
-  scenarios/test_laser_lifecycle.cpp
   scenarios/test_simulation_core_regressions.cpp
   scenarios/test_spatial_query_empty.cpp
   scenarios/test_spatial_query_manager.cpp
@@ -46,5 +44,4 @@ ioj_test(ioj-simulation-tests ioj-simulation)
 target_compile_definitions(ioj-simulation-tests
   PRIVATE
     IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
-    IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )

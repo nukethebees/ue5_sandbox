@@ -5,7 +5,6 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/player/ship_laser_mode.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
 #include <ioj/vector_value_math.h>

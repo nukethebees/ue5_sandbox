@@ -7,13 +7,7 @@ class WorldlessSimulationTest {
     using time_type = LevelSim::time_type;
     explicit WorldlessSimulationTest(LevelSimInitData data);
     auto simulation() -> LevelSim& { return simulation_; }
-    auto simulation() const -> LevelSim const& { return simulation_; }
     auto ledger() const -> EntityLedger const& { return simulation_.entity_ledger(); }
-    auto time() const -> time_type { return simulation_.clock().simulation_time(); }
-    void queue_damage(std::span<EntityId const> targets,
-                      std::int32_t damage,
-                      EntityId instigator = {});
-    void queue_kills(std::span<EntityId const> targets, EntityId instigator = {});
     auto advance(time_type dt) -> bool;
   private:
     LevelSim simulation_;

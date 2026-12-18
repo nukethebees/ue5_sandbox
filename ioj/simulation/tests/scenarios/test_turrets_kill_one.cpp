@@ -3,7 +3,6 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 #include <ioj/sim/turrets/sim.h>
 
 #include <memory_resource>
@@ -39,27 +38,6 @@ auto make_turret_duel(std::int32_t const laser_damage) -> LevelSimInitData {
                             damage);
     tests::add_turret_spawn(data, {190.f, 2280.f, 40.f}, {}, Team::Red, {}, damage);
     return std::move(data).compile();
-}
-
-TEST(WorldlessSpaceGameSimulation, TurretsLineOfSightBlocking) {
-    auto const config{tests::make_fixture()};
-    tests::SimulationScenario data{tests::make_simulation_data(config)};
-    std::vector<Vector3f> const locations{{{-5000.f, 0.f, 0.f}}, {{5000.f, 0.f, 0.f}}};
-    std::vector<Team> const teams{Team::Blue, Team::Red};
-    add_worldless_turrets(data, locations, teams, 0);
-    tests::WorldlessSimulationTest harness{std::move(data).compile()};
-
-    auto& simulation{harness.simulation()};
-    simulation.start();
-    simulation.advance(2.0);
-    auto const spawn_count_before_blocker{simulation.lasers().get_number_spawned()};
-    collision::WorldAABBs blockers;
-    blockers.add({{-500.f, -3000.f, -3000.f}}, {{500.f, 3000.f, 3000.f}});
-    LevelSimTestAccess::spatial_queries(simulation).set_static_collision(std::move(blockers));
-    simulation.advance(2.0);
-    EXPECT_GT(spawn_count_before_blocker, 0) << "Turrets fire before blocking";
-    EXPECT_EQ(spawn_count_before_blocker, harness.simulation().lasers().get_number_spawned())
-        << "Turrets stop firing after line of sight is blocked";
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {

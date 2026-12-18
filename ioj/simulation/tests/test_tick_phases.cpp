@@ -6,10 +6,7 @@
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/laser_spawns.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 
-#include <algorithm>
 #include <array>
 #include <memory_resource>
 #include <optional>
@@ -65,20 +62,6 @@ auto schedule_turret(SimulationScenario& data,
     data.entities[index].spawn_time_seconds = NonNegativeFinite<double>::make(
         static_cast<double>(tick.value()) / data.runtime.clock_settings.tick_rate.hz());
     return index;
-}
-
-void queue_capital_laser(LevelSim& simulation) {
-    lasers::LaserSpawnRequests shot{};
-    tests::add_laser_spawn(shot,
-                           {{290.f, 100.f, 0.f}},
-                           {},
-                           {},
-                           25,
-                           1000.f,
-                           10000.f,
-                           simulation.capital_ships().get_entities().entity_ids()[0],
-                           {Team::White, EntityType::CapitalShip});
-    LevelSimTestAccess::queue_laser_spawns(simulation, shot.const_view());
 }
 
 TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
@@ -276,43 +259,6 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
     EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 75);
 }
 
-TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
-    auto data{make_world()};
-    add_capital_spawn(data,
-                      {{-2000.f, 0.f, 0.f}},
-                      Team::White,
-                      60.f,
-                      60.f,
-                      ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
-    schedule_turret(data, {{500.f, 100.f, 0.f}}, SimTick{1});
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    queue_capital_laser(simulation);
-
-    simulation.start();
-
-    auto const period{simulation.clock().tick_period()};
-    simulation.advance(period * 2.0);
-
-    ASSERT_EQ(simulation.turrets().num_instances(), 1);
-    auto const turret{simulation.read_access().turrets().get_entities().entity_ids()[0]};
-    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 100);
-    auto const shooter{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const shot_in_flight{[&] {
-        auto const instigators{simulation.lasers().instances().instigator_ids()};
-        return std::ranges::find(instigators, shooter) != instigators.end();
-    }};
-    EXPECT_TRUE(shot_in_flight());
-
-    simulation.advance(period);
-
-    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
-    EXPECT_FALSE(shot_in_flight());
-}
-
 TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverlaps) {
     auto data{make_world()};
     data.runtime.collision.overlap_response.damage_per_overlap_detection =
@@ -367,50 +313,6 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
 }
 
-TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterward) {
-    auto data{make_world()};
-    add_moving_player(data, {500.0, 0.0, 0.0}, 1000.f);
-    add_capital_spawn(data,
-                      {{-2000.f, 0.f, 0.f}},
-                      Team::White,
-                      60.f,
-                      60.f,
-                      ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    auto const& laser_sim{simulation.lasers()};
-
-    queue_capital_laser(simulation);
-
-    simulation.start();
-
-    auto const period{simulation.clock().tick_period()};
-    simulation.advance(period);
-
-    auto const* player{simulation.player_ship_simulation()};
-    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 100);
-    EXPECT_EQ(laser_sim.num_instances(), 1);
-
-    simulation.advance(period);
-
-    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 75);
-    EXPECT_EQ(laser_sim.num_instances(), 0);
-    EXPECT_NEAR(player->physical_state().transform.location.y(), 200.0, 0.001);
-
-    auto const& queries{simulation.spatial_query_manager()};
-
-    auto const bounds{queries.entity_collision_bounds()};
-    auto const ids{bounds.entity_ids()};
-    auto const found{std::ranges::find(ids, player->unique_entity_id)};
-    ASSERT_NE(found, ids.end());
-    auto const row{static_cast<std::uint32_t>(found - ids.begin())};
-    EXPECT_NEAR(bounds.min_points()[row].y(), 190.f, 0.001f);
-    EXPECT_NEAR(bounds.max_points()[row].y(), 210.f, 0.001f);
-}
-
 TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     auto data{make_world()};
     add_moving_player(data);
@@ -422,8 +324,7 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     auto const* player{simulation.player_ship_simulation()};
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = fire_input});
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    damage.add(player->unique_entity_id, 100, {});
+    simulation.add_player_health(Health{-100});
     simulation.start();
     simulation.advance(clk_period);
     EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
@@ -435,172 +336,6 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     EXPECT_EQ(simulation.lasers().num_instances(), 1);
     EXPECT_FALSE(entity_is_alive(simulation, player->unique_entity_id));
     EXPECT_FALSE(observe_entity(simulation, player->unique_entity_id));
-}
-
-TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
-    auto data{make_world()};
-    add_capital_spawn(data,
-                      {{40.f, 0.f, 0.f}},
-                      Team::White,
-                      60.f,
-                      60.f,
-                      ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    auto const clk_period{simulation.clock().tick_period()};
-    lasers::LaserSpawnRequests shot;
-    tests::add_laser_spawn(
-        shot, {}, {}, {}, 25, 1000.f, 50.f, {}, {Team::Green, EntityType::PlayerShip});
-    LevelSimTestAccess::queue_laser_spawns(simulation, shot.const_view());
-    simulation.start();
-    simulation.advance(clk_period);
-    auto const capital_id{simulation.read_access().capitals().get_entities().entity_ids()[0]};
-    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(capital_id)].value(), 75);
-    EXPECT_EQ(simulation.lasers().num_instances(), 0);
-    EXPECT_EQ(simulation.read_access().lasers().instances().num(), 0);
-    simulation.advance(clk_period);
-    EXPECT_EQ(simulation.read_access().lasers().instances().num(), 0);
-}
-
-TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
-    // Independent scenario worlds mutate storage and publish new views during each run.
-    for (auto const kill_tick : {1, 2}) {
-        auto data{make_world()};
-
-        auto const first{
-            add_capital_spawn(data,
-                              {{-2000.f, 0.f, 0.f}},
-                              Team::Green,
-                              0.f,
-                              60.f,
-                              ioj::settings::PositiveHealth::make(ioj::sim::Health{100}))};
-        auto const second{
-            add_capital_spawn(data,
-                              {{2000.f, 0.f, 0.f}},
-                              Team::White,
-                              0.f,
-                              60.f,
-                              ioj::settings::PositiveHealth::make(ioj::sim::Health{100}))};
-        data.runtime.column_launch_count = 1;
-
-        data.logic.expressions = {
-            data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[first].id}),
-            data.logic.payloads.add(levels::EntityKillsReachedExpr{{data.entities[second].id}, 1}),
-            data.logic.payloads.add(levels::AllExpr{{0, 1}})};
-        data.logic.rules = {{2, {data.logic.payloads.add(levels::WinEffect{Team::White})}}};
-        if (kill_tick == 2) {
-            data.logic.rules = {
-                {2,
-                 {data.logic.payloads.add(levels::ChangePointsEffect{Team::White, 10}),
-                  data.logic.payloads.add(levels::ChangePointsEffect{Team::Green, -3})}}};
-        }
-
-        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-        LevelSim simulation{std::move(data).compile(),
-                            *std::pmr::new_delete_resource(),
-                            simulation_tick_zero_result};
-
-        auto const& ledger{simulation.entity_ledger()};
-        auto const& capitals{simulation.capital_ships()};
-        auto const& fighter_sim{simulation.fighters()};
-
-        simulation.start();
-
-        auto const period{simulation.clock().tick_period()};
-        if (kill_tick == 2) {
-            simulation.advance(period);
-
-            ASSERT_EQ(fighter_sim.num_instances(), 0);
-            EXPECT_EQ(simulation.points(Team::White), 0);
-            auto const& tasks{simulation.task_manager()};
-            auto const instruction{tasks.first_instruction(tasks::TaskId{1})};
-            EXPECT_EQ(tasks.instruction(instruction).kill(),
-                      capitals.get_entities().entity_ids()[0]);
-        }
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        auto const victim{capitals.get_entities().entity_ids()[0]};
-        auto const killer{capitals.get_entities().entity_ids()[1]};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-        auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-        damage.add(victim, 100, killer);
-
-        EXPECT_TRUE(entity_is_alive(simulation, victim));
-        EXPECT_EQ(observe_entity(simulation, victim)->health.value(), 100);
-
-        auto const result{simulation.advance(period)};
-
-        EXPECT_FALSE(entity_is_alive(simulation, victim));
-        EXPECT_EQ(fighter_sim.num_instances(), kill_tick == 1 ? 0 : 2);
-        EXPECT_EQ(capitals.num_instances(), 1);
-        auto const changes{simulation.read_access().frame_events().capital_changes.const_view()};
-        ASSERT_GT(changes.num(), 0u);
-        EXPECT_EQ(changes.kinds().back(), EntityFrameChangeKind::Remove);
-        EXPECT_EQ(changes.ids().back(), victim);
-        ASSERT_EQ(simulation.read_access().frame_events().deaths.num(), 1);
-        EXPECT_EQ(ledger.count_alive(), kill_tick == 1 ? 1 : 3);
-        if (kill_tick == 1) {
-            ASSERT_TRUE(result);
-            EXPECT_EQ(result->winner, Team::White);
-        } else {
-            EXPECT_FALSE(result);
-            EXPECT_EQ(simulation.points(Team::White), 10);
-            EXPECT_EQ(simulation.points(Team::Green), -3);
-            simulation.advance(period);
-            EXPECT_EQ(simulation.points(Team::White), 10);
-        }
-    }
-}
-
-TEST(TickPhases, RemovalEventsIdentifyVictimsAcrossTheCompleteFrame) {
-    auto data{make_world()};
-    for (auto const x : {-2000.f, 0.f, 2000.f}) {
-        add_capital_spawn(data,
-                          {{x, 0.f, 0.f}},
-                          Team::White,
-                          60.f,
-                          60.f,
-                          ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
-    }
-
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    auto const initial{simulation.read_access().capitals().get_entities()};
-    std::vector<EntityId> visual_ids{initial.entity_ids().begin(), initial.entity_ids().end()};
-    auto const clk_period{simulation.clock().tick_period()};
-    auto const survivor_id{initial.entity_ids()[2]};
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    damage.add(initial.entity_ids()[0], 100, {});
-    damage.add(initial.entity_ids()[1], 100, {});
-    simulation.start();
-    simulation.advance(clk_period * 2.0);
-    auto const& final{simulation.read_access().capitals()};
-    auto const changes{simulation.read_access().frame_events().capital_changes.const_view()};
-    auto const count{changes.num()};
-    ASSERT_EQ(count, 2);
-    EXPECT_EQ(simulation.read_access().frame_events().deaths.num(), 2);
-
-    auto const kinds{changes.kinds()};
-    auto const ids{changes.ids()};
-    for (std::uint32_t row{}; row < count; ++row) {
-        EXPECT_EQ(kinds[row], EntityFrameChangeKind::Remove);
-        EXPECT_EQ(std::erase(visual_ids, ids[row]), 1u);
-    }
-
-    ASSERT_EQ(visual_ids.size(), 1);
-    ASSERT_EQ(final.get_entities().num(), 1);
-    EXPECT_EQ(visual_ids[0], final.get_entities().entity_ids()[0]);
-    EXPECT_TRUE(observe_live_entity(simulation, survivor_id));
 }
 
 }

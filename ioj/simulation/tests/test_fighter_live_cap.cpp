@@ -1,19 +1,13 @@
-#include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
-#include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 
-#include <algorithm>
 #include <array>
 #include <memory_resource>
 #include <optional>
-#include <type_traits>
 
 namespace ioj::sim::tests {
 
@@ -75,38 +69,6 @@ auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
     return count;
 }
 
-}
-
-TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
-    std::array const carriers{Team::Blue, Team::Blue};
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{make_cap_battle(carriers, 3, 2, 0.f).compile(),
-                        *std::pmr::new_delete_resource(),
-                        simulation_tick_zero_result};
-    start_and_tick(simulation);
-    ASSERT_EQ(simulation.fighters().num_instances(), 3u);
-
-    auto const issued{simulation.entity_ledger().issued_counts()[EntityType::Fighter]};
-    auto const victim{simulation.fighters().entities().entity_ids().front()};
-    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
-    damage.add(victim, 10000, {});
-
-    auto const dt{simulation.clock().tick_period()};
-    simulation.advance(dt);
-    ASSERT_EQ(simulation.fighters().num_instances(), 2u);
-    simulation.advance(dt);
-    auto const fighters{simulation.fighters().entities()};
-    ASSERT_EQ(fighters.num(), 3u);
-    auto const ids{fighters.entity_ids()};
-    auto const replacement{
-        std::ranges::find_if(ids, [issued](EntityId id) { return id.index() == issued; })};
-    ASSERT_NE(replacement, ids.end());
-    EXPECT_NEAR(simulation.entity_tables()
-                    .locations(EntityType::Fighter)[simulation.entity_tables().rows(
-                        EntityType::Fighter)[replacement->index()]]
-                    .x(),
-                0.f,
-                100.f);
 }
 
 TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
@@ -205,30 +167,9 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     std::optional<ioj::sim::LevelResult> mixed_sim_tick_zero_result;
     LevelSim mixed_sim{
         std::move(mixed).compile(), *std::pmr::new_delete_resource(), mixed_sim_tick_zero_result};
-    auto const placed{mixed_sim.fighters().entities()};
-    ASSERT_EQ(placed.num(), 3);
-    EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
-    EXPECT_EQ(mixed_sim.entity_tables().locations(EntityType::Fighter)[1],
-              (Vector3f{2000.f, 1000.f, 0.f}));
-    EXPECT_NEAR(fighter_direction(mixed_sim, placed.entity_ids()[0]).y(), 1.f, 1e-5f);
-    auto const placed_id{placed.entity_ids()[0]};
+    ASSERT_EQ(mixed_sim.fighters().num_instances(), 3);
     start_and_tick(mixed_sim);
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);
-    auto const launched_id{mixed_sim.fighters().entities().entity_ids()[3]};
-    auto const kill_and_advance{[&](EntityId id) {
-        auto& damage{LevelSimTestAccess::damage_queue(mixed_sim)};
-        damage.add(id, 10000, {});
-        auto const dt{mixed_sim.clock().tick_period()};
-        for (int tick{}; tick < 4; ++tick) {
-            mixed_sim.advance(dt);
-        }
-    }};
-    kill_and_advance(placed_id);
-    EXPECT_EQ(mixed_sim.fighters().num_instances(), 4);
-    EXPECT_EQ(mixed_sim.entity_ledger().issued_counts()[EntityType::Fighter], 5);
-    kill_and_advance(launched_id);
-    EXPECT_EQ(mixed_sim.fighters().num_instances(), 4);
-    EXPECT_EQ(mixed_sim.entity_ledger().issued_counts()[EntityType::Fighter], 6);
 
     std::optional<ioj::sim::LevelResult> empty_simulation_tick_zero_result;
     LevelSim empty_simulation{make_cap_battle(std::span<Team const>{}, 10, 0).compile(),

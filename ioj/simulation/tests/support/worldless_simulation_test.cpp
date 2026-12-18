@@ -1,13 +1,11 @@
 #include "worldless_simulation_test.h"
 
-#include <ioj/column_math.h>
-#include <ioj/rotator_math.h>
 #include <ioj/sim/levels/level_compilation.h>
-#include <ioj/sim/testing/entity_observations.h>
-#include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <algorithm>
+#include <memory_resource>
 #include <optional>
+
 namespace ioj::sim::tests {
 WorldlessSimulationTest::WorldlessSimulationTest(LevelSimInitData data)
     : simulation_{[&data] {
@@ -20,29 +18,6 @@ auto WorldlessSimulationTest::advance(time_type const dt) -> bool {
     simulation_.advance(dt);
     return simulation_.clock().get_completed_ticks() != previous_tick;
 }
-
-void WorldlessSimulationTest::queue_damage(std::span<EntityId const> const targets,
-                                           std::int32_t const damage,
-                                           EntityId const instigator) {
-    auto& events{LevelSimTestAccess::damage_queue(simulation_)};
-    for (auto const target : targets) {
-        events.add(target, damage, instigator);
-    }
-}
-void WorldlessSimulationTest::queue_kills(std::span<EntityId const> const targets,
-                                          EntityId const instigator) {
-    auto& events{LevelSimTestAccess::damage_queue(simulation_)};
-    for (auto const target : targets) {
-        auto const state{observe_entity(simulation_, target)};
-        assert(state);
-        events.add(target, std::max(1, state->health.value()), instigator);
-    }
-}
-
-}
-#include <memory_resource>
-
-namespace ioj::sim::tests {
 auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData {
     LevelSimInitData data;
     data.clock_settings = fixture.data.clock_settings;
