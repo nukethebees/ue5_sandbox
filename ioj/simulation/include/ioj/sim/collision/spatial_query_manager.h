@@ -3,12 +3,13 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
+#include <ioj/sim/collision/cell_coord_bounds.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/collision_grid_entity_storage.h>
 #include <ioj/sim/collision/collision_grid_static_storage.h>
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/entity_overlaps.h>
+#include <ioj/sim/collision/entity_cell_data.h>
 #include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_entity_filter.h>
@@ -25,7 +26,6 @@
 #include <span>
 
 namespace ioj::sim {
-struct EntityRuns;
 struct EntityTables;
 struct LineTraceBatch;
 struct PlayerSpatialData;
@@ -153,12 +153,9 @@ struct SpatialQueryManager {
         collision::WorldAABBs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
     void refresh_spatial_index(EntityTables const& tables, PlayerSpatialData const& player);
-    void detect_overlaps(EntityTables const& lookups,
-                         std::span<EntityId const> overlap_candidates,
-                         collision::EntityEntityOverlaps& entity_overlaps,
-                         FrameArray<EntityId>& static_overlaps,
-                         FrameMemoryResource* scratch_resource);
-    // Debug snapshot of the last rebuild; may include entities removed later in Resolution.
+    // Counts follow the row order of entity_collision_bounds().
+    void detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const;
+    // The last rebuild may include entities removed later in Resolution.
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
@@ -197,17 +194,9 @@ struct SpatialQueryManager {
                              WorldAABB bounds);
     void finish_entity_grid();
 
-    auto gather_bounds(EntityTables const& tables,
-                       EntityRuns const& batch,
-                       std::span<EntityId> ids,
-                       std::span<WorldAABB> bounds) const -> std::uint32_t;
-    template <bool Write>
-    auto overlaps_impl(WorldAABB const& query_bounds,
-                       EntityId ignored_entity,
-                       collision::OverlapEntryCount& entity_count,
-                       std::span<EntityId> out_entities) const -> bool;
-    void finalize_overlaps(collision::EntityEntityOverlaps& entity_overlaps,
-                           FrameMemoryResource* scratch_resource);
+    auto count_overlaps(WorldAABB const& query_bounds,
+                        collision::CellCoordBounds cells,
+                        EntityId ignored_entity) const -> collision::OverlapEntryCount;
 
     /* **************************************** */
     // State

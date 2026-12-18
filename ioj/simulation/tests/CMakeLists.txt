@@ -18,8 +18,6 @@ target_sources(ioj-simulation-tests PRIVATE
   test_tick_phases.cpp
   test_level_simulation.cpp
   test_player_flight.cpp
-  test_overlap_handler.cpp
-  test_entity_aabb_overlaps.cpp
   test_fighter_live_cap.cpp
   test_game_memory.cpp
   scenarios/test_collision_uniform_grid.cpp

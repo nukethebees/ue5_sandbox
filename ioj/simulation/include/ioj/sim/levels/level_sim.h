@@ -1,12 +1,12 @@
 #pragma once
 #include <ioj/column_math.h>
 #include <ioj/frame_memory_resource.h>
-#include <ioj/rotator_math.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/expressions/timer_ticks.h>
 #include <ioj/sim/fighters/sim.h>
@@ -21,7 +21,6 @@
 #include <ioj/sim/levels/tick_player_ship_state.h>
 #include <ioj/sim/mines/mines.h>
 #include <ioj/sim/missiles/missiles.h>
-#include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
@@ -33,7 +32,6 @@
 #include <memory_resource>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 
@@ -137,9 +135,6 @@ struct LevelSim {
     template <TickPlayerShipState PlayerState>
     void advance_tick(float tick_period);
 
-    void collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts);
-    void
-        track_player_movement(EntityId player, Transform3f const& before, Transform3f const& after);
     void detect_and_handle_overlaps(FrameMemoryResource& scratch);
 
     LevelState state_{LevelState::Uninitialised};
@@ -155,8 +150,7 @@ struct LevelSim {
     Mines mines_;
     EntityTables entity_tables_;
     SpatialQueryManager spatial_queries_;
-    OverlapHandler overlap_handler_;
-    std::pmr::vector<EntityId> overlap_candidates_;
+    Health::value_type damage_per_overlap_detection_;
 
     lasers::Sim lasers_simulation_;
     std::optional<player::Sim> player_ship_simulation_;

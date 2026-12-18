@@ -1,11 +1,9 @@
 #pragma once
 
 #include "ioj/sim/collision/collision_grid.h"
-#include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/collision/entity_cell_data.h"
 #include "ioj/sim/collision/world_aabbs.h"
 #include "ioj/sim/entities/entity_id.h"
-#include <ioj/enum_array.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -24,9 +22,7 @@ struct CollisionGridEntityStorage {
         , entities{&memory}
         , aabbs{memory}
         , cell_write_indices{cell_count, &memory}
-        , rebuild_entity_data{memory}
-        , bounds_by_id{make_enum_array<EntityType>(
-              [&memory] { return std::pmr::vector<EntityAabbRow>{&memory}; })} {}
+        , rebuild_entity_data{memory} {}
 
     /* **************************************** */
     // Grid contents
@@ -42,6 +38,5 @@ struct CollisionGridEntityStorage {
     /* **************************************** */
     std::pmr::vector<CellEntryOffset> cell_write_indices;
     EntityCellData rebuild_entity_data;
-    EnumArray<std::pmr::vector<EntityAabbRow>, EntityType> bounds_by_id;
 };
 } // namespace ioj::sim::collision

@@ -212,7 +212,6 @@ set(sandbox_code
   ${schema}/ioj-vectors.lispb
   ${schema}/query-results.lispb
   ${schema}/ioj-traces.lispb
-  ${schema}/ioj-collision.lispb
   ${schema}/ioj-entity-cell-data.lispb
   ${schema}/ioj-world-aabbs.lispb
   ${schema}/ioj-entity-life-state.lispb

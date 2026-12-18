@@ -18,7 +18,6 @@ set(simulation_sources
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
   src/expressions/timers.cpp
-  src/overlap_handler.cpp
   src/explosions/explosions.cpp
   src/missiles/missiles.cpp
   src/mines/mines.cpp

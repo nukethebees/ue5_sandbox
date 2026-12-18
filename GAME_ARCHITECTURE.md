@@ -267,8 +267,8 @@ flowchart TD
 ```mermaid
 flowchart TD
     Launcher[Launch request] -->|next tick| Move[Integrate straight-line missile motion]
-    Move --> Overlap[Check final overlaps for every mover]
-    Overlap --> Contact[Apply ordinary contact damage to both participants]
+    Move --> Overlap[Check every indexed entity for overlaps each tick]
+    Overlap --> Contact["One hit per distinct overlapping entity<br/>plus one hit for any static overlap"]
     Contact --> Queue[Damage queue]
     Laser[Laser hit] --> Queue
     Expiry[120 seconds in simulation ticks] --> Queue

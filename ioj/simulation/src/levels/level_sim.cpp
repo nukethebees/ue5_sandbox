@@ -2,7 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
-#include <ioj/sim/collision/entity_overlaps.h>
+#include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -17,9 +17,11 @@
 
 #include <algorithm>
 #include <cassert>
-#include <initializer_list>
+#include <cstddef>
+#include <numeric>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace ioj::sim {
 
@@ -42,8 +44,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , mines_{memory_manager_.level_memory()}
     , entity_tables_{memory_manager_.level_memory(),data.entity_limits}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory_manager_.level_memory()}
-    , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
-    , overlap_candidates_{&memory_manager_.level_memory()}
+    , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
     , lasers_simulation_{memory_manager_.level_memory()}
     , fighters_simulation_{memory_manager_.level_memory()}
     , capital_ships_simulation_{memory_manager_.level_memory()}
@@ -222,20 +223,12 @@ void LevelSim::advance_tick(float const tick_period) {
         SANDBOX_PROFILE_SCOPE("Preparation");
         clock_.transition_to(SimulationPhase::Preparation);
 
-        auto const previous_issued_counts{entity_ledger_.issued_counts()};
         auto const spawn_context{level_spawn_context()};
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
 
         missiles_.commit_launches(entity_ledger_, entity_tables_);
         lasers_phase.commit_spawns({clock_});
-
-        collect_spawn_candidates(previous_issued_counts);
-
-        if (clock_.get_completed_ticks().value() == 0) {
-            auto const ids{mines_.entity_ids()};
-            overlap_candidates_.insert(overlap_candidates_.end(), ids.begin(), ids.end());
-        }
 
         if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
             player::PreparationInterface{*player_ship_simulation_}.prepare_tick(tick_period);
@@ -345,15 +338,12 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     auto const player_id{player_ship_simulation_->unique_entity_id};
-                    auto const before{player_ship_simulation_->physical_state().transform};
                     player::ActionInputs const inputs{
                         lasers_simulation_,
                         frame_events_.player,
                         missiles_,
                         entity_tables_.teams()[team_agent_index(player_id)]};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
-                    track_player_movement(
-                        player_id, before, player_ship_simulation_->physical_state().transform);
                 }
 
                 {
@@ -367,10 +357,6 @@ void LevelSim::advance_tick(float const tick_period) {
                     fighters_phase.emit_fire_commands(fighter_inputs);
                 }
 
-                for (auto const ids : {fighters_simulation_.entities().entity_ids(),
-                                       missiles_.entities().entity_ids()}) {
-                    overlap_candidates_.insert(overlap_candidates_.end(), ids.begin(), ids.end());
-                }
                 detect_and_handle_overlaps(phase_memory);
                 missiles_.expire(damage_queue_);
             }
@@ -489,27 +475,7 @@ void LevelSim::advance_tick(float const tick_period) {
 void LevelSim::refresh_spatial_index() {
     spatial_queries_.refresh_spatial_index(entity_tables_, read_access().player_spatial_data());
 }
-void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
-    auto const& issued_counts{entity_ledger_.issued_counts()};
-    overlap_candidates_.clear();
-    for (auto const type : {EntityType::CapitalShip, EntityType::Turret}) {
-        auto const end{issued_counts[type]};
-        for (auto index{previous_issued_counts[type]}; index < end; ++index) {
-            overlap_candidates_.emplace_back(index, type);
-        }
-    }
-}
-void LevelSim::track_player_movement(EntityId const player,
-                                     Transform3f const& before,
-                                     Transform3f const& after) {
-    auto const before_location{Vector3f{before.location}};
-    auto const after_location{Vector3f{after.location}};
-    auto const before_rotation{Rotator3f{before.rotator()}};
-    auto const after_rotation{Rotator3f{after.rotator()}};
-    if (before_location != after_location || before_rotation != after_rotation) {
-        overlap_candidates_.push_back(player);
-    }
-}
+
 void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     assert(is_lookup_allowed(clock_));
 
@@ -517,11 +483,21 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
 
     refresh_spatial_index();
 
-    collision::EntityEntityOverlaps entity_overlaps{scratch};
-    FrameArray<EntityId> static_overlaps{&scratch};
-    spatial_queries_.detect_overlaps(
-        entity_tables_, overlap_candidates_, entity_overlaps, static_overlaps, &scratch);
-    overlap_handler_.handle(entity_overlaps.const_view(), static_overlaps, damage_queue_);
+    FrameArray<collision::OverlapEntryCount> counts{&scratch};
+    spatial_queries_.detect_overlaps(counts);
+
+    auto const total{std::accumulate(counts.begin(), counts.end(), std::size_t{})};
+    damage_queue_.reserve_additional(total);
+
+    auto const ids{spatial_queries_.entity_collision_bounds().entity_ids()};
+    auto const entity_count{counts.num()};
+    for (collision::EntityAabbRow row{}; row < entity_count; ++row) {
+        auto const id{ids[row]};
+        auto const count{counts[row]};
+        for (collision::OverlapEntryCount hit{}; hit < count; ++hit) {
+            damage_queue_.add(id, damage_per_overlap_detection_, {});
+        }
+    }
 }
 
 } // namespace ioj::sim

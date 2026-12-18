@@ -147,7 +147,7 @@ TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
 
     simulation.advance(clk_period);
 
-    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
+    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 50);
     EXPECT_EQ(ledger.count_alive(), 2);
     EXPECT_EQ(simulation.turrets().num_instances(), 1);
 }

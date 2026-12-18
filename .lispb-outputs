@@ -150,7 +150,6 @@ ioj/simulation/include/ioj/sim/collision/cell_coord_bounds.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/cell_coords.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/collision_scalar_types.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/entity_cell_data.h	sandbox-code
-ioj/simulation/include/ioj/sim/collision/entity_overlaps.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/line_traces.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/query_result_types.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h	sandbox-code

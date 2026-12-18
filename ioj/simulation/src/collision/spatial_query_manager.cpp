@@ -15,12 +15,10 @@
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/soa_permutation.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/world_aabb.h>
 
@@ -33,9 +31,7 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
-#include <limits>
 #include <memory_resource>
-#include <numeric>
 #include <utility>
 
 namespace {
@@ -568,11 +564,6 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables,
 
     auto const append{[&](EntityId id, Vector3f location, Quaternion4f orientation) {
         auto const type{id.entity_type()};
-        auto& rows{storage.bounds_by_id[type]};
-        if (id.index() >= rows.size()) {
-            rows.resize(id.index() + 1, collision::invalid_entity_aabb_row);
-        }
-        rows[id.index()] = output_row;
         write_entity_bounds(
             output,
             output_row++,
@@ -731,55 +722,14 @@ void SpatialQueryManager::finish_entity_grid() {
     }
 }
 
-auto SpatialQueryManager::gather_bounds(EntityTables const& tables,
-                                        EntityRuns const& batch,
-                                        std::span<EntityId> ids,
-                                        std::span<WorldAABB> bounds) const -> std::uint32_t {
-    auto const built{entity_collision_bounds()};
-    auto const built_ids{built.entity_ids()};
-    auto const mins{built.min_points().resolve()};
-    auto const maxs{built.max_points().resolve()};
-    auto const entity_rows{tables.rows()};
-    std::uint32_t count{};
-    for (auto const& run : batch.populated()) {
-        auto const& rows{entity_storage_.bounds_by_id[run.type]};
-        EntityId previous{};
-        auto const collect{[&](EntityId id) {
-            if (id == previous || id.index() >= rows.size()) {
-                return;
-            }
-            previous = id;
-            auto const row{rows[id.index()]};
-            if (row < built_ids.size() && built_ids[row] == id) {
-                ids[count] = id;
-                bounds[count++] = {mins[row], maxs[row]};
-            }
-        }};
-        if (run.type == EntityType::PlayerShip) {
-            collect(run.ids.front());
-        } else {
-            for (auto const id : run.ids) {
-                if (contains_entity(entity_rows, {}, id)) {
-                    collect(id);
-                }
-            }
-        }
-    }
-    return count;
-}
-
-template <bool Write>
-auto SpatialQueryManager::overlaps_impl(WorldAABB const& query_bounds,
-                                        EntityId const ignored_entity,
-                                        collision::OverlapEntryCount& out_count,
-                                        std::span<EntityId> const out_entities) const -> bool {
+auto SpatialQueryManager::count_overlaps(WorldAABB const& query_bounds,
+                                         collision::CellCoordBounds const cells,
+                                         EntityId const ignored_entity) const
+    -> collision::OverlapEntryCount {
     collision::OverlapEntryCount dynamic_count{};
     bool overlaps_static{};
     auto const spec{spec_.get()};
-    auto const [min_coord, max_coord]{
-        collision::to_cell_coord_bounds(spec, query_bounds.min, query_bounds.max)};
-    assert(collision::is_cell_coord_in_bounds(spec, min_coord) &&
-           collision::is_cell_coord_in_bounds(spec, max_coord));
+    auto const [min_coord, max_coord]{cells};
 
     auto const overlaps_query{
         [&query_bounds](Vector3f const candidate_min, Vector3f const candidate_max) {
@@ -790,13 +740,10 @@ auto SpatialQueryManager::overlaps_impl(WorldAABB const& query_bounds,
                    query_bounds.min.z() <= candidate_max.z() &&
                    query_bounds.max.z() >= candidate_min.z();
         }};
-    vectors3f::ConstView static_min_points{};
-    vectors3f::ConstView static_max_points{};
-    if constexpr (!Write) {
-        auto const static_aabbs{static_storage_.aabbs().const_view()};
-        static_min_points = static_aabbs.min_points().resolve();
-        static_max_points = static_aabbs.max_points().resolve();
-    }
+
+    auto const static_aabbs{static_collision_bounds()};
+    auto const static_min_points{static_aabbs.min_points().resolve()};
+    auto const static_max_points{static_aabbs.max_points().resolve()};
 
     auto const entity_aabbs{entity_storage_.aabbs.const_view()};
     auto const entity_min_points{entity_aabbs.min_points().resolve()};
@@ -806,7 +753,6 @@ auto SpatialQueryManager::overlaps_impl(WorldAABB const& query_bounds,
     auto const row_stride{dimensions.x()};
     auto const plane_stride{row_stride * dimensions.y()};
 
-    auto const entity_storage_view{std::span{entity_storage_.entities}};
     auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
     auto const max_x{max_coord.x()};
     auto const max_y{max_coord.y()};
@@ -817,62 +763,41 @@ auto SpatialQueryManager::overlaps_impl(WorldAABB const& query_bounds,
             auto cell_index{row_index};
             for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
                 auto const element{static_cast<std::size_t>(cell_index)};
-                auto const count{entity_storage_.cell_counts[element]};
-                auto const entity_count{static_cast<std::uint32_t>(count)};
-                if (entity_count > 0) {
-                    // Each cell selects a distinct entity range.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-                    auto const entities{entity_storage_view.subspan(
-                        static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count)};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-                    auto const aabb_offset{entity_storage_.cell_offsets[element]};
-
-                    for (std::uint32_t entity_index{}; entity_index < entity_count;
-                         ++entity_index) {
-                        auto const entity{entities[static_cast<std::size_t>(entity_index)]};
-                        auto const id{entity};
-                        if (id == ignored_entity) {
-                            continue;
-                        }
-
-                        auto const aabb_index{aabb_offset + entity_index};
-                        if (overlaps_query(entity_min_points[aabb_index],
-                                           entity_max_points[aabb_index])) {
-                            if constexpr (Write) {
-                                assert(dynamic_count < out_entities.size());
-                                out_entities[dynamic_count] = id;
-                            }
-                            ++dynamic_count;
-                        }
-                    }
-                }
-
-                if constexpr (!Write) {
-                    if (overlaps_static) {
+                auto const begin{entity_storage_.cell_offsets[element]};
+                auto const end{begin + entity_storage_.cell_counts[element]};
+                for (auto row{begin}; row < end; ++row) {
+                    if (entity_storage_.entities[row] == ignored_entity) {
                         continue;
                     }
 
+                    auto const minimum{entity_min_points[row]};
+                    // Count a spanning entity only in the first cell shared with the query.
+                    if (overlaps_query(minimum, entity_max_points[row]) &&
+                        component_max(min_coord, collision::to_cell_coord(spec, minimum)) ==
+                            collision::CellCoord{x, y, z}) {
+                        ++dynamic_count;
+                    }
+                }
+
+                if (overlaps_static) {
+                    continue;
+                }
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-                    auto const static_indices{
-                        static_storage_.aabb_indices_for_cell(collision::CellIndex{
-                            static_cast<collision::CellIndex::value_type>(cell_index)})};
+                auto const static_indices{
+                    static_storage_.aabb_indices_for_cell(collision::CellIndex{
+                        static_cast<collision::CellIndex::value_type>(cell_index)})};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    for (auto const static_index : static_indices) {
-                        if (overlaps_query(static_min_points[static_index],
-                                           static_max_points[static_index])) {
-                            overlaps_static = true;
-                            break;
-                        }
+                for (auto const static_index : static_indices) {
+                    if (overlaps_query(static_min_points[static_index],
+                                       static_max_points[static_index])) {
+                        overlaps_static = true;
+                        break;
                     }
                 }
             }
@@ -881,151 +806,32 @@ auto SpatialQueryManager::overlaps_impl(WorldAABB const& query_bounds,
         plane_index += plane_stride;
     }
 
-    out_count = dynamic_count;
-    return overlaps_static;
+    return dynamic_count + (overlaps_static ? 1u : 0u);
 }
-void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
-                                          std::span<EntityId const> const overlap_candidates,
-                                          collision::EntityEntityOverlaps& entity_overlaps,
-                                          FrameArray<EntityId>& static_overlaps,
-                                          FrameMemoryResource* const scratch_resource) {
+
+void SpatialQueryManager::detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
 
-    if (overlap_candidates.empty()) {
-        entity_overlaps.reset();
-        static_overlaps.clear();
-        return;
-    }
+    auto const bounds{entity_collision_bounds()};
+    auto const entity_count{bounds.num()};
+    counts.set_num(entity_count);
 
-    assert(std::in_range<std::uint32_t>(overlap_candidates.size()));
-    auto const candidate_count{static_cast<std::uint32_t>(overlap_candidates.size())};
-    FrameArray<WorldAABB> bounds{scratch_resource};
-    bounds.set_num(candidate_count);
-
-    FrameArray<EntityId> sorted{scratch_resource};
-    sorted.set_num(candidate_count);
-    std::ranges::copy(overlap_candidates, sorted.begin());
-    if (!std::ranges::is_sorted(sorted)) {
-        std::ranges::sort(sorted);
-    }
-    auto const valid_count{gather_bounds(lookups, EntityRuns{sorted}, sorted, bounds)};
-
-    FrameArray<collision::OverlapEntryCount> counts{scratch_resource};
-    FrameArray<collision::OverlapEntryCount> offsets{scratch_resource};
-    counts.set_num(valid_count);
-    offsets.set_num(valid_count);
-    static_overlaps.set_num(valid_count);
+    auto const ids{bounds.entity_ids()};
+    auto const min_points{bounds.min_points().resolve()};
+    auto const max_points{bounds.max_points().resolve()};
+    auto const min_cells{bounds.min_cells().resolve()};
+    auto const max_cells{bounds.max_cells().resolve()};
 
     constexpr std::uint32_t grain_size{64};
-    auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, valid_count, grain_size}};
-    {
-        SANDBOX_PROFILE_SCOPE("overlap_count");
-        oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
-            SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
-            auto const end{chunk.end()};
-            for (auto index{chunk.begin()}; index < end; ++index) {
-                auto const id{sorted[index]};
-                auto const overlaps_static{
-                    overlaps_impl<false>(bounds[index], id, counts[index], {})};
-                static_overlaps[index] = overlaps_static ? id : EntityId{};
-            }
-        });
-    }
-
-    {
-        SANDBOX_PROFILE_SCOPE("overlap_output_setup");
-        std::uint64_t entity_total{};
-        std::uint32_t static_count{};
-        for (std::uint32_t index{}; index < valid_count; ++index) {
-            offsets[index] = static_cast<collision::OverlapEntryCount>(entity_total);
-            entity_total += counts[index];
-            assert(std::in_range<std::int32_t>(entity_total));
-
-            auto const id{static_overlaps[index]};
-            if (id.is_valid()) {
-                static_overlaps[static_count++] = id;
-            }
+    auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, entity_count, grain_size}};
+    oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
+        SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
+        auto const end{chunk.end()};
+        for (auto row{chunk.begin()}; row < end; ++row) {
+            counts[row] = count_overlaps(
+                {min_points[row], max_points[row]}, {min_cells[row], max_cells[row]}, ids[row]);
         }
-
-        entity_overlaps.set_num(static_cast<collision::OverlapEntryCount>(entity_total));
-        static_overlaps.set_num(static_count);
-    }
-
-    if (entity_overlaps.is_empty()) {
-        return;
-    }
-
-    auto const entity_output{entity_overlaps.view()};
-    auto const first_entity_output{entity_output.first_entities()};
-    auto const second_entity_output{entity_output.second_entities()};
-    {
-        SANDBOX_PROFILE_SCOPE("overlap_fill");
-        oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
-            SANDBOX_PROFILE_SCOPE("overlap_fill_chunk");
-            auto const end{chunk.end()};
-            for (auto index{chunk.begin()}; index < end; ++index) {
-                auto const count{counts[index]};
-                if (count == 0) {
-                    continue;
-                }
-
-                auto const id{sorted[index]};
-                auto const offset{offsets[index]};
-                auto const first_entities{first_entity_output.subspan(offset, count)};
-                auto const second_entities{second_entity_output.subspan(offset, count)};
-
-                collision::OverlapEntryCount written{};
-                overlaps_impl<true>(bounds[index], id, written, first_entities);
-                assert(written == first_entities.size());
-
-                for (collision::OverlapEntryCount pair{}; pair < count; ++pair) {
-                    auto const other{first_entities[pair]};
-                    first_entities[pair] = std::min(id, other);
-                    second_entities[pair] = std::max(id, other);
-                }
-            }
-        });
-    }
-
-    finalize_overlaps(entity_overlaps, scratch_resource);
-}
-
-void SpatialQueryManager::finalize_overlaps(collision::EntityEntityOverlaps& entity_overlaps,
-                                            FrameMemoryResource* const scratch_resource) {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::finalize_overlaps");
-    auto const entity_overlap_count{entity_overlaps.num()};
-    if (entity_overlap_count < 2) {
-        return;
-    }
-
-    auto const entity_columns{entity_overlaps.view()};
-    auto const first_entities{entity_columns.first_entities()};
-    auto const second_entities{entity_columns.second_entities()};
-
-    FrameArray<std::int32_t> sort_indices{scratch_resource};
-    sort_indices.set_num(entity_overlap_count);
-    auto const indices{sort_indices.view()};
-    std::iota(indices.begin(), indices.end(), 0);
-    std::ranges::sort(indices, [&](std::int32_t const lhs, std::int32_t const rhs) {
-        auto const lhs_first{first_entities[lhs]};
-        auto const rhs_first{first_entities[rhs]};
-        return lhs_first < rhs_first ||
-               (lhs_first == rhs_first && second_entities[lhs] < second_entities[rhs]);
     });
-    apply_permutation(first_entities, indices);
-    apply_permutation(second_entities, indices);
-
-    collision::OverlapEntryCount write_index{1};
-    for (collision::OverlapEntryCount read_index{1}; read_index < entity_overlap_count;
-         ++read_index) {
-        if (first_entities[read_index] == first_entities[write_index - 1] &&
-            second_entities[read_index] == second_entities[write_index - 1]) {
-            continue;
-        }
-        entity_overlaps.copy_element(write_index, entity_columns, read_index);
-        ++write_index;
-    }
-    entity_overlaps.set_num(write_index);
 }
 
 auto SpatialQueryManager::entity_collision_bounds() const
