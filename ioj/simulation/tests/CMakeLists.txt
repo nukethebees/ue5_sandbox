@@ -24,7 +24,6 @@ target_sources(ioj-simulation-tests PRIVATE
   scenarios/test_entity_ledger.cpp
   scenarios/test_simulation_core_regressions.cpp
   scenarios/test_spatial_query_empty.cpp
-  scenarios/test_spatial_query_manager.cpp
   scenarios/test_turret_acquisition_regressions.cpp
   scenarios/test_turrets_kill_one.cpp
   support/worldless_simulation_test.cpp

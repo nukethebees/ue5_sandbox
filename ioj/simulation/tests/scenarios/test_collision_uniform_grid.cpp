@@ -1,11 +1,10 @@
 #include "../support/collision_agent_storage.h"
-#include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
+#include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
 
@@ -91,34 +90,25 @@ auto reference_trace_aabb(Vector3f const start,
     return t_min;
 }
 
-auto make_line_traces(std::span<Vector3f const> const starts, std::span<Vector3f const> const ends)
-    -> LineTraces {
-    assert(static_cast<std::int32_t>(starts.size()) == static_cast<std::int32_t>(ends.size()));
-
-    LineTraces traces;
-    auto const count{static_cast<std::int32_t>(starts.size())};
-    traces.set_num(count);
-    auto const columns{traces.view()};
-    auto const trace_starts{columns.starts().resolve()};
-    auto const trace_ends{columns.ends().resolve()};
-    for (std::int32_t i{}; i < count; ++i) {
-        set_vector(trace_starts, i, starts[i]);
-        set_vector(trace_ends, i, ends[i]);
-    }
-
-    return traces;
-}
-
 auto run_traces(TraceFixture const& fixture,
                 std::span<Vector3f const> const starts,
                 std::span<Vector3f const> const ends) -> TraceHits {
-    auto const traces{make_line_traces(starts, ends)};
+    assert(starts.size() == ends.size());
+    auto const count{static_cast<std::uint32_t>(starts.size())};
+    Vectors3f trace_starts;
+    Vectors3f trace_ends;
+    for (std::uint32_t i{}; i < count; ++i) {
+        trace_starts.add(starts[i]);
+        trace_ends.add(ends[i]);
+    }
 
     TraceHits hits;
-    hits.add_defaulted(traces.num());
-    auto const view{traces.const_view()};
-    fixture.queries.trace_closest_lines(
-        nullptr, {}, view.starts().resolve(), view.ends().resolve(), hits.view());
+    hits.set_num(count);
+    fixture.queries.trace_closest_lines(nullptr,
+                                        {},
+                                        trace_starts.const_view().resolve(),
+                                        trace_ends.const_view().resolve(),
+                                        hits.view());
 
     return hits;
 }
@@ -129,13 +119,19 @@ auto run_sweeps(TraceFixture const& fixture,
                 Vector3f const moving_half_extent,
                 collision::TraceEntityFilter const entity_filter =
                     collision::TraceEntityFilter::None) -> TraceHits {
-    auto const traces{make_line_traces(starts, ends)};
+    assert(starts.size() == ends.size());
+    auto const count{static_cast<std::uint32_t>(starts.size())};
+    Vectors3f trace_starts;
+    Vectors3f trace_ends;
+    for (std::uint32_t i{}; i < count; ++i) {
+        trace_starts.add(starts[i]);
+        trace_ends.add(ends[i]);
+    }
 
     TraceHits hits;
-    hits.add_defaulted(traces.num());
-    auto const view{traces.const_view()};
-    fixture.queries.sweep_closest_aabbs(view.starts().resolve(),
-                                        view.ends().resolve(),
+    hits.set_num(count);
+    fixture.queries.sweep_closest_aabbs(trace_starts.const_view().resolve(),
+                                        trace_ends.const_view().resolve(),
                                         moving_half_extent,
                                         hits.view(),
                                         entity_filter);
