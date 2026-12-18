@@ -33,18 +33,6 @@ struct AccessorGroup {
     std::vector<Accessor> fields;
 };
 
-struct GroupFieldPath : RecordFieldPath {
-    std::string accessor;
-    TypeId logical_type;
-};
-
-struct ResolvedGroup {
-    std::string view;
-    std::string const_view;
-    std::string unpack;
-    std::vector<GroupFieldPath> fields;
-};
-
 struct RecordFields {
     std::set<StringId> direct;
     std::vector<RecordFieldPath> ordered;
@@ -70,11 +58,6 @@ struct RecordArgument : RecordFieldPath {
     std::uint8_t requires_construction{};
     std::uint8_t checked{};
     std::uint8_t direct{};
-};
-
-struct ReaderInclude {
-    StringId header;
-    enum class Kind : std::uint8_t { custom, generated } kind;
 };
 
 struct ReaderRequirements {

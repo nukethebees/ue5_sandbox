@@ -40,7 +40,7 @@ class EnumArrayLowering : public CppIRBuilder {
             return emission;
         }
 
-        auto const array_type{named_type(ctx.text(ctx.output.spelling(array)), NameOrigin::global)};
+        auto const array_type{named_type(ctx.spelling(array), NameOrigin::global)};
         auto const projection{template_type(
             named_type("ioj::s7::EnumArrayProjection",
                        NameOrigin::global,

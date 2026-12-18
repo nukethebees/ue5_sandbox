@@ -42,7 +42,7 @@ auto join_lines(LoweringContext const& ctx, std::span<StringId const> values) ->
 }
 
 auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> std::string {
-    return module_include_path(ctx.text(ctx.semantic.module_settings.header));
+    return module_include_path(ctx.text(settings.header));
 }
 
 auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)

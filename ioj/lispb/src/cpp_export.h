@@ -3,6 +3,8 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
+#include <lispb/index.h>
+#include <lispb/indexed_column.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/soa_types.h>
@@ -15,6 +17,23 @@
 
 namespace lispb::cpp {
 class CppTypes;
+
+struct GroupFieldPath : RecordFieldPath {
+    std::string accessor;
+    TypeId logical_type;
+};
+
+struct ResolvedGroup {
+    std::string view;
+    std::string const_view;
+    std::string unpack;
+    std::vector<GroupFieldPath> fields;
+};
+
+struct ReaderInclude {
+    StringId header;
+    enum class Kind : std::uint8_t { custom, generated } kind;
+};
 
 struct BitFactory {
     std::string name;
@@ -31,29 +50,40 @@ enum class Use { ordinary, member, encoded, declaration, definition, complete };
 auto function_use(TypeGraph const& graph, TypeId owner, FunctionSchemaId function) -> Use;
 auto parameter_use(Use function, bool has_default) -> Use;
 
+struct ResolvedHeader {
+    FileOptions file;
+    StringId include_path;
+    std::vector<TypeId> order;
+    std::map<TypeId, LanguageKeyword> forwards;
+};
+using HeaderId = Index<ResolvedHeader>;
+
 struct CppExport {
     struct Representation {
-        StringId spelling;
-        StringId namespace_name;
-        ModuleHandle module;
         CppTypeId type;
+        HeaderId header;
     };
 
     std::map<TypeId, Representation> representations;
-    std::map<ModuleHandle, StringId> headers;
-    std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards;
-    std::map<ModuleHandle, std::vector<TypeId>> order;
+    IndexedColumn<ResolvedHeader, OneBasedIndex<HeaderId>> headers;
+    std::vector<SettingsRequest> settings;
     std::map<TypeId, PackedProjection> packed;
     std::map<TypeId, std::vector<ResolvedGroup>> groups;
     std::map<TypeId, std::vector<ReaderInclude>> reader_includes;
 
     auto lower_type(CppTypes& types,
                     TypeExpression expression,
-                    ModuleHandle owner = {},
+                    HeaderId owner = {},
                     Use use = Use::ordinary) const -> CppTypeId;
-    auto spelling(TypeId id) const -> StringId { return representations.at(id).spelling; }
-    auto module(TypeId id) const -> ModuleHandle { return representations.at(id).module; }
-    auto mapped(TypeId id) const -> bool { return spelling(id).value && !module(id).value; }
+    auto representation(TypeId id) const -> Representation {
+        auto const it{representations.find(id)};
+        return it == representations.end() ? Representation{} : it->second;
+    }
+    auto owner(TypeId id) const -> HeaderId { return representation(id).header; }
+    auto mapped(TypeId id) const -> bool {
+        auto const rep{representation(id)};
+        return rep.type.value && !rep.header.value;
+    }
     auto boundary(BitPlacement const& p) const -> bool {
         return (p.flags.alternative() || p.type.kind() == LanguageKeyword::tagged_union) &&
                packed.contains(p.type);
@@ -66,7 +96,7 @@ struct CppExport {
     auto hidden(BitLayout const& layout, BitPlacement const& placement) const -> bool;
     auto resolve(Diagnostics& diagnostics,
                  TypeGraph const& graph,
-                 Requests const& requests,
+                 Requests requests,
                  CppTypes& types) -> DiagnosticId;
 };
 

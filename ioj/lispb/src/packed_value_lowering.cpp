@@ -51,7 +51,7 @@ class PackedEmitter : public CppIRBuilder {
     auto emit() -> Nodes {
         auto const& layout{bit_layout()};
         auto const owner_namespace{
-            context_.text(context_.output.representations.at(type_).namespace_name)};
+            context_.text(context_.output.headers[context_.header].file.namespace_name)};
         auto const detail_namespace{(owner_namespace.empty() ? "" : owner_namespace + "::") +
                                     "detail::"};
 
@@ -175,12 +175,12 @@ class PackedEmitter : public CppIRBuilder {
     auto value_type(LoweringContext& ctx, TypeId type, std::uint32_t bits) -> CppTypeId {
         auto const kind{type.kind()};
         if (composite(kind) && ctx.output.packed.contains(type)) {
-            return named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global);
+            return named_type(ctx.spelling(type), NameOrigin::global);
         }
 
         if (kind == LanguageKeyword::enum_) {
-            if (context_.output.spelling(type).value) {
-                return named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global);
+            if (context_.output.representation(type).type.value) {
+                return named_type(ctx.spelling(type), NameOrigin::global);
             }
         }
 
@@ -189,9 +189,8 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         if (type.kind() == LanguageKeyword::integer_scalar) {
-            auto const spelling{ctx.text(ctx.output.spelling(type))};
             if (ctx.output.mapped(type)) {
-                return named_type(spelling, NameOrigin::global);
+                return named_type(ctx.spelling(type), NameOrigin::global);
             }
 
             return std_types().integer(bits, graph_.integer_scalars.signedness[type] != 0);
@@ -215,7 +214,7 @@ class PackedEmitter : public CppIRBuilder {
                              ? bit_layout().placements[placement.parent.value].type
                              : type_};
         auto const type{ctx.output.lower_type(
-            ctx.ir.types, ctx.semantic.children.type[placement.child], ctx.output.module(owner))};
+            ctx.ir.types, ctx.semantic.children.type[placement.child], ctx.output.owner(owner))};
         if (type.value == 0) {
             return;
         }
@@ -394,7 +393,7 @@ class PackedEmitter : public CppIRBuilder {
             minimum = graph_.integer_scalars.minimum_value[logical];
             maximum = graph_.integer_scalars.maximum_value[logical];
         } else if (logical.kind() == LanguageKeyword::enum_) {
-            if (!context_.output.spelling(logical).value) {
+            if (!context_.output.representation(logical).type.value) {
                 if (auto const range{graph_.enums.contiguous[logical]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
@@ -617,11 +616,10 @@ class PackedEmitter : public CppIRBuilder {
                     auto const enumerator{
                         context_.text(graph_.enumerators.name[enumerators[ordinal]])};
                     auto const code{domains.indices[enumeration].codes[ordinal]};
-                    auto const projected{context_.output.spelling(scalar).value != 0};
+                    auto const projected{context_.output.representation(scalar).type.value != 0};
                     auto const enumerator_value{
                         projected
-                            ? scope_member(type(context_.text(context_.output.spelling(scalar)),
-                                                NameOrigin::global),
+                            ? scope_member(type(context_.spelling(scalar), NameOrigin::global),
                                            enumerator)
                             : cast(decoded, integer(*code))};
                     checks.push_back(binary(BinaryOperator::equal, expression, enumerator_value));
@@ -662,7 +660,7 @@ class PackedEmitter : public CppIRBuilder {
                         std::uint32_t bits,
                         bool checked_domain) -> Predicate {
         if (logical.kind() == LanguageKeyword::enum_) {
-            if (context_.output.spelling(logical).value) {
+            if (context_.output.representation(logical).type.value) {
                 if (storage_bits(graph_.bit_layout(logical)) <= bits ||
                     (checked_domain && domain_implies_width(logical, bits))) {
                     return {};
@@ -727,7 +725,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         return aggregate(placement) && context_.output.packed.contains(placement.type)
-                 ? type(context_.text(context_.output.spelling(placement.type)), NameOrigin::global)
+                 ? type(context_.spelling(placement.type), NameOrigin::global)
                  : descriptor_value(placement.path + "_layout");
     }
 
@@ -855,13 +853,12 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto guard_code(BitGuard const& guard) -> Expr {
-        if (!context_.output.spelling(guard.enumeration).value) {
+        if (!context_.output.representation(guard.enumeration).type.value) {
             return cast(descriptor_value(guard.path + "_layout"), literal(guard.value));
         }
 
-        return scope_member(
-            type(context_.text(context_.output.spelling(guard.enumeration)), NameOrigin::global),
-            context_.semantic.enumerators.name[guard.enumerator]);
+        return scope_member(type(context_.spelling(guard.enumeration), NameOrigin::global),
+                            context_.semantic.enumerators.name[guard.enumerator]);
     }
 
     auto guard_check(BitGuard const& guard, Expr discriminator) -> Expr {

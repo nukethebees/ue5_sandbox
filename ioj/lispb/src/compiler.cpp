@@ -2,6 +2,7 @@
 
 #include "documentation.h"
 #include "schema_analysis.h"
+#include "validation.h"
 
 #include <lispb/compilation.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -213,9 +214,12 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     auto const& graph{analyzed->graph};
 
     cpp::CppTypes types{strings_};
+    auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(analyzed->cpp), types)};
+    RETURN_IF_ERROR(output);
+
     cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, graph};
-    auto const modules{lowerer.lower_modules(std::move(analyzed->cpp))};
+    auto const modules{lowerer.lower_modules(std::move(*output))};
     RETURN_IF_ERROR(modules);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};

@@ -85,7 +85,7 @@ class SettingsLowering : public CppIRBuilder {
             auto const path{ctx.semantic.setting(setting)};
             auto const type{ctx.output.lower_type(ctx.ir.types,
                                                   ctx.semantic.children.type[path.member],
-                                                  ctx.output.module(path.owner))};
+                                                  ctx.output.owner(path.owner))};
             auto const it{
                 std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
                     return type_spelling_id(entry.type);
@@ -111,7 +111,7 @@ class SettingsLowering : public CppIRBuilder {
         }
 
         auto const state_include{
-            ctx.text(ctx.output.headers.at(ctx.output.module(module.storage)))};
+            ctx.text(ctx.output.headers[ctx.output.owner(module.storage)].include_path)};
         header_nodes.add(include(store_text(state_include), IncludeStyle::quoted), 1)
             .add(include_dependencies(), 2);
         auto const& prelude{settings.prelude_lines};

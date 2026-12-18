@@ -25,8 +25,7 @@ auto assemble_module(LoweringContext& ctx,
                      std::span<DeclarationEmission> emissions) -> std::vector<ModuleId>;
 auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
 auto lower_packed_value(LoweringContext& ctx, TypeId semantic_type) -> DeclarationEmission;
-auto lower_enum(LoweringContext& ctx, TypeId schema, FileOptions const& settings)
-    -> ErrorOr<DeclarationEmission>;
+auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission>;
 auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
 auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission;
 auto lower_settings_module(LoweringContext& ctx, SettingsRequest const& module)

@@ -235,21 +235,6 @@ class Validator {
         return {};
     }
 
-    auto validate_type_dependency(cpp::CppTypes& types,
-                                  cpp::TypeDependencyId const dependency,
-                                  std::string const& ctx) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        RETURN_IF_ERROR(
-            require_value(std::string{types.dependency_spelling(dependency)}, ctx + " spelling"));
-
-        if (auto const header{types.dependency_header(dependency)}) {
-            RETURN_IF_ERROR(require_value(std::string{*header}, ctx + " header"));
-        }
-
-        return {};
-    }
-
     auto parameter_type_names(std::span<ParameterId const> parameters,
                               cpp::CppTypes& types,
                               std::string const& ctx,
@@ -387,7 +372,7 @@ class Validator {
         }
 
         auto const effective_return{is_valid(trailing.type) ? trailing : return_type};
-        auto const base{output.representations.at(effective_return.type).type};
+        auto const base{output.representation(effective_return.type).type};
         auto const is_void{base.value && types.spelling(base) == "void"};
         if (functions.append_columns[function] && is_void) {
             return diagnostics_
@@ -936,7 +921,7 @@ class Validator {
         auto const& settings{graph_.settings};
         auto const& controls{graph_.setting_controls};
         auto const storage{module.storage};
-        if (!output.module(storage).value) {
+        if (!output.owner(storage).value) {
             return diagnostics_.add<
                 DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
                 module.span);
@@ -1145,7 +1130,7 @@ class Validator {
                             check_specifier(graph_.tagged_unions.export_specifier[value]));
                         for (auto child : graph_.tagged_unions.cases[value]) {
                             auto const& children{graph_.children};
-                            if (children.type[child].value) {
+                            if (is_valid(children.type.type(child))) {
                                 RETURN_IF_ERROR(require_identifier(
                                     soa_namespace_name(text(children.name[child])),
                                     "case accessor"));
@@ -1190,17 +1175,7 @@ class Validator {
 
         std::set<std::string> output_paths;
         std::map<std::string, TypeId> generated_names;
-        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, requests, types));
-        for (auto const& [id, mapping] : requests.mappings) {
-            auto const name{text(graph_.name(id))};
-            RETURN_IF_ERROR(require_value(name, "Type name"));
-            RETURN_IF_ERROR(
-                require_value(mapping.spelling, std::format("Type '{}' spelling", name)));
-            for (auto dependency : types.dependencies(output.representations.at(id).type)) {
-                RETURN_IF_ERROR(validate_type_dependency(
-                    types, dependency, std::format("Type '{}' dependency", name)));
-            }
-        }
+        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, std::move(requests), types));
 
         auto validate_file = [&](cpp::FileOptions const& file) -> DiagnosticId {
             RETURN_IF_ERROR(validate_settings(file));

@@ -52,6 +52,7 @@ auto forward_kind(K kind) -> K {
 auto check_complete(Diagnostics& diagnostics,
                     TypeGraph const& graph,
                     CppExport const& output,
+                    CppTypes const& types,
                     lispb::detail::TypeDependencies const& required) -> DiagnosticId {
     using Result = DiagnosticId;
     std::vector<std::uint8_t> states(graph.slot_count());
@@ -62,7 +63,9 @@ auto check_complete(Diagnostics& diagnostics,
             return {};
         }
         if (state == 1) {
-            auto name = [&](TypeId id) { return diagnostics.strings().view(output.spelling(id)); };
+            auto name = [&](TypeId id) {
+                return types.spelling(output.representations.at(id).type);
+            };
             std::string message;
             for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
                 message += name(*it);
@@ -106,11 +109,10 @@ auto parameter_use(Use function, bool has_default) -> Use {
     return function != Use::ordinary && has_default ? Use::complete : function;
 }
 
-auto CppExport::lower_type(CppTypes& types,
-                           TypeExpression expression,
-                           ModuleHandle group,
-                           Use use) const -> CppTypeId {
-    auto const& rep{representations.at(expression.type)};
+auto
+    CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group, Use use) const
+    -> CppTypeId {
+    auto const rep{representation(expression.type)};
     if (!rep.type.value) {
         return {};
     }
@@ -133,10 +135,10 @@ auto CppExport::lower_type(CppTypes& types,
     if (!suffix.empty()) {
         type = types.decorate(type, "", suffix);
     }
-    if (group.value && rep.module.value && group != rep.module &&
-        !(use == Use::declaration && forwards.at(group).contains(expression.type))) {
-        auto const dependency{types.dependency(types.spelling(rep.type),
-                                               types.strings().view(headers.at(rep.module)))};
+    if (group.value && rep.header.value && group != rep.header &&
+        !(use == Use::declaration && headers[group].forwards.contains(expression.type))) {
+        auto const dependency{types.dependency(
+            types.spelling(rep.type), types.strings().view(headers[rep.header].include_path))};
         type = types.with_dependencies(type, std::span{&dependency, 1});
     }
 
@@ -145,17 +147,14 @@ auto CppExport::lower_type(CppTypes& types,
 
 auto CppExport::resolve(Diagnostics& diagnostics,
                         TypeGraph const& graph,
-                        Requests const& requests,
+                        Requests requests,
                         CppTypes& types) -> DiagnosticId {
     using Result = DiagnosticId;
     auto& strings{types.strings()};
     auto text = [&](StringId name) { return std::string{strings.view(name)}; };
 
-    for (auto id : graph.types()) {
-        representations.try_emplace(id);
-    }
-    representations.at(TypeId::boolean()) = {
-        types.spelling_id(types.std.bool_), {}, {}, types.std.bool_};
+    settings = std::move(requests.settings);
+    representations[TypeId::boolean()] = {types.std.bool_, {}};
 
     for (auto const& [id, mapping] : requests.mappings) {
         auto const name{text(mapping.spelling)};
@@ -173,21 +172,23 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
         }
 
-        representations.at(id) = {mapping.spelling, {}, {}, types.intern(name, includes)};
+        representations[id] = {types.intern(name, includes), {}};
     }
 
-    std::set<ModuleHandle> reader_modules;
-    for (auto const& request : requests.headers) {
-
-        auto const scope{request.file.namespace_name};
-        headers[group] = strings.intern(module_include_path(text(request.file.header)));
-        forwards.try_emplace(group);
+    std::set<HeaderId> reader_modules;
+    headers.reserve(requests.headers.size());
+    for (auto& request : requests.headers) {
+        auto& header{headers.emplace_back()};
+        HeaderId const group{static_cast<std::uint32_t>(headers.size())};
+        header.file = std::move(request.file);
+        header.include_path = strings.intern(module_include_path(text(header.file.header)));
+        auto const scope{header.file.namespace_name};
         for (auto id : request.declarations) {
             auto name{graph.name(id)};
             if (scope.value) {
                 name = strings.intern(std::format("{}::{}", text(scope), text(name)));
             }
-            representations.at(id) = {name, scope, group, types.intern(text(name))};
+            representations[id] = {types.intern(text(name)), group};
             if (id.kind() == K::tagged_union || id.kind() == K::integer_scalar ||
                 (id.kind() == K::record && graph.records.packed[id])) {
                 packed.try_emplace(id);
@@ -206,13 +207,13 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             continue;
         }
 
-        auto const group{module(owner)};
+        auto const group{this->owner(owner)};
         auto const row{graph.index(owner)};
         auto bind = [&](TypeExpression ref,
                         std::string_view label,
                         Use use = Use::ordinary) -> DiagnosticId {
             auto const target{ref.type};
-            auto const& rep{representations.at(target)};
+            auto const rep{representation(target)};
             auto const function{use == Use::declaration || use == Use::definition ||
                                 use == Use::complete};
             auto const signature{owner.kind() == K::record && function};
@@ -225,17 +226,17 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
 
             auto const forward{forward_kind(target.kind())};
-            auto const eligible{rep.module.value && forward != K::none && use != Use::complete &&
+            auto const eligible{rep.header.value && forward != K::none && use != Use::complete &&
                                 ((signature && use == Use::declaration) || !ref.by_value())};
             auto const cross{eligible && signature && use == Use::declaration};
-            if (group.value && eligible && (group == rep.module || cross)) {
-                forwards.at(group).emplace(target, forward);
+            if (group.value && eligible && (group == rep.header || cross)) {
+                headers[group].forwards.emplace(target, forward);
             }
 
             if (target != owner && (owner.kind() != K::table || !function)) {
                 edges.emplace_back(row, target);
             }
-            if (group.value && rep.module.value && !eligible &&
+            if (group.value && rep.header.value && !eligible &&
                 ((signature && target != owner) || owner.kind() == K::enum_array ||
                  (owner.kind() == K::record && !signature && !encoded) ||
                  (owner.kind() == K::table && use == Use::member))) {
@@ -346,7 +347,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
         if (packed.contains(owner)) {
             for (auto const& p : graph.bit_layout(owner).placements) {
-                if (module(p.type).value &&
+                if (this->owner(p.type).value &&
                     (p.type.kind() == K::enum_ || boundary(p) ||
                      (p.type.kind() == K::record && packed.contains(p.type)))) {
                     complete.emplace_back(row, p.type);
@@ -359,7 +360,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         lispb::detail::dependency_ranges(graph.slot_count(), std::move(edges), true)};
     auto const required{
         lispb::detail::dependency_ranges(graph.slot_count(), std::move(complete), false)};
-    RETURN_IF_ERROR(check_complete(diagnostics, graph, *this, required));
+    RETURN_IF_ERROR(check_complete(diagnostics, graph, *this, types, required));
     auto const& projections{graph.records.s7_projection};
     for (auto root : graph.types()) {
         if (root.kind() != LanguageKeyword::record || !projections[root]) {
@@ -367,14 +368,15 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         auto& includes{reader_includes[root]};
-        auto const owner{module(root)};
+        auto const owner{this->owner(root)};
         std::vector<TypeId> pending{root};
 
         for (std::size_t i{}; i < pending.size(); ++i) {
             auto const type{pending[i]};
-            auto const provider{module(type)};
+            auto const provider{this->owner(type)};
             if (provider != owner && reader_modules.contains(provider)) {
-                includes.push_back({headers.at(provider), ReaderInclude::Kind::generated});
+                includes.push_back(
+                    {headers[provider].include_path, ReaderInclude::Kind::generated});
                 continue;
             }
 
@@ -386,15 +388,17 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
             for (auto dependency : dependencies.of(graph.index(type))) {
                 auto const target{dependency};
-                if (target.kind() == LanguageKeyword::record && module(dependency) != owner &&
+                if (target.kind() == LanguageKeyword::record && this->owner(dependency) != owner &&
                     projections[target] && !std::ranges::contains(pending, dependency)) {
                     pending.push_back(dependency);
                 }
             }
         }
     }
+    HeaderId group;
     for (auto const& request : requests.headers) {
-        auto& ordered{order[group]};
+        ++group.value;
+        auto& ordered{headers[group].order};
         std::set<TypeId> seen;
         auto visit = [&](auto&& self, TypeId declaration) -> void {
             if (!seen.insert(declaration).second) {
@@ -404,7 +408,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             for (auto targets : {dependencies.of(graph.index(declaration)),
                                  required.of(graph.index(declaration))}) {
                 for (auto node : targets) {
-                    if (module(node) == group) {
+                    if (this->owner(node) == group) {
                         self(self, node);
                     }
                 }

@@ -208,7 +208,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
                         .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
                             {}, diagnostics.strings().view(graph.name(p.type)));
                 }
-                if (!output.spelling(p.type).value && !domains.indices[p.type].known) {
+                if (!output.representation(p.type).type.value && !domains.indices[p.type].known) {
                     return diagnostics
                         .add<DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
                             {}, diagnostics.strings().view(graph.name(p.type)));
@@ -265,7 +265,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
     }
 
     for (auto const type : graph.types()) {
-        if (type.kind() != LanguageKeyword::record || !output.module(type).value) {
+        if (type.kind() != LanguageKeyword::record || !output.owner(type).value) {
             continue;
         }
 

@@ -14,10 +14,7 @@ class TypeGraph;
 
 namespace lispb::cpp {
 class CppIR;
-struct Requests;
-namespace detail {
-struct LoweringContext;
-}
+struct CppExport;
 
 auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string>;
 
@@ -26,10 +23,7 @@ struct ModuleLowerer {
     CppIR& ir;
     TypeGraph const& graph;
 
-    auto lower_modules(Requests requests) -> ErrorOr<std::vector<ModuleId>>;
-
-  private:
-    auto lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::vector<ModuleId>>;
+    auto lower_modules(CppExport output) -> ErrorOr<std::vector<ModuleId>>;
 };
 
 struct ModuleRenderer {

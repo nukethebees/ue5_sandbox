@@ -130,13 +130,12 @@ class EnumLowering : public CppIRBuilder {
         return ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
     }
 
-    auto lower_enum(LoweringContext& ctx, TypeId schema, FileOptions const& settings)
-        -> ErrorOr<DeclarationEmission> {
+    auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
 
         auto const& enums{ctx.semantic.enums};
         DeclarationEmission emission;
-        auto const qualified{qualified_enum_name(ctx, settings, schema)};
+        auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
                                         NameOrigin::global)};
         auto const helpers{enums.helpers[schema]};
@@ -168,15 +167,14 @@ class EnumLowering : public CppIRBuilder {
                                     : helper == lispb::LanguageKeyword::to_display_string
                                         ? "Display"
                                         : "Serialized"};
-                auto packed_enum_strings_result{
-                    packed_enum_strings(ctx, settings, schema, category)};
+                auto packed_enum_strings_result{packed_enum_strings(ctx, schema, category)};
                 RETURN_IF_ERROR(packed_enum_strings_result);
                 emission.header_global.push_back(*packed_enum_strings_result);
             }
         }
 
         if (std::ranges::contains(helpers, LanguageKeyword::formatter)) {
-            emission.header_global.push_back(enum_formatter(ctx, settings, schema));
+            emission.header_global.push_back(enum_formatter(ctx, schema));
         }
 
         return ok<Result>(std::move(emission));
@@ -186,29 +184,15 @@ class EnumLowering : public CppIRBuilder {
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
-    auto qualified_enum_name(LoweringContext& ctx, FileOptions const& settings, TypeId schema)
-        -> std::string {
-        auto const namespace_name{settings.namespace_name};
-        auto name{ctx.text(ctx.semantic.name(schema))};
-
-        if (namespace_name.value) {
-            return std::format("{}::{}", ctx.text(namespace_name), name);
-        }
-
-        return name;
-    }
-
-    auto packed_enum_strings(LoweringContext& ctx,
-                             FileOptions const& settings,
-                             TypeId schema,
-                             std::string_view category) -> ErrorOr<NodeId> {
+    auto packed_enum_strings(LoweringContext& ctx, TypeId schema, std::string_view category)
+        -> ErrorOr<NodeId> {
 
         auto const& enums{ctx.semantic.enums};
         auto const& enumerators{ctx.semantic.enumerators};
         auto const declared_values{enums.values[schema]};
         auto const value_count{declared_values.size()};
 
-        auto const qualified{qualified_enum_name(ctx, settings, schema)};
+        auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified, NameOrigin::global)};
 
         auto const& dense{enums.indices[schema].dense};
@@ -535,10 +519,8 @@ class EnumLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto enum_formatter(LoweringContext& ctx, FileOptions const& settings, TypeId schema)
-        -> NodeId {
-        auto const enum_type{
-            named_type("::" + qualified_enum_name(ctx, settings, schema), NameOrigin::global)};
+    auto enum_formatter(LoweringContext& ctx, TypeId schema) -> NodeId {
+        auto const enum_type{named_type("::" + ctx.spelling(schema), NameOrigin::global)};
         auto const formatter{
             add_record({.name = template_id(this->name("formatter"), {type_reference(enum_type)}),
                         .children = {},
@@ -567,9 +549,8 @@ auto enum_strings_specialization(LoweringContext& ctx,
         ctx.diagnostics, qualified, category, names);
 }
 
-auto lower_enum(LoweringContext& ctx, TypeId schema, FileOptions const& settings)
-    -> ErrorOr<DeclarationEmission> {
-    return EnumLowering{ctx.ir}.lower_enum(ctx, schema, settings);
+auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
+    return EnumLowering{ctx.ir}.lower_enum(ctx, schema);
 }
 
 } // namespace lispb::cpp::detail
