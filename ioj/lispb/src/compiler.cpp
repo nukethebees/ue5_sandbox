@@ -26,13 +26,13 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lispb {
 
@@ -93,120 +93,70 @@ auto Compiler::parse(compilation_files::View const& files, Tokens& tokens, Forms
     return {};
 }
 
-auto Compiler::evaluate(compilation_files::View const& files,
-                        Tokens const& tokens,
-                        Forms& forms,
-                        Evaluator& evaluator,
-                        SchemaAnalyzer& analysis) -> DiagnosticId {
+auto Compiler::resolve_imports(compilation_files::View const& files,
+                               Tokens const& tokens,
+                               Forms const& forms,
+                               Evaluator& evaluator) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const names{files.names()};
     auto const sources{files.sources()};
     auto const roots{files.roots()};
-    auto const exports{files.exports()};
-    auto const states{files.states()};
-    auto const count{files.num()};
-    std::vector<BindingId> exported;
-    std::string chain;
 
-    auto visit = [&](auto&& self, std::uint32_t row) -> DiagnosticId {
-        if (states[row] == DefinitionState::resolved) {
-            return {};
-        }
-
-        states[row] = DefinitionState::resolving;
-        auto const prefix{chain.size()};
-        chain += strings_.view(names[row]);
-        chain += " -> ";
-
-        auto const file{sources[row]};
-        auto const range{roots[row]};
-        std::vector<lispb::FormId> body;
-        std::vector<lispb::FormId> export_names;
-
-        // Expanding a provider can invalidate the current file's form spans.
-        for (std::uint32_t i{}; i < range.count; ++i) {
-            auto const form{forms.items(range)[i]};
-            auto kind{forms.head_keyword(tokens, form)};
-            if (kind == LanguageKeyword::export_names) {
-                export_names.append_range(forms.children(form).subspan(1));
-            } else if (kind == LanguageKeyword::import_names) {
-                if (forms.children(form).size() < 3) {
-                    return diagnostics_.add<DiagnosticKind::expected_import_module_name>(
-                        forms.token_span(tokens, form));
-                }
-
-                auto const module{forms.child(form, 1)};
-                auto provider_name{
-                    forms.text_id(diagnostics_, sources_, tokens, module, "import module")};
-                RETURN_IF_ERROR(provider_name);
-
-                auto const provider{std::ranges::find(names, *provider_name)};
-                if (provider == names.end()) {
-                    return diagnostics_.add<DiagnosticKind::unknown_lispb_module>(
-                        forms.token_span(tokens, module), strings_.view(*provider_name));
-                }
-
-                auto const index{static_cast<std::uint32_t>(provider - names.begin())};
-                if (states[index] == DefinitionState::resolving) {
-                    return diagnostics_.add<DiagnosticKind::module_cycle>(
-                        forms.token_span(tokens, module), chain, strings_.view(*provider_name));
-                }
-
-                RETURN_IF_ERROR(self(self, index));
-                auto const bindings{exports[index]};
-                auto const available{std::span{exported}.subspan(bindings.offset, bindings.count)};
-
-                for (auto requested : forms.children(form).subspan(2)) {
-                    auto name_result{
-                        forms.identifier(diagnostics_, sources_, tokens, requested, "import name")};
-                    RETURN_IF_ERROR(name_result);
-                    auto name{*name_result};
-
-                    auto found{std::ranges::find_if(
-                        available, [&](auto id) { return evaluator.binding(id).name == name; })};
-                    if (found == available.end()) {
-                        return diagnostics_.add<DiagnosticKind::module_does_not_export>(
-                            forms.token_span(tokens, requested),
-                            strings_.view(*provider_name),
-                            strings_.view(name));
-                    }
-
-                    RETURN_IF_ERROR(evaluator.import(file, *found, requested));
-                }
-            } else {
-                body.push_back(form);
+    auto const spelling = [&](FormId id) { return tokens.text_id(forms.token(id)); };
+    auto const exports = [&](std::size_t row, StringId name) {
+        for (auto form : forms.items(roots[row])) {
+            if (forms.head_keyword(tokens, form) == LanguageKeyword::export_names &&
+                std::ranges::contains(forms.children(form).subspan(1), name, spelling)) {
+                return true;
             }
         }
 
-        auto expand_forms_result{evaluator.expand_forms(forms.range(body))};
-        RETURN_IF_ERROR(expand_forms_result);
-        RETURN_IF_ERROR(analysis.bind_file(file, forms.items(*expand_forms_result)));
+        return false;
+    };
 
-        auto start{static_cast<std::uint32_t>(exported.size())};
+    auto const count{files.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        for (auto form : forms.items(roots[row])) {
+            if (forms.head_keyword(tokens, form) != LanguageKeyword::import_names) {
+                continue;
+            }
 
-        for (auto form : export_names) {
-            auto identifier_result2{
-                forms.identifier(diagnostics_, sources_, tokens, form, "export name")};
-            RETURN_IF_ERROR(identifier_result2);
-
-            auto id{evaluator.lookup(file, *identifier_result2)};
-            if (!id) {
-                return diagnostics_.add<DiagnosticKind::cannot_export_an_unbound_name>(
+            auto const items{forms.children(form)};
+            if (items.size() < 3) {
+                return diagnostics_.add<DiagnosticKind::expected_import_module_name>(
                     forms.token_span(tokens, form));
             }
 
-            exported.push_back(*id);
+            auto module{forms.text_id(diagnostics_, sources_, tokens, items[1], "import module")};
+            RETURN_IF_ERROR(module);
+
+            auto const provider{std::ranges::find(names, *module)};
+            if (provider == names.end()) {
+                return diagnostics_.add<DiagnosticKind::unknown_lispb_module>(
+                    forms.token_span(tokens, items[1]), strings_.view(*module));
+            }
+
+            auto const index{static_cast<std::size_t>(provider - names.begin())};
+            auto const source{sources[index]};
+            for (auto requested : items.subspan(2)) {
+                auto name{
+                    forms.identifier(diagnostics_, sources_, tokens, requested, "import name")};
+                RETURN_IF_ERROR(name);
+
+                if (!exports(index, *name)) {
+                    return diagnostics_.add<DiagnosticKind::module_does_not_export>(
+                        forms.token_span(tokens, requested),
+                        strings_.view(*module),
+                        strings_.view(*name));
+                }
+
+                auto const id{evaluator.lookup(source, *name)};
+                if (id && evaluator.binding(*id).source == source) {
+                    RETURN_IF_ERROR(evaluator.import(sources[row], *id, requested));
+                }
+            }
         }
-
-        exports[row] = {start, static_cast<std::uint32_t>(exported.size()) - start};
-        states[row] = DefinitionState::resolved;
-        chain.resize(prefix);
-        return {};
-    };
-
-    for (std::uint32_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(visit(visit, row));
     }
 
     return {};
@@ -237,13 +187,20 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     Forms forms;
     RETURN_IF_ERROR(parse(files, tokens, forms));
 
+    Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
+    RETURN_IF_ERROR(evaluator.bind_definitions(files.roots()));
+    RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator));
+    RETURN_IF_ERROR(evaluator.evaluate_definitions());
+    RETURN_IF_ERROR(evaluator.expand_macros(files.roots()));
+
     TypeGraph graph;
     SemanticModel semantic;
     cpp::Requests requests;
-    Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
     SchemaAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
-    RETURN_IF_ERROR(evaluate(files, tokens, forms, evaluator, analysis));
+    RETURN_IF_ERROR(analysis.bind_declarations(files.sources(), files.roots()));
+    RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator));
+    RETURN_IF_ERROR(evaluator.validate_exports(files.roots()));
 
     StringId constructors_path{};
     RETURN_IF_ERROR(analysis.analyze(constructors_path));

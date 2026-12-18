@@ -1578,6 +1578,18 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
     }
 }
 
+auto SchemaAnalyzer::bind_declarations(std::span<SourceFileId const> files,
+                                       std::span<ioj::IndexSpan const> roots) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    auto const count{files.size()};
+    for (std::size_t row{}; row < count; ++row) {
+        RETURN_IF_ERROR(bind_file(files[row], forms.items(roots[row])));
+    }
+
+    return {};
+}
+
 auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
     -> DiagnosticId {
     using Result = DiagnosticId;
@@ -1605,6 +1617,10 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
 
     for (auto form : expanded) {
         auto const word{forms.head_keyword(tokens, form)};
+        if (word == P::import_names || word == P::export_names) {
+            continue;
+        }
+
         if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
             return diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
                 forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form));

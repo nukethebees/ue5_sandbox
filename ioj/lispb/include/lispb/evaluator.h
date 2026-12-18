@@ -10,6 +10,7 @@
 #include <lispb/value_id.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -61,18 +62,17 @@ class Evaluator {
         , forms_{forms}
         , expansions_{expansions} {}
 
-    auto expansions() -> MacroExpansions& { return expansions_; }
     [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<ioj::IndexSpan>;
     auto bind_definitions(std::span<ioj::IndexSpan const> roots) -> DiagnosticId;
     auto evaluate_definitions() -> DiagnosticId;
     auto expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId;
+    auto validate_exports(std::span<ioj::IndexSpan const> roots) const -> DiagnosticId;
 
     auto bind(SourceFileId file,
               StringId name,
               BindingKind kind,
               FormId form,
               LanguageKeyword declaration_keyword = {}) -> ErrorOr<BindingId>;
-    auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
     auto import(SourceFileId file, BindingId id, FormId at) -> DiagnosticId;
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
@@ -104,6 +104,18 @@ class Evaluator {
   private:
     auto resolve(BindingId id) -> ErrorOr<ValueId>;
     [[nodiscard]] auto expand_expression(FormId form) -> ErrorOr<FormId>;
+    auto expand_form(FormId form,
+                     unsigned depth,
+                     ExpansionId trace,
+                     std::vector<FormId>& output,
+                     std::size_t& steps) -> DiagnosticId;
+    auto expand_into(FormId form,
+                     unsigned depth,
+                     ExpansionId& trace,
+                     std::vector<FormId>& output,
+                     std::size_t& steps) -> DiagnosticId;
+    auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
+    auto evaluate_macro(FormId form, BindingId id, ExpansionId& expansion) -> ErrorOr<FormId>;
     auto collect(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId>;
     auto materialize(FormId form, ValueId value) -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;

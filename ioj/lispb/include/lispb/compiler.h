@@ -17,7 +17,6 @@ class Evaluator;
 namespace compilation_files {
 struct View;
 }
-struct SchemaAnalyzer;
 
 class Compiler {
   public:
@@ -45,11 +44,10 @@ class Compiler {
                     std::filesystem::path const& path_base) -> DiagnosticId;
     auto scan(compilation_files::View const& files, Tokens& tokens) -> DiagnosticId;
     auto parse(compilation_files::View const& files, Tokens& tokens, Forms& forms) -> DiagnosticId;
-    auto evaluate(compilation_files::View const& files,
-                  Tokens const& tokens,
-                  Forms& forms,
-                  Evaluator& evaluator,
-                  SchemaAnalyzer& analysis) -> DiagnosticId;
+    auto resolve_imports(compilation_files::View const& files,
+                         Tokens const& tokens,
+                         Forms const& forms,
+                         Evaluator& evaluator) -> DiagnosticId;
 
     void reset_compilation();
 

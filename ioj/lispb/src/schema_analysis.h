@@ -1,5 +1,6 @@
 #pragma once
 #include "cpp_requests.h"
+#include <ioj/index_span.h>
 
 #include <lispb/bit_width.h>
 #include <lispb/declaration_indices.h>
@@ -49,6 +50,8 @@ struct SchemaAnalyzer {
 
     std::vector<Output> outputs;
 
+    auto bind_declarations(std::span<SourceFileId const> files,
+                           std::span<ioj::IndexSpan const> roots) -> DiagnosticId;
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
     auto analyze(StringId& constructors_path) -> DiagnosticId;
 

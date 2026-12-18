@@ -3,7 +3,6 @@
 (import compiler-types
   string_id
   source_file_id
-  definition_state
   index_span
   optional_string_id
   enumerator_id
@@ -19,9 +18,7 @@
   (column names string_id)
   (column sources source_file_id)
   (column tokens index_span)
-  (column roots index_span)
-  (column exports index_span)
-  (column states definition_state))
+  (column roots index_span))
 
 (table EnumMetadata
   (column description optional_string_id)

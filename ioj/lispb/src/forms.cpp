@@ -12,7 +12,6 @@
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -141,16 +140,6 @@ auto Forms::range(std::span<FormId const> const ids) -> ioj::IndexSpan {
     child_ids_.insert(child_ids_.end(), ids.begin(), ids.end());
 
     return range;
-}
-
-void Forms::replace_roots(ioj::IndexSpan& roots, std::span<FormId const> ids) {
-    if (ids.size() > roots.count) {
-        roots = range(ids);
-        return;
-    }
-
-    std::ranges::copy(ids, child_ids_.begin() + roots.offset);
-    roots.count = static_cast<std::uint32_t>(ids.size());
 }
 
 auto Forms::keyword(Diagnostics& diagnostics,
