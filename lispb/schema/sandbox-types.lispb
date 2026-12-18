@@ -3,7 +3,6 @@
 (external-type ioj_frame_change_kind)
 (external-type ioj_health)
 (external-type ioj_vector_3f (s7 :default #s7{#(0 0 0)}s7#))
-(external-type ioj_static_geometry_index)
 (external-type ioj_quaternion_4f)
 (external-type ioj_rotator_3d (s7 :default #s7{#(0 0 0)}s7#))
 (external-type ioj_rotator_3f)
@@ -89,8 +88,6 @@
     :header "ioj/sim/entities/entity_frame_change.h")
   (map ioj_health "::ioj::sim::Health" :header "ioj/sim/entities/health.h")
   (map ioj_vector_3f "Vector3f" :header "ioj/math_types.h")
-  (map ioj_static_geometry_index "ioj::sim::collision::StaticGeometryIndex"
-    :header "ioj/sim/collision/collision_types.h")
   (map ioj_quaternion_4f "ioj::Quaternion4f" :header "ioj/quaternion.h")
   (map ioj_rotator_3d "ioj::Rotator3d" :header "ioj/rotator_types.h")
   (map ioj_rotator_3f "Rotator3f" :header "ioj/rotator_types.h")

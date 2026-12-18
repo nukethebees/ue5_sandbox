@@ -1,11 +1,7 @@
 (import ioj-entity-id EntityId)
-(import sandbox-types ioj_static_geometry_index)
 
 (table EntityEntityOverlaps (column first_entities EntityId) (column second_entities EntityId))
-(table EntityStaticOverlaps
-  (column entities EntityId)
-  (column static_geometry_indices ioj_static_geometry_index))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/collision/entity_overlaps.h"
-    (namespace ioj::sim::collision EntityEntityOverlaps EntityStaticOverlaps)))
+    (namespace ioj::sim::collision EntityEntityOverlaps)))

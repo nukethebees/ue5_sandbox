@@ -492,7 +492,6 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
     auto const hit_locations{hits.locations().resolve()};
     auto const hit_flags{hits.hits()};
     auto const hit_entities{hits.entities()};
-    auto const hit_static_indices{hits.static_geometry_indices()};
     auto const half_size{grid_half_size(spec)};
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
     auto const trace_count{traces.num()};
@@ -500,7 +499,6 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
         auto const output_index{static_cast<std::size_t>(trace_index)};
         hit_flags[output_index] = TraceHit{};
         hit_entities[output_index] = EntityId{};
-        hit_static_indices[output_index] = invalid_static_geometry_index;
 
         auto const start{traces.starts[trace_index]};
         auto const end{traces.ends[trace_index]};
@@ -529,7 +527,6 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
 
         auto nearest_t{no_trace_hit};
         EntityId nearest_entity;
-        StaticGeometryIndex nearest_static_index{invalid_static_geometry_index};
         EntityId ignored_entity{};
         if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
             ignored_entity = ignored_entities[output_index];
@@ -566,7 +563,6 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                     if (hit_t < nearest_t) {
                         nearest_t = hit_t;
                         nearest_entity = id;
-                        nearest_static_index = invalid_static_geometry_index;
                     }
                 }
             }
@@ -574,14 +570,11 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
             auto const static_indices{static_storage_.aabb_indices_for_cell(
                 CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
             for (auto const static_index : static_indices) {
-                auto const static_aabb_index{
-                    static_cast<StaticGeometryIndex::value_type>(static_index)};
-                auto const hit_t{query_aabb(static_min_points[static_aabb_index],
-                                            static_max_points[static_aabb_index])};
+                auto const hit_t{
+                    query_aabb(static_min_points[static_index], static_max_points[static_index])};
                 if (hit_t < nearest_t) {
                     nearest_t = hit_t;
                     nearest_entity = EntityId{};
-                    nearest_static_index = StaticGeometryIndex{static_aabb_index};
                 }
             }
         }};
@@ -641,7 +634,6 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
 
             set_vector(hit_locations, trace_index, location);
             hit_entities[trace_index] = nearest_entity;
-            hit_static_indices[trace_index] = nearest_static_index;
             hit_flags[trace_index] = TraceHit{1};
         }
     }

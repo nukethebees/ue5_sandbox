@@ -44,7 +44,7 @@ void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
     auto const max_points{aabbs.max_points().resolve()};
 
     // Count AABB/cell membership and validate covered bounds.
-    for (StaticGeometryIndex::value_type aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
+    for (std::uint32_t aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
         auto const min_point{min_points[aabb_index]};
         auto const max_point{max_points[aabb_index]};
         auto const [min_cell, max_cell]{to_cell_coord_bounds(spec, min_point, max_point)};
@@ -89,7 +89,7 @@ void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
     // Fill packed AABB indices using range offsets as write cursors.
     aabb_indices_.resize(static_cast<std::size_t>(membership_count));
     std::pmr::vector<RangeOffset> write_indices{range_offsets_, &scratch};
-    for (StaticGeometryIndex::value_type aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
+    for (std::uint32_t aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
         assert(aabb_index < invalid_aabb_index);
         auto const packed_index{static_cast<AabbIndex>(aabb_index)};
         auto const min_point{min_points[aabb_index]};
