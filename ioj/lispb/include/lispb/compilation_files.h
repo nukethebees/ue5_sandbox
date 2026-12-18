@@ -11,7 +11,6 @@
 #include "ioj/single_allocation/view.h"
 #include "ioj/soa/storage.h"
 
-#include "lispb/evaluator.h"
 #include "lispb/indices.h"
 #include "lispb/syntax_indices.h"
 
@@ -30,12 +29,8 @@ using ioj::soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<StringId,
-                                                       SourceFileId,
-                                                       ioj::IndexSpan,
-                                                       ioj::IndexSpan,
-                                                       ioj::IndexSpan,
-                                                       DefinitionState>;
+using Columns =
+    ioj::soa_storage_detail::SchemaColumns<StringId, SourceFileId, ioj::IndexSpan, ioj::IndexSpan>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -44,8 +39,6 @@ struct Schema
     auto sources(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto tokens(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto roots(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto exports(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
-    auto states(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
 };
 
 /* **************************************** */
@@ -68,16 +61,9 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t sources_column{1ULL};
     static constexpr std::size_t tokens_column{2ULL};
     static constexpr std::size_t roots_column{3ULL};
-    static constexpr std::size_t exports_column{4ULL};
-    static constexpr std::size_t states_column{5ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.names(),
-                    source.sources(),
-                    source.tokens(),
-                    source.roots(),
-                    source.exports(),
-                    source.states());
+        return func(source.names(), source.sources(), source.tokens(), source.roots());
     }
 };
 
@@ -101,13 +87,11 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (6 logical, 6 physical):
+// Columns (4 logical, 4 physical):
 // names: lispb::StringId
 // sources: lispb::SourceFileId
 // tokens: ioj::IndexSpan
 // roots: ioj::IndexSpan
-// exports: ioj::IndexSpan
-// states: lispb::DefinitionState
 struct CompilationFiles
     : ioj::soa_storage_detail::OwnerRowOperations<
           CompilationFiles,
