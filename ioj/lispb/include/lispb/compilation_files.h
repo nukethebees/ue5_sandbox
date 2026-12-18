@@ -12,7 +12,6 @@
 #include "ioj/soa/storage.h"
 
 #include "lispb/indices.h"
-#include "lispb/syntax_indices.h"
 
 #include <cstddef>
 
@@ -29,16 +28,14 @@ using ioj::soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    ioj::soa_storage_detail::SchemaColumns<StringId, SourceFileId, ioj::IndexSpan, ioj::IndexSpan>;
+using Columns = ioj::soa_storage_detail::SchemaColumns<StringId, ioj::IndexSpan, ioj::IndexSpan>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto names(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto sources(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto tokens(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto roots(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto tokens(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto roots(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -58,12 +55,11 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t names_column{0ULL};
-    static constexpr std::size_t sources_column{1ULL};
-    static constexpr std::size_t tokens_column{2ULL};
-    static constexpr std::size_t roots_column{3ULL};
+    static constexpr std::size_t tokens_column{1ULL};
+    static constexpr std::size_t roots_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.names(), source.sources(), source.tokens(), source.roots());
+        return func(source.names(), source.tokens(), source.roots());
     }
 };
 
@@ -87,9 +83,8 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 4 physical):
+// Columns (3 logical, 3 physical):
 // names: lispb::StringId
-// sources: lispb::SourceFileId
 // tokens: ioj::IndexSpan
 // roots: ioj::IndexSpan
 struct CompilationFiles
