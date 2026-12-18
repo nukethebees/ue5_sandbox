@@ -757,7 +757,6 @@ void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
         scratch.line_of_sight_ends.const_view().resolve(),
         moving_half_extent,
         scratch.trace_hits.view(),
-        {},
         collision::TraceEntityFilter::ExcludeFighters);
     scratch.counters.hard_trace_count += trace_count;
 }

@@ -50,7 +50,6 @@ struct TraceRequest {
     ioj::vectors3f::ConstView end_locations{};
     ioj::Vector3f scalar_start{};
     std::span<ioj::sim::EntityId const> targets{};
-    std::span<ioj::sim::EntityId const> ignored_entities{};
     std::span<ioj::sim::EntityId> out_entity_ids{};
     std::span<ioj::sim::LineQueryResult> out_flags{};
 };
@@ -93,8 +92,7 @@ void trace_impl(ioj::sim::SpatialQueryManager const& queries,
         }
     }()};
 
-    queries.trace_closest_lines(
-        nullptr, {}, trace_view.starts, trace_view.ends, hits, request.ignored_entities);
+    queries.trace_closest_lines(nullptr, {}, trace_view.starts, trace_view.ends, hits);
 
     if constexpr (Mode == QueryMode::HitEntity) {
         for (std::uint32_t i{}; i < count; ++i) {
@@ -255,37 +253,23 @@ void SpatialQueryManager::has_line_of_sight_to_targets(
 void SpatialQueryManager::have_clear_lines(vectors3f::ConstView const start_locations,
                                            vectors3f::ConstView const end_locations,
                                            std::span<LineQueryResult> const clear_lines,
-                                           FrameMemoryResource* const scratch_resource,
-                                           std::span<EntityId const> const ignored_entities) const {
+                                           FrameMemoryResource* const scratch_resource) const {
     trace_impl<QueryMode::ClearLine>(*this,
                                      scratch_resource,
                                      {.start_locations = start_locations,
                                       .end_locations = end_locations,
-                                      .ignored_entities = ignored_entities,
                                       .out_flags = clear_lines});
 }
 
-void SpatialQueryManager::trace_closest_lines(
-    EntityTables const* const tables,
-    EntityId player_id,
-    vectors3f::ConstView const start_locations,
-    vectors3f::ConstView const end_locations,
-    TraceHits::CompactView const out_hits,
-    std::span<EntityId const> const ignored_entities) const {
+void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
+                                              EntityId player_id,
+                                              vectors3f::ConstView const start_locations,
+                                              vectors3f::ConstView const end_locations,
+                                              TraceHits::CompactView const out_hits) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
-    LineTraceBatch const traces{start_locations, end_locations};
-    if (ignored_entities.empty()) {
-        trace_aabbs_impl<TraceKind::Line,
-                         IgnoredEntityMode::None,
-                         collision::TraceEntityFilter::None>(
-            traces, out_hits, {}, {}, tables, player_id);
-    } else {
-        trace_aabbs_impl<TraceKind::Line,
-                         IgnoredEntityMode::PerTrace,
-                         collision::TraceEntityFilter::None>(
-            traces, out_hits, ignored_entities, {}, tables, player_id);
-    }
+    trace_aabbs_impl<TraceKind::Line, collision::TraceEntityFilter::None>(
+        {start_locations, end_locations}, out_hits, {}, tables, player_id);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(
@@ -293,41 +277,27 @@ void SpatialQueryManager::sweep_closest_aabbs(
     vectors3f::ConstView const end_locations,
     Vector3f const moving_half_extent,
     TraceHits::CompactView const out_hits,
-    std::span<EntityId const> const ignored_entities,
     collision::TraceEntityFilter const entity_filter) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
     LineTraceBatch const centre_paths{start_locations, end_locations};
     assert(is_nonnegative_finite(moving_half_extent));
 
-    auto const dispatch_filter{[&]<IgnoredEntityMode IgnoredMode>() {
-        switch (entity_filter) {
-            case collision::TraceEntityFilter::None:
-                trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, collision::TraceEntityFilter::None>(
-                    centre_paths, out_hits, ignored_entities, moving_half_extent, nullptr, {});
-                return;
-            case collision::TraceEntityFilter::ExcludeFighters:
-                trace_aabbs_impl<TraceKind::Sweep,
-                                 IgnoredMode,
-                                 collision::TraceEntityFilter::ExcludeFighters>(
-                    centre_paths, out_hits, ignored_entities, moving_half_extent, nullptr, {});
-                return;
-        }
-    }};
-
-    if (ignored_entities.empty()) {
-        dispatch_filter.template operator()<IgnoredEntityMode::None>();
-    } else {
-        dispatch_filter.template operator()<IgnoredEntityMode::PerTrace>();
+    switch (entity_filter) {
+        case collision::TraceEntityFilter::None:
+            trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::None>(
+                centre_paths, out_hits, moving_half_extent, nullptr, {});
+            return;
+        case collision::TraceEntityFilter::ExcludeFighters:
+            trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::ExcludeFighters>(
+                centre_paths, out_hits, moving_half_extent, nullptr, {});
+            return;
     }
 }
 
-template <SpatialQueryManager::TraceKind Kind,
-          SpatialQueryManager::IgnoredEntityMode IgnoredMode,
-          collision::TraceEntityFilter EntityFilter>
+template <SpatialQueryManager::TraceKind Kind, collision::TraceEntityFilter EntityFilter>
 void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
                                            TraceHits::CompactView const hits,
-                                           std::span<EntityId const> const ignored_entities,
                                            Vector3f const moving_half_extent,
                                            EntityTables const* const tables,
                                            EntityId player_id) const {
@@ -336,9 +306,6 @@ void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
     traces.validate();
     hits.validate();
     assert(traces.num() == hits.num());
-    if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
-        assert(ignored_entities.size() == static_cast<std::size_t>(traces.num()));
-    }
 
     if (traces.num() == 0) {
         return;
@@ -365,9 +332,8 @@ void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
     auto const trace_count{traces.num()};
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
-        auto const output_index{static_cast<std::size_t>(trace_index)};
-        hit_flags[output_index] = TraceHit{};
-        hit_entities[output_index] = EntityId{};
+        hit_flags[trace_index] = TraceHit{};
+        hit_entities[trace_index] = EntityId{};
 
         auto const start{traces.starts[trace_index]};
         auto const end{traces.ends[trace_index]};
@@ -396,10 +362,6 @@ void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
 
         auto nearest_t{collision::no_trace_hit};
         EntityId nearest_entity;
-        EntityId ignored_entity{};
-        if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
-            ignored_entity = ignored_entities[output_index];
-        }
 
         auto const trace_cell{[&](collision::CellIndex::value_type const cell_index) {
             auto const element{static_cast<std::size_t>(cell_index)};
@@ -410,15 +372,9 @@ void SpatialQueryManager::trace_aabbs_impl(LineTraceBatch const traces,
                     static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count)};
                 auto const aabb_offset{entity_storage_.cell_offsets[element]};
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
-                    auto const entity{entities[static_cast<std::size_t>(entity_index)]};
-                    auto const id{entity};
+                    auto const id{entities[entity_index]};
                     if (tables && !contains_entity(rows, player_id, id)) {
                         continue;
-                    }
-                    if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
-                        if (id == ignored_entity) {
-                            continue;
-                        }
                     }
                     if constexpr (EntityFilter == collision::TraceEntityFilter::ExcludeFighters) {
                         if (id.entity_type() == EntityType::Fighter) {

@@ -69,20 +69,17 @@ struct SpatialQueryManager {
     void have_clear_lines(vectors3f::ConstView start_locations,
                           vectors3f::ConstView end_locations,
                           std::span<LineQueryResult> clear_lines,
-                          FrameMemoryResource* scratch_resource,
-                          std::span<EntityId const> ignored_entities = {}) const;
+                          FrameMemoryResource* scratch_resource) const;
     void trace_closest_lines(EntityTables const* tables,
                              EntityId player_id,
                              vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
-                             TraceHits::CompactView out_hits,
-                             std::span<EntityId const> ignored_entities = {}) const;
+                             TraceHits::CompactView out_hits) const;
     void sweep_closest_aabbs(
         vectors3f::ConstView start_locations,
         vectors3f::ConstView end_locations,
         Vector3f moving_half_extent,
         TraceHits::CompactView out_hits,
-        std::span<EntityId const> ignored_entities = {},
         collision::TraceEntityFilter entity_filter = collision::TraceEntityFilter::None) const;
 
     /* **************************************** */
@@ -173,17 +170,9 @@ struct SpatialQueryManager {
         Sweep,
     };
 
-    enum class IgnoredEntityMode : std::uint8_t {
-        None,
-        PerTrace,
-    };
-
-    template <TraceKind Kind,
-              IgnoredEntityMode IgnoredMode,
-              collision::TraceEntityFilter EntityFilter>
+    template <TraceKind Kind, collision::TraceEntityFilter EntityFilter>
     void trace_aabbs_impl(LineTraceBatch traces,
                           TraceHits::CompactView hits,
-                          std::span<EntityId const> ignored_entities,
                           Vector3f moving_half_extent,
                           EntityTables const* tables,
                           EntityId player_id) const;
