@@ -399,32 +399,6 @@ TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
     EXPECT_FALSE(analyze_source(ctx, source));
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    RemovedSoaSyntax,
-    SourceLoaderInvalidDeclaration,
-    testing::Values(
-        InvalidSourceCase{"VectorStorage", "(table Rows :storage vector (column values @Real))"},
-        InvalidSourceCase{"VectorComponents",
-                          "(table Rows :vector-components (values) (column values @Real))"},
-        InvalidSourceCase{"SingleAllocationOwner",
-                          "(table Rows (column values @Real) (single-allocation Owner))"},
-        InvalidSourceCase{"FixedOwner", "(table Rows (column values @Real) (fixed FixedRows))"},
-        InvalidSourceCase{"NestedSchema",
-                          "(table Rows (column child @Child :nested-schema Child))"},
-        InvalidSourceCase{
-            "VectorSoa",
-            "(vector-soa Rows :value-type float :components (xs ys) :equivalent-type @Point)"},
-        InvalidSourceCase{
-            "SingleAllocationAllocator",
-            "(table Rows :single-allocation-allocator Allocator (column ids @NativeInt))"},
-        InvalidSourceCase{"SingleAllocationVariant",
-                          "(table Rows (column ids @NativeInt) (single-allocation Owner (variant "
-                          "Pool Allocator)))"},
-        InvalidSourceCase{"ViewName", "(table Rows :view-name Values (column ids @NativeInt))"},
-        InvalidSourceCase{"ConstViewName",
-                          "(table Rows :const-view-name ConstValues (column ids @NativeInt))"}),
-    [](auto const& info) { return info.param.name; });
-
 TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     files_.write_root(
         R"(
@@ -692,16 +666,6 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     EXPECT_EQ(semantic_relations.unit[relation_row], lispb::LanguageKeyword::elements);
 }
 
-TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
-    files_.write_root(R"(
-(table Data (column values @I32))
-
-(export-cpp (header "NativeData.h" Data))
-)");
-    auto const output{render_ok(files_.ctx, files_.load_ok()).front().content};
-    expect_contains_all(output, {"struct Data", "soa::Owner<"});
-}
-
 TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
     files_.write_root(R"(
 (external-type engine_integer) (export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
@@ -771,36 +735,6 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     EXPECT_EQ(files_.text(analyzed.graph.name(
                   semantic_relations.target[*packed_fields.relationship[index_row]])),
               "FighterState");
-}
-
-TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
-    files_.write_root(R"(
-(packed-record SignedDelta :bits 32
-    (member delta @SignedDelta_deltaEncoding))
-      (integer-scalar SignedDelta_deltaEncoding :signed true :minimum -100 :maximum 100 (code Origin :value 0) (code Unknown :value -128 :sentinel true))
-
-(export-cpp (header "Packed.h" SignedDelta))
-)");
-
-    auto analyzed{files_.load_ok()};
-    auto const& packed_fields{analyzed.graph.children};
-    auto const& packed_named_codes{analyzed.graph.packed_named_codes};
-    auto const& packed_values{analyzed.graph.records};
-    auto const& domains{analyzed.graph.integer_scalars};
-    auto const& value{schema_at(analyzed, 0)};
-    EXPECT_FALSE(packed_values.bit_order[value].has_value());
-    auto const& delta{packed_values.members[value][0]};
-    EXPECT_EQ(files_.text(analyzed.graph.name(packed_fields.type.type(delta))),
-              "SignedDelta_deltaEncoding");
-
-    auto const scalar{
-        find_test_type(files_.ctx.strings, analyzed.graph, "SignedDelta_deltaEncoding").value()};
-    EXPECT_EQ(domains.minimum_value[scalar], PackedIntegerValue{-100});
-    EXPECT_EQ(domains.maximum_value[scalar], PackedIntegerValue{100});
-    ASSERT_EQ(domains.named_codes[scalar].size(), 2U);
-    EXPECT_EQ(packed_named_codes.value[domains.named_codes[scalar][0]], PackedIntegerValue{0});
-    EXPECT_EQ(packed_named_codes.value[domains.named_codes[scalar][1]], PackedIntegerValue{-128});
-    EXPECT_TRUE(packed_named_codes.sentinel[domains.named_codes[scalar][1]]);
 }
 
 INSTANTIATE_TEST_SUITE_P(

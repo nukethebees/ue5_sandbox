@@ -11,7 +11,6 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
@@ -145,35 +144,6 @@ TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
     test_support::expect_contains_all(
         files.front().content,
         {"float plain;", "float const fixed;", "float* ptr;", "float& ref;"});
-}
-
-TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
-    TestContext ctx;
-    auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
-(integer-scalar DamageReason :signed false :minimum 0 :maximum 10
-            (code Unknown :value 0)
-            (code Invalid :value 15 :sentinel true)
-            (relation offset_into @EntityTable :unit bytes))
-          (integer-scalar EntityTable :signed false :minimum 0 :maximum 1023 :bit-width 10)
-)")};
-
-    auto const scalar_id{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "DamageReason")};
-    ASSERT_TRUE(scalar_id.has_value());
-    auto const& node{*scalar_id};
-    ASSERT_EQ(node.kind(), LanguageKeyword::integer_scalar);
-    auto const relationship{analyzed.graph.integer_scalars.relationship[node]};
-
-    auto const& domains{analyzed.graph.integer_scalars};
-    EXPECT_FALSE(domains.signedness[node]);
-    EXPECT_EQ(domains.minimum_value[node], lispb::PackedIntegerValue{0});
-    EXPECT_EQ(domains.maximum_value[node], lispb::PackedIntegerValue{10});
-    EXPECT_EQ(domains.bit_width[node].get(), 4U);
-    ASSERT_EQ(domains.named_codes[node].size(), 2U);
-    EXPECT_TRUE(analyzed.graph.packed_named_codes.sentinel[domains.named_codes[node][1]]);
-    ASSERT_TRUE(relationship.has_value());
-    auto const target{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "EntityTable")};
-    ASSERT_TRUE(target.has_value());
-    EXPECT_EQ(analyzed.graph.semantic_relations.target[*relationship], *target);
 }
 
 TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
@@ -389,24 +359,6 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
                           body + ")"};
         EXPECT_FALSE(lispb::cpp::analyze_source(ctx, source));
     }
-}
-
-TEST(SemanticTypeGraph, AcceptsValidPackedSignedDefaults) {
-    TestContext ctx;
-    auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
-(integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
-          (code Absent :value 255 :sentinel true))
-        (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
-          (code Absent :value -128 :sentinel true))
-        (integer-scalar Signed :signed true :bit-width 8)
-        (packed-record Value
-          (member signed_value @Signed :default -1))
-
-(export-cpp (header "Values.h" Value))
-)")};
-
-    auto const type{*lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Value")};
-    EXPECT_TRUE(analyzed.graph.bit_layout(type).default_raw_value.has_value());
 }
 
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {

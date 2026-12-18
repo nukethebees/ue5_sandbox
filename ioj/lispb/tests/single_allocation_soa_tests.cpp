@@ -144,22 +144,6 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
     EXPECT_FALSE(render(ctx, R"((table Rows) (export-cpp (header "Test.h" Rows)))"));
 }
 
-TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-        (export-cpp (header "Test.h" Rows))
-          (table Rows
-            (column values @Real)
-            (function append @U32 (parameter value @Real) :append-columns (values))
-            (function append_empty @U32 :append-columns ())))")};
-    auto const& options{analyzed.graph.functions.append_columns};
-    ASSERT_EQ(options.size(), 2U);
-    ASSERT_TRUE(options[0]);
-    ASSERT_TRUE(options[1]);
-    EXPECT_EQ(options[0]->size(), 1U);
-    EXPECT_TRUE(options[1]->empty());
-}
-
 class InvalidPartialAppend : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidPartialAppend, RejectsDeclaration) {

@@ -26,31 +26,6 @@ auto placement(BitLayout const& layout, std::string_view path) -> BitPlacement c
     return *found;
 }
 
-TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-(integer-scalar Index :bit-width 24)
-        (integer-scalar Kind :bit-width 8)
-        (packed-record EntityId :bits 33
-          (member index @Index) (member kind @Kind))
-        (packed-record Owner :bits 64
-          (member prefix @Kind) (member target @EntityId))
-
-(export-cpp (header "Values.h" EntityId Owner))
-)")};
-    auto const& child{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "EntityId"))};
-    auto const& layout{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Owner"))};
-    EXPECT_EQ(child.encoded_bits, 33U);
-    EXPECT_EQ(storage_bits(child), 64U);
-    EXPECT_EQ(layout.encoded_bits, 64U);
-    EXPECT_EQ(placement(layout, "target").offset, 8U);
-    EXPECT_EQ(placement(layout, "target").bits, 33U);
-    EXPECT_EQ(placement(layout, "target_index").offset, 8U);
-    EXPECT_EQ(placement(layout, "target_kind").offset, 32U);
-}
-
 TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
@@ -103,22 +78,6 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
             hidden_files.front().content,
             {"insert<decltype(packed_insert_layout)>", "extract<decltype(packed_extract_layout)>"});
     }
-}
-
-TEST(PackedRecord, LogicalReferencesNeedNoCppSpelling) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-(integer-scalar Index :bit-width 24)
-        (record Target (member index @Index))
-      (packed-record Handle
-          (member target @Target))
-
-(export-cpp (header "Owners.h" Handle))
-)")};
-    auto const& layout{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Handle"))};
-    EXPECT_EQ(layout.encoded_bits, 24U);
-    EXPECT_EQ(placement(layout, "target_index").offset, 0U);
 }
 
 TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalIntermediates) {

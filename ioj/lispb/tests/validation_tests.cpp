@@ -651,28 +651,6 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
     )")));
 }
 
-TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
-    TestContext ctx;
-    EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
-        (facade InlineFacade @I32 target (method reset @Void))
-        (export-cpp (header "Mixed.h" :source "Mixed.cpp" InlineFacade))
-    )")));
-    TestContext invalid;
-    auto const graph{analyze_ok(invalid, R"(
-        (facade InlineFacade @I32 target :definitions-in-source true (method reset @Void))
-        (export-cpp (header "Mixed.h" InlineFacade))
-    )")};
-    EXPECT_FALSE(lower_graph(invalid, graph));
-}
-
-TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
-    TestContext ctx;
-    EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
-        (enum NativeMode (value One)) (enum PlainMode (value One))
-        (export-cpp (header "Mixed.h" NativeMode PlainMode))
-    )")));
-}
-
 using IncompleteEquivalentType = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {

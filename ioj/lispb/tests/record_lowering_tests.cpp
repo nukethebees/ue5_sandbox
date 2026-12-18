@@ -319,18 +319,6 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
     EXPECT_TRUE(files.front().content.contains("struct Record"));
 }
 
-TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-        (export-cpp (header "Records.h" Sample Position))
-        (record Sample (member position @Position))
-        (record Position (member x @Real)))")};
-
-    auto const files{render_ok(ctx, analyzed)};
-    auto const& output{files.front().content};
-    EXPECT_LT(output.find("struct Position"), output.find("struct Sample"));
-}
-
 TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(

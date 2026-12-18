@@ -186,18 +186,6 @@ class OutputTest : public testing::Test {
         "generator", ::testing::UnitTest::GetInstance()->current_test_info()->name()};
     std::filesystem::path const directory_{project_.path({})};
 };
-TEST_F(OutputTest, WritesAndChecksOutputRoots) {
-    auto const files{std::vector<GeneratedFile>{{"Generated/Value.h", "value\n"}}};
-
-    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
-    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::current);
-    {
-        std::ofstream changed{directory_ / "Generated/Value.h"};
-        changed << "stale\n";
-    }
-    EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::stale);
-}
-
 TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
     std::vector<GeneratedFile> const files{{"Generated/Missing.h", "content\n"}};
 

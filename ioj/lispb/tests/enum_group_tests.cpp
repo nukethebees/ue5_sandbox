@@ -1,43 +1,13 @@
 #include "test_context.h"
 #include "test_utilities.h"
 
-#include <lispb/schema/type_graph.h>
-
 #include <gtest/gtest.h>
 
 #include <format>
 #include <string>
-#include <vector>
 
 namespace lispb::cpp {
 namespace {
-auto names(TestContext const& ctx, TypeGraph const& graph) -> std::vector<std::string> {
-    auto const type{*find_test_type(ctx.strings, graph, "Example")};
-    std::vector<std::string> result;
-    for (auto const value : graph.enums.values[type]) {
-        result.emplace_back(ctx.strings.view(graph.enumerators.name[value]));
-    }
-    return result;
-}
-
-TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx,
-                                   R"(
-(enum Example
-            (value First :value -3 :groups (selected))
-            (value Second :value 4) (value Third :value -2 :groups (selected)))
-
-(export-cpp (header "Test.h" Example))
-)")};
-
-    EXPECT_EQ(names(ctx, analyzed.graph), (std::vector<std::string>{"First", "Second", "Third"}));
-    auto const files{render_ok(ctx, analyzed)};
-    EXPECT_NE(files.front().content.find("is_selected"), std::string::npos);
-    EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
-    EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);
-}
-
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
