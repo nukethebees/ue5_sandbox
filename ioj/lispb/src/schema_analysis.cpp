@@ -1906,8 +1906,9 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
     return ok<Result>(std::move(*settings), std::move(members));
 }
 
-auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
-    using Result = ErrorOr<AnalyzedSchema>;
+auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
+    using Result = DiagnosticId;
+
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
     for (auto const& [id, type] : definitions) {
@@ -1937,15 +1938,14 @@ auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
     }
     RETURN_IF_ERROR(finalize());
 
-    StringId constructors_path;
     for (auto const& [source, item] : outputs) {
         file = source;
         if (item.keyword == P::s7_constructors) {
             auto fields{read_fields(item.form, P::s7_constructors, 1)};
             RETURN_IF_ERROR(fields);
             if (constructors_path.value) {
-                return err<Result>(diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
-                    forms.token_span(tokens, item.form), "s7-constructors"));
+                return diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
+                    forms.token_span(tokens, item.form), "s7-constructors");
             }
 
             ASSIGN_OR_RETURN(constructors_path,
@@ -1964,8 +1964,7 @@ auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
         }
     }
 
-    return ok<Result>(
-        std::move(graph), std::move(semantic), std::move(requests), constructors_path);
+    return {};
 }
 
 }

@@ -57,12 +57,15 @@ flowchart TD
     Records --> Reset
     Reset --> Load["Load each source from its overlay or disk"]
     Overlays --> Load
-    Load --> Local["Compilation files, tokens, forms and evaluator"]
-    Local --> ResultData["AnalyzedSchema"]
-    ResultData --> Graph["Immutable TypeGraph"]
-    ResultData --> Semantic["Immutable SemanticModel"]
-    ResultData --> Requests["Bound C++ requests"]
-    ResultData -->|Constructor path| Scheme
+    subgraph Local["Compiler::compile locals"]
+        Load --> FrontEnd["Files, tokens, forms and evaluator"]
+        FrontEnd --> Analysis["SchemaAnalyzer"]
+        Analysis --> Graph["TypeGraph"]
+        Analysis --> Semantic["SemanticModel"]
+        Analysis --> Requests["Bound C++ requests"]
+        Analysis --> Path["Constructor path"]
+    end
+    Path --> Scheme
     Requests -->|Move file options| Export
     Graph & Semantic --> Export["C++ representations and emission decisions"]
     Graph & Semantic --> Scheme["Scheme and documentation"]
@@ -72,7 +75,6 @@ flowchart TD
     IR -->|Move out| Result["Caller owns artifacts and publication options"]
 ```
 
-Tokens, forms, unresolved names and evaluator bindings expire when `Compiler::analyze` returns.
 Each exported header owns its file options, include path, definition order and forward declarations.
 Diagnostics, source file IDs, spans and macro expansion records remain valid until the next
 compilation reset. Interned strings and unsaved overlays survive the reset.

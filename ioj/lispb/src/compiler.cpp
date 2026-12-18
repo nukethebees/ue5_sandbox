@@ -1,5 +1,6 @@
 #include <lispb/compiler.h>
 
+#include "cpp_requests.h"
 #include "documentation.h"
 #include "schema_analysis.h"
 #include "validation.h"
@@ -13,6 +14,7 @@
 #include <lispb/forms.h>
 #include <lispb/generator.h>
 #include <lispb/handle_range.h>
+#include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/lexer.h>
 #include <lispb/parser.h>
@@ -184,8 +186,10 @@ void Compiler::reset_compilation() {
     sources_.clear();
 }
 
-auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorOr<AnalyzedSchema> {
-    using Result = ErrorOr<AnalyzedSchema>;
+auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
+    using Result = ErrorOr<CompiledTarget>;
+    reset_compilation();
+
     auto files{load_files(project, target)};
     RETURN_IF_ERROR(files);
 
@@ -195,25 +199,20 @@ auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorO
     Forms forms;
     RETURN_IF_ERROR(parse(*files, tokens, forms));
 
+    TypeGraph graph;
+    SemanticModel semantic;
+    cpp::Requests requests;
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator};
+    SchemaAnalyzer analysis{
+        diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
     RETURN_IF_ERROR(evaluate(project, *files, tokens, forms, evaluator, analysis));
 
-    return analysis.analyze();
-}
-
-auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
-    using Result = ErrorOr<CompiledTarget>;
-    reset_compilation();
-
-    auto analyzed{analyze(project, target)};
-    RETURN_IF_ERROR(analyzed);
-    auto const& graph{analyzed->graph};
-    auto const& semantic{analyzed->semantic};
+    StringId constructors_path{};
+    RETURN_IF_ERROR(analysis.analyze(constructors_path));
 
     cpp::CppTypes types{strings_};
     auto output{
-        detail::resolve_cpp_export(diagnostics_, graph, semantic, std::move(analyzed->cpp), types)};
+        detail::resolve_cpp_export(diagnostics_, graph, semantic, std::move(requests), types)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
@@ -232,7 +231,7 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
 
     collect_cpp_artifacts(compilation, *rendered);
     RETURN_IF_ERROR(generate_constructors(
-        diagnostics_, compilation, project, graph, semantic, analyzed->constructors_path));
+        diagnostics_, compilation, project, graph, semantic, constructors_path));
     RETURN_IF_ERROR(
         generate_documentation(diagnostics_, compilation, project, target, graph, semantic));
 

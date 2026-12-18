@@ -29,24 +29,17 @@
 namespace lispb {
 class Evaluator;
 
-struct AnalyzedSchema {
-    TypeGraph graph;
-    SemanticModel semantic;
-    cpp::Requests cpp;
-    StringId constructors_path;
-};
-
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
     Sources const& sources;
     Tokens const& tokens;
     Forms const& forms;
     Evaluator& evaluator;
+    TypeGraph& graph;
+    SemanticModel& semantic;
+    cpp::Requests& requests;
 
     SourceFileId file{};
-    TypeGraph graph;
-    SemanticModel semantic;
-    cpp::Requests requests;
     std::map<BindingId, TypeId> definitions;
 
     struct Output {
@@ -57,7 +50,7 @@ struct SchemaAnalyzer {
     std::vector<Output> outputs;
 
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
-    auto analyze() -> ErrorOr<AnalyzedSchema>;
+    auto analyze(StringId& constructors_path) -> DiagnosticId;
 
     std::set<BindingId> assigned;
 
