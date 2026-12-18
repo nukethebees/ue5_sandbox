@@ -73,8 +73,6 @@
   (diagnostic diagnostic_no_arguments
     mask_dimension_must_contain_an_index_name_and_extent_expression
     "mask dimension must contain an index name and extent expression")
-  (diagnostic diagnostic_no_arguments table_column_may_have_only_one_relationship
-    "Table column may have only one relationship")
   (diagnostic diagnostic_no_arguments only_one_projections_form_is_permitted
     "only one projections form is permitted")
   (diagnostic diagnostic_no_arguments only_one_s7_projection_is_permitted
@@ -93,8 +91,6 @@
     "member s7 requires an S7 projection")
   (diagnostic diagnostic_no_arguments only_one_member_s7_form_is_permitted
     "only one member s7 form is permitted")
-  (diagnostic diagnostic_no_arguments member_may_have_only_one_relationship
-    "member may have only one relationship")
   (diagnostic diagnostic_no_arguments expected_enum_accessor_enum_enumerator
     "expected :enum-accessor (@Enum Enumerator)")
   (diagnostic diagnostic_no_arguments expected_a_lispb_enum_reference
@@ -118,8 +114,6 @@
     "tagged union has more than one tag")
   (diagnostic diagnostic_no_arguments tagged_union_requires_at_least_one_case
     "tagged union requires at least one case")
-  (diagnostic diagnostic_no_arguments integer_scalar_may_have_only_one_relationship
-    "integer scalar may have only one relationship")
   (diagnostic diagnostic_no_arguments duplicate_integer_scalar_operator
     "duplicate integer scalar operator")
   (diagnostic diagnostic_no_arguments integer_scalar_requires_bit_width_or_both_minimum_and_maximum
@@ -299,10 +293,6 @@
     "Conflicting scalar descriptions for C++ type '{}'")
   (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
   (diagnostic diagnostic_string must_not_be_blank "{} must not be blank")
-  (diagnostic diagnostic_string offset_into_requires_an_explicit_unit
-    "{} 'offset_into' requires an explicit unit")
-  (diagnostic diagnostic_string unit_is_only_valid_for_offset_into
-    "{} unit is only valid for 'offset_into'")
   (diagnostic diagnostic_string has_a_non_defaulted_parameter_after_a_defaulted_one
     "{} has a non-defaulted parameter after a defaulted one")
   (diagnostic diagnostic_string append_columns_requires_a_mutable_owner_function_without_a_body
@@ -464,8 +454,6 @@
   (diagnostic diagnostic_string_int32_int32_int32 must_be_in_the_range_got
     "{} must be in the range {}..{}, got {}")
 
-  (diagnostic diagnostic_string_keyword relationship_s_requires_an_unsigned_integer_scalar
-    "{} relationship '{:s}' requires an unsigned integer scalar")
   (diagnostic diagnostic_string_keyword incompatible_operand "incompatible operand {} for {}")
 
   (diagnostic diagnostic_string_magnitude has_duplicate_code_value "{} has duplicate code value: {}")
@@ -525,8 +513,6 @@
   (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
   (diagnostic diagnostic_string_string missing_cpp_owner
     "Logical layout schema '{}' has no C++ owner for {}")
-  (diagnostic diagnostic_string_string relationship_target_must_resolve_to_a_declared_semantic_type
-    "{} relationship target '{}' must resolve to a declared semantic type")
   (diagnostic diagnostic_string_string collides_with_generated_api
     "{} collides with generated API: {}")
   (diagnostic diagnostic_string_string must_be_a_cpp_identifier "{} must be a C++ identifier: {}")
