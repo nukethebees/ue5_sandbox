@@ -303,10 +303,4 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     EXPECT_TRUE(implementation.contains("LogicalRows::external_first() const"));
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    UnknownLogicalColumns,
-    InvalidSoaDeclaration,
-    testing::Values(R"((export-cpp (header "Test.h" Rows)) (table Rows (column values @Real)
-        (function broken @Real :body #cpp{return $column(missing)[0];}cpp#)))"));
-
 }

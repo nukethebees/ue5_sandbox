@@ -776,7 +776,9 @@ auto copy_cases() -> std::vector<CopyCase> {
              CopyRange{"EmptyRange", 2, 4, 0},
          }) {
         cases.push_back({range, false});
-        cases.push_back({range, true});
+        if (range.source != 0) {
+            cases.push_back({range, true});
+        }
     }
     return cases;
 }

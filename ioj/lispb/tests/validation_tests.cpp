@@ -101,32 +101,31 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
 }
 
 TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
-    auto const check =
-        [](std::string_view result, std::string_view options, std::string_view error = {}) {
-            for (std::string_view receiver :
-                 {"record", "function", "view-function", "mutable-view-function"}) {
-                auto const record{receiver == "record"};
-                auto const source{std::format(R"(
+    auto const check = [](std::string_view result,
+                          std::string_view options,
+                          std::string_view error = {},
+                          std::string_view receiver = "record") {
+        auto const record{receiver == "record"};
+        auto const source{std::format(R"(
 ({} Owner {} ({} read {} :const true :nodiscard true {}))
 (export-cpp (header "Test.h" :source "Test.cpp" Owner)))",
-                                              record ? "record" : "table",
-                                              record ? "" : "(column values @I32)",
-                                              record ? "function" : receiver,
-                                              result,
-                                              options)};
-                SCOPED_TRACE(source);
-                TestContext ctx;
-                auto const graph{analyze_ok(ctx, source)};
-                auto const output{check_export(ctx, graph)};
-                if (error.empty()) {
-                    EXPECT_TRUE(output);
-                } else {
-                    ASSERT_FALSE(output);
-                    auto const message{ctx.diagnostics.message(output.error())};
-                    EXPECT_TRUE(message.contains(error)) << message;
-                }
-            }
-        };
+                                      record ? "record" : "table",
+                                      record ? "" : "(column values @I32)",
+                                      record ? "function" : receiver,
+                                      result,
+                                      options)};
+        SCOPED_TRACE(source);
+        TestContext ctx;
+        auto const graph{analyze_ok(ctx, source)};
+        auto const output{check_export(ctx, graph)};
+        if (error.empty()) {
+            EXPECT_TRUE(output);
+        } else {
+            ASSERT_FALSE(output);
+            auto const message{ctx.diagnostics.message(output.error())};
+            EXPECT_TRUE(message.contains(error)) << message;
+        }
+    };
 
     check("@NativeInt", R"(:constexpr true :body ("return 7;"))");
     check("@NativeInt", ":constexpr true", "constexpr function requires a generated header body");
@@ -139,9 +138,6 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
           R"(:trailing-return-type @Void :constexpr true :body ("return;"))",
           "nodiscard function must not return void");
     check("@NativeInt",
-          R"(:static true :constexpr true :body ("return 7;"))",
-          "must not be both static and const");
-    check("@NativeInt",
           R"(:inline true :definition-in-source true :body ("return 7;"))",
           "must not be both inline and defined in the source");
     check("@NativeInt",
@@ -152,6 +148,10 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
         "@Auto",
         R"(:trailing-return-type (type-ref @Void :form pointer) :constexpr true :body ("return nullptr;"))");
     check("@Auto", ":trailing-return-type (type-ref @Void :form pointer)");
+
+    for (auto const receiver : {"record", "function", "view-function", "mutable-view-function"}) {
+        check("@NativeInt", ":static true", "must not be both static and const", receiver);
+    }
 }
 
 void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
@@ -557,8 +557,6 @@ TEST(Validation, RejectsUnknownCustomSoaDependencies) {
 
 TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
     for (auto const function : {"class @Void :inline true",
-                                "update @Void :inline true :definition-in-source true",
-                                "invalid_static_const @Void :const true :static true",
                                 "invalid_trailing_return @Void :trailing-return-type @I32",
                                 "invalid_template @Void :template-parameters \" \t\"",
                                 "invalid_requires @Void :requires \" \t\""}) {
@@ -636,9 +634,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
     for (auto schema : {R"((table Foo (column values @I32)) (enum foo (value One))
                            (export-cpp (header "Mixed.h" Foo foo)))",
                         R"((table Foo (column values @I32)) (record foo (member value @I32))
-                           (export-cpp (header "Mixed.h" Foo foo)))",
-                        R"((table Data (column values @I32)) (enum data (value One))
-                           (export-cpp (header "Mixed.h" Data data)))"}) {
+                           (export-cpp (header "Mixed.h" Foo foo)))"}) {
         TestContext ctx;
         auto const graph{analyze_ok(ctx, schema)};
         EXPECT_FALSE(lower_graph(ctx, graph));

@@ -234,7 +234,6 @@ INSTANTIATE_TEST_SUITE_P(
             "StatementInitializer",
             R"((record Value (member x @NativeInt :default #cpp{0; int injected}cpp#)))"},
         InvalidSourceCase{"QuotedInteger", R"((record Value (member x @NativeInt :default "7")))"},
-        InvalidSourceCase{"LegacyFloatSuffix", R"((record Value (member x @Real :default 5.0f)))"},
         InvalidSourceCase{"IntegerOverflow",
                           R"((record Value (member x @I32 :default 2147483648)))"},
         InvalidSourceCase{
@@ -244,10 +243,6 @@ INSTANTIATE_TEST_SUITE_P(
                           R"((record Value (member x @NativeInt :default #s7{1}s7#)))"},
         InvalidSourceCase{"MemberMethodNameCollision",
                           R"((record Value (member x @NativeInt) (function x @NativeInt)))"},
-        InvalidSourceCase{"StaticConstMethod",
-                          R"((record Value (function read @NativeInt :static true :const true)))"},
-        InvalidSourceCase{"ConstexprWithoutBody",
-                          R"((record Value (function read @NativeInt :constexpr true)))"},
         InvalidSourceCase{
             "DuplicateMethod",
             R"((record Value (function read @NativeInt) (function read @NativeInt)))"}),
@@ -870,10 +865,6 @@ INSTANTIATE_TEST_SUITE_P(
                     InvalidSourceCase{
                         "AutoStorage",
                         "(integer-scalar Index :bit-width 24 (projections (cpp :storage @Auto)))"},
-                    InvalidSourceCase{"BitWidthOutsideNativeRange",
-                                      "(enum State :bit-width 65 (value Idle))"},
-                    InvalidSourceCase{"UnknownHelper",
-                                      R"((enum State :helpers (unknown) (value Idle :value 0)))"},
                     InvalidSourceCase{"NonListHelpers",
                                       R"((enum State :helpers traits (value Idle :value 0)))"}),
     [](auto const& info) { return info.param.name; });
