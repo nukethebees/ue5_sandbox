@@ -7,9 +7,6 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/project.h>
-#include <lispb/project_module_id.h>
-#include <lispb/publication_options.h>
 #include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
@@ -18,10 +15,10 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -30,13 +27,14 @@ namespace {
 
 auto documentation_roots(Diagnostics& diagnostics,
                          TypeGraph const& graph,
-                         std::span<StringId const> roots) -> ErrorOr<std::vector<TypeId>> {
+                         std::span<std::string_view const> roots) -> ErrorOr<std::vector<TypeId>> {
     using Result = ErrorOr<std::vector<TypeId>>;
 
     auto& strings{diagnostics.strings()};
     std::vector<TypeId> records;
 
-    for (auto const root : roots) {
+    for (auto const name : roots) {
+        auto const root{strings.find(name)};
         auto const before{records.size()};
 
         for (auto const type : graph.types()) {
@@ -48,8 +46,8 @@ auto documentation_roots(Diagnostics& diagnostics,
         }
 
         if (before == records.size()) {
-            return err<Result>(diagnostics.add<DiagnosticKind::unknown_documentation_root>(
-                {}, strings.view(root)));
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::unknown_documentation_root>({}, name));
         }
     }
 
@@ -110,24 +108,6 @@ auto scheme_reference(Strings const& strings,
 
 } // namespace
 
-auto publication_options(Project const& project, ProjectModuleId target) -> PublicationOptions {
-    PublicationOptions publication{.path_base = project.root,
-                                   .output_root = project.output_path(target),
-                                   .entry = std::string{project.module_name(target)}};
-    auto const count{project.module_count()};
-
-    for (std::uint32_t index{}; index < count; ++index) {
-        auto const module{ProjectModuleId{index}};
-        publication.entries.emplace(project.module_name(module));
-        auto root{project.output_path(module)};
-        if (!std::ranges::contains(publication.output_roots, root)) {
-            publication.output_roots.push_back(std::move(root));
-        }
-    }
-
-    return publication;
-}
-
 void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFile> rendered) {
     for (auto& file : rendered) {
         compilation.add_text(std::move(file.path), std::move(file.content));
@@ -136,7 +116,6 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
-                           Project const& project,
                            TypeGraph const& graph,
                            SemanticModel const& semantic,
                            StringId path) -> DiagnosticId {
@@ -145,7 +124,7 @@ auto generate_constructors(Diagnostics& diagnostics,
     if (path.value) {
         auto constructors{cpp::scheme_constructors(diagnostics, graph, semantic)};
         RETURN_IF_ERROR(constructors);
-        compilation.add_text(project.strings().view(path), std::move(*constructors));
+        compilation.add_text(diagnostics.strings().view(path), std::move(*constructors));
     }
 
     return {};
@@ -153,34 +132,17 @@ auto generate_constructors(Diagnostics& diagnostics,
 
 auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
-                            Project const& project,
-                            ProjectModuleId target,
                             TypeGraph const& graph,
-                            SemanticModel const& semantic) -> DiagnosticId {
+                            SemanticModel const& semantic,
+                            std::filesystem::path const& path,
+                            std::span<std::string_view const> roots) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const documentation{project.documentation.view().resolve()};
-    auto const count{documentation.num()};
-
-    for (std::uint32_t i{}; i < count; ++i) {
-        if (documentation.targets()[i] != target) {
-            continue;
-        }
-
-        auto const range{documentation.roots()[i]};
-        auto const roots{std::span{project.documentation_roots}.subspan(range.offset, range.count)};
-        auto records_result{documentation_roots(diagnostics, graph, roots)};
-        RETURN_IF_ERROR(records_result);
-        auto records{std::move(*records_result)};
-
-        std::filesystem::path path{project.strings().view(documentation.paths()[i])};
-        if (!path.empty()) {
-            compilation.add_text(
-                std::move(path),
-                scheme_reference(project.strings(), graph, semantic, std::move(records)));
-        }
-
-        return {};
+    if (!path.empty()) {
+        auto records{documentation_roots(diagnostics, graph, roots)};
+        RETURN_IF_ERROR(records);
+        compilation.add_text(
+            path, scheme_reference(diagnostics.strings(), graph, semantic, std::move(*records)));
     }
 
     return {};

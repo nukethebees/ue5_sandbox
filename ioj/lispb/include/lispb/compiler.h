@@ -1,20 +1,22 @@
 #pragma once
-#include <lispb/compiled_target.h>
+#include <lispb/compilation.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/macro_expansions.h>
-#include <lispb/project_module_id.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 
+#include <filesystem>
 #include <span>
-#include <vector>
+#include <string_view>
 
 namespace lispb {
 class Evaluator;
-class Project;
+namespace compilation_files {
+struct View;
+}
 struct SchemaAnalyzer;
 
 class Compiler {
@@ -31,17 +33,19 @@ class Compiler {
     auto sources() const -> Sources const& { return sources_; }
     auto expansions() -> MacroExpansions& { return expansions_; }
     auto expansions() const -> MacroExpansions const& { return expansions_; }
-    auto compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget>;
+    auto compile(std::span<std::filesystem::path const> sources,
+                 std::filesystem::path const& path_base,
+                 std::filesystem::path const& documentation_path = {},
+                 std::span<std::string_view const> documentation_roots = {})
+        -> ErrorOr<Compilation>;
 
   private:
-    struct CompilationFile;
-
-    auto load_files(Project const& project, ProjectModuleId target)
-        -> ErrorOr<std::vector<CompilationFile>>;
-    auto scan(std::span<CompilationFile> files, Tokens& tokens) -> DiagnosticId;
-    auto parse(std::span<CompilationFile> files, Tokens& tokens, Forms& forms) -> DiagnosticId;
-    auto evaluate(Project const& project,
-                  std::span<CompilationFile const> files,
+    auto load_files(compilation_files::View const& files,
+                    std::span<std::filesystem::path const> paths,
+                    std::filesystem::path const& path_base) -> DiagnosticId;
+    auto scan(compilation_files::View const& files, Tokens& tokens) -> DiagnosticId;
+    auto parse(compilation_files::View const& files, Tokens& tokens, Forms& forms) -> DiagnosticId;
+    auto evaluate(compilation_files::View const& files,
                   Tokens const& tokens,
                   Forms& forms,
                   Evaluator& evaluator,

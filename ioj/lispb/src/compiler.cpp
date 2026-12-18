@@ -4,9 +4,9 @@
 #include "documentation.h"
 #include "schema_analysis.h"
 #include "validation.h"
-#include <ioj/index_span.h>
 
 #include <lispb/compilation.h>
+#include <lispb/compilation_files.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
@@ -18,8 +18,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/lexer.h>
 #include <lispb/parser.h>
-#include <lispb/project.h>
-#include <lispb/project_module_id.h>
 #include <lispb/semantic_model.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
@@ -29,85 +27,106 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <span>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace lispb {
 
-struct Compiler::CompilationFile {
-    ProjectModuleId module;
-    SourceFileId source;
-    ioj::IndexSpan tokens;
-    ioj::IndexSpan roots;
-};
+auto Compiler::load_files(compilation_files::View const& files,
+                          std::span<std::filesystem::path const> paths,
+                          std::filesystem::path const& path_base) -> DiagnosticId {
+    auto const names{files.names()};
+    auto const sources{files.sources()};
+    auto const count{files.num()};
 
-auto Compiler::load_files(Project const& project, ProjectModuleId target)
-    -> ErrorOr<std::vector<CompilationFile>> {
-    using Result = ErrorOr<std::vector<CompilationFile>>;
-
-    auto const closure{project.closure(target)};
-    std::vector<CompilationFile> files;
-    files.reserve(closure.size());
-
-    for (auto module : closure) {
-        auto const& path{project.source(module)};
-        auto file{sources_.load(
-            diagnostics_, path, path.lexically_relative(project.root).generic_string())};
-        if (!file) {
-            return err<Result>(diagnostics_.add_context<DiagnosticKind::cannot_load_module>(
-                {}, file.error(), project.module_name(module)));
+    for (std::uint32_t row{}; row < count; ++row) {
+        auto const& path{paths[row]};
+        auto const name{strings_.intern(path.stem().string())};
+        if (std::ranges::contains(names.first(row), name)) {
+            return diagnostics_.add<DiagnosticKind::duplicate_module>({}, strings_.view(name));
         }
 
-        files.push_back({module, *file, {}, {}});
-    }
+        names[row] = name;
+        auto const full_path{(path_base / path).lexically_normal()};
+        auto file{sources_.load(
+            diagnostics_, full_path, full_path.lexically_relative(path_base).generic_string())};
+        if (!file) {
+            return diagnostics_.add_context<DiagnosticKind::cannot_load_module>(
+                {}, file.error(), strings_.view(name));
+        }
 
-    return ok<Result>(std::move(files));
-}
-
-auto Compiler::scan(std::span<CompilationFile> files, Tokens& tokens) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    for (auto& file : files) {
-        ASSIGN_OR_RETURN(file.tokens, lex(diagnostics_, sources_, tokens, file.source));
+        sources[row] = *file;
     }
 
     return {};
 }
 
-auto Compiler::parse(std::span<CompilationFile> files, Tokens& tokens, Forms& forms)
+auto Compiler::scan(compilation_files::View const& files, Tokens& tokens) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    auto const sources{files.sources()};
+    auto const ranges{files.tokens()};
+    auto const count{files.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        ASSIGN_OR_RETURN(ranges[row], lex(diagnostics_, sources_, tokens, sources[row]));
+    }
+
+    return {};
+}
+
+auto Compiler::parse(compilation_files::View const& files, Tokens& tokens, Forms& forms)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    for (auto& file : files) {
-        auto roots{Parser{diagnostics_, strings_, tokens, forms, file.tokens}.parse()};
-        RETURN_IF_ERROR(roots);
-
-        file.roots = *roots;
+    auto const ranges{files.tokens()};
+    auto const roots{files.roots()};
+    auto const count{files.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        Parser parser{diagnostics_, strings_, tokens, forms, ranges[row]};
+        ASSIGN_OR_RETURN(roots[row], parser.parse());
     }
 
     return {};
 }
 
-auto Compiler::evaluate(Project const& project,
-                        std::span<CompilationFile const> files,
+auto Compiler::evaluate(compilation_files::View const& files,
                         Tokens const& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         SchemaAnalyzer& analysis) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    std::vector<ioj::IndexSpan> exports(project.module_count());
+    auto const names{files.names()};
+    auto const sources{files.sources()};
+    auto const roots{files.roots()};
+    auto const exports{files.exports()};
+    auto const states{files.states()};
+    auto const count{files.num()};
     std::vector<BindingId> exported;
+    std::string chain;
 
-    for (auto const& current : files) {
-        auto const module{current.module};
-        auto const file{current.source};
-        auto const roots{current.roots};
+    auto visit = [&](auto&& self, std::uint32_t row) -> DiagnosticId {
+        if (states[row] == DefinitionState::resolved) {
+            return {};
+        }
+
+        states[row] = DefinitionState::resolving;
+        auto const prefix{chain.size()};
+        chain += strings_.view(names[row]);
+        chain += " -> ";
+
+        auto const file{sources[row]};
+        auto const range{roots[row]};
         std::vector<lispb::FormId> body;
         std::vector<lispb::FormId> export_names;
 
-        for (auto form : forms.items(roots)) {
+        // Expanding a provider can invalidate the current file's form spans.
+        for (std::uint32_t i{}; i < range.count; ++i) {
+            auto const form{forms.items(range)[i]};
             auto kind{forms.head_keyword(tokens, form)};
             if (kind == LanguageKeyword::export_names) {
                 export_names.append_range(forms.children(form).subspan(1));
@@ -117,19 +136,26 @@ auto Compiler::evaluate(Project const& project,
                         forms.token_span(tokens, form));
                 }
 
-                auto text_result{forms.text(
-                    diagnostics_, sources_, tokens, forms.child(form, 1), "import module")};
-                RETURN_IF_ERROR(text_result);
+                auto const module{forms.child(form, 1)};
+                auto provider_name{
+                    forms.text_id(diagnostics_, sources_, tokens, module, "import module")};
+                RETURN_IF_ERROR(provider_name);
 
-                auto provider{project.find_module(*text_result)};
-                if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
-                    return diagnostics_
-                        .add<DiagnosticKind::import_requires_a_direct_manifest_dependency>(
-                            forms.token_span(tokens, form));
+                auto const provider{std::ranges::find(names, *provider_name)};
+                if (provider == names.end()) {
+                    return diagnostics_.add<DiagnosticKind::unknown_lispb_module>(
+                        forms.token_span(tokens, module), strings_.view(*provider_name));
                 }
 
-                auto range{exports[provider->value]};
-                auto names{std::span{exported}.subspan(range.offset, range.count)};
+                auto const index{static_cast<std::uint32_t>(provider - names.begin())};
+                if (states[index] == DefinitionState::resolving) {
+                    return diagnostics_.add<DiagnosticKind::module_cycle>(
+                        forms.token_span(tokens, module), chain, strings_.view(*provider_name));
+                }
+
+                RETURN_IF_ERROR(self(self, index));
+                auto const bindings{exports[index]};
+                auto const available{std::span{exported}.subspan(bindings.offset, bindings.count)};
 
                 for (auto requested : forms.children(form).subspan(2)) {
                     auto name_result{
@@ -138,11 +164,11 @@ auto Compiler::evaluate(Project const& project,
                     auto name{*name_result};
 
                     auto found{std::ranges::find_if(
-                        names, [&](auto id) { return evaluator.binding(id).name == name; })};
-                    if (found == names.end()) {
+                        available, [&](auto id) { return evaluator.binding(id).name == name; })};
+                    if (found == available.end()) {
                         return diagnostics_.add<DiagnosticKind::module_does_not_export>(
                             forms.token_span(tokens, requested),
-                            project.module_name(*provider),
+                            strings_.view(*provider_name),
                             strings_.view(name));
                     }
 
@@ -173,7 +199,14 @@ auto Compiler::evaluate(Project const& project,
             exported.push_back(*id);
         }
 
-        exports[module.value] = {start, static_cast<std::uint32_t>(exported.size()) - start};
+        exports[row] = {start, static_cast<std::uint32_t>(exported.size()) - start};
+        states[row] = DefinitionState::resolved;
+        chain.resize(prefix);
+        return {};
+    };
+
+    for (std::uint32_t row{}; row < count; ++row) {
+        RETURN_IF_ERROR(visit(visit, row));
     }
 
     return {};
@@ -185,18 +218,24 @@ void Compiler::reset_compilation() {
     sources_.clear();
 }
 
-auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
-    using Result = ErrorOr<CompiledTarget>;
+auto Compiler::compile(std::span<std::filesystem::path const> sources,
+                       std::filesystem::path const& path_base,
+                       std::filesystem::path const& documentation_path,
+                       std::span<std::string_view const> documentation_roots)
+    -> ErrorOr<Compilation> {
+    using Result = ErrorOr<Compilation>;
     reset_compilation();
 
-    auto files{load_files(project, target)};
-    RETURN_IF_ERROR(files);
+    CompilationFiles storage;
+    storage.set_num(static_cast<std::uint32_t>(sources.size()));
+    auto const files{storage.view().resolve()};
+    RETURN_IF_ERROR(load_files(files, sources, path_base));
 
     Tokens tokens;
-    RETURN_IF_ERROR(scan(*files, tokens));
+    RETURN_IF_ERROR(scan(files, tokens));
 
     Forms forms;
-    RETURN_IF_ERROR(parse(*files, tokens, forms));
+    RETURN_IF_ERROR(parse(files, tokens, forms));
 
     TypeGraph graph;
     SemanticModel semantic;
@@ -204,7 +243,7 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
     SchemaAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
-    RETURN_IF_ERROR(evaluate(project, *files, tokens, forms, evaluator, analysis));
+    RETURN_IF_ERROR(evaluate(files, tokens, forms, evaluator, analysis));
 
     StringId constructors_path{};
     RETURN_IF_ERROR(analysis.analyze(constructors_path));
@@ -224,16 +263,15 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RETURN_IF_ERROR(rendered);
 
     Compilation compilation;
-    auto publication{publication_options(project, target)};
-    cpp::FileFormatter formatter{diagnostics_, publication.path_base};
+    cpp::FileFormatter formatter{diagnostics_, path_base};
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
     collect_cpp_artifacts(compilation, *rendered);
-    RETURN_IF_ERROR(generate_constructors(
-        diagnostics_, compilation, project, graph, semantic, constructors_path));
     RETURN_IF_ERROR(
-        generate_documentation(diagnostics_, compilation, project, target, graph, semantic));
+        generate_constructors(diagnostics_, compilation, graph, semantic, constructors_path));
+    RETURN_IF_ERROR(generate_documentation(
+        diagnostics_, compilation, graph, semantic, documentation_path, documentation_roots));
 
-    return ok<Result>(std::move(compilation), std::move(publication));
+    return ok<Result>(std::move(compilation));
 }
 }
