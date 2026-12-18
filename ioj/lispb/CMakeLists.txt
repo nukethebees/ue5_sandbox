@@ -140,6 +140,7 @@ target_include_directories(lispb-form-output
 target_link_libraries(lispb-form-output
   PUBLIC
     ioj_defaults
+    ioj-core-headers
   PRIVATE
     ioj::codegen_pch
 )

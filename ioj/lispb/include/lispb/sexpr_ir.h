@@ -1,4 +1,6 @@
 #pragma once
+#include <ioj/index_span.h>
+
 #include <lispb/expr.h>
 #include <lispb/output_indices.h>
 #include <lispb/output_lists.h>
@@ -63,23 +65,22 @@ class SExprIR {
 
   private:
     friend FormBuilder, SExprRenderer;
-    using Range = output_detail::Range;
     using TextId = output_detail::TextId;
     using ListId = output_detail::ListId;
 
     static auto handle(ExprKind kind, std::size_t index) -> Expr;
     auto text_expr(ExprKind kind, std::string_view value) -> Expr;
     auto text(TextId id) const -> std::string_view;
-    auto save_children(std::span<Expr const> values) -> Range;
-    auto children(Range range) const -> std::span<Expr const>;
+    auto save_children(std::span<Expr const> values) -> ioj::IndexSpan;
+    auto children(ioj::IndexSpan range) const -> std::span<Expr const>;
     auto save_list(std::span<Expr const> header,
                    std::span<Expr const> values,
-                   std::span<Range const> rows) -> Expr;
+                   std::span<ioj::IndexSpan const> rows) -> Expr;
 
     output_detail::Texts texts_;
     output_detail::Lists lists_;
     std::vector<Expr> children_;
-    std::vector<Range> rows_;
+    std::vector<ioj::IndexSpan> rows_;
     std::vector<Expr> quotes_;
 };
 }

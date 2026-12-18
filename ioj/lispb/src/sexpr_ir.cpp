@@ -1,5 +1,7 @@
 #include <lispb/sexpr_ir.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/form_builder.h>
 
 #include <cassert>
@@ -53,29 +55,29 @@ auto SExprIR::text(TextId id) const -> std::string_view {
     return std::string_view{texts_.bytes}.substr(texts_.begin[id.value], texts_.size[id.value]);
 }
 
-auto SExprIR::save_children(std::span<Expr const> values) -> Range {
-    Range const range{static_cast<std::uint32_t>(children_.size()),
-                      static_cast<std::uint32_t>(values.size())};
+auto SExprIR::save_children(std::span<Expr const> values) -> ioj::IndexSpan {
+    ioj::IndexSpan const range{static_cast<std::uint32_t>(children_.size()),
+                               static_cast<std::uint32_t>(values.size())};
     children_.insert(children_.end(), values.begin(), values.end());
 
     return range;
 }
 
-auto SExprIR::children(Range range) const -> std::span<Expr const> {
-    return std::span{children_}.subspan(range.begin, range.count);
+auto SExprIR::children(ioj::IndexSpan range) const -> std::span<Expr const> {
+    return std::span{children_}.subspan(range.offset, range.count);
 }
 
 auto SExprIR::save_list(std::span<Expr const> header,
                         std::span<Expr const> values,
-                        std::span<Range const> rows) -> Expr {
+                        std::span<ioj::IndexSpan const> rows) -> Expr {
     auto const id{ListId{static_cast<std::uint32_t>(lists_.header.size())}};
     auto const saved_header{save_children(header)};
     auto const saved_values{save_children(values)};
-    Range const saved_rows{static_cast<std::uint32_t>(rows_.size()),
-                           static_cast<std::uint32_t>(rows.size())};
+    ioj::IndexSpan const saved_rows{static_cast<std::uint32_t>(rows_.size()),
+                                    static_cast<std::uint32_t>(rows.size())};
 
     for (auto const row : rows) {
-        rows_.push_back({saved_values.begin + row.begin, row.count});
+        rows_.push_back({saved_values.offset + row.offset, row.count});
     }
 
     lists_.header.push_back(saved_header);

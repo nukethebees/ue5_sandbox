@@ -82,7 +82,7 @@ void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) c
             auto const id{output_detail::ListId{value.index()}};
             output += '(';
             append_values(output, ir_.children(ir_.lists_.header[id.value]), depth);
-            auto const rows{std::span{ir_.rows_}.subspan(ir_.lists_.rows[id.value].begin,
+            auto const rows{std::span{ir_.rows_}.subspan(ir_.lists_.rows[id.value].offset,
                                                          ir_.lists_.rows[id.value].count)};
 
             for (auto const row : rows) {

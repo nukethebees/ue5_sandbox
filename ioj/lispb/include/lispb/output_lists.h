@@ -1,11 +1,11 @@
 #pragma once
-#include <lispb/output_range.h>
+#include <ioj/index_span.h>
 
 #include <vector>
 
 namespace lispb::output_detail {
 struct Lists {
-    std::vector<Range> header;
-    std::vector<Range> rows;
+    std::vector<ioj::IndexSpan> header;
+    std::vector<ioj::IndexSpan> rows;
 };
 }

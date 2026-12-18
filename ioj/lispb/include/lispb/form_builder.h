@@ -1,4 +1,6 @@
 #pragma once
+#include <ioj/index_span.h>
+
 #include <lispb/sexpr_ir.h>
 
 #include <functional>
@@ -41,7 +43,7 @@ class FormBuilder {
     SExprIR& ir_;
     std::vector<Expr> header_;
     std::vector<Expr> children_;
-    std::vector<output_detail::Range> rows_;
+    std::vector<ioj::IndexSpan> rows_;
 };
 
 template <Serialized T>
