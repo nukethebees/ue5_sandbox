@@ -4,17 +4,17 @@
 (import sandbox-types ioj_frame_change_kind ioj_quaternion_4f ioj_vector_3f)
 
 (table EntityDeathInfo
-  (column reasons @DeathReason)
-  (column victims @EntityId)
-  (column killers @EntityId)
-  (column locations @ioj_vector_3f))
+  (column reasons DeathReason)
+  (column victims EntityId)
+  (column killers EntityId)
+  (column locations ioj_vector_3f))
 
 (table EntityFrameChanges
-  (column kinds @ioj_frame_change_kind)
-  (column locations @ioj_vector_3f)
-  (column rotations @ioj_quaternion_4f)
-  (column teams @Team)
-  (column ids @EntityId))
+  (column kinds ioj_frame_change_kind)
+  (column locations ioj_vector_3f)
+  (column rotations ioj_quaternion_4f)
+  (column teams Team)
+  (column ids EntityId))
 
 (export EntityFrameChanges)
 

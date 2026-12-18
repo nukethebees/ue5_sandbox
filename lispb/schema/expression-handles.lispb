@@ -7,13 +7,10 @@
 (packed-record ExprHandle
   :bits handle-bits
   :invalid-value 0xffffffff
-  (member index @ExprIndex)
-  (member kind @ExprKind))
+  (member index ExprIndex)
+  (member kind ExprKind))
 
-(packed-record LeafDataHandle
-  :bits handle-bits
-  (member index @LeafDataIndex)
-  (member kind @ExprKind))
+(packed-record LeafDataHandle :bits handle-bits (member index LeafDataIndex) (member kind ExprKind))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"

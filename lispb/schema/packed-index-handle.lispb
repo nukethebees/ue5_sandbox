@@ -1,5 +1,5 @@
 (defmacro packed-index-handle
   (name)
-  `(packed-record ,name :bits 32 :invalid-value 0xffffffff (member index @UInt32)))
+  `(packed-record ,name :bits 32 :invalid-value 0xffffffff (member index UInt32)))
 
 (export packed-index-handle)

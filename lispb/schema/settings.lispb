@@ -31,14 +31,14 @@
 
 (record ScreenResolution
   :comparison equality
-  (member width @Int32 :default 0 :positive true)
-  (member height @Int32 :default 0 :positive true)
+  (member width Int32 :default 0 :positive true)
+  (member height Int32 :default 0 :positive true)
   (projections (s7 :tag "resolution" :positional true)))
 
 (record ObserverSettings
   :comparison equality
-  (member max_speed @settings_positive_float :default 500000f32)
-  (member speed_step @settings_positive_float :default 5000f32)
+  (member max_speed settings_positive_float :default 500000f32)
+  (member speed_step settings_positive_float :default 5000f32)
   (constructor all)
   (projections (s7 :tag "observer")))
 (packed-record ApplicationFlags
@@ -49,8 +49,8 @@
   (member frame_log_footer bool))
 (record ApplicationSettings
   :comparison equality
-  (member flags @ApplicationFlags :inline-members true :default #cpp{}cpp#)
-  (member observer @ObserverSettings :default #cpp{}cpp#)
+  (member flags ApplicationFlags :inline-members true :default #cpp{}cpp#)
+  (member observer ObserverSettings :default #cpp{}cpp#)
   (constructor all)
   (projections (s7 :tag "application")))
 
@@ -62,22 +62,22 @@
 (record VideoSettings
   :comparison equality
   :generate-member-names true
-  (member resolution @int_point :default 'default)
-  (member window_mode @GameWindowMode :default #cpp{}cpp#)
-  (member bit_options @VideoSettingsBitOptions :inline-members true :default #cpp{}cpp#)
-  (member frame_rate_limit @Float32 :default 0f32 :finite true :minimum 0)
-  (member resolution_scale @Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
-  (member overall_quality @GameGraphicsPreset :default #cpp{}cpp# (s7 :exclude true))
-  (member view_distance_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member aa_method @GameAntiAliasingMethod :default #cpp{}cpp#)
-  (member aa_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member shadow_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member global_illumination_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member reflections_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member post_processing_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member texture_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member effects_quality @GameQualityLevel :default #cpp{}cpp#)
-  (member shading_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member resolution int_point :default 'default)
+  (member window_mode GameWindowMode :default #cpp{}cpp#)
+  (member bit_options VideoSettingsBitOptions :inline-members true :default #cpp{}cpp#)
+  (member frame_rate_limit Float32 :default 0f32 :finite true :minimum 0)
+  (member resolution_scale Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
+  (member overall_quality GameGraphicsPreset :default #cpp{}cpp# (s7 :exclude true))
+  (member view_distance_quality GameQualityLevel :default #cpp{}cpp#)
+  (member aa_method GameAntiAliasingMethod :default #cpp{}cpp#)
+  (member aa_quality GameQualityLevel :default #cpp{}cpp#)
+  (member shadow_quality GameQualityLevel :default #cpp{}cpp#)
+  (member global_illumination_quality GameQualityLevel :default #cpp{}cpp#)
+  (member reflections_quality GameQualityLevel :default #cpp{}cpp#)
+  (member post_processing_quality GameQualityLevel :default #cpp{}cpp#)
+  (member texture_quality GameQualityLevel :default #cpp{}cpp#)
+  (member effects_quality GameQualityLevel :default #cpp{}cpp#)
+  (member shading_quality GameQualityLevel :default #cpp{}cpp#)
   (constructor window_mode vsync bloom motion_blur frame_rate_limit resolution_scale
     view_distance_quality aa_method aa_quality shadow_quality global_illumination_quality
     reflections_quality post_processing_quality texture_quality effects_quality shading_quality)
@@ -86,10 +86,10 @@
 
 (s7-settings-record AudioSettings
   (:tag "audio-settings")
-  (member master_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member music_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member sfx_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member ui_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
+  (member master_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member music_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member sfx_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member ui_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
 
 (packed-record ControlSettingsBitOptions
   :bits 8
@@ -99,25 +99,25 @@
   (member invert_gamepad_yaw bool))
 (s7-settings-record ControlsSettings
   (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
-  (member mouse_turn_sensitivity @Float32 :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
-  (member gamepad_turn_sensitivity @Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
-  (member gamepad_turn_dead_zone @Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
-  (member bit_options @ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
-  (member bindings @FlightBindings :default #cpp{}cpp#)
+  (member mouse_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
+  (member gamepad_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
+  (member gamepad_turn_dead_zone Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
+  (member bit_options ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
+  (member bindings FlightBindings :default #cpp{}cpp#)
   (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
   (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw))
 
 (s7-settings-record GameSettingsState
   (:tag "user-settings")
-  (member video @VideoSettings :default #cpp{}cpp#)
-  (member audio @AudioSettings :default #cpp{}cpp#)
-  (member controls @ControlsSettings :default #cpp{}cpp#))
+  (member video VideoSettings :default #cpp{}cpp#)
+  (member audio AudioSettings :default #cpp{}cpp#)
+  (member controls ControlsSettings :default #cpp{}cpp#))
 
 (settings-module game_settings
   :header "ioj/levels/include/ioj/settings/game_settings.h"
   :source "ioj/levels/src/game_settings.cpp"
   :namespace ioj
-  :storage @GameSettingsState
+  :storage GameSettingsState
   (category video "Video")
   (category gameplay "Gameplay")
   (category audio "Audio")

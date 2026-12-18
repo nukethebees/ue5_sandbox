@@ -7,20 +7,19 @@
   lasers_resolution_commit_inputs
   lasers_sim)
 
-(phase-interface InitialisationInterface @lasers_sim
-  (method initialise @Void
-    (parameter config (type-ref @LaserSimConfig :const true :form reference))))
+(phase-interface InitialisationInterface lasers_sim
+  (method initialise Void (parameter config (type-ref LaserSimConfig :const true :form reference))))
 
-(phase-interface PreparationInterface @lasers_sim
-  (method commit_spawns @Void (parameter inputs (type-ref @lasers_preparation_inputs :const true))))
+(phase-interface PreparationInterface lasers_sim
+  (method commit_spawns Void (parameter inputs (type-ref lasers_preparation_inputs :const true))))
 
-(phase-interface ActionInterface @lasers_sim
-  (method simulate @Void (parameter inputs (type-ref @lasers_action_inputs :const true))))
+(phase-interface ActionInterface lasers_sim
+  (method simulate Void (parameter inputs (type-ref lasers_action_inputs :const true))))
 
-(phase-interface ResolutionCommitInterface @lasers_sim
-  (method cleanup_instances @Void
-    (parameter inputs (type-ref @lasers_resolution_commit_inputs :const true)))
-  (method finish_action @Void))
+(phase-interface ResolutionCommitInterface lasers_sim
+  (method cleanup_instances Void
+    (parameter inputs (type-ref lasers_resolution_commit_inputs :const true)))
+  (method finish_action Void))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/lasers/phase_interface.h"

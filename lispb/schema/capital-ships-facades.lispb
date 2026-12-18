@@ -10,28 +10,28 @@
   spawn_context
   spawned_entity_span)
 
-(phase-interface InitialisationInterface @capital_ships_sim
-  (method initialise @Void (parameter max_health @settings_positive_health)))
+(phase-interface InitialisationInterface capital_ships_sim
+  (method initialise Void (parameter max_health settings_positive_health)))
 
-(phase-interface ResolutionInterface @capital_ships_sim
-  (method resolve_damage_events @Void
-    (parameter inputs (type-ref @capital_ships_resolution_inputs :const true))))
+(phase-interface ResolutionInterface capital_ships_sim
+  (method resolve_damage_events Void
+    (parameter inputs (type-ref capital_ships_resolution_inputs :const true))))
 
-(phase-interface ResolutionCommitInterface @capital_ships_sim
-  (method remove_entities @Void
-    (parameter inputs (type-ref @capital_ships_resolution_commit_inputs :const true)))
-  (method finish_action @Void))
+(phase-interface ResolutionCommitInterface capital_ships_sim
+  (method remove_entities Void
+    (parameter inputs (type-ref capital_ships_resolution_commit_inputs :const true)))
+  (method finish_action Void))
 
-(facade SpawnInterface @capital_ships_sim simulation_
+(facade SpawnInterface capital_ships_sim simulation_
   :bind-access private
   :method-access private
   :friends ("sim::LevelSpawnManager")
   :friend-kind class
   :target-storage reference
-  (method register_ships @spawned_entity_span
-    (parameter spawns (type-ref @capital_spawn_view :const true))
-    (parameter context (type-ref @spawn_context :const true))
-    (parameter changes (type-ref @EntityFrameChanges :form reference))))
+  (method register_ships spawned_entity_span
+    (parameter spawns (type-ref capital_spawn_view :const true))
+    (parameter context (type-ref spawn_context :const true))
+    (parameter changes (type-ref EntityFrameChanges :form reference))))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/capital_ships/phase_interface.h"

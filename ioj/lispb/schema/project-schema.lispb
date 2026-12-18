@@ -9,7 +9,7 @@
   (value boolean)
   (value string)
   (value syntax))
-(packed-record ValueId :bits 64 (member index @UInt32) (member kind @ValueKind))
+(packed-record ValueId :bits 64 (member index UInt32) (member kind ValueKind))
 
 (enum TokenKind
   (value symbol)

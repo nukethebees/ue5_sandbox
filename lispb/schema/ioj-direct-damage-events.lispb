@@ -2,9 +2,9 @@
 (import ioj-entity-id EntityId)
 
 (table DirectDamageEvents
-  (column damaged_entities @EntityId)
-  (column damage_amounts @Int32)
-  (column instigators @EntityId))
+  (column damaged_entities EntityId)
+  (column damage_amounts Int32)
+  (column instigators EntityId))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/direct_damage_events.h"

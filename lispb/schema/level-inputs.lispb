@@ -39,63 +39,63 @@
 
 (defmacro expression-kind
   (statement)
-  `(function type @ExprKind :static true :constexpr true :body (,statement)))
+  `(function type ExprKind :static true :constexpr true :body (,statement)))
 
 (logic-payload EntityDestroyedExpr
   (:tag "entity-destroyed")
-  (member entity @input_entity_id :default #cpp{}cpp#)
+  (member entity input_entity_id :default #cpp{}cpp#)
   (expression-kind "return ExprKind::EntityDestroyed;"))
 (logic-payload EntityReachedPositionExpr
   (:tag "entity-reached-position")
-  (member entity @input_entity_id :default #cpp{}cpp#)
-  (member position @finite_position :default #cpp{}cpp#)
-  (member radius @nonnegative_double :default #cpp{}cpp#)
+  (member entity input_entity_id :default #cpp{}cpp#)
+  (member position finite_position :default #cpp{}cpp#)
+  (member radius nonnegative_double :default #cpp{}cpp#)
   (expression-kind "return ExprKind::EntityReachedPosition;"))
 (logic-payload EntityKillsReachedExpr
   (:tag "entity-kills-reached")
-  (member entities @ioj_entity_ids :default #cpp{}cpp#)
-  (member kills @kill_count :default #cpp{}cpp#)
+  (member entities ioj_entity_ids :default #cpp{}cpp#)
+  (member kills kill_count :default #cpp{}cpp#)
   (expression-kind "return ExprKind::EntityKillsReached;"))
 (logic-payload TimerElapsedExpr
   (:tag "timer-elapsed")
-  (member timer @timer_index :default #cpp{}cpp#)
+  (member timer timer_index :default #cpp{}cpp#)
   (expression-kind "return ExprKind::TimerElapsed;"))
 (logic-payload LatchedTrueExpr
   (:tag "latched-true")
-  (member latch @latch_index :default #cpp{}cpp#)
+  (member latch latch_index :default #cpp{}cpp#)
   (expression-kind "return ExprKind::LatchedTrue;"))
 (logic-payload LatchedFalseExpr
   (:tag "latched-false")
-  (member latch @latch_index :default #cpp{}cpp#)
+  (member latch latch_index :default #cpp{}cpp#)
   (expression-kind "return ExprKind::LatchedFalse;"))
 (logic-payload ChangePointsEffect
   (:tag "change-points")
-  (member team @Team :default #cpp{}cpp#)
-  (member delta @points_change :default #cpp{}cpp#))
-(logic-payload WinEffect (:tag "win") (member team @Team :default #cpp{}cpp#))
+  (member team Team :default #cpp{}cpp#)
+  (member delta points_change :default #cpp{}cpp#))
+(logic-payload WinEffect (:tag "win") (member team Team :default #cpp{}cpp#))
 (logic-payload StopEffect (:tag "stop"))
-(logic-payload SpawnEffect (:tag "spawn") (member group @spawn_group_index :default #cpp{}cpp#))
+(logic-payload SpawnEffect (:tag "spawn") (member group spawn_group_index :default #cpp{}cpp#))
 (logic-payload StartTimerEffect
   (:tag "start-timer")
-  (member timer @timer_index :default #cpp{}cpp#)
-  (member seconds @nonnegative_double :default #cpp{}cpp#))
+  (member timer timer_index :default #cpp{}cpp#)
+  (member seconds nonnegative_double :default #cpp{}cpp#))
 
 (record UnlockInput
-  (member level_id @input_level_id :default #cpp{}cpp#)
+  (member level_id input_level_id :default #cpp{}cpp#)
   (projections (s7 :tag "level-completed" :positional true)))
 
 (record EntitySpawnDefinition
   :comparison equality
-  (member id @input_entity_id :default 'default)
-  (member archetype @EntityArchetype :default #cpp{EntityArchetype::PlayerFighter}cpp#)
-  (member team @Team :default #cpp{}cpp#)
-  (member position @ioj_vector_3f :default #cpp{}cpp#)
-  (member rotation @ioj_rotator_3d :default 'default)
-  (member spawn_time_seconds @nonnegative_double :default 0)
-  (member health @input_optional_health :default 'default)
-  (member laser_damage @input_optional_nonnegative_int :default 'default)
-  (member initial_spawn_delay @input_optional_delay :default 'default)
-  (member spawn_cooldown @input_optional_delay :default 'default)
+  (member id input_entity_id :default 'default)
+  (member archetype EntityArchetype :default #cpp{EntityArchetype::PlayerFighter}cpp#)
+  (member team Team :default #cpp{}cpp#)
+  (member position ioj_vector_3f :default #cpp{}cpp#)
+  (member rotation ioj_rotator_3d :default 'default)
+  (member spawn_time_seconds nonnegative_double :default 0)
+  (member health input_optional_health :default 'default)
+  (member laser_damage input_optional_nonnegative_int :default 'default)
+  (member initial_spawn_delay input_optional_delay :default 'default)
+  (member spawn_cooldown input_optional_delay :default 'default)
   (constructor archetype team position)
   (projections (s7 :tag "entity" :reader-includes ("ioj/levels/authoring/identifier_reader.h"))))
 
@@ -105,33 +105,33 @@
   (value Sphere :serialized-name "sphere"))
 (record MinePlacement
   :comparison equality
-  (member position @ioj_vector_3f :default #cpp{}cpp#)
+  (member position ioj_vector_3f :default #cpp{}cpp#)
   (constructor all)
   (projections (s7 :tag "mine")))
 (record Minefield
   :comparison equality
-  (member position @ioj_vector_3f :default #cpp{}cpp#)
-  (member shape @MinefieldShape :default #cpp{}cpp#)
-  (member half_extents @ioj_vector_3f :default 'default)
-  (member radius @Float32 :default 0 :finite true)
-  (member count @UInt32 :default 0)
+  (member position ioj_vector_3f :default #cpp{}cpp#)
+  (member shape MinefieldShape :default #cpp{}cpp#)
+  (member half_extents ioj_vector_3f :default 'default)
+  (member radius Float32 :default 0 :finite true)
+  (member count UInt32 :default 0)
   (constructor position shape count)
   (projections (s7 :tag "minefield")))
 
 (record LevelInput
-  (member id @input_level_id :default #cpp{}cpp#)
-  (member title @ioj_string :default #cpp{}cpp#)
-  (member description @ioj_string :default "")
-  (member par_time @input_optional_float :default 'default :finite true)
-  (member unlock @input_unlocks :default 'default)
-  (member player @input_entity_id :default 'default)
-  (member camera @input_camera :default 'default)
-  (member settings @input_settings :default #cpp{}cpp#)
-  (member logic @input_logic :default 'default)
-  (member static_collision @static_collision_boxes :default 'default)
-  (member mines @input_mines :default 'default)
-  (member minefields @input_minefields :default 'default)
-  (member entities @input_entities :default 'default)
+  (member id input_level_id :default #cpp{}cpp#)
+  (member title ioj_string :default #cpp{}cpp#)
+  (member description ioj_string :default "")
+  (member par_time input_optional_float :default 'default :finite true)
+  (member unlock input_unlocks :default 'default)
+  (member player input_entity_id :default 'default)
+  (member camera input_camera :default 'default)
+  (member settings input_settings :default #cpp{}cpp#)
+  (member logic input_logic :default 'default)
+  (member static_collision static_collision_boxes :default 'default)
+  (member mines input_mines :default 'default)
+  (member minefields input_minefields :default 'default)
+  (member entities input_entities :default 'default)
   (constructor id title settings)
   (projections
     (s7
@@ -139,8 +139,8 @@
       :reader-includes ("ioj/levels/authoring/input_readers.h"
         "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/mine_placements_reader.h"))))
 (record CatalogInput
-  (member levels @catalog_paths :default 'default)
-  (member campaigns @catalog_paths :default 'default)
+  (member levels catalog_paths :default 'default)
+  (member campaigns catalog_paths :default 'default)
   (constructor)
   (projections (s7 :tag "catalog")))
 

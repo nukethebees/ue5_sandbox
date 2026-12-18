@@ -12,37 +12,37 @@
   turrets_sim
   turrets_thinking_inputs)
 
-(phase-interface InitialisationInterface @turrets_sim
-  (method initialise @Void
-    (parameter config (type-ref @TurretSimConfig :const true :form reference))
-    (parameter clock (type-ref @sim_clock :const true :form reference))))
+(phase-interface InitialisationInterface turrets_sim
+  (method initialise Void
+    (parameter config (type-ref TurretSimConfig :const true :form reference))
+    (parameter clock (type-ref sim_clock :const true :form reference))))
 
-(phase-interface PreparationInterface @turrets_sim (method prepare_tick @Void))
+(phase-interface PreparationInterface turrets_sim (method prepare_tick Void))
 
-(phase-interface ThinkingInterface @turrets_sim
-  (method think @Void (parameter inputs (type-ref @turrets_thinking_inputs :const true)))
-  (method generate_fire_commands @Void
-    (parameter inputs (type-ref @turrets_thinking_inputs :const true))))
+(phase-interface ThinkingInterface turrets_sim
+  (method think Void (parameter inputs (type-ref turrets_thinking_inputs :const true)))
+  (method generate_fire_commands Void
+    (parameter inputs (type-ref turrets_thinking_inputs :const true))))
 
-(phase-interface ResolutionInterface @turrets_sim
-  (method resolve_damage_events @Void
-    (parameter inputs (type-ref @turrets_resolution_inputs :const true))))
+(phase-interface ResolutionInterface turrets_sim
+  (method resolve_damage_events Void
+    (parameter inputs (type-ref turrets_resolution_inputs :const true))))
 
-(phase-interface ResolutionCommitInterface @turrets_sim
-  (method remove_entities @Void
-    (parameter inputs (type-ref @turrets_resolution_commit_inputs :const true)))
-  (method finish_action @Void))
+(phase-interface ResolutionCommitInterface turrets_sim
+  (method remove_entities Void
+    (parameter inputs (type-ref turrets_resolution_commit_inputs :const true)))
+  (method finish_action Void))
 
-(facade SpawnInterface @turrets_sim simulation_
+(facade SpawnInterface turrets_sim simulation_
   :bind-access private
   :method-access private
   :friends ("sim::LevelSpawnManager")
   :friend-kind class
   :target-storage reference
-  (method register_turrets @spawned_entity_span
-    (parameter spawns (type-ref @turret_spawn_view :const true))
-    (parameter context (type-ref @spawn_context :const true))
-    (parameter changes (type-ref @EntityFrameChanges :form reference))))
+  (method register_turrets spawned_entity_span
+    (parameter spawns (type-ref turret_spawn_view :const true))
+    (parameter context (type-ref spawn_context :const true))
+    (parameter changes (type-ref EntityFrameChanges :form reference))))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/turrets/phase_interface.h"

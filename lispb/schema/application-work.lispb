@@ -5,8 +5,8 @@
 (tagged-union MenuDestination
   (tag MenuDestinationKind)
   (case None)
-  (case Page @MainMenuItem)
-  (case PauseItem @PauseMenuItem))
+  (case Page MainMenuItem)
+  (case PauseItem PauseMenuItem))
 
 (define invalid-level-index 0xffff)
 (define level-index-bits 16)
@@ -44,20 +44,20 @@
   (code invalid :value invalid-level-index))
 (packed-record LevelHandle
   :bits (+ level-index-bits generation-bits)
-  (member index @LevelIndex)
-  (member generation @UInt16))
+  (member index LevelIndex)
+  (member generation UInt16))
 (integer-scalar LaunchRequestIndex :bit-width work-payload-bits)
 (integer-scalar ErrorHandle :bit-width work-payload-bits)
 (tagged-union ApplicationWork
   (tag LoopControl :bit-width loop-control-bits)
-  (case Launch @LaunchRequestIndex)
+  (case Launch LaunchRequestIndex)
   (case ReturnToMainMenu)
   (case Quit)
   (case Ready)
   (case Completed)
-  (case RecoverToMainMenu @ErrorHandle)
-  (case CloseSettingsPrompt @SettingsPromptResult)
-  (case Navigate @MenuDestination))
+  (case RecoverToMainMenu ErrorHandle)
+  (case CloseSettingsPrompt SettingsPromptResult)
+  (case Navigate MenuDestination))
 
 (export-cpp
   (header "ioj/levels/include/ioj/menu/menu_destination.h"

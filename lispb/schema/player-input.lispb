@@ -11,7 +11,7 @@
   `(splice
     ,@(for/list
       ((name action) entries)
-      `(member ,name bool :enum-accessor (@DigitalAction ,action)))))
+      `(member ,name bool :enum-accessor (DigitalAction ,action)))))
 
 (enum DigitalAction
   :helpers (traits)
@@ -347,8 +347,8 @@
     :groups (gamepad_mapping)))
 
 (enum-array FlightBindings
-  :index @FlightMapping
-  :value @PhysicalKey
+  :index FlightMapping
+  :value PhysicalKey
   (projections (s7 :tag "flight-bindings")))
 
 (packed-record Modifiers
@@ -375,9 +375,9 @@
 
 (tagged-union InputCommand
   (tag InputCommandKind :helpers (traits))
-  (case Action @PlayerAction)
-  (case Navigation @MenuCommand)
-  (case Capture @PhysicalKey)
+  (case Action PlayerAction)
+  (case Navigation MenuCommand)
+  (case Capture PhysicalKey)
   (case ToggleFullscreen))
 
 (packed-record WindowInputEvents
@@ -395,22 +395,22 @@
   (value FocusLost))
 
 (table PhysicalButtonsRows
-  (column keys @PhysicalKey)
-  (column modifiers @Modifiers)
-  (column states @ButtonState)
+  (column keys PhysicalKey)
+  (column modifiers Modifiers)
+  (column states ButtonState)
   (column repeats bool))
 
 (table PhysicalPointerButtonsRows
-  (column positions @input_point)
-  (column keys @PhysicalKey)
-  (column states @ButtonState)
-  (column clicks @UInt8))
+  (column positions input_point)
+  (column keys PhysicalKey)
+  (column states ButtonState)
+  (column clicks UInt8))
 
-(table PhysicalAxesRows (column keys @PhysicalKey) (column positions @Float32))
+(table PhysicalAxesRows (column keys PhysicalKey) (column positions Float32))
 
-(table PhysicalMotionsRows (column positions @input_point) (column deltas @input_point))
+(table PhysicalMotionsRows (column positions input_point) (column deltas input_point))
 
-(table PhysicalWheelsRows (column positions @input_point) (column steps @Float32))
+(table PhysicalWheelsRows (column positions input_point) (column steps Float32))
 
 (export FlightBindings MainMenuItem PauseMenuItem)
 

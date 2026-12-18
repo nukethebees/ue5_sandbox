@@ -22,8 +22,8 @@
 (integer-scalar EventIndex :bit-width (- event-handle-bits event-kind-bits))
 (packed-record EventHandle
   :bits event-handle-bits
-  (member index @EventIndex)
-  (member kind @EventKind))
+  (member index EventIndex)
+  (member kind EventKind))
 
 (export LevelEventCount LevelEntityRef)
 

@@ -3,10 +3,10 @@
 (import sim-tick SimTick)
 
 (table EntityHistory
-  (column kills @kill_count)
-  (column life_state @LifeState)
-  (column death_ticks @SimTick)
-  (column death_locations @ioj_vector_3f))
+  (column kills kill_count)
+  (column life_state LifeState)
+  (column death_ticks SimTick)
+  (column death_locations ioj_vector_3f))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_history.h"

@@ -1,12 +1,12 @@
 (import common-scalars UInt32)
 (import sandbox-types ioj_vector_3f)
 
-(record Quat32 (member bits @UInt32 :default 0))
+(record Quat32 (member bits UInt32 :default 0))
 
 ; 16-byte GPU ABI: float XYZ followed by quat32.
 (record PackedTransform
-  (member position @ioj_vector_3f :default #cpp{}cpp#)
-  (member rotation @Quat32 :default #cpp{}cpp#))
+  (member position ioj_vector_3f :default #cpp{}cpp#)
+  (member rotation Quat32 :default #cpp{}cpp#))
 
 (export-cpp
   (header "ioj/ismc/include/ioj/ismc/quat32.h" (namespace ioj::ismc Quat32))

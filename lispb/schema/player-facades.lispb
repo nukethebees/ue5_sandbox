@@ -7,30 +7,30 @@
   player_spawn_data
   sim_clock)
 
-(phase-interface InitialisationInterface @player_sim
-  (method initialise @Void
-    (parameter spawn (type-ref @player_spawn_data :const true :form reference))
-    (parameter ledger (type-ref @EntityLedger :form reference))
-    (parameter tables (type-ref @EntityTables :form reference))
-    (parameter clock (type-ref @sim_clock :const true :form reference))
-    (parameter missile_cooldown @Float32)))
+(phase-interface InitialisationInterface player_sim
+  (method initialise Void
+    (parameter spawn (type-ref player_spawn_data :const true :form reference))
+    (parameter ledger (type-ref EntityLedger :form reference))
+    (parameter tables (type-ref EntityTables :form reference))
+    (parameter clock (type-ref sim_clock :const true :form reference))
+    (parameter missile_cooldown Float32)))
 
-(phase-interface PreparationInterface @player_sim
-  (method prepare_tick @Void (parameter dt (type-ref @Float32 :const true))))
+(phase-interface PreparationInterface player_sim
+  (method prepare_tick Void (parameter dt (type-ref Float32 :const true))))
 
-(phase-interface ThinkingInterface @player_sim
-  (method think @Void
-    (parameter dt (type-ref @Float32 :const true))
-    (parameter events (type-ref @PlayerEvents :form reference)))
-  (method generate_fire_commands @Void))
+(phase-interface ThinkingInterface player_sim
+  (method think Void
+    (parameter dt (type-ref Float32 :const true))
+    (parameter events (type-ref PlayerEvents :form reference)))
+  (method generate_fire_commands Void))
 
-(phase-interface ActionInterface @player_sim
-  (method apply_movement @Void (parameter inputs (type-ref @player_action_inputs :const true))))
+(phase-interface ActionInterface player_sim
+  (method apply_movement Void (parameter inputs (type-ref player_action_inputs :const true))))
 
-(phase-interface ResolutionInterface @player_sim
-  (method resolve_damage_events @Void
-    (parameter inputs (type-ref @player_resolution_inputs :const true))
-    (parameter tables (type-ref @EntityTables :form reference))))
+(phase-interface ResolutionInterface player_sim
+  (method resolve_damage_events Void
+    (parameter inputs (type-ref player_resolution_inputs :const true))
+    (parameter tables (type-ref EntityTables :form reference))))
 
 (external-type EntityLedger)
 (external-type EntityTables)

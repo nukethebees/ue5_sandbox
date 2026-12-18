@@ -4,17 +4,17 @@
 
 (record LevelCameraDefinition
   :generate-member-names true
-  (member target_entity_ids @ioj_entity_ids :default #cpp{}cpp#)
-  (member offset_direction @ioj_vector_3f :default #cpp{}cpp#)
-  (member distance @Float64 :default 0.0)
+  (member target_entity_ids ioj_entity_ids :default #cpp{}cpp#)
+  (member offset_direction ioj_vector_3f :default #cpp{}cpp#)
+  (member distance Float64 :default 0.0)
   (constructor all)
   (projections (s7 :tag "camera")))
 
 (record CampaignDefinition
   :generate-member-names true
-  (member id @ioj_campaign_id :default #cpp{}cpp#)
-  (member title @ioj_string :default #cpp{}cpp#)
-  (member level_ids @ioj_level_ids :default #cpp{}cpp#)
+  (member id ioj_campaign_id :default #cpp{}cpp#)
+  (member title ioj_string :default #cpp{}cpp#)
+  (member level_ids ioj_level_ids :default #cpp{}cpp#)
   (constructor all)
   (projections (s7 :tag "campaign")))
 

@@ -41,7 +41,7 @@ Immutable `(define name expression)` bindings allow forward references. Imported
 
 ```lisp
 (record Foo
-  (member buffer @UInt8 :count (* 1024 64)))
+  (member buffer UInt8 :count (* 1024 64)))
 ```
 
 The array count is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
@@ -90,7 +90,7 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
   (header "include/game/grid.h" (namespace game GridCellCount)))
 ```
 
-Use `@Name` for declared types in fields and signatures. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref @Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
+Where a type is expected, a bare name such as `Point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
 
 Group maps and headers in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header takes an optional `:source`, `:prelude` and `:epilogue`. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
 
@@ -98,8 +98,8 @@ Group maps and headers in one `export-cpp` at the end of each module. Multiple b
 (import ioj-vectors Vectors3f)
 
 (table LineTraces
-  (column starts @Vectors3f)
-  (column ends @Vectors3f))
+  (column starts Vectors3f)
+  (column ends Vectors3f))
 
 (export-cpp (header "include/game/traces.h" (namespace game LineTraces)))
 ```
@@ -115,10 +115,10 @@ Each table header contains its owner, resolved column views, layout and compact 
 (import sandbox-types ioj_vector_3f)
 
 (record Example
-  (member id @Int32)
-  (member count @Int32 :default 5 :nonnegative true)
-  (member position @ioj_vector_3f :default 'default)
-  (member cached_value @Float32 :default 0f32 (s7 :exclude true))
+  (member id Int32)
+  (member count Int32 :default 5 :nonnegative true)
+  (member position ioj_vector_3f :default 'default)
+  (member cached_value Float32 :default 0f32 (s7 :exclude true))
   (projections (s7 :tag "example")))
 ```
 
@@ -142,8 +142,8 @@ Each vector stores the tag followed by visible fields in declaration order. The 
 
 ```lisp
 (enum-array FlightBindings
-  :index @FlightMapping
-  :value @PhysicalKey
+  :index FlightMapping
+  :value PhysicalKey
   (projections (s7 :tag "flight-bindings")))
 ```
 
@@ -172,7 +172,7 @@ A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give 
 ```lisp
 (tagged-union Command
   (tag CommandKind)
-  (case Move @Position)
+  (case Move Position)
   (case Stop))
 ```
 
@@ -182,7 +182,7 @@ A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give 
 
 Enums preserve declaration order. An omitted `:value` starts at zero or follows the previous code by one. Generated C++ spells out every resolved code. Select optional generated operations with `:helpers`.
 
-Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field's existing read and write operations.
+Use `:enum-accessor (Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field's existing read and write operations.
 
 A record may map keys from several enums and may use a subset of each enum. Keys must be unique within the record, including aliases for the same enum value. When all mapped members for an enum have the same access type, use `get(key)` and `set(key, value)` with a mapped runtime key.
 

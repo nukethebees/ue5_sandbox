@@ -35,146 +35,142 @@
 (enum TraceEntityFilter (value None) (value ExcludeFighters))
 
 (record AvoidanceFrame
-  (member preferred_direction @ioj_vector_3f)
-  (member first_lateral @ioj_vector_3f)
-  (member second_lateral @ioj_vector_3f)
-  (member roll_sin @Float32)
-  (member roll_cos @Float32))
-(record NavigationRiskUpdate
-  (member tier @NavigationRiskTier)
-  (member lower_risk_scan_count @UInt8))
+  (member preferred_direction ioj_vector_3f)
+  (member first_lateral ioj_vector_3f)
+  (member second_lateral ioj_vector_3f)
+  (member roll_sin Float32)
+  (member roll_cos Float32))
+(record NavigationRiskUpdate (member tier NavigationRiskTier) (member lower_risk_scan_count UInt8))
 (record SeparationObservationParameters
-  (member separation_radius @Float32)
-  (member immediate_distance_squared @Float32)
-  (member close_distance_squared @Float32)
-  (member memory_retention @Float32)
-  (member separation_strength @Float32)
-  (member integral_bias @UInt32)
-  (member float_bias @Float32))
+  (member separation_radius Float32)
+  (member immediate_distance_squared Float32)
+  (member close_distance_squared Float32)
+  (member memory_retention Float32)
+  (member separation_strength Float32)
+  (member integral_bias UInt32)
+  (member float_bias Float32))
 (record SeparationObservation
-  (member steering_memory @ioj_vector_3f)
-  (member risk_tier @NavigationRiskTier))
-(record SeparationNeighbour (member id @EntityId) (member location @ioj_vector_3f))
+  (member steering_memory ioj_vector_3f)
+  (member risk_tier NavigationRiskTier))
+(record SeparationNeighbour (member id EntityId) (member location ioj_vector_3f))
 
-(record CellCoordBounds (member min @ioj_cell_coord) (member max @ioj_cell_coord))
+(record CellCoordBounds (member min ioj_cell_coord) (member max ioj_cell_coord))
 
-(record CollisionGridSpec
-  (member dimensions @ioj_cell_coord)
-  (member cell_dimensions @ioj_vector_3f))
+(record CollisionGridSpec (member dimensions ioj_cell_coord) (member cell_dimensions ioj_vector_3f))
 
 (s7-settings-record WorldAABB
   (:tag "world-aabb")
-  (member min @ioj_vector_3f :default #cpp{}cpp#)
-  (member max @ioj_vector_3f :default #cpp{}cpp#))
+  (member min ioj_vector_3f :default #cpp{}cpp#)
+  (member max ioj_vector_3f :default #cpp{}cpp#))
 
 (record AttackDistanceBand
   :generate-member-names true
   :constraint-policy ioj::settings::attack_distance_band_policy
   :comparison equality
-  (member minimum_ratio @Float32 :default 0.4f32)
-  (member desired_ratio @Float32 :default 0.5f32)
-  (member maximum_ratio @Float32 :default 0.6f32)
+  (member minimum_ratio Float32 :default 0.4f32)
+  (member desired_ratio Float32 :default 0.5f32)
+  (member maximum_ratio Float32 :default 0.6f32)
   (constructor all)
   (projections (s7 :tag "attack-distance-band")))
 
 (s7-settings-record LaserWeaponSimConfig
   (:tag "laser")
-  (member damage @Int32 :default 5)
-  (member projectile_speed @settings_positive_float :default 10000f32)
-  (member max_distance @settings_positive_float :default 10000f32)
-  (member fire_cooldown @settings_nonnegative_float :default 0.33f32))
+  (member damage Int32 :default 5)
+  (member projectile_speed settings_positive_float :default 10000f32)
+  (member max_distance settings_positive_float :default 10000f32)
+  (member fire_cooldown settings_nonnegative_float :default 0.33f32))
 
 (s7-settings-record LaserSimConfig
   (:tag "laser-projectiles")
-  (member n_preallocated_instances @settings_nonnegative_int :default 5000))
+  (member n_preallocated_instances settings_nonnegative_int :default 5000))
 
 (s7-settings-record OverlapResponseConfig
   (:tag "collision-grid")
-  (member damage_per_overlap_detection @settings_positive_int :default 50)
-  (member level_size @ioj_vector_3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp# :finite true)
-  (member cell_size @ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp# :finite true))
+  (member damage_per_overlap_detection settings_positive_int :default 50)
+  (member level_size ioj_vector_3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp# :finite true)
+  (member cell_size ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp# :finite true))
 
 (s7-settings-record FighterSimConfig
   (:tag "fighters")
-  (member max_live_auto_spawned_fighters @settings_nonnegative_int :default 2000)
-  (member fire_point_distance @Float32 :default 0f32 (s7 :exclude true))
-  (member fire_dot_product_threshold @settings_dot_product :default 0.95f32)
-  (member attack_distance_band @AttackDistanceBand :default #cpp{}cpp#)
+  (member max_live_auto_spawned_fighters settings_nonnegative_int :default 2000)
+  (member fire_point_distance Float32 :default 0f32 (s7 :exclude true))
+  (member fire_dot_product_threshold settings_dot_product :default 0.95f32)
+  (member attack_distance_band AttackDistanceBand :default #cpp{}cpp#)
   (finite-float speed 2000f32)
   (finite-float turn_speed_unitless 1f32)
-  (member avoidance_clear_update_frequency @settings_positive_float :default 2f32)
-  (member avoidance_update_frequency @settings_positive_float :default 5f32)
-  (member avoidance_active_update_frequency @settings_positive_float :default 12f32)
-  (member avoidance_immediate_update_frequency @settings_positive_float :default 30f32)
-  (member avoidance_lookahead_time @settings_nonnegative_float :default 1f32)
-  (member avoidance_clearance_buffer @settings_nonnegative_float :default 100f32)
-  (member separation_radius @settings_positive_float :default 2000f32)
-  (member separation_strength @settings_nonnegative_float :default 1f32)
-  (member steering_memory_duration @settings_nonnegative_float :default 0.75f32)
-  (member dense_traffic_neighbour_threshold @settings_neighbour_threshold :default 4)
-  (member laser @LaserWeaponSimConfig :default #cpp{}cpp#)
-  (member health @settings_positive_health :default #cpp{Health{50}}cpp#)
-  (member attack_retry_cooldown @settings_nonnegative_float :default 0.15f32)
+  (member avoidance_clear_update_frequency settings_positive_float :default 2f32)
+  (member avoidance_update_frequency settings_positive_float :default 5f32)
+  (member avoidance_active_update_frequency settings_positive_float :default 12f32)
+  (member avoidance_immediate_update_frequency settings_positive_float :default 30f32)
+  (member avoidance_lookahead_time settings_nonnegative_float :default 1f32)
+  (member avoidance_clearance_buffer settings_nonnegative_float :default 100f32)
+  (member separation_radius settings_positive_float :default 2000f32)
+  (member separation_strength settings_nonnegative_float :default 1f32)
+  (member steering_memory_duration settings_nonnegative_float :default 0.75f32)
+  (member dense_traffic_neighbour_threshold settings_neighbour_threshold :default 4)
+  (member laser LaserWeaponSimConfig :default #cpp{}cpp#)
+  (member health settings_positive_health :default #cpp{Health{50}}cpp#)
+  (member attack_retry_cooldown settings_nonnegative_float :default 0.15f32)
   (finite-float los_check_buffer 100f32))
 
 (record PhysicalMovementState
   :generate-member-names true
-  (member transform @ioj_transform3f :default #cpp{}cpp#)
-  (member velocity @ioj_vector_3f :default #cpp{}cpp#))
+  (member transform ioj_transform3f :default #cpp{}cpp#)
+  (member velocity ioj_vector_3f :default #cpp{}cpp#))
 
 (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake))
 
 (record PlayerFlightIntent
   :generate-member-names true
-  (member pitch @Float32 :default 0f32)
-  (member yaw @Float32 :default 0f32)
-  (member accelerator @Float32 :default 0f32)
-  (member held @PlayerHeldControls :default #cpp{}cpp#))
+  (member pitch Float32 :default 0f32)
+  (member yaw Float32 :default 0f32)
+  (member accelerator Float32 :default 0f32)
+  (member held PlayerHeldControls :default #cpp{}cpp#))
 
 (record FlightControllerState
-  (member speed_response @ioj_flight_response :default #cpp{}cpp#)
-  (member brake_response @ioj_flight_response :default #cpp{}cpp#)
-  (member roll_angle @Float32 :default 0f32)
-  (member elapsed_since_spawn @Float64 :default 0.0)
-  (member effective_action @BoostBrakeState :default #cpp{}cpp#))
+  (member speed_response ioj_flight_response :default #cpp{}cpp#)
+  (member brake_response ioj_flight_response :default #cpp{}cpp#)
+  (member roll_angle Float32 :default 0f32)
+  (member elapsed_since_spawn Float64 :default 0.0)
+  (member effective_action BoostBrakeState :default #cpp{}cpp#))
 
 (record PlayerResourceState
   :generate-member-names true
-  (member thrust_energy @Float32 :default 1f32)
-  (member thrust_change_rate @Float32 :default 0f32))
+  (member thrust_energy Float32 :default 1f32)
+  (member thrust_change_rate Float32 :default 0f32))
 
 (record PlayerPresentationState
   :generate-member-names true
-  (member body_transform @ioj_transform3f :default #cpp{}cpp#))
+  (member body_transform ioj_transform3f :default #cpp{}cpp#))
 
 (record PlayerSimulationState
-  (member physical @PhysicalMovementState :default #cpp{}cpp#)
-  (member controller @FlightControllerState :default #cpp{}cpp#)
-  (member resources @PlayerResourceState :default #cpp{}cpp#)
-  (member presentation @PlayerPresentationState :default #cpp{}cpp#))
+  (member physical PhysicalMovementState :default #cpp{}cpp#)
+  (member controller FlightControllerState :default #cpp{}cpp#)
+  (member resources PlayerResourceState :default #cpp{}cpp#)
+  (member presentation PlayerPresentationState :default #cpp{}cpp#))
 
 (record LaserSource
   :comparison equality
-  (member team @Team :default #cpp{Team::White}cpp#)
-  (member type @EntityType :default #cpp{EntityType::Turret}cpp#))
+  (member team Team :default #cpp{Team::White}cpp#)
+  (member type EntityType :default #cpp{EntityType::Turret}cpp#))
 
 (record IndexSpan
   :comparison three-way
-  (member offset @UInt32 :default 0)
-  (member count @UInt32 :default 0)
+  (member offset UInt32 :default 0)
+  (member count UInt32 :default 0)
   (function is_empty bool
     :const true
     :noexcept true
     :constexpr true
     :nodiscard true
     :body ("return count == 0;"))
-  (function start @UInt32
+  (function start UInt32
     :const true
     :noexcept true
     :constexpr true
     :nodiscard true
     :body ("return offset;"))
-  (function end @UInt32
+  (function end UInt32
     :const true
     :noexcept true
     :constexpr true
@@ -182,16 +178,16 @@
     :body ("return offset + count;")))
 
 (record NavigationCounters
-  (member separating_fighter_count @Int32 :default 0)
-  (member avoiding_fighter_count @Int32 :default 0)
-  (member clear_risk_count @Int32 :default 0)
-  (member nearby_risk_count @Int32 :default 0)
-  (member active_risk_count @Int32 :default 0)
-  (member immediate_risk_count @Int32 :default 0)
-  (member separation_query_count @Int32 :default 0)
-  (member separation_candidate_count @Int32 :default 0)
-  (member dense_direction_selection_count @Int32 :default 0)
-  (member hard_trace_count @Int32 :default 0))
+  (member separating_fighter_count Int32 :default 0)
+  (member avoiding_fighter_count Int32 :default 0)
+  (member clear_risk_count Int32 :default 0)
+  (member nearby_risk_count Int32 :default 0)
+  (member active_risk_count Int32 :default 0)
+  (member immediate_risk_count Int32 :default 0)
+  (member separation_query_count Int32 :default 0)
+  (member separation_candidate_count Int32 :default 0)
+  (member dense_direction_selection_count Int32 :default 0)
+  (member hard_trace_count Int32 :default 0))
 
 (enum PlayerInputKind
   (value BoostPressed)

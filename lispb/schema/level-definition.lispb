@@ -5,29 +5,29 @@
 (import level-events LevelEventCount LevelEntityRef)
 (import sandbox-types ioj_health points_change settings_nonnegative_float settings_nonnegative_int)
 
-(table ChangePointsEvents (column deltas @points_change) (column teams @Team))
+(table ChangePointsEvents (column deltas points_change) (column teams Team))
 
 (table LevelSpawnGroups
-  (column types @EntityType)
-  (column offsets @Int32)
-  (column counts @LevelEventCount))
+  (column types EntityType)
+  (column offsets Int32)
+  (column counts LevelEventCount))
 
 (table LevelCapitalSpawnEvents
-  (column entity_indices @LevelEntityRef)
-  (column locations @Vectors3f)
-  (column rotations @Quaternion4fs)
-  (column teams @Team)
-  (column healths @ioj_health)
-  (column initial_fighter_spawn_delays @settings_nonnegative_float)
-  (column fighter_spawn_cooldowns @settings_nonnegative_float))
+  (column entity_indices LevelEntityRef)
+  (column locations Vectors3f)
+  (column rotations Quaternion4fs)
+  (column teams Team)
+  (column healths ioj_health)
+  (column initial_fighter_spawn_delays settings_nonnegative_float)
+  (column fighter_spawn_cooldowns settings_nonnegative_float))
 
 (table LevelTurretSpawnEvents
-  (column entity_indices @LevelEntityRef)
-  (column locations @Vectors3f)
-  (column rotations @Quaternion4fs)
-  (column teams @Team)
-  (column healths @ioj_health)
-  (column laser_damages @settings_nonnegative_int))
+  (column entity_indices LevelEntityRef)
+  (column locations Vectors3f)
+  (column rotations Quaternion4fs)
+  (column teams Team)
+  (column healths ioj_health)
+  (column laser_damages settings_nonnegative_int))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"

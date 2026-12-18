@@ -7,8 +7,8 @@
 (packed-record EntityId
   :bits entity-id-bits
   :invalid-value 0xffffffff
-  (member index @EntityIndex)
-  (member entity_type @EntityType))
+  (member index EntityIndex)
+  (member entity_type EntityType))
 
 (export EntityId)
 

@@ -106,7 +106,7 @@
 (packed-record IntegerType
   :bits integer-type-bits
   :invalid-value 0xff
-  (member width @IntegerWidth)
+  (member width IntegerWidth)
   (member is_signed bool))
 
 (packed-record FunctionFlags

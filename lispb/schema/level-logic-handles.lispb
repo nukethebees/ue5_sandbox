@@ -18,13 +18,13 @@
 (packed-record ExpressionRef
   :bits reference-bits
   :invalid-value 0xffffffff
-  (member index @ExpressionPayloadIndex)
-  (member kind @ExprKind))
+  (member index ExpressionPayloadIndex)
+  (member kind ExprKind))
 (packed-record EffectRef
   :bits reference-bits
   :invalid-value 0xffffffff
-  (member index @EffectPayloadIndex)
-  (member kind @EffectKind))
+  (member index EffectPayloadIndex)
+  (member kind EffectKind))
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/logic_handles.h"

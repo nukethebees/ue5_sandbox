@@ -9,30 +9,29 @@
   fighters_thinking_inputs
   sim_clock)
 
-(phase-interface InitialisationInterface @fighters_sim
-  (method initialise @Void
-    (parameter config (type-ref @FighterSimConfig :const true :form reference))
-    (parameter clock (type-ref @sim_clock :const true :form reference))))
+(phase-interface InitialisationInterface fighters_sim
+  (method initialise Void
+    (parameter config (type-ref FighterSimConfig :const true :form reference))
+    (parameter clock (type-ref sim_clock :const true :form reference))))
 
-(phase-interface PreparationInterface @fighters_sim (method prepare_tick @Void))
+(phase-interface PreparationInterface fighters_sim (method prepare_tick Void))
 
-(phase-interface ThinkingInterface @fighters_sim
-  (method think @Void (parameter inputs (type-ref @fighters_thinking_inputs :const true)))
-  (method generate_fire_commands @Void
-    (parameter inputs (type-ref @fighters_thinking_inputs :const true))))
+(phase-interface ThinkingInterface fighters_sim
+  (method think Void (parameter inputs (type-ref fighters_thinking_inputs :const true)))
+  (method generate_fire_commands Void
+    (parameter inputs (type-ref fighters_thinking_inputs :const true))))
 
-(phase-interface ActionInterface @fighters_sim
-  (method emit_fire_commands @Void
-    (parameter inputs (type-ref @fighters_action_inputs :const true))))
+(phase-interface ActionInterface fighters_sim
+  (method emit_fire_commands Void (parameter inputs (type-ref fighters_action_inputs :const true))))
 
-(phase-interface ResolutionInterface @fighters_sim
-  (method resolve_damage_events @Void
-    (parameter inputs (type-ref @fighters_resolution_inputs :const true))))
+(phase-interface ResolutionInterface fighters_sim
+  (method resolve_damage_events Void
+    (parameter inputs (type-ref fighters_resolution_inputs :const true))))
 
-(phase-interface ResolutionCommitInterface @fighters_sim
-  (method remove_entities @Void
-    (parameter inputs (type-ref @fighters_resolution_commit_inputs :const true)))
-  (method finish_action @Void))
+(phase-interface ResolutionCommitInterface fighters_sim
+  (method remove_entities Void
+    (parameter inputs (type-ref fighters_resolution_commit_inputs :const true)))
+  (method finish_action Void))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/phase_interface.h"
