@@ -228,7 +228,6 @@ TEST(GeneratedPackedDefaults, ConstructsDefaultsAndSupportsPartialRawConstructio
     static_assert(std::is_default_constructible_v<Defaults>);
     static_assert(!std::is_default_constructible_v<PartialDefaults>);
     static_assert(ioj::valid_packed_value_layout<Defaults>());
-    static_assert(ioj::valid_packed_value_layout<DefaultsMsb>());
     static_assert(ioj::valid_packed_value_layout<PartialDefaults>());
     constexpr Defaults value{};
     static_assert(Defaults{5, -3}.raw_value() == value.raw_value());
@@ -238,9 +237,6 @@ TEST(GeneratedPackedDefaults, ConstructsDefaultsAndSupportsPartialRawConstructio
     static_assert(Defaults::from_raw(Defaults::storage.default_raw_value) == value);
     static_assert(noexcept(Defaults::from_raw(0)));
     EXPECT_EQ(value.raw_value(), 5U | (29U << 5));
-    constexpr DefaultsMsb msb{};
-    static_assert(msb.low() == 5 && msb.delta() == -3);
-    EXPECT_EQ(msb.raw_value(), (5U << 13) | (29U << 6));
     constexpr auto raw_partial{PartialDefaults::from_raw(0xff)};
     static_assert(raw_partial.raw_value() == 0xff);
     static_assert(raw_partial.first() == 3 && raw_partial.gap() == 3 && raw_partial.last() == 3);
@@ -416,7 +412,7 @@ TEST(GeneratedPackedValue, ExhaustivelyRoundTripsUint8Storage) {
     }
 }
 
-TEST(GeneratedPackedValue, RoundTripsMostSignificantFirstFields) {
+TEST(GeneratedPackedValue, RoundTripsFieldsWithPadding) {
     static_assert(NetworkHeader::version_layout.offset == 28);
     static_assert(NetworkHeader::kind_layout.offset == 20);
     static_assert(NetworkHeader::length_layout.offset == 0);
@@ -761,7 +757,6 @@ TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
     static_assert(unified::NestedId::target_index_layout.range.max == 0xffffff);
     static_assert(unified::NestedId::target_index_layout.offset == 8);
     static_assert(Defaults::storage.default_raw_value == (5U | (29U << 5)));
-    static_assert(DefaultsMsb::storage.default_raw_value == ((5U << 13) | (29U << 6)));
     static_assert(CheckedValue::storage.default_raw_value == CheckedValue::invalid_value);
     static_assert(CheckedValue{}.raw_value() == CheckedValue::invalid_value);
     static_assert(CheckedValue::from_raw(0).raw_value() == 0);

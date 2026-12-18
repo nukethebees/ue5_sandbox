@@ -170,21 +170,6 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     EXPECT_EQ(cpp::storage_bits(layout), 16U);
 }
 
-TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
-    TestContext ctx;
-    auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
-(packed-record Header :bits 32 :bit-order msb-first
-          (member kind @U8))
-
-(export-cpp (header "Wire.h" Header))
-)")};
-
-    auto const header{*lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Header")};
-    EXPECT_EQ(analyzed.graph.records.bit_order[header], lispb::LanguageKeyword::msb_first);
-    ASSERT_EQ(analyzed.graph.bit_layout(header).placements.size(), 1U);
-    EXPECT_EQ(analyzed.graph.bit_layout(header).placements[0].offset, 24U);
-}
-
 TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx,

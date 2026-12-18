@@ -659,7 +659,6 @@ TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
 TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     files_.write_root(R"(
 (packed-record FighterState :bits 32
-    :bit-order msb-first
     :invalid-value 0x7fffffff
     (member entity_index @FighterState_entity_indexEncoding)
     (member state @State))
@@ -676,7 +675,6 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
     auto const& value{schema_at(analyzed, 0)};
     EXPECT_EQ(files_.text(analyzed.graph.name(value)), "FighterState");
-    EXPECT_EQ(packed_values.bit_order[value], lispb::LanguageKeyword::msb_first);
     EXPECT_EQ(packed_values.invalid_value[value], std::uint64_t{0x7fffffff});
     EXPECT_TRUE(packed_values.packed[value]);
     ASSERT_EQ(packed_values.members[value].size(), 2);
@@ -698,17 +696,13 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     EXPECT_TRUE(packed_named_codes.sentinel[invalid_row]);
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    PackedRecords,
-    SourceLoaderInvalidDeclaration,
-    testing::Values(InvalidSourceCase{"UnknownBitOrder",
-                                      "(packed-record Value :bits 32 :bit-order byte-first (member "
-                                      "value @U32))"},
-                    InvalidSourceCase{
-                        "NegativeInvalidValue",
-                        "(packed-record Value :bits 8 :invalid-value -1 (member value "
-                        "@U8))"}),
-    [](auto const& info) { return info.param.name; });
+INSTANTIATE_TEST_SUITE_P(PackedRecords,
+                         SourceLoaderInvalidDeclaration,
+                         testing::Values(InvalidSourceCase{
+                             "NegativeInvalidValue",
+                             "(packed-record Value :bits 8 :invalid-value -1 (member value "
+                             "@U8))"}),
+                         [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     files_.write_root(R"(

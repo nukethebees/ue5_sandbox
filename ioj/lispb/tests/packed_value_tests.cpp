@@ -98,14 +98,14 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
     EXPECT_TRUE(output.contains("nested_child()"));
 }
 
-TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
+TEST(PackedRecord, EmptyRecordsPreserveGaps) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
 (integer-scalar Version :bit-width 4)
         (integer-scalar Length :bit-width 16)
         (packed-record Padding12 :bits 12)
-        (packed-record Header :bits 32 :bit-order msb-first
-          (member version @Version) (member future @Padding12) (member length @Length))
+        (packed-record Header :bits 32
+          (member length @Length) (member future @Padding12) (member version @Version))
 
 (export-cpp (header "Values.h" Header))
 )")};

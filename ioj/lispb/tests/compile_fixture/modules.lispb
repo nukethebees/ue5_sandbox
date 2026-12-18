@@ -236,14 +236,6 @@
   (member low @Defaults_lowEncoding :default 5)
   (member gap @Padding2)
   (member delta @Defaults_deltaEncoding :default -3))
-(integer-scalar DefaultsMsb_lowEncoding :bit-width 3)
-(integer-scalar DefaultsMsb_deltaEncoding :signed true :bit-width 5)
-(packed-record DefaultsMsb
-  :bits 16
-  :bit-order msb-first
-  (member low @DefaultsMsb_lowEncoding :default 5)
-  (member gap @Padding2)
-  (member delta @DefaultsMsb_deltaEncoding :default -3))
 (integer-scalar PartialDefaults_firstEncoding :bit-width 2)
 (integer-scalar PartialDefaults_gapEncoding :bit-width 2)
 (integer-scalar PartialDefaults_lastEncoding :bit-width 2)
@@ -272,11 +264,10 @@
 (integer-scalar NetworkHeader_versionEncoding :bit-width 4)
 (packed-record NetworkHeader
   :bits 32
-  :bit-order msb-first
-  (member version @NetworkHeader_versionEncoding)
-  (member kind @UInt8)
+  (member length @UInt16)
   (member future @Padding4)
-  (member length @UInt16))
+  (member kind @UInt8)
+  (member version @NetworkHeader_versionEncoding))
 (integer-scalar PackedWide_valueEncoding :minimum 0 :maximum 18446744073709551615)
 (packed-record PackedWide :bits 64 (member value @PackedWide_valueEncoding))
 (integer-scalar SignedDelta_deltaEncoding :signed true :bit-width 17)
@@ -525,9 +516,9 @@
   (header "ScalarValues.h"
     (namespace codegen_compile_fixture RegisteredInt StandardInt DamageCode DamageReason Health))
   (header "PackedValues.h"
-    (namespace codegen_compile_fixture Defaults DefaultsMsb PartialDefaults PackedSingle
-      FighterState PackedByte NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature
-      PackedTinyState PackedOpaqueState CheckedValue))
+    (namespace codegen_compile_fixture Defaults PartialDefaults PackedSingle FighterState PackedByte
+      NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature PackedTinyState
+      PackedOpaqueState CheckedValue))
   (header "InlineFacade.h" (namespace codegen_compile_fixture FInlineFacade))
   (header "ReferenceFacade.h" (namespace codegen_compile_fixture FReferenceFacade))
   (header "SourceFacade.h"
