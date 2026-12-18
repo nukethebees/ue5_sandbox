@@ -84,9 +84,8 @@
   (diagnostic diagnostic_no_arguments only_one_member_s7_form_is_permitted
     "only one member s7 form is permitted")
   (diagnostic diagnostic_no_arguments expected_enum_accessor_enum_enumerator
-    "expected :enum-accessor (@Enum Enumerator)")
-  (diagnostic diagnostic_no_arguments expected_a_lispb_enum_reference
-    "expected a Lispb @enum reference")
+    "expected :enum-accessor (Enum Enumerator)")
+  (diagnostic diagnostic_no_arguments expected_a_lispb_enum_reference "expected an enum name")
   (diagnostic diagnostic_no_arguments member_s7_requires_a_named_field
     "member s7 requires a named field")
   (diagnostic diagnostic_no_arguments expected_a_numeric_bound "expected a numeric bound")

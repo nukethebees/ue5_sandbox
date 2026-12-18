@@ -277,18 +277,16 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
         ASSIGN_OR_RETURN(expression.is_const, boolean_or(fields, P::const_));
     }
 
-    auto const token{forms.token(name_form)};
-    if (forms.is_bare(tokens, name_form) && tokens.keyword(token) == P::bool_) {
-        expression.type = TypeId::boolean();
-        return ok<Result>(expression);
-    }
-
     auto& strings{sources.strings()};
+    auto const token{forms.token(name_form)};
     auto const text{tokens.text_id(token)};
-    auto const word{strings.view(text)};
-    if (word.starts_with('@')) {
-        auto const size{static_cast<std::uint32_t>(word.size())};
-        auto const name{canonical_name(strings, strings.slice(text, 1, size - 1))};
+    if (forms.is_bare(tokens, name_form)) {
+        if (tokens.keyword(token) == P::bool_) {
+            expression.type = TypeId::boolean();
+            return ok<Result>(expression);
+        }
+
+        auto const name{canonical_name(strings, text)};
         auto const target{evaluator.lookup(file, name)};
         if (target && evaluator.binding(*target).kind == BindingKind::declaration) {
             expression.type = definitions.at(*target);
@@ -1121,8 +1119,7 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         }
 
         auto const parts{forms.children(*key)};
-        if (forms.is_list(tokens, parts[0]) ||
-            !tokens.text(sources.strings(), forms.token(parts[0])).starts_with('@')) {
+        if (!forms.is_bare(tokens, parts[0])) {
             return err<Result>(diagnostics.add<DiagnosticKind::expected_a_lispb_enum_reference>(
                 forms.token_span(tokens, parts[0])));
         }
