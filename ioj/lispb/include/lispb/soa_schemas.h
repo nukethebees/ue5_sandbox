@@ -20,14 +20,14 @@ struct SoaSchemas {
 
     ListColumn<SoaColumnId, Indexing> members;
     Column<StringId> export_specifier;
-    ListColumn<FunctionSchemaId, Indexing> functions;
-    ListColumn<FunctionSchemaId, Indexing> mutable_view_functions;
+    ListColumn<FunctionId, Indexing> functions;
+    ListColumn<FunctionId, Indexing> mutable_view_functions;
     ListColumn<StringId, Indexing> using_declarations;
     TypeExpressions<Indexing> equivalent_type;
     Column<std::optional<StringId>> equivalent_constructor;
     Column<std::optional<StringId>> field_mask_name;
     Column<std::optional<StringId>> field_enum_name;
-    ListColumn<FunctionSchemaId, Indexing> const_view_functions;
+    ListColumn<FunctionId, Indexing> const_view_functions;
 };
 
 }

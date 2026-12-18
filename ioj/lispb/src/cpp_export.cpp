@@ -94,7 +94,7 @@ auto check_complete(Diagnostics& diagnostics,
 }
 }
 
-auto function_use(TypeGraph const& graph, TypeId owner, FunctionSchemaId function) -> Use {
+auto function_use(TypeGraph const& graph, TypeId owner, lispb::FunctionId function) -> Use {
     if (owner.kind() == K::facade) {
         return Use::ordinary;
     }
@@ -264,7 +264,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
         };
         auto const& functions{graph.functions};
-        auto methods = [&](std::span<FunctionSchemaId const> ids,
+        auto methods = [&](std::span<lispb::FunctionId const> ids,
                            std::string_view label) -> DiagnosticId {
             std::size_t index{};
             for (auto id : ids) {

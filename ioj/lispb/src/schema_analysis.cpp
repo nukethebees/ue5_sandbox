@@ -420,8 +420,8 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
 auto SchemaAnalyzer::analyze_function(FormId const form,
                                       P head,
                                       bool soa_owner,
-                                      std::optional<P> access) -> ErrorOr<FunctionSchemaId> {
-    using Result = ErrorOr<FunctionSchemaId>;
+                                      std::optional<P> access) -> ErrorOr<FunctionId> {
+    using Result = ErrorOr<FunctionId>;
 
     auto fields{read_fields(form,
                             head,
@@ -587,9 +587,9 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     RETURN_IF_ERROR(fields);
 
     std::vector<SoaColumnId> members;
-    std::vector<FunctionSchemaId> functions;
-    std::vector<FunctionSchemaId> const_view_functions;
-    std::vector<FunctionSchemaId> mutable_view_functions;
+    std::vector<FunctionId> functions;
+    std::vector<FunctionId> const_view_functions;
+    std::vector<FunctionId> mutable_view_functions;
 
     for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::column) {
@@ -914,7 +914,7 @@ auto SchemaAnalyzer::analyze_facade(TypeId record_id, FormId const form) -> Diag
                             is_schema_facade_declarations)};
     RETURN_IF_ERROR(fields);
 
-    std::vector<FunctionSchemaId> methods;
+    std::vector<FunctionId> methods;
 
     for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::method) {
@@ -1287,7 +1287,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
         }
     }
 
-    std::vector<FunctionSchemaId> functions;
+    std::vector<FunctionId> functions;
     std::vector<ResolvedChildId> members;
     std::vector<PendingGroup> groups;
 

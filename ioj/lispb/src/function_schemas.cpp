@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-auto FunctionSchemas::append() -> FunctionSchemaId {
+auto FunctionSchemas::append() -> FunctionId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(name,
                                    target_name,
@@ -28,7 +28,7 @@ auto FunctionSchemas::append() -> FunctionSchemaId {
                                    is_constexpr,
                                    is_nodiscard);
 
-    return FunctionSchemaId{index + 1};
+    return FunctionId{index + 1};
 }
 
 }

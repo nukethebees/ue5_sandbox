@@ -78,7 +78,7 @@ class SoaApiLowering : public CppIRBuilder {
             header.add(raw(std::format("using {};", ctx.text(alias)))).new_lines(1);
         }
 
-        auto append = [&](std::span<FunctionSchemaId const> const functions) {
+        auto append = [&](std::span<lispb::FunctionId const> const functions) {
             for (auto const function_id : functions) {
                 auto const& function_schemas{ctx.semantic.functions};
                 auto const body{expand_columns(ctx, function_id, receiver)};
@@ -258,8 +258,9 @@ class SoaApiLowering : public CppIRBuilder {
         });
     }
 
-    auto expand_columns(LoweringContext& ctx, FunctionSchemaId function, SoaReceiver const receiver)
-        -> std::vector<Syntax> {
+    auto expand_columns(LoweringContext& ctx,
+                        lispb::FunctionId function,
+                        SoaReceiver const receiver) -> std::vector<Syntax> {
         auto const text{join_lines(ctx, ctx.semantic.functions.body_lines[function])};
         std::string_view const body{text};
         std::vector<Syntax> result;

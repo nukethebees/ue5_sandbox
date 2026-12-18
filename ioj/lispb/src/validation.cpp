@@ -295,7 +295,7 @@ class Validator {
         return result;
     }
 
-    auto validate_function(lispb::FunctionSchemaId const& function,
+    auto validate_function(lispb::FunctionId const& function,
                            cpp::CppTypes& types,
                            std::string const& ctx,
                            std::set<std::string>& signatures,
@@ -788,7 +788,7 @@ class Validator {
             }
 
             auto validate_functions =
-                [&](std::span<FunctionSchemaId const> function_ids,
+                [&](std::span<FunctionId const> function_ids,
                     std::set<std::string>& function_signatures) -> DiagnosticId {
                 using Result = DiagnosticId;
 

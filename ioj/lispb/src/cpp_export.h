@@ -47,7 +47,7 @@ struct PackedProjection {
 };
 
 enum class Use { ordinary, member, encoded, declaration, definition, complete };
-auto function_use(TypeGraph const& graph, TypeId owner, FunctionSchemaId function) -> Use;
+auto function_use(TypeGraph const& graph, TypeId owner, lispb::FunctionId function) -> Use;
 auto parameter_use(Use function, bool has_default) -> Use;
 
 struct ResolvedHeader {

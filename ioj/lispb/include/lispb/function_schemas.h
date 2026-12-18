@@ -22,11 +22,11 @@ struct ColumnReference {
 };
 
 struct FunctionSchemas {
-    using Indexing = OneBasedIndex<FunctionSchemaId>;
+    using Indexing = OneBasedIndex<FunctionId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> FunctionSchemaId;
+    [[nodiscard]] auto append() -> FunctionId;
 
     Column<StringId> name;
     Column<std::optional<StringId>> target_name;

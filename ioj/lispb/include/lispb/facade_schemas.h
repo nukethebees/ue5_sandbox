@@ -19,7 +19,7 @@ struct FacadeSchemas {
 
     TypeExpressions<Indexing> target_type;
     Column<StringId> target_member_name;
-    ListColumn<FunctionSchemaId, Indexing> methods;
+    ListColumn<FunctionId, Indexing> methods;
     ListColumn<StringId, Indexing> validation_lines;
     ListColumn<TypeId, Indexing> validation_dependencies;
     Column<StringId> export_specifier;

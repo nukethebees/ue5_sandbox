@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace lispb {
-auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionSchemaId function) -> DiagnosticId {
+auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> DiagnosticId {
     auto const schema_name{str(graph.name(schema))};
     auto const ctx{
         std::format("SOA '{}' function '{}'", schema_name, str(graph.functions.name[function]))};

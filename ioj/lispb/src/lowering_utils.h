@@ -29,7 +29,7 @@ auto enum_strings_specialization(LoweringContext& ctx,
 
 auto lower_schema_function(LoweringContext& ctx,
                            TypeId owner,
-                           FunctionSchemaId schema,
+                           lispb::FunctionId schema,
                            std::optional<Nodes> body = std::nullopt,
                            bool inline_header_definition = false) -> FunctionDefinition;
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)

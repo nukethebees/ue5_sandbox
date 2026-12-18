@@ -40,7 +40,7 @@ struct RecordSchemas {
     Column<std::vector<RecordGroup>> groups;
     Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> comparison;
-    ListColumn<FunctionSchemaId, Indexing> functions;
+    ListColumn<FunctionId, Indexing> functions;
 };
 
 }

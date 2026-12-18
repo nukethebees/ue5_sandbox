@@ -17,7 +17,7 @@ struct SoaMaskDimensionSchemas;
 struct SoaMemberSchemas;
 
 using EnumeratorId = Index<EnumeratorSchemas>;
-using FunctionSchemaId = Index<FunctionSchemas>;
+using FunctionId = Index<FunctionSchemas>;
 using PackedNamedCodeId = Index<PackedNamedCodeSchemas>;
 using ParameterId = Index<ParameterSchemas>;
 using ResolvedChildId = Index<ChildOccurrences>;

@@ -79,7 +79,7 @@ class FunctionLowering : public CppIRBuilder {
 
     auto lower_schema_function(LoweringContext& ctx,
                                TypeId owner,
-                               FunctionSchemaId schema,
+                               lispb::FunctionId schema,
                                std::optional<Nodes> body,
                                bool inline_header_definition) -> FunctionDefinition {
         auto const& decls{ctx.semantic};
@@ -200,7 +200,7 @@ auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeI
 
 auto lower_schema_function(LoweringContext& ctx,
                            TypeId owner,
-                           FunctionSchemaId schema,
+                           lispb::FunctionId schema,
                            std::optional<Nodes> body,
                            bool inline_header_definition) -> FunctionDefinition {
     return FunctionLowering{ctx.ir}.lower_schema_function(
