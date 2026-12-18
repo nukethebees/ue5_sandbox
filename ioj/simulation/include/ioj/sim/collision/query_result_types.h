@@ -48,43 +48,4 @@ struct TraceHit : detail::TraceHitBase {
 };
 
 static_assert(valid_packed_value_layout<TraceHit>());
-
-struct LineQueryResult;
-
-namespace detail {
-using LineQueryResultBase = PackedValueBase<LineQueryResult, PackedStorage<std::uint8_t, 1>{0}>;
-} // namespace detail
-
-struct LineQueryResult : detail::LineQueryResultBase {
-  public:
-    // Storage
-    using Base = detail::LineQueryResultBase;
-    using packed_integer_tag = packed::ScalarTag;
-
-    // value
-    using value_type = std::uint8_t;
-    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
-    constexpr LineQueryResult() noexcept = default;
-    constexpr explicit LineQueryResult(value_type const value) noexcept
-        : Base{packed_pack<decltype(value_layout)>(value)} {
-        assert((is_valid_value(value)));
-    }
-
-    [[nodiscard]] constexpr auto operator<=>(LineQueryResult const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
-        return extract<decltype(value_layout)>();
-    }
-    constexpr void set_value(value_type const value) noexcept {
-        assert((is_valid_value(value)));
-        insert<decltype(value_layout)>(value);
-    }
-};
-
-static_assert(valid_packed_value_layout<LineQueryResult>());
 } // namespace ioj::sim
