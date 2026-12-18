@@ -1372,20 +1372,18 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
         cases.push_back(child);
     }
 
+    if (!tag_form) {
+        return diagnostics.add<DiagnosticKind::expected_form>(forms.token_span(tokens, form),
+                                                              P::tag);
+    }
+
     if (cases.empty()) {
         return diagnostics.add<DiagnosticKind::tagged_union_requires_at_least_one_case>(
             forms.token_span(tokens, form));
     }
 
     auto const tag{semantic.children.type.type(unions.tag[id])};
-    if (tag_form) {
-        RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, std::move(values)));
-    } else {
-        graph.names_[graph.index(tag)] =
-            sources.strings().intern(std::format("{}Kind", str(graph.name(id))));
-        graph.enums.values.set(tag, values);
-        RETURN_IF_ERROR(resolve_enum(tag));
-    }
+    RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, std::move(values)));
     unions.cases.set(id, cases);
 
     return {};
