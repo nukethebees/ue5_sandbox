@@ -11,8 +11,7 @@
 #include <cstdint>
 #include <utility>
 
-// NOLINTBEGIN(bugprone-branch-clone,readability-enum-initial-value): packed union case and ordinal
-// fixtures.
+// NOLINTBEGIN(bugprone-branch-clone): packed union case fixtures.
 
 #include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::unified {
@@ -101,9 +100,9 @@ using OpcodeUnderlying = std::uint8_t;
 
 // Logical bit width: 6.
 enum class Opcode : OpcodeUnderlying {
-    KillEntity,
-    MoveTo,
-    Jump,
+    KillEntity = 0,
+    MoveTo = 1,
+    Jump = 2,
 };
 
 } // namespace codegen_compile_fixture::unified
@@ -386,12 +385,12 @@ using SelectionKindUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class SelectionKind : SelectionKindUnderlying {
-    None,
+    None = 0,
     First = 2,
-    Second,
-    Offset,
-    Limited,
-    Sample,
+    Second = 3,
+    Offset = 4,
+    Limited = 5,
+    Sample = 6,
 };
 
 } // namespace codegen_compile_fixture::unified
@@ -622,8 +621,8 @@ using NestedKindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class NestedKind : NestedKindUnderlying {
-    Empty,
-    Select,
+    Empty = 0,
+    Select = 1,
 };
 
 } // namespace codegen_compile_fixture::unified
@@ -711,7 +710,7 @@ using FlagKindUnderlying = std::uint8_t;
 // Logical bit width: 2.
 enum class FlagKind : FlagKindUnderlying {
     Off = 2,
-    On,
+    On = 3,
 };
 
 } // namespace codegen_compile_fixture::unified
@@ -781,8 +780,8 @@ using ContainerKindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class ContainerKind : ContainerKindUnderlying {
-    Void,
-    Choice,
+    Void = 0,
+    Choice = 1,
 };
 
 } // namespace codegen_compile_fixture::unified
@@ -971,4 +970,4 @@ struct Samples : detail::SamplesBase {
 
 static_assert(ioj::valid_packed_value_layout<Samples>());
 } // namespace codegen_compile_fixture::unified
-// NOLINTEND(bugprone-branch-clone,readability-enum-initial-value)
+// NOLINTEND(bugprone-branch-clone)

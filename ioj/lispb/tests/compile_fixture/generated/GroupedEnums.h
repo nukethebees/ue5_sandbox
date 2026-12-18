@@ -24,11 +24,11 @@ using ActionUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class Action : ActionUnderlying {
-    Kill,
-    Move,
-    Kills,
-    Timer,
-    Observe,
+    Kill = 0,
+    Move = 1,
+    Kills = 2,
+    Timer = 3,
+    Observe = 4,
 };
 
 using ioj::to_serialized_string;
@@ -135,12 +135,12 @@ using OverlapUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class Overlap : OverlapUnderlying {
-    One,
-    Two,
-    Three,
-    Four,
-    Five,
-    Six,
+    One = 0,
+    Two = 1,
+    Three = 2,
+    Four = 3,
+    Five = 4,
+    Six = 5,
 };
 
 [[nodiscard]] constexpr auto cycle_next(Overlap const value) noexcept -> Overlap {
@@ -301,16 +301,16 @@ using FragmentedUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class Fragmented : FragmentedUnderlying {
-    A,
-    B,
-    C,
-    D,
-    E,
-    F,
-    G,
-    H,
-    I,
-    J,
+    A = 0,
+    B = 1,
+    C = 2,
+    D = 3,
+    E = 4,
+    F = 5,
+    G = 6,
+    H = 7,
+    I = 8,
+    J = 9,
 };
 
 inline constexpr std::array<Fragmented, 5ULL> fragmented_selected_values{

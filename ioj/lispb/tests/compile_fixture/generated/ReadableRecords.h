@@ -302,7 +302,7 @@ using ReaderEnumUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class ReaderEnum : ReaderEnumUnderlying {
-    Mixed,
+    Mixed = 0,
 };
 
 using ioj::to_serialized_string;

@@ -75,8 +75,8 @@ using DomainStateUnderlying = std::uint8_t;
 
 // Logical bit width: 8.
 enum class DomainState : DomainStateUnderlying {
-    Zero,
-    One,
+    Zero = 0,
+    One = 1,
 };
 
 } // namespace codegen_compile_fixture

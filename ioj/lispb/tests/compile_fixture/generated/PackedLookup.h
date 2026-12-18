@@ -87,9 +87,9 @@ using CountedStateUnderlying = std::uint8_t;
 
 // Logical bit width: 8.
 enum class CountedState : CountedStateUnderlying {
-    First,
-    Last,
-    Count,
+    First = 0,
+    Last = 1,
+    Count = 2,
 };
 
 } // namespace ioj::packed_lookup_fixture

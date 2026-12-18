@@ -61,7 +61,7 @@ using KindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class Kind : KindUnderlying {
-    Data,
+    Data = 0,
 };
 
 } // namespace codegen_compile_fixture::mixed

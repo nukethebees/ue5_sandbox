@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/enum_strings.h"
+#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/parse_enum.h"
 
@@ -12,17 +13,13 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-
-// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.
-
-#include "ioj/enum_traits.h"
 namespace codegen_compile_fixture {
 using EPlainFixtureUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class EPlainFixture : EPlainFixtureUnderlying {
-    First,
-    ReadableName,
+    First = 0,
+    ReadableName = 1,
 };
 
 using ioj::to_display_string;
@@ -51,8 +48,8 @@ using ENameOnlyFixtureUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class ENameOnlyFixture : ENameOnlyFixtureUnderlying {
-    First,
-    Second,
+    First = 0,
+    Second = 1,
 };
 
 using ioj::to_string;
@@ -81,7 +78,7 @@ using EReorderedFixtureUnderlying = std::uint8_t;
 enum class EReorderedFixture : EReorderedFixtureUnderlying {
     Later = 2,
     First = 0,
-    Second,
+    Second = 1,
 };
 
 using ioj::to_serialized_string;
@@ -117,10 +114,10 @@ using EMissingNamesUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class EMissingNames : EMissingNamesUnderlying {
-    Unnamed,
-    Empty,
-    Escaped,
-    Count,
+    Unnamed = 0,
+    Empty = 1,
+    Escaped = 2,
+    Count = 3,
 };
 
 using ioj::to_display_string;
@@ -208,4 +205,3 @@ inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Seria
     },
 };
 } // namespace ioj
-// NOLINTEND(readability-enum-initial-value)
