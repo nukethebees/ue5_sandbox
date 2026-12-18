@@ -14,9 +14,9 @@ using GameWindowModeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class GameWindowMode : GameWindowModeUnderlying {
-    Windowed,
-    Borderless,
-    Fullscreen,
+    Windowed = 0,
+    Borderless = 1,
+    Fullscreen = 2,
 };
 
 template <>

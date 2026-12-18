@@ -15,12 +15,12 @@ using EntityTypeUnderlying = std::uint8_t;
 
 // Logical bit width: 8.
 enum class EntityType : EntityTypeUnderlying {
-    PlayerShip,
-    Turret,
-    CapitalShip,
-    Fighter,
-    Mine,
-    Missile,
+    PlayerShip = 0,
+    Turret = 1,
+    CapitalShip = 2,
+    Fighter = 3,
+    Mine = 4,
+    Missile = 5,
 };
 
 using ioj::to_serialized_string;

@@ -14,9 +14,9 @@ using LevelOutcomeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class LevelOutcome : LevelOutcomeUnderlying {
-    Victory,
-    Defeat,
-    Stopped,
+    Victory = 0,
+    Defeat = 1,
+    Stopped = 2,
 };
 
 template <>

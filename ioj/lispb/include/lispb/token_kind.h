@@ -12,18 +12,18 @@ using TokenKindUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class TokenKind : TokenKindUnderlying {
-    symbol,
-    boolean,
-    integer,
-    float32,
-    float64,
-    attribute,
-    string,
-    raw_literal,
-    left_parenthesis,
-    right_parenthesis,
-    prefix,
-    end,
+    symbol = 0,
+    boolean = 1,
+    integer = 2,
+    float32 = 3,
+    float64 = 4,
+    attribute = 5,
+    string = 6,
+    raw_literal = 7,
+    left_parenthesis = 8,
+    right_parenthesis = 9,
+    prefix = 10,
+    end = 11,
 };
 
 } // namespace lispb

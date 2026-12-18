@@ -14,12 +14,12 @@ using PlayerActionUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class PlayerAction : PlayerActionUnderlying {
-    OpenPause,
-    RequestResume,
-    BenchmarkNext,
-    BenchmarkActivate,
-    ToggleBenchmark,
-    EndBenchmark,
+    OpenPause = 0,
+    RequestResume = 1,
+    BenchmarkNext = 2,
+    BenchmarkActivate = 3,
+    ToggleBenchmark = 4,
+    EndBenchmark = 5,
 };
 
 } // namespace ioj::host
@@ -37,8 +37,8 @@ using BenchmarkActionUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class BenchmarkAction : BenchmarkActionUnderlying {
-    ToggleSimulation,
-    End,
+    ToggleSimulation = 0,
+    End = 1,
 };
 
 } // namespace ioj::host
@@ -56,11 +56,11 @@ using PauseMenuItemUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class PauseMenuItem : PauseMenuItemUnderlying {
-    Resume,
-    Audio,
-    Controls,
-    LevelSelect,
-    Quit,
+    Resume = 0,
+    Audio = 1,
+    Controls = 2,
+    LevelSelect = 3,
+    Quit = 4,
 };
 
 [[nodiscard]] constexpr auto cycle_next(PauseMenuItem const value) noexcept -> PauseMenuItem {

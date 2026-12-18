@@ -12,8 +12,8 @@ using PlayerEventKindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class PlayerEventKind : PlayerEventKindUnderlying {
-    BoostStarted,
-    BoostStopped,
+    BoostStarted = 0,
+    BoostStopped = 1,
 };
 
 } // namespace ioj::sim::player

@@ -12,9 +12,9 @@ using TickPlayerShipStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class TickPlayerShipState : TickPlayerShipStateUnderlying {
-    NotPresent,
-    PresentAlive,
-    PresentDead,
+    NotPresent = 0,
+    PresentAlive = 1,
+    PresentDead = 2,
 };
 
 } // namespace ioj::sim

@@ -55,13 +55,13 @@ using ExplosionStyleUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class ExplosionStyle : ExplosionStyleUnderlying {
-    PlayerDeath,
-    FighterDeath,
-    TurretDeath,
-    CapitalBurst,
-    CapitalFinale,
-    Mine,
-    Missile,
+    PlayerDeath = 0,
+    FighterDeath = 1,
+    TurretDeath = 2,
+    CapitalBurst = 3,
+    CapitalFinale = 4,
+    Mine = 5,
+    Missile = 6,
 };
 
 template <>

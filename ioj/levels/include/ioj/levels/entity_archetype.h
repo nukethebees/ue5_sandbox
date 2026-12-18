@@ -16,10 +16,10 @@ using EntityArchetypeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class EntityArchetype : EntityArchetypeUnderlying {
-    PlayerFighter,
-    CapitalShip,
-    StaticTurret,
-    Fighter,
+    PlayerFighter = 0,
+    CapitalShip = 1,
+    StaticTurret = 2,
+    Fighter = 3,
 };
 
 using ioj::to_serialized_string;

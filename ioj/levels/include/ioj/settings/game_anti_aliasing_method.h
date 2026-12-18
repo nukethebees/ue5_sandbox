@@ -14,11 +14,11 @@ using GameAntiAliasingMethodUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class GameAntiAliasingMethod : GameAntiAliasingMethodUnderlying {
-    Off,
-    FXAA,
-    TAA,
-    TSR,
-    SMAA,
+    Off = 0,
+    FXAA = 1,
+    TAA = 2,
+    TSR = 3,
+    SMAA = 4,
 };
 
 template <>

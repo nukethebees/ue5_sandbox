@@ -15,12 +15,12 @@ using ValueKindUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class ValueKind : ValueKindUnderlying {
-    integer,
-    float32,
-    float64,
-    boolean,
-    string,
-    syntax,
+    integer = 0,
+    float32 = 1,
+    float64 = 2,
+    boolean = 3,
+    string = 4,
+    syntax = 5,
 };
 
 } // namespace lispb

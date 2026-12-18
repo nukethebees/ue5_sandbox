@@ -20,10 +20,10 @@ using InputCommandKindUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class InputCommandKind : InputCommandKindUnderlying {
-    Action,
-    Navigation,
-    Capture,
-    ToggleFullscreen,
+    Action = 0,
+    Navigation = 1,
+    Capture = 2,
+    ToggleFullscreen = 3,
 };
 
 template <>

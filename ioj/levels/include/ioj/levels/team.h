@@ -16,12 +16,12 @@ using TeamUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class Team : TeamUnderlying {
-    White,
-    Red,
-    Green,
-    Blue,
-    Magenta,
-    Yellow,
+    White = 0,
+    Red = 1,
+    Green = 2,
+    Blue = 3,
+    Magenta = 4,
+    Yellow = 5,
 };
 
 template <>

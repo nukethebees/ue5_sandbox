@@ -12,8 +12,8 @@ using LaserFiringStateUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class LaserFiringState : LaserFiringStateUnderlying {
-    idle,
-    burst,
+    idle = 0,
+    burst = 1,
 };
 
 } // namespace ioj::sim

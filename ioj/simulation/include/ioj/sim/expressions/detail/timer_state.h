@@ -12,9 +12,9 @@ using TimerStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class TimerState : TimerStateUnderlying {
-    NotStarted,
-    Started,
-    Finished,
+    NotStarted = 0,
+    Started = 1,
+    Finished = 2,
 };
 
 } // namespace ioj::sim::detail

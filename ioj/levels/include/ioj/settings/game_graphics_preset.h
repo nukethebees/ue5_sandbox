@@ -14,11 +14,11 @@ using GameGraphicsPresetUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class GameGraphicsPreset : GameGraphicsPresetUnderlying {
-    Custom,
-    Low,
-    Medium,
-    High,
-    Epic,
+    Custom = 0,
+    Low = 1,
+    Medium = 2,
+    High = 3,
+    Epic = 4,
 };
 
 template <>

@@ -17,9 +17,9 @@ using SettingsPromptResultUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class SettingsPromptResult : SettingsPromptResultUnderlying {
-    Stay,
-    Discard,
-    Saved,
+    Stay = 0,
+    Discard = 1,
+    Saved = 2,
 };
 
 template <>
@@ -32,9 +32,9 @@ using MenuDestinationKindUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class MenuDestinationKind : MenuDestinationKindUnderlying {
-    None,
-    Page,
-    PauseItem,
+    None = 0,
+    Page = 1,
+    PauseItem = 2,
 };
 
 template <>

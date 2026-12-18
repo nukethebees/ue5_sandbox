@@ -14,22 +14,22 @@ using BinaryOperatorUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class BinaryOperator : BinaryOperatorUnderlying {
-    equal,
-    greater_equal,
-    greater,
-    subtract,
-    add,
-    multiply,
-    logical_or,
-    logical_and,
-    not_equal,
-    divide,
-    less,
-    bitwise_and,
-    bitwise_or,
-    shift_left,
-    less_equal,
-    three_way,
+    equal = 0,
+    greater_equal = 1,
+    greater = 2,
+    subtract = 3,
+    add = 4,
+    multiply = 5,
+    logical_or = 6,
+    logical_and = 7,
+    not_equal = 8,
+    divide = 9,
+    less = 10,
+    bitwise_and = 11,
+    bitwise_or = 12,
+    shift_left = 13,
+    less_equal = 14,
+    three_way = 15,
 };
 
 using ioj::to_serialized_string;

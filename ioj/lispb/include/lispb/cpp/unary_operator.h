@@ -14,12 +14,12 @@ using UnaryOperatorUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class UnaryOperator : UnaryOperatorUnderlying {
-    logical_not,
-    dereference,
-    address_of,
-    preincrement,
-    bitwise_not,
-    negate,
+    logical_not = 0,
+    dereference = 1,
+    address_of = 2,
+    preincrement = 3,
+    bitwise_not = 4,
+    negate = 5,
 };
 
 using ioj::to_serialized_string;

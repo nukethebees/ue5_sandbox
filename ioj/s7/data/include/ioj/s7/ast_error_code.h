@@ -12,18 +12,18 @@ using AstErrorCodeUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class AstErrorCode : AstErrorCodeUnderlying {
-    FileOpenFailed,
-    FileReadFailed,
-    EvaluationFailed,
-    UnsupportedValue,
-    ImproperList,
-    CyclicStructure,
-    LimitExceeded,
-    ExpectedRecord,
-    InvalidType,
-    InvalidNumber,
-    UnknownSymbol,
-    InvalidSymbol,
+    FileOpenFailed = 0,
+    FileReadFailed = 1,
+    EvaluationFailed = 2,
+    UnsupportedValue = 3,
+    ImproperList = 4,
+    CyclicStructure = 5,
+    LimitExceeded = 6,
+    ExpectedRecord = 7,
+    InvalidType = 8,
+    InvalidNumber = 9,
+    UnknownSymbol = 10,
+    InvalidSymbol = 11,
 };
 
 } // namespace ioj::s7

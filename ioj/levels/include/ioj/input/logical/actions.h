@@ -20,33 +20,33 @@ using DigitalActionUnderlying = std::uint8_t;
 
 // Logical bit width: 5.
 enum class DigitalAction : DigitalActionUnderlying {
-    Pause,
-    Boost,
-    Brake,
-    EmergencyBrake,
-    Fire,
-    FireSecondary,
-    HoldToSteer,
-    ObserverRight,
-    ObserverLeft,
-    ObserverForward,
-    ObserverBackward,
-    ObserverUp,
-    ObserverDown,
-    ObserverFast,
-    ObserverToggleLook,
-    MenuUp,
-    MenuDown,
-    MenuLeft,
-    MenuRight,
-    MenuNext,
-    MenuPrevious,
-    MenuAccept,
-    MenuBack,
-    BenchmarkNext,
-    BenchmarkActivate,
-    BenchmarkToggle,
-    BenchmarkEnd,
+    Pause = 0,
+    Boost = 1,
+    Brake = 2,
+    EmergencyBrake = 3,
+    Fire = 4,
+    FireSecondary = 5,
+    HoldToSteer = 6,
+    ObserverRight = 7,
+    ObserverLeft = 8,
+    ObserverForward = 9,
+    ObserverBackward = 10,
+    ObserverUp = 11,
+    ObserverDown = 12,
+    ObserverFast = 13,
+    ObserverToggleLook = 14,
+    MenuUp = 15,
+    MenuDown = 16,
+    MenuLeft = 17,
+    MenuRight = 18,
+    MenuNext = 19,
+    MenuPrevious = 20,
+    MenuAccept = 21,
+    MenuBack = 22,
+    BenchmarkNext = 23,
+    BenchmarkActivate = 24,
+    BenchmarkToggle = 25,
+    BenchmarkEnd = 26,
 };
 
 inline constexpr std::array<DigitalAction, 4ULL> digital_action_repeatable_navigation_values{
@@ -70,7 +70,7 @@ using Axis1DActionUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class Axis1DAction : Axis1DActionUnderlying {
-    Accelerate,
+    Accelerate = 0,
 };
 
 template <>
@@ -83,8 +83,8 @@ using Axis2DActionUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class Axis2DAction : Axis2DActionUnderlying {
-    FlightTurn,
-    ObserverLookDelta,
+    FlightTurn = 0,
+    ObserverLookDelta = 1,
 };
 
 template <>
@@ -97,9 +97,9 @@ using MenuInputModeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class MenuInputMode : MenuInputModeUnderlying {
-    Navigation,
-    BindingCapture,
-    TextEntry,
+    Navigation = 0,
+    BindingCapture = 1,
+    TextEntry = 2,
 };
 
 template <>
@@ -112,10 +112,10 @@ using InputContextUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class InputContext : InputContextUnderlying {
-    Menu,
-    Gameplay,
-    Observer,
-    Benchmark,
+    Menu = 0,
+    Gameplay = 1,
+    Observer = 2,
+    Benchmark = 3,
 };
 
 template <>
@@ -128,8 +128,8 @@ using ObserverLookModeUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class ObserverLookMode : ObserverLookModeUnderlying {
-    Pointer,
-    Camera,
+    Pointer = 0,
+    Camera = 1,
 };
 
 template <>
@@ -142,14 +142,14 @@ using MenuCommandUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class MenuCommand : MenuCommandUnderlying {
-    Up,
-    Down,
-    Left,
-    Right,
-    Next,
-    Previous,
-    Accept,
-    Back,
+    Up = 0,
+    Down = 1,
+    Left = 2,
+    Right = 3,
+    Next = 4,
+    Previous = 5,
+    Accept = 6,
+    Back = 7,
 };
 
 inline constexpr std::array<MenuCommand, 2ULL> menu_command_single_press_values{
@@ -168,25 +168,25 @@ using MenuControlUnderlying = std::uint8_t;
 
 // Logical bit width: 5.
 enum class MenuControl : MenuControlUnderlying {
-    ReturnToLevels,
-    Launch,
-    BattleSpeed,
-    BattleDuration,
-    SimulationOnly,
-    CreateProfile,
-    RefreshProfiles,
-    ActivateProfile,
-    ResetProfile,
-    ProfileName,
-    ConfirmCreate,
-    CancelCreate,
-    ResetCategory,
-    Apply,
-    Save,
-    Discard,
-    Stay,
-    KeepDisplay,
-    RevertDisplay,
+    ReturnToLevels = 0,
+    Launch = 1,
+    BattleSpeed = 2,
+    BattleDuration = 3,
+    SimulationOnly = 4,
+    CreateProfile = 5,
+    RefreshProfiles = 6,
+    ActivateProfile = 7,
+    ResetProfile = 8,
+    ProfileName = 9,
+    ConfirmCreate = 10,
+    CancelCreate = 11,
+    ResetCategory = 12,
+    Apply = 13,
+    Save = 14,
+    Discard = 15,
+    Stay = 16,
+    KeepDisplay = 17,
+    RevertDisplay = 18,
 };
 
 inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
@@ -210,15 +210,15 @@ using MainMenuItemUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class MainMenuItem : MainMenuItemUnderlying {
-    SelectLevel,
-    DataArchive,
-    Video,
-    Gameplay,
-    Audio,
-    Controls,
-    Accessibility,
-    System,
-    Quit,
+    SelectLevel = 0,
+    DataArchive = 1,
+    Video = 2,
+    Gameplay = 3,
+    Audio = 4,
+    Controls = 5,
+    Accessibility = 6,
+    System = 7,
+    Quit = 8,
 };
 
 [[nodiscard]] constexpr auto cycle_next(MainMenuItem const value) noexcept -> MainMenuItem {
@@ -303,9 +303,9 @@ using BindingGroupUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class BindingGroup : BindingGroupUnderlying {
-    Flight,
-    Combat,
-    Utility,
+    Flight = 0,
+    Combat = 1,
+    Utility = 2,
 };
 
 template <>
@@ -318,8 +318,8 @@ using InputResponseUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class InputResponse : InputResponseUnderlying {
-    TurnPointerDelta,
-    GamepadTurn,
+    TurnPointerDelta = 0,
+    GamepadTurn = 1,
 };
 
 template <>
@@ -332,9 +332,9 @@ using FlightAxisUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class FlightAxis : FlightAxisUnderlying {
-    None,
-    Pitch,
-    Yaw,
+    None = 0,
+    Pitch = 1,
+    Yaw = 2,
 };
 
 template <>

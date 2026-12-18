@@ -13,13 +13,13 @@ using EventKindUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class EventKind : EventKindUnderlying {
-    Win,
-    StopRun,
-    Pause,
-    StartTimer,
-    ChangePoints,
-    Spawn,
-    Resume,
+    Win = 0,
+    StopRun = 1,
+    Pause = 2,
+    StartTimer = 3,
+    ChangePoints = 4,
+    Spawn = 5,
+    Resume = 6,
 };
 
 inline constexpr std::array<EventKind, 6ULL> event_kind_tick_end_values{

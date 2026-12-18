@@ -14,10 +14,10 @@ using GameQualityLevelUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class GameQualityLevel : GameQualityLevelUnderlying {
-    Low,
-    Medium,
-    High,
-    Epic,
+    Low = 0,
+    Medium = 1,
+    High = 2,
+    Epic = 3,
 };
 
 template <>

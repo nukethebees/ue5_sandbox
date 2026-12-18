@@ -20,11 +20,11 @@ using EffectKindUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class EffectKind : EffectKindUnderlying {
-    Win,
-    ChangePoints,
-    Stop,
-    Spawn,
-    StartTimer,
+    Win = 0,
+    ChangePoints = 1,
+    Stop = 2,
+    Spawn = 3,
+    StartTimer = 4,
 };
 
 using ioj::to_serialized_string;

@@ -13,8 +13,8 @@ using ButtonStateUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class ButtonState : ButtonStateUnderlying {
-    Released,
-    Pressed,
+    Released = 0,
+    Pressed = 1,
 };
 
 template <>
@@ -27,8 +27,8 @@ using WindowFocusUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class WindowFocus : WindowFocusUnderlying {
-    Lost,
-    Gained,
+    Lost = 0,
+    Gained = 1,
 };
 
 template <>

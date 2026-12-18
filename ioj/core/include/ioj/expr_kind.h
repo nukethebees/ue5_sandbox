@@ -17,16 +17,16 @@ using ExprKindUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class ExprKind : ExprKindUnderlying {
-    All,
-    Any,
-    Not,
-    Xor,
-    EntityDestroyed,
-    EntityReachedPosition,
-    TimerElapsed,
-    LatchedTrue,
-    LatchedFalse,
-    EntityKillsReached,
+    All = 0,
+    Any = 1,
+    Not = 2,
+    Xor = 3,
+    EntityDestroyed = 4,
+    EntityReachedPosition = 5,
+    TimerElapsed = 6,
+    LatchedTrue = 7,
+    LatchedFalse = 8,
+    EntityKillsReached = 9,
 };
 [[nodiscard]] constexpr auto try_parse_serialized_expr_kind(std::string_view const value) noexcept
     -> std::optional<ExprKind> {

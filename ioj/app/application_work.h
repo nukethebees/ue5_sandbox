@@ -19,26 +19,26 @@ using ApplicationErrorUnderlying = std::uint8_t;
 
 // Logical bit width: 5.
 enum class ApplicationError : ApplicationErrorUnderlying {
-    LocateFiles,
-    LoadSettings,
-    OpenProfiles,
-    InitializeSdl,
-    ConfigureWindow,
-    SynchronizeViewport,
-    StartEngine,
-    TickEngine,
-    ShutdownEngine,
-    CriticalEngineFailure,
-    LoadCatalog,
-    LoadLevel,
-    InitializeLevel,
-    ReleaseLevelWorld,
-    AwaitReadiness,
-    ApplySettings,
-    SaveSettings,
-    SaveProfile,
-    SaveScore,
-    UnexpectedException,
+    LocateFiles = 0,
+    LoadSettings = 1,
+    OpenProfiles = 2,
+    InitializeSdl = 3,
+    ConfigureWindow = 4,
+    SynchronizeViewport = 5,
+    StartEngine = 6,
+    TickEngine = 7,
+    ShutdownEngine = 8,
+    CriticalEngineFailure = 9,
+    LoadCatalog = 10,
+    LoadLevel = 11,
+    InitializeLevel = 12,
+    ReleaseLevelWorld = 13,
+    AwaitReadiness = 14,
+    ApplySettings = 15,
+    SaveSettings = 16,
+    SaveProfile = 17,
+    SaveScore = 18,
+    UnexpectedException = 19,
 };
 
 template <>
@@ -214,14 +214,14 @@ using LoopControlUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class LoopControl : LoopControlUnderlying {
-    Launch,
-    ReturnToMainMenu,
-    Quit,
-    Ready,
-    Completed,
-    RecoverToMainMenu,
-    CloseSettingsPrompt,
-    Navigate,
+    Launch = 0,
+    ReturnToMainMenu = 1,
+    Quit = 2,
+    Ready = 3,
+    Completed = 4,
+    RecoverToMainMenu = 5,
+    CloseSettingsPrompt = 6,
+    Navigate = 7,
 };
 
 template <>

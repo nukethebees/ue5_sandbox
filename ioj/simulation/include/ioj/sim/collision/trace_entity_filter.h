@@ -12,8 +12,8 @@ using TraceEntityFilterUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class TraceEntityFilter : TraceEntityFilterUnderlying {
-    None,
-    ExcludeFighters,
+    None = 0,
+    ExcludeFighters = 1,
 };
 
 } // namespace ioj::sim::collision

@@ -12,9 +12,9 @@ using LifeStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class LifeState : LifeStateUnderlying {
-    Alive,
-    Unknown,
-    Combat,
+    Alive = 0,
+    Unknown = 1,
+    Combat = 2,
 };
 
 } // namespace ioj::sim
@@ -33,7 +33,7 @@ using DeathReasonUnderlying = std::uint8_t;
 // Logical bit width: 2.
 enum class DeathReason : DeathReasonUnderlying {
     Unknown = 1,
-    Combat,
+    Combat = 2,
 };
 
 } // namespace ioj::sim

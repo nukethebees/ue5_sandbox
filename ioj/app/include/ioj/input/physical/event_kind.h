@@ -12,15 +12,15 @@ using PhysicalEventKindUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class PhysicalEventKind : PhysicalEventKindUnderlying {
-    Button,
-    PointerButton,
-    Axis,
-    PointerMotion,
-    Wheel,
-    Text,
-    Disconnect,
-    FocusGained,
-    FocusLost,
+    Button = 0,
+    PointerButton = 1,
+    Axis = 2,
+    PointerMotion = 3,
+    Wheel = 4,
+    Text = 5,
+    Disconnect = 6,
+    FocusGained = 7,
+    FocusLost = 8,
 };
 
 template <>

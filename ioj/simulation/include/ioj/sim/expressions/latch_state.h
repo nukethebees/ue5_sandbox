@@ -12,9 +12,9 @@ using LatchStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class LatchState : LatchStateUnderlying {
-    Unset,
-    False,
-    True,
+    Unset = 0,
+    False = 1,
+    True = 2,
 };
 
 } // namespace ioj::sim

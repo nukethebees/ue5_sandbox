@@ -12,15 +12,15 @@ using PlayerInputKindUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
 enum class PlayerInputKind : PlayerInputKindUnderlying {
-    BoostPressed,
-    BoostReleased,
-    BrakePressed,
-    BrakeReleased,
-    EmergencyBrakePressed,
-    EmergencyBrakeReleased,
-    FirePressed,
-    FireReleased,
-    FireSecondaryPressed,
+    BoostPressed = 0,
+    BoostReleased = 1,
+    BrakePressed = 2,
+    BrakeReleased = 3,
+    EmergencyBrakePressed = 4,
+    EmergencyBrakeReleased = 5,
+    FirePressed = 6,
+    FireReleased = 7,
+    FireSecondaryPressed = 8,
 };
 
 } // namespace ioj::sim::player

@@ -17,9 +17,9 @@ using LaunchDisplayModeUnderlying = std::uint8_t;
 // Logical bit width: 2.
 // Selects the initial display mode.
 enum class LaunchDisplayMode : LaunchDisplayModeUnderlying {
-    Headless,
-    Windowed,
-    Borderless,
+    Headless = 0,
+    Windowed = 1,
+    Borderless = 2,
 };
 
 [[nodiscard]] constexpr auto

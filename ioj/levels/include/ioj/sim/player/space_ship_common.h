@@ -14,10 +14,10 @@ using BoostBrakeStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class BoostBrakeState : BoostBrakeStateUnderlying {
-    None,
-    Boost,
-    Brake,
-    EmergencyBrake,
+    None = 0,
+    Boost = 1,
+    Brake = 2,
+    EmergencyBrake = 3,
 };
 
 using ioj::to_string;

@@ -14,8 +14,8 @@ using BlastKindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class BlastKind : BlastKindUnderlying {
-    Mine,
-    Missile,
+    Mine = 0,
+    Missile = 1,
 };
 
 } // namespace ioj::sim

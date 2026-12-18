@@ -13,12 +13,12 @@ using SimulationPhaseUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class SimulationPhase : SimulationPhaseUnderlying {
-    Preparation,
-    Thinking,
-    Action,
-    Resolution,
-    ResolutionCommit,
-    BetweenTicks,
+    Preparation = 0,
+    Thinking = 1,
+    Action = 2,
+    Resolution = 3,
+    ResolutionCommit = 4,
+    BetweenTicks = 5,
 };
 
 [[nodiscard]] constexpr auto cycle_next(SimulationPhase const value) noexcept -> SimulationPhase {

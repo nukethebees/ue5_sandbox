@@ -18,8 +18,8 @@ using MinefieldShapeUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class MinefieldShape : MinefieldShapeUnderlying {
-    Box,
-    Sphere,
+    Box = 0,
+    Sphere = 1,
 };
 
 using ioj::to_serialized_string;

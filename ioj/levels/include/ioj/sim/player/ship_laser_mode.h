@@ -14,9 +14,9 @@ using ShipLaserModeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class ShipLaserMode : ShipLaserModeUnderlying {
-    Single,
-    Double,
-    Hyper,
+    Single = 0,
+    Double = 1,
+    Hyper = 2,
 };
 
 using ioj::to_serialized_string;

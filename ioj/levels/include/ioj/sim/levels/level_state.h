@@ -12,10 +12,10 @@ using LevelStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class LevelState : LevelStateUnderlying {
-    Uninitialised,
-    Paused,
-    Running,
-    Stopped,
+    Uninitialised = 0,
+    Paused = 1,
+    Running = 2,
+    Stopped = 3,
 };
 
 } // namespace ioj::sim
