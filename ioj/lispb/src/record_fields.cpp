@@ -110,6 +110,26 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             {}, record_name, diagnostics.strings().view(*duplicate));
     }
 
+    if (auto it{pending_groups.find(record)}; it != pending_groups.end()) {
+        for (auto const& group : it->second) {
+            auto& resolved{graph.records.groups[record].emplace_back()};
+            resolved.name = group.name;
+            for (auto name : group.members) {
+                auto const path{result.find(name)};
+                if (!path) {
+                    return diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
+                        {}, str(group.name), str(name));
+                }
+                if (std::ranges::contains(
+                        resolved.members, path->member, &RecordFieldPath::member)) {
+                    return diagnostics.add<DiagnosticKind::record_group_repeats_field>(
+                        {}, str(group.name), str(name));
+                }
+                resolved.members.push_back(*path);
+            }
+        }
+    }
+
     return records.s7_projection[record] ? resolve_record_arguments(record) : DiagnosticId{};
 }
 
@@ -229,48 +249,6 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
         }
     }
 
-    return {};
-}
-
-auto SchemaAnalyzer::bind_exports() -> DiagnosticId {
-    using Result = DiagnosticId;
-    for (auto module : graph.modules) {
-        if (module.kind() != LanguageKeyword::export_cpp) {
-            continue;
-        }
-        for (auto type : graph.output_groups.declarations[module]) {
-            if (type.kind() == LanguageKeyword::table) {
-                for (auto methods : {graph.soas.functions[type],
-                                     graph.soas.const_view_functions[type],
-                                     graph.soas.mutable_view_functions[type]}) {
-                    for (auto method : methods) {
-                        RETURN_IF_ERROR(resolve_soa_body(type, method));
-                    }
-                }
-            }
-            auto const it{pending_groups.find(type)};
-            if (it == pending_groups.end()) {
-                continue;
-            }
-            for (auto const& group : it->second) {
-                auto& resolved{graph.records.groups[type].emplace_back()};
-                resolved.name = group.name;
-                for (auto name : group.members) {
-                    auto const path{graph.records.fields[type].find(name)};
-                    if (!path) {
-                        return diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
-                            {}, str(group.name), str(name));
-                    }
-                    if (std::ranges::contains(
-                            resolved.members, path->member, &RecordFieldPath::member)) {
-                        return diagnostics.add<DiagnosticKind::record_group_repeats_field>(
-                            {}, str(group.name), str(name));
-                    }
-                    resolved.members.push_back(*path);
-                }
-            }
-        }
-    }
     return {};
 }
 }

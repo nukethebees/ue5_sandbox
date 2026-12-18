@@ -76,7 +76,6 @@ struct SchemaAnalyzer {
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto resolve_record_arguments(TypeId record) -> DiagnosticId;
-    auto bind_exports() -> DiagnosticId;
     auto resolve_soa_body(TypeId schema, FunctionSchemaId function) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
     auto str(StringId id) const -> std::string;

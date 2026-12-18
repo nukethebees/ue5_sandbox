@@ -62,7 +62,7 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
     RETURN_IF_ERROR(resolve_settings());
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
     ASSIGN_OR_RETURN(graph.bit_layouts_, resolve_bit_layouts(diagnostics, graph, aggregate_order));
-    return bind_exports();
+    return {};
 }
 
 auto SchemaAnalyzer::str(StringId id) const -> std::string {
@@ -216,6 +216,13 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
                                                  std::format("SOA '{}' member '{}'",
                                                              declaration_name(type),
                                                              str(columns.name[member]))));
+                }
+            }
+            for (auto methods : {graph.soas.functions[type],
+                                 graph.soas.const_view_functions[type],
+                                 graph.soas.mutable_view_functions[type]}) {
+                for (auto method : methods) {
+                    RETURN_IF_ERROR(resolve_soa_body(type, method));
                 }
             }
             return {};
