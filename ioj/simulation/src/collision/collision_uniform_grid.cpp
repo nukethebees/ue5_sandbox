@@ -563,8 +563,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                     auto const aabb_index{aabb_offset + entity_index};
                     auto const hit_t{
                         query_aabb(entity_min_points[aabb_index], entity_max_points[aabb_index])};
-                    if (hit_t < nearest_t ||
-                        (std::isfinite(hit_t) && hit_t == nearest_t && id < nearest_entity)) {
+                    if (hit_t < nearest_t) {
                         nearest_t = hit_t;
                         nearest_entity = id;
                         nearest_static_index = invalid_static_geometry_index;
