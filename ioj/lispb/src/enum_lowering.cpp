@@ -231,12 +231,9 @@ class EnumLowering : public CppIRBuilder {
         values.reserve(members.size());
 
         for (auto const value : members) {
-            std::optional<Syntax> initializer;
-            if (auto const code{enumerators.initializer[value]}) {
-                initializer = code->negative ? literal(*packed_integer_as_signed(*code))
-                                             : literal(code->magnitude);
-            }
-
+            auto const code{enumerators.code[value]};
+            auto const initializer{code.negative ? literal(*packed_integer_as_signed(code))
+                                                 : literal(code.magnitude)};
             values.push_back(enumerator(enumerators.name[value], initializer));
         }
 
@@ -292,7 +289,7 @@ class EnumLowering : public CppIRBuilder {
         auto const unsigned_storage{ctx.graph.enums.signedness[schema] ==
                                     EnumSignedness::unsigned_};
 
-        auto code = [&](std::size_t const ordinal) { return *index.codes[ordinal]; };
+        auto code = [&](std::size_t const ordinal) { return enumerators.code[values[ordinal]]; };
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);
         };
@@ -316,7 +313,6 @@ class EnumLowering : public CppIRBuilder {
                                 {.flags = VariableOptions::inline_constexpr}),
                        2);
 
-            std::vector<Expr> predicates;
             auto const& ranges{index.ranges};
             if (auto range{ranges.find(group)}; range != ranges.end()) {
                 auto const range_type{template_type(
@@ -336,37 +332,28 @@ class EnumLowering : public CppIRBuilder {
             }
 
             Nodes body;
-            if (resolved.known) {
-                predicates = enum_group_predicates(
-                    ctx.ir,
-                    named("value"),
-                    members,
-                    member,
-                    [&](auto left, auto right) { return consecutive(code(left), code(right)); },
-                    [&](auto ordinal) { return unsigned_storage && code(ordinal).magnitude == 0; });
+            auto const predicates{enum_group_predicates(
+                ctx.ir,
+                named("value"),
+                members,
+                member,
+                [&](auto left, auto right) { return consecutive(code(left), code(right)); },
+                [&](auto ordinal) { return unsigned_storage && code(ordinal).magnitude == 0; })};
 
-                if (predicates.size() > 4) {
-                    std::vector<SwitchCaseId> cases;
+            if (predicates.size() > 4) {
+                std::vector<SwitchCaseId> cases;
 
-                    for (auto const ordinal : members) {
-                        auto const body_block{ordinal == members.back()
-                                                  ? block({return_stmt(literal(true))})
-                                                  : block({})};
-                        cases.push_back(switch_case(member(ordinal), body_block, false));
-                    }
-
-                    cases.push_back(
-                        switch_case(std::nullopt, block({return_stmt(literal(false))}), false));
-                    body = {switch_stmt(named("value"), cases)};
-                }
-            } else {
                 for (auto const ordinal : members) {
-                    predicates.push_back(
-                        binary(BinaryOperator::equal, named("value"), member(ordinal)));
+                    auto const body_block{ordinal == members.back()
+                                              ? block({return_stmt(literal(true))})
+                                              : block({})};
+                    cases.push_back(switch_case(member(ordinal), body_block, false));
                 }
-            }
 
-            if (body.empty()) {
+                cases.push_back(
+                    switch_case(std::nullopt, block({return_stmt(literal(false))}), false));
+                body = {switch_stmt(named("value"), cases)};
+            } else {
                 auto predicate{predicates.front()};
                 auto const count{predicates.size()};
 
@@ -437,10 +424,9 @@ class EnumLowering : public CppIRBuilder {
 
         std::vector<StringEnumEntry> entries;
         bool indexed{true};
-        std::size_t ordinal{};
 
         for (auto const value : enums.values[schema]) {
-            auto const code{enums.indices[schema].codes[ordinal++]};
+            auto const code{enumerators.code[value]};
             auto const value_name{ctx.text(enumerators.name[value])};
             auto const serialized{enumerators.serialized_name[value]};
             if (!serialized) {
@@ -448,7 +434,7 @@ class EnumLowering : public CppIRBuilder {
             }
 
             std::string key{ctx.text(*serialized)};
-            indexed = indexed && code && !code->negative && code->magnitude == entries.size();
+            indexed = indexed && code == SignedMagnitude{entries.size()};
             entries.push_back({std::move(key), scope_member(named_type(name), value_name)});
         }
 

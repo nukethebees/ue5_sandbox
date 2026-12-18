@@ -55,8 +55,10 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
 
     RETURN_IF_ERROR(resolve_settings());
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
-    ASSIGN_OR_RETURN(graph.bit_layouts_,
-                     resolve_bit_layouts(diagnostics, graph, semantic.children, aggregate_order));
+    ASSIGN_OR_RETURN(
+        graph.bit_layouts_,
+        resolve_bit_layouts(
+            diagnostics, graph, semantic.children, semantic.enumerators, aggregate_order));
     return {};
 }
 

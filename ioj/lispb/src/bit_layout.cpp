@@ -4,6 +4,7 @@
 #include <lispb/child_occurrences.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
@@ -31,8 +32,9 @@ class BitLayoutResolver {
         , layouts_(graph.slot_count())
         , extents_(children_.name.size()) {}
 
-    auto resolve(Diagnostics& diagnostics, std::span<TypeId const> order)
-        -> ErrorOr<std::vector<BitLayout>> {
+    auto resolve(Diagnostics& diagnostics,
+                 Enumerators const& enumerators,
+                 std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
         using Result = ErrorOr<std::vector<BitLayout>>;
 
         for (auto type : order) {
@@ -40,14 +42,15 @@ class BitLayoutResolver {
         }
 
         for (auto type : graph_.types()) {
-            RETURN_IF_ERROR(build(diagnostics, type));
+            RETURN_IF_ERROR(build(diagnostics, enumerators, type));
         }
 
         return ok<Result>(std::move(layouts_));
     }
 
   private:
-    auto build(Diagnostics& diagnostics, TypeId type) -> DiagnosticId {
+    auto build(Diagnostics& diagnostics, Enumerators const& enumerators, TypeId type)
+        -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto& result{layouts_[graph_.index(type)]};
@@ -67,7 +70,7 @@ class BitLayoutResolver {
             return {};
         }
 
-        flatten(diagnostics.strings(), result, type, "", 0, {}, {});
+        flatten(diagnostics.strings(), enumerators, result, type, "", 0, {}, {});
         if (!result.root.alternatives.empty()) {
             std::ranges::sort(
                 result.root.alternatives, {}, [](auto const& item) { return item.guard.value; });
@@ -226,6 +229,7 @@ class BitLayoutResolver {
     }
 
     void flatten_tagged(Strings const& strings,
+                        Enumerators const& enumerators,
                         BitLayout& result,
                         TypeId type,
                         std::string const& prefix,
@@ -258,8 +262,8 @@ class BitLayoutResolver {
         auto const values{graph_.enums.values[tag_type]};
         std::size_t ordinal{};
         for (auto child : cases) {
-            auto const enumerator{values[ordinal]};
-            auto const code{graph_.enums.indices[tag_type].codes[ordinal++]->magnitude};
+            auto const enumerator{values[ordinal++]};
+            auto const code{enumerators.code[enumerator].magnitude};
             BitGuard const guard{tag_path, code, tag_type, enumerator};
             auto const path{member_path(child)};
             auto case_guards{guards};
@@ -285,6 +289,7 @@ class BitLayoutResolver {
             if (is_valid(payload)) {
 
                 flatten(strings,
+                        enumerators,
                         result,
                         child_type(child),
                         path,
@@ -301,6 +306,7 @@ class BitLayoutResolver {
     }
 
     void flatten(Strings const& strings,
+                 Enumerators const& enumerators,
                  BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
@@ -309,7 +315,7 @@ class BitLayoutResolver {
                  std::vector<BitGuard> const& guards) {
 
         if (type.kind() == LanguageKeyword::tagged_union) {
-            return flatten_tagged(strings, result, type, prefix, base, parent, guards);
+            return flatten_tagged(strings, enumerators, result, type, prefix, base, parent, guards);
         }
 
         std::uint32_t cursor{};
@@ -352,6 +358,7 @@ class BitLayoutResolver {
             auto const placement{result.placements[index.value]};
 
             flatten(strings,
+                    enumerators,
                     result,
                     placement.type,
                     placement.path,
@@ -508,8 +515,9 @@ class BitLayoutResolver {
 auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          ChildOccurrences const& children,
+                         Enumerators const& enumerators,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
-    return BitLayoutResolver{graph, children}.resolve(diagnostics, order);
+    return BitLayoutResolver{graph, children}.resolve(diagnostics, enumerators, order);
 }
 
 }

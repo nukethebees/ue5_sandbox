@@ -705,14 +705,30 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
     return {};
 }
 
-auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId> {
+auto SchemaAnalyzer::analyze_enumerator(TypeId owner,
+                                        Fields const& value,
+                                        std::span<EnumeratorId const> prior)
+    -> ErrorOr<EnumeratorId> {
     using Result = ErrorOr<EnumeratorId>;
 
     auto& records{semantic.enumerators};
     auto const id{records.append()};
     ASSIGN_OR_RETURN(records.name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::value)}) {
-        ASSIGN_OR_RETURN(records.initializer[id], evaluator.integer(*operand, "enum value"));
+        ASSIGN_OR_RETURN(records.code[id], evaluator.integer(*operand, "enum value"));
+    } else if (!prior.empty()) {
+        auto const previous{records.code[prior.back()]};
+        if (previous.negative) {
+            records.code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
+        } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
+            auto const kind{owner.kind() == P::tagged_union ? "Tagged union" : "Enum"};
+            return err<Result>(diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
+                forms.token_span(tokens, value.positional(0)),
+                std::format("{} '{}'", kind, declaration_name(owner)),
+                records.name[id]));
+        } else {
+            records.code[id] = SignedMagnitude{previous.magnitude + 1};
+        }
     }
 
     ASSIGN_OR_RETURN(records.display_name[id], optional_string(value, P::display_name));
@@ -764,17 +780,18 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     auto fields{read_fields(form, head, 1, is_schema_enum_properties, is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
 
-    for (auto const [declaration, keyword] : fields->declarations()) {
-        auto value{read_fields(declaration, keyword, 1, is_schema_enumerator_properties)};
-        RETURN_IF_ERROR(value);
-        ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(*value));
-    }
-
     auto& records{graph.enums};
     if (head == P::tag) {
         ASSIGN_OR_RETURN(graph.names_[graph.index(record_id)],
                          symbol(fields->positional(0), "enum name"));
     }
+
+    for (auto const [declaration, keyword] : fields->declarations()) {
+        auto value{read_fields(declaration, keyword, 1, is_schema_enumerator_properties)};
+        RETURN_IF_ERROR(value);
+        ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(record_id, *value, values));
+    }
+
     ASSIGN_OR_RETURN(records.description[record_id], optional_string(*fields, P::description));
     if (auto const description{records.description[record_id]}) {
         auto const text{sources.strings().view(*description)};
@@ -1354,7 +1371,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
         RETURN_IF_ERROR(alternative_result);
         auto const alternative{std::move(*alternative_result)};
 
-        auto value_result{analyze_enumerator(alternative)};
+        auto value_result{analyze_enumerator(id, alternative, values)};
         RETURN_IF_ERROR(value_result);
         auto const value{*value_result};
         values.push_back(value);

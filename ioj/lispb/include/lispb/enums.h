@@ -25,12 +25,9 @@ struct EnumGroup {
     StringId name;
     std::vector<std::size_t> ordered;
     std::vector<std::size_t> distinct;
-    std::uint8_t known{1};
 };
 
 struct EnumIndex {
-    std::vector<std::optional<SignedMagnitude>> codes;
-    std::map<StringId, std::size_t> by_name;
     std::vector<EnumGroup> groups;
     std::map<StringId, ioj::MinMax<std::size_t>> ranges;
     std::vector<EnumeratorId> dense;
@@ -40,7 +37,6 @@ struct EnumIndex {
     std::uint8_t nonnegative{};
     EnumeratorId first;
     EnumeratorId last;
-    std::uint8_t known{1};
 };
 
 struct Enums {

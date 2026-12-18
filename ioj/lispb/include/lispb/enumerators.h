@@ -19,7 +19,7 @@ struct Enumerators {
     [[nodiscard]] auto append() -> EnumeratorId;
 
     Column<StringId> name;
-    Column<std::optional<SignedMagnitude>> initializer;
+    Column<SignedMagnitude> code;
     Column<std::optional<StringId>> display_name;
     Column<std::optional<StringId>> serialized_name;
     Column<std::uint8_t> sentinel;

@@ -611,18 +611,14 @@ class PackedEmitter : public CppIRBuilder {
 
                 auto const enumerators{domains.non_count_values(enumeration)};
                 std::vector<Predicate> checks;
-                auto const count{enumerators.size()};
-
-                for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-                    auto const enumerator{
-                        context_.text(context_.semantic.enumerators.name[enumerators[ordinal]])};
-                    auto const code{domains.indices[enumeration].codes[ordinal]};
+                for (auto const id : enumerators) {
+                    auto const enumerator{context_.text(context_.semantic.enumerators.name[id])};
                     auto const projected{context_.output.representation(scalar).type.value != 0};
                     auto const enumerator_value{
                         projected
                             ? scope_member(type(context_.spelling(scalar), NameOrigin::global),
                                            enumerator)
-                            : cast(decoded, integer(*code))};
+                            : cast(decoded, integer(context_.semantic.enumerators.code[id]))};
                     checks.push_back(binary(BinaryOperator::equal, expression, enumerator_value));
                 }
 
@@ -645,10 +641,7 @@ class PackedEmitter : public CppIRBuilder {
 
         if (logical.kind() == LanguageKeyword::enum_) {
             auto const& domains{graph_.enums};
-            auto const& info{domains.indices[logical]};
-
-            return info.known && domains.largest[logical] &&
-                   !domains.minimum_value[logical]->negative &&
+            return domains.largest[logical] && !domains.minimum_value[logical]->negative &&
                    domains.largest[logical]->magnitude <= integer_mask(bits);
         }
 

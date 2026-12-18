@@ -35,7 +35,6 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     };
 
     std::map<TypeId, std::set<SignedMagnitude>> keys;
-    std::set<EnumeratorId> unresolved;
 
     for (auto const member : records.members[record]) {
         if (!result.direct.insert(children.name[member]).second) {
@@ -64,18 +63,16 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                                                                                                ctx);
             }
 
-            auto const& index{graph.enums.indices[type]};
-
-            auto const& names{index.by_name};
-            auto const it{names.find(key)};
+            auto const values{graph.enums.values[type]};
+            auto const it{std::ranges::find(
+                values, key, [&](EnumeratorId id) { return semantic.enumerators.name[id]; })};
             auto const name{diagnostics.strings().view(key)};
-            if (it == names.end()) {
+            if (it == values.end()) {
                 return diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name);
             }
 
-            auto const code{index.codes[it->second]};
-            auto const enumerator{graph.enums.values[type][it->second]};
-            if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
+            auto const enumerator{*it};
+            if (!keys[type].insert(semantic.enumerators.code[enumerator]).second) {
                 return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);
             }
 

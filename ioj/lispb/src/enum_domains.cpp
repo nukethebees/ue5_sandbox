@@ -10,27 +10,12 @@
 
 #include <algorithm>
 #include <format>
-#include <limits>
+#include <map>
 #include <set>
 #include <string_view>
 #include <utility>
 
 namespace lispb {
-namespace {
-
-auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitude> {
-    if (value.negative) {
-        return SignedMagnitude::from_parts(true, value.magnitude - 1);
-    }
-
-    if (value.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
-        return std::nullopt;
-    }
-
-    return SignedMagnitude{value.magnitude + 1};
-}
-
-} // namespace
 
 auto SchemaAnalyzer::resolve_enum(TypeId id,
                                   std::optional<StringId> count_name,
@@ -38,11 +23,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     auto& enums{graph.enums};
     auto const values{enums.values[id]};
     auto& info{enums.indices[id]};
-    info.codes.reserve(values.size());
-    std::optional<std::uint8_t> minimum_required_bits;
-    std::optional<StringId> overflow;
-
-    std::optional<SignedMagnitude> previous;
 
     auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
@@ -55,38 +35,31 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
     std::set<StringId> serialized_names;
 
+    if (values.empty()) {
+        return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
+    }
+
     if (enums.enum_array[id] && count_name) {
         return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
     }
 
     for (auto const value : values) {
-        std::optional<SignedMagnitude> code;
-        if (auto const initializer{enumerators.initializer[value]}) {
-            code = *initializer;
-        } else if (ordinal == 0) {
-            code = SignedMagnitude{};
-        } else if (previous) {
-            code = next_enum_code(*previous);
-            if (!code) {
-                if (!overflow) {
-                    overflow = enumerators.name[value];
-                }
-            }
-        }
-
-        auto const is_count{count_name && enumerators.name[value] == *count_name};
+        auto const key{enumerators.name[value]};
+        auto const code{enumerators.code[value]};
+        auto const is_count{count_name && key == *count_name};
         if (is_count) {
             enums.count_value[id] = value;
         }
 
-        auto const key{enumerators.name[value]};
-        if (!info.by_name.emplace(key, ordinal).second) {
+        if (std::ranges::contains(values.first(ordinal), key, [&](EnumeratorId prior) {
+                return enumerators.name[prior];
+            })) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx, diagnostics.strings().view(key));
         }
 
         auto const spelling{diagnostics.strings().view(key)};
-        if (enums.enum_array[id] && (!code || code->negative || code->magnitude != ordinal)) {
+        if (enums.enum_array[id] && code != SignedMagnitude{ordinal}) {
             return diagnostics
                 .add<DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous>(
                     {}, name, spelling, ordinal);
@@ -129,42 +102,25 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
             }
 
             target.distinct.push_back(ordinal);
-            if (!code) {
-                target.known = 0;
-            }
         }
 
         info.live_ordinals.push_back(!is_count && !enumerators.sentinel[value]);
         ++ordinal;
 
-        if (code) {
-            previous = code;
-            auto const [prior, inserted]{aliases.try_emplace(*code, value)};
-            if (!inserted &&
-                !std::ranges::is_permutation(groups, enumerators.groups[prior->second])) {
-                return diagnostics.add<
-                    DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
-                    {}, ctx);
-            }
-
-            if (info.live_ordinals.back()) {
-                info.live.insert(*code);
-            }
-        } else {
-            previous.reset();
-            info.known = 0;
+        auto const [prior, inserted]{aliases.try_emplace(code, value)};
+        if (!inserted && !std::ranges::is_permutation(groups, enumerators.groups[prior->second])) {
+            return diagnostics.add<
+                DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
+                {}, ctx);
         }
 
-        info.codes.push_back(code);
-    }
-
-    if (!aliases.empty()) {
-        enums.minimum_value[id] = aliases.begin()->first;
+        if (info.live_ordinals.back()) {
+            info.live.insert(code);
+        }
     }
 
     auto const count{values.size()};
     info.unique_codes = aliases.size() == count;
-    info.nonnegative = !aliases.empty() && !aliases.begin()->first.negative;
 
     if (count_name) {
         if (!enums.count_value[id].value) {
@@ -181,19 +137,18 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         }
     }
 
+    auto const minimum{aliases.begin()->first};
+    enums.minimum_value[id] = minimum;
+    info.nonnegative = !minimum.negative;
     if (info.unique_codes && info.nonnegative && aliases.rbegin()->first.magnitude < count) {
         for (auto const& entry : aliases) {
             info.dense.push_back(entry.second);
         }
     }
 
-    auto numeric = [&](auto n) { return *info.codes[n]; };
+    auto numeric = [&](auto n) { return enumerators.code[values[n]]; };
 
     for (auto& group : info.groups) {
-        if (!group.known) {
-            continue;
-        }
-
         auto& members{group.distinct};
         std::ranges::stable_sort(members, {}, numeric);
         auto duplicates{std::ranges::unique(members, {}, numeric)};
@@ -204,10 +159,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         auto const context{
             std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
         auto it{std::ranges::find(info.groups, key, &EnumGroup::name)};
-        if (!info.known) {
-            return diagnostics.add<DiagnosticKind::requires_resolved_numeric_codes>({}, context);
-        }
-
         if (it == info.groups.end()) {
             return diagnostics.add<DiagnosticKind::is_unknown>({}, context);
         }
@@ -242,41 +193,28 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         info.ranges.emplace(key, ioj::MinMax<std::size_t>{first, last});
     }
 
-    if (info.known && enums.minimum_value[id]) {
-        if (enums.signedness[id] == EnumSignedness::unspecified) {
-            enums.signedness[id] = enums.minimum_value[id]->negative ? EnumSignedness::signed_
-                                                                     : EnumSignedness::unsigned_;
-        }
-
-        auto const is_signed{enums.signedness[id] == EnumSignedness::signed_};
-        if (is_signed || !enums.minimum_value[id]->negative) {
-            minimum_required_bits = lispb::minimum_packed_integer_bits(
-                *enums.minimum_value[id], aliases.rbegin()->first, is_signed);
-        }
+    if (enums.signedness[id] == EnumSignedness::unspecified) {
+        enums.signedness[id] =
+            minimum.negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
     }
 
-    {
-        if (overflow) {
-            return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
-                {}, ctx, *overflow);
-        }
+    auto const is_signed{enums.signedness[id] == EnumSignedness::signed_};
+    if (!is_signed && minimum.negative) {
+        return diagnostics
+            .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
+                {}, ctx, minimum);
+    }
 
-        if (enums.minimum_value[id] && !minimum_required_bits) {
-            auto const minimum{*enums.minimum_value[id]};
-            if (enums.signedness[id] == EnumSignedness::unsigned_ && minimum.negative) {
-                return diagnostics
-                    .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
-                        {}, ctx, minimum);
-            }
-
-            return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
-        }
+    auto const minimum_required_bits{
+        minimum_packed_integer_bits(minimum, aliases.rbegin()->first, is_signed)};
+    if (!minimum_required_bits) {
+        return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
     }
 
     auto& bits{enums.width[id]};
     if (!bits) {
         bits = minimum_required_bits;
-    } else if (minimum_required_bits && *minimum_required_bits > *bits) {
+    } else if (*minimum_required_bits > *bits) {
         return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
             {}, name, *minimum_required_bits, *bits);
     }
@@ -285,10 +223,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         !std::ranges::contains(helpers, lispb::LanguageKeyword::to_string)) {
         return diagnostics.add<DiagnosticKind::enum_formatter_requires_the_to_string_helper>({},
                                                                                              name);
-    }
-
-    if (values.empty()) {
-        return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
     }
 
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_next) ||
@@ -309,23 +243,21 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
             {}, name);
     }
 
-    if (info.known && enums.count_value[id].value) {
-        auto last{aliases.find(*info.codes.back())};
+    if (enums.count_value[id].value) {
+        auto last{aliases.find(enumerators.code[values.back()])};
         if (last->second == enums.count_value[id]) {
             aliases.erase(last);
         }
     }
 
-    if (info.known && !aliases.empty()) {
-        auto const& [lo, first]{*aliases.begin()};
-        auto const& [hi, last]{*aliases.rbegin()};
-        info.first = first;
-        info.last = last;
-        enums.largest[id] = hi;
+    auto const& [lo, first]{*aliases.begin()};
+    auto const& [hi, last]{*aliases.rbegin()};
+    info.first = first;
+    info.last = last;
+    enums.largest[id] = hi;
 
-        if (!lo.negative && hi.magnitude - lo.magnitude == aliases.size() - 1) {
-            enums.contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
-        }
+    if (!lo.negative && hi.magnitude - lo.magnitude == aliases.size() - 1) {
+        enums.contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
     }
 
     return {};

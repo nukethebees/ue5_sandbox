@@ -154,7 +154,8 @@ struct SchemaAnalyzer {
     auto resolve_enum(TypeId id,
                       std::optional<StringId> count_name,
                       std::span<StringId const> contiguous_groups) -> DiagnosticId;
-    auto analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId>;
+    auto analyze_enumerator(TypeId owner, Fields const& value, std::span<EnumeratorId const> prior)
+        -> ErrorOr<EnumeratorId>;
 
     auto analyze_facade_target_storage(FormId form) -> ErrorOr<bool>;
     auto analyze_facade_access(Fields const& fields, LanguageKeyword key, LanguageKeyword fallback)

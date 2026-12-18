@@ -8,8 +8,7 @@ namespace lispb {
 
 auto Enumerators::append() -> EnumeratorId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    lispb::detail::append_defaults(
-        name, initializer, display_name, serialized_name, sentinel, groups);
+    lispb::detail::append_defaults(name, code, display_name, serialized_name, sentinel, groups);
 
     return EnumeratorId{index + 1};
 }
