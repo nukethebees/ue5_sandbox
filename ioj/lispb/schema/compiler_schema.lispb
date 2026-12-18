@@ -1,9 +1,39 @@
 (import packed-flags packed-flags)
+(import common-scalars UInt8)
+(import compiler-types
+  string_id
+  index_span
+  optional_string_id
+  enumerator_id
+  signed_magnitude
+  optional_enum_code_range
+  optional_enumerator_range)
 
 (packed-record S7FieldFlags (packed-flags exclude nonzero positive nonnegative finite nonempty))
 
 (packed-record BitPlacementFlags (member discriminator bool) (member alternative bool))
 
+(table EnumMetadata
+  (column description @optional_string_id)
+  (column count_value @enumerator_id)
+  (column width @UInt8)
+  (column minimum_value @signed_magnitude)
+  (column contiguous @optional_enum_code_range)
+  (column first @enumerator_id)
+  (column last @enumerator_id)
+  (column unique_codes @UInt8)
+  (column groups @index_span)
+  (column enum_array @UInt8))
+
+(table EnumGroups
+  (column names @string_id)
+  (column ordered @index_span)
+  (column distinct @index_span)
+  (column ranges @optional_enumerator_range))
+
 (export-cpp
+  (header "enum_tables.h"
+    :prelude ("#include <optional>")
+    (namespace lispb EnumMetadata EnumGroups))
   (header "s7_field_flags.h" (namespace lispb S7FieldFlags))
   (header "bit_placement_flags.h" (namespace lispb BitPlacementFlags)))

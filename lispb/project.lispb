@@ -29,7 +29,7 @@
     :output-root (project-path "ioj/lispb/include/lispb/cpp"))
 
   (module compiler-schema "ioj/lispb/schema/compiler_schema.lispb"
-    :imports (packed-flags)
+    :imports (packed-flags compiler-types common-scalars)
     :output-root (project-path "ioj/lispb/include/lispb"))
 
   (module compiler-diagnostics "ioj/lispb/schema/diagnostics.lispb")
