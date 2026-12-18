@@ -4,6 +4,7 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema_indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
@@ -12,8 +13,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <map>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -36,16 +35,16 @@ struct EvaluationScope {
     EvaluationScope const* parent{};
 };
 
-enum class BindingKind : std::uint8_t { value, macro, declaration };
 enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
 
 struct FileBinding {
-    BindingKind kind;
+    SourceFileId source;
     StringId name;
     FormId form;
-    LanguageKeyword declaration_keyword{};
-    SourceFileId source{};
+    LanguageKeyword keyword;
     DefinitionState state{};
+    TypeId type{};
+    std::uint32_t macro_index{};
     ValueId value{};
 };
 
@@ -63,18 +62,15 @@ class Evaluator {
         , expansions_{expansions} {}
 
     [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<ioj::IndexSpan>;
-    auto bind_definitions(std::span<ioj::IndexSpan const> roots) -> DiagnosticId;
+    auto bind_definitions(std::span<ioj::IndexSpan const> roots,
+                          std::span<StringId const> names = {}) -> DiagnosticId;
     auto evaluate_definitions() -> DiagnosticId;
     auto expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId;
 
-    auto bind(SourceFileId file,
-              StringId name,
-              BindingKind kind,
-              FormId form,
-              LanguageKeyword declaration_keyword = {}) -> ErrorOr<BindingId>;
-    auto import(SourceFileId file, BindingId id, FormId at) -> DiagnosticId;
-    auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
-    auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
+    auto bind(FileBinding binding) -> DiagnosticId;
+    auto check_imports(std::span<StringId const> names) -> DiagnosticId;
+    auto lookup(SourceFileId file, StringId name) -> FileBinding*;
+    auto bindings() const -> std::span<FileBinding const> { return bindings_; }
 
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ErrorOr<ValueId>;
     auto syntax_value(FormId form) -> ValueId;
@@ -101,7 +97,15 @@ class Evaluator {
     auto spelling(ValueId id) const -> std::string;
 
   private:
-    auto resolve(BindingId id) -> ErrorOr<ValueId>;
+    struct Import {
+        SourceFileId consumer;
+        SourceFileId provider;
+        StringId name;
+        FormId requested;
+    };
+
+    auto local_binding(SourceFileId file, StringId name) -> FileBinding*;
+    auto resolve(FileBinding& definition) -> ErrorOr<ValueId>;
     [[nodiscard]] auto expand_expression(FormId form) -> ErrorOr<FormId>;
     auto expand_form(FormId form,
                      unsigned depth,
@@ -114,7 +118,8 @@ class Evaluator {
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
-    auto evaluate_macro(FormId form, BindingId id, ExpansionId& expansion) -> ErrorOr<FormId>;
+    auto evaluate_macro(FormId form, MacroDefinition const& definition, ExpansionId& expansion)
+        -> ErrorOr<FormId>;
     auto collect(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId>;
     auto materialize(FormId form, ValueId value) -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
@@ -131,9 +136,9 @@ class Evaluator {
     std::uint64_t next_symbol_{};
     unsigned macro_depth_{};
 
-    std::vector<FileBinding> definitions_;
-    std::map<BindingId, MacroDefinition> macros_;
-    std::vector<std::map<StringId, BindingId>> scopes_;
+    std::vector<FileBinding> bindings_;
+    std::vector<MacroDefinition> macros_;
+    std::vector<Import> imports_;
 
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;

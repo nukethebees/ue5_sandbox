@@ -30,7 +30,6 @@
 #include <cstdint>
 #include <format>
 #include <limits>
-#include <map>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -288,8 +287,8 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
 
         auto const name{canonical_name(strings, text)};
         auto const target{evaluator.lookup(file, name)};
-        if (target && evaluator.binding(*target).kind == BindingKind::declaration) {
-            expression.type = definitions.at(*target);
+        if (target && is_valid(target->type)) {
+            expression.type = target->type;
             return ok<Result>(expression);
         }
     }
@@ -307,15 +306,15 @@ auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
     std::vector<TypeId> ids;
 
     for (auto name : *names) {
-        auto id{evaluator.lookup(file, name)};
-        if (!id || evaluator.binding(*id).kind != BindingKind::declaration) {
+        auto const binding{evaluator.lookup(file, name)};
+        if (!binding || !is_valid(binding->type)) {
             return err<Result>(diagnostics.add<DiagnosticKind::has_unknown_dependency>(
                 forms.token_span(tokens, *fields.optional(key)),
                 to_serialized_string(key),
                 sources.strings().view(name)));
         }
 
-        ids.push_back(definitions.at(*id));
+        ids.push_back(binding->type);
     }
 
     return ok<Result>(std::move(ids));
@@ -1582,43 +1581,34 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto bind_name = [&](FormId form, LanguageKeyword keyword) -> DiagnosticId {
-        auto name{symbol(forms.child(form, 1), "declaration name")};
-        RETURN_IF_ERROR(name);
-        auto id{evaluator.bind(source, *name, BindingKind::declaration, form, keyword)};
-        RETURN_IF_ERROR(id);
-        if (keyword == P::tagged_union) {
-            auto const tag{graph.register_type(P::enum_)};
-            auto const discriminator{semantic.children.append()};
-            semantic.children.name[discriminator] = sources.strings().intern("kind");
-            semantic.children.type.set(discriminator, {tag});
-            auto const type{graph.register_type(keyword)};
-            graph.tagged_unions.tag[type] = discriminator;
-            definitions.emplace(*id, type);
-        } else {
-            definitions.emplace(
-                *id, graph.register_type(keyword == P::packed_record ? P::record : keyword));
-        }
-
-        return {};
-    };
-
     for (auto form : expanded) {
         auto const word{forms.head_keyword(tokens, form)};
-        if (word == P::import_names) {
-            continue;
-        }
-
         if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
             return diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
                 forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form));
         }
 
-        if (*word == P::export_cpp || *word == P::s7_constructors || *word == P::settings_module) {
+        if (!is_schema_declaration(*word)) {
             outputs.push_back({source, {form, *word}});
-        } else {
-            RETURN_IF_ERROR(bind_name(form, *word));
+            continue;
         }
+
+        auto name{symbol(forms.child(form, 1), "declaration name")};
+        RETURN_IF_ERROR(name);
+
+        FileBinding binding{source, *name, form, *word};
+        if (*word == P::tagged_union) {
+            auto const tag{graph.register_type(P::enum_)};
+            auto const discriminator{semantic.children.append()};
+            semantic.children.name[discriminator] = sources.strings().intern("kind");
+            semantic.children.type.set(discriminator, {tag});
+            binding.type = graph.register_type(*word);
+            graph.tagged_unions.tag[binding.type] = discriminator;
+        } else {
+            binding.type = graph.register_type(*word == P::packed_record ? P::record : *word);
+        }
+
+        RETURN_IF_ERROR(evaluator.bind(binding));
     }
 
     return {};
@@ -1698,18 +1688,18 @@ auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
 
     auto name{symbol(form, "exported type")};
     RETURN_IF_ERROR(name);
-    auto id{evaluator.lookup(file, *name)};
-    if (!id || !definitions.contains(*id)) {
+    auto const binding{evaluator.lookup(file, *name)};
+    if (!binding || !is_valid(binding->type)) {
         return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    if (!assigned.insert(*id).second) {
+    if (!assigned.insert(binding->type).second) {
         return err<Result>(diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    return ok<Result>(definitions.at(*id));
+    return ok<Result>(binding->type);
 }
 
 auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
@@ -1819,11 +1809,15 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
 
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
-    for (auto const& [id, type] : definitions) {
-        auto const& entry{evaluator.binding(id)};
+    for (auto const& entry : evaluator.bindings()) {
+        auto const type{entry.type};
+        if (!is_valid(type)) {
+            continue;
+        }
+
         file = entry.source;
         graph.names_[graph.index(type)] = entry.name;
-        auto const kind{entry.declaration_keyword};
+        auto const kind{entry.keyword};
         if (kind == P::external_type) {
             RETURN_IF_ERROR(analyze_external(entry.form, type));
         } else if (kind == P::floating_point) {

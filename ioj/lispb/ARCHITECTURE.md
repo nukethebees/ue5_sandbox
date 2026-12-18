@@ -4,12 +4,11 @@
 flowchart LR
     CMake --> CLI --> CompilationFiles
     CompilationFiles --> Lexer --> Parser --> Forms
-    Forms --> Definitions["Bind values and macros in every file"]
-    Definitions --> Imports["Import values and macros"]
-    Imports --> Evaluation["Evaluate values and expand macros"]
+    Forms --> Definitions["Bind values and macros and record imports"]
+    Definitions --> Evaluation["Evaluate values and expand macros"]
     Evaluation --> Registration["Bind declarations and register type IDs"]
-    Registration --> Declarations["Import declarations and check unresolved imports"]
-    Declarations --> Types["Resolve every declaration"]
+    Registration --> Imports["Check imported names against completed bindings"]
+    Imports --> Types["Resolve every declaration"]
     Types --> Order["Aggregate dependency order"]
     Order --> Graph["TypeGraph with packed layouts"]
     Types --> Semantic["SemanticModel"]
@@ -32,8 +31,8 @@ flowchart LR
 | --- | --- |
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
-| Inputs | Each row of `CompilationFiles` represents one supplied source. Look up exact filename stems by linear search of the interned names column. |
-| Imports | Import explicit names only from their defining file. The first pass binds values and macros. The second pass includes macro-generated declarations and rejects unresolved imports. |
+| Inputs | `SourceFileId` indexes `CompilationFiles` directly. Row zero is reserved. Intern all exact filename stems before lexing. |
+| Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |

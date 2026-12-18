@@ -19,63 +19,75 @@
 
 namespace lispb {
 
-auto Evaluator::lookup(SourceFileId file, StringId name) const -> std::optional<BindingId> {
-    if (file.value < scopes_.size()) {
-        auto const& scope{scopes_[file.value]};
-        if (auto found{scope.find(name)}; found != scope.end()) {
-            return found->second;
+auto Evaluator::local_binding(SourceFileId file, StringId name) -> FileBinding* {
+    for (auto& binding : bindings_) {
+        if (binding.source == file && binding.name == name) {
+            return &binding;
+        }
+    }
+
+    return nullptr;
+}
+
+auto Evaluator::lookup(SourceFileId file, StringId name) -> FileBinding* {
+    if (auto local{local_binding(file, name)}) {
+        return local;
+    }
+
+    for (auto const& item : imports_) {
+        if (item.consumer == file && item.name == name) {
+            return local_binding(item.provider, name);
+        }
+    }
+
+    return nullptr;
+}
+
+auto Evaluator::check_imports(std::span<StringId const> names) -> DiagnosticId {
+    auto const& strings{sources_.strings()};
+    for (auto const& [consumer, provider, name, requested] : imports_) {
+        auto const binding{local_binding(provider, name)};
+        if (!binding) {
+            return diagnostics_.add<DiagnosticKind::module_does_not_define>(
+                forms_.token_span(tokens_, requested),
+                strings.view(names[provider.value]),
+                strings.view(name));
+        }
+
+        if (lookup(consumer, name) != binding) {
+            return diagnostics_.add<DiagnosticKind::duplicate_binding>(
+                forms_.span(tokens_, requested), strings.view(name));
         }
     }
 
     return {};
 }
 
-auto Evaluator::import(SourceFileId file, BindingId id, FormId at) -> DiagnosticId {
-    if (scopes_.size() <= file.value) {
-        scopes_.resize(file.value + 1);
+auto Evaluator::bind(FileBinding binding) -> DiagnosticId {
+    if (local_binding(binding.source, binding.name)) {
+        return diagnostics_.add<DiagnosticKind::duplicate_binding>(
+            forms_.span(tokens_, binding.form), sources_.strings().view(binding.name));
     }
 
-    auto name{binding(id).name};
-    auto [existing, inserted]{scopes_[file.value].emplace(name, id)};
-    if (!inserted && existing->second != id) {
-        return diagnostics_.add<DiagnosticKind::duplicate_binding>(forms_.span(tokens_, at),
-                                                                   sources_.strings().view(name));
-    }
-
+    bindings_.push_back(binding);
     return {};
-}
-
-auto Evaluator::bind(SourceFileId file,
-                     StringId name,
-                     BindingKind kind,
-                     FormId form,
-                     LanguageKeyword declaration_keyword) -> ErrorOr<BindingId> {
-    using Result = ErrorOr<BindingId>;
-
-    BindingId id{static_cast<std::uint32_t>(definitions_.size())};
-    definitions_.push_back({kind, name, form, declaration_keyword, file});
-    RETURN_IF_ERROR(import(file, id, form));
-
-    return ok<Result>(id);
 }
 
 auto Evaluator::evaluate_definitions() -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const count{definitions_.size()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        if (definitions_[i].kind == BindingKind::value) {
-            RETURN_IF_ERROR(resolve(BindingId{i}));
+    for (auto& binding : bindings_) {
+        if (binding.keyword == LanguageKeyword::definition) {
+            RETURN_IF_ERROR(resolve(binding));
         }
     }
 
     return {};
 }
 
-auto Evaluator::resolve(BindingId id) -> ErrorOr<ValueId> {
+auto Evaluator::resolve(FileBinding& definition) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
-    auto& definition{definitions_[id.value]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::cyclic_definition>(
             forms_.span(tokens_, definition.form), sources_.strings().view(definition.name)));
@@ -232,9 +244,9 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                     }
                 }
 
-                if (auto id{lookup(forms_.token_span(tokens_, form).file, name)};
-                    id && binding(*id).kind == BindingKind::value) {
-                    return resolve(*id);
+                if (auto binding{lookup(forms_.token_span(tokens_, form).file, name)};
+                    binding && binding->keyword == LanguageKeyword::definition) {
+                    return resolve(*binding);
                 }
 
                 return err<Result>(diagnostics_.add<DiagnosticKind::unbound_symbol>(
@@ -252,9 +264,9 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
     if (!operation || !is_evaluation_form(*operation)) {
         if (!head.empty()) {
             auto symbol{forms_.child(form, 0)};
-            auto id{lookup(forms_.token_span(tokens_, symbol).file,
-                           tokens_.identifier(forms_.token(symbol)))};
-            if (id && binding(*id).kind == BindingKind::macro) {
+            auto const binding{lookup(forms_.token_span(tokens_, symbol).file,
+                                      tokens_.identifier(forms_.token(symbol)))};
+            if (binding && binding->keyword == LanguageKeyword::macro) {
                 if (macro_depth_ >= 128) {
                     return err<Result>(
                         diagnostics_.add<

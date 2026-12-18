@@ -6,18 +6,12 @@
 #include <lispb/macro_expansions.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax_indices.h>
 
 #include <filesystem>
 #include <span>
 #include <string_view>
 
 namespace lispb {
-class Evaluator;
-namespace compilation_files {
-struct View;
-}
-
 class Compiler {
   public:
     Compiler() = default;
@@ -39,16 +33,9 @@ class Compiler {
         -> ErrorOr<Compilation>;
 
   private:
-    enum class ImportPass { definitions, declarations };
-
     auto load_files(std::span<StringId> names,
                     std::span<std::filesystem::path const> paths,
                     std::filesystem::path const& path_base) -> DiagnosticId;
-    auto resolve_imports(compilation_files::View const& files,
-                         Tokens const& tokens,
-                         Forms const& forms,
-                         Evaluator& evaluator,
-                         ImportPass pass) -> DiagnosticId;
 
     void reset_compilation();
 

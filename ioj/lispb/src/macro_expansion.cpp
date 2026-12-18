@@ -75,34 +75,68 @@ auto macro_definition(Diagnostics& diagnostics,
 
 }
 
-auto Evaluator::bind_definitions(std::span<ioj::IndexSpan const> roots) -> DiagnosticId {
+auto Evaluator::bind_definitions(std::span<ioj::IndexSpan const> roots,
+                                 std::span<StringId const> names) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto range : roots) {
         for (auto form : forms_.items(range)) {
             auto const kind{forms_.head_keyword(tokens_, form)};
-            if (kind != LanguageKeyword::definition && kind != LanguageKeyword::macro) {
+            if (!kind || !is_file_form(*kind)) {
                 continue;
             }
 
-            auto const value{kind == LanguageKeyword::definition};
+            auto const file{forms_.token_span(tokens_, form).file};
             auto const children{forms_.children(form)};
+            if (*kind == LanguageKeyword::import_names) {
+                if (names.empty()) {
+                    continue;
+                }
+
+                if (children.size() < 3) {
+                    return diagnostics_.add<DiagnosticKind::expected_import_module_name>(
+                        forms_.token_span(tokens_, form));
+                }
+
+                auto module{
+                    forms_.text_id(diagnostics_, sources_, tokens_, children[1], "import module")};
+                RETURN_IF_ERROR(module);
+
+                auto const provider{std::ranges::find(names.begin() + 1, names.end(), *module)};
+                if (provider == names.end()) {
+                    return diagnostics_.add<DiagnosticKind::unknown_lispb_module>(
+                        forms_.token_span(tokens_, children[1]), sources_.strings().view(*module));
+                }
+
+                SourceFileId const source{static_cast<std::uint32_t>(provider - names.begin())};
+                for (auto requested : children.subspan(2)) {
+                    auto name{forms_.identifier(
+                        diagnostics_, sources_, tokens_, requested, "import name")};
+                    RETURN_IF_ERROR(name);
+
+                    imports_.push_back({file, source, *name, requested});
+                }
+
+                continue;
+            }
+
+            auto const value{*kind == LanguageKeyword::definition};
             if (children.size() != (value ? 3u : 4u) || !forms_.is_bare(tokens_, children[1])) {
                 return diagnostics_.add<DiagnosticKind::invalid_binding_declaration>(
                     forms_.token_span(tokens_, form));
             }
 
             auto const name{tokens_.identifier(forms_.token(children[1]))};
-            auto const file{forms_.token_span(tokens_, form).file};
-            if (value) {
-                RETURN_IF_ERROR(bind(file, name, BindingKind::value, children[2]));
-            } else {
+            FileBinding binding{file, name, value ? children[2] : form, *kind};
+            if (!value) {
                 auto definition{macro_definition(diagnostics_, tokens_, forms_, form)};
                 RETURN_IF_ERROR(definition);
-                auto id{bind(file, name, BindingKind::macro, form)};
-                RETURN_IF_ERROR(id);
-                macros_.emplace(*id, std::move(*definition));
+
+                binding.macro_index = static_cast<std::uint32_t>(macros_.size());
+                macros_.push_back(std::move(*definition));
             }
+
+            RETURN_IF_ERROR(bind(binding));
         }
     }
 
@@ -135,9 +169,7 @@ auto Evaluator::expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId {
         for (std::uint32_t i{}; i < range.count; ++i) {
             auto const form{forms_.items(range)[i]};
             auto const kind{forms_.head_keyword(tokens_, form)};
-            if (kind == LanguageKeyword::import_names) {
-                expanded.push_back(form);
-            } else if (kind != LanguageKeyword::definition && kind != LanguageKeyword::macro) {
+            if (!kind || !is_file_form(*kind)) {
                 RETURN_IF_ERROR(expand_form(form, 0, {}, expanded, steps));
             }
         }
@@ -171,15 +203,15 @@ auto Evaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
     return forms_.add_list(tokens_, forms_.token(form), children, closing);
 }
 
-auto Evaluator::evaluate_macro(FormId form, BindingId id, ExpansionId& expansion)
-    -> ErrorOr<FormId> {
+auto Evaluator::evaluate_macro(FormId form,
+                               MacroDefinition const& definition,
+                               ExpansionId& expansion) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
     auto const count{forms_.children(form).size()};
     auto const head{forms_.head(sources_.strings(), tokens_, form)};
     auto const name{tokens_.identifier(forms_.token(forms_.child(form, 0)))};
 
-    auto const& definition{macros_.at(id)};
     auto const parameter_count{definition.parameters.size()};
     if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::macro_expects_arguments>(
@@ -283,12 +315,12 @@ auto Evaluator::expand_into(FormId form,
             break;
         }
 
-        auto id{lookup(forms_.token_span(tokens_, forms_.child(form, 0)).file, name)};
-        if (!id || binding(*id).kind != BindingKind::macro) {
+        auto const binding{lookup(forms_.token_span(tokens_, forms_.child(form, 0)).file, name)};
+        if (!binding || binding->keyword != LanguageKeyword::macro) {
             break;
         }
 
-        ASSIGN_OR_RETURN(form, evaluate_macro(form, *id, trace));
+        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[binding->macro_index], trace));
         ++depth;
     }
 

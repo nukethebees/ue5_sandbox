@@ -40,7 +40,6 @@ struct SchemaAnalyzer {
     cpp::Requests& requests;
 
     SourceFileId file{};
-    std::map<BindingId, TypeId> definitions;
 
     struct Output {
         SourceFileId source;
@@ -52,7 +51,7 @@ struct SchemaAnalyzer {
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
     auto analyze(StringId& constructors_path) -> DiagnosticId;
 
-    std::set<BindingId> assigned;
+    std::set<TypeId> assigned;
 
     enum class ConstructorMode : std::uint8_t { inferred, all, listed };
 
