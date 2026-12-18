@@ -90,10 +90,6 @@ lispb_unity_group(sources
   src/sources.cpp
   src/tokens.cpp
 )
-lispb_unity_group(project
-  src/project.cpp
-  src/project_loader.cpp
-)
 lispb_unity_group(driver
   src/compiler.cpp
   src/documentation.cpp
@@ -149,11 +145,106 @@ target_link_libraries(ioj PUBLIC lispb-form-output)
 
 include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
 
-function(lispb_add_manifest_target target operation)
+set(schema lispb/schema)
+set(compiler_schema ioj/lispb/schema)
+set(compiler_output ioj/lispb/include/lispb)
+set(fixture_output ioj/lispb/tests/compile_fixture/generated)
+set(soa_output ioj/lispb/tests/soa)
+set(inventories
+  --other-root .
+  --other-root ${compiler_output}
+  --other-root ${compiler_output}/cpp
+  --other-root ${fixture_output}
+  --other-root ${soa_output}
+)
+
+set(compiler_ir
+  compiler-ir ${compiler_output}/cpp ${inventories} --
+  ${schema}/packed-flags.lispb
+  ${schema}/serialized-values.lispb
+  ${compiler_schema}/compiler-ir-schema.lispb
+  ${compiler_schema}/compiler-types.lispb
+  ${schema}/common-scalars.lispb
+  ${compiler_schema}/cpp-ir-builder.lispb
+)
+set(compiler_tables
+  compiler-schema ${compiler_output} ${inventories} --
+  ${schema}/packed-flags.lispb
+  ${compiler_schema}/compiler-types.lispb
+  ${schema}/common-scalars.lispb
+  ${compiler_schema}/compiler-schema.lispb
+)
+set(compiler_language
+  project-schema ${compiler_output} ${inventories} --
+  ${schema}/packed-flags.lispb
+  ${compiler_schema}/compiler-diagnostics.lispb
+  ${schema}/common-scalars.lispb
+  ${compiler_schema}/project-schema.lispb
+)
+set(sandbox_code
+  sandbox-code . ${inventories}
+  --reference LevelScripts/Settings/REFERENCE.md settings application user-settings spark-range --
+  ${schema}/common-scalars.lispb
+  ${schema}/ioj-entity-type.lispb
+  ${schema}/ioj-entity-id.lispb
+  ${schema}/packed-flags.lispb
+  ${schema}/s7-settings-records.lispb
+  ${schema}/sandbox-types.lispb
+  ${schema}/fighter-navigation-types.lispb
+  ${schema}/ioj-simulation-enums.lispb
+  ${schema}/serialized-values.lispb
+  ${schema}/ioj-levels.lispb
+  ${schema}/ioj-simulation-model.lispb
+  ${schema}/expression-types.lispb
+  ${schema}/level-inputs.lispb
+  ${schema}/profile-saves.lispb
+  ${schema}/expression-handles.lispb
+  ${schema}/packed-index-handle.lispb
+  ${schema}/latch-types.lispb
+  ${schema}/timer-types.lispb
+  ${schema}/level-logic-handles.lispb
+  ${schema}/player-input.lispb
+  ${schema}/application-work.lispb
+  ${schema}/cpu-simd-capabilities.lispb
+  ${schema}/s7-presentation-settings.lispb
+  ${schema}/s7-starfield-settings.lispb
+  ${schema}/simulation-settings.lispb
+  ${schema}/ioj-vectors.lispb
+  ${schema}/query-results.lispb
+  ${schema}/ioj-traces.lispb
+  ${schema}/ioj-collision.lispb
+  ${schema}/ioj-entity-cell-data.lispb
+  ${schema}/ioj-world-aabbs.lispb
+  ${schema}/ioj-entity-life-state.lispb
+  ${schema}/ioj-direct-damage-events.lispb
+  ${schema}/ioj-entity-death-info.lispb
+  ${schema}/sim-tick.lispb
+  ${schema}/ioj-entity-history.lispb
+  ${schema}/task-handles.lispb
+  ${schema}/task-instruction.lispb
+  ${schema}/health.lispb
+  ${schema}/level-events.lispb
+  ${schema}/collision-scalars.lispb
+  ${schema}/ioj-rotators.lispb
+  ${schema}/level-definition.lispb
+  ${schema}/batch-game.lispb
+  ${schema}/sandbox-ismc.lispb
+  ${schema}/phase-interface.lispb
+  ${schema}/player-facades.lispb
+  ${schema}/lasers-facades.lispb
+  ${schema}/capital-ships-facades.lispb
+  ${schema}/fighters-facades.lispb
+  ${schema}/turrets-facades.lispb
+  ${schema}/settings.lispb
+  lispb/entries/sandbox-code.lispb
+)
+
+function(lispb_add_target target operation)
   set(commands)
-  foreach(entry IN LISTS ARGN)
-    list(APPEND commands COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-      --${operation} ${entry})
+  foreach(inputs IN LISTS ARGN)
+    list(APPEND commands
+      COMMAND "$<TARGET_FILE:lispb-executable>" --${operation} ${${inputs}}
+    )
   endforeach()
   add_custom_target(${target}
     ${commands}
@@ -183,10 +274,15 @@ if(IOJ_ENABLE_CLANG_TIDY)
   )
 endif()
 
-set(code_modules
-  compiler-ir compiler-schema project-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
+set(compilations
+  compiler_ir
+  compiler_tables
+  compiler_language
+  sandbox_code
+  compile_fixture
+  soa_fixture
 )
-lispb_add_manifest_target(generate-code compile ${code_modules})
-lispb_add_manifest_target(check-generated-code check ${code_modules})
+lispb_add_target(generate-code compile ${compilations})
+lispb_add_target(check-generated-code check ${compilations})
 
 add_subdirectory(benchmarks/soa)
