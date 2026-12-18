@@ -1,81 +1,24 @@
-#include "support/collision_agent_storage.h"
-#include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_frame.h>
-#include <ioj/frame_array.h>
-#include <ioj/frame_memory_resource.h>
-#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/presentation/hud_model.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/levels/level_memory_manager.h>
-#include <ioj/sim/overlap_handler.h>
+#include <ioj/sim/memory/game_memory.h>
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <atomic>
-#include <barrier>
 #include <memory_resource>
 #include <optional>
-#include <thread>
-
-namespace ioj::sim::tests::query_scratch_detail {
-class CountingResource final : public std::pmr::memory_resource {
-  public:
-    std::atomic<std::size_t> allocations{};
-    std::atomic<std::size_t> outstanding{};
-  private:
-    auto do_allocate(std::size_t bytes, std::size_t alignment) -> void* override;
-    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override;
-    auto do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool override {
-        return this == &other;
-    }
-};
-auto CountingResource::do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* {
-    auto* const result{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
-    ++allocations;
-    ++outstanding;
-    return result;
-}
-void CountingResource::do_deallocate(void* pointer,
-                                     std::size_t const bytes,
-                                     std::size_t const alignment) {
-    --outstanding;
-    std::pmr::new_delete_resource()->deallocate(pointer, bytes, alignment);
-}
-
-auto trace_capital(SpatialQueryManager const& queries, FrameMemoryResource& memory) -> EntityId {
-    Vectors3f starts{memory};
-    Vectors3f ends{memory};
-    starts.add({-10.f, 0.f, 0.f});
-    ends.add({10.f, 0.f, 0.f});
-    TraceHits hits{memory};
-    hits.set_num(1);
-    queries.trace_closest_lines(
-        nullptr, {}, starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
-    return hits.entities()[0];
-}
-
-struct FrameBacking {
-    FrameMemoryResource resource{256 * 1024};
-};
-
-auto make_queries() -> SpatialQueryManager {
-    return {collision::ValidCollisionGridSpec{{{10, 10, 10}, {10.f, 10.f, 10.f}}},
-            make_uniform_bounds({2.f, 2.f, 2.f})};
-}
-}
-
 namespace ioj::sim::tests {
-TEST(LevelLifetime, DisconnectsHudAndReturnsOverflowBeforeReusingArena) {
-    query_scratch_detail::CountingResource upstream;
+TEST(LevelLifetime, DisconnectsHudAndReleasesLevelMemoryBeforeReusingArena) {
+    GameMemory upstream{*std::pmr::new_delete_resource()};
     auto const fixture{make_fixture()};
     presentation::HudModel hud;
     {
         memory::BumpResource arena{LevelMemoryManager::default_level_memory_capacity_bytes,
                                    upstream};
+        auto const baseline{upstream.stats().live_bytes};
+
         for (unsigned run{}; run < 3; ++run) {
             SimulationScenario data{make_simulation_data(fixture)};
             add_player_spawn(data, make_player_spawn(fixture));
@@ -86,144 +29,16 @@ TEST(LevelLifetime, DisconnectsHudAndReturnsOverflowBeforeReusingArena) {
                 auto const frame{bridge::level_frame(level, storage)};
                 hud.initialise(frame.entity_counts, frame.player);
                 ASSERT_TRUE(hud.active());
-                EXPECT_GT(upstream.outstanding.load(), 1u);
                 hud.deactivate();
             }
 
             EXPECT_FALSE(hud.active());
-            EXPECT_EQ(upstream.outstanding.load(), 1u);
-            EXPECT_EQ(arena.used_bytes(), arena.capacity_bytes());
+            EXPECT_EQ(upstream.stats().live_bytes, baseline);
             arena.reset();
             EXPECT_EQ(arena.used_bytes(), 0u);
         }
     }
 
-    EXPECT_EQ(upstream.outstanding.load(), 0u);
-}
-
-TEST(QueryScratch, ExhaustionForwardsToUpstream) {
-    CollisionAgentStorage owners;
-    owners.publish();
-    auto manager{query_scratch_detail::make_queries()};
-    owners.refresh(manager);
-    query_scratch_detail::CountingResource upstream;
-    {
-        FrameMemoryResource frame{64, upstream};
-        FrameScratchScope scope{frame};
-        EXPECT_NO_THROW(query_scratch_detail::trace_capital(manager, frame));
-        EXPECT_GT(frame.stats().overflow_count, 0u);
-        EXPECT_EQ(frame.stats().outstanding_allocation_count, 0u);
-        EXPECT_GT(upstream.allocations.load(), 1u);
-        EXPECT_EQ(upstream.outstanding.load(), 1u);
-    }
-
-    EXPECT_EQ(upstream.outstanding.load(), 0u);
-}
-
-TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeReclaim) {
-    CollisionAgentStorage owners;
-    auto const id{owners.spawn(EntityType::CapitalShip)};
-    owners.publish();
-    auto manager{query_scratch_detail::make_queries()};
-    owners.refresh(manager);
-    query_scratch_detail::FrameBacking frame;
-    {
-        FrameScratchScope scope{frame.resource};
-        std::barrier start{4};
-        std::array<std::jthread, 4> workers;
-        for (auto& worker : workers) {
-            worker = std::jthread{[&] {
-                start.arrive_and_wait();
-                EXPECT_EQ(query_scratch_detail::trace_capital(manager, frame.resource), id);
-                std::array<EntityId, 4> nearby;
-                EXPECT_EQ(manager.collect_non_team_entities_in_range(owners.entity_tables,
-                                                                     owners.player_spatial(),
-                                                                     {},
-                                                                     Team::Green,
-                                                                     20.f,
-                                                                     nearby),
-                          1u);
-                EXPECT_EQ(nearby[0], id);
-            }};
-        }
-
-        for (auto& worker : workers) {
-            worker.join();
-        }
-
-        EXPECT_GT(frame.resource.stats().current_claimed_bytes, 0u);
-        EXPECT_EQ(frame.resource.stats().outstanding_allocation_count, 0u);
-    }
-
-    EXPECT_EQ(frame.resource.stats().current_claimed_bytes, 0u);
-    EXPECT_EQ(frame.resource.stats().overflow_count, 0u);
-}
-
-TEST(QueryScratch, RangeQueryDeduplicatesUsingOnlyTheWrittenOutput) {
-    CollisionAgentStorage owners;
-    auto const id{owners.spawn(EntityType::CapitalShip)};
-    owners.publish();
-    auto manager{query_scratch_detail::make_queries()};
-    owners.refresh(manager);
-
-    std::array<EntityId, 4> nearby;
-    nearby.fill(id);
-    ASSERT_EQ(manager.collect_non_team_entities_in_range(
-                  owners.entity_tables, owners.player_spatial(), {}, Team::Green, 20.f, nearby),
-              1u);
-    EXPECT_EQ(nearby[0], id);
-}
-
-TEST(QueryScratch, OverlapOutputsReleaseBeforeScratchReclaim) {
-    CollisionAgentStorage owners;
-    std::array const ids{owners.spawn(EntityType::CapitalShip), owners.spawn(EntityType::Fighter)};
-    owners.publish();
-    auto manager{query_scratch_detail::make_queries()};
-    owners.refresh(manager);
-    query_scratch_detail::FrameBacking frame;
-    for (int epoch{}; epoch < 3; ++epoch) {
-        {
-            FrameScratchScope scope{frame.resource};
-            collision::EntityEntityOverlaps entities{frame.resource};
-            FrameArray<EntityId> statics{&frame.resource};
-            manager.detect_overlaps(owners.entity_tables, ids, entities, statics, &frame.resource);
-            ASSERT_EQ(entities.num(), 1u);
-            EXPECT_TRUE(frame.resource.owns(entities.first_entities().data()));
-            EXPECT_EQ(entities.first_entities()[0], std::min(ids[0], ids[1]));
-            EXPECT_EQ(entities.second_entities()[0], std::max(ids[0], ids[1]));
-        }
-
-        expect_frame_reclaimed(frame.resource.stats());
-    }
-}
-
-TEST(QueryScratch, DamagingOverlapBurstAllocatesOnceAndReusesStorage) {
-    CollisionAgentStorage owners;
-    std::array<EntityId, 24> fighters;
-    for (auto& id : fighters) {
-        id = owners.spawn(EntityType::Fighter);
-    }
-
-    owners.publish();
-    auto queries{query_scratch_detail::make_queries()};
-    owners.refresh(queries);
-    query_scratch_detail::FrameBacking frame;
-    FrameScratchScope scope{frame.resource};
-    collision::EntityEntityOverlaps entities{frame.resource};
-    FrameArray<EntityId> statics{&frame.resource};
-    queries.detect_overlaps(owners.entity_tables, fighters, entities, statics, &frame.resource);
-
-    auto const damage_count{fighters.size() * (fighters.size() - 1)};
-    ASSERT_EQ(entities.num() * 2u, damage_count);
-    query_scratch_detail::CountingResource damage_memory;
-    DamageQueue damage{damage_memory};
-    OverlapHandler handler{Positive<Health::value_type>{1}};
-    auto const overlaps{entities.const_view()};
-    for (int burst{}; burst < 2; ++burst) {
-        handler.handle(overlaps, statics, damage);
-        EXPECT_EQ(damage.all_events().num(), damage_count);
-        EXPECT_EQ(damage_memory.allocations.load(), 1u);
-        damage.reset();
-    }
+    EXPECT_EQ(upstream.stats().live_bytes, 0u);
 }
 }

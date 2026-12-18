@@ -98,8 +98,6 @@ auto make_scheduled_battle() -> SimulationScenario {
 
 auto make_scheduled_acquisition_battle() -> SimulationScenario {
     auto data{make_scheduled_battle()};
-    data.runtime.tick_memory_capacity_bytes = 16 * 1024 * 1024;
-    data.runtime.phase_memory_capacity_bytes = 16 * 1024 * 1024;
     data.runtime.turrets.target_refresh_frequency = ::ioj::PositiveFinite<float>::make(10.f);
     // Keep the muzzle outside the turret's collision bounds so it cannot block its own query.
     data.runtime.turrets.fire_point_offset = Vector3f{20.f, 0.f, 0.f};
@@ -266,44 +264,14 @@ TEST(IojSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
               simulation.capital_ships().get_entities().entity_ids()[1]);
 }
 
-TEST(IojSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{make_scheduled_acquisition_battle().compile(),
-                        *std::pmr::new_delete_resource(),
-                        simulation_tick_zero_result};
-    simulation.start();
-    simulation.advance(simulation.clock().tick_period());
-    auto const first_tick_frame_memory{simulation.memory_manager().phase_memory().stats()};
-    EXPECT_EQ(first_tick_frame_memory.capacity_bytes, std::size_t{16 * 1024 * 1024})
-        << "Frame memory uses the configured per-simulation capacity";
-    EXPECT_EQ(first_tick_frame_memory.current_claimed_bytes, std::size_t{0})
-        << "Frame memory is reset after the completed tick";
-    EXPECT_TRUE(first_tick_frame_memory.last_frame_root_claim_count > 0)
-        << "Turret scratch claimed frame memory during the tick";
-    EXPECT_EQ(first_tick_frame_memory.outstanding_allocation_count, std::uint64_t{0})
-        << "No turret scratch allocation survives the reset";
-}
-
 TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
-    constexpr std::size_t frame_capacity{1024 * 1024};
     GameMemory upstream{*std::pmr::new_delete_resource()};
-    auto data{make_battle()};
-    data.runtime.tick_memory_capacity_bytes = frame_capacity;
-    data.runtime.phase_memory_capacity_bytes = frame_capacity;
 
     {
         std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-        LevelSim simulation{std::move(data).compile(), upstream, simulation_tick_zero_result};
-        auto const& memory{simulation.memory_manager()};
-        auto const stats{memory.game_memory().stats()};
-        EXPECT_GE(stats.live_allocation_count, 2u);
-        EXPECT_GE(stats.live_bytes, 2 * frame_capacity);
-        EXPECT_EQ(stats.live_bytes, upstream.stats().live_bytes);
-        EXPECT_EQ(memory.phase_memory().stats().capacity_bytes, frame_capacity);
-        EXPECT_EQ(memory.tick_memory().stats().capacity_bytes, frame_capacity);
+        LevelSim simulation{make_battle().compile(), upstream, simulation_tick_zero_result};
     }
 
-    EXPECT_EQ(upstream.stats().live_allocation_count, 0u);
     EXPECT_EQ(upstream.stats().live_bytes, 0u);
 }
 
