@@ -5,7 +5,6 @@
 #include <lispb/child_occurrences.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
-#include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
@@ -20,8 +19,6 @@
 namespace lispb {
 
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
-    using Result = DiagnosticId;
-
     auto const& children{semantic.children};
     auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
@@ -55,7 +52,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                     {}, str(children.name[member]));
             }
         }
-        RETURN_IF_ERROR(relationship(children.relationship[member], "Child occurrence"));
+
         if (auto const occurrence{children.enum_accessor[member]}; is_valid(occurrence.type)) {
             auto const key{accessor_keys.at(member)};
             auto const ctx{std::format("Record '{}' member '{}'",

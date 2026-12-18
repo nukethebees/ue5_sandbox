@@ -28,7 +28,6 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/semantic_relations.h>
 #include <lispb/setting_categories.h>
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>

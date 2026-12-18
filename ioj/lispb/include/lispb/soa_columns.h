@@ -24,7 +24,6 @@ struct SoaColumns {
     Column<std::uint8_t> equivalent_accessor;
     Column<std::uint8_t> mask_field;
     ListColumn<SoaMaskDimensionId, Indexing> mask_dimensions;
-    Column<std::optional<SemanticRelationId>> relationship;
 };
 
 }

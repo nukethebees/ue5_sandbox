@@ -11,7 +11,6 @@
 #include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/semantic_relations.h>
 #include <lispb/setting_categories.h>
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>
@@ -32,7 +31,6 @@ class SemanticModel {
     Functions functions;
     PackedNamedCodes packed_named_codes;
     Parameters parameters;
-    SemanticRelations semantic_relations;
 
     SettingCategories setting_categories;
     SettingControls setting_controls;

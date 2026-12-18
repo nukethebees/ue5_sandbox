@@ -85,9 +85,6 @@ struct SchemaAnalyzer {
     auto declaration_name(TypeId id) const -> std::string;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
     auto validate_tagged_union(TypeId owner) -> DiagnosticId;
-    auto validate_integer_scalar(lispb::TypeId const& scalar) -> DiagnosticId;
-    auto relationship(std::optional<SemanticRelationId> source, std::string_view ctx)
-        -> DiagnosticId;
     auto enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>>;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto resolve_settings() -> DiagnosticId;
@@ -147,7 +144,6 @@ struct SchemaAnalyzer {
     auto analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId>;
     auto analyze_module_settings(Fields const& fields, bool header = false)
         -> ErrorOr<cpp::FileOptions>;
-    auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
     auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
 
     auto analyze_enum_array(TypeId id, FormId form) -> DiagnosticId;

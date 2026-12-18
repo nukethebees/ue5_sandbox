@@ -511,10 +511,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
 auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
     using Result = ErrorOr<SoaColumnId>;
 
-    auto fields{read_fields(
-        form, LanguageKeyword::column, 2, is_schema_soa_member_properties, [](P word) noexcept {
-            return word == P::relation;
-        })};
+    auto fields{read_fields(form, LanguageKeyword::column, 2, is_schema_soa_member_properties)};
     RETURN_IF_ERROR(fields);
 
     std::vector<SoaMaskDimensionId> mask_dimensions;
@@ -549,18 +546,6 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
         }
     }
 
-    std::optional<SemanticRelationId> relationship;
-
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        if (relationship.has_value()) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::table_column_may_have_only_one_relationship>(
-                    forms.token_span(tokens, declaration)));
-        }
-
-        ASSIGN_OR_RETURN(relationship, analyze_relation(declaration));
-    }
-
     auto& records{semantic.soa_columns};
     auto const record_id{records.append()};
 
@@ -575,7 +560,6 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
 
     ASSIGN_OR_RETURN(records.mask_field[record_id], boolean_or(*fields, P::mask_field));
     records.mask_dimensions.set(record_id, mask_dimensions);
-    records.relationship[record_id] = relationship;
 
     return ok<Result>(record_id);
 }
@@ -673,40 +657,6 @@ auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
     ASSIGN_OR_RETURN(file_options.prelude_lines, cpp_lines_or(fields, P::prelude));
     ASSIGN_OR_RETURN(file_options.epilogue_lines, cpp_lines_or(fields, P::epilogue));
     return ok<Result>(std::move(file_options));
-}
-
-auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRelationId> {
-    using Result = ErrorOr<SemanticRelationId>;
-
-    auto relation_result{
-        read_fields(form, LanguageKeyword::relation, 2, is_schema_relation_properties)};
-    RETURN_IF_ERROR(relation_result);
-    auto const relation{std::move(*relation_result)};
-
-    auto const unit{relation.optional(P::unit)};
-    auto& records{semantic.semantic_relations};
-    auto const record_id{records.append()};
-    ASSIGN_OR_RETURN(
-        records.kind[record_id],
-        keyword(relation.positional(0), "semantic relationship kind", is_schema_relation));
-    auto target_result{analyze_type_expression(relation.positional(1))};
-    RETURN_IF_ERROR(target_result);
-    records.target[record_id] = target_result->type;
-    if (unit) {
-        ASSIGN_OR_RETURN(records.unit[record_id],
-                         keyword(*unit, "semantic relation unit", is_schema_relation_unit));
-    }
-
-    if ((records.kind[record_id] == P::offset_into) != unit.has_value()) {
-        auto span{forms.token_span(tokens, form)};
-        return err<Result>(
-            unit ? diagnostics.add<DiagnosticKind::unit_is_only_valid_for_offset_into>(
-                       span, "relationship")
-                 : diagnostics.add<DiagnosticKind::offset_into_requires_an_explicit_unit>(
-                       span, "relationship"));
-    }
-
-    return ok<Result>(record_id);
 }
 
 auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId {
@@ -1111,40 +1061,28 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     RETURN_IF_ERROR(fields);
 
     auto const count{fields->optional(P::count)};
-    std::optional<SemanticRelationId> relationship;
     std::optional<bool> exclude;
 
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        if (nested_head == P::s7) {
-            if (!projected) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::member_s7_requires_an_s7_projection>(
-                        forms.token_span(tokens, declaration)));
-            }
-
-            if (exclude) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
-                        forms.token_span(tokens, declaration)));
-            }
-
-            auto options_result{read_fields(declaration, P::s7, 0, is_schema_member_s7_properties)};
-            RETURN_IF_ERROR(options_result);
-            auto const options{std::move(*options_result)};
-
-            auto required_result{options.required(diagnostics, P::exclude)};
-            RETURN_IF_ERROR(required_result);
-            ASSIGN_OR_RETURN(exclude, evaluator.boolean(*required_result, "exclude"));
-            continue;
+    for (auto const declaration : fields->declarations()) {
+        if (!projected) {
+            return err<Result>(diagnostics.add<DiagnosticKind::member_s7_requires_an_s7_projection>(
+                forms.token_span(tokens, declaration.form)));
         }
 
-        if (relationship) {
+        if (exclude) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::member_may_have_only_one_relationship>(
-                    forms.token_span(tokens, declaration)));
+                diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
+                    forms.token_span(tokens, declaration.form)));
         }
 
-        ASSIGN_OR_RETURN(relationship, analyze_relation(declaration));
+        auto options_result{
+            read_fields(declaration.form, P::s7, 0, is_schema_member_s7_properties)};
+        RETURN_IF_ERROR(options_result);
+        auto const options{std::move(*options_result)};
+
+        auto required_result{options.required(diagnostics, P::exclude)};
+        RETURN_IF_ERROR(required_result);
+        ASSIGN_OR_RETURN(exclude, evaluator.boolean(*required_result, "exclude"));
     }
 
     auto& records{semantic.children};
@@ -1161,7 +1099,6 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         }
     }
 
-    records.relationship[record_id] = relationship;
     if (auto const key{fields->optional(P::enum_accessor)}) {
         if (!forms.is_list(tokens, *key) || forms.children(*key).size() != 2) {
             return err<Result>(
@@ -1514,12 +1451,8 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
     std::set<StringId> code_names;
     std::set<PackedIntegerValue> code_values;
 
-    for (auto const [child, nested_head] : fields.declarations()) {
-        if (nested_head != P::code) {
-            continue;
-        }
-
-        auto item{read_fields(child, P::code, 1, is_schema_integer_code_properties)};
+    for (auto const child : fields.declarations()) {
+        auto item{read_fields(child.form, P::code, 1, is_schema_integer_code_properties)};
         RETURN_IF_ERROR(item);
 
         auto const code{codes.append()};
@@ -1622,27 +1555,10 @@ auto SchemaAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form)
                             is_schema_integer_scalar_declarations)};
     RETURN_IF_ERROR(fields);
 
-    std::optional<SemanticRelationId> relationship;
-
-    for (auto const [child, nested_head] : fields->declarations()) {
-        if (nested_head == P::relation) {
-            if (relationship) {
-                return diagnostics
-                    .add<DiagnosticKind::integer_scalar_may_have_only_one_relationship>(
-                        forms.token_span(tokens, child));
-            }
-
-            ASSIGN_OR_RETURN(relationship, analyze_relation(child));
-        }
-    }
-
-    auto& records{graph.integer_scalars};
-
     RETURN_IF_ERROR(read_integer_domain(form, *fields, record_id));
     auto operators_result{keywords(*fields, P::operators, is_schema_scalar_operator)};
     RETURN_IF_ERROR(operators_result);
-    records.operators.set(record_id, *operators_result);
-    records.relationship[record_id] = relationship;
+    graph.integer_scalars.operators.set(record_id, *operators_result);
 
     return {};
 }

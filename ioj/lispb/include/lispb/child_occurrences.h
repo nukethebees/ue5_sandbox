@@ -26,7 +26,6 @@ struct ChildOccurrences {
     TypeExpressions<Indexing> type;
     Column<std::optional<std::uint64_t>> count;
     TypeExpressions<Indexing> enum_accessor;
-    Column<std::optional<SemanticRelationId>> relationship;
     Column<SchemaInitializer> initializer;
     Column<S7FieldOptions> s7;
     Column<std::optional<PackedIntegerValue>> packed_default;

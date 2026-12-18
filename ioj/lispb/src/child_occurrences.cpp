@@ -10,7 +10,7 @@ auto ChildOccurrences::append() -> ResolvedChildId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     member_visibility.push_back(MemberVisibility::named);
     lispb::detail::append_defaults(
-        name, type, count, enum_accessor, relationship, initializer, s7, packed_default);
+        name, type, count, enum_accessor, initializer, s7, packed_default);
 
     return ResolvedChildId{index + 1};
 }

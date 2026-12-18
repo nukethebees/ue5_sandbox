@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
-#include <optional>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -257,14 +256,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
             return {};
         };
-        auto relation = [&](std::optional<SemanticRelationId> id) {
-            if (id) {
-                auto const target{semantic.semantic_relations.target[*id]};
-                if (target != owner) {
-                    edges.emplace_back(row, target);
-                }
-            }
-        };
         auto const& functions{semantic.functions};
         auto methods = [&](std::span<lispb::FunctionId const> ids,
                            std::string_view label) -> DiagnosticId {
@@ -298,9 +289,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 RETURN_IF_ERROR(bind(graph.enum_arrays.index_type[owner], "index"));
                 RETURN_IF_ERROR(bind(graph.enum_arrays.value_type[owner], "value"));
                 break;
-            case K::integer_scalar:
-                relation(graph.integer_scalars.relationship[owner]);
-                break;
             case K::facade:
                 RETURN_IF_ERROR(bind(graph.facades.target_type[owner], "target"));
                 RETURN_IF_ERROR(methods(graph.facades.methods[owner], "method"));
@@ -315,7 +303,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     if (auto const key{children.enum_accessor[child]}; is_valid(key.type)) {
                         RETURN_IF_ERROR(bind(key, label + " enum accessor"));
                     }
-                    relation(children.relationship[child]);
                 }
                 RETURN_IF_ERROR(methods(graph.records.functions[owner], "function"));
                 break;
@@ -324,7 +311,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 for (auto column : graph.soas.members[owner]) {
                     RETURN_IF_ERROR(bind(
                         columns.type[column], "member " + text(columns.name[column]), Use::member));
-                    relation(columns.relationship[column]);
                 }
                 RETURN_IF_ERROR(methods(graph.soas.functions[owner], "function"));
                 if (auto ref{graph.soas.equivalent_type[owner]}; is_valid(ref.type)) {

@@ -19,7 +19,6 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/semantic_relations.h>
 #include <lispb/settings.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soas.h>
@@ -34,7 +33,6 @@
 #include <cstdint>
 #include <format>
 #include <iterator>
-#include <optional>
 #include <ranges>
 #include <set>
 #include <span>
@@ -123,38 +121,6 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::validate_integer_scalar(lispb::TypeId const& scalar) -> DiagnosticId {
-    auto const& representations{graph.integer_scalars};
-    auto const ctx{std::format("Integer scalar '{}'", str(graph.name(scalar)))};
-
-    if (representations.relationship[scalar].has_value()) {
-
-        auto const relation_kind{
-            semantic.semantic_relations.kind[*representations.relationship[scalar]]};
-        if (is_schema_relation_unsigned_index_relation(relation_kind) &&
-            graph.integer_scalars.signedness[scalar]) {
-            return diagnostics
-                .add<DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar>(
-                    {}, ctx, relation_kind);
-        }
-    }
-
-    return {};
-}
-
-auto SchemaAnalyzer::relationship(std::optional<SemanticRelationId> source, std::string_view ctx)
-    -> DiagnosticId {
-    if (source) {
-        auto const target{semantic.semantic_relations.target[*source]};
-        if (target == TypeId::boolean() || target.kind() == LanguageKeyword::external_type) {
-            return diagnostics
-                .add<DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
-                    {}, ctx, declaration_name(target));
-        }
-    }
-    return {};
-}
-
 auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
@@ -188,9 +154,6 @@ auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::
 auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
     using Result = DiagnosticId;
     switch (type.kind()) {
-        case LanguageKeyword::integer_scalar:
-            RETURN_IF_ERROR(validate_integer_scalar(type));
-            return relationship(graph.integer_scalars.relationship[type], "Integer scalar");
         case LanguageKeyword::enum_array: {
             RETURN_IF_ERROR(validate_enum_array(type));
             auto& arrays{graph.enum_arrays};
@@ -205,15 +168,6 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
         case LanguageKeyword::record:
             return resolve_record(type);
         case LanguageKeyword::table:
-            for (auto member : graph.soas.members[type]) {
-                auto const& columns{semantic.soa_columns};
-                if (columns.relationship[member]) {
-                    RETURN_IF_ERROR(relationship(columns.relationship[member],
-                                                 std::format("SOA '{}' member '{}'",
-                                                             declaration_name(type),
-                                                             str(columns.name[member]))));
-                }
-            }
             for (auto methods : {graph.soas.functions[type],
                                  graph.soas.const_view_functions[type],
                                  graph.soas.mutable_view_functions[type]}) {
@@ -504,12 +458,9 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.reference_target);
             break;
         }
-        case LanguageKeyword::integer_scalar: {
-            auto& rows{integer_scalars};
-
-            detail::append_defaults(rows.operators, rows.relationship);
+        case LanguageKeyword::integer_scalar:
+            integer_scalars.operators.emplace_back();
             break;
-        }
         default:
             break;
     }

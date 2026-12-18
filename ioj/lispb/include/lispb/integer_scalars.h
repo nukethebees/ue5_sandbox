@@ -10,7 +10,6 @@
 #include <lispb/schema_range.h>
 
 #include <cstdint>
-#include <optional>
 #include <vector>
 
 namespace lispb {
@@ -28,7 +27,6 @@ struct IntegerScalars {
     Column<std::uint8_t> covers_encoding;
 
     ListColumn<lispb::LanguageKeyword, Indexing> operators;
-    Column<std::optional<SemanticRelationId>> relationship;
 };
 
 }
