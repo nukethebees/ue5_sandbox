@@ -86,8 +86,10 @@ class SettingsLowering : public CppIRBuilder {
         auto const setting_list{modules.settings_list[module]};
 
         for (auto setting : setting_list) {
-            auto const type{
-                ctx.resolve(ctx.semantic.children.type[ctx.semantic.setting(setting).member])};
+            auto const path{ctx.semantic.setting(setting)};
+            auto const type{ctx.output.lower_type(ctx.ir.types,
+                                                  ctx.semantic.children.type[path.member],
+                                                  ctx.output.module(path.owner))};
             auto const it{
                 std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
                     return type_spelling_id(entry.type);

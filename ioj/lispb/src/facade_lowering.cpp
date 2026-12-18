@@ -114,7 +114,7 @@ class FacadeLowering : public CppIRBuilder {
                 body.add(return_stmt(call_expr, std::move(validation_dependencies)));
             }
 
-            auto function{lower_schema_function(ctx, method, body.build())};
+            auto function{lower_schema_function(ctx, facade, method, body.build())};
             function.flags = flags;
             methods.push_back(add_function(function));
         }

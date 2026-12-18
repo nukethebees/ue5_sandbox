@@ -78,17 +78,20 @@ class FunctionLowering : public CppIRBuilder {
     }
 
     auto lower_schema_function(LoweringContext& ctx,
+                               TypeId owner,
                                FunctionSchemaId schema,
                                std::optional<Nodes> body,
                                bool inline_header_definition) -> FunctionDefinition {
         auto const& decls{ctx.semantic};
         auto const& functions{decls.functions};
         auto const& parameter_schemas{decls.parameters};
+        auto const use{function_use(decls, owner, schema)};
         std::vector<FunctionParameterId> parameters;
 
         for (auto const parameter_id : functions.parameters[schema]) {
             auto const default_value{parameter_schemas.default_value[parameter_id]};
-            auto type{ctx.resolve(parameter_schemas.type[parameter_id])};
+            auto type{ctx.resolve(parameter_schemas.type[parameter_id],
+                                  parameter_use(use, default_value.has_value()))};
 
             if (parameter_schemas.is_pack[parameter_id]) {
                 type = decorate_type(type, "", "...");
@@ -108,7 +111,8 @@ class FunctionLowering : public CppIRBuilder {
                                      !functions.body_lines[schema].empty() ||
                                      functions.append_columns[schema].has_value())};
         auto const trailing{functions.trailing_return_type[schema]};
-        auto const return_type{ctx.resolve(trailing.value_or(functions.return_type[schema]))};
+        auto const return_type{
+            ctx.resolve(is_valid(trailing.type) ? trailing : functions.return_type[schema], use)};
         auto const template_parameters{functions.template_parameters[schema]};
         auto const constraint{functions.requires_clause[schema]};
 
@@ -123,7 +127,8 @@ class FunctionLowering : public CppIRBuilder {
         return FunctionDefinition{
             .name = this->name(functions.name[schema]),
             .return_type = return_type,
-            .return_syntax = trailing ? ReturnSyntax::trailing : ReturnSyntax::direct,
+            .return_syntax =
+                is_valid(trailing.type) ? ReturnSyntax::trailing : ReturnSyntax::direct,
             .parameters = std::move(parameters),
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = body ? std::move(*body)
@@ -194,11 +199,12 @@ auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeI
 }
 
 auto lower_schema_function(LoweringContext& ctx,
+                           TypeId owner,
                            FunctionSchemaId schema,
                            std::optional<Nodes> body,
                            bool inline_header_definition) -> FunctionDefinition {
     return FunctionLowering{ctx.ir}.lower_schema_function(
-        ctx, schema, std::move(body), inline_header_definition);
+        ctx, owner, schema, std::move(body), inline_header_definition);
 }
 
 } // namespace lispb::cpp::detail

@@ -13,8 +13,8 @@
 
 namespace lispb::cpp::detail {
 
-auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
-    return output.uses[reference];
+auto LoweringContext::resolve(TypeExpression expression, Use use) const -> CppTypeId {
+    return output.lower_type(ir.types, expression, module, use);
 }
 
 auto LoweringContext::text(StringId value) const -> std::string {

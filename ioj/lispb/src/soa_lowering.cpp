@@ -112,8 +112,8 @@ class SoaLowering : public CppIRBuilder {
                 continue;
             }
 
-            if (auto const equivalent{soas.equivalent_type[child]}) {
-                label += std::format(" {}", type_spelling(ctx.resolve(*equivalent)));
+            if (auto const equivalent{soas.equivalent_type[child]}; is_valid(equivalent.type)) {
+                label += std::format(" {}", type_spelling(ctx.resolve(equivalent)));
                 auto const fields{soas.members[child]};
                 std::string scalar;
 

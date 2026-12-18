@@ -2,11 +2,11 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
-#include <lispb/indexed_column.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/soa_types.h>
+#include <lispb/schema/type_expressions.h>
 
 #include <map>
 #include <set>
@@ -27,6 +27,10 @@ struct PackedProjection {
     std::vector<BitFactory> factories;
 };
 
+enum class Use { ordinary, member, encoded, declaration, definition, complete };
+auto function_use(TypeGraph const& graph, TypeId owner, FunctionSchemaId function) -> Use;
+auto parameter_use(Use function, bool has_default) -> Use;
+
 struct CppExport {
     struct Representation {
         StringId spelling;
@@ -36,13 +40,17 @@ struct CppExport {
     };
 
     std::map<TypeId, Representation> representations;
-    IndexedColumn<CppTypeId, OneBasedIndex<TypeRefId>> uses;
+    std::map<ModuleHandle, StringId> headers;
     std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards;
     std::map<ModuleHandle, std::vector<TypeId>> order;
     std::map<TypeId, PackedProjection> packed;
     std::map<TypeId, std::vector<ResolvedGroup>> groups;
     std::map<TypeId, std::vector<ReaderInclude>> reader_includes;
 
+    auto lower_type(CppTypes& types,
+                    TypeExpression expression,
+                    ModuleHandle owner = {},
+                    Use use = Use::ordinary) const -> CppTypeId;
     auto spelling(TypeId id) const -> StringId { return representations.at(id).spelling; }
     auto module(TypeId id) const -> ModuleHandle { return representations.at(id).module; }
     auto mapped(TypeId id) const -> bool { return spelling(id).value && !module(id).value; }

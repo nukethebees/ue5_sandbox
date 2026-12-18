@@ -113,9 +113,10 @@ class SoaApiLowering : public CppIRBuilder {
                             named(parameter_schemas.name[parameters[column]])));
                     }
 
-                    auto const return_type{
-                        ctx.resolve(function_schemas.trailing_return_type[function_id].value_or(
-                            function_schemas.return_type[function_id]))};
+                    auto const trailing{function_schemas.trailing_return_type[function_id]};
+                    auto const return_type{ctx.resolve(
+                        is_valid(trailing.type) ? trailing
+                                                : function_schemas.return_type[function_id])};
                     auto const spelling{type_spelling(return_type)};
                     append_body.add(return_stmt(spelling == "auto" || spelling == "decltype(auto)"
                                                     ? index
@@ -123,8 +124,8 @@ class SoaApiLowering : public CppIRBuilder {
                     implementation = append_body.build();
                 }
 
-                auto const spec{
-                    lower_schema_function(ctx, function_id, std::move(implementation), true)};
+                auto const spec{lower_schema_function(
+                    ctx, schema, function_id, std::move(implementation), true)};
                 if (function_schemas.definition_in_source[function_id]) {
                     auto const return_syntax{spec.return_syntax};
                     auto const return_spelling{type_spelling(spec.return_type)};
@@ -165,10 +166,8 @@ class SoaApiLowering : public CppIRBuilder {
         auto const& members{ctx.semantic.soa_columns};
         auto result{node_list()};
 
-        if (soas.equivalent_type[schema]) {
-            result
-                .add(using_declaration(store_text("equivalent_type"),
-                                       ctx.resolve(*soas.equivalent_type[schema])))
+        if (auto const equivalent{soas.equivalent_type[schema]}; is_valid(equivalent.type)) {
+            result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(equivalent)))
                 .new_lines(1);
             std::vector<Syntax> args;
 

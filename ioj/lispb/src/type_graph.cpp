@@ -266,7 +266,9 @@ auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
                     settings.span[setting]);
             }
 
-            graph.settings_[setting] = *field;
+            auto const owner{field->storage.value ? graph.children.type.type(field->storage)
+                                                  : category};
+            graph.settings_[setting] = {*field, owner};
         }
     }
 

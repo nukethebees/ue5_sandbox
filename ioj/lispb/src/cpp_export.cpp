@@ -74,10 +74,61 @@ auto check_complete(Diagnostics& diagnostics,
 }
 }
 
+auto function_use(TypeGraph const& graph, TypeId owner, FunctionSchemaId function) -> Use {
+    if (owner.kind() == K::facade) {
+        return Use::ordinary;
+    }
+    auto const& functions{graph.functions};
+    auto const declaration{owner.kind() == K::record && (functions.definition_in_source[function] ||
+                                                         (functions.body_lines[function].empty() &&
+                                                          !functions.append_columns[function]))};
+    return declaration ? Use::declaration : Use::definition;
+}
+
+auto parameter_use(Use function, bool has_default) -> Use {
+    return function != Use::ordinary && has_default ? Use::complete : function;
+}
+
+auto CppExport::lower_type(CppTypes& types,
+                           TypeExpression expression,
+                           ModuleHandle group,
+                           Use use) const -> CppTypeId {
+    auto const& rep{representations.at(expression.type)};
+    if (!rep.type.value) {
+        return {};
+    }
+
+    auto type{types.reference(rep.type)};
+    std::string suffix{expression.is_const ? " const" : ""};
+    switch (expression.form) {
+        case K::pointer:
+            suffix += "*";
+            break;
+        case K::reference:
+            suffix += "&";
+            break;
+        case K::rvalue_reference:
+            suffix += "&&";
+            break;
+        default:
+            break;
+    }
+    if (!suffix.empty()) {
+        type = types.decorate(type, "", suffix);
+    }
+    if (group.value && rep.module.value && group != rep.module &&
+        !(use == Use::declaration && forwards.at(group).contains(expression.type))) {
+        auto const dependency{types.dependency(types.spelling(rep.type),
+                                               types.strings().view(headers.at(rep.module)))};
+        type = types.with_dependencies(type, std::span{&dependency, 1});
+    }
+
+    return type;
+}
+
 auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTypes& types)
     -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& refs{graph.type_refs};
     auto& strings{types.strings()};
     auto text = [&](StringId name) { return std::string{strings.view(name)}; };
 
@@ -106,7 +157,6 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
         representations.at(id) = {mapping.spelling, {}, {}, types.intern(name, includes)};
     }
 
-    std::map<ModuleHandle, StringId> headers;
     std::set<ModuleHandle> reader_modules;
     for (auto group : graph.modules) {
         if (group.kind() != K::export_cpp) {
@@ -134,7 +184,6 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
         }
     }
 
-    uses.resize(refs.target.size());
     std::vector<lispb::detail::TypeDependencyEdge> edges;
     std::vector<lispb::detail::TypeDependencyEdge> complete;
     for (auto owner : graph.types()) {
@@ -145,27 +194,25 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
 
         auto const group{module(owner)};
         auto const row{graph.index(owner)};
-        enum class Use { ordinary, member, relation, encoded, declaration, definition, complete };
-        auto bind =
-            [&](TypeRefId ref, std::string_view label, Use use = Use::ordinary) -> DiagnosticId {
-            auto const target{graph.type(ref)};
+        auto bind = [&](TypeExpression ref,
+                        std::string_view label,
+                        Use use = Use::ordinary) -> DiagnosticId {
+            auto const target{ref.type};
             auto const& rep{representations.at(target)};
             auto const function{use == Use::declaration || use == Use::definition ||
                                 use == Use::complete};
             auto const signature{owner.kind() == K::record && function};
-            auto const relation{use == Use::relation};
             auto const nested{owner.kind() == K::table && use == Use::member &&
-                              target.kind() == K::table && refs.plain(ref)};
+                              target.kind() == K::table && ref.plain()};
             auto const encoded{use == Use::encoded};
-            if (group.value && !rep.type.value && !encoded && !relation && !nested) {
+            if (group.value && !rep.type.value && !encoded && !nested) {
                 return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
                     {}, text(graph.name(target)), label);
             }
 
             auto const forward{forward_kind(target.kind())};
-            auto const eligible{
-                rep.module.value && forward != K::none && use != Use::complete &&
-                ((signature && use == Use::declaration) || refs.form[ref] != K::value)};
+            auto const eligible{rep.module.value && forward != K::none && use != Use::complete &&
+                                ((signature && use == Use::declaration) || !ref.by_value())};
             auto const cross{eligible && signature && use == Use::declaration};
             if (group.value && eligible && (group == rep.module || cross)) {
                 forwards.at(group).emplace(target, forward);
@@ -174,42 +221,13 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
             if (target != owner && (owner.kind() != K::table || !function)) {
                 edges.emplace_back(row, target);
             }
-            if (group.value && rep.module.value && !eligible && !relation &&
+            if (group.value && rep.module.value && !eligible &&
                 ((signature && target != owner) || owner.kind() == K::enum_array ||
                  (owner.kind() == K::record && !signature && !encoded) ||
                  (owner.kind() == K::table && use == Use::member))) {
                 complete.emplace_back(row, target);
             }
 
-            if (!rep.type.value) {
-                return {};
-            }
-
-            auto type{types.reference(rep.type)};
-            std::string suffix{refs.is_const[ref] ? " const" : ""};
-            switch (refs.form[ref]) {
-                case K::pointer:
-                    suffix += "*";
-                    break;
-                case K::reference:
-                    suffix += "&";
-                    break;
-                case K::rvalue_reference:
-                    suffix += "&&";
-                    break;
-                default:
-                    break;
-            }
-            if (!suffix.empty()) {
-                type = types.decorate(type, "", suffix);
-            }
-            if (group.value && rep.module.value && group != rep.module && !cross && !relation &&
-                !nested) {
-                auto const dependency{
-                    types.dependency(text(rep.spelling), text(headers.at(rep.module)))};
-                type = types.with_dependencies(type, std::span{&dependency, 1});
-            }
-            uses[ref] = type;
             return {};
         };
 
@@ -222,9 +240,13 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
             }
             return {};
         };
-        auto relation = [&](std::optional<SemanticRelationId> id) -> DiagnosticId {
-            return id ? bind(graph.semantic_relations.target[*id], {}, Use::relation)
-                      : DiagnosticId{};
+        auto relation = [&](std::optional<SemanticRelationId> id) {
+            if (id) {
+                auto const target{graph.semantic_relations.target[*id]};
+                if (target != owner) {
+                    edges.emplace_back(row, target);
+                }
+            }
         };
         auto const& functions{graph.functions};
         auto methods = [&](std::span<FunctionSchemaId const> ids,
@@ -236,23 +258,16 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                     where += std::format(" [{}]", index);
                 }
                 ++index;
-                auto const declaration{
-                    functions.definition_in_source[id] ||
-                    (functions.body_lines[id].empty() && !functions.append_columns[id])};
-                auto const use{owner.kind() == K::facade ? Use::ordinary
-                               : declaration             ? Use::declaration
-                                                         : Use::definition};
+                auto const use{function_use(graph, owner, id)};
                 RETURN_IF_ERROR(bind(functions.return_type[id], where + " return", use));
                 for (auto parameter : functions.parameters[id]) {
-                    auto const needs_complete{use != Use::ordinary &&
-                                              graph.parameters.default_value[parameter]};
-                    RETURN_IF_ERROR(
-                        bind(graph.parameters.type[parameter],
-                             where + " parameter " + text(graph.parameters.name[parameter]),
-                             needs_complete ? Use::complete : use));
+                    RETURN_IF_ERROR(bind(
+                        graph.parameters.type[parameter],
+                        where + " parameter " + text(graph.parameters.name[parameter]),
+                        parameter_use(use, graph.parameters.default_value[parameter].has_value())));
                 }
-                if (auto trailing{functions.trailing_return_type[id]}) {
-                    RETURN_IF_ERROR(bind(*trailing, where + " trailing return", use));
+                if (auto trailing{functions.trailing_return_type[id]}; is_valid(trailing.type)) {
+                    RETURN_IF_ERROR(bind(trailing, where + " trailing return", use));
                 }
                 RETURN_IF_ERROR(check(functions.dependencies[id]));
             }
@@ -266,7 +281,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                 RETURN_IF_ERROR(bind(graph.enum_arrays.value_type[owner], "value"));
                 break;
             case K::integer_scalar:
-                RETURN_IF_ERROR(relation(graph.integer_scalars.relationship[owner]));
+                relation(graph.integer_scalars.relationship[owner]);
                 break;
             case K::facade:
                 RETURN_IF_ERROR(bind(graph.facades.target_type[owner], "target"));
@@ -279,10 +294,10 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                     RETURN_IF_ERROR(bind(children.type[child],
                                          label,
                                          graph.records.packed[owner] ? Use::encoded : Use::member));
-                    if (auto const key{children.enum_accessor[child]}; is_valid(key)) {
+                    if (auto const key{children.enum_accessor[child]}; is_valid(key.type)) {
                         RETURN_IF_ERROR(bind(key, label + " enum accessor"));
                     }
-                    RETURN_IF_ERROR(relation(children.relationship[child]));
+                    relation(children.relationship[child]);
                 }
                 RETURN_IF_ERROR(methods(graph.records.functions[owner], "function"));
                 break;
@@ -291,11 +306,11 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                 for (auto column : graph.soas.members[owner]) {
                     RETURN_IF_ERROR(bind(
                         columns.type[column], "member " + text(columns.name[column]), Use::member));
-                    RETURN_IF_ERROR(relation(columns.relationship[column]));
+                    relation(columns.relationship[column]);
                 }
                 RETURN_IF_ERROR(methods(graph.soas.functions[owner], "function"));
-                if (auto ref{graph.soas.equivalent_type[owner]}) {
-                    RETURN_IF_ERROR(bind(*ref, "equivalent type"));
+                if (auto ref{graph.soas.equivalent_type[owner]}; is_valid(ref.type)) {
+                    RETURN_IF_ERROR(bind(ref, "equivalent type"));
                 }
                 RETURN_IF_ERROR(
                     methods(graph.soas.const_view_functions[owner], "const view function"));
@@ -306,7 +321,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                 RETURN_IF_ERROR(
                     bind(children.type[graph.tagged_unions.tag[owner]], {}, Use::encoded));
                 for (auto child : graph.tagged_unions.cases[owner]) {
-                    if (auto ref{children.type[child]}; is_valid(ref)) {
+                    if (auto ref{children.type[child]}; is_valid(ref.type)) {
                         RETURN_IF_ERROR(bind(ref, {}, Use::encoded));
                     }
                 }

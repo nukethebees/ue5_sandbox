@@ -47,6 +47,10 @@ struct CppMapping {
     SourceSpan span;
 };
 
+struct SettingPath : RecordFieldPath {
+    TypeId owner;
+};
+
 class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
@@ -83,7 +87,7 @@ class TypeGraph {
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
 
-    auto setting(SettingId id) const -> RecordFieldPath { return settings_[id]; }
+    auto setting(SettingId id) const -> SettingPath { return settings_[id]; }
 
     auto table(TypeId schema) const -> Table const& { return tables_.at(schema); }
     auto nested(SoaColumnId member) const -> TypeId {
@@ -105,7 +109,7 @@ class TypeGraph {
     auto register_type(LanguageKeyword kind) -> TypeId;
     void finish_registration();
 
-    IndexedColumn<RecordFieldPath, OneBasedIndex<SettingId>> settings_;
+    IndexedColumn<SettingPath, OneBasedIndex<SettingId>> settings_;
     std::map<TypeId, Table> tables_;
     std::vector<BitLayout> bit_layouts_;
 

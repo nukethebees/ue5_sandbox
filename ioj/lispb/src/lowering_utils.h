@@ -29,6 +29,7 @@ auto enum_strings_specialization(LoweringContext& ctx,
                                  std::span<std::string const> names) -> ErrorOr<NodeId>;
 
 auto lower_schema_function(LoweringContext& ctx,
+                           TypeId owner,
                            FunctionSchemaId schema,
                            std::optional<Nodes> body = std::nullopt,
                            bool inline_header_definition = false) -> FunctionDefinition;

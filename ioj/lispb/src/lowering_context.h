@@ -28,7 +28,7 @@ struct LoweringContext {
     ModuleHandle module;
     CppExport output;
 
-    auto resolve(TypeRefId reference) const -> CppTypeId;
+    auto resolve(TypeExpression expression, Use use = Use::ordinary) const -> CppTypeId;
     auto text(StringId value) const -> std::string;
 
     auto optional_text(std::optional<StringId> value) const -> std::optional<std::string>;

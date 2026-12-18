@@ -88,7 +88,8 @@ class RecordLowering : public CppIRBuilder {
         }
 
         for (auto function_id : records.functions[record_id]) {
-            members.add(header_function(add_function(lower_schema_function(ctx, function_id))));
+            members.add(
+                header_function(add_function(lower_schema_function(ctx, record_id, function_id))));
         }
 
         if (records.comparison[record_id] != lispb::LanguageKeyword::none ||

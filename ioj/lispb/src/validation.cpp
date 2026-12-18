@@ -80,8 +80,6 @@ class Validator {
 
     auto view(lispb::StringId id) const -> std::string_view { return strings_.view(id); }
 
-    auto resolved_type(TypeRefId id) const -> cpp::CppTypeId { return output.uses[id]; }
-
     auto require_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_value(view(id), ctx);
     }
@@ -241,7 +239,7 @@ class Validator {
         return {};
     }
 
-    auto validate_type_dependency(cpp::CppTypes const& types,
+    auto validate_type_dependency(cpp::CppTypes& types,
                                   cpp::TypeDependencyId const dependency,
                                   std::string const& ctx) -> DiagnosticId {
         using Result = DiagnosticId;
@@ -257,7 +255,7 @@ class Validator {
     }
 
     auto parameter_type_names(std::span<ParameterId const> parameters,
-                              cpp::CppTypes const& types,
+                              cpp::CppTypes& types,
                               std::string const& ctx,
                               bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
         using Result = ErrorOr<std::vector<std::string>>;
@@ -275,8 +273,8 @@ class Validator {
                     {}, ctx + " parameters", name));
             }
 
-            type_names.push_back(
-                std::string{types.spelling(resolved_type(parameter_schemas.type[parameter]))});
+            type_names.push_back(std::string{
+                types.spelling(output.lower_type(types, parameter_schemas.type[parameter]))});
             if (parameter_schemas.default_value[parameter].has_value()) {
                 auto const initializer{*parameter_schemas.default_value[parameter]};
                 RETURN_IF_ERROR(validate_initializer(types,
@@ -317,7 +315,7 @@ class Validator {
     }
 
     auto validate_function(lispb::FunctionSchemaId const& function,
-                           cpp::CppTypes const& types,
+                           cpp::CppTypes& types,
                            std::string const& ctx,
                            std::set<std::string>& signatures,
                            bool emit_cpp = true) -> DiagnosticId {
@@ -386,7 +384,7 @@ class Validator {
 
         auto const trailing{functions.trailing_return_type[function]};
         if (is_valid(trailing.type)) {
-            if (types.spelling(resolved_type(return_type)) != "auto") {
+            if (types.spelling(output.lower_type(types, return_type)) != "auto") {
                 return diagnostics_
                     .add<DiagnosticKind::trailing_return_type_requires_an_auto_return>({}, ctx);
             }
@@ -445,7 +443,7 @@ class Validator {
         return {};
     }
 
-    auto validate_initializer(cpp::CppTypes const& types,
+    auto validate_initializer(cpp::CppTypes& types,
                               SchemaInitializer initializer,
                               TypeExpression reference,
                               std::string const& context,
@@ -454,7 +452,7 @@ class Validator {
             return {};
         }
 
-        auto const type{types.unqualified_type(resolved_type(reference))};
+        auto const type{types.unqualified_type(output.lower_type(types, reference))};
         auto const integer{types.integer_type(type)};
         auto const& values{graph_.initializers};
         auto const kind{initializer.kind};
@@ -503,7 +501,7 @@ class Validator {
     }
 
     auto validate_record(lispb::TypeId const& record,
-                         cpp::CppTypes const& types,
+                         cpp::CppTypes& types,
                          RecordFields const& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -664,7 +662,7 @@ class Validator {
 
     auto validate_soa(lispb::ModuleHandle const& module,
                       std::span<lispb::TypeId const> schemas,
-                      cpp::CppTypes const& types) -> DiagnosticId {
+                      cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& soas{graph_.soas};
@@ -733,7 +731,7 @@ class Validator {
                     true));
 
                 if (soas.field_mask_name[schema].has_value() &&
-                    types.spelling(resolved_type(members.type[member])) ==
+                    types.spelling(output.lower_type(types, members.type[member])) ==
                         view(*soas.field_mask_name[schema])) {
                     ++mask_storage_member_count;
                     if (is_valid(graph_.nested(member))) {
@@ -864,7 +862,7 @@ class Validator {
 
     auto validate_facade(lispb::TypeId const& facade,
                          lispb::ModuleSettingsId const& settings,
-                         cpp::CppTypes const& types) -> DiagnosticId {
+                         cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& facades{graph_.facades};
@@ -908,10 +906,11 @@ class Validator {
 
         std::set<std::string> method_signatures;
         if (!facades.reference_target[facade]) {
-            method_signatures.insert(signature(
-                strings_.intern("bind"),
-                {std::string{types.spelling(resolved_type(facades.target_type[facade]))} + "&"},
-                false));
+            method_signatures.insert(signature(strings_.intern("bind"),
+                                               {std::string{types.spelling(output.lower_type(
+                                                    types, facades.target_type[facade]))} +
+                                                "&"},
+                                               false));
         }
 
         for (auto const method : facades.methods[facade]) {
@@ -944,7 +943,7 @@ class Validator {
         return {};
     }
 
-    auto validate_settings_module(lispb::ModuleHandle const& module, cpp::CppTypes const& types)
+    auto validate_settings_module(lispb::ModuleHandle const& module, cpp::CppTypes& types)
         -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -1061,7 +1060,7 @@ class Validator {
             }
 
             auto const type{std::string{types.spelling(
-                resolved_type(graph_.children.type[graph_.setting(setting).member]))}};
+                output.lower_type(types, graph_.children.type[graph_.setting(setting).member]))}};
             if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
                 return diagnostics_.add<DiagnosticKind::toggle_value_type_must_be_bool>(
                     {}, setting_context);
@@ -1086,7 +1085,7 @@ class Validator {
     auto validate_output(lispb::ModuleHandle const& module,
 
                          std::map<std::string, TypeId>& generated_names,
-                         cpp::CppTypes const& types) -> DiagnosticId {
+                         cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& modules{graph_.output_groups};

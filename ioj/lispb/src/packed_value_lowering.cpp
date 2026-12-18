@@ -209,11 +209,13 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     void append_dependencies(LoweringContext& ctx,
-                             ResolvedChildId child,
+                             BitPlacement const& placement,
                              std::vector<TypeDependencyId>& dependencies) {
-        auto const& children{ctx.semantic.children};
-        auto const occurrence{children.type[child]};
-        auto const type{ctx.resolve(occurrence)};
+        auto const owner{is_valid(placement.parent)
+                             ? bit_layout().placements[placement.parent.value].type
+                             : type_};
+        auto const type{ctx.output.lower_type(
+            ctx.ir.types, ctx.semantic.children.type[placement.child], ctx.output.module(owner))};
         if (type.value == 0) {
             return;
         }
@@ -785,7 +787,7 @@ class PackedEmitter : public CppIRBuilder {
             types[index] = decoded;
 
             if (!scalar && context_.output.addressable(placement)) {
-                append_dependencies(context_, placement.child, dependencies_);
+                append_dependencies(context_, placement, dependencies_);
             }
 
             if (scalar) {
