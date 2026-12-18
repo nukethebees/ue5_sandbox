@@ -10,14 +10,13 @@
 #include <cstdint>
 
 namespace ioj::sim {
-void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
+void OverlapHandler::handle(collision::EntityEntityOverlaps::CompactConstView const entity_overlaps,
+                            std::span<EntityId const> const static_entities,
                             DamageQueue& events) const {
     SANDBOX_PROFILE_SCOPE("OverlapHandler::handle");
-    overlaps.entity_static_overlaps.validate();
 
-    auto const first_entities{overlaps.entity_entity_overlaps.first_entities()};
-    auto const second_entities{overlaps.entity_entity_overlaps.second_entities()};
-    auto const static_entities{overlaps.entity_static_overlaps.entities()};
+    auto const first_entities{entity_overlaps.first_entities()};
+    auto const second_entities{entity_overlaps.second_entities()};
     auto const damageable = [](EntityId id) { return is_damageable(id.entity_type()); };
     auto const recipient_count{first_entities.size() + second_entities.size() +
                                static_entities.size()};
@@ -34,7 +33,7 @@ void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
         }
     };
 
-    auto const entity_pair_count{overlaps.entity_entity_overlaps.num()};
+    auto const entity_pair_count{entity_overlaps.num()};
     for (std::uint32_t index{}; index < entity_pair_count; ++index) {
         append_damage(first_entities[index]);
         append_damage(second_entities[index]);

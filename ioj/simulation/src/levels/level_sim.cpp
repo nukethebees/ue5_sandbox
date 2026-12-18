@@ -1,6 +1,8 @@
 #include <ioj/sim/levels/level_sim.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
+#include <ioj/sim/collision/entity_overlaps.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -516,12 +518,11 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     refresh_spatial_index();
 
     collision::EntityEntityOverlaps entity_overlaps{scratch};
-    collision::EntityStaticOverlaps static_overlaps{scratch};
+    FrameArray<EntityId> static_overlaps{&scratch};
     spatial_queries_.detect_overlaps(
         entity_tables_, overlap_candidates_, entity_overlaps, static_overlaps, &scratch);
     missiles_.filter_launch_contacts(entity_overlaps);
-    overlap_handler_.handle({entity_overlaps.const_view(), static_overlaps.const_view()},
-                            damage_queue_);
+    overlap_handler_.handle(entity_overlaps.const_view(), static_overlaps, damage_queue_);
 }
 
 } // namespace ioj::sim
