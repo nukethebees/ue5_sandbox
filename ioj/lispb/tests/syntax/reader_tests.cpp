@@ -1,4 +1,5 @@
 #include <ioj/expected.h>
+#include <ioj/index_span.h>
 
 #include <lispb/diagnostic_reader.h>
 #include <lispb/diagnostics.h>
@@ -15,7 +16,6 @@
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
-#include <lispb/token_range.h>
 #include <lispb/tokens.h>
 
 #include <gtest/gtest.h>
@@ -51,7 +51,7 @@ struct Fixture {
         return ioj::ok<Result>(forms.items(*roots));
     }
 
-    auto lex_source(std::string_view path, std::string_view source) -> ErrorOr<TokenRange> {
+    auto lex_source(std::string_view path, std::string_view source) -> ErrorOr<ioj::IndexSpan> {
         return lex(diagnostics, sources, tokens, sources.add(path, source));
     }
 };
