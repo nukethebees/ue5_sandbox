@@ -1,6 +1,5 @@
 (integer-scalar TraceHit :bit-width 1)
-(integer-scalar LineQueryResult :bit-width 1)
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/collision/query_result_types.h"
-    (namespace ioj::sim TraceHit LineQueryResult)))
+    (namespace ioj::sim TraceHit)))
