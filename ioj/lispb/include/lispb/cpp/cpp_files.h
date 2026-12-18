@@ -28,8 +28,6 @@ class CppFiles {
         set_nodes(file, std::span<NodeId const>{nodes});
     }
 
-    void clear();
-
     std::vector<StringId> path;
     std::vector<StringId> source;
     std::vector<CppFileFlags> flags;

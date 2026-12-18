@@ -105,7 +105,6 @@
       (parameter template_arguments @SyntaxList)
       (parameter arguments @SyntaxList))
     (method node_list @NodeListBuilder)
-    (method clear @Void)
     (method merge_adjacent_namespaces @Void (parameter file @CppFileId))
     (method append_module @ModuleId
       :target-name "modules.append"

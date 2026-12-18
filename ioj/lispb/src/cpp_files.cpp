@@ -52,15 +52,4 @@ auto CppFiles::text(ir::Range range) const -> std::span<StringId const> {
     return ir::range_values(text_references_, range);
 }
 
-void CppFiles::clear() {
-    path.clear();
-    source.clear();
-    flags.clear();
-    nodes_.clear();
-    prologue_.clear();
-    epilogue_.clear();
-    node_references_.clear();
-    text_references_.clear();
-}
-
 }

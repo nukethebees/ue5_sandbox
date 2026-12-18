@@ -19,10 +19,4 @@ auto Modules::index(ModuleId module) const -> std::size_t {
     return module.value - 1;
 }
 
-void Modules::clear() {
-    name.clear();
-    header.clear();
-    source.clear();
-}
-
 }

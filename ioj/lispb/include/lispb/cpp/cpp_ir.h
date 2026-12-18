@@ -128,8 +128,6 @@ class CppIR {
     auto node_list() -> NodeListBuilder { return NodeListBuilder{*this}; }
     auto store_text(std::string_view value) -> StringId;
 
-    void clear();
-
     auto line_comment(StringId text) -> NodeId;
     auto line_comment(std::string_view text) -> NodeId;
     auto block_comment(StringId text) -> NodeId;
