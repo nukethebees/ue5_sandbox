@@ -11,6 +11,7 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
@@ -256,17 +257,16 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                                   std::uint32_t const end,
                                   float const radius,
                                   ThinkingInputs const inputs) {
-    auto* const scratch_resource{&inputs.scratch_resource};
     constexpr std::size_t max_candidates{128};
     std::array<float, max_candidates> candidate_xs;
     std::array<float, max_candidates> candidate_ys;
     std::array<float, max_candidates> candidate_zs;
-    std::array<LineQueryResult, max_candidates> line_of_sight_storage;
+    Vectors3f starts{inputs.scratch_resource};
+    TraceHits trace_hits{inputs.scratch_resource};
     std::array<EntityId, max_candidates> target_storage;
     std::array<EntityId, max_candidates> sorted;
     std::array<std::uint32_t, max_candidates> order;
     auto const target_capacity{std::span{target_storage}};
-    auto const line_of_sight_capacity{std::span{line_of_sight_storage}};
     auto const entities{entities_.view()};
 
     PeriodicTickCountdownView<std::int16_t> const refresh_countdowns{
@@ -297,6 +297,16 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 
             auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
                 inputs.tables, inputs.player, turret_location, this_team, radius, target_capacity)};
+            if (target_count == 0) {
+                continue;
+            }
+
+            starts.set_num(target_count);
+            trace_hits.set_num(target_count);
+            auto const fire_point{vector_at(fire_point_locations, i)};
+            for (std::uint32_t candidate{}; candidate < target_count; ++candidate) {
+                starts.set(candidate, fire_point);
+            }
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -305,7 +315,8 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #pragma clang diagnostic ignored "-Wioj-loop-view-construction"
 #endif
             auto const target_ids{target_capacity.first(target_count)};
-            auto const has_line_of_sight{line_of_sight_capacity.first(target_count)};
+            auto const hit_flags{trace_hits.hits()};
+            auto const hit_entities{trace_hits.entities()};
             vectors3f::View const candidate_locations_view{
                 std::span{candidate_xs}.first(target_count),
                 std::span{candidate_ys}.first(target_count),
@@ -318,32 +329,24 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                           group_entity_ids(target_ids, sorted, order),
                           candidate_locations_view);
 
-            inputs.spatial_query_manager.has_line_of_sight_to_targets(
-                vector_at(fire_point_locations, i),
-                candidate_locations_view.const_view(),
-                target_ids,
-                has_line_of_sight,
-                scratch_resource);
+            inputs.spatial_query_manager.trace_closest_lines(nullptr,
+                                                             {},
+                                                             starts.const_view().resolve(),
+                                                             candidate_locations_view.const_view(),
+                                                             trace_hits.view());
 
-            if (target_count > 0) {
-                auto const target_offset{static_cast<std::uint32_t>(
-                    integral_biases[i] % static_cast<std::uint32_t>(target_count))};
-                auto const loop_bounds{make_rotated_loop_bounds(0, target_count, target_offset)};
-                for (auto const bounds : loop_bounds) {
-                    for (auto candidate_index{bounds.begin}; candidate_index < bounds.end;
-                         ++candidate_index) {
-                        auto const element{candidate_index};
-                        if (has_line_of_sight[element].value() == 0) {
-                            continue;
-                        }
-
-                        auto const candidate{target_ids[element]};
+            auto const target_offset{static_cast<std::uint32_t>(integral_biases[i] % target_count)};
+            auto const loop_bounds{make_rotated_loop_bounds(0, target_count, target_offset)};
+            for (auto const bounds : loop_bounds) {
+                for (auto index{bounds.begin}; index < bounds.end; ++index) {
+                    auto const candidate{target_ids[index]};
+                    if (hit_flags[index].value() == 0 || hit_entities[index] == candidate) {
                         current_target = candidate;
                         break;
                     }
-                    if (current_target.is_valid()) {
-                        break;
-                    }
+                }
+                if (current_target.is_valid()) {
+                    break;
                 }
             }
         }
@@ -360,7 +363,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
 
     auto const count{num_instances()};
     FrameArray<std::uint32_t> candidate_indices{scratch_resource};
-    FrameArray<EntityId> hit_ids{scratch_resource};
+    TraceHits trace_hits{*scratch_resource};
     Vectors3f starts{*scratch_resource};
     Vectors3f ends{*scratch_resource};
     candidate_indices.reserve(count);
@@ -405,14 +408,12 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     if (candidate_count == 0) {
         return;
     }
-    hit_ids.set_num(candidate_count);
 
-    inputs.spatial_query_manager.trace_line_of_sight(
-        starts.const_view().resolve(),
-        ends.const_view().resolve(),
-        {hit_ids.data(), static_cast<std::size_t>(candidate_count)},
-        scratch_resource);
+    trace_hits.set_num(candidate_count);
+    inputs.spatial_query_manager.trace_closest_lines(
+        nullptr, {}, starts.const_view().resolve(), ends.const_view().resolve(), trace_hits.view());
 
+    auto const hit_ids{trace_hits.entities()};
     std::uint32_t accepted_count{};
     for (std::uint32_t candidate{}; candidate < candidate_count; ++candidate) {
         auto const index{candidate_indices[candidate]};

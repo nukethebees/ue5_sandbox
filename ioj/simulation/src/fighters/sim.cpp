@@ -957,7 +957,7 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     FrameArray<std::uint32_t> can_fire{scratch_resource};
     Vectors3f line_of_sight_starts{*scratch_resource};
     Vectors3f line_of_sight_ends{*scratch_resource};
-    FrameArray<LineQueryResult> line_of_sight_results{scratch_resource};
+    TraceHits trace_hits{*scratch_resource};
 
     auto const los_check_buffer{config_.settings.los_check_buffer};
     TickCountdownView<std::int16_t> const cooldowns{
@@ -1009,18 +1009,17 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
         return;
     }
 
-    auto const n_can_fire_before_los{can_fire.num()};
-    line_of_sight_results.set_num(n_can_fire_before_los);
+    trace_hits.set_num(firing_count);
+    inputs.spatial_query_manager.trace_closest_lines(nullptr,
+                                                     {},
+                                                     line_of_sight_starts.const_view().resolve(),
+                                                     line_of_sight_ends.const_view().resolve(),
+                                                     trace_hits.view());
 
-    inputs.spatial_query_manager.have_clear_lines(
-        line_of_sight_starts.const_view().resolve(),
-        line_of_sight_ends.const_view().resolve(),
-        {line_of_sight_results.data(), static_cast<std::size_t>(line_of_sight_results.num())},
-        scratch_resource);
-
-    for (auto remaining{can_fire.num()}; remaining > 0; --remaining) {
+    auto const hit_flags{trace_hits.hits()};
+    for (auto remaining{firing_count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
-        if (line_of_sight_results[index].value() == 0) {
+        if (hit_flags[index].value() != 0) {
             cooldowns.restart_counter(can_fire[index]);
             can_fire.remove_at_swap(index);
         }
