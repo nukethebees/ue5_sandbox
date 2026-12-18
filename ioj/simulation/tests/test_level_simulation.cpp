@@ -188,6 +188,43 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
 }
 
+TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
+    SimulationScenario data{make_fixture().data};
+    data.entities.push_back({
+        .id = levels::EntityId{"fighter"},
+        .archetype = levels::EntityArchetype::Fighter,
+        .team = Team::Blue,
+        .position = {},
+        .rotation = {0., 45., 0.},
+    });
+    auto const target{add_turret_spawn(data, {20000.f, 20000.f, 0.f}, {}, Team::Red)};
+    data.logic.expressions = {
+        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[target].id})};
+    data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
+
+    std::optional<LevelResult> result;
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource(), result};
+    simulation.start();
+    auto const fighter{simulation.fighters().entities().entity_ids()[0]};
+    auto const turret{simulation.turrets().get_entities().entity_ids()[0]};
+    auto const fighter_health{observe_entity(simulation, fighter)->health};
+    auto const turret_health{observe_entity(simulation, turret)->health};
+
+    auto const period{simulation.clock().tick_period()};
+    for (int tick{}; tick < 90; ++tick) {
+        simulation.advance(period);
+        ASSERT_TRUE(simulation.read_access().frame_events().laser_impacts.is_empty());
+        auto const sources{simulation.lasers().instances().instigator_ids()};
+        if (std::ranges::contains(sources, fighter) && std::ranges::contains(sources, turret)) {
+            EXPECT_EQ(observe_entity(simulation, fighter)->health, fighter_health);
+            EXPECT_EQ(observe_entity(simulation, turret)->health, turret_health);
+            return;
+        }
+    }
+
+    FAIL() << "Expected live lasers from both the fighter and turret before first impact";
+}
+
 TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
     auto data{make_simulation_data(make_fixture())};
     auto& bounds{data.collision.entity_bounds};

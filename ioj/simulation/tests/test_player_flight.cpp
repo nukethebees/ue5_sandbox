@@ -1,9 +1,11 @@
 #include "support/simulation_test_support.h"
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_input_kind.h>
+#include <ioj/sim/player/ship_laser_mode.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
@@ -165,6 +167,102 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
     EXPECT_EQ(health.healths()[team_agent_index(id)].value(), initial - contact);
     advance_ticks(simulation, 1);
     EXPECT_EQ(health.healths()[team_agent_index(id)].value(), initial - contact - blast);
+}
+
+TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
+    using Input = player::PlayerInputKind;
+    auto const separated{[](WorldAABB const& a, WorldAABB const& b) {
+        for (int axis{}; axis < 3; ++axis) {
+            if (a.max[axis] < b.min[axis] || b.max[axis] < a.min[axis]) {
+                return true;
+            }
+        }
+        return false;
+    }};
+
+    auto const fire{[&](Rotator3f rotation, ShipLaserMode mode, Input input) {
+        SCOPED_TRACE(::testing::Message()
+                     << rotation.pitch << ", " << rotation.yaw << ", " << to_serialized_string(mode)
+                     << ", " << static_cast<int>(input));
+        auto fixture{make_fixture()};
+        fixture.player.transform.rotation = to_quaternion(rotation);
+        fixture.player.laser_mode = mode;
+        SimulationScenario data{std::move(fixture.data)};
+        add_player_spawn(data, fixture.player);
+        std::optional<LevelResult> result;
+        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource(), result};
+        simulation.start();
+        advance_ticks(simulation, 10);
+
+        auto const& ship{player_sim(simulation)};
+        auto const& tables{simulation.entity_tables()};
+        auto const health{ship.health(tables).health};
+        std::array const press{input};
+        simulation.append_player_input({.events = press});
+        advance_ticks(simulation, 1);
+        auto const launch{ship.physical_state().transform};
+        auto const forward{launch.forward()};
+        EXPECT_GT(dot(velocity(simulation), forward), 0.f);
+
+        advance_ticks(simulation, 1);
+        auto const& events{simulation.read_access().frame_events()};
+        EXPECT_TRUE(events.laser_impacts.is_empty());
+        EXPECT_TRUE(events.explosions.empty());
+        EXPECT_EQ(ship.health(tables).health, health);
+
+        auto const& bounds{simulation.spatial_query_manager().local_entity_bounds()};
+        auto const player_bounds{[&](Transform3f const& transform) {
+            return collision::make_entity_world_bounds(
+                bounds, EntityType::PlayerShip, transform.location, transform.rotation);
+        }};
+        auto const at_launch{player_bounds(launch)};
+        auto const at_departure{player_bounds(ship.physical_state().transform)};
+        auto const dt{static_cast<float>(simulation.clock().tick_period())};
+        auto const lasers{simulation.lasers().instances()};
+        auto const missiles{simulation.missiles()};
+        if (input == Input::FireSecondaryPressed) {
+            ASSERT_EQ(lasers.num(), 0u);
+            ASSERT_EQ(missiles.num(), 1u);
+            EXPECT_EQ(missiles.instigator_ids()[0], ship.unique_entity_id);
+            auto const motion{tables.motion(EntityType::Missile)};
+            auto const position{motion.locations()[0]};
+            auto const origin{position - motion.velocities()[0] * dt};
+            auto const orientation{tables.orientations(EntityType::Missile)[0]};
+            auto const missile_bounds{[&](Vector3f location) {
+                return collision::make_entity_world_bounds(
+                    bounds, EntityType::Missile, location, orientation);
+            }};
+            EXPECT_GT(dot(position - origin, forward), 0.f);
+            EXPECT_TRUE(separated(at_launch, missile_bounds(origin)));
+            EXPECT_TRUE(separated(at_departure, missile_bounds(position)));
+            return;
+        }
+
+        ASSERT_EQ(missiles.num(), 0u);
+        auto const count{mode == ShipLaserMode::Single ? 1u : 2u};
+        ASSERT_EQ(lasers.num(), count);
+        auto const sources{lasers.instigator_ids()};
+        auto const positions{lasers.locations().resolve()};
+        auto const velocities{lasers.velocities().resolve()};
+        for (std::uint32_t i{}; i < count; ++i) {
+            EXPECT_EQ(sources[i], ship.unique_entity_id);
+            auto const position{positions[i]};
+            auto const origin{position - velocities[i] * dt};
+            EXPECT_GT(dot(position - origin, forward), 0.f);
+            EXPECT_TRUE(separated(at_launch, {origin, origin}));
+            EXPECT_TRUE(separated(at_departure, {position, position}));
+        }
+    }};
+
+    for (auto const rotation : {Rotator3f{},
+                                Rotator3f{0.f, 30.f, 0.f},
+                                Rotator3f{0.f, 45.f, 0.f},
+                                Rotator3f{25.f, 45.f, 0.f}}) {
+        for (auto const mode : EnumTraits<ShipLaserMode>::values) {
+            fire(rotation, mode, Input::FirePressed);
+        }
+        fire(rotation, ShipLaserMode::Single, Input::FireSecondaryPressed);
+    }
 }
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {

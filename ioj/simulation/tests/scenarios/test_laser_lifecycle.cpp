@@ -72,6 +72,20 @@ TEST(WorldlessSpaceGameSimulation, LasersQueuedSpawnHitsOnLaterTick) {
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 2);
 }
 
+TEST(WorldlessSpaceGameSimulation, LaserCanHitItsInstigator) {
+    std::optional<LevelResult> result;
+    LevelSim simulation{
+        laser_lifecycle_test::make_fixture().compile(), *std::pmr::new_delete_resource(), result};
+    auto const shooter{simulation.capital_ships().get_entities().entity_ids()[0]};
+    laser_lifecycle_test::advance_to_projectile_queue_time(simulation);
+    laser_lifecycle_test::queue_projectiles(simulation, {-2000.f, 0.f, 0.f}, {-1.f, 0.f, 0.f});
+    simulation.advance(1.5);
+
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 1u);
+    EXPECT_EQ(simulation.lasers().num_instances(), 0u);
+    EXPECT_EQ(observe_entity(simulation, shooter)->health.value(), 90);
+}
+
 TEST(WorldlessSpaceGameSimulation, LasersSimultaneousHitsCauseOneDeath) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{laser_lifecycle_test::make_fixture(15).compile(),
