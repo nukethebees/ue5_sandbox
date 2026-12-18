@@ -4,11 +4,12 @@
 flowchart LR
     CMake --> CLI --> CompilationFiles
     CompilationFiles --> Lexer --> Parser --> Forms
-    Forms --> Imports["Evaluate providers before importers"]
-    Imports --> Evaluation["Expansion and classified bindings"]
-    Evaluation --> Syntax["Classified declarations and checked properties"]
-    Syntax --> Registration["Register type IDs by kind and row"]
-    Registration --> Types["Resolve every declaration"]
+    Forms --> Definitions["Bind values and macros in every file"]
+    Definitions --> Imports["Import values and macros"]
+    Imports --> Evaluation["Evaluate values and expand macros"]
+    Evaluation --> Registration["Bind declarations and register type IDs"]
+    Registration --> Declarations["Import declarations and validate exports"]
+    Declarations --> Types["Resolve every declaration"]
     Types --> Order["Aggregate dependency order"]
     Order --> Graph["TypeGraph with packed layouts"]
     Types --> Semantic["SemanticModel"]
@@ -32,7 +33,7 @@ flowchart LR
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | Each row of `CompilationFiles` represents one supplied source. Look up exact filename stems by linear search of the interned names column. |
-| Evaluation | Visit every row once, resolving imports recursively. Bind local declarations and explicitly imported names per file. Collect exports and output requests. |
+| Imports | Both passes read explicit names from the root forms and share bindings from the defining file. The second pass includes macro-generated declarations. Every export must resolve locally. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |

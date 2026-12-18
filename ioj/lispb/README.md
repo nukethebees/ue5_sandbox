@@ -24,7 +24,9 @@ lispb --compile example generated -- records.lispb common-scalars.lispb
 lispb --check example generated -- records.lispb common-scalars.lispb
 ```
 
-Each filename stem must be unique within the compilation. For example, `(import common-scalars UInt32)` loads the exported binding from `common-scalars.lispb`. The spelling must match exactly. Use `(export name ...)` to expose local or imported names. Every supplied file contributes its output requests once, including files with no importers. Providers can follow their importers in the source list.
+Each file defines a module named by its exact filename stem, unique within the compilation. Use `(export name ...)` for names defined in that file, including declarations created by macros. Import names directly from their defining module, for example `(import common-scalars UInt32)`.
+
+Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 
 The first two arguments after the action identify the inventory owner and output directory. Supply `--other-root <directory>` for each overlapping inventory. To transfer a path or retire an owner, remove its output requests and recompile that owner first.
 
