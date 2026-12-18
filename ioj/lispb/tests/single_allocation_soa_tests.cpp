@@ -144,37 +144,6 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
     EXPECT_FALSE(render(ctx, R"((table Rows) (export-cpp (header "Test.h" Rows)))"));
 }
 
-class InvalidPartialAppend : public testing::TestWithParam<char const*> {};
-
-TEST_P(InvalidPartialAppend, RejectsDeclaration) {
-    TestContext ctx;
-    EXPECT_FALSE(render(ctx,
-                        std::string{"(export-cpp (header \"Test.h\" Child Rows)) (table Child "
-                                    "(column xs @Real)) (table Rows (column values "
-                                    "float) (column nested @Child) "} +
-                            GetParam() + ")"));
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    SingleAllocationSoa,
-    InvalidPartialAppend,
-    testing::Values(
-        "(function append @NativeInt (parameter value @Real) :append-columns ())",
-        ("(function append @NativeInt (parameter a @Real) (parameter b @Real) :append-columns "
-         "(values "
-         "values))"),
-        "(function append @NativeInt (parameter value @Real) :append-columns (missing))",
-        "(function append @NativeInt (parameter value @Real) :append-columns (nested))",
-        "(function append @NativeInt :const true :append-columns ())",
-        "(function append @NativeInt :static true :append-columns ())",
-        "(function append @NativeInt :constexpr true :append-columns ())",
-        "(function append @NativeInt :body (\"return 0;\") :append-columns ())",
-        "(function append @Void :append-columns ())",
-        ("(function append @NativeInt (parameter value (type-ref @Real :const true :form "
-         "reference)) "
-         ":append-columns (values))"),
-        "(view-function append @NativeInt :append-columns ())"));
-
 struct InvalidSoaMutation {
     std::string_view from;
     std::string_view to;

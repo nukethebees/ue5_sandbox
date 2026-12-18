@@ -555,6 +555,39 @@ TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::has_unknown_dependency);
 }
 
+TEST(Validation, RejectsInvalidPartialAppend) {
+    using K = DiagnosticKind;
+    auto const check = [](std::string_view function, K expected) {
+        expect_invalid_schema(std::format(R"(
+(table Child (column xs @Real))
+(table Rows (column values @Real) (column nested @Child) {})
+(export-cpp (header "Test.h" Child Rows)))",
+                                          function),
+                              expected);
+    };
+
+    check("(function append @U32 (parameter value @Real) :append-columns ())",
+          K::append_columns_requires_one_column_per_parameter);
+    check("(function append @U32 (parameter a @Real) (parameter b @Real) "
+          ":append-columns (values values))",
+          K::contains_duplicate_name);
+    check("(function append @U32 (parameter value @Real) :append-columns (nested))",
+          K::append_column_must_name_a_direct_array_member);
+    check("(function append @U32 (parameter value (type-ref @Real :form reference)) "
+          ":append-columns (values))",
+          K::append_columns_parameters_must_be_passed_by_value_before_growth);
+    check("(function append @Void :append-columns ())",
+          K::append_columns_must_return_a_row_index_or_row_id);
+    check("(view-function append @U32 :append-columns ())",
+          K::append_columns_requires_an_owning_soa_function);
+
+    for (auto const option :
+         {":const true", ":static true", ":constexpr true", R"(:body ("return 0;"))"}) {
+        check(std::format("(function append @U32 {} :append-columns ())", option),
+              K::append_columns_requires_a_mutable_owner_function_without_a_body);
+    }
+}
+
 TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
     for (auto const function : {"class @Void :inline true",
                                 "invalid_trailing_return @Void :trailing-return-type @I32",
