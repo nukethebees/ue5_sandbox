@@ -223,20 +223,19 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
         argument.allows_none =
             value.kind == InitializerKind::target &&
             diagnostics.strings().view(semantic.initializers.texts[value.index]) == ":none";
-        argument.requires_construction =
-            argument.direct && members.initializer[member].kind == InitializerKind::absent;
 
-        auto const& rule{members.s7[member]};
-        argument.checked = rule.flags.nonzero() || rule.flags.positive() ||
-                           rule.flags.nonnegative() || rule.flags.finite() ||
-                           rule.flags.nonempty() || rule.minimum.kind != BoundKind::absent ||
-                           rule.maximum.kind != BoundKind::absent;
-
+        auto const requires_construction{argument.direct && members.initializer[member].kind ==
+                                                                InitializerKind::absent};
         reader.projected |= !argument.direct;
-        reader.construct |= argument.requires_construction;
+        reader.construct |= requires_construction;
         reader.allows_none |= argument.allows_none;
 
-        if (argument.checked) {
+        auto const& rule{members.s7[member]};
+        auto const checked{rule.flags.nonzero() || rule.flags.positive() ||
+                           rule.flags.nonnegative() || rule.flags.finite() ||
+                           rule.flags.nonempty() || rule.minimum.kind != BoundKind::absent ||
+                           rule.maximum.kind != BoundKind::absent};
+        if (checked) {
             reader.checked.push_back(result.size() - 1);
         }
     }

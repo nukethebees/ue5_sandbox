@@ -55,8 +55,6 @@ struct RecordArgument : RecordFieldPath {
     ArgumentKind kind{};
     std::string key;
     std::uint8_t allows_none{};
-    std::uint8_t requires_construction{};
-    std::uint8_t checked{};
     std::uint8_t direct{};
 };
 
