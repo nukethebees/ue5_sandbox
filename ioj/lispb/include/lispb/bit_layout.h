@@ -1,9 +1,10 @@
 #pragma once
+#include <ioj/index_span.h>
+
 #include <lispb/bit_placement_flags.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_range.h>
 
 #include <cstdint>
 #include <map>
@@ -52,14 +53,14 @@ struct BitLayout {
         return is_valid(parent) ? placements[parent.value].children : root;
     }
 
-    auto elements(SemanticRange range) const -> std::span<BitPlacement const> {
-        return std::span{placements}.subspan(range.begin, range.count);
+    auto elements(ioj::IndexSpan range) const -> std::span<BitPlacement const> {
+        return std::span{placements}.subspan(range.offset, range.count);
     }
 
     std::optional<std::uint32_t> encoded_bits;
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
-    std::map<ResolvedChildId, SemanticRange> members;
+    std::map<ResolvedChildId, ioj::IndexSpan> members;
     BitChildren root;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

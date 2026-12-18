@@ -1,5 +1,7 @@
 #include <lispb/bit_layout.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/bit_placement_flags.h>
 #include <lispb/child_occurrences.h>
 #include <lispb/declaration_schema.h>
@@ -322,8 +324,8 @@ class BitLayoutResolver {
             if (!is_valid(parent)) {
                 result.members.emplace(
                     child,
-                    SemanticRange{static_cast<std::uint32_t>(result.placements.size()),
-                                  static_cast<std::uint32_t>(count)});
+                    ioj::IndexSpan{static_cast<std::uint32_t>(result.placements.size()),
+                                   static_cast<std::uint32_t>(count)});
             }
 
             for (std::uint64_t element{}; element < count; ++element) {

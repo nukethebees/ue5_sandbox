@@ -38,7 +38,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         for (auto const& [key, group] : groups) {
             for (auto const& field : group.fields) {
                 auto& value{values[field.position]};
-                value = types[packed_ ? layout.members.at(field.member).begin : field.position];
+                value = types[packed_ ? layout.members.at(field.member).offset : field.position];
 
                 if (packed_ && members.count[field.member]) {
                     value = template_type(

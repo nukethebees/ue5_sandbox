@@ -1,6 +1,7 @@
 #pragma once
+#include <ioj/index_span.h>
+
 #include <lispb/indexed_column.h>
-#include <lispb/semantic_range.h>
 
 #include <cassert>
 #include <cstdint>
@@ -23,11 +24,11 @@ class ListColumn {
 
     auto operator[](Id id) const -> std::span<T const> {
         auto const range{ranges_[id]};
-        return std::span{values_}.subspan(range.begin, range.count);
+        return std::span{values_}.subspan(range.offset, range.count);
     }
 
   private:
-    IndexedColumn<SemanticRange, Index> ranges_;
+    IndexedColumn<ioj::IndexSpan, Index> ranges_;
     std::vector<T> values_;
 };
 }

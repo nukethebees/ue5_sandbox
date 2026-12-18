@@ -302,14 +302,14 @@ auto project_packed(Diagnostics& diagnostics,
                 auto const& layout{graph.bit_layout(owner)};
                 auto const found{layout.members.find(field.member)};
                 if (found == layout.members.end() || children.count[field.member] ||
-                    !output.addressable(layout.placements[found->second.begin]) ||
-                    layout.placements[found->second.begin].flags.discriminator()) {
+                    !output.addressable(layout.placements[found->second.offset]) ||
+                    layout.placements[found->second.offset].flags.discriminator()) {
                     return diagnostics
                         .add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
                             {}, diagnostics.strings().view(children.name[field.member]));
                 }
 
-                auto const& placement{layout.placements[found->second.begin]};
+                auto const& placement{layout.placements[found->second.offset]};
                 field.accessor = placement.path;
                 field.logical_type = placement.type;
             }

@@ -5,7 +5,6 @@
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/semantic_range.h>
 
 #include <cstdint>
 #include <map>
