@@ -1,6 +1,5 @@
 #pragma once
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/project_tables.h>

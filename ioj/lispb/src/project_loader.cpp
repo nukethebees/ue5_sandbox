@@ -1,11 +1,12 @@
 #include <lispb/project_loader.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
 #include <lispb/fields.h>
 #include <lispb/forms.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
@@ -86,7 +87,7 @@ auto analyze_project(Diagnostics& diagnostics,
                      Forms& forms,
                      Evaluator& evaluator,
                      lispb::SourceFileId file,
-                     lispb::HandleRange roots,
+                     ioj::IndexSpan roots,
                      std::filesystem::path const& project_path) -> ErrorOr<Project> {
     using Result = ErrorOr<Project>;
 
@@ -193,9 +194,8 @@ auto analyze_project(Diagnostics& diagnostics,
                     names(diagnostics, sources, tokens, forms, parts[1], "root record tags")};
                 RETURN_IF_ERROR(record_names_result);
                 auto record_names{std::move(*record_names_result)};
-                lispb::HandleRange range{
-                    static_cast<std::uint32_t>(project.documentation_roots.size()),
-                    static_cast<std::uint32_t>(record_names.size())};
+                ioj::IndexSpan range{static_cast<std::uint32_t>(project.documentation_roots.size()),
+                                     static_cast<std::uint32_t>(record_names.size())};
 
                 auto text_id_result{
                     forms.text_id(diagnostics, sources, tokens, parts[0], "documentation path")};

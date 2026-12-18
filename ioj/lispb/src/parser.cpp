@@ -1,5 +1,7 @@
 #include <lispb/parser.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
@@ -16,15 +18,15 @@
 namespace lispb {
 
 Parser::Parser(
-    Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenRange range)
+    Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, ioj::IndexSpan range)
     : diagnostics_{diagnostics}
     , strings_{strings}
     , tokens_{tokens}
     , forms_{forms}
     , range_{range} {}
 
-auto Parser::parse() -> ErrorOr<HandleRange> {
-    using Result = ErrorOr<HandleRange>;
+auto Parser::parse() -> ErrorOr<ioj::IndexSpan> {
+    using Result = ErrorOr<ioj::IndexSpan>;
 
     std::vector<FormId> roots;
 

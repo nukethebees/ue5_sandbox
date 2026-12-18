@@ -1,7 +1,8 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/source_location.h>
 #include <lispb/source_span.h>
@@ -53,7 +54,7 @@ class Sources {
 
     std::vector<StringId> paths_{{}};
     std::vector<StringId> texts_{{}};
-    std::vector<HandleRange> lines_{{}};
+    std::vector<ioj::IndexSpan> lines_{{}};
     std::vector<std::uint32_t> line_offsets_;
 
     std::vector<Overlay> overlays_;

@@ -4,6 +4,7 @@
 #include "documentation.h"
 #include "schema_analysis.h"
 #include "validation.h"
+#include <ioj/index_span.h>
 
 #include <lispb/compilation.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -13,7 +14,6 @@
 #include <lispb/evaluator.h>
 #include <lispb/forms.h>
 #include <lispb/generator.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/lexer.h>
@@ -24,7 +24,6 @@
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_range.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 
@@ -39,8 +38,8 @@ namespace lispb {
 struct Compiler::CompilationFile {
     ProjectModuleId module;
     SourceFileId source;
-    TokenRange tokens;
-    HandleRange roots;
+    ioj::IndexSpan tokens;
+    ioj::IndexSpan roots;
 };
 
 auto Compiler::load_files(Project const& project, ProjectModuleId target)
@@ -98,7 +97,7 @@ auto Compiler::evaluate(Project const& project,
                         SchemaAnalyzer& analysis) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    std::vector<HandleRange> exports(project.module_count());
+    std::vector<ioj::IndexSpan> exports(project.module_count());
     std::vector<BindingId> exported;
 
     for (auto const& current : files) {

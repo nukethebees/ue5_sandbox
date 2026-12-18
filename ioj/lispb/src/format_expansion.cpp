@@ -1,5 +1,7 @@
 #include <lispb/format_expansion.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/cpp_string.h>
 #include <lispb/forms.h>
 #include <lispb/strings.h>
@@ -13,7 +15,6 @@ namespace lispb {
 namespace {
 
 using lispb::FormId;
-using lispb::HandleRange;
 using lispb::TokenKind;
 
 void format_form(Strings const& strings,
@@ -79,7 +80,7 @@ void format_form(Strings const& strings,
 auto format_expansion(Strings const& strings,
                       Tokens const& tokens,
                       Forms const& forms,
-                      HandleRange const roots) -> std::string {
+                      ioj::IndexSpan const roots) -> std::string {
     std::string result;
 
     for (auto const form : forms.items(roots)) {

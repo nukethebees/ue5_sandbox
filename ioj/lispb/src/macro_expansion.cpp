@@ -1,4 +1,6 @@
 
+#include <ioj/index_span.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
@@ -99,8 +101,8 @@ class Expander {
         return ok<Result>(output.front());
     }
 
-    auto run(HandleRange roots) -> ErrorOr<HandleRange> {
-        using Result = ErrorOr<HandleRange>;
+    auto run(ioj::IndexSpan roots) -> ErrorOr<ioj::IndexSpan> {
+        using Result = ErrorOr<ioj::IndexSpan>;
 
         std::vector<FormId> output;
         std::vector<BindingId> values;
@@ -330,7 +332,7 @@ auto Evaluator::expand_expression(FormId form) -> ErrorOr<FormId> {
     return Expander{diagnostics_, sources_, tokens_, forms_, *this}.expression(form);
 }
 
-auto Evaluator::expand_forms(HandleRange roots) -> ErrorOr<HandleRange> {
+auto Evaluator::expand_forms(ioj::IndexSpan roots) -> ErrorOr<ioj::IndexSpan> {
     return Expander{diagnostics_, sources_, tokens_, forms_, *this}.run(roots);
 }
 }

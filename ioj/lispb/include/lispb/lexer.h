@@ -1,8 +1,9 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/error_or.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_range.h>
 #include <lispb/word_spelling.h>
 
 #include <cstdint>
@@ -20,6 +21,6 @@ struct WordClassification {
 [[nodiscard]] auto classify_word(std::string_view text) -> WordClassification;
 [[nodiscard]] auto
     lex(Diagnostics& diagnostics, Sources const& sources, Tokens& tokens, SourceFileId file)
-        -> ErrorOr<TokenRange>;
+        -> ErrorOr<ioj::IndexSpan>;
 
 }

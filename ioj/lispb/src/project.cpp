@@ -1,8 +1,9 @@
 #include <lispb/project.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/strings.h>
@@ -92,7 +93,7 @@ auto Project::append(Diagnostics& diagnostics,
     auto const offset{static_cast<std::uint32_t>(import_names_.size())};
     import_names_.append_range(imports);
     modules_.add(name,
-                 HandleRange{offset, static_cast<std::uint32_t>(imports.size())},
+                 ioj::IndexSpan{offset, static_cast<std::uint32_t>(imports.size())},
                  strings_->intern(output.generic_string()));
     source_paths_.push_back(std::move(source));
 

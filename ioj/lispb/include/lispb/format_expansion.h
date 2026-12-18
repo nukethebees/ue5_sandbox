@@ -1,6 +1,7 @@
 #pragma once
 
-#include <lispb/handle_range.h>
+#include <ioj/index_span.h>
+
 #include <lispb/syntax_indices.h>
 
 #include <string>
@@ -11,6 +12,6 @@ class Strings;
 auto format_expansion(Strings const& strings,
                       Tokens const& tokens,
                       Forms const& forms,
-                      lispb::HandleRange roots) -> std::string;
+                      ioj::IndexSpan roots) -> std::string;
 
 }

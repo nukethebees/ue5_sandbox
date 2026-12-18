@@ -1,6 +1,7 @@
 #pragma once
+#include <ioj/index_span.h>
+
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
@@ -61,8 +62,8 @@ class Evaluator {
         , expansions_{expansions} {}
 
     auto expansions() -> MacroExpansions& { return expansions_; }
-    [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<HandleRange>;
-    [[nodiscard]] auto expand_forms(HandleRange roots) -> ErrorOr<HandleRange>;
+    [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<ioj::IndexSpan>;
+    [[nodiscard]] auto expand_forms(ioj::IndexSpan roots) -> ErrorOr<ioj::IndexSpan>;
 
     auto bind(SourceFileId file,
               StringId name,

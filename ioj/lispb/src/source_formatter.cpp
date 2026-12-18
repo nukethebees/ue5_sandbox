@@ -1,6 +1,7 @@
 #include <lispb/source_formatter.h>
 
 #include "read_contents.h"
+#include <ioj/index_span.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -41,7 +42,7 @@ struct Config {
 struct Document {
     lispb::Tokens tokens;
     lispb::Forms forms;
-    lispb::HandleRange roots;
+    ioj::IndexSpan roots;
 };
 
 auto parse_document(Diagnostics& diagnostics, Sources& sources, View path, View text)
@@ -147,7 +148,7 @@ class Printer {
 
     auto print(Tokens const& tokens,
                Forms const& forms,
-               lispb::HandleRange roots,
+               ioj::IndexSpan roots,
                size_t indent,
                size_t column) -> std::string {
         widths_.resize(forms.count() + 1U);

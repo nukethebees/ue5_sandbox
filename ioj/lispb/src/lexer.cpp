@@ -1,6 +1,7 @@
 #include <lispb/lexer.h>
 
 #include <ioj/ascii.h>
+#include <ioj/index_span.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -12,7 +13,6 @@
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
-#include <lispb/token_range.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
@@ -51,8 +51,8 @@ class Lexer {
         , source_{sources.text_id(file)}
         , length_{static_cast<std::uint32_t>(sources.text(file).size())} {}
 
-    auto lex() -> ErrorOr<TokenRange> {
-        using Result = ErrorOr<TokenRange>;
+    auto lex() -> ErrorOr<ioj::IndexSpan> {
+        using Result = ErrorOr<ioj::IndexSpan>;
 
         auto const first{tokens_.count()};
 
@@ -62,7 +62,7 @@ class Lexer {
 
             if (at_end()) {
                 emit(TokenKind::end, {}, begin);
-                return ok<Result>(TokenRange{first, tokens_.count() - first});
+                return ok<Result>(ioj::IndexSpan{first, tokens_.count() - first});
             }
 
             auto lex_raw_literal_result{lex_raw_literal()};
@@ -418,7 +418,7 @@ class Lexer {
 } // namespace
 
 auto lex(Diagnostics& diagnostics, Sources const& sources, Tokens& tokens, SourceFileId const file)
-    -> ErrorOr<TokenRange> {
+    -> ErrorOr<ioj::IndexSpan> {
     return Lexer{diagnostics, sources, tokens, file}.lex();
 }
 

@@ -1,7 +1,8 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/source_span.h>
@@ -44,10 +45,10 @@ class Forms {
     [[nodiscard]] auto is_bare(Tokens const& tokens, FormId id) const -> bool;
 
     // Returned spans are invalidated by appending child lists. Retain handles/ranges across edits.
-    [[nodiscard]] auto items(HandleRange range) const -> std::span<FormId const>;
+    [[nodiscard]] auto items(ioj::IndexSpan range) const -> std::span<FormId const>;
     [[nodiscard]] auto children(FormId id) const -> std::span<FormId const>;
     [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
-    [[nodiscard]] auto range(std::span<FormId const> ids) -> HandleRange;
+    [[nodiscard]] auto range(std::span<FormId const> ids) -> ioj::IndexSpan;
 
     [[nodiscard]] auto text(Diagnostics& diagnostics,
                             Sources const& sources,
@@ -74,7 +75,7 @@ class Forms {
 
   private:
     std::vector<TokenId> form_tokens_;
-    std::vector<HandleRange> form_children_;
+    std::vector<ioj::IndexSpan> form_children_;
     std::vector<std::uint32_t> form_ends_;
     std::vector<ExpansionId> form_expansions_;
 

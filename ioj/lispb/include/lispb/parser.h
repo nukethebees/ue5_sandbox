@@ -1,9 +1,9 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_range.h>
 
 #include <cstddef>
 #include <vector>
@@ -14,9 +14,12 @@ class Strings;
 class Parser {
   public:
     // Supply a complete lexer-produced range, including its final end token.
-    Parser(
-        Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenRange range);
-    auto parse() -> ErrorOr<HandleRange>;
+    Parser(Diagnostics& diagnostics,
+           Strings& strings,
+           Tokens& tokens,
+           Forms& forms,
+           ioj::IndexSpan range);
+    auto parse() -> ErrorOr<ioj::IndexSpan>;
 
   private:
     auto form() -> ErrorOr<FormId>;
@@ -26,7 +29,7 @@ class Parser {
     Tokens& tokens_;
     Forms& forms_;
 
-    TokenRange range_;
+    ioj::IndexSpan range_;
     std::size_t index_{};
     std::vector<FormId> children_;
 };

@@ -1,8 +1,9 @@
 #include <lispb/forms.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
@@ -119,7 +120,7 @@ auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional
     return tokens.keyword(token(ids.front()));
 }
 
-auto Forms::items(HandleRange const range) const -> std::span<FormId const> {
+auto Forms::items(ioj::IndexSpan const range) const -> std::span<FormId const> {
     return std::span{child_ids_}.subspan(range.offset, range.count);
 }
 
@@ -131,11 +132,11 @@ auto Forms::child(FormId const id, std::size_t const index) const -> FormId {
     return children(id)[index];
 }
 
-auto Forms::range(std::span<FormId const> const ids) -> HandleRange {
+auto Forms::range(std::span<FormId const> const ids) -> ioj::IndexSpan {
     assert(child_ids_.size() + ids.size() <= std::numeric_limits<std::uint32_t>::max());
 
-    auto const range{HandleRange{static_cast<std::uint32_t>(child_ids_.size()),
-                                 static_cast<std::uint32_t>(ids.size())}};
+    auto const range{ioj::IndexSpan{static_cast<std::uint32_t>(child_ids_.size()),
+                                    static_cast<std::uint32_t>(ids.size())}};
     child_ids_.insert(child_ids_.end(), ids.begin(), ids.end());
 
     return range;

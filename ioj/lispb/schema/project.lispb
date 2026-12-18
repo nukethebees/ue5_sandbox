@@ -1,5 +1,5 @@
 (import common-scalars UInt32)
-(import compiler-types handle_range project_module_id string_id)
+(import compiler-types index_span project_module_id string_id)
 
 (import packed-flags packed-flags)
 
@@ -235,12 +235,12 @@
 
 (table ProjectModules
   (column names @string_id)
-  (column imports @handle_range)
+  (column imports @index_span)
   (column output_paths @string_id))
 (table DocumentationOutputs
   (column targets @project_module_id)
   (column paths @string_id)
-  (column roots @handle_range))
+  (column roots @index_span))
 
 (export-cpp
   (header "value_id.h" (namespace lispb ValueKind ValueId))
