@@ -24,7 +24,7 @@ lispb --compile example generated -- records.lispb common-scalars.lispb
 lispb --check example generated -- records.lispb common-scalars.lispb
 ```
 
-Each file defines a module named by its exact filename stem, unique within the compilation. Use `(export name ...)` for names defined in that file, including declarations created by macros. Import names directly from their defining module, for example `(import common-scalars UInt32)`.
+Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars UInt32)`. This includes declarations created by macros.
 
 Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 
@@ -37,7 +37,7 @@ Use `--reference <file> <tag>...` before `--` to generate a Scheme reference fro
 | `--check` | Compare generated artifacts and inventory with disk without writing them. |
 | `--compile` | Publish generated artifacts and update the inventory. |
 
-Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration.
+Immutable `(define name expression)` bindings allow forward references. Imported macros resolve names in their defining file. Quoted values remain syntax until a macro produces a declaration.
 
 ### Values and quotation
 

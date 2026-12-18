@@ -39,6 +39,8 @@ class Compiler {
         -> ErrorOr<Compilation>;
 
   private:
+    enum class ImportPass { definitions, declarations };
+
     auto load_files(compilation_files::View const& files,
                     std::span<std::filesystem::path const> paths,
                     std::filesystem::path const& path_base) -> DiagnosticId;
@@ -47,7 +49,8 @@ class Compiler {
     auto resolve_imports(compilation_files::View const& files,
                          Tokens const& tokens,
                          Forms const& forms,
-                         Evaluator& evaluator) -> DiagnosticId;
+                         Evaluator& evaluator,
+                         ImportPass pass) -> DiagnosticId;
 
     void reset_compilation();
 

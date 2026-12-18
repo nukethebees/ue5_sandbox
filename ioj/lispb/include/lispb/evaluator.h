@@ -66,7 +66,6 @@ class Evaluator {
     auto bind_definitions(std::span<ioj::IndexSpan const> roots) -> DiagnosticId;
     auto evaluate_definitions() -> DiagnosticId;
     auto expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId;
-    auto validate_exports(std::span<ioj::IndexSpan const> roots) const -> DiagnosticId;
 
     auto bind(SourceFileId file,
               StringId name,

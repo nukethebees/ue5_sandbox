@@ -1,7 +1,5 @@
 #include <lispb/evaluator.h>
 
-#include <ioj/index_span.h>
-
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
@@ -17,7 +15,6 @@
 #include <concepts>
 #include <format>
 #include <limits>
-#include <span>
 #include <utility>
 
 namespace lispb {
@@ -60,31 +57,6 @@ auto Evaluator::bind(SourceFileId file,
     RETURN_IF_ERROR(import(file, id, form));
 
     return ok<Result>(id);
-}
-
-auto Evaluator::validate_exports(std::span<ioj::IndexSpan const> roots) const -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    for (auto range : roots) {
-        for (auto form : forms_.items(range)) {
-            if (forms_.head_keyword(tokens_, form) != LanguageKeyword::export_names) {
-                continue;
-            }
-
-            auto const file{forms_.token_span(tokens_, form).file};
-            for (auto item : forms_.children(form).subspan(1)) {
-                auto name{forms_.identifier(diagnostics_, sources_, tokens_, item, "export name")};
-                RETURN_IF_ERROR(name);
-                auto const id{lookup(file, *name)};
-                if (!id || binding(*id).source != file) {
-                    return diagnostics_.add<DiagnosticKind::cannot_export_an_unbound_name>(
-                        forms_.token_span(tokens_, item));
-                }
-            }
-        }
-    }
-
-    return {};
 }
 
 auto Evaluator::evaluate_definitions() -> DiagnosticId {

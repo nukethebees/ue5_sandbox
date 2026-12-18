@@ -8,7 +8,7 @@ flowchart LR
     Definitions --> Imports["Import values and macros"]
     Imports --> Evaluation["Evaluate values and expand macros"]
     Evaluation --> Registration["Bind declarations and register type IDs"]
-    Registration --> Declarations["Import declarations and validate exports"]
+    Registration --> Declarations["Import declarations and check unresolved imports"]
     Declarations --> Types["Resolve every declaration"]
     Types --> Order["Aggregate dependency order"]
     Order --> Graph["TypeGraph with packed layouts"]
@@ -33,7 +33,7 @@ flowchart LR
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | Each row of `CompilationFiles` represents one supplied source. Look up exact filename stems by linear search of the interned names column. |
-| Imports | Both passes read explicit names from the root forms and share bindings from the defining file. The second pass includes macro-generated declarations. Every export must resolve locally. |
+| Imports | Import explicit names only from their defining file. The first pass binds values and macros. The second pass includes macro-generated declarations and rejects unresolved imports. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |

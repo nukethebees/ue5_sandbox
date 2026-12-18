@@ -1617,7 +1617,7 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
 
     for (auto form : expanded) {
         auto const word{forms.head_keyword(tokens, form)};
-        if (word == P::import_names || word == P::export_names) {
+        if (word == P::import_names) {
             continue;
         }
 

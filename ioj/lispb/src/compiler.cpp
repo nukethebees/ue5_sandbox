@@ -96,24 +96,13 @@ auto Compiler::parse(compilation_files::View const& files, Tokens& tokens, Forms
 auto Compiler::resolve_imports(compilation_files::View const& files,
                                Tokens const& tokens,
                                Forms const& forms,
-                               Evaluator& evaluator) -> DiagnosticId {
+                               Evaluator& evaluator,
+                               ImportPass pass) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const names{files.names()};
     auto const sources{files.sources()};
     auto const roots{files.roots()};
-
-    auto const spelling = [&](FormId id) { return tokens.text_id(forms.token(id)); };
-    auto const exports = [&](std::size_t row, StringId name) {
-        for (auto form : forms.items(roots[row])) {
-            if (forms.head_keyword(tokens, form) == LanguageKeyword::export_names &&
-                std::ranges::contains(forms.children(form).subspan(1), name, spelling)) {
-                return true;
-            }
-        }
-
-        return false;
-    };
 
     auto const count{files.num()};
     for (std::uint32_t row{}; row < count; ++row) {
@@ -137,23 +126,20 @@ auto Compiler::resolve_imports(compilation_files::View const& files,
                     forms.token_span(tokens, items[1]), strings_.view(*module));
             }
 
-            auto const index{static_cast<std::size_t>(provider - names.begin())};
-            auto const source{sources[index]};
+            auto const source{sources[static_cast<std::size_t>(provider - names.begin())]};
             for (auto requested : items.subspan(2)) {
                 auto name{
                     forms.identifier(diagnostics_, sources_, tokens, requested, "import name")};
                 RETURN_IF_ERROR(name);
 
-                if (!exports(index, *name)) {
-                    return diagnostics_.add<DiagnosticKind::module_does_not_export>(
-                        forms.token_span(tokens, requested),
-                        strings_.view(*module),
-                        strings_.view(*name));
-                }
-
                 auto const id{evaluator.lookup(source, *name)};
                 if (id && evaluator.binding(*id).source == source) {
                     RETURN_IF_ERROR(evaluator.import(sources[row], *id, requested));
+                } else if (pass == ImportPass::declarations) {
+                    return diagnostics_.add<DiagnosticKind::module_does_not_define>(
+                        forms.token_span(tokens, requested),
+                        strings_.view(*module),
+                        strings_.view(*name));
                 }
             }
         }
@@ -189,7 +175,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
     RETURN_IF_ERROR(evaluator.bind_definitions(files.roots()));
-    RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator));
+    RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator, ImportPass::definitions));
     RETURN_IF_ERROR(evaluator.evaluate_definitions());
     RETURN_IF_ERROR(evaluator.expand_macros(files.roots()));
 
@@ -199,8 +185,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     SchemaAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
     RETURN_IF_ERROR(analysis.bind_declarations(files.sources(), files.roots()));
-    RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator));
-    RETURN_IF_ERROR(evaluator.validate_exports(files.roots()));
+    RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator, ImportPass::declarations));
 
     StringId constructors_path{};
     RETURN_IF_ERROR(analysis.analyze(constructors_path));

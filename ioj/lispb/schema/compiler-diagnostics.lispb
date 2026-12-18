@@ -37,8 +37,6 @@
 
   (diagnostic diagnostic_no_arguments expected_import_module_name
     "expected (import module name ...)")
-  (diagnostic diagnostic_no_arguments cannot_export_an_unbound_name
-    "exports require a local definition")
   (diagnostic diagnostic_no_arguments enum_string_table_exceeds_uint32_t_offsets
     "Enum string table exceeds uint32_t offsets")
   (diagnostic diagnostic_no_arguments clang_format_failed_for_generated_output
@@ -192,9 +190,8 @@
     "expected exactly one expanded expression")
   (diagnostic diagnostic_no_arguments invalid_binding_declaration "invalid binding declaration")
   (diagnostic diagnostic_no_arguments macro_must_return_syntax "macro must return syntax")
-  (diagnostic diagnostic_no_arguments
-    unexpected_binding_form_define_defmacro_import_and_export_are_top
-    "unexpected binding form; define, defmacro, import and export are top-level source declarations")
+  (diagnostic diagnostic_no_arguments unexpected_binding_form
+    "unexpected binding form. Use define, defmacro and import only at the top level")
   (diagnostic diagnostic_no_arguments expected_expression "expected an expression")
   (diagnostic diagnostic_no_arguments reader_prefix_requires_an_operand
     "reader prefix requires an operand")
@@ -443,7 +440,7 @@
     "Projected scalar C++ name collision: {}: {}")
   (diagnostic diagnostic_string_string flattened_packed_factory_name_collision
     "Flattened packed factory name collision: {}: {}")
-  (diagnostic diagnostic_string_string module_does_not_export "module '{}' does not export '{}'")
+  (diagnostic diagnostic_string_string module_does_not_define "module '{}' does not define '{}'")
   (diagnostic diagnostic_string_string cannot_launch_clang_format
     "Cannot launch clang-format: {} ({})")
   (diagnostic diagnostic_string_string cannot_write_temporary_clang_format_input

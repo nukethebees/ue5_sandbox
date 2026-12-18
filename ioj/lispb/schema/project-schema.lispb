@@ -52,7 +52,6 @@
     (definition "define" (reserved_macro_name file_form))
     (macro "defmacro" (reserved_macro_name file_form))
     (import_names "import" (reserved_macro_name file_form))
-    (export_names "export" (reserved_macro_name file_form))
     (export_cpp "export-cpp" (reserved_macro_name declaration_form))
     (map "map" (reserved_macro_name cpp_exports))
     (floating_point "floating-point" (reserved_macro_name declaration_form schema_declaration))

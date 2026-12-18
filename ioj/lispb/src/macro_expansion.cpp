@@ -135,7 +135,7 @@ auto Evaluator::expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId {
         for (std::uint32_t i{}; i < range.count; ++i) {
             auto const form{forms_.items(range)[i]};
             auto const kind{forms_.head_keyword(tokens_, form)};
-            if (kind == LanguageKeyword::import_names || kind == LanguageKeyword::export_names) {
+            if (kind == LanguageKeyword::import_names) {
                 expanded.push_back(form);
             } else if (kind != LanguageKeyword::definition && kind != LanguageKeyword::macro) {
                 RETURN_IF_ERROR(expand_form(form, 0, {}, expanded, steps));
@@ -265,8 +265,7 @@ auto Evaluator::expand_into(FormId form,
         }
 
         if ((head && is_file_form(*head)) || head == LanguageKeyword::include) {
-            return diagnostics_.add<
-                DiagnosticKind::unexpected_binding_form_define_defmacro_import_and_export_are_top>(
+            return diagnostics_.add<DiagnosticKind::unexpected_binding_form>(
                 forms_.token_span(tokens_, form));
         }
 
