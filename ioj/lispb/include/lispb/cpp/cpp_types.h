@@ -9,7 +9,6 @@
 #include <lispb/cpp/standard_types.h>
 #include <lispb/indices.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <optional>
@@ -123,7 +122,6 @@ class CppTypes {
     std::vector<CppTypePart> parts_;
     std::vector<CppTypeDependencyRange> dependencies_;
     std::vector<TypeDependencyId> dependency_uses_;
-    std::unordered_multimap<std::size_t, CppTypeDependencyRange> dependency_lists_;
     std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;
     std::vector<StringId> dependency_spellings_;
     std::vector<StringId> dependency_headers_;

@@ -100,45 +100,23 @@ auto CppTypes::append(StringId const spelling,
 
     CppTypeDependencyRange range{};
     if (!dependencies.empty()) {
-        std::size_t hash{};
+        range = {static_cast<std::uint32_t>(dependency_uses_.size()),
+                 static_cast<std::uint32_t>(dependencies.size())};
 
-        for (auto const dependency : dependencies) {
-            hash ^= dependency.value + 0x9e3779b9 + (hash << 6) + (hash >> 2);
-        }
-
-        auto const [begin, end]{dependency_lists_.equal_range(hash)};
-
-        for (auto current{begin}; current != end; ++current) {
-            auto const candidate{current->second};
-            if (std::ranges::equal(
-                    dependencies,
-                    std::span{dependency_uses_}.subspan(candidate.begin, candidate.count))) {
-                range = candidate;
-                break;
-            }
-        }
-
-        if (range.count == 0) {
-            range = {static_cast<std::uint32_t>(dependency_uses_.size()),
-                     static_cast<std::uint32_t>(dependencies.size())};
-            auto const begin{dependency_uses_.data()};
-            auto const end{begin + dependency_uses_.size()};
-            auto const within_store{
-                !dependency_uses_.empty() &&
-                !std::less<TypeDependencyId const*>{}(dependencies.data(), begin) &&
-                std::less<TypeDependencyId const*>{}(dependencies.data(), end)};
-            if (within_store) {
-                auto const offset{static_cast<std::size_t>(dependencies.data() - begin)};
-                dependency_uses_.resize(dependency_uses_.size() + dependencies.size());
-                std::copy_n(dependency_uses_.data() + offset,
-                            range.count,
-                            dependency_uses_.data() + range.begin);
-            } else {
-                dependency_uses_.insert(
-                    dependency_uses_.end(), dependencies.begin(), dependencies.end());
-            }
-
-            dependency_lists_.emplace(hash, range);
+        auto const begin{dependency_uses_.data()};
+        auto const end{begin + dependency_uses_.size()};
+        auto const within_store{!dependency_uses_.empty() &&
+                                !std::less<TypeDependencyId const*>{}(dependencies.data(), begin) &&
+                                std::less<TypeDependencyId const*>{}(dependencies.data(), end)};
+        if (within_store) {
+            auto const offset{static_cast<std::size_t>(dependencies.data() - begin)};
+            dependency_uses_.resize(dependency_uses_.size() + dependencies.size());
+            std::copy_n(dependency_uses_.data() + offset,
+                        range.count,
+                        dependency_uses_.data() + range.begin);
+        } else {
+            dependency_uses_.insert(
+                dependency_uses_.end(), dependencies.begin(), dependencies.end());
         }
     }
 
