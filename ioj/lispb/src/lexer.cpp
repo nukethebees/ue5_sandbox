@@ -177,7 +177,7 @@ class Lexer {
         }
 
         auto const begin{index_};
-        auto const tag{strings_.intern(slice(begin + 1, tag_end))};
+        auto const tag{slice(begin + 1, tag_end)};
         auto const closing{std::format("}}{}#", strings_.view(tag))};
 
         index_ = tag_end + 1;

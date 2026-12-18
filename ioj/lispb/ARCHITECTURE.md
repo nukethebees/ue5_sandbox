@@ -44,12 +44,12 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Compiler --> Retained["Project strings"]
+    Compiler --> Strings["Interned strings for the compiler lifetime"]
     Compiler --> Sources["Sources and overlays"]
     Compiler --> Expansions["MacroExpansions"]
-    Compiler --> Reset["Diagnostics and temporary strings"]
+    Compiler --> Diagnostics
     Expansions -->|Clear before each compile| Refresh["Refresh disk sources"]
-    Reset -->|Clear before each compile| Refresh
+    Diagnostics -->|Clear before each compile| Refresh
     Sources -->|Preserve overlays| Refresh
     Refresh --> Local["Compilation files, tokens, forms and evaluator"]
     Local --> ResultData["AnalyzedSchema"]

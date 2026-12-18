@@ -47,8 +47,8 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
 
     // Retain both arguments before buffer growth can invalidate a caller's source views.
     std::string const path_text{path};
-    texts_.push_back(strings_.intern_retained(text));
-    paths_.push_back(strings_.intern_retained(path_text));
+    texts_.push_back(strings_.intern(text));
+    paths_.push_back(strings_.intern(path_text));
     lines_.push_back({lines_begin, static_cast<std::uint32_t>(line_offsets_.size()) - lines_begin});
     states_.push_back(SourceFileState::current);
 
@@ -78,7 +78,7 @@ auto Sources::load(Diagnostics& diagnostics,
 
     auto const path_text{absolute.generic_string()};
     std::string const displayed{display_path.empty() ? path_text : display_path};
-    auto const key{strings_.intern_retained(path_text)};
+    auto const key{strings_.intern(path_text)};
     auto const found{loaded_files_.find(key)};
     if (found != loaded_files_.end() && states_[found->second.value] != SourceFileState::stale) {
         return ok<Result>(found->second);

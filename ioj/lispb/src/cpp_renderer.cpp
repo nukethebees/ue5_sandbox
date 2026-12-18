@@ -608,7 +608,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 break;
             }
             case NodeKind::enum_: {
-                auto const name{ir_.strings.intern(ir_.strings.view(ir_.enum_nodes_.name[i]))};
+                auto const name{ir_.enum_nodes_.name[i]};
                 auto nested_result{environments.named(
                     diagnostics_, environment, EnvironmentKind::record, name, declaration)};
                 RETURN_IF_ERROR(nested_result);
@@ -617,9 +617,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
 
                 for (auto const enumerator : ir::range_values(ir_.enumerator_references_, range)) {
                     environments.declare(
-                        nested,
-                        ir_.strings.intern(ir_.enumerators_.name[enumerator.value]),
-                        declaration);
+                        nested, ir_.enumerators_.name[enumerator.value], declaration);
                 }
 
                 if (!ir_.enum_nodes_.scoped[i]) {

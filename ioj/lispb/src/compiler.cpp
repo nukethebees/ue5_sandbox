@@ -23,7 +23,6 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/token_range.h>
 #include <lispb/syntax/tokens.h>
-#include <lispb/temporary_string_scope.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
@@ -182,7 +181,6 @@ auto Compiler::evaluate(Project const& project,
 void Compiler::reset_compilation() {
     diagnostics_.clear();
     expansions_.clear();
-    strings_.reset_temporary();
     sources_.refresh();
 }
 
@@ -207,7 +205,6 @@ auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorO
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
     using Result = ErrorOr<CompiledTarget>;
     reset_compilation();
-    TemporaryStringScope temporary_strings{strings_};
 
     auto analyzed{analyze(project, target)};
     RETURN_IF_ERROR(analyzed);
