@@ -136,7 +136,11 @@ void apply_settings(settings::Settings const& settings,
     } else {
         target.fighter_launch_points = geometry.fighter_launch_points;
     }
-    target.fighters.fire_point_distance = geometry.fighter_fire_point_distance;
+
+    // Clear the rotated fighter AABB in the last published grid after one tick of movement.
+    constexpr float fighter_clearance_cm{1500.f};
+    target.fighters.fire_point_distance =
+        geometry.fighter_fire_point_distance + fighter_clearance_cm;
     target.turrets.fire_point_offset = settings.entity_definitions.turret.fire_point;
 
     if (target.player) {
