@@ -211,18 +211,21 @@ TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
     auto const turret_health{observe_entity(simulation, turret)->health};
 
     auto const period{simulation.clock().tick_period()};
-    for (int tick{}; tick < 90; ++tick) {
+    // Observe the first volley before either launcher can fire again.
+    auto const& lasers{simulation.lasers()};
+    for (int tick{}; tick < 18; ++tick) {
         simulation.advance(period);
         ASSERT_TRUE(simulation.read_access().frame_events().laser_impacts.is_empty());
-        auto const sources{simulation.lasers().instances().instigator_ids()};
-        if (std::ranges::contains(sources, fighter) && std::ranges::contains(sources, turret)) {
-            EXPECT_EQ(observe_entity(simulation, fighter)->health, fighter_health);
-            EXPECT_EQ(observe_entity(simulation, turret)->health, turret_health);
-            return;
+        if (lasers.num_instances() == 2u) {
+            break;
         }
     }
 
-    FAIL() << "Expected live lasers from both the fighter and turret before first impact";
+    auto const sources{lasers.instances().instigator_ids()};
+    EXPECT_TRUE(std::ranges::contains(sources, fighter));
+    EXPECT_TRUE(std::ranges::contains(sources, turret));
+    EXPECT_EQ(observe_entity(simulation, fighter)->health, fighter_health);
+    EXPECT_EQ(observe_entity(simulation, turret)->health, turret_health);
 }
 
 TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
