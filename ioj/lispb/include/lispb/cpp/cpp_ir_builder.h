@@ -140,8 +140,6 @@ class CppIRBuilder {
 
     NodeListBuilder node_list() { return ir_.node_list(); }
 
-    void clear() { ir_.clear(); }
-
     void merge_adjacent_namespaces(CppFileId file) { ir_.merge_adjacent_namespaces(file); }
 
     ModuleId append_module(StringId name, CppFileId header = {}, CppFileId source = {}) {
