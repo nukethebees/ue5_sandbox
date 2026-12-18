@@ -538,15 +538,9 @@ class PackedEmitter : public CppIRBuilder {
                        std::uint32_t bits,
                        Expr expression,
                        std::string const& prefix,
-                       CppTypeId decoded,
-                       Nodes& metadata,
-                       bool field_range = false) -> Predicate {
+                       CppTypeId decoded) -> Predicate {
         auto const qualify = [&](std::string_view suffix) {
             return prefix.empty() ? std::string{suffix} : std::format("{}_{}", prefix, suffix);
-        };
-
-        auto const bound = [&](std::string_view suffix, PackedIntegerValue value) {
-            return constant(metadata, qualify(suffix), decoded, cast(decoded, integer(value)));
         };
 
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
@@ -555,8 +549,8 @@ class PackedEmitter : public CppIRBuilder {
             auto const signedness{scalars.signedness[scalar] != 0};
             auto const [representable_minimum,
                         representable_maximum]{integer_range(bits, signedness)};
-            auto const minimum{range_bound(layout, "min")};
-            auto const maximum{range_bound(layout, "max")};
+            auto const minimum{scalars.minimum_value[scalar]};
+            auto const maximum{scalars.maximum_value[scalar]};
 
             auto const& codes{context_.semantic.packed_named_codes};
             auto const named_codes{scalars.named_codes[scalar]};
@@ -566,23 +560,22 @@ class PackedEmitter : public CppIRBuilder {
             }
 
             std::vector<Predicate> bounds;
-            if (representable_minimum < scalars.minimum_value[scalar]) {
-                bounds.push_back(binary(BinaryOperator::greater_equal, expression, minimum));
+            if (representable_minimum < minimum) {
+                bounds.push_back(
+                    binary(BinaryOperator::greater_equal, expression, range_bound(layout, "min")));
             }
 
-            if (scalars.maximum_value[scalar] < representable_maximum) {
-                bounds.push_back(binary(BinaryOperator::less_equal, expression, maximum));
+            if (maximum < representable_maximum) {
+                bounds.push_back(
+                    binary(BinaryOperator::less_equal, expression, range_bound(layout, "max")));
             }
 
             std::vector<Predicate> alternatives{all(bounds)};
 
             for (auto const id : named_codes) {
-                if (codes.sentinel[id]) {
+                auto const code{codes.value[id]};
+                if (code < minimum || code > maximum) {
                     auto const name{qualify(context_.text(codes.name[id]))};
-                    if (!field_range && !prefix.empty()) {
-                        bound(context_.text(codes.name[id]), codes.value[id]);
-                    }
-
                     alternatives.push_back(binary(BinaryOperator::equal, expression, named(name)));
                 }
             }
@@ -801,9 +794,7 @@ class PackedEmitter : public CppIRBuilder {
                                                 placement.bits,
                                                 value(),
                                                 scalar ? "" : accessor,
-                                                access_type(placement),
-                                                metadata,
-                                                !scalar)};
+                                                access_type(placement))};
                 checks_[accessor] = validator("is_valid_" + accessor,
                                               access_type(placement),
                                               domain,

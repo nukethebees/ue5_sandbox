@@ -1465,12 +1465,10 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
         auto operand{item->required(diagnostics, P::value)};
         RETURN_IF_ERROR(operand);
         ASSIGN_OR_RETURN(codes.value[code], evaluator.integer(*operand, "integer code value"));
-        ASSIGN_OR_RETURN(codes.sentinel[code], boolean_or(*item, P::sentinel));
         named_codes.push_back(code);
 
         auto const name{codes.name[code]};
         auto const value{codes.value[code]};
-        auto const sentinel{codes.sentinel[code]};
         auto const code_context{std::format("{} code '{}'", ctx, sources.strings().view(name))};
 
         if (!code_names.insert(name).second) {
@@ -1487,18 +1485,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
                                                                                       code_context);
         }
 
-        auto const inside_live_range{minimum_value <= value && value <= maximum_value};
-        if (sentinel == inside_live_range) {
-            if (sentinel) {
-                return diagnostics.add<DiagnosticKind::sentinel_must_be_outside_the_live_range>(
-                    span, code_context);
-            }
-
-            return diagnostics.add<DiagnosticKind::non_sentinel_must_be_inside_the_live_range>(
-                span, code_context);
-        }
-
-        if (sentinel) {
+        if (value < minimum_value || value > maximum_value) {
             sentinels.push_back(value);
         }
 

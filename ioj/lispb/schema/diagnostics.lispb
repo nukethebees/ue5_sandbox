@@ -366,10 +366,6 @@
     "{} unsigned domain contains a negative value")
   (diagnostic diagnostic_string is_negative_in_an_unsigned_domain
     "{} is negative in an unsigned domain")
-  (diagnostic diagnostic_string sentinel_must_be_outside_the_live_range
-    "{} sentinel must be outside the live range")
-  (diagnostic diagnostic_string non_sentinel_must_be_inside_the_live_range
-    "{} non-sentinel must be inside the live range")
   (diagnostic diagnostic_string domain_does_not_fit_the_supported_1_64_bit_range
     "{} domain does not fit the supported 1-64-bit range")
   (diagnostic diagnostic_string soa_must_specify_both_field_mask_name_and_field_enum

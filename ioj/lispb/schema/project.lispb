@@ -161,7 +161,7 @@
     (epilogue "epilogue" (cpp_header_properties))
     (requires_ "requires" (schema_function_properties))
     (s7_constructors "s7-constructors" (reserved_macro_name declaration_form))
-    (sentinel "sentinel" (schema_enumerator_properties schema_integer_code_properties))
+    (sentinel "sentinel" (schema_enumerator_properties))
     (serialized_name "serialized-name" (schema_enumerator_properties))
     (source "source"
       (
