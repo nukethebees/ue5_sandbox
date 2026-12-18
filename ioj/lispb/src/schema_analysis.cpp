@@ -1578,18 +1578,6 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
     }
 }
 
-auto SchemaAnalyzer::bind_declarations(std::span<SourceFileId const> files,
-                                       std::span<ioj::IndexSpan const> roots) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto const count{files.size()};
-    for (std::size_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(bind_file(files[row], forms.items(roots[row])));
-    }
-
-    return {};
-}
-
 auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
     -> DiagnosticId {
     using Result = DiagnosticId;

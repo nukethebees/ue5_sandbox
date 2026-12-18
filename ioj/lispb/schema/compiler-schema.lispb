@@ -2,7 +2,6 @@
 (import common-scalars UInt8)
 (import compiler-types
   string_id
-  source_file_id
   index_span
   optional_string_id
   enumerator_id
@@ -16,7 +15,6 @@
 
 (table CompilationFiles
   (column names string_id)
-  (column sources source_file_id)
   (column tokens index_span)
   (column roots index_span))
 

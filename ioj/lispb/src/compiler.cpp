@@ -36,21 +36,17 @@
 
 namespace lispb {
 
-auto Compiler::load_files(compilation_files::View const& files,
+auto Compiler::load_files(std::span<StringId> names,
                           std::span<std::filesystem::path const> paths,
                           std::filesystem::path const& path_base) -> DiagnosticId {
-    auto const names{files.names()};
-    auto const sources{files.sources()};
-    auto const count{files.num()};
-
+    auto const count{paths.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         auto const& path{paths[row]};
         auto const name{strings_.intern(path.stem().string())};
-        if (std::ranges::contains(names.first(row), name)) {
+        if (std::ranges::contains(names.subspan(1, row), name)) {
             return diagnostics_.add<DiagnosticKind::duplicate_module>({}, strings_.view(name));
         }
 
-        names[row] = name;
         auto const full_path{(path_base / path).lexically_normal()};
         auto file{sources_.load(
             diagnostics_, full_path, full_path.lexically_relative(path_base).generic_string())};
@@ -59,35 +55,7 @@ auto Compiler::load_files(compilation_files::View const& files,
                 {}, file.error(), strings_.view(name));
         }
 
-        sources[row] = *file;
-    }
-
-    return {};
-}
-
-auto Compiler::scan(compilation_files::View const& files, Tokens& tokens) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto const sources{files.sources()};
-    auto const ranges{files.tokens()};
-    auto const count{files.num()};
-    for (std::uint32_t row{}; row < count; ++row) {
-        ASSIGN_OR_RETURN(ranges[row], lex(diagnostics_, sources_, tokens, sources[row]));
-    }
-
-    return {};
-}
-
-auto Compiler::parse(compilation_files::View const& files, Tokens& tokens, Forms& forms)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto const ranges{files.tokens()};
-    auto const roots{files.roots()};
-    auto const count{files.num()};
-    for (std::uint32_t row{}; row < count; ++row) {
-        Parser parser{diagnostics_, strings_, tokens, forms, ranges[row]};
-        ASSIGN_OR_RETURN(roots[row], parser.parse());
+        names[file->value] = name;
     }
 
     return {};
@@ -101,11 +69,10 @@ auto Compiler::resolve_imports(compilation_files::View const& files,
     using Result = DiagnosticId;
 
     auto const names{files.names()};
-    auto const sources{files.sources()};
     auto const roots{files.roots()};
 
     auto const count{files.num()};
-    for (std::uint32_t row{}; row < count; ++row) {
+    for (std::uint32_t row{1}; row < count; ++row) {
         for (auto form : forms.items(roots[row])) {
             if (forms.head_keyword(tokens, form) != LanguageKeyword::import_names) {
                 continue;
@@ -120,13 +87,13 @@ auto Compiler::resolve_imports(compilation_files::View const& files,
             auto module{forms.text_id(diagnostics_, sources_, tokens, items[1], "import module")};
             RETURN_IF_ERROR(module);
 
-            auto const provider{std::ranges::find(names, *module)};
+            auto const provider{std::ranges::find(names.begin() + 1, names.end(), *module)};
             if (provider == names.end()) {
                 return diagnostics_.add<DiagnosticKind::unknown_lispb_module>(
                     forms.token_span(tokens, items[1]), strings_.view(*module));
             }
 
-            auto const source{sources[static_cast<std::size_t>(provider - names.begin())]};
+            SourceFileId const source{static_cast<std::uint32_t>(provider - names.begin())};
             for (auto requested : items.subspan(2)) {
                 auto name{
                     forms.identifier(diagnostics_, sources_, tokens, requested, "import name")};
@@ -134,7 +101,7 @@ auto Compiler::resolve_imports(compilation_files::View const& files,
 
                 auto const id{evaluator.lookup(source, *name)};
                 if (id && evaluator.binding(*id).source == source) {
-                    RETURN_IF_ERROR(evaluator.import(sources[row], *id, requested));
+                    RETURN_IF_ERROR(evaluator.import(SourceFileId{row}, *id, requested));
                 } else if (pass == ImportPass::declarations) {
                     return diagnostics_.add<DiagnosticKind::module_does_not_define>(
                         forms.token_span(tokens, requested),
@@ -163,28 +130,39 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     reset_compilation();
 
     CompilationFiles storage;
-    storage.set_num(static_cast<std::uint32_t>(sources.size()));
+    storage.set_num(static_cast<std::uint32_t>(sources.size()) + 1);
     auto const files{storage.view().resolve()};
-    RETURN_IF_ERROR(load_files(files, sources, path_base));
+    auto const count{files.num()};
+    RETURN_IF_ERROR(load_files(files.names(), sources, path_base));
 
     Tokens tokens;
-    RETURN_IF_ERROR(scan(files, tokens));
+    auto const ranges{files.tokens()};
+    for (std::uint32_t row{1}; row < count; ++row) {
+        ASSIGN_OR_RETURN(ranges[row], lex(diagnostics_, sources_, tokens, SourceFileId{row}));
+    }
 
     Forms forms;
-    RETURN_IF_ERROR(parse(files, tokens, forms));
+    auto const roots{files.roots()};
+    for (std::uint32_t row{1}; row < count; ++row) {
+        Parser parser{diagnostics_, strings_, tokens, forms, ranges[row]};
+        ASSIGN_OR_RETURN(roots[row], parser.parse());
+    }
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    RETURN_IF_ERROR(evaluator.bind_definitions(files.roots()));
+    RETURN_IF_ERROR(evaluator.bind_definitions(roots.subspan(1)));
     RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator, ImportPass::definitions));
     RETURN_IF_ERROR(evaluator.evaluate_definitions());
-    RETURN_IF_ERROR(evaluator.expand_macros(files.roots()));
+    RETURN_IF_ERROR(evaluator.expand_macros(roots.subspan(1)));
 
     TypeGraph graph;
     SemanticModel semantic;
     cpp::Requests requests;
     SchemaAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
-    RETURN_IF_ERROR(analysis.bind_declarations(files.sources(), files.roots()));
+    for (std::uint32_t row{1}; row < count; ++row) {
+        RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.items(roots[row])));
+    }
+
     RETURN_IF_ERROR(resolve_imports(files, tokens, forms, evaluator, ImportPass::declarations));
 
     StringId constructors_path{};

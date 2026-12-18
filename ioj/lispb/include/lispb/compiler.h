@@ -41,11 +41,9 @@ class Compiler {
   private:
     enum class ImportPass { definitions, declarations };
 
-    auto load_files(compilation_files::View const& files,
+    auto load_files(std::span<StringId> names,
                     std::span<std::filesystem::path const> paths,
                     std::filesystem::path const& path_base) -> DiagnosticId;
-    auto scan(compilation_files::View const& files, Tokens& tokens) -> DiagnosticId;
-    auto parse(compilation_files::View const& files, Tokens& tokens, Forms& forms) -> DiagnosticId;
     auto resolve_imports(compilation_files::View const& files,
                          Tokens const& tokens,
                          Forms const& forms,
