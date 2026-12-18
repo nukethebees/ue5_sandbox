@@ -10,9 +10,9 @@
 #include "ioj/single_allocation/view.h"
 #include "ioj/soa/storage.h"
 
+#include "lispb/handle_range.h"
 #include "lispb/indices.h"
 #include "lispb/project_module_id.h"
-#include "lispb/syntax/handle_range.h"
 
 #include <cstddef>
 
