@@ -185,12 +185,9 @@ void Sim::apply_movement(ActionInputs const inputs) {
     if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
         missile_cooldown_ == 0) {
         missile_cooldown_ = missile_cooldown_period_;
-        // Clear the rotated player AABB with the full missile bounds.
-        constexpr float missile_clearance_cm{300.f};
         auto const socket{get_middle_socket()};
-        auto const forward{socket.forward()};
         inputs.missiles.request_launch(
-            Vector3f{socket.location} + forward * missile_clearance_cm, forward, unique_entity_id);
+            Vector3f{socket.location}, socket.forward(), unique_entity_id);
     }
     if (std::exchange(fire_requested_, false)) {
         materialize_fire_command(inputs);
@@ -435,12 +432,9 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
     auto const rotations{laser_columns.rotations().resolve()};
     auto const base_velocities{laser_columns.base_velocities().resolve()};
 
-    // Rotation can put the sockets inside the player's world AABB.
-    constexpr float laser_clearance_cm{150.f};
     for (std::uint32_t i{}; i < laser_count; ++i) {
-        auto const& socket{fire_points[i]};
-        set_vector(locations, i, Vector3f{socket.location} + socket.forward() * laser_clearance_cm);
-        rotations.set(i, socket.rotation);
+        set_vector(locations, i, Vector3f{fire_points[i].location});
+        rotations.set(i, fire_points[i].rotation);
         set_vector(base_velocities, i, Vector3f{state_.physical.velocity});
     }
 
