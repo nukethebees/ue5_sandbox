@@ -6,9 +6,6 @@
 (external-type reader_children)
 (external-type reader_recursive)
 
-(export target assertion fixture_optional_int reader_nonempty_string reader_string reader_children
-  reader_recursive)
-
 (export-cpp
   (map target "FTarget" :header "compile_fixture/target.hpp")
   (map assertion "assert" :header "cassert")

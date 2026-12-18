@@ -99,8 +99,7 @@ TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
     test_support::TemporaryProject files{"compiler", "macro-trace"};
     files.write("macros.lispb",
                 "(defmacro inner () 1)\n"
-                "(defmacro outer () '(inner))\n"
-                "(export outer)");
+                "(defmacro outer () '(inner))");
     files.write("entry.lispb", "(import macros outer)\n(outer)");
 
     Compiler compiler;
@@ -138,7 +137,7 @@ TEST(Compiler, RejectsUnknownDocumentationRoot) {
 
 TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     test_support::TemporaryProject files{"compiler", "mixed"};
-    files.write("macros.lispb", "(defmacro keep (value) value) (export keep)");
+    files.write("macros.lispb", "(defmacro keep (value) value)");
     files.write("mixed.lispb", R"(
         (import macros keep)
 (keep (record Value)) (keep (export-cpp (header "Values.h" Value)))

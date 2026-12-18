@@ -19,8 +19,6 @@
     (parameter value (type-ref A :const true :form reference))))
 (record Payload (member value NativeInt))
 
-(export B A)
-
 (export-cpp
   (header "SignatureSecond.h"
     :source "SignatureSecond.cpp"

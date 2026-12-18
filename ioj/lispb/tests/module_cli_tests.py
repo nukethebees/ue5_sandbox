@@ -35,7 +35,7 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "entry.lispb", error="Cannot load module entry")
 
     def test_exact_stems_and_independent_outputs(self):
-        self.write("packed-flags.lispb", "(define size 4) (export size)")
+        self.write("packed-flags.lispb", "(define size 4)")
         self.write("independent.lispb", '(record Other) (export-cpp (header "Other.h" Other))')
         self.write("user.lispb", "(import packed-flags size)")
         sources = ["user.lispb", "packed-flags.lispb", "independent.lispb"]
@@ -73,7 +73,6 @@ class ModuleTests(unittest.TestCase):
             (defmacro publish () template)
             (defmacro helper () '(record Private))
             (defmacro records (caller) `(splice (helper) ,caller))
-            (export Byte max-players template publish records)
             (export-cpp (map Byte "std::uint8_t" :header "cstdint")
                         (header "Player.h" (namespace player Player)))
         """)
@@ -101,29 +100,23 @@ class ModuleTests(unittest.TestCase):
         counts = (self.root / "Counts.h").read_text()
         self.assertIn("std::uint8_t", counts)
         self.assertIn("4", counts)
-        self.write("foo", "(import records base)")
-        self.invoke("--compile", "foo", "records", error="does not export")
+        self.write("foo", "(import records missing)")
+        self.invoke("--compile", "foo", "records", error="module 'records' does not define 'missing'")
 
     def test_mutual_imports_with_macro_generated_declarations(self):
         self.write("user", """
             (import model Value)
             (defmacro declare () '(splice (record Extra) (record Value)))
-            (export declare)
             (export-cpp (header "Value.h" Value))
         """)
-        self.write("model", "(import user declare) (declare) (export Value)")
+        self.write("model", "(import user declare) (declare)")
         self.invoke("--compile", "user", "model")
         self.assertIn("struct Value", (self.root / "Value.h").read_text())
         self.invoke("--check", "model", "user")
 
-    def test_exports_require_local_definitions(self):
-        self.write("shared", "(record Value) (export Value)")
-        self.write("user", "(import shared Value) (export Value)")
-        self.invoke("--compile", "user", "shared", error="exports require a local definition")
-
     def test_direct_imports_and_exclusive_output_ownership(self):
         sources = ["entry", "left", "shared"]
-        self.write("shared", '(record Value) (export Value) (export-cpp (header "Shared.h" Value))')
+        self.write("shared", '(record Value) (export-cpp (header "Shared.h" Value))')
         for name in ["entry", "left"]:
             self.write(name, "(import shared Value)")
         self.invoke("--compile", *sources)
@@ -188,8 +181,8 @@ class ModuleTests(unittest.TestCase):
 
     def test_bad_imports_and_definitions(self):
         self.write("entry", "")
-        self.write("a", "(import b y) (define x y) (export x)")
-        self.write("b", "(import a x) (define y x) (export y)")
+        self.write("a", "(import b y) (define x y)")
+        self.write("b", "(import a x) (define y x)")
         self.invoke("--compile", "entry", "a", "b", error="cyclic definition")
         self.invoke("--compile", "a", error="Unknown Lispb module: b")
         self.write("a", "(define x y) (define y x)")
