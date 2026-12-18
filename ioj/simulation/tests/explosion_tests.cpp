@@ -19,7 +19,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     auto const player{fixture.owners.spawn(EntityType::PlayerShip)};
     auto const edge{fixture.owners.spawn(EntityType::CapitalShip, {100, 0, 0})};
     fixture.owners.spawn(EntityType::Turret, {100, 100, 0});
-    fixture.rebuild();
+    fixture.owners.refresh(fixture.queries);
 
     auto& memory{*std::pmr::new_delete_resource()};
     ExplosionSystem queue{memory};

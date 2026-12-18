@@ -56,11 +56,7 @@ struct OverlapFixture {
         return owners.spawn(type, location, rotation);
     }
 
-    void finish_spawning() {
-        query_manager.set_static_collision(std::move(static_bounds));
-        owners.publish();
-        owners.refresh(query_manager);
-    }
+    void finish_spawning() { query_manager.set_static_collision(std::move(static_bounds)); }
 
     void run_tick(std::initializer_list<EntityMove> const moves) {
         std::vector<EntityId> candidates;
@@ -70,13 +66,7 @@ struct OverlapFixture {
             owners.orient(move.id, move.rotation);
             candidates.push_back(move.id);
         }
-        owners.publish();
         refresh_and_detect_overlaps(candidates);
-    }
-
-    void run_quiet_tick() {
-        owners.publish();
-        refresh_and_detect_overlaps({});
     }
 
     collision::EntityEntityOverlaps entity_overlaps;
@@ -165,7 +155,7 @@ TEST(EntityAABBOverlaps, SelfAndQuietTicksProduceNoPairs) {
     fixture.run_tick({{entity, {1.f, 0.f, 0.f}}});
     EXPECT_EQ(fixture.entity_overlaps.num(), 0) << "Moved entity is never paired with itself";
 
-    fixture.run_quiet_tick();
+    fixture.run_tick({});
     EXPECT_EQ(fixture.entity_overlaps.num(), 0) << "A quiet tick publishes an empty overlap result";
 }
 

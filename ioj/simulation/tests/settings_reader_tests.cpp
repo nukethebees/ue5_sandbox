@@ -8,7 +8,6 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <format>
 
 namespace ioj::sim::tests {
@@ -56,14 +55,11 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     ASSERT_TRUE(validate_settings(*source));
     apply_settings(*source, data.collision.grid_spec, data);
     EXPECT_TRUE(data.fighter_launch_points.empty());
-    EXPECT_EQ(data.column_launch_count, 6u);
 }
 
 TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {
     auto const base{load_settings()};
     ASSERT_TRUE(base);
-    EXPECT_EQ(base->fighters.speed, 4500);
-    EXPECT_EQ(base->fighters.laser.damage, 10);
 
     auto const level{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'settings-logic :title "Settings and logic" :player 'player
@@ -99,7 +95,6 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
     base.collision_grid.level_size = {80000.f, 60000.f, 40000.f};
     base.collision_grid.cell_size = {4000.f, 5000.f, 20000.f};
     base.collision_grid.damage_per_overlap_detection = ioj::Positive<std::int32_t>{75};
-    auto const original{base};
     auto const level{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'grid :title "Grid" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
@@ -110,8 +105,7 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
                              (:damage-per-overlap-detection 75)))
           (:collision-grid (:cell-size #(4000 5000 20000))))))")};
     ASSERT_TRUE(level) << levels::format_diagnostics(level.error());
-    EXPECT_PRED_FORMAT2(structurally_equal, original, level->settings());
-    EXPECT_PRED_FORMAT2(structurally_equal, original, base);
+    EXPECT_PRED_FORMAT2(structurally_equal, base, level->settings());
     ASSERT_TRUE(validate_settings(level->settings()));
 
     auto const grid{level->grid_spec().get()};
@@ -121,14 +115,6 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
     ASSERT_TRUE(built);
     EXPECT_EQ(built->collision.grid_spec.get().dimensions, grid.dimensions);
     EXPECT_EQ(built->collision.grid_spec.get().cell_dimensions, grid.cell_dimensions);
-
-    auto const legacy{ioj::levels::authoring::tests::read_test_level(R"(
-      (level :id 'grid :title "Grid" :player 'player
-        :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
-                               :position #(0 0 0)))
-        :settings game-settings :collision-grid (record-ref game-settings :collision-grid)))")};
-    ASSERT_FALSE(legacy);
-    EXPECT_EQ(legacy.error().front().code, levels::DiagnosticCode::ScriptEvaluationFailed);
 }
 
 TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationErrors) {

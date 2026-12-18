@@ -46,10 +46,9 @@ struct TraceFixture {
         for (std::int32_t i{}; i < count; ++i) {
             auto const type{fixture_entity_types.empty() ? EntityType::CapitalShip
                                                          : fixture_entity_types[i]};
-            handles.push_back(owners.spawn(type, locations[i], rotation, 1, Team::Blue));
+            handles.push_back(owners.spawn(type, locations[i], rotation));
         }
 
-        owners.publish();
         owners.refresh(queries);
     }
 

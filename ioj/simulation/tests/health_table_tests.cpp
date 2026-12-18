@@ -22,7 +22,7 @@ TEST(EntityTables, PreservesHealthAndTeamAfterRetirement) {
     auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 75)};
     auto const second{owners.spawn(EntityType::Fighter, {}, {}, 25)};
 
-    owners.remove(first);
+    tables.remove({&first, 1});
 
     auto const healths{tables.healths()};
     EXPECT_EQ(healths[team_agent_index(first)], Health{50});

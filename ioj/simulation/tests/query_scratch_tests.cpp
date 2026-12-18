@@ -9,6 +9,7 @@
 
 #include <memory_resource>
 #include <optional>
+
 namespace ioj::sim::tests {
 TEST(LevelLifetime, DisconnectsHudAndReleasesLevelMemoryBeforeReusingArena) {
     GameMemory upstream{*std::pmr::new_delete_resource()};

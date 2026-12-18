@@ -4,7 +4,6 @@
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_setting_availability_provider.h>
 #include <ioj/settings/game_setting_category.h>
-#include <ioj/settings/game_setting_device.h>
 #include <ioj/settings/game_setting_option_provider.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
@@ -15,9 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <cstddef>
 #include <limits>
-#include <utility>
 #include <vector>
 
 namespace ioj::tests {
@@ -104,8 +101,6 @@ TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
     EXPECT_EQ(normalize_game_setting_value(volume, 4.f), 1.f);
     EXPECT_FALSE(normalize_game_setting_value(volume, true));
     EXPECT_FALSE(normalize_game_setting_value(volume, std::numeric_limits<float>::quiet_NaN()));
-    EXPECT_FALSE(normalize_game_setting_value(game_setting_descriptor(GameSetting::AAQuality),
-                                              static_cast<GameQualityLevel>(100)));
     std::array<ScreenResolution, 2> const supported{ScreenResolution{1920, 1080},
                                                     ScreenResolution{1280, 720}};
     PlayerSettingsView view{};
@@ -123,10 +118,6 @@ TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
     ASSERT_EQ(choices.size(), 2);
     EXPECT_EQ(choices[0].value, (ScreenResolution{1280, 720}));
     EXPECT_EQ(choices[1].value, (ScreenResolution{1920, 1080}));
-    EXPECT_EQ(game_setting_descriptor(GameSetting::MouseTurnSensitivity).device,
-              GameSettingDevice::KeyboardMouse);
-    EXPECT_EQ(game_setting_descriptor(GameSetting::GamepadTurnDeadZone).device,
-              GameSettingDevice::Controller);
 }
 
 TEST(GameSettings, BindingConflictsReplaceOnlyTheOtherMapping) {

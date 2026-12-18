@@ -1,6 +1,6 @@
 #include "support/collision_agent_storage.h"
 #include "support/simulation_test_support.h"
-#include <ioj/sim/collision/overlap_response_config.h>
+#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/overlap_handler.h>
 
 #include <array>
@@ -21,7 +21,6 @@ TEST(OverlapHandler, QueuesEnvironmentalDamageForEachOverlapParticipant) {
     auto const capital{owners.spawn(EntityType::CapitalShip)};
     auto const fighter{owners.spawn(EntityType::Fighter)};
     auto const turret{owners.spawn(EntityType::Turret)};
-    owners.publish();
 
     collision::EntityEntityOverlaps entity_overlaps;
     add_overlap(entity_overlaps, capital, fighter);
@@ -29,9 +28,10 @@ TEST(OverlapHandler, QueuesEnvironmentalDamageForEachOverlapParticipant) {
     std::array const static_overlaps{fighter};
 
     OverlapHandler handler{Positive<Health::value_type>::make(37)};
-    handler.handle(entity_overlaps.const_view(), static_overlaps, owners.damage_queue);
+    DamageQueue queue;
+    handler.handle(entity_overlaps.const_view(), static_overlaps, queue);
 
-    auto const damage{owners.damage_queue.all_events().const_view()};
+    auto const damage{queue.all_events().const_view()};
     EXPECT_EQ(damage.num(), 5) << "Every overlap endpoint queues damage";
     std::int32_t capital_count{};
     std::int32_t fighter_count{};

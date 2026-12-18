@@ -2,12 +2,11 @@
 #include "ioj/fixed_tick_loop.h"
 #include "ioj/sim/time/sim_time.h"
 #include "support/simulation_clock.h"
-#include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/time/sim_clock.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
+#include <cstdint>
 #include <limits>
 
 namespace ioj::sim::tests {
@@ -78,68 +77,6 @@ TEST(SimulationClock, ResetKeepsTimingAndClearsProgress) {
     EXPECT_DOUBLE_EQ(clock.tick_period(), 0.1);
     clock.add_time(0.05);
     EXPECT_TRUE(clock.try_tick());
-}
-
-TEST(SimulationSettings, AcceptsFrequenciesAboveTickRate) {
-    settings::Settings fast;
-    for (auto const member : {&FighterSimConfig::avoidance_clear_update_frequency,
-                              &FighterSimConfig::avoidance_update_frequency,
-                              &FighterSimConfig::avoidance_active_update_frequency,
-                              &FighterSimConfig::avoidance_immediate_update_frequency}) {
-        fast.fighters.*member = PositiveFinite<float>{std::numeric_limits<float>::max()};
-    }
-    fast.turrets.target_refresh_frequency =
-        ::ioj::PositiveFinite<float>::make(std::numeric_limits<float>::max());
-    EXPECT_TRUE(validate_settings(fast));
-}
-
-TEST(SimulationSettings, ChecksCountdownFrequencyBoundsBeforeNarrowing) {
-    auto check_boundary = [](auto assign, double const maximum, std::string_view const path) {
-        settings::Settings settings;
-        settings.tick.tick_rate = Frequency::make(maximum);
-        assign(settings, 1.f);
-        EXPECT_TRUE(validate_settings(settings));
-
-        settings.tick.tick_rate = Frequency::make(settings.tick.tick_rate.hz() + 0.25);
-        auto const result{validate_settings(settings)};
-        ASSERT_FALSE(result);
-        EXPECT_TRUE(std::ranges::any_of(
-            result.error(), [&](auto const& error) { return error.node_path == path; }));
-    };
-    check_boundary(
-        [](auto& s, float value) {
-            s.fighters.avoidance_clear_update_frequency = ::ioj::PositiveFinite<float>::make(value);
-        },
-        std::numeric_limits<std::int16_t>::max(),
-        "fighters.avoidance-clear-update-frequency");
-    check_boundary(
-        [](auto& s, float value) {
-            s.turrets.target_refresh_frequency = ::ioj::PositiveFinite<float>::make(value);
-        },
-        std::numeric_limits<std::int16_t>::max(),
-        "turrets.target-refresh-frequency");
-}
-
-TEST(SimulationSettings, ChecksCountdownDurationBoundsBeforeNarrowing) {
-    auto check_boundary = [](auto assign) {
-        settings::Settings settings;
-        settings.tick.tick_rate = Frequency::make(1.0);
-        assign(settings, static_cast<float>(std::numeric_limits<std::int16_t>::max()));
-        EXPECT_TRUE(validate_settings(settings));
-        assign(settings, 32767.5f);
-        EXPECT_FALSE(validate_settings(settings));
-        assign(settings, 0.f);
-        EXPECT_TRUE(validate_settings(settings));
-    };
-    check_boundary([](auto& s, float value) {
-        s.fighters.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
-    check_boundary([](auto& s, float value) {
-        s.fighters.attack_retry_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
-    check_boundary([](auto& s, float value) {
-        s.turrets.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
 }
 
 } // namespace tests

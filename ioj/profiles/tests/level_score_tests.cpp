@@ -1,5 +1,5 @@
 #include <ioj/bridge/completed_level.h>
-#include <ioj/constrained_strings.h>
+#include <ioj/levels/identifiers.h>
 #include <ioj/profiles/level_score.h>
 
 #include <gtest/gtest.h>

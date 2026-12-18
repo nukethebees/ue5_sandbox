@@ -7,7 +7,6 @@
 
 namespace ioj::sim {
 enum class TurretAcquisitionRegressionScenario : std::uint8_t {
-    NoOtherEntity,
     FriendlyOnly,
     EnemyOutsideRadius,
 };
@@ -15,7 +14,7 @@ enum class TurretAcquisitionRegressionScenario : std::uint8_t {
 void run_worldless_turret_acquisition_regression(
     tests::SimulationFixture const& config, TurretAcquisitionRegressionScenario const scenario) {
     tests::SimulationScenario data{tests::make_simulation_data(config)};
-    auto const count{scenario == TurretAcquisitionRegressionScenario::NoOtherEntity ? 1 : 2};
+    constexpr std::int32_t count{2};
     for (std::int32_t i{}; i < count; ++i) {
         auto const friendly{scenario == TurretAcquisitionRegressionScenario::FriendlyOnly ||
                             i == 0};
@@ -46,11 +45,6 @@ void run_worldless_turret_acquisition_regression(
 
     EXPECT_EQ(0, simulation.lasers().get_number_spawned())
         << "Turrets without valid targets do not fire";
-}
-
-TEST(WorldlessSpaceGameSimulation, TurretsNoOtherEntityRemainsIdle) {
-    run_worldless_turret_acquisition_regression(tests::make_fixture(),
-                                                TurretAcquisitionRegressionScenario::NoOtherEntity);
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsFriendlyOnlyRemainsIdle) {

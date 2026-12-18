@@ -1,6 +1,5 @@
 #include "../support/simulation_test_support.h"
 #include <ioj/sim/capital_ships/sim.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 

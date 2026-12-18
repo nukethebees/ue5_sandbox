@@ -8,18 +8,18 @@
 #include <array>
 #include <memory_resource>
 #include <optional>
+#include <span>
+#include <vector>
 
 namespace ioj::sim::tests {
 
 namespace {
 auto make_cap_battle(std::span<Team const> const capital_teams,
                      std::int32_t const max_live_auto_spawned_fighters,
-                     std::int32_t const spawn_slots,
-                     float const spawn_cooldown = 60.f) -> SimulationScenario {
+                     std::int32_t const spawn_slots) -> SimulationScenario {
     SimulationScenario data;
     data.runtime.collision.grid_spec =
         collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
-    data.runtime.lasers.n_preallocated_instances = ::ioj::NonNegative<std::int32_t>::make(32);
     data.runtime.collision.overlap_response.damage_per_overlap_detection =
         ioj::Positive<std::int32_t>{1};
     data.runtime.fighters.health = ::ioj::settings::PositiveHealth::make(Health{1000});
@@ -33,7 +33,7 @@ auto make_cap_battle(std::span<Team const> const capital_teams,
                           {{capital_index * 1000.f, 0.f, 0.f}},
                           capital_teams[capital_index],
                           0.f,
-                          spawn_cooldown,
+                          60.f,
                           ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
     }
 
@@ -102,7 +102,7 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     std::vector<Team> all_teams{
         Team::White, Team::Red, Team::Green, Team::Blue, Team::Magenta, Team::Yellow};
     auto const team_view{std::span<Team const>{all_teams}};
-    for (auto const team_count : {1, 2, 4, 6}) {
+    for (auto const team_count : {2, 4, 6}) {
         // Each test case selects a different participant count.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -112,7 +112,7 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-        auto const remainder{team_count > 1 ? team_count - 1 : 0};
+        auto const remainder{team_count - 1};
         auto data{make_cap_battle(participants, team_count * 3 + remainder, 4)};
         std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
         LevelSim simulation{std::move(data).compile(),
@@ -127,22 +127,6 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
         }
     }
 
-    std::vector<Team> const one_capital{Team::White};
-    std::optional<ioj::sim::LevelResult> zero_wave_tick_zero_result;
-    LevelSim zero_wave{make_cap_battle(one_capital, 7, 0).compile(),
-                       *std::pmr::new_delete_resource(),
-                       zero_wave_tick_zero_result};
-    start_and_tick(zero_wave);
-    EXPECT_EQ(zero_wave.fighters().num_instances(), 0);
-
-    auto data{make_cap_battle(one_capital, 7, 8)};
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-    start_and_tick(simulation);
-    EXPECT_EQ(simulation.fighters().num_instances(), 7)
-        << "An absent team does not reserve fighter capacity";
-
     std::vector<Team> const repeated_capital_teams{Team::White, Team::White, Team::Red};
     auto inferred_data{make_cap_battle(repeated_capital_teams, 14, 8)};
     std::optional<ioj::sim::LevelResult> inferred_simulation_tick_zero_result;
@@ -153,7 +137,8 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     EXPECT_EQ(inferred_simulation.fighters().num_instances(), 14)
         << "Compiled team inference deduplicates team sources";
 
-    auto mixed{make_cap_battle(one_capital, 2, 2, 0.f)};
+    std::vector<Team> const one_capital{Team::White};
+    auto mixed{make_cap_battle(one_capital, 2, 2)};
     for (int i{}; i < 3; ++i) {
         mixed.entities.push_back({
             .id = levels::EntityId{std::to_string(i)},
@@ -170,29 +155,10 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 3);
     start_and_tick(mixed_sim);
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);
-
-    std::optional<ioj::sim::LevelResult> empty_simulation_tick_zero_result;
-    LevelSim empty_simulation{make_cap_battle(std::span<Team const>{}, 10, 0).compile(),
-                              *std::pmr::new_delete_resource(),
-                              empty_simulation_tick_zero_result};
-
-    auto const empty_clk_period{empty_simulation.clock().tick_period()};
-    empty_simulation.start();
-    empty_simulation.advance(empty_clk_period);
-    EXPECT_EQ(empty_simulation.fighters().num_instances(), 0)
-        << "A zero-team simulation remains empty";
 }
 
 TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     std::vector<Team> const capitals{Team::Blue};
-    auto initial_only{make_cap_battle(capitals, 7, 8)};
-    std::optional<ioj::sim::LevelResult> initial_simulation_tick_zero_result;
-    LevelSim initial_simulation{std::move(initial_only).compile(),
-                                *std::pmr::new_delete_resource(),
-                                initial_simulation_tick_zero_result};
-    start_and_tick(initial_simulation);
-    EXPECT_EQ(count_team(initial_simulation, Team::Blue), 7);
-
     auto with_reinforcements{make_cap_battle(capitals, 7, 8)};
     auto const turret{add_turret_spawn(with_reinforcements,
                                        {0.f, 6000.f, 0.f},

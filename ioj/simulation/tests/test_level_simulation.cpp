@@ -6,6 +6,7 @@
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/memory/game_memory.h>
 #include <ioj/sim/testing/entity_observations.h>
 
 #include <algorithm>
@@ -21,7 +22,6 @@ auto make_battle_config() -> SimulationScenario {
     SimulationScenario data;
     data.runtime.collision.grid_spec =
         collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
-    data.runtime.lasers.n_preallocated_instances = ::ioj::NonNegative<std::int32_t>::make(16);
     for (auto const type : EnumTraits<EntityType>::values) {
         data.runtime.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
     }

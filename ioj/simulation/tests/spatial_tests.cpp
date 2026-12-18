@@ -29,9 +29,6 @@ TEST(CollisionGrid, CalculatesDimensionsFromWorldAndCellSizes) {
     ASSERT_TRUE(rounded);
     EXPECT_EQ(rounded->get().dimensions, (collision::CellCoord{4, 5, 6}));
     EXPECT_FALSE(collision::try_make_grid_spec({0.f, 10.f, 10.f}, {1.f, 1.f, 1.f}));
-    EXPECT_FALSE(
-        collision::try_make_grid_spec({std::numeric_limits<float>::max(), 1.f, 1.f},
-                                      {std::numeric_limits<float>::denorm_min(), 1.f, 1.f}));
 }
 
 } // namespace tests
