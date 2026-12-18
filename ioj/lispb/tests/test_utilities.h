@@ -37,24 +37,26 @@ inline auto test_text(Strings const& strings, std::optional<Id> const id)
     return id ? std::optional{strings.view(*id)} : std::nullopt;
 }
 
-auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<TypeGraph>;
-auto check_export(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<CppExport>;
-auto export_ok(TestContext& ctx, TypeGraph const& graph) -> CppExport;
-auto lower_graph(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<std::vector<ModuleId>>;
+auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<AnalyzedSchema>;
+auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<CppExport>;
+auto export_ok(TestContext& ctx, AnalyzedSchema const& analyzed) -> CppExport;
+auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
+    -> ErrorOr<std::vector<ModuleId>>;
 auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
     -> std::optional<TypeId>;
 
-auto render_graph(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<std::vector<GeneratedFile>>;
+auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
+    -> ErrorOr<std::vector<GeneratedFile>>;
 
 auto analyze_ok(TestContext& ctx,
                 std::string_view source,
-                std::source_location location = std::source_location::current()) -> TypeGraph;
+                std::source_location location = std::source_location::current()) -> AnalyzedSchema;
 auto lower_ok(TestContext& ctx,
-              TypeGraph const& graph,
+              AnalyzedSchema const& analyzed,
               std::source_location location = std::source_location::current())
     -> std::vector<ModuleId>;
 auto render_ok(TestContext& ctx,
-               TypeGraph const& graph,
+               AnalyzedSchema const& analyzed,
                std::source_location location = std::source_location::current())
     -> std::vector<GeneratedFile>;
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId>;

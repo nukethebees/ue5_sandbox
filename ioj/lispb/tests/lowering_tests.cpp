@@ -40,8 +40,8 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx,
-                                R"(
+    auto const analyzed{analyze_ok(ctx,
+                                   R"(
 (enum NativeState
           :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
@@ -49,7 +49,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
 
 (export-cpp (header NativeEnum.h (namespace ioj::fixture NativeState)))
 )")};
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
 
     ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
@@ -104,15 +104,15 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
     for (auto const enabled : {false, true}) {
         SCOPED_TRACE(enabled);
         TestContext ctx;
-        auto const graph{analyze_ok(ctx,
-                                    std::format(R"(
+        auto const analyzed{analyze_ok(ctx,
+                                       std::format(R"(
 (enum State :helpers (to-string {})
               (value Ready))
 
 (export-cpp (header States.h (namespace example State)))
 )",
-                                                enabled ? "formatter" : ""))};
-        auto const output{render_ok(ctx, graph).front().content};
+                                                   enabled ? "formatter" : ""))};
+        auto const output{render_ok(ctx, analyzed).front().content};
         EXPECT_EQ(output.contains("ioj/enum_formatter.h"), enabled);
         EXPECT_EQ(output.contains("ioj::EnumFormatter<"), enabled);
         EXPECT_EQ(output.contains("struct formatter<"), enabled);
@@ -121,14 +121,14 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
     TestContext ctx;
-    auto const graph{analyze_source(ctx, R"(
+    auto const analyzed{analyze_source(ctx, R"(
 (enum State :helpers (formatter)
           (value Ready))
 
 (export-cpp (header States.h State))
 )")};
-    ASSERT_FALSE(graph);
-    EXPECT_EQ(ctx.diagnostics.message(graph.error()),
+    ASSERT_FALSE(analyzed);
+    EXPECT_EQ(ctx.diagnostics.message(analyzed.error()),
               "Enum 'State' formatter requires the to-string helper");
 }
 
@@ -242,7 +242,7 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
 
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (record VideoSettings (member vsync bool) (member frame_limit @Real))
   (record FSettingsState (member video @VideoSettings))
 
@@ -254,7 +254,7 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
   (setting frame_limit "Frame Limit" :category video
     :device controller (control choice :options-provider "frame_limits")))
 )")};
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     auto output = [&](std::filesystem::path const& path) -> std::string_view {
         auto const file{std::ranges::find(files, path, &GeneratedFile::path)};
         if (file == files.end()) {

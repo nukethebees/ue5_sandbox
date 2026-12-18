@@ -14,8 +14,8 @@
 #include <lispb/syntax/tokens.h>
 
 namespace lispb {
-auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<TypeGraph> {
-    using Result = ErrorOr<TypeGraph>;
+auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<AnalyzedSchema> {
+    using Result = ErrorOr<AnalyzedSchema>;
     Tokens tokens;
     Forms forms;
     Evaluator evaluator{ctx.diagnostics, ctx.sources, tokens, forms, ctx.expansions};

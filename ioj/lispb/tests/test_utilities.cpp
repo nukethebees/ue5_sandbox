@@ -25,20 +25,25 @@
 
 namespace lispb::cpp {
 
-auto check_export(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<CppExport> {
-    return lispb::detail::resolve_cpp_export(ctx.diagnostics, graph, ctx.types);
+auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<CppExport> {
+    return lispb::detail::resolve_cpp_export(
+        ctx.diagnostics, analyzed.graph, analyzed.cpp, ctx.types);
 }
 
-auto export_ok(TestContext& ctx, TypeGraph const& graph) -> CppExport {
-    return require_success(ctx.diagnostics, check_export(ctx, graph));
+auto export_ok(TestContext& ctx, AnalyzedSchema const& analyzed) -> CppExport {
+    return require_success(ctx.diagnostics, check_export(ctx, analyzed));
 }
 
-auto lower_graph(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<std::vector<ModuleId>> {
-    ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, graph};
-    return lowerer.lower_modules();
+auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
+    -> ErrorOr<std::vector<ModuleId>> {
+    using Result = ErrorOr<std::vector<ModuleId>>;
+    auto output{check_export(ctx, analyzed)};
+    RETURN_IF_ERROR(output);
+    ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, analyzed.graph};
+    return lowerer.lower_modules(std::move(*output));
 }
 
-auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<TypeGraph> {
+auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<AnalyzedSchema> {
     static constexpr auto test_types = R"(
 (external-type NativeInt)
 (floating-point Real :format ieee754-binary32)
@@ -89,26 +94,27 @@ auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_
     }
     return std::nullopt;
 }
-auto render_graph(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<std::vector<GeneratedFile>> {
+auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
+    -> ErrorOr<std::vector<GeneratedFile>> {
     using Result = ErrorOr<std::vector<GeneratedFile>>;
 
-    auto modules{lower_graph(ctx, graph)};
+    auto modules{lower_graph(ctx, analyzed)};
     RETURN_IF_ERROR(modules);
 
     ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
     return renderer.render_modules(*modules);
 }
 auto analyze_ok(TestContext& ctx, std::string_view source, std::source_location location)
-    -> TypeGraph {
+    -> AnalyzedSchema {
     return require_success(ctx.diagnostics, analyze_source(ctx, source), location);
 }
-auto lower_ok(TestContext& ctx, TypeGraph const& graph, std::source_location location)
+auto lower_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
     -> std::vector<ModuleId> {
-    return require_success(ctx.diagnostics, lower_graph(ctx, graph), location);
+    return require_success(ctx.diagnostics, lower_graph(ctx, analyzed), location);
 }
-auto render_ok(TestContext& ctx, TypeGraph const& graph, std::source_location location)
+auto render_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
     -> std::vector<GeneratedFile> {
-    return require_success(ctx.diagnostics, render_graph(ctx, graph), location);
+    return require_success(ctx.diagnostics, render_graph(ctx, analyzed), location);
 }
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;

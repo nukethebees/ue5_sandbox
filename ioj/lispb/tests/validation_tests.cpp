@@ -56,10 +56,10 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
     }
     for (auto width : {1, 64}) {
         TestContext ctx;
-        auto const graph{analyze_ok(
+        auto const analyzed{analyze_ok(
             ctx, std::format(R"((integer-scalar Index :signed false :bit-width {}))", width))};
-        auto const scalar{find_test_type(ctx.strings, graph, "Index").value()};
-        EXPECT_EQ(graph.integer_scalars.bit_width[scalar].get(), width);
+        auto const scalar{find_test_type(ctx.strings, analyzed.graph, "Index").value()};
+        EXPECT_EQ(analyzed.graph.integer_scalars.bit_width[scalar].get(), width);
     }
 }
 
@@ -424,12 +424,8 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
 }
 
 TEST(Validation, RejectsEmptyNamespace) {
-    TestContext ctx;
-    auto graph{analyze_ok(
-        ctx, R"((table FData (column values @I32)) (export-cpp (header "Soa.h" FData)))")};
-    auto const row{graph.module_settings(graph.modules.front())};
-    graph.module_settings_store.namespace_name[row] = ctx.strings.intern("");
-    EXPECT_FALSE(lower_graph(ctx, graph));
+    expect_rejected(
+        R"((table FData (column values @I32)) (export-cpp (header "Soa.h" (namespace "" FData))))");
 }
 
 TEST(Validation, RejectsInvalidExports) {

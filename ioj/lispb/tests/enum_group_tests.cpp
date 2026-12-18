@@ -22,8 +22,8 @@ auto names(TestContext const& ctx, TypeGraph const& graph) -> std::vector<std::s
 
 TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx,
-                                R"(
+    auto const analyzed{analyze_ok(ctx,
+                                   R"(
 (enum Example
             (value First :value -3 :groups (selected))
             (value Second :value 4) (value Third :value -2 :groups (selected)))
@@ -31,8 +31,8 @@ TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
 (export-cpp (header "Test.h" Example))
 )")};
 
-    EXPECT_EQ(names(ctx, graph), (std::vector<std::string>{"First", "Second", "Third"}));
-    auto const files{render_ok(ctx, graph)};
+    EXPECT_EQ(names(ctx, analyzed.graph), (std::vector<std::string>{"First", "Second", "Third"}));
+    auto const files{render_ok(ctx, analyzed)};
     EXPECT_NE(files.front().content.find("is_selected"), std::string::npos);
     EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
     EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);

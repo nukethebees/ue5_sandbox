@@ -19,8 +19,6 @@
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
@@ -29,10 +27,8 @@
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
-#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 
@@ -67,17 +63,17 @@ struct ParameterDefaultCase {
 class SchemaSource {
   public:
     void write_root(std::string source) { source_ = std::move(source); }
-    auto load() const -> ErrorOr<TypeGraph> { return analyze_source(ctx, source_); }
+    auto load() const -> ErrorOr<AnalyzedSchema> { return analyze_source(ctx, source_); }
     auto load_ok(std::source_location location = std::source_location::current()) const
-        -> TypeGraph {
+        -> AnalyzedSchema {
         return require_success(ctx.diagnostics, load(), location);
     }
     auto check_cpp() const -> ErrorOr<CppExport> {
-        auto graph{load()};
-        if (!graph) {
-            return ioj::err<ErrorOr<CppExport>>(graph.error());
+        auto analyzed{load()};
+        if (!analyzed) {
+            return ioj::err<ErrorOr<CppExport>>(analyzed.error());
         }
-        return check_export(ctx, *graph);
+        return check_export(ctx, *analyzed);
     }
 
     auto text(lispb::StringId id) const -> std::string_view { return ctx.strings.view(id); }
@@ -95,14 +91,13 @@ class SourceLoaderTest : public testing::Test {
     SchemaSource files_;
 };
 
-auto schema_at(TypeGraph const& graph,
+auto schema_at(AnalyzedSchema const& analyzed,
                std::size_t const module_index,
                std::size_t const declaration_index = 0) -> TypeId {
-    auto const module{graph.modules.at(module_index)};
-    return graph.output_groups.declarations[module][declaration_index];
+    return analyzed.cpp.headers.at(module_index).declarations.at(declaration_index);
 }
 
-TEST(SchemaAnalysis, BindsGroupAndColumnReferencesOnlyForExportedTypes) {
+TEST(SchemaAnalysis, RejectsUnknownGroupAndColumnReferencesRegardlessOfExport) {
     for (auto const source : {"(record Owner (member value @Real) (group Values missing))",
                               "(table Owner (column values @Real) (function append @U32 (parameter "
                               "value @Real) :append-columns (missing)))",
@@ -110,7 +105,7 @@ TEST(SchemaAnalysis, BindsGroupAndColumnReferencesOnlyForExportedTypes) {
                               "#cpp{return $column(missing)[0];}cpp#))"}) {
         SCOPED_TRACE(source);
         TestContext ctx;
-        EXPECT_TRUE(analyze_source(ctx, source));
+        EXPECT_FALSE(analyze_source(ctx, source));
         EXPECT_FALSE(
             analyze_source(ctx, std::string{source} + R"((export-cpp (header "Test.h" Owner)))"));
     }
@@ -127,14 +122,14 @@ TEST_F(SourceLoaderTest, GeneratesCppAndS7DefaultsAfterFrontendDestruction) {
 
 (export-cpp (header "Records.h" Config))
 )");
-    auto graph{files_.load_ok()};
+    auto analyzed{files_.load_ok()};
 
-    auto const constructors{require_success(files_.ctx.diagnostics,
-                                            scheme_constructors(files_.ctx.diagnostics, graph))};
+    auto const constructors{require_success(
+        files_.ctx.diagnostics, scheme_constructors(files_.ctx.diagnostics, analyzed.graph))};
     expect_contains_all(
         constructors,
         {"#(:id :max-count :position :native)", "(vector #f (lambda () 5) (lambda () #(0 0)) #f)"});
-    auto const files{render_ok(files_.ctx, graph)};
+    auto const files{render_ok(files_.ctx, analyzed)};
     expect_contains_all(files.front().content,
                         {"int id;", "int max_count{5};", "Point position{};", "int native{};"});
 }
@@ -152,20 +147,21 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
 
 (export-cpp (header "Records.h" Value))
 )");
-    auto graph{files_.load_ok()};
-    auto const& record_members{graph.children};
-    auto const& records{graph.records};
-    auto const& schema{schema_at(graph, 0)};
+    auto analyzed{files_.load_ok()};
+    auto const& record_members{analyzed.graph.children};
+    auto const& records{analyzed.graph.records};
+    auto const& schema{schema_at(analyzed, 0)};
     auto const members{records.members[schema]};
     EXPECT_EQ(record_members.initializer[members[0]].kind, InitializerKind::absent);
-    EXPECT_EQ(files_.text(graph.initializers.texts[record_members.initializer[members[1]].index]),
+    EXPECT_EQ(files_.text(
+                  analyzed.graph.initializers.texts[record_members.initializer[members[1]].index]),
               "");
-    EXPECT_EQ(graph.initializers.integers[record_members.initializer[members[2]].index],
+    EXPECT_EQ(analyzed.graph.initializers.integers[record_members.initializer[members[2]].index],
               lispb::SignedMagnitude{7});
     EXPECT_EQ(records.comparison[schema], lispb::LanguageKeyword::three_way);
     ASSERT_EQ(records.functions[schema].size(), 2U);
-    EXPECT_TRUE(graph.functions.is_constexpr[records.functions[schema][0]]);
-    auto const output{render_ok(files_.ctx, graph).front().content};
+    EXPECT_TRUE(analyzed.graph.functions.is_constexpr[records.functions[schema][0]]);
+    auto const output{render_ok(files_.ctx, analyzed).front().content};
     for (auto const expected : {"int absent;",
                                 "int zero{};",
                                 "int explicit_value{7};",
@@ -193,19 +189,19 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
 
 (export-cpp (header "Records.h" Values))
 )");
-    auto const graph{files_.load_ok()};
-    auto const members{graph.records.members[schema_at(graph, 0)]};
+    auto const analyzed{files_.load_ok()};
+    auto const members{analyzed.graph.records.members[schema_at(analyzed, 0)]};
     ASSERT_EQ(members.size(), 7u);
     for (std::size_t index{2}; index < 5; ++index) {
-        auto const initializer{graph.children.initializer[members[index]]};
+        auto const initializer{analyzed.graph.children.initializer[members[index]]};
         ASSERT_EQ(initializer.kind, InitializerKind::float32);
-        EXPECT_EQ(graph.initializers.float32_values[initializer.index], 16777216.f);
+        EXPECT_EQ(analyzed.graph.initializers.float32_values[initializer.index], 16777216.f);
     }
-    auto const wide{graph.children.initializer[members[5]]};
+    auto const wide{analyzed.graph.children.initializer[members[5]]};
     ASSERT_EQ(wide.kind, InitializerKind::float64);
-    EXPECT_EQ(graph.initializers.float64_values[wide.index], 16777217.);
+    EXPECT_EQ(analyzed.graph.initializers.float64_values[wide.index], 16777217.);
 
-    auto const output{render_ok(files_.ctx, graph).front().content};
+    auto const output{render_ok(files_.ctx, analyzed).front().content};
     expect_contains_all(output,
                         {"int decimal_count{10};",
                          "int binary_count{-10",
@@ -272,8 +268,8 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
 
 (export-cpp (header "Values.h" Consumer Provider Argument Tag Count))
 )");
-    auto graph{files_.load_ok()};
-    auto const output{render_ok(files_.ctx, graph).front().content};
+    auto analyzed{files_.load_ok()};
+    auto const output{render_ok(files_.ctx, analyzed).front().content};
     auto const consumer{output.find("struct Consumer {")};
     for (auto const definition :
          {"struct Provider {", "struct Argument {", "enum class Tag", "struct Count"}) {
@@ -281,9 +277,8 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
     }
     EXPECT_FALSE(output.contains("struct Tag;"));
     EXPECT_TRUE(output.contains("struct Count;"));
-    EXPECT_EQ(
-        files_.text(graph.name(graph.output_groups.declarations[graph.modules.front()].front())),
-        "Consumer");
+    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.cpp.headers.front().declarations.front())),
+              "Consumer");
 }
 
 TEST_F(SourceLoaderTest,
@@ -304,9 +299,9 @@ TEST_F(SourceLoaderTest,
           (record Result)
           (record C
 ))");
-        auto graph{files_.load_ok()};
+        auto analyzed{files_.load_ok()};
 
-        auto const output{render_ok(files_.ctx, graph).front().content};
+        auto const output{render_ok(files_.ctx, analyzed).front().content};
         EXPECT_LT(output.find("struct B {"), output.find("struct A {"));
         EXPECT_FALSE(output.contains("struct B;"));
         EXPECT_LT(output.find("struct Result;"), output.find("struct A {"));
@@ -445,29 +440,29 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
 
 (export-cpp (header "Consumers.h" (namespace fixture Other)))
 )");
-    auto graph{files_.load_ok()};
+    auto analyzed{files_.load_ok()};
 
-    auto const health{*find_test_type(files_.ctx.strings, graph, "Health")};
-    auto const& domains{graph.integer_scalars};
+    auto const health{*find_test_type(files_.ctx.strings, analyzed.graph, "Health")};
+    auto const& domains{analyzed.graph.integer_scalars};
     EXPECT_EQ(domains.bit_width[health].get(), 16);
     EXPECT_EQ(domains.maximum_value[health], PackedIntegerValue{65534});
-    EXPECT_EQ(storage_bits(graph.bit_layout(health)), 16U);
-    ASSERT_TRUE(graph.integer_scalars.relationship[health].has_value());
+    EXPECT_EQ(storage_bits(analyzed.graph.bit_layout(health)), 16U);
+    ASSERT_TRUE(analyzed.graph.integer_scalars.relationship[health].has_value());
     EXPECT_EQ(domains.named_codes[health].size(), 1);
 
     for (auto const name : {"Vessel", "PackedHealth", "Other"}) {
-        auto const record{*find_test_type(files_.ctx.strings, graph, name)};
-        auto const members{graph.records.members[record]};
+        auto const record{*find_test_type(files_.ctx.strings, analyzed.graph, name)};
+        auto const members{analyzed.graph.records.members[record]};
         ASSERT_EQ(members.size(), 1U);
-        EXPECT_EQ(graph.type(graph.children.type[members.front()]), health);
+        EXPECT_EQ(analyzed.graph.children.type.type(members.front()), health);
     }
 
-    auto const fleet{*find_test_type(files_.ctx.strings, graph, "Fleet")};
-    auto const columns{graph.soas.members[fleet]};
+    auto const fleet{*find_test_type(files_.ctx.strings, analyzed.graph, "Fleet")};
+    auto const columns{analyzed.graph.soas.members[fleet]};
     ASSERT_EQ(columns.size(), 1U);
-    EXPECT_EQ(graph.type(graph.soa_columns.type[columns.front()]), health);
+    EXPECT_EQ(analyzed.graph.soa_columns.type.type(columns.front()), health);
 
-    auto const generated{render_ok(files_.ctx, graph)};
+    auto const generated{render_ok(files_.ctx, analyzed)};
     auto const& header{generated.front().content};
     expect_contains_all(header, {"struct Health", "#include <cstdint>"});
     EXPECT_LT(header.find("struct Health"), header.find("struct Vessel"));
@@ -485,14 +480,15 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
             " (code Unknown :value 0) (code Invalid :value 255 :sentinel true)"
             " (relation references @Context))" +
             std::string{projection});
-        auto const graph{files_.load_ok()};
+        auto const analyzed{files_.load_ok()};
 
-        auto const reason{*find_test_type(files_.ctx.strings, graph, "Reason")};
-        auto const ctx{*find_test_type(files_.ctx.strings, graph, "Context")};
-        auto const& relationships{graph.integer_scalars.relationship};
-        EXPECT_EQ(storage_bits(graph.bit_layout(reason)), 8U);
-        EXPECT_EQ(export_ok(files_.ctx, graph).spelling(reason).value != 0, projected);
-        auto const& domains{graph.integer_scalars};
+        auto const reason{*find_test_type(files_.ctx.strings, analyzed.graph, "Reason")};
+        auto const ctx{*find_test_type(files_.ctx.strings, analyzed.graph, "Context")};
+        auto const& relationships{analyzed.graph.integer_scalars.relationship};
+        EXPECT_EQ(storage_bits(analyzed.graph.bit_layout(reason)), 8U);
+        EXPECT_EQ(export_ok(files_.ctx, analyzed).representation(reason).type.value != 0,
+                  projected);
+        auto const& domains{analyzed.graph.integer_scalars};
         EXPECT_EQ(domains.bit_width[reason].get(), 8U);
         EXPECT_EQ(domains.named_codes[reason].size(), 2U);
 
@@ -500,10 +496,10 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         auto const context_relationship{relationships[ctx]};
         ASSERT_TRUE(reason_relationship.has_value());
         ASSERT_TRUE(context_relationship.has_value());
-        EXPECT_EQ(graph.type(graph.semantic_relations.target[*reason_relationship]), ctx);
-        EXPECT_EQ(graph.type(graph.semantic_relations.target[*context_relationship]), reason);
+        EXPECT_EQ(analyzed.graph.semantic_relations.target[*reason_relationship], ctx);
+        EXPECT_EQ(analyzed.graph.semantic_relations.target[*context_relationship], reason);
 
-        auto const generated{render_ok(files_.ctx, graph)};
+        auto const generated{render_ok(files_.ctx, analyzed)};
         if (projected) {
             ASSERT_FALSE(generated.empty());
             EXPECT_TRUE(generated.front().content.contains("struct Reason"));
@@ -533,18 +529,20 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
 
 (export-cpp (header "Orders.h" Order Partial Implicit Invalid))
 )");
-    auto graph{files_.load_ok()};
-    EXPECT_EQ(graph.children.packed_default[graph.records.members[schema_at(graph, 0)][0]],
+    auto analyzed{files_.load_ok()};
+    EXPECT_EQ(analyzed.graph.children
+                  .packed_default[analyzed.graph.records.members[schema_at(analyzed, 0)][0]],
               PackedIntegerValue{1});
 
     auto default_raw = [&](char const* name) {
-        return graph.bit_layout(*find_test_type(files_.ctx.strings, graph, name)).default_raw_value;
+        return analyzed.graph.bit_layout(*find_test_type(files_.ctx.strings, analyzed.graph, name))
+            .default_raw_value;
     };
     EXPECT_EQ(default_raw("Order"), 1);
     EXPECT_EQ(default_raw("Partial"), std::nullopt);
     EXPECT_EQ(default_raw("Implicit"), 0);
     EXPECT_EQ(default_raw("Invalid"), 255);
-    auto const header{render_ok(files_.ctx, graph).front().content};
+    auto const header{render_ok(files_.ctx, analyzed).front().content};
     expect_contains_all(header,
                         {"Partial() noexcept = delete",
                          "PackedValueBase<Partial, ioj::PackedStorage<std::uint8_t, 8>"});
@@ -562,14 +560,14 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
 
 (export-cpp (header "Example.h" Packed))
 )");
-    auto graph{files_.load_ok()};
+    auto analyzed{files_.load_ok()};
 
-    auto const packed{*find_test_type(files_.ctx.strings, graph, "Packed")};
-    auto const& layout{graph.bit_layout(packed)};
+    auto const packed{*find_test_type(files_.ctx.strings, analyzed.graph, "Packed")};
+    auto const& layout{analyzed.graph.bit_layout(packed)};
     ASSERT_EQ(layout.placements.size(), 2U);
     EXPECT_EQ(layout.placements[0].bits, 8U);
     EXPECT_EQ(layout.placements[1].bits, 24U);
-    auto const output{render_ok(files_.ctx, graph)};
+    auto const output{render_ok(files_.ctx, analyzed)};
     ASSERT_EQ(output.size(), 1);
     EXPECT_FALSE(output[0].content.contains("struct NativeIndex"));
     EXPECT_TRUE(output[0].content.contains("PackedField<storage_type, NativeIndex, 0, 8>"));
@@ -579,14 +577,14 @@ TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
     files_.write_root(R"((integer-scalar signed64 :signed true :bit-width 64)
  (integer-scalar unsigned64 :bit-width 64)
  (export-cpp (map signed64 "std::int64_t" :header "cstdint") (map unsigned64 "std::uint64_t" :header "cstdint")))");
-    auto const graph{files_.load_ok()};
-    auto const signed_domain{find_test_type(files_.ctx.strings, graph, "signed64")};
-    auto const unsigned_domain{find_test_type(files_.ctx.strings, graph, "unsigned64")};
+    auto const analyzed{files_.load_ok()};
+    auto const signed_domain{find_test_type(files_.ctx.strings, analyzed.graph, "signed64")};
+    auto const unsigned_domain{find_test_type(files_.ctx.strings, analyzed.graph, "unsigned64")};
     ASSERT_TRUE(signed_domain.has_value());
     ASSERT_TRUE(unsigned_domain.has_value());
-    EXPECT_EQ(graph.integer_scalars.minimum_value[*signed_domain],
+    EXPECT_EQ(analyzed.graph.integer_scalars.minimum_value[*signed_domain],
               PackedIntegerValue::from_parts(true, std::uint64_t{1} << 63));
-    EXPECT_EQ(graph.integer_scalars.maximum_value[*unsigned_domain],
+    EXPECT_EQ(analyzed.graph.integer_scalars.maximum_value[*unsigned_domain],
               PackedIntegerValue{(std::numeric_limits<std::uint64_t>::max)()});
 }
 
@@ -606,24 +604,24 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 (export-cpp (header "Mixed.h" (namespace example State Health Snapshot)))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& output_groups{graph.output_groups};
-    ASSERT_TRUE(check_export(files_.ctx, graph));
-    auto const& module{graph.modules.front()};
-    auto const declarations{output_groups.declarations[module]};
+    auto analyzed{files_.load_ok()};
+    ASSERT_TRUE(check_export(files_.ctx, analyzed));
+    auto const& declarations{analyzed.cpp.headers.front().declarations};
     ASSERT_EQ(declarations.size(), 3);
-    EXPECT_EQ(files_.text(graph.name(declarations[0])), "State");
-    EXPECT_EQ(files_.text(graph.name(declarations[1])), "Health");
-    EXPECT_EQ(files_.text(graph.name(declarations[2])), "Snapshot");
+    EXPECT_EQ(files_.text(analyzed.graph.name(declarations[0])), "State");
+    EXPECT_EQ(files_.text(analyzed.graph.name(declarations[1])), "Health");
+    EXPECT_EQ(files_.text(analyzed.graph.name(declarations[2])), "Snapshot");
 
-    auto const snapshot{find_test_type(files_.ctx.strings, graph, "Snapshot")};
+    auto const snapshot{find_test_type(files_.ctx.strings, analyzed.graph, "Snapshot")};
     ASSERT_TRUE(snapshot.has_value());
-    auto const members{graph.records.members[*snapshot]};
+    auto const members{analyzed.graph.records.members[*snapshot]};
     ASSERT_EQ(members.size(), 2);
-    EXPECT_EQ(files_.text(graph.name(graph.type(graph.children.type[members[0]]))), "State");
-    EXPECT_EQ(files_.text(graph.name(graph.type(graph.children.type[members[1]]))), "Health");
+    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.graph.children.type.type(members[0]))),
+              "State");
+    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.graph.children.type.type(members[1]))),
+              "Health");
 
-    auto const generated{render_ok(files_.ctx, graph)};
+    auto const generated{render_ok(files_.ctx, analyzed)};
     ASSERT_EQ(generated.size(), 1);
     auto const enum_position{generated.front().content.find("enum class State")};
     auto const record_position{generated.front().content.find("struct Snapshot")};
@@ -641,18 +639,18 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
 
 (export-cpp (header "Mixed.h" Outer Payload Inner))
 )");
-    auto graph{files_.load_ok()};
+    auto analyzed{files_.load_ok()};
 
-    ASSERT_TRUE(find_test_type(files_.ctx.strings, graph, "Inner").has_value());
-    auto const files_out{render_ok(files_.ctx, graph)};
+    ASSERT_TRUE(find_test_type(files_.ctx.strings, analyzed.graph, "Inner").has_value());
+    auto const files_out{render_ok(files_.ctx, analyzed)};
     auto const& header{files_out.front().content};
     EXPECT_LT(header.find("struct Inner"), header.find("struct Payload"));
     EXPECT_LT(header.find("struct Payload"), header.find("struct Outer"));
-    auto const& declarations{graph.output_groups.declarations[graph.modules.front()]};
+    auto const& declarations{analyzed.cpp.headers.front().declarations};
     ASSERT_EQ(declarations.size(), 3U);
-    EXPECT_EQ(files_.text(graph.name(declarations[0])), "Outer");
-    EXPECT_EQ(files_.text(graph.name(declarations[1])), "Payload");
-    EXPECT_EQ(files_.text(graph.name(declarations[2])), "Inner");
+    EXPECT_EQ(files_.text(analyzed.graph.name(declarations[0])), "Outer");
+    EXPECT_EQ(files_.text(analyzed.graph.name(declarations[1])), "Payload");
+    EXPECT_EQ(files_.text(analyzed.graph.name(declarations[2])), "Inner");
     EXPECT_FALSE(header.contains("struct Index"));
 }
 
@@ -679,19 +677,18 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 
 (export-cpp (header "Generated.h" FData))
 )");
-    auto graph{files_.load_ok()};
-    auto const& semantic_relations{graph.semantic_relations};
-    auto const& soa_members{graph.soa_columns};
+    auto analyzed{files_.load_ok()};
+    auto const& semantic_relations{analyzed.graph.semantic_relations};
+    auto const& soa_members{analyzed.graph.soa_columns};
 
-    ASSERT_EQ(graph.modules.size(), 1);
-    auto const& schema{schema_at(graph, 0)};
-    auto const& member{graph.soas.members[schema][0]};
-    EXPECT_TRUE(render_ok(files_.ctx, graph).front().content.contains("FHandle"));
+    ASSERT_EQ(analyzed.cpp.headers.size(), 1);
+    auto const& schema{schema_at(analyzed, 0)};
+    auto const& member{analyzed.graph.soas.members[schema][0]};
+    EXPECT_TRUE(render_ok(files_.ctx, analyzed).front().content.contains("FHandle"));
     ASSERT_TRUE(soa_members.relationship[member].has_value());
     auto const relation_row{*soa_members.relationship[member]};
     EXPECT_EQ(semantic_relations.kind[relation_row], lispb::LanguageKeyword::offset_into);
-    EXPECT_EQ(files_.text(graph.name(graph.type(semantic_relations.target[relation_row]))),
-              "FData");
+    EXPECT_EQ(files_.text(analyzed.graph.name(semantic_relations.target[relation_row])), "FData");
     EXPECT_EQ(semantic_relations.unit[relation_row], lispb::LanguageKeyword::elements);
 }
 
@@ -737,15 +734,15 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
 (export-cpp (header "Packed.h" (namespace project FighterState)))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& packed_fields{graph.children};
-    auto const& packed_named_codes{graph.packed_named_codes};
-    auto const& packed_values{graph.records};
-    auto const& semantic_relations{graph.semantic_relations};
-    auto const& domains{graph.integer_scalars};
-    ASSERT_EQ(graph.modules.size(), 1U);
-    auto const& value{schema_at(graph, 0)};
-    EXPECT_EQ(files_.text(graph.name(value)), "FighterState");
+    auto analyzed{files_.load_ok()};
+    auto const& packed_fields{analyzed.graph.children};
+    auto const& packed_named_codes{analyzed.graph.packed_named_codes};
+    auto const& packed_values{analyzed.graph.records};
+    auto const& semantic_relations{analyzed.graph.semantic_relations};
+    auto const& domains{analyzed.graph.integer_scalars};
+    ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
+    auto const& value{schema_at(analyzed, 0)};
+    EXPECT_EQ(files_.text(analyzed.graph.name(value)), "FighterState");
     EXPECT_EQ(packed_values.bit_order[value], lispb::LanguageKeyword::msb_first);
     EXPECT_EQ(packed_values.invalid_value[value], std::uint64_t{0x7fffffff});
     EXPECT_TRUE(packed_values.packed[value]);
@@ -754,7 +751,8 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const index_row{index};
 
     auto const scalar{
-        find_test_type(files_.ctx.strings, graph, "FighterState_entity_indexEncoding").value()};
+        find_test_type(files_.ctx.strings, analyzed.graph, "FighterState_entity_indexEncoding")
+            .value()};
     EXPECT_EQ(domains.minimum_value[scalar], 0U);
     EXPECT_EQ(domains.maximum_value[scalar], 1'000'000U);
     ASSERT_EQ(domains.named_codes[scalar].size(), 2U);
@@ -770,8 +768,8 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     ASSERT_TRUE(packed_fields.relationship[index_row].has_value());
     EXPECT_EQ(semantic_relations.kind[*packed_fields.relationship[index_row]],
               lispb::LanguageKeyword::index_into);
-    EXPECT_EQ(files_.text(graph.name(
-                  graph.type(semantic_relations.target[*packed_fields.relationship[index_row]]))),
+    EXPECT_EQ(files_.text(analyzed.graph.name(
+                  semantic_relations.target[*packed_fields.relationship[index_row]])),
               "FighterState");
 }
 
@@ -784,19 +782,19 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
 (export-cpp (header "Packed.h" SignedDelta))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& packed_fields{graph.children};
-    auto const& packed_named_codes{graph.packed_named_codes};
-    auto const& packed_values{graph.records};
-    auto const& domains{graph.integer_scalars};
-    auto const& value{schema_at(graph, 0)};
+    auto analyzed{files_.load_ok()};
+    auto const& packed_fields{analyzed.graph.children};
+    auto const& packed_named_codes{analyzed.graph.packed_named_codes};
+    auto const& packed_values{analyzed.graph.records};
+    auto const& domains{analyzed.graph.integer_scalars};
+    auto const& value{schema_at(analyzed, 0)};
     EXPECT_FALSE(packed_values.bit_order[value].has_value());
     auto const& delta{packed_values.members[value][0]};
-    EXPECT_EQ(files_.text(graph.name(graph.type(packed_fields.type[delta]))),
+    EXPECT_EQ(files_.text(analyzed.graph.name(packed_fields.type.type(delta))),
               "SignedDelta_deltaEncoding");
 
     auto const scalar{
-        find_test_type(files_.ctx.strings, graph, "SignedDelta_deltaEncoding").value()};
+        find_test_type(files_.ctx.strings, analyzed.graph, "SignedDelta_deltaEncoding").value()};
     EXPECT_EQ(domains.minimum_value[scalar], PackedIntegerValue{-100});
     EXPECT_EQ(domains.maximum_value[scalar], PackedIntegerValue{100});
     ASSERT_EQ(domains.named_codes[scalar].size(), 2U);
@@ -841,14 +839,14 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
 (export-cpp (header "SemanticValues.h" (namespace project DamageReason)))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& integer_scalars{graph.integer_scalars};
-    auto const& packed_named_codes{graph.packed_named_codes};
-    auto const& semantic_relations{graph.semantic_relations};
-    auto const& domains{graph.integer_scalars};
-    ASSERT_EQ(graph.modules.size(), 1U);
-    auto const& scalar{schema_at(graph, 0)};
-    EXPECT_EQ(files_.text(graph.name(scalar)), "DamageReason");
+    auto analyzed{files_.load_ok()};
+    auto const& integer_scalars{analyzed.graph.integer_scalars};
+    auto const& packed_named_codes{analyzed.graph.packed_named_codes};
+    auto const& semantic_relations{analyzed.graph.semantic_relations};
+    auto const& domains{analyzed.graph.integer_scalars};
+    ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
+    auto const& scalar{schema_at(analyzed, 0)};
+    EXPECT_EQ(files_.text(analyzed.graph.name(scalar)), "DamageReason");
     EXPECT_FALSE(domains.signedness[scalar]);
     EXPECT_EQ(domains.minimum_value[scalar], PackedIntegerValue{0});
     EXPECT_EQ(domains.maximum_value[scalar], PackedIntegerValue{10});
@@ -859,11 +857,11 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     ASSERT_TRUE(integer_scalars.relationship[scalar].has_value());
     EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[scalar]],
               lispb::LanguageKeyword::index_into);
-    EXPECT_EQ(files_.text(graph.name(
-                  graph.type(semantic_relations.target[*integer_scalars.relationship[scalar]]))),
+    EXPECT_EQ(files_.text(analyzed.graph.name(
+                  semantic_relations.target[*integer_scalars.relationship[scalar]])),
               "EntityTable");
     EXPECT_FALSE(semantic_relations.unit[*integer_scalars.relationship[scalar]].has_value());
-    auto const offset{find_test_type(files_.ctx.strings, graph, "PayloadOffset").value()};
+    auto const offset{find_test_type(files_.ctx.strings, analyzed.graph, "PayloadOffset").value()};
     ASSERT_TRUE(integer_scalars.relationship[offset].has_value());
     EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset]],
               lispb::LanguageKeyword::offset_into);
@@ -883,9 +881,9 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
 (export-cpp (header "States.h" State))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& enums{graph.enums};
-    auto const& schema{schema_at(graph, 0)};
+    auto analyzed{files_.load_ok()};
+    auto const& enums{analyzed.graph.enums};
+    auto const& schema{schema_at(analyzed, 0)};
     EXPECT_EQ(enums.width[schema], 3);
     EXPECT_EQ(enums.signedness[schema], EnumSignedness::unsigned_);
     EXPECT_TRUE(std::ranges::equal(
@@ -903,9 +901,9 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
 (export-cpp (header "States.h" Delta))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& enums{graph.enums};
-    auto const& schema{schema_at(graph, 0)};
+    auto analyzed{files_.load_ok()};
+    auto const& enums{analyzed.graph.enums};
+    auto const& schema{schema_at(analyzed, 0)};
     EXPECT_EQ(enums.signedness[schema], EnumSignedness::signed_);
     EXPECT_EQ(enums.width[schema], 2);
 }
@@ -920,9 +918,9 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
 (export-cpp (header "States.h" State))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& enumerators{graph.enumerators};
-    auto const& values{graph.enums.values[schema_at(graph, 0)]};
+    auto analyzed{files_.load_ok()};
+    auto const& enumerators{analyzed.graph.enumerators};
+    auto const& values{analyzed.graph.enums.values[schema_at(analyzed, 0)]};
     ASSERT_EQ(values.size(), 3U);
     EXPECT_FALSE(enumerators.sentinel[values[0]]);
     EXPECT_TRUE(enumerators.sentinel[values[1]]);
@@ -955,10 +953,10 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 (export-cpp (header "Enums.h" State))
 )schema");
 
-    auto graph{files_.load_ok()};
-    auto const& enumerators{graph.enumerators};
-    auto const& enums{graph.enums};
-    auto const& values{enums.values[schema_at(graph, 0)]};
+    auto analyzed{files_.load_ok()};
+    auto const& enumerators{analyzed.graph.enumerators};
+    auto const& enums{analyzed.graph.enums};
+    auto const& values{enums.values[schema_at(analyzed, 0)]};
     ASSERT_EQ(values.size(), 2);
     EXPECT_EQ(enumerators.initializer[values[0]], lispb::SignedMagnitude{0});
     EXPECT_EQ(enumerators.initializer[values[1]], lispb::SignedMagnitude{0x7f});
@@ -970,8 +968,8 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 (export-cpp (header "Enums.h" State))
 )schema");
     auto const negative_graph{files_.load_ok()};
-    auto const& negative_values{negative_graph.enums.values[schema_at(negative_graph, 0)]};
-    EXPECT_EQ(negative_graph.enumerators.initializer[negative_values[0]],
+    auto const& negative_values{negative_graph.graph.enums.values[schema_at(negative_graph, 0)]};
+    EXPECT_EQ(negative_graph.graph.enumerators.initializer[negative_values[0]],
               lispb::SignedMagnitude{-1});
 
     files_.write_root(R"schema(
@@ -1002,10 +1000,10 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
 (export-cpp (header "Facade.h" :source "Facade.cpp" (namespace project FFacade)))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& facade_methods{graph.functions};
-    auto const& facades{graph.facades};
-    auto const& facade{schema_at(graph, 0)};
+    auto analyzed{files_.load_ok()};
+    auto const& facade_methods{analyzed.graph.functions};
+    auto const& facades{analyzed.graph.facades};
+    auto const& facade{schema_at(analyzed, 0)};
     EXPECT_TRUE(facades.reference_target[facade]);
     EXPECT_TRUE(facades.definitions_in_source[facade]);
     EXPECT_EQ(facades.target_access[facade], lispb::LanguageKeyword::protected_);
@@ -1013,8 +1011,8 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     EXPECT_EQ(facades.method_access[facade], lispb::LanguageKeyword::private_);
     auto const method_row{facades.methods[facade][0]};
     auto const result{facade_methods.return_type[method_row]};
-    EXPECT_EQ(graph.type_refs.form[result], LanguageKeyword::reference);
-    EXPECT_TRUE(graph.type_refs.is_const[result]);
+    EXPECT_EQ(result.form, LanguageKeyword::reference);
+    EXPECT_TRUE(result.is_const);
     EXPECT_EQ(files_.text(*facade_methods.target_name[method_row]), "get_value");
     EXPECT_TRUE(facade_methods.is_const[method_row]);
     EXPECT_EQ(facade_methods.access[method_row], lispb::LanguageKeyword::protected_);
@@ -1041,20 +1039,16 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
         "  (facade FFacade @NativeTarget target\n"
         "    :validation #cpp{checkf(target != nullptr, TEXT(\"missing target\"));}cpp#)");
 
-    auto graph{files_.load_ok()};
-    auto const& facades{graph.facades};
-    auto const& functions{graph.functions};
-    auto const& module_settings_store{graph.module_settings_store};
-    auto const& output_groups{graph.output_groups};
-    auto const& soas{graph.soas};
-    ASSERT_EQ(graph.modules.size(), 2);
-    auto const& soa{graph.modules[0]};
-    auto const module_row{output_groups.settings[soa]};
-    auto const prelude{module_settings_store.prelude_lines[module_row]};
+    auto analyzed{files_.load_ok()};
+    auto const& facades{analyzed.graph.facades};
+    auto const& functions{analyzed.graph.functions};
+    auto const& soas{analyzed.graph.soas};
+    ASSERT_EQ(analyzed.cpp.headers.size(), 2);
+    auto const& prelude{analyzed.cpp.headers.front().file.prelude_lines};
     ASSERT_EQ(prelude.size(), 1);
     EXPECT_EQ(files_.text(prelude[0]),
               "class FForward;\r\n#define GENERATED_PATH \"C:\\\\generated\"");
-    auto const& data{schema_at(graph, 0)};
+    auto const& data{schema_at(analyzed, 0)};
     ASSERT_EQ(soas.functions[data].size(), 2);
     auto const members{soas.functions[data]};
     auto const update_body{functions.body_lines[members[0]]};
@@ -1064,7 +1058,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
     ASSERT_EQ(reset_body.size(), 1);
     EXPECT_EQ(files_.text(reset_body[0]), "values[0] = 0;");
 
-    auto const& facade{schema_at(graph, 1)};
+    auto const& facade{schema_at(analyzed, 1)};
     ASSERT_EQ(facades.validation_lines[facade].size(), 1);
     EXPECT_EQ(files_.text(facades.validation_lines[facade][0]),
               "checkf(target != nullptr, TEXT(\"missing target\"));");
@@ -1077,9 +1071,9 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
 
 (export-cpp (header "Generated.h" FData))
 )");
-    auto graph{files_.load_ok()};
-    auto const& functions{graph.functions};
-    auto const& function{graph.soas.functions[schema_at(graph, 0)][0]};
+    auto analyzed{files_.load_ok()};
+    auto const& functions{analyzed.graph.functions};
+    auto const& function{analyzed.graph.soas.functions[schema_at(analyzed, 0)][0]};
     ASSERT_EQ(functions.body_lines[function].size(), 1);
     EXPECT_EQ(files_.text(functions.body_lines[function][0]), "");
 
@@ -1120,18 +1114,15 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     (control float-range :min 50.0 :max 100.0 :step 0.5)))
 )");
 
-    auto graph{files_.load_ok()};
-    auto const& setting_controls{graph.setting_controls};
-    auto const& settings{graph.settings};
-    auto const& settings_modules{graph.settings_modules};
-    auto const module{graph.modules.back()};
-    ASSERT_EQ(settings_modules.settings_list[module].size(), 1);
-    EXPECT_EQ(settings.device[settings_modules.settings_list[module][0]],
-              lispb::LanguageKeyword::keyboard_mouse);
-    EXPECT_EQ(setting_controls.kind[settings.control[settings_modules.settings_list[module][0]]],
+    auto analyzed{files_.load_ok()};
+    auto const& setting_controls{analyzed.graph.setting_controls};
+    auto const& settings{analyzed.graph.settings};
+    auto const& setting_ids{analyzed.cpp.settings.back().settings};
+    ASSERT_EQ(setting_ids.size(), 1);
+    EXPECT_EQ(settings.device[setting_ids[0]], lispb::LanguageKeyword::keyboard_mouse);
+    EXPECT_EQ(setting_controls.kind[settings.control[setting_ids[0]]],
               lispb::LanguageKeyword::float_range);
-    EXPECT_EQ(setting_controls.step[settings.control[settings_modules.settings_list[module][0]]],
-              0.5);
+    EXPECT_EQ(setting_controls.step[settings.control[setting_ids[0]]], 0.5);
 }
 
 TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
@@ -1145,13 +1136,12 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
 )");
-    auto const graph{files_.load_ok()};
+    auto const analyzed{files_.load_ok()};
 
-    auto const module{graph.modules.back()};
-    auto const setting{graph.settings_modules.settings_list[module][0]};
-    auto const record{graph.output_groups.declarations[graph.modules.front()][0]};
-    auto const member{graph.records.members[record][0]};
-    EXPECT_EQ(graph.setting(setting).member, member);
+    auto const setting{analyzed.cpp.settings.back().settings.front()};
+    auto const record{analyzed.cpp.headers.front().declarations[0]};
+    auto const member{analyzed.graph.records.members[record][0]};
+    EXPECT_EQ(analyzed.graph.setting(setting).member, member);
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
@@ -1167,13 +1157,13 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
 
 (export-cpp (header "Api.h" :source "Api.cpp" Rows))
 )");
-    auto graph{files_.load_ok()};
-    auto const& soas{graph.soas};
-    auto const& schema{schema_at(graph, 0)};
+    auto analyzed{files_.load_ok()};
+    auto const& soas{analyzed.graph.soas};
+    auto const& schema{schema_at(analyzed, 0)};
     ASSERT_EQ(soas.const_view_functions[schema].size(), 1U);
-    EXPECT_TRUE(graph.functions.is_const[soas.const_view_functions[schema][0]]);
+    EXPECT_TRUE(analyzed.graph.functions.is_const[soas.const_view_functions[schema][0]]);
     ASSERT_EQ(soas.mutable_view_functions[schema].size(), 1U);
-    auto const generated{render_ok(files_.ctx, graph)};
+    auto const generated{render_ok(files_.ctx, analyzed)};
     auto const& output{generated.front().content};
     expect_contains_all(output, {"struct API Rows", "soa::Owner<"});
     EXPECT_TRUE(output.contains("return this->values()[0];"));

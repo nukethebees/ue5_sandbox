@@ -146,13 +146,13 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
         (export-cpp (header "Test.h" Rows))
           (table Rows
             (column values @Real)
             (function append @U32 (parameter value @Real) :append-columns (values))
             (function append_empty @U32 :append-columns ())))")};
-    auto const& options{graph.functions.append_columns};
+    auto const& options{analyzed.graph.functions.append_columns};
     ASSERT_EQ(options.size(), 2U);
     ASSERT_TRUE(options[0]);
     ASSERT_TRUE(options[1]);

@@ -27,14 +27,14 @@ namespace {
 TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
     for (auto name : {"not valid", "Second"}) {
         TestContext ctx;
-        auto const graph{
+        auto const analyzed{
             analyze_source(ctx,
                            std::format(R"((export-cpp (header "Inputs.h" Bindings Mapping))
  (enum-array Bindings :index @Mapping :value @NativeInt (projections (s7 :tag "bindings")))
  (enum Mapping :enum-array true (value First :serialized-name "{}") (value Second)))",
                                        name))};
-        ASSERT_FALSE(graph);
-        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
+        ASSERT_FALSE(analyzed);
+        EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()),
                   std::string_view{name} == "Second" ? DiagnosticKind::duplicate_s7_field_name
                                                      : DiagnosticKind::invalid_s7_field_name);
     }
@@ -42,13 +42,13 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
 
 TEST(RecordLowering, KeepsAuthoredGroupOrderForPackedAndInlineFields) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
  (export-cpp (header "Records.h" Flags Config))
   (packed-record Flags (member ready bool) (member active bool)
    (group State active ready))
   (record Config (member flags @Flags :inline-members true) (member count @NativeInt)
    (group Values count ready active)))")};
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     auto const& header{files.front().content};
     auto const state{header.find("struct State")};
     auto const values{header.find("struct Values")};
@@ -62,12 +62,12 @@ TEST(RecordLowering, KeepsAuthoredGroupOrderForPackedAndInlineFields) {
 
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
       (s7-constructors "constructors.scm")
       (record First (projections (s7 :tag "shared")))
       (record Second (projections (s7 :tag "second")))
       (record Special (projections (s7 :tag "special" :constructor false))))")};
-    auto const output{scheme_constructors(ctx.diagnostics, graph).value()};
+    auto const output{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
     EXPECT_TRUE(output.contains("(export second shared)"));
     EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
     EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
@@ -77,7 +77,7 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
 
 TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
       (export-cpp (header "Inputs.h" (namespace ioj Bindings Mapping)))
         (enum-array Bindings :index @Mapping :value @NativeInt
           (projections (s7 :tag "bindings")))
@@ -85,11 +85,11 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
           (value Pause :serialized-name "General.Pause" :groups (general))
           (value Boost :serialized-name "Flight.Boost")))")};
 
-    auto const constructors{scheme_constructors(ctx.diagnostics, graph).value()};
+    auto const constructors{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
     EXPECT_TRUE(constructors.contains(
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
 
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 1u);
     expect_contains_all(files.front().content,
                         {"using Bindings = EnumArray<int, Mapping>",
@@ -100,12 +100,12 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
 
 TEST(RecordLowering, PackedAccessorIncludesItsExternalEnumHeader) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (enum Key (value First))
 (packed-record Flags (member ready bool :enum-accessor (@Key First)))
 (export-cpp (header "Keys.h" Key) (header "Fields.h" Flags))
 )")};
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     auto const header{std::ranges::find_if(
         files, [](auto const& file) { return file.path.filename() == "Fields.h"; })};
     ASSERT_NE(header, files.end());
@@ -114,12 +114,12 @@ TEST(RecordLowering, PackedAccessorIncludesItsExternalEnumHeader) {
 
 TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (export-cpp (header "Fields.h" Flags))
 (enum Key (value First))
 (packed-record Flags (member ready bool :enum-accessor (@Key First)))
 )")};
-    auto const output{check_export(ctx, graph)};
+    auto const output{check_export(ctx, analyzed)};
     ASSERT_FALSE(output);
     EXPECT_EQ(ctx.diagnostics.kind(output.error()), DiagnosticKind::missing_cpp_owner);
 }
@@ -127,16 +127,16 @@ TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
     for (auto const key : {"@Key Missing", "@Missing First", "@Key First", "@Key Alias"}) {
         TestContext ctx;
-        auto graph{analyze_source(ctx,
-                                  std::format(R"(
+        auto analyzed{analyze_source(ctx,
+                                     std::format(R"(
             (export-cpp (header "Fields.h" Key Flags))
               (enum Key
                 (value First :value -3) (value Alias :value -3))
               (record Flags
                 (member a bool :enum-accessor (@Key First))
                 (member b bool :enum-accessor ({}))))",
-                                              key))};
-        EXPECT_FALSE(graph && render_graph(ctx, *graph)) << key;
+                                                 key))};
+        EXPECT_FALSE(analyzed && render_graph(ctx, *analyzed)) << key;
     }
 }
 
@@ -144,8 +144,8 @@ class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, GetParam())};
-    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, graph));
+    auto analyzed{analyze_ok(ctx, GetParam())};
+    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph));
 }
 
 INSTANTIATE_TEST_SUITE_P(RecordLowering,
@@ -158,15 +158,15 @@ INSTANTIATE_TEST_SUITE_P(RecordLowering,
 
 TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx,
-                          R"(
+    auto analyzed{analyze_ok(ctx,
+                             R"(
         (external-type value) (export-cpp (map value "Value" :header "Project/Value.h")
                     (header "Records.h" (namespace project Position Sample)))
             (record Position (member x @Real) (member y @Real))
             (record Sample :export-specifier PROJECT_API
                 (member position @Position) (member values @value :count 3)))")};
 
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
 
     ASSERT_EQ(files.size(), 1U);
     auto const& output{files.front().content};
@@ -200,22 +200,23 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(RecordLowering, RejectsDuplicateFieldsDuringAnalysis) {
     TestContext ctx;
-    auto const graph{
+    auto const analyzed{
         analyze_source(ctx, "(record Record (member value @Real) (member value @Real))")};
-    ASSERT_FALSE(graph);
-    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::record_has_ambiguous_field);
+    ASSERT_FALSE(analyzed);
+    EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::record_has_ambiguous_field);
 }
 
 TEST(RecordLowering, RejectsZeroCountDuringAnalysis) {
     TestContext ctx;
-    auto const graph{analyze_source(ctx, "(record Record (member values @Real :count 0))")};
-    ASSERT_FALSE(graph);
-    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::count_must_be_greater_than_zero);
+    auto const analyzed{analyze_source(ctx, "(record Record (member values @Real :count 0))")};
+    ASSERT_FALSE(analyzed);
+    EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()),
+              DiagnosticKind::count_must_be_greater_than_zero);
 }
 
 TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
       (export-cpp (header "Records.h" Flags Config))
         (packed-record Flags (member Is-Active bool))
         (record Config
@@ -224,13 +225,13 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
           (member limit @NativeInt :default 10)
           (constructor limit Is_Active)
           (projections (s7 :tag "config"))))")};
-    auto const output{scheme_constructors(ctx.diagnostics, graph).value()};
+    auto const output{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
     EXPECT_TRUE(output.contains("#(:Is-Active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 
 TEST(RecordLowering, GeneratesSettingsMemberNames) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
         (export-cpp (header "Records.h" Config Range))
           (record Config :generate-member-names true
             (member max_speed @Real :default 2.)
@@ -242,19 +243,19 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
             (constructor all)
             (projections (s7 :tag "range")))
 )")};
-    auto const output{render_ok(ctx, graph).front().content};
+    auto const output{render_ok(ctx, analyzed).front().content};
     expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
 }
 
 TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     auto const render{[](std::string_view const options) {
         TestContext ctx;
-        auto const graph{
+        auto const analyzed{
             analyze_ok(ctx,
                        std::format(R"((export-cpp (header "Records.h" (namespace example Config)))
                 (record Config (member max_speed @Real :default 2.) {}))",
                                    options))};
-        auto const output{render_ok(ctx, graph)};
+        auto const output{render_ok(ctx, analyzed)};
         return output;
     }};
     auto const ordinary{render("")};
@@ -271,9 +272,9 @@ class InvalidRecordReader : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
     TestContext ctx;
-    auto const graph{analyze_source(
+    auto const analyzed{analyze_source(
         ctx, std::format(R"((export-cpp (header "Records.h" Config)) {})", GetParam()))};
-    EXPECT_FALSE(graph && lower_graph(ctx, *graph));
+    EXPECT_FALSE(analyzed && lower_graph(ctx, *analyzed));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -320,23 +321,23 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
 
 TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
         (export-cpp (header "Records.h" Sample Position))
         (record Sample (member position @Position))
         (record Position (member x @Real)))")};
 
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     auto const& output{files.front().content};
     EXPECT_LT(output.find("struct Position"), output.find("struct Sample"));
 }
 
 TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
         (export-cpp (header "Records.h" First Second))
         (record First (member next (type-ref @Second :form pointer)))
         (record Second (member next (type-ref @First :form pointer))))")};
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     auto const& output{files.front().content};
     expect_contains_all(output,
                         {"struct First;", "struct Second;", "Second* next;", "First* next;"});
@@ -350,23 +351,23 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
         R"((table B
             (column others (type-ref @A :form pointer))))"};
     for (int order{}; order < 2; ++order) {
-        auto graph{
+        auto analyzed{
             analyze_ok(ctx,
                        R"((export-cpp (header "Pointers.h" (namespace example::inner A B))))" +
                            std::string{declarations[0]} + std::string{declarations[1]})};
 
-        auto const a{*find_test_type(ctx.strings, graph, "A")};
-        auto const b{*find_test_type(ctx.strings, graph, "B")};
+        auto const a{*find_test_type(ctx.strings, analyzed.graph, "A")};
+        auto const b{*find_test_type(ctx.strings, analyzed.graph, "B")};
         auto const expect_target = [&](TypeId owner, TypeId target) {
-            auto const columns{graph.soas.members[owner]};
+            auto const columns{analyzed.graph.soas.members[owner]};
             ASSERT_EQ(columns.size(), 1U);
-            auto const occurrence{graph.soa_columns.type[columns.front()]};
-            EXPECT_EQ(graph.type(occurrence), target);
+            auto const occurrence{analyzed.graph.soa_columns.type[columns.front()]};
+            EXPECT_EQ(occurrence.type, target);
         };
         expect_target(a, b);
         expect_target(b, a);
 
-        auto const files{render_ok(ctx, graph)};
+        auto const files{render_ok(ctx, analyzed)};
         auto const& output{files.front().content};
         EXPECT_LT(output.find("namespace example::inner"), output.find("struct A;"));
         auto const view_definition{output.find("using Pointers =")};
@@ -376,6 +377,22 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
         EXPECT_EQ(output.find("struct A;", output.find("struct A;") + 1), std::string::npos);
         std::ranges::reverse(declarations);
     }
+}
+
+TEST(RecordLowering, UsesForwardDeclarationsAndCompleteTypesInDifferentHeaders) {
+    TestContext ctx;
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
+(record Item (member id @U32))
+(record Api (function get @Item))
+(record Box (member item @Item))
+(export-cpp (header "Item.h" (namespace data Item))
+            (header "Api.h" Api)
+            (header "Box.h" Box))
+)"))};
+    ASSERT_EQ(files.size(), 3U);
+    expect_contains_all(files[1].content, {"namespace data", "struct Item;"});
+    EXPECT_FALSE(files[1].content.contains("Item.h"));
+    EXPECT_TRUE(files[2].content.contains("#include \"Item.h\""));
 }
 
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
@@ -395,8 +412,8 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
         (facade Facade @External target (method reset @Void))
         (table Values (column xs @Real) (column ys @Real))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8))";
-    auto graph{analyze_ok(ctx, source)};
-    auto const files{render_ok(ctx, graph)};
+    auto analyzed{analyze_ok(ctx, source)};
+    auto const files{render_ok(ctx, analyzed)};
     auto const& output{files.front().content};
     for (auto const name : {"Record", "Packed", "Values"}) {
         EXPECT_NE(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;

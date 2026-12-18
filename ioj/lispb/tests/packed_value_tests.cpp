@@ -28,7 +28,7 @@ auto placement(BitLayout const& layout, std::string_view path) -> BitPlacement c
 
 TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (integer-scalar Index :bit-width 24)
         (integer-scalar Kind :bit-width 8)
         (packed-record EntityId :bits 33
@@ -38,8 +38,10 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
 
 (export-cpp (header "Values.h" EntityId Owner))
 )")};
-    auto const& child{graph.bit_layout(*find_test_type(ctx.strings, graph, "EntityId"))};
-    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Owner"))};
+    auto const& child{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "EntityId"))};
+    auto const& layout{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Owner"))};
     EXPECT_EQ(child.encoded_bits, 33U);
     EXPECT_EQ(storage_bits(child), 64U);
     EXPECT_EQ(layout.encoded_bits, 64U);
@@ -51,7 +53,7 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
 
 TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
     TestContext ctx;
-    auto graph{analyze_ok(ctx, R"(
+    auto analyzed{analyze_ok(ctx, R"(
 (integer-scalar Byte :bit-width 8)
         (record Sample (member value @Byte))
         (packed-record Samples
@@ -60,12 +62,13 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
 (export-cpp (header "Values.h" Samples))
 )")};
 
-    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Samples"))};
+    auto const& layout{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Samples"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "samples_0_value").offset, 0U);
     EXPECT_EQ(placement(layout, "samples_1_value").offset, 8U);
     EXPECT_EQ(placement(layout, "samples_2_value").offset, 16U);
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 1U);
     EXPECT_FALSE(files.front().content.contains("struct Sample\n"));
     EXPECT_TRUE(files.front().content.contains("samples_2_value()"));
@@ -104,7 +107,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
 
 TEST(PackedRecord, LogicalReferencesNeedNoCppSpelling) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (integer-scalar Index :bit-width 24)
         (record Target (member index @Index))
       (packed-record Handle
@@ -112,7 +115,8 @@ TEST(PackedRecord, LogicalReferencesNeedNoCppSpelling) {
 
 (export-cpp (header "Owners.h" Handle))
 )")};
-    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Handle"))};
+    auto const& layout{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Handle"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "target_index").offset, 0U);
 }
@@ -137,7 +141,7 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
 
 TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (integer-scalar Version :bit-width 4)
         (integer-scalar Length :bit-width 16)
         (packed-record Padding12 :bits 12)
@@ -147,19 +151,20 @@ TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
 (export-cpp (header "Values.h" Header))
 )")};
 
-    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Header"))};
+    auto const& layout{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
     EXPECT_EQ(placement(layout, "future").bits, 12U);
 
-    auto const files{render_ok(ctx, graph)};
+    auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 1U);
     expect_contains_none(files.front().content, {" future()", "set_future(", "future_value"});
 }
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (integer-scalar Index :bit-width 9)
         (tagged-union Choice
           (tag Operation :helpers (to-serialized-string))
@@ -171,11 +176,11 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 (export-cpp (header "Values.h" Choice Pair))
 )")};
 
-    auto const choice{*find_test_type(ctx.strings, graph, "Choice")};
-    auto const tag{*find_test_type(ctx.strings, graph, "Operation")};
+    auto const choice{*find_test_type(ctx.strings, analyzed.graph, "Choice")};
+    auto const tag{*find_test_type(ctx.strings, analyzed.graph, "Operation")};
     EXPECT_EQ(choice.kind(), LanguageKeyword::tagged_union);
     EXPECT_EQ(tag.kind(), LanguageKeyword::enum_);
-    auto const& layout{graph.bit_layout(choice)};
+    auto const& layout{analyzed.graph.bit_layout(choice)};
     EXPECT_EQ(layout.encoded_bits, 12U);
     EXPECT_EQ(storage_bits(layout), 16U);
     EXPECT_EQ(placement(layout, "kind").bits, 3U);
@@ -186,7 +191,8 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     EXPECT_EQ(layout.root.alternatives[1].guard.value, 5U);
     EXPECT_EQ(layout.root.alternatives[2].guard.value, 7U);
     EXPECT_FALSE(is_valid(layout.root.alternatives[2].payload));
-    auto const& pair{graph.bit_layout(*find_test_type(ctx.strings, graph, "Pair"))};
+    auto const& pair{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Pair"))};
     EXPECT_EQ(pair.encoded_bits, 24U);
     auto const left_kind_parent{placement(pair, "left_kind").parent};
     ASSERT_TRUE(is_valid(left_kind_parent));
@@ -197,9 +203,10 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"((tagged-union Action (case Idle)))")};
-    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Action"))};
-    EXPECT_TRUE(find_test_type(ctx.strings, graph, "ActionKind"));
+    auto const analyzed{analyze_ok(ctx, R"((tagged-union Action (case Idle)))")};
+    auto const& layout{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Action"))};
+    EXPECT_TRUE(find_test_type(ctx.strings, analyzed.graph, "ActionKind"));
     EXPECT_EQ(layout.encoded_bits, 1U);
     EXPECT_EQ(storage_bits(layout), 8U);
     ASSERT_EQ(layout.placements.size(), 1U);
@@ -210,7 +217,7 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
 
 TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
 (integer-scalar Low :bit-width 3)
         (integer-scalar Delta :bit-width 5 :signed true)
         (packed-record Padding2 :bits 2)
@@ -225,13 +232,15 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
 (export-cpp (header "Values.h" Defaults SameInvalid DistinctInvalid))
 )")};
 
-    auto const& layout{graph.bit_layout(*find_test_type(ctx.strings, graph, "Defaults"))};
+    auto const& layout{
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Defaults"))};
     EXPECT_EQ(layout.default_raw_value, std::uint64_t{5U | (29U << 5)});
+    EXPECT_EQ(analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "SameInvalid"))
+                  .default_raw_value,
+              253U);
     EXPECT_EQ(
-        graph.bit_layout(*find_test_type(ctx.strings, graph, "SameInvalid")).default_raw_value,
-        253U);
-    EXPECT_EQ(
-        graph.bit_layout(*find_test_type(ctx.strings, graph, "DistinctInvalid")).default_raw_value,
+        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "DistinctInvalid"))
+            .default_raw_value,
         7U);
 }
 
