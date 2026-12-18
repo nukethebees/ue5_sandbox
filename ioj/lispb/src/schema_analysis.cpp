@@ -7,7 +7,6 @@
 #include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
@@ -639,38 +638,35 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
 }
 
 auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
-    -> ErrorOr<ModuleSettingsId> {
-    using Result = ErrorOr<ModuleSettingsId>;
+    -> ErrorOr<cpp::FileOptions> {
+    using Result = ErrorOr<cpp::FileOptions>;
 
-    auto source_result{optional_string(fields, P::source)};
-    RETURN_IF_ERROR(source_result);
-    auto const source{*source_result};
-    auto& records{graph.module_settings_store};
-    auto const record_id{records.append()};
+    cpp::FileOptions file_options;
 
     if (header) {
-        ASSIGN_OR_RETURN(records.header[record_id], text_id(fields.positional(0), "header path"));
-        records.name[record_id] = records.header[record_id];
+        ASSIGN_OR_RETURN(file_options.header, text_id(fields.positional(0), "header path"));
+        file_options.name = file_options.header;
     } else {
-        ASSIGN_OR_RETURN(records.name[record_id], symbol(fields.positional(0), "module name"));
+        ASSIGN_OR_RETURN(file_options.name, symbol(fields.positional(0), "module name"));
         auto path{fields.required(diagnostics, P::header)};
         RETURN_IF_ERROR(path);
-        ASSIGN_OR_RETURN(records.header[record_id], text_id(*path, "header path"));
+        ASSIGN_OR_RETURN(file_options.header, text_id(*path, "header path"));
     }
 
-    records.source[record_id] = source;
-    ASSIGN_OR_RETURN(records.namespace_name[record_id],
-                     optional_string(fields, P::namespace_, &SchemaAnalyzer::symbol));
+    if (auto source{fields.optional(P::source)}) {
+        ASSIGN_OR_RETURN(file_options.source, text_id(*source, "source"));
+        if (!file_options.source.value) {
+            return err<Result>(diagnostics.add<DiagnosticKind::module_source_must_not_be_empty>(
+                {}, str(file_options.name)));
+        }
+    }
 
-    auto cpp_lines_or_result{cpp_lines_or(fields, P::prelude)};
-    RETURN_IF_ERROR(cpp_lines_or_result);
-    records.prelude_lines.set(record_id, *cpp_lines_or_result);
-
-    auto cpp_lines_or_result2{cpp_lines_or(fields, P::epilogue)};
-    RETURN_IF_ERROR(cpp_lines_or_result2);
-    records.epilogue_lines.set(record_id, *cpp_lines_or_result2);
-
-    return ok<Result>(record_id);
+    if (auto scope{fields.optional(P::namespace_)}) {
+        ASSIGN_OR_RETURN(file_options.namespace_name, symbol(*scope, "namespace"));
+    }
+    ASSIGN_OR_RETURN(file_options.prelude_lines, cpp_lines_or(fields, P::prelude));
+    ASSIGN_OR_RETURN(file_options.epilogue_lines, cpp_lines_or(fields, P::epilogue));
+    return ok<Result>(std::move(file_options));
 }
 
 auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRelationId> {
@@ -1725,8 +1721,8 @@ static auto analyze_items(Fields const& fields, auto analyze) -> DiagnosticId {
     return first;
 }
 
-auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle> {
-    using Result = ErrorOr<ModuleHandle>;
+auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<cpp::SettingsRequest> {
+    using Result = ErrorOr<cpp::SettingsRequest>;
 
     auto const [form, head]{item};
     auto fields_result2{read_fields(form,
@@ -1772,17 +1768,14 @@ auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<Mod
         return {};
     }));
 
-    auto& records{graph.settings_modules};
-    auto const record_id{records.append()};
-    ASSIGN_OR_RETURN(records.settings[record_id], analyze_module_settings(fields));
-    records.span[record_id] = forms.token_span(tokens, form);
-
-    records.storage[record_id] = storage->type;
-    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(fields));
-    records.categories.set(record_id, categories);
-    records.settings_list.set(record_id, settings);
-
-    return ok<Result>(record_id);
+    cpp::SettingsRequest request;
+    ASSIGN_OR_RETURN(request.file, analyze_module_settings(fields));
+    request.span = forms.token_span(tokens, form);
+    request.storage = storage->type;
+    ASSIGN_OR_RETURN(request.export_specifier, analyze_export_specifier(fields));
+    request.categories = std::move(categories);
+    request.settings = std::move(settings);
+    return ok<Result>(std::move(request));
 }
 
 auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
@@ -1824,10 +1817,10 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
             forms.token_span(tokens, form), sources.strings().view(graph.name(*id)));
     }
 
-    graph.mappings.emplace(*id,
-                           CppMapping{sources.strings().intern(*spelling),
-                                      header->value_or(StringId{}),
-                                      forms.token_span(tokens, form)});
+    requests.mappings.emplace(*id,
+                              cpp::Mapping{sources.strings().intern(*spelling),
+                                           header->value_or(StringId{}),
+                                           forms.token_span(tokens, form)});
     return {};
 }
 
@@ -1858,8 +1851,8 @@ auto SchemaAnalyzer::analyze_external(FormId form, TypeId id) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
-    using Result = ErrorOr<ModuleHandle>;
+auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> {
+    using Result = ErrorOr<cpp::HeaderRequest>;
 
     auto fields{
         read_fields(form, P::header, 1, is_cpp_header_properties, is_cpp_header_declarations)};
@@ -1877,13 +1870,11 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
                 forms.token_span(tokens, form), "namespace"));
         }
 
-        ASSIGN_OR_RETURN(graph.module_settings_store.namespace_name[*settings],
-                         symbol(body[1], "namespace"));
+        ASSIGN_OR_RETURN(settings->namespace_name, symbol(body[1], "namespace"));
         names = body.subspan(2);
     }
 
-    if (names.empty() ||
-        sources.strings().view(graph.module_settings_store.header[*settings]).empty()) {
+    if (names.empty() || sources.strings().view(settings->header).empty()) {
         return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
             forms.token_span(tokens, form), "header"));
     }
@@ -1905,16 +1896,11 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
         members.push_back(type);
     }
 
-    auto& groups{graph.output_groups};
-    auto const group{groups.append()};
-    groups.settings[group] = *settings;
-    groups.declarations.set(group, members);
-
-    return ok<Result>(group);
+    return ok<Result>(std::move(*settings), std::move(members));
 }
 
-auto SchemaAnalyzer::analyze() -> ErrorOr<TypeGraph> {
-    using Result = ErrorOr<TypeGraph>;
+auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
+    using Result = ErrorOr<AnalyzedSchema>;
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
     for (auto const& [id, type] : definitions) {
@@ -1937,16 +1923,25 @@ auto SchemaAnalyzer::analyze() -> ErrorOr<TypeGraph> {
     }
 
     for (auto const& [source, item] : outputs) {
+        if (item.keyword == P::settings_module) {
+            file = source;
+            ASSIGN_OR_RETURN(requests.settings.emplace_back(), analyze_settings_module(item));
+        }
+    }
+    RETURN_IF_ERROR(finalize());
+
+    StringId constructors_path;
+    for (auto const& [source, item] : outputs) {
         file = source;
         if (item.keyword == P::s7_constructors) {
             auto fields{read_fields(item.form, P::s7_constructors, 1)};
             RETURN_IF_ERROR(fields);
-            if (graph.constructors_path.value) {
+            if (constructors_path.value) {
                 return err<Result>(diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
                     forms.token_span(tokens, item.form), "s7-constructors"));
             }
 
-            ASSIGN_OR_RETURN(graph.constructors_path,
+            ASSIGN_OR_RETURN(constructors_path,
                              text_id(fields->positional(0), "constructors path"));
         } else if (item.keyword == P::export_cpp) {
             auto fields{read_fields(item.form, P::export_cpp, 0, nullptr, is_cpp_exports)};
@@ -1956,21 +1951,13 @@ auto SchemaAnalyzer::analyze() -> ErrorOr<TypeGraph> {
                 if (child.keyword == P::map) {
                     RETURN_IF_ERROR(analyze_map(child.form));
                 } else {
-                    ASSIGN_OR_RETURN(graph.modules.emplace_back(), analyze_header(child.form));
+                    ASSIGN_OR_RETURN(requests.headers.emplace_back(), analyze_header(child.form));
                 }
             }
         }
     }
 
-    for (auto const& [source, item] : outputs) {
-        if (item.keyword == P::settings_module) {
-            file = source;
-            ASSIGN_OR_RETURN(graph.modules.emplace_back(), analyze_settings_module(item));
-        }
-    }
-
-    RETURN_IF_ERROR(finalize());
-    return ok<Result>(std::move(graph));
+    return ok<Result>(std::move(graph), std::move(requests), constructors_path);
 }
 
 }

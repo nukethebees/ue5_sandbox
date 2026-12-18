@@ -31,9 +31,8 @@ class ModuleAssembler : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto assemble_module(LoweringContext& ctx,
-                         ModuleSettingsId settings,
+                         FileOptions const& settings,
                          std::span<DeclarationEmission> emissions) -> std::vector<ModuleId> {
-        auto const& settings_store{ctx.semantic.module_settings_store};
         auto const has_output{
             std::ranges::any_of(emissions, [](DeclarationEmission const& emission) {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
@@ -49,11 +48,11 @@ class ModuleAssembler : public CppIRBuilder {
         auto source{node_list()};
         header.add(include_dependencies(), 2);
 
-        if (!settings_store.prelude_lines[settings].empty()) {
-            header.add(raw_lines(settings_store.prelude_lines[settings]), 2);
+        if (!settings.prelude_lines.empty()) {
+            header.add(raw_lines(settings.prelude_lines), 2);
         }
 
-        if (settings_store.source[settings].has_value()) {
+        if (settings.source.value) {
             source.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted), 2);
             source.add(include_dependencies(), 2);
         }
@@ -73,8 +72,8 @@ class ModuleAssembler : public CppIRBuilder {
             }
 
             auto nodes{header_declarations.build()};
-            if (auto const namespace_name{settings_store.namespace_name[settings]}) {
-                header_sections.add(namespace_node(*namespace_name, nodes));
+            if (auto const namespace_name{settings.namespace_name}; namespace_name.value) {
+                header_sections.add(namespace_node(namespace_name, nodes));
             } else {
                 header_sections.append(nodes);
             }
@@ -137,14 +136,13 @@ class ModuleAssembler : public CppIRBuilder {
         header.append(header_sections.build());
         header.append(header_global.build());
 
-        if (!settings_store.epilogue_lines[settings].empty()) {
-            header.add(raw_lines(settings_store.epilogue_lines[settings]), 2);
+        if (!settings.epilogue_lines.empty()) {
+            header.add(raw_lines(settings.epilogue_lines), 2);
         }
 
-        if (settings_store.namespace_name[settings]) {
+        if (settings.namespace_name.value) {
             if (!source_nodes.empty()) {
-                source.add(namespace_node(*settings_store.namespace_name[settings],
-                                          std::move(source_nodes)));
+                source.add(namespace_node(settings.namespace_name, std::move(source_nodes)));
             }
         } else {
             source.append(std::move(source_nodes));
@@ -153,18 +151,16 @@ class ModuleAssembler : public CppIRBuilder {
         CppFileFlags file_flags;
         file_flags.set_clang_format_off(!format_generated);
         file_flags.set_format_generated(format_generated);
-        auto const header_file{add_file({.path = settings_store.header[settings],
-                                         .nodes = header.build(),
-                                         .flags = file_flags})};
+        auto const header_file{
+            add_file({.path = settings.header, .nodes = header.build(), .flags = file_flags})};
         CppFileId source_file;
 
-        if (auto const path{settings_store.source[settings]}; path) {
+        if (auto const path{settings.source}; path.value) {
             file_flags.set_pragma_once(false);
-            source_file = add_file({.path = *path, .nodes = source.build(), .flags = file_flags});
+            source_file = add_file({.path = path, .nodes = source.build(), .flags = file_flags});
         }
 
-        std::vector<ModuleId> modules{
-            append_module(settings_store.name[settings], header_file, source_file)};
+        std::vector<ModuleId> modules{append_module(settings.name, header_file, source_file)};
 
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
@@ -178,13 +174,12 @@ class ModuleAssembler : public CppIRBuilder {
 
             reader.new_lines(2);
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
-            auto const reader_path{
-                record_reader_header_path(ctx.text(settings_store.header[settings]))};
+            auto const reader_path{record_reader_header_path(ctx.text(settings.header))};
             auto const file{add_file({.path = store_text(reader_path),
                                       .nodes = reader.build(),
                                       .flags = CppFileDefinition::formatted_header})};
-            modules.push_back(append_module(
-                store_text(ctx.text(settings_store.name[settings]) + "Reader"), file, {}));
+            modules.push_back(
+                append_module(store_text(ctx.text(settings.name) + "Reader"), file, {}));
         }
 
         return modules;
@@ -194,7 +189,7 @@ class ModuleAssembler : public CppIRBuilder {
 } // namespace
 
 auto assemble_module(LoweringContext& ctx,
-                     ModuleSettingsId settings,
+                     FileOptions const& settings,
                      std::span<DeclarationEmission> emissions) -> std::vector<ModuleId> {
     return ModuleAssembler{ctx.ir}.assemble_module(ctx, settings, emissions);
 }

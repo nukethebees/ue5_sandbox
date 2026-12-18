@@ -1,4 +1,6 @@
 #pragma once
+#include "cpp_requests.h"
+
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -26,7 +28,11 @@
 namespace lispb {
 class Evaluator;
 
-struct ModuleHandle;
+struct AnalyzedSchema {
+    TypeGraph graph;
+    cpp::Requests cpp;
+    StringId constructors_path;
+};
 
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
@@ -37,6 +43,7 @@ struct SchemaAnalyzer {
 
     SourceFileId file{};
     TypeGraph graph;
+    cpp::Requests requests;
     std::map<BindingId, TypeId> definitions;
 
     struct Output {
@@ -47,7 +54,7 @@ struct SchemaAnalyzer {
     std::vector<Output> outputs;
 
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
-    auto analyze() -> ErrorOr<TypeGraph>;
+    auto analyze() -> ErrorOr<AnalyzedSchema>;
 
     std::set<BindingId> assigned;
 
@@ -96,8 +103,8 @@ struct SchemaAnalyzer {
     auto export_binding(FormId form) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_external(FormId form, TypeId id) -> DiagnosticId;
-    auto analyze_header(FormId form) -> ErrorOr<ModuleHandle>;
-    auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
+    auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;
+    auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<cpp::SettingsRequest>;
 
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
@@ -143,7 +150,7 @@ struct SchemaAnalyzer {
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_module_settings(Fields const& fields, bool header = false)
-        -> ErrorOr<ModuleSettingsId>;
+        -> ErrorOr<cpp::FileOptions>;
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
     auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
 

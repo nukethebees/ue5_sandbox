@@ -18,7 +18,8 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            Project const& project,
-                           TypeGraph const& graph) -> DiagnosticId;
+                           TypeGraph const& graph,
+                           StringId path) -> DiagnosticId;
 
 auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,

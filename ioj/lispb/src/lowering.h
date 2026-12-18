@@ -9,10 +9,7 @@
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/indices.h>
 
@@ -24,15 +21,15 @@
 namespace lispb::cpp::detail {
 
 auto assemble_module(LoweringContext& ctx,
-                     ModuleSettingsId settings,
+                     FileOptions const& settings,
                      std::span<DeclarationEmission> emissions) -> std::vector<ModuleId>;
 auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
 auto lower_packed_value(LoweringContext& ctx, TypeId semantic_type) -> DeclarationEmission;
-auto lower_enum(LoweringContext& ctx, TypeId schema, ModuleSettingsId settings)
+auto lower_enum(LoweringContext& ctx, TypeId schema, FileOptions const& settings)
     -> ErrorOr<DeclarationEmission>;
 auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
 auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission;
-auto lower_settings_module(LoweringContext& ctx, ModuleHandle module)
+auto lower_settings_module(LoweringContext& ctx, SettingsRequest const& module)
     -> ErrorOr<std::vector<ModuleId>>;
 
 } // namespace lispb::cpp::detail

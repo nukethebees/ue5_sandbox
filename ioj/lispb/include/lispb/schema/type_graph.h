@@ -13,9 +13,6 @@
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
@@ -25,7 +22,6 @@
 #include <lispb/schema/declarations/setting_category_schemas.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
@@ -41,11 +37,6 @@
 #include <vector>
 
 namespace lispb {
-struct CppMapping {
-    StringId spelling;
-    StringId header;
-    SourceSpan span;
-};
 
 struct SettingPath : RecordFieldPath {
     TypeId owner;
@@ -54,13 +45,8 @@ struct SettingPath : RecordFieldPath {
 class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
-    std::vector<ModuleHandle> modules;
-    auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
-
-    std::map<TypeId, CppMapping> mappings;
     std::map<TypeId, SchemaInitializer> external_defaults;
     std::map<TypeId, LanguageKeyword> float_formats;
-    StringId constructors_path;
 
     InitializerValues initializers;
     ChildOccurrences children;
@@ -70,8 +56,6 @@ class TypeGraph {
     FacadeSchemas facades;
     FunctionSchemas functions;
     IntegerScalarSchemas integer_scalars;
-    ModuleSettingsStore module_settings_store;
-    OutputGroups output_groups;
     PackedNamedCodeSchemas packed_named_codes;
     ParameterSchemas parameters;
     RecordSchemas records;
@@ -80,7 +64,6 @@ class TypeGraph {
     SettingCategorySchemas setting_categories;
     SettingControlSchemas setting_controls;
     SettingSchemas settings;
-    SettingsModuleSchemas settings_modules;
 
     SoaMaskDimensionSchemas soa_mask_dimensions;
     SoaMemberSchemas soa_columns;

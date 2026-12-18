@@ -13,12 +13,10 @@
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
@@ -230,22 +228,17 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
 }
 
 auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
-    auto const& modules{graph.settings_modules};
     auto const& settings{graph.settings};
     auto const& fields{graph.records.fields};
-    for (auto module : graph.modules) {
-        if (module.kind() != LanguageKeyword::settings_module) {
-            continue;
-        }
-
-        auto const state{modules.storage[module]};
+    for (auto const& module : requests.settings) {
+        auto const state{module.storage};
         if (state.kind() != LanguageKeyword::record) {
             return diagnostics.add<
                 DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
-                modules.span[module]);
+                module.span);
         }
 
-        for (auto setting : modules.settings_list[module]) {
+        for (auto setting : module.settings) {
             auto const group{fields[state].find(settings.category[setting])};
             if (!group || group->storage.value) {
                 return diagnostics
@@ -536,19 +529,6 @@ auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
     return names_[index(id)];
-}
-
-auto TypeGraph::module_settings(ModuleHandle id) const -> ModuleSettingsId {
-    switch (id.kind()) {
-        case LanguageKeyword::export_cpp:
-            return output_groups.settings[id];
-        case LanguageKeyword::settings_module:
-            return settings_modules.settings[id];
-        default:
-            assert(false);
-
-            std::unreachable();
-    }
 }
 
 }

@@ -185,8 +185,8 @@ void Compiler::reset_compilation() {
     sources_.refresh();
 }
 
-auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorOr<TypeGraph> {
-    using Result = ErrorOr<TypeGraph>;
+auto Compiler::analyze(Project const& project, ProjectModuleId target) -> ErrorOr<AnalyzedSchema> {
+    using Result = ErrorOr<AnalyzedSchema>;
     auto files{load_files(project, target)};
     RETURN_IF_ERROR(files);
 
@@ -208,13 +208,14 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     reset_compilation();
     TemporaryStringScope temporary_strings{strings_};
 
-    auto const graph{analyze(project, target)};
-    RETURN_IF_ERROR(graph);
+    auto analyzed{analyze(project, target)};
+    RETURN_IF_ERROR(analyzed);
+    auto const& graph{analyzed->graph};
 
     cpp::CppTypes types{strings_};
     cpp::CppIR ir{strings_, types};
-    cpp::ModuleLowerer lowerer{diagnostics_, ir, *graph};
-    auto const modules{lowerer.lower_modules()};
+    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph};
+    auto const modules{lowerer.lower_modules(std::move(analyzed->cpp))};
     RETURN_IF_ERROR(modules);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};
@@ -227,8 +228,9 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
     collect_cpp_artifacts(compilation, *rendered);
-    RETURN_IF_ERROR(generate_constructors(diagnostics_, compilation, project, *graph));
-    RETURN_IF_ERROR(generate_documentation(diagnostics_, compilation, project, target, *graph));
+    RETURN_IF_ERROR(generate_constructors(
+        diagnostics_, compilation, project, graph, analyzed->constructors_path));
+    RETURN_IF_ERROR(generate_documentation(diagnostics_, compilation, project, target, graph));
 
     return ok<Result>(std::move(compilation), std::move(publication));
 }

@@ -134,10 +134,10 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            Project const& project,
-                           TypeGraph const& graph) -> DiagnosticId {
+                           TypeGraph const& graph,
+                           StringId path) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const path{graph.constructors_path};
     if (path.value) {
         auto constructors{cpp::scheme_constructors(diagnostics, graph)};
         RETURN_IF_ERROR(constructors);

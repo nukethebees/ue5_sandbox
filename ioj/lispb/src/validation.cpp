@@ -20,9 +20,6 @@
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -32,7 +29,6 @@
 #include <lispb/schema/declarations/setting_category_schemas.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
@@ -417,27 +413,20 @@ class Validator {
         return {};
     }
 
-    auto validate_settings(lispb::ModuleSettingsId const& settings) -> DiagnosticId {
+    auto validate_settings(cpp::FileOptions const& settings) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{graph_.module_settings_store};
+        RETURN_IF_ERROR(require_value(text(settings.name), "Module name"));
 
-        RETURN_IF_ERROR(require_value(text(modules.name[settings]), "Module name"));
-
-        if (text(modules.header[settings]).empty()) {
+        if (text(settings.header).empty()) {
             return diagnostics_.add<DiagnosticKind::module_header_must_not_be_empty>(
-                {}, text(modules.name[settings]));
+                {}, text(settings.name));
         }
 
-        if (modules.source[settings].has_value() && view(*modules.source[settings]).empty()) {
-            return diagnostics_.add<DiagnosticKind::module_source_must_not_be_empty>(
-                {}, text(modules.name[settings]));
-        }
-
-        if (modules.namespace_name[settings].has_value()) {
+        if (settings.namespace_name.value) {
             RETURN_IF_ERROR(require_qualified_identifier(
-                *modules.namespace_name[settings],
-                std::format("Module '{}' namespace", text(modules.name[settings]))));
+                settings.namespace_name,
+                std::format("Module '{}' namespace", text(settings.name))));
         }
 
         return {};
@@ -660,7 +649,7 @@ class Validator {
         return {};
     }
 
-    auto validate_soa(lispb::ModuleHandle const& module,
+    auto validate_soa(cpp::FileOptions const& file,
                       std::span<lispb::TypeId const> schemas,
                       cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
@@ -823,9 +812,7 @@ class Validator {
                         "SOA '{}' function '{}'", schema_name, text(functions.name[function]))};
                     RETURN_IF_ERROR(validate_function(function, types, ctx, function_signatures));
 
-                    if (functions.definition_in_source[function] &&
-                        !graph_.module_settings_store
-                             .source[graph_.output_groups.settings[module]]) {
+                    if (functions.definition_in_source[function] && !file.source.value) {
                         return diagnostics_
                             .add<DiagnosticKind::out_of_line_function_requires_a_source_output>(
                                 {}, ctx);
@@ -861,7 +848,7 @@ class Validator {
     }
 
     auto validate_facade(lispb::TypeId const& facade,
-                         lispb::ModuleSettingsId const& settings,
+                         cpp::FileOptions const& settings,
                          cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -876,8 +863,7 @@ class Validator {
             return diagnostics_.add<DiagnosticKind::must_have_methods>({}, facade_context);
         }
 
-        if (facades.definitions_in_source[facade] &&
-            !graph_.module_settings_store.source[settings].has_value()) {
+        if (facades.definitions_in_source[facade] && !settings.source.value) {
             return diagnostics_.add<DiagnosticKind::definitions_in_source_require_a_source_output>(
                 {}, facade_context);
         }
@@ -943,40 +929,37 @@ class Validator {
         return {};
     }
 
-    auto validate_settings_module(lispb::ModuleHandle const& module, cpp::CppTypes& types)
+    auto validate_settings_module(cpp::SettingsRequest const& module, cpp::CppTypes& types)
         -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{graph_.settings_modules};
         auto const& settings{graph_.settings};
         auto const& controls{graph_.setting_controls};
-        auto const storage{modules.storage[module]};
+        auto const storage{module.storage};
         if (!output.module(storage).value) {
             return diagnostics_.add<
                 DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
-                modules.span[module]);
+                module.span);
         }
         auto const& categories{graph_.setting_categories};
 
-        auto const ctx{
-            std::format("Settings module '{}'",
-                        text(graph_.module_settings_store.name[modules.settings[module]]))};
-        if (!graph_.module_settings_store.source[modules.settings[module]].has_value()) {
+        auto const ctx{std::format("Settings module '{}'", text(module.file.name))};
+        if (!module.file.source.value) {
             return diagnostics_.add<DiagnosticKind::must_have_a_source_output>({}, ctx);
         }
 
-        RETURN_IF_ERROR(check_specifier(modules.export_specifier[module]));
-        if (modules.categories[module].empty()) {
+        RETURN_IF_ERROR(check_specifier(module.export_specifier));
+        if (module.categories.empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_categories>({}, ctx);
         }
 
-        if (modules.settings_list[module].empty()) {
+        if (module.settings.empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_settings>({}, ctx);
         }
 
         std::set<std::string> category_names;
 
-        for (auto const category : modules.categories[module]) {
+        for (auto const category : module.categories) {
 
             RETURN_IF_ERROR(require_value(text(categories.label[category]),
                                           std::format("{} category label", ctx)));
@@ -990,7 +973,7 @@ class Validator {
 
         std::set<std::string> setting_names;
 
-        for (auto const setting : modules.settings_list[module]) {
+        for (auto const setting : module.settings) {
             auto const control{settings.control[setting]};
             auto const setting_context{
                 std::format("{} setting '{}'", ctx, text(settings.name[setting]))};
@@ -1082,23 +1065,20 @@ class Validator {
         return {};
     }
 
-    auto validate_output(lispb::ModuleHandle const& module,
+    auto validate_output(cpp::ResolvedHeader const& module,
 
                          std::map<std::string, TypeId>& generated_names,
                          cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{graph_.output_groups};
-        auto const& settings{graph_.module_settings_store};
-
         std::vector<lispb::TypeId> schemas;
 
         std::set<lispb::StringId> local_generated_names;
-        auto const settings_row{modules.settings[module]};
-        auto const namespace_name{settings.namespace_name[settings_row]};
-        auto const prefix{namespace_name ? text(*namespace_name) + "::" : std::string{}};
+        auto const& settings{module.file};
+        auto const namespace_name{settings.namespace_name};
+        auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
 
-        for (auto const declaration : output.order.at(module)) {
+        for (auto const declaration : module.order) {
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
@@ -1141,7 +1121,7 @@ class Validator {
                 if (!local_generated_names.insert(generated_name).second || soa_collision ||
                     helper_collision || namespace_collision) {
                     return diagnostics_.add<DiagnosticKind::generated_cpp_name_collision_in_module>(
-                        {}, text(settings.name[modules.settings[module]]), text(generated_name));
+                        {}, text(settings.name), text(generated_name));
                 }
             }
 
@@ -1183,7 +1163,7 @@ class Validator {
                     }
                     case LanguageKeyword::facade: {
 
-                        RETURN_IF_ERROR(validate_facade(value, modules.settings[module], types));
+                        RETURN_IF_ERROR(validate_facade(value, settings, types));
 
                         break;
                     }
@@ -1199,21 +1179,19 @@ class Validator {
         }
 
         if (!schemas.empty()) {
-            RETURN_IF_ERROR(validate_soa(module, schemas, types));
+            RETURN_IF_ERROR(validate_soa(settings, schemas, types));
         }
 
         return {};
     }
 
-    auto run(cpp::CppTypes& types) -> DiagnosticId {
+    auto run(cpp::Requests requests, cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
-
-        auto const& settings{graph_.module_settings_store};
 
         std::set<std::string> output_paths;
         std::map<std::string, TypeId> generated_names;
-        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, types));
-        for (auto const& [id, mapping] : graph_.mappings) {
+        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, requests, types));
+        for (auto const& [id, mapping] : requests.mappings) {
             auto const name{text(graph_.name(id))};
             RETURN_IF_ERROR(require_value(name, "Type name"));
             RETURN_IF_ERROR(
@@ -1224,32 +1202,27 @@ class Validator {
             }
         }
 
-        for (auto const module : graph_.modules) {
-            auto const settings_id{graph_.module_settings(module)};
-            RETURN_IF_ERROR(validate_settings(settings_id));
-
-            for (auto const& path :
-                 {std::optional{settings.header[settings_id]}, settings.source[settings_id]}) {
-                if (path.has_value() && path->value != 0 &&
-                    !output_paths.insert(output_path_key(std::filesystem::path{text(*path)}))
+        auto validate_file = [&](cpp::FileOptions const& file) -> DiagnosticId {
+            RETURN_IF_ERROR(validate_settings(file));
+            for (auto path : {file.header, file.source}) {
+                if (path.value &&
+                    !output_paths.insert(output_path_key(std::filesystem::path{text(path)}))
                          .second) {
                     return diagnostics_.add<DiagnosticKind::duplicate_generated_output_path>(
-                        {}, text(*path));
+                        {}, text(path));
                 }
             }
+            return {};
+        };
 
-            switch (module.kind()) {
-                case LanguageKeyword::export_cpp:
-                    RETURN_IF_ERROR(validate_output(module, generated_names, types));
-                    break;
-                case LanguageKeyword::settings_module:
-                    RETURN_IF_ERROR(validate_settings_module(module, types));
-                    break;
-                default:
-                    std::unreachable();
-            }
+        for (auto const& header : output.headers) {
+            RETURN_IF_ERROR(validate_file(header.file));
+            RETURN_IF_ERROR(validate_output(header, generated_names, types));
         }
-
+        for (auto const& module : output.settings) {
+            RETURN_IF_ERROR(validate_file(module.file));
+            RETURN_IF_ERROR(validate_settings_module(module, types));
+        }
         return cpp::project_packed(diagnostics_, graph_, output);
     }
 
@@ -1264,11 +1237,13 @@ class Validator {
 
 } // namespace
 
-auto resolve_cpp_export(Diagnostics& diagnostics, TypeGraph const& graph, cpp::CppTypes& types)
-    -> ErrorOr<cpp::CppExport> {
+auto resolve_cpp_export(Diagnostics& diagnostics,
+                        TypeGraph const& graph,
+                        cpp::Requests requests,
+                        cpp::CppTypes& types) -> ErrorOr<cpp::CppExport> {
     using Result = ErrorOr<cpp::CppExport>;
     Validator validator{diagnostics, graph};
-    RETURN_IF_ERROR(validator.run(types));
+    RETURN_IF_ERROR(validator.run(std::move(requests), types));
     return ok<Result>(std::move(validator.output));
 }
 

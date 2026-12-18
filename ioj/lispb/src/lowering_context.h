@@ -4,7 +4,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/indices.h>
 
 #include <optional>

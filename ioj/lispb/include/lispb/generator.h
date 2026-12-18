@@ -2,7 +2,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/generated_file.h>
-#include <lispb/schema/declarations/module_handle.h>
 
 #include <filesystem>
 #include <span>
@@ -15,6 +14,7 @@ class TypeGraph;
 
 namespace lispb::cpp {
 class CppIR;
+struct Requests;
 namespace detail {
 struct LoweringContext;
 }
@@ -26,7 +26,7 @@ struct ModuleLowerer {
     CppIR& ir;
     TypeGraph const& graph;
 
-    auto lower_modules() -> ErrorOr<std::vector<ModuleId>>;
+    auto lower_modules(Requests requests) -> ErrorOr<std::vector<ModuleId>>;
 
   private:
     auto lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::vector<ModuleId>>;

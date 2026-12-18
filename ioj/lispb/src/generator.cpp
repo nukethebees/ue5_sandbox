@@ -27,7 +27,6 @@
 #include <lispb/path_utils.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>

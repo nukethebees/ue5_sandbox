@@ -3,7 +3,6 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>

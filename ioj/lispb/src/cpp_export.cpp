@@ -8,6 +8,7 @@
 #include <lispb/strings.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <format>
 #include <optional>
 #include <span>
@@ -15,6 +16,22 @@
 #include <utility>
 
 namespace lispb::cpp {
+auto module_include_path(std::string_view const header) -> std::string {
+    std::filesystem::path const file{header};
+    auto const path{file.generic_string()};
+    constexpr std::string_view prefix{"include/"};
+
+    if (path.starts_with(prefix)) {
+        return path.substr(prefix.size());
+    }
+
+    if (auto const root{path.rfind("/include/")}; root != std::string::npos) {
+        return path.substr(root + 1 + prefix.size());
+    }
+
+    return file.filename().generic_string();
+}
+
 namespace {
 using K = LanguageKeyword;
 
@@ -126,8 +143,10 @@ auto CppExport::lower_type(CppTypes& types,
     return type;
 }
 
-auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTypes& types)
-    -> DiagnosticId {
+auto CppExport::resolve(Diagnostics& diagnostics,
+                        TypeGraph const& graph,
+                        Requests const& requests,
+                        CppTypes& types) -> DiagnosticId {
     using Result = DiagnosticId;
     auto& strings{types.strings()};
     auto text = [&](StringId name) { return std::string{strings.view(name)}; };
@@ -138,7 +157,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
     representations.at(TypeId::boolean()) = {
         types.spelling_id(types.std.bool_), {}, {}, types.std.bool_};
 
-    for (auto const& [id, mapping] : graph.mappings) {
+    for (auto const& [id, mapping] : requests.mappings) {
         auto const name{text(mapping.spelling)};
         std::vector<TypeDependencyId> includes;
         if (mapping.header.value) {
@@ -158,17 +177,12 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
     }
 
     std::set<ModuleHandle> reader_modules;
-    for (auto group : graph.modules) {
-        if (group.kind() != K::export_cpp) {
-            continue;
-        }
+    for (auto const& request : requests.headers) {
 
-        auto const settings{graph.module_settings(group)};
-        auto const& modules{graph.module_settings_store};
-        auto const scope{modules.namespace_name[settings].value_or(StringId{})};
-        headers[group] = strings.intern(module_include_path(text(modules.header[settings])));
+        auto const scope{request.file.namespace_name};
+        headers[group] = strings.intern(module_include_path(text(request.file.header)));
         forwards.try_emplace(group);
-        for (auto id : graph.output_groups.declarations[group]) {
+        for (auto id : request.declarations) {
             auto name{graph.name(id)};
             if (scope.value) {
                 name = strings.intern(std::format("{}::{}", text(scope), text(name)));
@@ -233,7 +247,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
 
         auto check = [&](std::span<TypeId const> ids) -> DiagnosticId {
             for (auto id : ids) {
-                if (!graph.mappings.contains(id) || !graph.mappings.at(id).header.value) {
+                if (!requests.mappings.contains(id) || !requests.mappings.at(id).header.value) {
                     return diagnostics.add<DiagnosticKind::has_unknown_dependency>(
                         {}, text(graph.name(owner)), text(graph.name(id)));
                 }
@@ -379,10 +393,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
             }
         }
     }
-    for (auto group : graph.modules) {
-        if (group.kind() != K::export_cpp) {
-            continue;
-        }
+    for (auto const& request : requests.headers) {
         auto& ordered{order[group]};
         std::set<TypeId> seen;
         auto visit = [&](auto&& self, TypeId declaration) -> void {
@@ -402,7 +413,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
             ordered.push_back(declaration);
         };
 
-        for (auto declaration : graph.output_groups.declarations[group]) {
+        for (auto declaration : request.declarations) {
             visit(visit, declaration);
         }
     }

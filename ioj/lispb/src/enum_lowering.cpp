@@ -130,7 +130,7 @@ class EnumLowering : public CppIRBuilder {
         return ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
     }
 
-    auto lower_enum(LoweringContext& ctx, TypeId schema, ModuleSettingsId settings)
+    auto lower_enum(LoweringContext& ctx, TypeId schema, FileOptions const& settings)
         -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
 
@@ -186,21 +186,20 @@ class EnumLowering : public CppIRBuilder {
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
-    auto qualified_enum_name(LoweringContext& ctx, ModuleSettingsId settings, TypeId schema)
+    auto qualified_enum_name(LoweringContext& ctx, FileOptions const& settings, TypeId schema)
         -> std::string {
-        auto const& settings_store{ctx.semantic.module_settings_store};
-        auto const namespace_name{settings_store.namespace_name[settings]};
+        auto const namespace_name{settings.namespace_name};
         auto name{ctx.text(ctx.semantic.name(schema))};
 
-        if (namespace_name) {
-            return std::format("{}::{}", ctx.text(*namespace_name), name);
+        if (namespace_name.value) {
+            return std::format("{}::{}", ctx.text(namespace_name), name);
         }
 
         return name;
     }
 
     auto packed_enum_strings(LoweringContext& ctx,
-                             ModuleSettingsId settings,
+                             FileOptions const& settings,
                              TypeId schema,
                              std::string_view category) -> ErrorOr<NodeId> {
 
@@ -536,7 +535,8 @@ class EnumLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto enum_formatter(LoweringContext& ctx, ModuleSettingsId settings, TypeId schema) -> NodeId {
+    auto enum_formatter(LoweringContext& ctx, FileOptions const& settings, TypeId schema)
+        -> NodeId {
         auto const enum_type{
             named_type("::" + qualified_enum_name(ctx, settings, schema), NameOrigin::global)};
         auto const formatter{
@@ -567,7 +567,7 @@ auto enum_strings_specialization(LoweringContext& ctx,
         ctx.diagnostics, qualified, category, names);
 }
 
-auto lower_enum(LoweringContext& ctx, TypeId schema, ModuleSettingsId settings)
+auto lower_enum(LoweringContext& ctx, TypeId schema, FileOptions const& settings)
     -> ErrorOr<DeclarationEmission> {
     return EnumLowering{ctx.ir}.lower_enum(ctx, schema, settings);
 }

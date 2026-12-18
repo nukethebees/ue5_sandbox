@@ -11,7 +11,9 @@ class TypeGraph;
 
 namespace lispb::detail {
 
-auto resolve_cpp_export(Diagnostics& diagnostics, TypeGraph const& graph, cpp::CppTypes& types)
-    -> ErrorOr<cpp::CppExport>;
+auto resolve_cpp_export(Diagnostics& diagnostics,
+                        TypeGraph const& graph,
+                        cpp::Requests requests,
+                        cpp::CppTypes& types) -> ErrorOr<cpp::CppExport>;
 
 } // namespace lispb::detail

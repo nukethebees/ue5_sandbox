@@ -1,9 +1,9 @@
 #pragma once
+#include "cpp_requests.h"
 
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/schema/bit_layout.h>
-#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_expressions.h>
@@ -64,7 +64,10 @@ struct CppExport {
                           packed.contains(p.type));
     }
     auto hidden(BitLayout const& layout, BitPlacement const& placement) const -> bool;
-    auto resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTypes& types) -> DiagnosticId;
+    auto resolve(Diagnostics& diagnostics,
+                 TypeGraph const& graph,
+                 Requests const& requests,
+                 CppTypes& types) -> DiagnosticId;
 };
 
 auto storage_bits(BitLayout const& layout) -> std::uint32_t;

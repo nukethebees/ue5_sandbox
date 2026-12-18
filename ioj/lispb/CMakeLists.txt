@@ -35,8 +35,6 @@ target_sources(lispb
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/module_assembly.cpp
-    src/module_settings_store.cpp
-    src/output_groups.cpp
     src/packed_integer_value.cpp
     src/packed_named_code_schemas.cpp
     src/packed_projection.cpp
@@ -52,7 +50,6 @@ target_sources(lispb
     src/setting_control_schemas.cpp
     src/setting_schemas.cpp
     src/settings_lowering.cpp
-    src/settings_module_schemas.cpp
     src/soa_api.cpp
     src/soa_body.cpp
     src/soa_lowering.cpp
