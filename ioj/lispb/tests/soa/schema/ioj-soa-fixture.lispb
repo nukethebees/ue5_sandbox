@@ -1,40 +1,40 @@
 (import common-scalars UInt32 Float32 Int32 UInt8 Void Auto NativeInt)
 (import soa-types aligned256 aligned32 aligned64 odd_bytes vector3)
 
-(table Counts (column count @UInt32))
-(record Pair (member x @Float32) (member y @Float32))
-(record Node (member next (type-ref @Node :form pointer)) (member weight @Float32))
-(record First (member other (type-ref @Second :form pointer)))
-(record Second (member other (type-ref @First :form pointer)))
+(table Counts (column count UInt32))
+(record Pair (member x Float32) (member y Float32))
+(record Node (member next (type-ref Node :form pointer)) (member weight Float32))
+(record First (member other (type-ref Second :form pointer)))
+(record Second (member other (type-ref First :form pointer)))
 
-(table PointerB (column others (type-ref @PointerA :form pointer)))
-(table PointerA (column others (type-ref @PointerB :form pointer)))
-(record MixedRecord (member rows (type-ref @MixedRows :form pointer)))
-(table MixedRows (column records (type-ref @MixedRecord :form pointer)))
-(record Envelope (member pairs @Pair :count 3) (member node @Node) (member aligned @aligned32))
-(table PairRows (column pairs @Pair) (column pointers (type-ref @Node :form pointer)))
-(table Vectors (column xs @Float32) (column ys @Float32) (column zs @Float32))
-(table OddPairs (column first @odd_bytes) (column second @odd_bytes))
-(table VectorGroups (column starts @Vectors) (column ends @Vectors))
-(table SingleRows (column values @Int32) (column positions @Vectors) (column velocities @Vectors))
+(table PointerB (column others (type-ref PointerA :form pointer)))
+(table PointerA (column others (type-ref PointerB :form pointer)))
+(record MixedRecord (member rows (type-ref MixedRows :form pointer)))
+(table MixedRows (column records (type-ref MixedRecord :form pointer)))
+(record Envelope (member pairs Pair :count 3) (member node Node) (member aligned aligned32))
+(table PairRows (column pairs Pair) (column pointers (type-ref Node :form pointer)))
+(table Vectors (column xs Float32) (column ys Float32) (column zs Float32))
+(table OddPairs (column first odd_bytes) (column second odd_bytes))
+(table VectorGroups (column starts Vectors) (column ends Vectors))
+(table SingleRows (column values Int32) (column positions Vectors) (column velocities Vectors))
 (table SingleAlignmentRows
-  (column bytes @UInt8)
-  (column odd @OddPairs)
-  (column aligned32 @aligned32)
-  (column nested @VectorGroups)
-  (column aligned64 @aligned64)
-  (column aligned256 @aligned256))
-(record ApiPair :comparison equality (member x @Float32) (member y @Float32))
+  (column bytes UInt8)
+  (column odd OddPairs)
+  (column aligned32 aligned32)
+  (column nested VectorGroups)
+  (column aligned64 aligned64)
+  (column aligned256 aligned256))
+(record ApiPair :comparison equality (member x Float32) (member y Float32))
 (table ApiCoordinates
-  :equivalent-type @ApiPair
-  (column xs @Float32 :equivalent-member x)
-  (column ys @Float32 :equivalent-member y)
-  (view-function x_at @Float32
+  :equivalent-type ApiPair
+  (column xs Float32 :equivalent-member x)
+  (column ys Float32 :equivalent-member y)
+  (view-function x_at Float32
     :definition-in-source true
-    (parameter index @UInt32)
+    (parameter index UInt32)
     :body #cpp{return $column(xs)[index];}cpp#)
-  (mutable-view-function shift_x @Void
-    (parameter amount @Float32)
+  (mutable-view-function shift_x Void
+    (parameter amount Float32)
     :body #cpp{auto xs = $column(xs);
 auto const count = num();
 for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
@@ -43,35 +43,32 @@ for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
   :using-declarations ("Value = float")
   :field-mask-name ApiMask
   :field-enum-name ApiField
-  (column values @Float32 :mask-field true)
-  (column masks @ApiMask)
-  (column positions @ApiCoordinates)
-  (function append_value @Auto (parameter row @Float32) :append-columns (values))
-  (function append_empty @UInt32 :definition-in-source true :append-columns ())
-  (function schema_version @NativeInt
+  (column values Float32 :mask-field true)
+  (column masks ApiMask)
+  (column positions ApiCoordinates)
+  (function append_value Auto (parameter row Float32) :append-columns (values))
+  (function append_empty UInt32 :definition-in-source true :append-columns ())
+  (function schema_version NativeInt
     :static true
     :constexpr true
     :nodiscard true
     :body ("return 7;"))
-  (function identity @T
+  (function identity T
     :static true
     :constexpr true
     :nodiscard true
     :template-parameters "typename T"
     :requires "requires { sizeof(T); }"
-    (parameter value @T)
+    (parameter value T)
     :body ("return value;"))
-  (view-function schema_version @NativeInt :constexpr true :nodiscard true :body ("return 7;"))
-  (mutable-view-function mutable_version @Auto
-    :trailing-return-type @NativeInt
+  (view-function schema_version NativeInt :constexpr true :nodiscard true :body ("return 7;"))
+  (mutable-view-function mutable_version Auto
+    :trailing-return-type NativeInt
     :constexpr true
     :nodiscard true
     :body ("return 8;"))
-  (function first_value @Float32
-    :const true
-    :inline true
-    :body #cpp{return $column(values)[0];}cpp#)
-  (function total @Value
+  (function first_value Float32 :const true :inline true :body #cpp{return $column(values)[0];}cpp#)
+  (function total Value
     :const true
     :definition-in-source true
     :body #cpp{auto values = $column(values);
@@ -79,22 +76,22 @@ float result{};
 auto const count = num();
 for (std::uint32_t i{}; i < count; ++i) { result += values[i]; }
 return result;}cpp#)
-  (view-function first_x @Float32
+  (view-function first_x Float32
     :definition-in-source true
     :body #cpp{return $column(positions.xs)[0];}cpp#)
-  (mutable-view-function assign_first @Void
-    (parameter value @Float32)
+  (mutable-view-function assign_first Void
+    (parameter value Float32)
     :body #cpp{$column(values)[0] = value;}cpp#))
 (table EquivalentOwner
-  :equivalent-type @ApiPair
-  (column xs @Float32 :equivalent-member x)
-  (column ys @Float32 :equivalent-member y))
-(record ApiReference (member owner (type-ref @ApiOwner :form pointer)))
+  :equivalent-type ApiPair
+  (column xs Float32 :equivalent-member x)
+  (column ys Float32 :equivalent-member y))
+(record ApiReference (member owner (type-ref ApiOwner :form pointer)))
 (table AccessorOwner
-  :equivalent-type @vector3
-  (column horizontal @Float32 :equivalent-member x :equivalent-accessor true)
-  (column vertical @Float32 :equivalent-member y :equivalent-accessor true)
-  (column depth @Float32 :equivalent-member z :equivalent-accessor true))
+  :equivalent-type vector3
+  (column horizontal Float32 :equivalent-member x :equivalent-accessor true)
+  (column vertical Float32 :equivalent-member y :equivalent-accessor true)
+  (column depth Float32 :equivalent-member z :equivalent-accessor true))
 
 (external-type ApiMask)
 (external-type T)

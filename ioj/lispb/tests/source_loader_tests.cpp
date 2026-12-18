@@ -97,10 +97,10 @@ auto schema_at(AnalyzedSchema const& analyzed,
 }
 
 TEST(SchemaAnalysis, RejectsUnknownGroupAndColumnReferencesRegardlessOfExport) {
-    for (auto const source : {"(record Owner (member value @Real) (group Values missing))",
-                              "(table Owner (column values @Real) (function append @U32 (parameter "
-                              "value @Real) :append-columns (missing)))",
-                              "(table Owner (column values @Real) (function first @Real :body "
+    for (auto const source : {"(record Owner (member value Real) (group Values missing))",
+                              "(table Owner (column values Real) (function append U32 (parameter "
+                              "value Real) :append-columns (missing)))",
+                              "(table Owner (column values Real) (function first Real :body "
                               "#cpp{return $column(missing)[0];}cpp#))"}) {
         SCOPED_TRACE(source);
         TestContext ctx;
@@ -113,10 +113,10 @@ TEST(SchemaAnalysis, RejectsUnknownGroupAndColumnReferencesRegardlessOfExport) {
 TEST_F(SourceLoaderTest, GeneratesCppAndS7DefaultsAfterFrontendDestruction) {
     files_.write_root(R"(
 (external-type point (s7 :default #s7{#(0 0)}s7#)) (export-cpp (map point "Point" :header "Point.h")) (record Config
-          (member id @NativeInt)
-          (member max_count @NativeInt :default (+ 2 3))
-          (member position @point :default 'default)
-          (member native @NativeInt :default #cpp{}cpp#)
+          (member id NativeInt)
+          (member max_count NativeInt :default (+ 2 3))
+          (member position point :default 'default)
+          (member native NativeInt :default #cpp{}cpp#)
           (projections (s7 :tag "config")))
 
 (export-cpp (header "Records.h" Config))
@@ -137,11 +137,11 @@ TEST_F(SourceLoaderTest, GeneratesCppAndS7DefaultsAfterFrontendDestruction) {
 TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     files_.write_root(R"(
 (record Value :comparison three-way
-        (member absent @NativeInt)
-        (member zero @NativeInt :default #cpp{}cpp#)
-        (member explicit_value @NativeInt :default 7)
-        (member speed @Real :default (+ 2f32 3f32))
-        (function read @NativeInt :const true :noexcept true :constexpr true :nodiscard true
+        (member absent NativeInt)
+        (member zero NativeInt :default #cpp{}cpp#)
+        (member explicit_value NativeInt :default 7)
+        (member speed Real :default (+ 2f32 3f32))
+        (function read NativeInt :const true :noexcept true :constexpr true :nodiscard true
           :body ("return explicit_value;"))
         (function validate bool :const true :noexcept true))
 
@@ -180,13 +180,13 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () `,(+ 16777216f32 1e0f32))
       (record Values
-          (member decimal_count @NativeInt :default 010)
-          (member binary_count @NativeInt :default -0b1010)
-          (member direct @Real :default 16777217f32)
-          (member evaluated @Real :default (+ 16777216f32 1e0f32))
-          (member generated @Real :default (rounded))
-          (member wide @Double :default 16777217f64)
-          (member exponential @Double :default +1e3))
+          (member decimal_count NativeInt :default 010)
+          (member binary_count NativeInt :default -0b1010)
+          (member direct Real :default 16777217f32)
+          (member evaluated Real :default (+ 16777216f32 1e0f32))
+          (member generated Real :default (rounded))
+          (member wide Double :default 16777217f64)
+          (member exponential Double :default +1e3))
 
 (export-cpp (header "Records.h" Values))
 )");
@@ -233,30 +233,29 @@ INSTANTIATE_TEST_SUITE_P(
     testing::Values(
         InvalidSourceCase{
             "StatementInitializer",
-            R"((record Value (member x @NativeInt :default #cpp{0; int injected}cpp#)))"},
-        InvalidSourceCase{"QuotedInteger", R"((record Value (member x @NativeInt :default "7")))"},
+            R"((record Value (member x NativeInt :default #cpp{0; int injected}cpp#)))"},
+        InvalidSourceCase{"QuotedInteger", R"((record Value (member x NativeInt :default "7")))"},
         InvalidSourceCase{"IntegerOverflow",
-                          R"((record Value (member x @I32 :default 2147483648)))"},
+                          R"((record Value (member x I32 :default 2147483648)))"},
         InvalidSourceCase{
             "ReversedMixedBounds",
-            R"((record Value (member x @Double :minimum 9007199254740993 :maximum 9007199254740992.0)))"},
+            R"((record Value (member x Double :minimum 9007199254740993 :maximum 9007199254740992.0)))"},
         InvalidSourceCase{"WrongRawTag",
-                          R"((record Value (member x @NativeInt :default #s7{1}s7#)))"},
+                          R"((record Value (member x NativeInt :default #s7{1}s7#)))"},
         InvalidSourceCase{"MemberMethodNameCollision",
-                          R"((record Value (member x @NativeInt) (function x @NativeInt)))"},
-        InvalidSourceCase{
-            "DuplicateMethod",
-            R"((record Value (function read @NativeInt) (function read @NativeInt)))"}),
+                          R"((record Value (member x NativeInt) (function x NativeInt)))"},
+        InvalidSourceCase{"DuplicateMethod",
+                          R"((record Value (function read NativeInt) (function read NativeInt)))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeaderBodyValues) {
     files_.write_root(R"(
 (record Consumer
-        (function tag @Tag)
-        (function count (type-ref @Count :const true :form reference))
-        (function make @Auto :trailing-return-type @Provider :body ("return {};"))
-        (function accept @Void (parameter value @Argument) :body ("(void)value;"))
-        (function self @Consumer :body ("return *this;")))
+        (function tag Tag)
+        (function count (type-ref Count :const true :form reference))
+        (function make Auto :trailing-return-type Provider :body ("return {};"))
+        (function accept Void (parameter value Argument) :body ("(void)value;"))
+        (function self Consumer :body ("return *this;")))
       (record Provider)
       (record Argument)
       (enum Tag (value Value))
@@ -280,15 +279,15 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
 TEST_F(SourceLoaderTest,
        RecordParameterDefaultsRequireCompleteTypesWithoutChangingOtherSignatures) {
     for (auto const& [parameter_type, default_value] :
-         {ParameterDefaultCase{"@B", "{}"},
-          ParameterDefaultCase{"(type-ref @B :const true :form reference)", "{}"},
-          ParameterDefaultCase{"(type-ref @B :form pointer)", "nullptr"}}) {
+         {ParameterDefaultCase{"B", "{}"},
+          ParameterDefaultCase{"(type-ref B :const true :form reference)", "{}"},
+          ParameterDefaultCase{"(type-ref B :form pointer)", "nullptr"}}) {
         files_.write_root(std::string{R"((export-cpp (header "Values.h" A B Result C))
           (record A
-            (function consume @Result (parameter value )"} +
+            (function consume Result (parameter value )"} +
                           parameter_type + " :default #cpp{" + default_value + R"(}cpp#))
-            (function inspect @Auto :trailing-return-type @Result
-              (parameter existing (type-ref @C :const true :form reference))
+            (function inspect Auto :trailing-return-type Result
+              (parameter existing (type-ref C :const true :form reference))
               (parameter value )" +
                           parameter_type + " :default #cpp{" + default_value + R"(}cpp#)))
           (record B)
@@ -309,18 +308,18 @@ TEST_F(SourceLoaderTest,
 TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) {
     for (auto const& schema : {
              R"(
-(record A (function inspect @Void
-                 (parameter value (type-ref @B :const true :form reference) :default #cpp{{}}cpp#)))
-               (record B (function inspect @Void
-                 (parameter value (type-ref @A :const true :form reference) :default #cpp{{}}cpp#)))
+(record A (function inspect Void
+                 (parameter value (type-ref B :const true :form reference) :default #cpp{{}}cpp#)))
+               (record B (function inspect Void
+                 (parameter value (type-ref A :const true :form reference) :default #cpp{{}}cpp#)))
 
 (export-cpp (header "Values.h" A B))
 )",
              R"(
-(record A (function consume @Void (parameter value @B :default #cpp{{}}cpp#)))
+(record A (function consume Void (parameter value B :default #cpp{{}}cpp#)))
 
 (export-cpp (header "First.h" (namespace first A)))
-               (record B (function consume @Void (parameter value @A :default #cpp{{}}cpp#)))
+               (record B (function consume Void (parameter value A :default #cpp{{}}cpp#)))
 
 (export-cpp (header "Second.h" (namespace second B)))
 )"}) {
@@ -335,13 +334,13 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) 
 TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAndExternalHeaders) {
     files_.write_root(R"(
 (external-type external) (export-cpp (map external "external::Value" :header "External.h")) (record Consumer
-        (function rows @Rows)
-        (function value @external)
-(function registered @Registered)
-        (function global @Global))
+        (function rows Rows)
+        (function value external)
+(function registered Registered)
+        (function global Global))
 
 (export-cpp (header "Consumers.h" (namespace consumers Consumer)))
-      (table Rows (column xs @Real))
+      (table Rows (column xs Real))
         (record Registered)
 
 (export-cpp (header "Providers.h" (namespace providers Rows Registered)))
@@ -358,8 +357,8 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAnd
 
 TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
     files_.write_root(R"(
-(record A (function make @B :body ("return {};")))
-      (record B (function make @A :body ("return {};")))
+(record A (function make B :body ("return {};")))
+      (record B (function make A :body ("return {};")))
 
 (export-cpp (header "Values.h" A B))
 )");
@@ -371,10 +370,10 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
         EXPECT_TRUE(message.contains("A -> B -> A"));
     }
     files_.write_root(R"(
-(record A (function make @B :body ("return {};")))
+(record A (function make B :body ("return {};")))
 
 (export-cpp (header "First.h" (namespace first A)))
-      (record B (member a @A))
+      (record B (member a A))
 
 (export-cpp (header "Second.h" (namespace second B)))
 )");
@@ -398,14 +397,14 @@ TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
 TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     files_.write_root(
         R"(
-(record Vessel (member health @Health))
-      (table Fleet (column healths @Health))
-      (packed-record PackedHealth :bits 16 (member health @Health))
+(record Vessel (member health Health))
+      (table Fleet (column healths Health))
+      (packed-record PackedHealth :bits 16 (member health Health))
       (integer-scalar Health :signed false :minimum 0 :maximum 65534 :bit-width 16
         (code Invalid :value 65535))
 
 (export-cpp (header "Vitals.h" (namespace fixture Vessel Fleet PackedHealth Health)))
-      (record Other (member health @Health))
+      (record Other (member health Health))
 
 (export-cpp (header "Consumers.h" (namespace fixture Other)))
 )");
@@ -467,15 +466,15 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
 TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentinels) {
     files_.write_root(R"(
 (packed-record Order :bits 8
-        (member task @Order_taskEncoding :default 1)
-        (member target @Order_targetEncoding :default 0))
+        (member task Order_taskEncoding :default 1)
+        (member target Order_targetEncoding :default 0))
       (packed-record Partial :bits 8
-        (member task @Partial_taskEncoding :default 1)
-        (member target @Partial_targetEncoding))
+        (member task Partial_taskEncoding :default 1)
+        (member target Partial_targetEncoding))
       (packed-record Implicit :bits 8
-        (member task @Implicit_taskEncoding))
+        (member task Implicit_taskEncoding))
       (packed-record Invalid :bits 8 :invalid-value 255
-        (member task @Invalid_taskEncoding))
+        (member task Invalid_taskEncoding))
       (integer-scalar Order_taskEncoding :signed false :bit-width 1)
       (integer-scalar Order_targetEncoding :signed false :bit-width 1)
       (integer-scalar Partial_taskEncoding :signed false :bit-width 1)
@@ -510,8 +509,8 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
 (integer-scalar index :bit-width 8 :maximum 254 (code invalid :value 255))
  (export-cpp (map index "NativeIndex"))
  (packed-record Packed :bits 32
-        (member index @index)
-        (member subset @Packed_subsetEncoding))
+        (member index index)
+        (member subset Packed_subsetEncoding))
       (integer-scalar Packed_subsetEncoding :signed false :bit-width 24)
 
 (export-cpp (header "Example.h" Packed))
@@ -554,8 +553,8 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     :minimum 0
     :maximum 100)
   (record Snapshot
-    (member state @State)
-    (member health @Health))
+    (member state State)
+    (member health Health))
 
 (export-cpp (header "Mixed.h" (namespace example State Health Snapshot)))
 )");
@@ -588,10 +587,10 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 
 TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationIndices) {
     files_.write_root(R"(
-(record Outer (member payload @Payload))
+(record Outer (member payload Payload))
   (integer-scalar Index :signed false :minimum 0 :maximum 255)
-  (record Payload (member inner @Inner))
-  (record Inner (member value @Real))
+  (record Payload (member inner Inner))
+  (record Inner (member value Real))
 
 (export-cpp (header "Mixed.h" Outer Payload Inner))
 )");
@@ -615,7 +614,7 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
 (enum f_data
     (value One))
   (table FData
-    (column items @I32))
+    (column items I32))
 
 (export-cpp (header "Mixed.h" f_data FData))
 )");
@@ -628,7 +627,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 ; Shared type definition.
  (external-type handle) (export-cpp (map handle "FHandle" :header "Handle.h"))
 (table FData
-    (column handles @handle))
+    (column handles handle))
 
 (export-cpp (header "Generated.h" FData))
 )");
@@ -641,9 +640,9 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
     files_.write_root(R"(
 (external-type engine_integer) (export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
-          (member signed_value @I32)
-          (member unsigned_value @U16)
-          (member engine_value @engine_integer))
+          (member signed_value I32)
+          (member unsigned_value U16)
+          (member engine_value engine_integer))
 
 (export-cpp (header "Values.h" Values))
 )");
@@ -660,8 +659,8 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     files_.write_root(R"(
 (packed-record FighterState :bits 32
     :invalid-value 0x7fffffff
-    (member entity_index @FighterState_entity_indexEncoding)
-    (member state @State))
+    (member entity_index FighterState_entity_indexEncoding)
+    (member state State))
 (integer-scalar State :bit-width 12)
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575))
 
@@ -699,7 +698,7 @@ INSTANTIATE_TEST_SUITE_P(PackedRecords,
                          testing::Values(InvalidSourceCase{
                              "NegativeInvalidValue",
                              "(packed-record Value :bits 8 :invalid-value -1 (member value "
-                             "@U8))"}),
+                             "U8))"}),
                          [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
@@ -790,10 +789,10 @@ INSTANTIATE_TEST_SUITE_P(
     SourceLoaderInvalidDeclaration,
     testing::Values(InvalidSourceCase{"EnumBackingType", "(enum State std::uint8_t (value Idle))"},
                     InvalidSourceCase{"CppStorage",
-                                      "(enum State (value Idle) (projections (cpp :storage @U8)))"},
+                                      "(enum State (value Idle) (projections (cpp :storage U8)))"},
                     InvalidSourceCase{
                         "AutoStorage",
-                        "(integer-scalar Index :bit-width 24 (projections (cpp :storage @Auto)))"},
+                        "(integer-scalar Index :bit-width 24 (projections (cpp :storage Auto)))"},
                     InvalidSourceCase{"NonListHelpers",
                                       R"((enum State :helpers traits (value Idle :value 0)))"}),
     [](auto const& info) { return info.param.name; });
@@ -838,18 +837,18 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     files_.write_root(R"(
 (external-type target) (external-type vector)
-(facade FFacade @target target
+(facade FFacade target target
     :target-storage reference
     :target-access protected
     :bind-access protected
     :method-access private
     :definitions-in-source true
     (protected
-      (method get (type-ref @vector :const true :form reference)
+      (method get (type-ref vector :const true :form reference)
         :const true
         :target-name get_value
-        (parameter index @I32 :default 0)))
-    (method reset @Void))
+        (parameter index I32 :default 0)))
+    (method reset Void))
 
 (export-cpp (header "Facade.h" :source "Facade.cpp" (namespace project FFacade)))
 )");
@@ -879,18 +878,18 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
         "  :prelude #cpp{class FForward;\r\n"
         "#define GENERATED_PATH \"C:\\\\generated\"}cpp# FData))\n"
         "  (table FData\n"
-        "    (column values @I32)\n"
-        "    (function update @Void\n"
+        "    (column values I32)\n"
+        "    (function update Void\n"
         "      :body #cpp{if (dt <= 0.0f) {\n"
         "    return;\n"
         "}\n"
         "\n"
         "values[0] += dt;}cpp#\n"
-        "      (parameter dt @Real))\n"
-        "    (function reset @Void\n"
+        "      (parameter dt Real))\n"
+        "    (function reset Void\n"
         "      :body (\"values[0] = 0;\")))\n"
         "(export-cpp (header \"Facade.h\" FFacade))\n"
-        "  (facade FFacade @NativeTarget target\n"
+        "  (facade FFacade NativeTarget target\n"
         "    :validation #cpp{checkf(target != nullptr, TEXT(\"missing target\"));}cpp#)");
 
     auto analyzed{files_.load_ok()};
@@ -921,7 +920,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
 TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     files_.write_root(R"(
 (table FData
-    (function empty @Void :body #cpp{}cpp#))
+    (function empty Void :body #cpp{}cpp#))
 
 (export-cpp (header "Generated.h" FData))
 )");
@@ -954,13 +953,13 @@ TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {
 
 TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     files_.write_root(R"(
-(record VideoSettings (member resolution_scale @Real))
-  (record Preferences (member video @VideoSettings))
+(record VideoSettings (member resolution_scale Real))
+  (record Preferences (member video VideoSettings))
 
 (export-cpp (header "Preferences.h" VideoSettings Preferences))
 (settings-module settings
   :header "Settings.h"
-  :storage @Preferences
+  :storage Preferences
   (category video "Video")
   (setting resolution_scale "Resolution Scale"
     :category video
@@ -982,11 +981,11 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
 TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     files_.write_root(R"(
 (record VideoSettings (member vsync bool))
-  (record User-Preferences (member video @VideoSettings))
+  (record User-Preferences (member video VideoSettings))
 
 (export-cpp (header "Preferences.h" (namespace game VideoSettings User-Preferences)))
 (settings-module settings :header "Settings.h" :source "Settings.cpp" :namespace game
-  :storage @User_Preferences
+  :storage User_Preferences
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
 )");
@@ -1002,12 +1001,12 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     files_.write_root(R"(
 (table Rows
     :export-specifier API :using-declarations ("Value = float")
-    :equivalent-type @ValueRow
-    (column values @Real)
-    (function first @Real :const true :body #cpp{return $column(values)[0];}cpp#)
-    (function noop @Void :body ())
-    (view-function read @Real :body #cpp{return $column(values)[0];}cpp#)
-    (mutable-view-function write @Void :body #cpp{$column(values)[0] = 1;}cpp#))
+    :equivalent-type ValueRow
+    (column values Real)
+    (function first Real :const true :body #cpp{return $column(values)[0];}cpp#)
+    (function noop Void :body ())
+    (view-function read Real :body #cpp{return $column(values)[0];}cpp#)
+    (mutable-view-function write Void :body #cpp{$column(values)[0] = 1;}cpp#))
 
 (export-cpp (header "Api.h" :source "Api.cpp" Rows))
 )");
@@ -1028,8 +1027,8 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
 TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
     files_.write_root(R"(
 (table Rows
-    (column values @Real)
-    (view-function read @Real :const false :body #cpp{return 0;}cpp#))
+    (column values Real)
+    (view-function read Real :const false :body #cpp{return 0;}cpp#))
 
 (export-cpp (header "Api.h" Rows))
 )");

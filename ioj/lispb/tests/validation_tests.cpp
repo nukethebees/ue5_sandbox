@@ -65,8 +65,8 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
 
 TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
     for (auto member :
-         {"(member number @Double :default -9223372036854775809)",
-          "(function run @Void (parameter number @Double :default -9223372036854775809))"}) {
+         {"(member number Double :default -9223372036854775809)",
+          "(function run Void (parameter number Double :default -9223372036854775809))"}) {
         TestContext ctx;
         auto const graph{analyze_ok(
             ctx,
@@ -110,7 +110,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
 ({} Owner {} ({} read {} :const true :nodiscard true {}))
 (export-cpp (header "Test.h" :source "Test.cpp" Owner)))",
                                       record ? "record" : "table",
-                                      record ? "" : "(column values @I32)",
+                                      record ? "" : "(column values I32)",
                                       record ? "function" : receiver,
                                       result,
                                       options)};
@@ -127,30 +127,30 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
         }
     };
 
-    check("@NativeInt", R"(:constexpr true :body ("return 7;"))");
-    check("@NativeInt", ":constexpr true", "constexpr function requires a generated header body");
-    check("@NativeInt",
+    check("NativeInt", R"(:constexpr true :body ("return 7;"))");
+    check("NativeInt", ":constexpr true", "constexpr function requires a generated header body");
+    check("NativeInt",
           R"(:constexpr true :definition-in-source true :body ("return 7;"))",
           "constexpr function requires a generated header body");
     check(
-        "@Void", R"(:constexpr true :body ("return;"))", "nodiscard function must not return void");
-    check("@Auto",
-          R"(:trailing-return-type @Void :constexpr true :body ("return;"))",
+        "Void", R"(:constexpr true :body ("return;"))", "nodiscard function must not return void");
+    check("Auto",
+          R"(:trailing-return-type Void :constexpr true :body ("return;"))",
           "nodiscard function must not return void");
-    check("@NativeInt",
+    check("NativeInt",
           R"(:inline true :definition-in-source true :body ("return 7;"))",
           "must not be both inline and defined in the source");
-    check("@NativeInt",
+    check("NativeInt",
           R"(:template-parameters "typename T" :definition-in-source true :body ("return 7;"))",
           "function templates must be defined in the header");
-    check("(type-ref @Void :form pointer)", R"(:constexpr true :body ("return nullptr;"))");
+    check("(type-ref Void :form pointer)", R"(:constexpr true :body ("return nullptr;"))");
     check(
-        "@Auto",
-        R"(:trailing-return-type (type-ref @Void :form pointer) :constexpr true :body ("return nullptr;"))");
-    check("@Auto", ":trailing-return-type (type-ref @Void :form pointer)");
+        "Auto",
+        R"(:trailing-return-type (type-ref Void :form pointer) :constexpr true :body ("return nullptr;"))");
+    check("Auto", ":trailing-return-type (type-ref Void :form pointer)");
 
     for (auto const receiver : {"record", "function", "view-function", "mutable-view-function"}) {
-        check("@NativeInt", ":static true", "must not be both static and const", receiver);
+        check("NativeInt", ":static true", "must not be both static and const", receiver);
     }
 }
 
@@ -298,11 +298,11 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
 }
 
 TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
-    for (auto const index : {"@NativeInt", "@Key"}) {
+    for (auto const index : {"NativeInt", "Key"}) {
         TestContext ctx;
         auto const source{std::format(R"((export-cpp (header "Test.h" Key Values))
             (enum Key (value Idle))
-            (enum-array Values :index {} :value @NativeInt))",
+            (enum-array Values :index {} :value NativeInt))",
                                       index)};
         expect_rejected(source);
     }
@@ -352,7 +352,7 @@ TEST(Validation, RequiresOneExplicitTag) {
 
 TEST(Validation, RejectsEmptyNamespace) {
     expect_rejected(
-        R"((table FData (column values @I32)) (export-cpp (header "Soa.h" (namespace "" FData))))");
+        R"((table FData (column values I32)) (export-cpp (header "Soa.h" (namespace "" FData))))");
 }
 
 TEST(Validation, RejectsInvalidExports) {
@@ -370,7 +370,7 @@ TEST(Validation, RejectsInvalidExports) {
 
 TEST(Validation, RejectsDuplicateSoaMembers) {
     TestContext ctx;
-    auto const graph{analyze_source(ctx, R"((table FData (column values @I32) (column values @Real))
+    auto const graph{analyze_source(ctx, R"((table FData (column values I32) (column values Real))
 (export-cpp (header "Soa.h" FData)))")};
     ASSERT_FALSE(graph);
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::contains_duplicate_name);
@@ -379,21 +379,21 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
 TEST(Validation, RejectsIncompleteSoaFieldMaskDeclarations) {
     for (auto const option : {":field-mask-name FFieldMask", ":field-enum-name EField"}) {
         expect_invalid_export(std::format(R"((table FData {}
-    (column masks @FFieldMask) (column values @I32 :mask-field true))
+    (column masks FFieldMask) (column values I32 :mask-field true))
 (export-cpp (header "Soa.h" FData)))",
                                           option));
     }
 }
 
 TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
-    for (auto const members : {"(column masks @U8) (column values @I32 :mask-field true)",
-                               "(column masks @FFieldMask) (column values @I32)"}) {
+    for (auto const members : {"(column masks U8) (column values I32 :mask-field true)",
+                               "(column masks FFieldMask) (column values I32)"}) {
         expect_invalid_export(
             std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField {})
 (export-cpp (header "Soa.h" FData)))",
                         members));
     }
-    expect_invalid_export(R"((table FData (column values @I32 :mask-field true))
+    expect_invalid_export(R"((table FData (column values I32 :mask-field true))
 (export-cpp (header "Soa.h" FData)))");
 }
 
@@ -401,7 +401,7 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
     auto check = [](std::string_view dimensions, DiagnosticKind kind) {
         expect_invalid_schema(
             std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField
-(column masks @FFieldMask) (column values @I32 :mask-field true :mask-dimensions {})) (export-cpp (header "Mask.h" FData)))",
+(column masks FFieldMask) (column values I32 :mask-field true :mask-dimensions {})) (export-cpp (header "Mask.h" FData)))",
                         dimensions),
             kind);
     };
@@ -420,7 +420,7 @@ TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     TestContext ctx;
     auto const graph{analyze_ok(
         ctx,
-        std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} @I32)))",
+        std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} I32)))",
                     GetParam().value))};
     EXPECT_FALSE(lower_graph(ctx, graph));
 }
@@ -441,7 +441,7 @@ TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
       (integer-scalar Max_Speed :bit-width 32)
-      (record Limits (member speed @Max-Speed)))")};
+      (record Limits (member speed Max-Speed)))")};
     auto const& graph{analyzed.graph};
     auto const limits{find_test_type(ctx.strings, graph, "Limits").value()};
     auto const speed{find_test_type(ctx.strings, graph, "Max_Speed").value()};
@@ -453,28 +453,28 @@ TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
     TestContext ctx;
-    EXPECT_FALSE(analyze_source(ctx, "(table Data (column items @missing))"));
+    EXPECT_FALSE(analyze_source(ctx, "(table Data (column items missing))"));
 }
 
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     TestContext ctx;
     auto const graph{analyze_ok(ctx, R"(
       (export-cpp (header "Soa.h" :source "Soa.cpp" FData F_Data))
-        (table FData (column values @I32))
-        (table F_Data (column values @I32)))")};
+        (table FData (column values I32))
+        (table F_Data (column values I32)))")};
     EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 TEST(Validation, RejectsReservedSoaNamespaceNames) {
     expect_invalid_export(
-        R"((table Class (column values @I32)) (export-cpp (header "Soa.h" Class)))");
+        R"((table Class (column values I32)) (export-cpp (header "Soa.h" Class)))");
 }
 
 using BlankSoaUsingDeclaration = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(BlankSoaUsingDeclaration, RejectsBlankDeclarations) {
     expect_invalid_export(
-        std::format(R"((table FData :using-declarations ("{}") (column values @I32))
+        std::format(R"((table FData :using-declarations ("{}") (column values I32))
 (export-cpp (header "Soa.h" FData)))",
                     GetParam().value));
 }
@@ -490,7 +490,7 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     TestContext ctx;
     auto parsed{analyze_source(ctx, R"(
-      (table Data (column ids @NativeInt) (function reset @Void :dependencies (missing)))
+      (table Data (column ids NativeInt) (function reset Void :dependencies (missing)))
       (export-cpp (header "Data.h" Data)))")};
     ASSERT_FALSE(parsed);
     EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::has_unknown_dependency);
@@ -500,41 +500,41 @@ TEST(Validation, RejectsInvalidPartialAppend) {
     using K = DiagnosticKind;
     auto const check = [](std::string_view function, K expected) {
         expect_invalid_schema(std::format(R"(
-(table Child (column xs @Real))
-(table Rows (column values @Real) (column nested @Child) {})
+(table Child (column xs Real))
+(table Rows (column values Real) (column nested Child) {})
 (export-cpp (header "Test.h" Child Rows)))",
                                           function),
                               expected);
     };
 
-    check("(function append @U32 (parameter value @Real) :append-columns ())",
+    check("(function append U32 (parameter value Real) :append-columns ())",
           K::append_columns_requires_one_column_per_parameter);
-    check("(function append @U32 (parameter a @Real) (parameter b @Real) "
+    check("(function append U32 (parameter a Real) (parameter b Real) "
           ":append-columns (values values))",
           K::contains_duplicate_name);
-    check("(function append @U32 (parameter value @Real) :append-columns (nested))",
+    check("(function append U32 (parameter value Real) :append-columns (nested))",
           K::append_column_must_name_a_direct_array_member);
-    check("(function append @U32 (parameter value (type-ref @Real :form reference)) "
+    check("(function append U32 (parameter value (type-ref Real :form reference)) "
           ":append-columns (values))",
           K::append_columns_parameters_must_be_passed_by_value_before_growth);
-    check("(function append @Void :append-columns ())",
+    check("(function append Void :append-columns ())",
           K::append_columns_must_return_a_row_index_or_row_id);
-    check("(view-function append @U32 :append-columns ())",
+    check("(view-function append U32 :append-columns ())",
           K::append_columns_requires_an_owning_soa_function);
 
     for (auto const option :
          {":const true", ":static true", ":constexpr true", R"(:body ("return 0;"))"}) {
-        check(std::format("(function append @U32 {} :append-columns ())", option),
+        check(std::format("(function append U32 {} :append-columns ())", option),
               K::append_columns_requires_a_mutable_owner_function_without_a_body);
     }
 }
 
 TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
-    for (auto const function : {"class @Void :inline true",
-                                "invalid_trailing_return @Void :trailing-return-type @I32",
-                                "invalid_template @Void :template-parameters \" \t\"",
-                                "invalid_requires @Void :requires \" \t\""}) {
-        expect_invalid_export(std::format(R"((table FData (column values @I32) (function {}))
+    for (auto const function : {"class Void :inline true",
+                                "invalid_trailing_return Void :trailing-return-type I32",
+                                "invalid_template Void :template-parameters \" \t\"",
+                                "invalid_requires Void :requires \" \t\""}) {
+        expect_invalid_export(std::format(R"((table FData (column values I32) (function {}))
 (export-cpp (header "Soa.h" :source "Soa.cpp" FData)))",
                                           function));
     }
@@ -544,7 +544,7 @@ using SoaFunctionNameCollision = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(SoaFunctionNameCollision, RejectsGeneratedApiAndTypeNames) {
     expect_invalid_export(
-        std::format(R"((table FData (column values @I32) (function {} @Void :inline true))
+        std::format(R"((table FData (column values I32) (function {} Void :inline true))
 (export-cpp (header "Soa.h" :source "Soa.cpp" FData)))",
                     GetParam().value));
 }
@@ -560,32 +560,32 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsOutOfLineFacadesWithoutSourceOutput) {
     expect_invalid_export(
-        R"((facade FFacade @FTarget target :definitions-in-source true (method reset @Void))
+        R"((facade FFacade FTarget target :definitions-in-source true (method reset Void))
 (export-cpp (header "Facade.h" FFacade)))");
 }
 
 TEST(Validation, AllowsInlineFacadesInModulesWithSourceOutput) {
     TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"((facade FFacade @FTarget target (method reset @Void))
+    auto const graph{analyze_ok(ctx, R"((facade FFacade FTarget target (method reset Void))
 (export-cpp (header "Facade.h" :source "Facade.cpp" FFacade)))")};
     EXPECT_TRUE(lower_graph(ctx, graph));
 }
 
 TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
-    expect_invalid_export(R"((facade FFacade @FTarget target
-    (method bind @Void (parameter target (type-ref @FTarget :form reference))))
+    expect_invalid_export(R"((facade FFacade FTarget target
+    (method bind Void (parameter target (type-ref FTarget :form reference))))
 (export-cpp (header "Facade.h" FFacade)))");
 }
 
 TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     TestContext ctx;
     EXPECT_FALSE(analyze_source(
-        ctx, R"((facade FFacade @FTarget target :friend-kind union (method reset @Void)))"));
-    for (auto const body : {"target :friends (class) (method reset @Void)",
-                            "bind (method reset @Void)",
-                            "target (method target @Void)"}) {
+        ctx, R"((facade FFacade FTarget target :friend-kind union (method reset Void)))"));
+    for (auto const body : {"target :friends (class) (method reset Void)",
+                            "bind (method reset Void)",
+                            "target (method target Void)"}) {
         expect_invalid_export(std::format(
-            R"((facade FFacade @FTarget {}) (export-cpp (header "Facade.h" FFacade)))", body));
+            R"((facade FFacade FTarget {}) (export-cpp (header "Facade.h" FFacade)))", body));
     }
 }
 
@@ -594,10 +594,10 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
          {"missing (control toggle)", "video (control choice)", "video (control custom)"}) {
         expect_rejected(std::format(R"(
 (record VideoSettings (member vsync bool))
-(record Preferences (member video @VideoSettings))
+(record Preferences (member video VideoSettings))
 (export-cpp (header "Preferences.h" VideoSettings Preferences))
 (settings-module settings :header "Settings.h" :source "Settings.cpp"
-  :storage @Preferences
+  :storage Preferences
   (category video "Video")
   (setting vsync "VSync" :category {})))",
                                     options));
@@ -605,9 +605,9 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
 }
 
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
-    for (auto schema : {R"((table Foo (column values @I32)) (enum foo (value One))
+    for (auto schema : {R"((table Foo (column values I32)) (enum foo (value One))
                            (export-cpp (header "Mixed.h" Foo foo)))",
-                        R"((table Foo (column values @I32)) (record foo (member value @I32))
+                        R"((table Foo (column values I32)) (record foo (member value I32))
                            (export-cpp (header "Mixed.h" Foo foo)))"}) {
         TestContext ctx;
         auto const graph{analyze_ok(ctx, schema)};
@@ -616,7 +616,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
 
     TestContext ctx;
     EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
-        (enum State (value One)) (record Snapshot (member value @I32))
+        (enum State (value One)) (record Snapshot (member value I32))
         (export-cpp (header "Mixed.h" State Snapshot))
     )")));
 }
@@ -634,17 +634,17 @@ INSTANTIATE_TEST_SUITE_P(
     Validation,
     IncompleteEquivalentType,
     testing::Values(
-        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs @Real :equivalent-member x))"},
+        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs Real :equivalent-member x))"},
         InvalidSchemaTextCase{
             "MissingMember",
-            "(external-type Pair) (table Rows :equivalent-type @Pair (column xs @Real "
+            "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
             ":equivalent-accessor true))"},
         InvalidSchemaTextCase{
             "UnmappedMember",
-            "(external-type Pair) (table Rows :equivalent-type @Pair (column xs @Real "
-            ":equivalent-member x) (column ys @Real))"},
+            "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
+            ":equivalent-member x) (column ys Real))"},
         InvalidSchemaTextCase{"ConstructorWithoutType",
-                              "(table Rows :equivalent-constructor make_pair (column xs @Real))"}),
+                              "(table Rows :equivalent-constructor make_pair (column xs Real))"}),
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace

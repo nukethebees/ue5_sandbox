@@ -35,8 +35,8 @@ TEST(SemanticTypeGraph, ResolvesForwardReferencesAcrossKindsWithMatchingRowIndic
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(
 (packed-record Frame
-  (member phase @Phase)
-  (member count @Count)
+  (member phase Phase)
+  (member count Count)
   (member ready bool))
 (integer-scalar Count :bit-width 5)
 (enum Phase :bit-width 2 (value Idle) (value Done))
@@ -125,10 +125,10 @@ TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(
 (record Example
-    (member plain @Real)
-    (member fixed (type-ref @Real :const true))
-    (member ptr (type-ref @Real :form pointer))
-    (member ref (type-ref @Real :form reference)))
+    (member plain Real)
+    (member fixed (type-ref Real :const true))
+    (member ptr (type-ref Real :form pointer))
+    (member ref (type-ref Real :form reference)))
 (export-cpp (header "Example.h" Example))
 )")};
     auto const record{*cpp::find_test_type(ctx.strings, analyzed.graph, "Example")};
@@ -155,7 +155,7 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
 (integer-scalar Health :minimum 0 :maximum 1000
           (code Invalid :value 4095))
-      (packed-record Status (member health @Health))
+      (packed-record Status (member health Health))
 
 (export-cpp (header "Packed.h" (namespace project Status)))
 )")};
@@ -178,12 +178,12 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx,
                                                R"(
-(table Child (column values @Real))
+(table Child (column values Real))
 
 (export-cpp (header "First.h" (namespace first Child)))
         (table Parent
- (column child @Child)
-            (function first @Real :const true
+ (column child Child)
+            (function first Real :const true
  :body #cpp{return $column(child.values)[0];}cpp#))
 
 (export-cpp (header "Second.h" (namespace second Parent)))
@@ -201,9 +201,9 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
 TEST(SemanticTypeGraph, OrdersFixedArrayElementBeforeRecord) {
     TestContext ctx;
     auto const analyzed{lispb::cpp::analyze_ok(ctx, R"(
-(record Position (member x @Real))
+(record Position (member x Real))
           (record Path
-            (member points @Position :count 8))
+            (member points Position :count 8))
 
 (export-cpp (header "Records.h" Path Position))
 )")};
@@ -227,13 +227,13 @@ TEST(SemanticTypeGraph, OrdersFixedArrayElementBeforeRecord) {
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
     for (auto const source : {
              R"(
-(record Record (member self @Record))
+(record Record (member self Record))
 
 (export-cpp (header "Records.h" Record))
 )",
              R"(
-(record First (member second @Second))
-              (record Second (member first @First))
+(record First (member second Second))
+              (record Second (member first First))
 
 (export-cpp (header "Records.h" First Second))
 )",
@@ -248,7 +248,7 @@ TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
     TestContext ctx;
     EXPECT_TRUE(lispb::cpp::analyze_source(ctx, R"(
 (record Node
-            (member next (type-ref @Node :form pointer)))
+            (member next (type-ref Node :form pointer)))
 
 (export-cpp (header "Records.h" Node))
 )"));
@@ -261,7 +261,7 @@ TEST(SemanticTypeGraph, LayoutIsIndependentOfExport) {
         TestContext ctx;
         auto const file{ctx.sources.add("layout.lispb", std::string{R"(
 (integer-scalar Count :bit-width 5)
-(packed-record Frame (member count @Count) (member ready bool))
+(packed-record Frame (member count Count) (member ready bool))
 )"} + projection)};
         auto const analyzed{require_success(ctx.diagnostics, analyze_module_source(ctx, file))};
 
@@ -279,17 +279,17 @@ TEST(SemanticTypeGraph, ExternalSpellingCannotSupplyPackedWidth) {
     EXPECT_FALSE(cpp::analyze_source(ctx, R"(
 (external-type Byte)
 (export-cpp (map Byte "std::uint8_t"))
-(packed-record Value (member byte @Byte))
+(packed-record Value (member byte Byte))
 )"));
 }
 
 TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
-    for (auto const body : {"(member value @U8 :default -1)",
-                            "(member value @I8 :default 255)",
-                            "(member value @Signed :default 255)",
-                            "(member value @Unsigned :default -1)",
-                            "(member value @Child :default 1)",
-                            "(member value @Health :default 999)"}) {
+    for (auto const body : {"(member value U8 :default -1)",
+                            "(member value I8 :default 255)",
+                            "(member value Signed :default 255)",
+                            "(member value Unsigned :default -1)",
+                            "(member value Child :default 1)",
+                            "(member value Health :default 999)"}) {
         SCOPED_TRACE(body);
         TestContext ctx;
         auto const source{std::string{R"((export-cpp (header "Values.h" Value))
@@ -299,7 +299,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
           (integer-scalar Unsigned :signed false :bit-width 8)
           (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
             (code Absent :value -127))
-          (record Child (member value @Health))
+          (record Child (member value Health))
           (packed-record Value )"} +
                           body + ")"};
         EXPECT_FALSE(lispb::cpp::analyze_source(ctx, source));
@@ -316,7 +316,7 @@ TEST(SemanticTypeGraph, ValidatesPackedEnumDefaultsAgainstLiveAliases) {
   (value Ready :value 0)
   (value Invalid :value 1 :sentinel true)
   (value Count :value 2))
-(packed-record Value (member state @State :default {}))
+(packed-record Value (member state State :default {}))
 )",
                                       code)};
         auto const analyzed{cpp::analyze_source(ctx, source)};
@@ -334,7 +334,7 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(
 (enum Kind :bit-width 8 (value First :value -1) (value Second))
-        (packed-record Value (member kind @Kind))
+        (packed-record Value (member kind Kind))
 
 (export-cpp (header "Values.h" Kind Value))
 )")};
@@ -348,8 +348,11 @@ TEST(SemanticTypeGraph, RejectsDuplicateDeclaredIdentities) {
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::duplicate_binding);
 }
-TEST(SemanticTypeGraph, RejectsUnboundAndNativeTypeNames) {
-    for (auto source : {"(record Mode (member value @missing))",
+TEST(SemanticTypeGraph, RejectsInvalidTypeReferences) {
+    for (auto source : {"(record Mode (member value missing))",
+                        "(record Mode (member value @U32))",
+                        "(define size 4) (record Mode (member value size))",
+                        R"((record Mode (member value "U32")))",
                         "(table Values (column items ExternalValue))",
                         R"((record Value (function run "std::string")))",
                         R"((export-cpp (map Missing "Native")))"}) {
@@ -364,8 +367,8 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     auto const analyzed{lispb::cpp::analyze_ok(ctx,
                                                R"(
 (external-type Row) (export-cpp (map Row "Row"))
-(table LogicalRows :equivalent-type @Row (column values @Real))
- (record Reference (member owner (type-ref @LogicalRows :form pointer)))
+(table LogicalRows :equivalent-type Row (column values Real))
+ (record Reference (member owner (type-ref LogicalRows :form pointer)))
 
 (export-cpp (header "Model.h" (namespace model LogicalRows Reference)))
 )")};

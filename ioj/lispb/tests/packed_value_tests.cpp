@@ -30,9 +30,9 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
 (integer-scalar Byte :bit-width 8)
-        (record Sample (member value @Byte))
+        (record Sample (member value Byte))
         (packed-record Samples
-          (member samples @Sample :count 3))
+          (member samples Sample :count 3))
 
 (export-cpp (header "Values.h" Samples))
 )")};
@@ -54,7 +54,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
         auto const source{std::string{R"((export-cpp (header "Lookup.h" (namespace )"} +
                           name_space + R"( Byte Value)))
           (integer-scalar Byte :bit-width 8)
-(packed-record Value (member data @Byte)))"};
+(packed-record Value (member data Byte)))"};
         auto const lookup_files{render_ok(lookup_context, analyze_ok(lookup_context, source))};
         ASSERT_EQ(lookup_files.size(), 1U);
         auto const& output{lookup_files.front().content};
@@ -69,7 +69,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
         auto const hidden_source{std::string{R"((export-cpp (header "Hidden.h" (namespace )"} +
                                  name_space + R"( Hidden)))
           (packed-record Hidden
-            (member packed_insert @U8) (member packed_extract @U8)
+            (member packed_insert U8) (member packed_extract U8)
 ))"};
         auto const hidden_files{
             render_ok(hidden_context, analyze_ok(hidden_context, hidden_source))};
@@ -84,10 +84,10 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (packed-record Owner
-          (member nested @Logical))
-        (record Logical (member child @Child))
+          (member nested Logical))
+        (record Logical (member child Child))
         (packed-record Child
-          (member value @Byte))
+          (member value Byte))
         (integer-scalar Byte :bit-width 8)
 
 (export-cpp (header "Values.h" Owner Child))
@@ -105,7 +105,7 @@ TEST(PackedRecord, EmptyRecordsPreserveGaps) {
         (integer-scalar Length :bit-width 16)
         (packed-record Padding12 :bits 12)
         (packed-record Header :bits 32
-          (member length @Length) (member future @Padding12) (member version @Version))
+          (member length Length) (member future Padding12) (member version Version))
 
 (export-cpp (header "Values.h" Header))
 )")};
@@ -127,10 +127,10 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 (integer-scalar Index :bit-width 9)
         (tagged-union Choice
           (tag Operation :helpers (to-serialized-string))
-          (case First @Index :value 1 :serialized-name "first")
-          (case Second @Index :value 5 :serialized-name "second")
+          (case First Index :value 1 :serialized-name "first")
+          (case Second Index :value 5 :serialized-name "second")
           (case Empty :value 7 :serialized-name "empty"))
-        (packed-record Pair (member left @Choice) (member right @Choice))
+        (packed-record Pair (member left Choice) (member right Choice))
 
 (export-cpp (header "Values.h" Choice Pair))
 )")};
@@ -181,12 +181,12 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
         (integer-scalar Delta :bit-width 5 :signed true)
         (packed-record Padding2 :bits 2)
         (packed-record Defaults :bits 16
-          (member low @Low :default 5) (member gap @Padding2)
-          (member delta @Delta :default -3))
+          (member low Low :default 5) (member gap Padding2)
+          (member delta Delta :default -3))
         (packed-record SameInvalid :invalid-value 253
-          (member data @U8))
+          (member data U8))
         (packed-record DistinctInvalid :invalid-value 254
-          (member data @U8 :default 7))
+          (member data U8 :default 7))
 
 (export-cpp (header "Values.h" Defaults SameInvalid DistinctInvalid))
 )")};
@@ -217,12 +217,12 @@ INSTANTIATE_TEST_SUITE_P(
     testing::Values(
         R"(
 (integer-scalar Byte :bit-width 8)
-      (packed-record R (member value @Byte :kind unsigned))
+      (packed-record R (member value Byte :kind unsigned))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-value R :storage @U32
+(packed-value R :storage U32
       (field value std::uint32_t :bits 32))
 
 (export-cpp (header "M.h" R))
@@ -235,52 +235,52 @@ INSTANTIATE_TEST_SUITE_P(
         R"((tagged-union R (tag RKind) (case A :value 1) (case B :value 1)))",
         R"((tagged-union R (tag RKind) (case A :value -1)))",
         R"((tagged-union R (tag RKind) (case A :value "unknown")))",
-        R"((tagged-union R (tag RKind) (case A @U64)))",
-        R"((tagged-union R (tag RKind) (case A @R)))",
+        R"((tagged-union R (tag RKind) (case A U64)))",
+        R"((tagged-union R (tag RKind) (case A R)))",
         R"((tagged-union R (tag RKind) (case A)) (record RKind) (export-cpp (header "R.h" R RKind)))",
-        R"((tagged-union R :bits 16 (tag RKind) (case A @U8)))",
+        R"((tagged-union R :bits 16 (tag RKind) (case A U8)))",
         R"(
-(tagged-union R (tag RKind) (case Switch @U8))
+(tagged-union R (tag RKind) (case Switch U8))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
 (integer-scalar Byte :bit-width 8)
-      (packed-record R :bits 7 (member value @Byte))
+      (packed-record R :bits 7 (member value Byte))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
 (integer-scalar Wide :bit-width 64)
-      (packed-record R (member first @Wide) (member second @Wide))
+      (packed-record R (member first Wide) (member second Wide))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-record R (member value @String))
+(packed-record R (member value String))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-record R (member value @Missing))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
-(integer-scalar Byte :bit-width 8)
-      (packed-record R (member raw_value @Byte))
+(packed-record R (member value Missing))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
 (integer-scalar Byte :bit-width 8)
-      (packed-record R (member from_canonical_raw @Byte))
+      (packed-record R (member raw_value Byte))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-record FooBar (member data @U8 :default 1))
-      (packed-record Foo_Bar (member data @U8 :default 2))
+(integer-scalar Byte :bit-width 8)
+      (packed-record R (member from_canonical_raw Byte))
+
+(export-cpp (header "M.h" R))
+)",
+        R"(
+(packed-record FooBar (member data U8 :default 1))
+      (packed-record Foo_Bar (member data U8 :default 2))
 
 (export-cpp (header "M.h" FooBar Foo_Bar))
 )",
@@ -290,27 +290,27 @@ INSTANTIATE_TEST_SUITE_P(
 (export-cpp (header "M.h" detail))
 )",
         R"(
-(record detail (member data @U8))
+(record detail (member data U8))
       (integer-scalar Byte :bit-width 8)
 
 (export-cpp (header "M.h" detail Byte))
 )",
         R"(
 (integer-scalar Byte :bit-width 8)
-      (record detail (member data @U8))
+      (record detail (member data U8))
 
 (export-cpp (header "M.h" Byte detail))
 )",
         R"(
-(packed-record FooBar (member data @U8 :default 1))
+(packed-record FooBar (member data U8 :default 1))
 
 (export-cpp (header "A.h" (namespace shared FooBar)))
-      (packed-record Foo_Bar (member data @U8 :default 2))
+      (packed-record Foo_Bar (member data U8 :default 2))
 
 (export-cpp (header "B.h" (namespace shared Foo_Bar)))
 )",
         R"(
-(record ByteBase (member data @U8))
+(record ByteBase (member data U8))
 
 (export-cpp (header "A.h" (namespace shared::detail ByteBase)))
       (integer-scalar Byte :bit-width 8)
@@ -318,25 +318,25 @@ INSTANTIATE_TEST_SUITE_P(
 (export-cpp (header "B.h" (namespace shared Byte)))
 )",
         R"(
-(integer-scalar Byte :bit-width 8) (record Nested (member b @Byte))
-      (packed-record R (member a @Nested) (member a_b @Byte))
+(integer-scalar Byte :bit-width 8) (record Nested (member b Byte))
+      (packed-record R (member a Nested) (member a_b Byte))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
 (integer-scalar Byte :bit-width 8)
-      (packed-record R (member value @Byte :default 256))
+      (packed-record R (member value Byte :default 256))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
 (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
-      (packed-record R (member value @Health :default 101))
+      (packed-record R (member value Health :default 101))
 
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-record R (member self @R))
+(packed-record R (member self R))
 
 (export-cpp (header "M.h" R))
 )"));

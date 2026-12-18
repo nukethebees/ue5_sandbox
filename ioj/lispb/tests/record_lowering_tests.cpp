@@ -30,7 +30,7 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
         auto const analyzed{
             analyze_source(ctx,
                            std::format(R"((export-cpp (header "Inputs.h" Bindings Mapping))
- (enum-array Bindings :index @Mapping :value @NativeInt (projections (s7 :tag "bindings")))
+ (enum-array Bindings :index Mapping :value NativeInt (projections (s7 :tag "bindings")))
  (enum Mapping :enum-array true (value First :serialized-name "{}") (value Second)))",
                                        name))};
         ASSERT_FALSE(analyzed);
@@ -46,7 +46,7 @@ TEST(RecordLowering, KeepsAuthoredGroupOrderForPackedAndInlineFields) {
  (export-cpp (header "Records.h" Flags Config))
   (packed-record Flags (member ready bool) (member active bool)
    (group State active ready))
-  (record Config (member flags @Flags :inline-members true) (member count @NativeInt)
+  (record Config (member flags Flags :inline-members true) (member count NativeInt)
    (group Values count ready active)))")};
     auto const files{render_ok(ctx, analyzed)};
     auto const& header{files.front().content};
@@ -80,7 +80,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
       (export-cpp (header "Inputs.h" (namespace ioj Bindings Mapping)))
-        (enum-array Bindings :index @Mapping :value @NativeInt
+        (enum-array Bindings :index Mapping :value NativeInt
           (projections (s7 :tag "bindings")))
         (enum Mapping :enum-array true
           (value Pause :serialized-name "General.Pause" :groups (general))
@@ -104,7 +104,7 @@ TEST(RecordLowering, PackedAccessorIncludesItsExternalEnumHeader) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
 (enum Key (value First))
-(packed-record Flags (member ready bool :enum-accessor (@Key First)))
+(packed-record Flags (member ready bool :enum-accessor (Key First)))
 (export-cpp (header "Keys.h" Key) (header "Fields.h" Flags))
 )")};
     auto const files{render_ok(ctx, analyzed)};
@@ -119,7 +119,7 @@ TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
     auto const analyzed{analyze_ok(ctx, R"(
 (export-cpp (header "Fields.h" Flags))
 (enum Key (value First))
-(packed-record Flags (member ready bool :enum-accessor (@Key First)))
+(packed-record Flags (member ready bool :enum-accessor (Key First)))
 )")};
     auto const output{check_export(ctx, analyzed)};
     ASSERT_FALSE(output);
@@ -127,7 +127,7 @@ TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
 }
 
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
-    for (auto const key : {"@Key Missing", "@Missing First", "@Key First", "@Key Alias"}) {
+    for (auto const key : {"Key Missing", "Missing First", "Key First", "Key Alias"}) {
         TestContext ctx;
         auto analyzed{analyze_source(ctx,
                                      std::format(R"(
@@ -135,7 +135,7 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
               (enum Key
                 (value First :value -3) (value Alias :value -3))
               (record Flags
-                (member a bool :enum-accessor (@Key First))
+                (member a bool :enum-accessor (Key First))
                 (member b bool :enum-accessor ({}))))",
                                                  key))};
         EXPECT_FALSE(analyzed && render_graph(ctx, *analyzed)) << key;
@@ -164,9 +164,9 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
                              R"(
         (external-type value) (export-cpp (map value "Value" :header "Project/Value.h")
                     (header "Records.h" (namespace project Position Sample)))
-            (record Position (member x @Real) (member y @Real))
+            (record Position (member x Real) (member y Real))
             (record Sample :export-specifier PROJECT_API
-                (member position @Position) (member values @value :count 3)))")};
+                (member position Position) (member values value :count 3)))")};
 
     auto const files{render_ok(ctx, analyzed)};
 
@@ -195,7 +195,7 @@ INSTANTIATE_TEST_SUITE_P(
     InvalidRecordDeclaration,
     testing::Values(R"((record Config :constraint-policy example::policy) (record ConfigValue)
     (export-cpp (header "Records.h" Config ConfigValue)))",
-                    R"((record Config :generate-member-names true (member member_names @NativeInt))
+                    R"((record Config :generate-member-names true (member member_names NativeInt))
     (export-cpp (header "Records.h" Config)))",
                     R"((record member_names :generate-member-names true)
     (export-cpp (header "Records.h" member_names)))"));
@@ -203,14 +203,14 @@ INSTANTIATE_TEST_SUITE_P(
 TEST(RecordLowering, RejectsDuplicateFieldsDuringAnalysis) {
     TestContext ctx;
     auto const analyzed{
-        analyze_source(ctx, "(record Record (member value @Real) (member value @Real))")};
+        analyze_source(ctx, "(record Record (member value Real) (member value Real))")};
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::record_has_ambiguous_field);
 }
 
 TEST(RecordLowering, RejectsZeroCountDuringAnalysis) {
     TestContext ctx;
-    auto const analyzed{analyze_source(ctx, "(record Record (member values @Real :count 0))")};
+    auto const analyzed{analyze_source(ctx, "(record Record (member values Real :count 0))")};
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()),
               DiagnosticKind::count_must_be_greater_than_zero);
@@ -222,9 +222,9 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
       (export-cpp (header "Records.h" Flags Config))
         (packed-record Flags (member Is-Active bool))
         (record Config
-          (member flags @Flags :inline-members true :default #cpp{}cpp#)
-          (member count @NativeInt :default 5)
-          (member limit @NativeInt :default 10)
+          (member flags Flags :inline-members true :default #cpp{}cpp#)
+          (member count NativeInt :default 5)
+          (member limit NativeInt :default 10)
           (constructor limit Is_Active)
           (projections (s7 :tag "config"))))")};
     auto const output{
@@ -237,12 +237,12 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
     auto const analyzed{analyze_ok(ctx, R"(
         (export-cpp (header "Records.h" Config Range))
           (record Config :generate-member-names true
-            (member max_speed @Real :default 2.)
-            (member asset @Real (s7 :exclude true))
+            (member max_speed Real :default 2.)
+            (member asset Real (s7 :exclude true))
     (projections (s7 :tag "config")))
           (record Range :constraint-policy example::policy
-            (member minimum @NativeInt :default 0 )
-            (member maximum @NativeInt :default 1)
+            (member minimum NativeInt :default 0 )
+            (member maximum NativeInt :default 1)
             (constructor all)
             (projections (s7 :tag "range")))
 )")};
@@ -256,7 +256,7 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
         auto const analyzed{
             analyze_ok(ctx,
                        std::format(R"((export-cpp (header "Records.h" (namespace example Config)))
-                (record Config (member max_speed @Real :default 2.) {}))",
+                (record Config (member max_speed Real :default 2.) {}))",
                                    options))};
         auto const output{render_ok(ctx, analyzed)};
         return output;
@@ -284,29 +284,29 @@ INSTANTIATE_TEST_SUITE_P(
     RecordLowering,
     InvalidRecordReader,
     testing::Values(
-        "(record Config (member Max-Speed @NativeInt) (member Max_Speed @NativeInt) (projections "
+        "(record Config (member Max-Speed NativeInt) (member Max_Speed NativeInt) (projections "
         "(s7 :tag config)))",
         "(record Config (projections (s7)))",
         "(record Config (projections (s7 :tag a) (s7 :tag b)))",
         "(enum Config (value A) (projections (s7 :tag key)))",
         "(record Config (constructor))",
-        "(record Config (member x @NativeInt (s7 :exclude true)))",
+        "(record Config (member x NativeInt (s7 :exclude true)))",
         "(record Config (constructor) (constructor) (projections (s7 :tag a)))",
-        "(record Config (member x @NativeInt) (constructor x x) (projections (s7 :tag a)))",
+        "(record Config (member x NativeInt) (constructor x x) (projections (s7 :tag a)))",
         "(record Config (constructor missing) (projections (s7 :tag a)))",
-        R"((record Config (member x @NativeInt (s7 :exclude true)) (constructor x)
+        R"((record Config (member x NativeInt (s7 :exclude true)) (constructor x)
                          (projections (s7 :tag a))))",
-        R"((record Config (member x @NativeInt :default #cpp{}cpp#) (constructor)
+        R"((record Config (member x NativeInt :default #cpp{}cpp#) (constructor)
                          (projections (s7 :tag a))))",
-        R"((record Config (member x @NativeInt :default 'default)
+        R"((record Config (member x NativeInt :default 'default)
                          (projections (s7 :tag a))))",
-        R"((record Config (member x @NativeInt :default 1) (constructor)
+        R"((record Config (member x NativeInt :default 1) (constructor)
                          (projections (s7 :tag a :positional true))))",
-        R"((record Config (member value @NativeInt :minimum 4 :maximum 2)
+        R"((record Config (member value NativeInt :minimum 4 :maximum 2)
             (projections (s7 :tag config))))",
-        R"((record Config (member value @NativeInt :minimum "1;bad")
+        R"((record Config (member value NativeInt :minimum "1;bad")
             (projections (s7 :tag config))))",
-        R"((record Config (member value @NativeInt :minimum -9223372036854775809)
+        R"((record Config (member value NativeInt :minimum -9223372036854775809)
             (projections (s7 :tag config))))"));
 
 TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
@@ -316,7 +316,7 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
                           R"((export-cpp (header "Records.h" Record)) (record Record )" +
                               std::string{members} + ")");
     };
-    EXPECT_TRUE(lower_graph(ctx, record("(member value @Real)")));
+    EXPECT_TRUE(lower_graph(ctx, record("(member value Real)")));
     auto const files{render_ok(ctx, record(""))};
     ASSERT_EQ(files.size(), 1U);
     EXPECT_TRUE(files.front().content.contains("struct Record"));
@@ -326,8 +326,8 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
         (export-cpp (header "Records.h" First Second))
-        (record First (member next (type-ref @Second :form pointer)))
-        (record Second (member next (type-ref @First :form pointer))))")};
+        (record First (member next (type-ref Second :form pointer)))
+        (record Second (member next (type-ref First :form pointer))))")};
     auto const files{render_ok(ctx, analyzed)};
     auto const& output{files.front().content};
     expect_contains_all(output,
@@ -338,9 +338,9 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
     TestContext ctx;
     std::array<std::string_view, 2> declarations{
         R"((table A
-            (column others (type-ref @B :form pointer))))",
+            (column others (type-ref B :form pointer))))",
         R"((table B
-            (column others (type-ref @A :form pointer))))"};
+            (column others (type-ref A :form pointer))))"};
     for (int order{}; order < 2; ++order) {
         auto analyzed{
             analyze_ok(ctx,
@@ -373,9 +373,9 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
 TEST(RecordLowering, UsesForwardDeclarationsAndCompleteTypesInDifferentHeaders) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(record Item (member id @U32))
-(record Api (function get @Item))
-(record Box (member item @Item))
+(record Item (member id U32))
+(record Api (function get Item))
+(record Box (member item Item))
 (export-cpp (header "Item.h" (namespace data Item))
             (header "Api.h" Api)
             (header "Box.h" Box))
@@ -394,14 +394,14 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
         (record Uses )"};
     for (auto const name :
          {"Record", "Packed", "Table", "Facade", "Values", "Alias", "Tag", "External"}) {
-        source += "(member p" + std::string{name} + " (type-ref @" + name + R"( :form pointer)))";
+        source += "(member p" + std::string{name} + " (type-ref " + name + R"( :form pointer)))";
     }
-    source += R"((member facade_reference (type-ref @Facade :form reference)))
+    source += R"((member facade_reference (type-ref Facade :form reference)))
         (record Record)
         (enum Tag (value Value))
-        (packed-record Packed :bits 8 (member value @U8))
-        (facade Facade @External target (method reset @Void))
-        (table Values (column xs @Real) (column ys @Real))
+        (packed-record Packed :bits 8 (member value U8))
+        (facade Facade External target (method reset Void))
+        (table Values (column xs Real) (column ys Real))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8))";
     auto analyzed{analyze_ok(ctx, source)};
     auto const files{render_ok(ctx, analyzed)};

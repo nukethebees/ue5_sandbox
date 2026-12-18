@@ -84,9 +84,9 @@ auto example_graph(TestContext& ctx) -> AnalyzedSchema {
                       R"(
 (external-type handle) (export-cpp (map handle "FHandle" :header "Project/Handle.h"))
         (table FData :export-specifier EXAMPLE_API
-            (column handles @handle)
-            (column weights @Real)
-(column more_handles @handle))
+            (column handles handle)
+            (column weights Real)
+(column more_handles handle))
 
 (export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" (namespace example FData)))
 )");
@@ -112,10 +112,10 @@ TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
 (table FRows :field-mask-name FFieldMask :field-enum-name EField
-            (column masks @FFieldMask)
-            (column first @I32 :mask-field true)
-            (column matrix @I32 :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
-            (column last @I32 :mask-field true))
+            (column masks FFieldMask)
+            (column first I32 :mask-field true)
+            (column matrix I32 :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
+            (column last I32 :mask-field true))
 
 (export-cpp (header "Mask.h" :source "Mask.cpp" FRows))
 )")};
@@ -293,9 +293,9 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     TestContext ctx;
     auto const source{R"(
 (external-type check) (external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h") (map check "check" :header "CoreMinimal.h"))
-        (facade FFacade @target target :validation ("check(target != nullptr);")
+        (facade FFacade target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
-(method get @I32 (parameter index @I32)))
+(method get I32 (parameter index I32)))
 
 (export-cpp (header "Facade.h" :source "Facade.cpp" FFacade))
 )"};
@@ -318,7 +318,7 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
     auto analyzed{analyze_ok(ctx,
                              R"(
 (external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h"))
-        (facade FFacade @target target :target-storage reference (method get @I32))
+        (facade FFacade target target :target-storage reference (method get I32))
 
 (export-cpp (header "Facade.h" FFacade))
 )")};
@@ -336,7 +336,7 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 TEST(Generator, AppliesFacadePreludeSettings) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
-(facade FFacade @FTarget target (method reset @Void))
+(facade FFacade FTarget target (method reset Void))
 
 (export-cpp (header "Facade.h" :prelude ("class FFacadeForward;") FFacade))
 )")};
