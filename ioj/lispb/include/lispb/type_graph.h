@@ -27,7 +27,6 @@ class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
     std::map<TypeId, SchemaInitializer> external_defaults;
-    std::map<TypeId, LanguageKeyword> float_formats;
 
     Enums enums;
     EnumArrays enum_arrays;

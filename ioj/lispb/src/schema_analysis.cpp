@@ -1920,8 +1920,7 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
             RETURN_IF_ERROR(fields);
             auto format{fields->required(diagnostics, P::format)};
             RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(graph.float_formats[type],
-                             keyword(*format, "floating-point format", is_schema_float_format));
+            RETURN_IF_ERROR(keyword(*format, "floating-point format", is_schema_float_format));
         } else {
             RETURN_IF_ERROR(analyze_normal_declaration(type, {entry.form, kind}));
         }
