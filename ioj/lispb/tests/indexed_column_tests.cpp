@@ -1,8 +1,8 @@
+#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/type_expressions.h>
+#include <lispb/schema_indices.h>
 #include <lispb/strings.h>
+#include <lispb/type_expressions.h>
 
 #include <gtest/gtest.h>
 

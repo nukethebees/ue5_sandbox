@@ -6,10 +6,10 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/soa_types.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/schema_indices.h>
+#include <lispb/soa_types.h>
 #include <lispb/strings.h>
+#include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
 

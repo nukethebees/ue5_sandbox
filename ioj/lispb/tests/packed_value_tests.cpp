@@ -3,9 +3,9 @@
 #include "text_expectations.h"
 #include <ioj/require.h>
 
+#include <lispb/bit_layout.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/bit_layout.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
 

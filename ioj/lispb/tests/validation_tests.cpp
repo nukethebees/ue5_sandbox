@@ -3,10 +3,10 @@
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/enum_signedness.h>
 #include <lispb/generated_file.h>
-#include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/type_graph.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
 

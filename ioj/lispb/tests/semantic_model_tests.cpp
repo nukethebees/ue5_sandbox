@@ -2,20 +2,20 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
+#include <lispb/child_occurrences.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/declaration_indices.h>
+#include <lispb/enum_schemas.h>
+#include <lispb/enum_signedness.h>
+#include <lispb/enumerator_schemas.h>
 #include <lispb/indices.h>
+#include <lispb/integer_scalar_schemas.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/enum_schemas.h>
-#include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/indices.h>
-#include <lispb/schema/soa_types.h>
-#include <lispb/schema/type_graph.h>
+#include <lispb/packed_integer_value.h>
+#include <lispb/record_schemas.h>
+#include <lispb/schema_indices.h>
+#include <lispb/soa_types.h>
+#include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
 

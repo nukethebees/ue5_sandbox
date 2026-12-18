@@ -9,13 +9,13 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
+#include <lispb/facade_schemas.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/output.h>
-#include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/soa_schemas.h>
+#include <lispb/soa_schemas.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>

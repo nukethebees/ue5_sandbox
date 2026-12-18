@@ -5,13 +5,13 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
+#include <lispb/type_graph.h>
 
 namespace lispb {
 auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<AnalyzedSchema> {
