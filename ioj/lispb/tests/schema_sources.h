@@ -2,7 +2,7 @@
 #include "../src/schema_analysis.h"
 
 #include <lispb/error_or.h>
-#include <lispb/syntax/indices.h>
+#include <lispb/syntax_indices.h>
 
 namespace lispb {
 struct TestContext;

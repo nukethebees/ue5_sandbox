@@ -2,21 +2,21 @@
 
 #include <lispb/diagnostic_reader.h>
 #include <lispb/diagnostics.h>
+#include <lispb/evaluator.h>
+#include <lispb/fields.h>
 #include <lispb/format_expansion.h>
+#include <lispb/forms.h>
 #include <lispb/language_keyword.h>
+#include <lispb/lexer.h>
+#include <lispb/macro_expansions.h>
+#include <lispb/reader.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/evaluator.h>
-#include <lispb/syntax/fields.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/lexer.h>
-#include <lispb/syntax/macro_expansions.h>
-#include <lispb/syntax/reader.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/token_range.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
+#include <lispb/token_range.h>
+#include <lispb/tokens.h>
 
 #include <gtest/gtest.h>
 
