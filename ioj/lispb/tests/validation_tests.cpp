@@ -5,6 +5,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/enum_signedness.h>
 #include <lispb/generated_file.h>
+#include <lispb/semantic_model.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/type_graph.h>
 
@@ -521,7 +522,7 @@ TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
 
     auto const& members{graph.records.members[limits]};
     ASSERT_EQ(members.size(), 1U);
-    EXPECT_EQ(graph.children.type.type(members.front()), speed);
+    EXPECT_EQ(analyzed.semantic.children.type.type(members.front()), speed);
 }
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {

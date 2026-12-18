@@ -24,6 +24,7 @@
 #include <lispb/records.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_model.h>
 #include <lispb/semantic_relations.h>
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>
@@ -125,7 +126,8 @@ TEST_F(SourceLoaderTest, GeneratesCppAndS7DefaultsAfterFrontendDestruction) {
     auto analyzed{files_.load_ok()};
 
     auto const constructors{require_success(
-        files_.ctx.diagnostics, scheme_constructors(files_.ctx.diagnostics, analyzed.graph))};
+        files_.ctx.diagnostics,
+        scheme_constructors(files_.ctx.diagnostics, analyzed.graph, analyzed.semantic))};
     expect_contains_all(
         constructors,
         {"#(:id :max-count :position :native)", "(vector #f (lambda () 5) (lambda () #(0 0)) #f)"});
@@ -148,19 +150,20 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
 (export-cpp (header "Records.h" Value))
 )");
     auto analyzed{files_.load_ok()};
-    auto const& record_members{analyzed.graph.children};
+    auto const& record_members{analyzed.semantic.children};
     auto const& records{analyzed.graph.records};
     auto const& schema{schema_at(analyzed, 0)};
     auto const members{records.members[schema]};
     EXPECT_EQ(record_members.initializer[members[0]].kind, InitializerKind::absent);
-    EXPECT_EQ(files_.text(
-                  analyzed.graph.initializers.texts[record_members.initializer[members[1]].index]),
-              "");
-    EXPECT_EQ(analyzed.graph.initializers.integers[record_members.initializer[members[2]].index],
+    EXPECT_EQ(
+        files_.text(
+            analyzed.semantic.initializers.texts[record_members.initializer[members[1]].index]),
+        "");
+    EXPECT_EQ(analyzed.semantic.initializers.integers[record_members.initializer[members[2]].index],
               lispb::SignedMagnitude{7});
     EXPECT_EQ(records.comparison[schema], lispb::LanguageKeyword::three_way);
     ASSERT_EQ(records.functions[schema].size(), 2U);
-    EXPECT_TRUE(analyzed.graph.functions.is_constexpr[records.functions[schema][0]]);
+    EXPECT_TRUE(analyzed.semantic.functions.is_constexpr[records.functions[schema][0]]);
     auto const output{render_ok(files_.ctx, analyzed).front().content};
     for (auto const expected : {"int absent;",
                                 "int zero{};",
@@ -193,13 +196,13 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     auto const members{analyzed.graph.records.members[schema_at(analyzed, 0)]};
     ASSERT_EQ(members.size(), 7u);
     for (std::size_t index{2}; index < 5; ++index) {
-        auto const initializer{analyzed.graph.children.initializer[members[index]]};
+        auto const initializer{analyzed.semantic.children.initializer[members[index]]};
         ASSERT_EQ(initializer.kind, InitializerKind::float32);
-        EXPECT_EQ(analyzed.graph.initializers.float32_values[initializer.index], 16777216.f);
+        EXPECT_EQ(analyzed.semantic.initializers.float32_values[initializer.index], 16777216.f);
     }
-    auto const wide{analyzed.graph.children.initializer[members[5]]};
+    auto const wide{analyzed.semantic.children.initializer[members[5]]};
     ASSERT_EQ(wide.kind, InitializerKind::float64);
-    EXPECT_EQ(analyzed.graph.initializers.float64_values[wide.index], 16777217.);
+    EXPECT_EQ(analyzed.semantic.initializers.float64_values[wide.index], 16777217.);
 
     auto const output{render_ok(files_.ctx, analyzed).front().content};
     expect_contains_all(output,
@@ -423,13 +426,13 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
         auto const record{*find_test_type(files_.ctx.strings, analyzed.graph, name)};
         auto const members{analyzed.graph.records.members[record]};
         ASSERT_EQ(members.size(), 1U);
-        EXPECT_EQ(analyzed.graph.children.type.type(members.front()), health);
+        EXPECT_EQ(analyzed.semantic.children.type.type(members.front()), health);
     }
 
     auto const fleet{*find_test_type(files_.ctx.strings, analyzed.graph, "Fleet")};
     auto const columns{analyzed.graph.soas.members[fleet]};
     ASSERT_EQ(columns.size(), 1U);
-    EXPECT_EQ(analyzed.graph.soa_columns.type.type(columns.front()), health);
+    EXPECT_EQ(analyzed.semantic.soa_columns.type.type(columns.front()), health);
 
     auto const generated{render_ok(files_.ctx, analyzed)};
     auto const& header{generated.front().content};
@@ -465,8 +468,8 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         auto const context_relationship{relationships[ctx]};
         ASSERT_TRUE(reason_relationship.has_value());
         ASSERT_TRUE(context_relationship.has_value());
-        EXPECT_EQ(analyzed.graph.semantic_relations.target[*reason_relationship], ctx);
-        EXPECT_EQ(analyzed.graph.semantic_relations.target[*context_relationship], reason);
+        EXPECT_EQ(analyzed.semantic.semantic_relations.target[*reason_relationship], ctx);
+        EXPECT_EQ(analyzed.semantic.semantic_relations.target[*context_relationship], reason);
 
         auto const generated{render_ok(files_.ctx, analyzed)};
         if (projected) {
@@ -499,7 +502,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
 (export-cpp (header "Orders.h" Order Partial Implicit Invalid))
 )");
     auto analyzed{files_.load_ok()};
-    EXPECT_EQ(analyzed.graph.children
+    EXPECT_EQ(analyzed.semantic.children
                   .packed_default[analyzed.graph.records.members[schema_at(analyzed, 0)][0]],
               PackedIntegerValue{1});
 
@@ -585,9 +588,9 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     ASSERT_TRUE(snapshot.has_value());
     auto const members{analyzed.graph.records.members[*snapshot]};
     ASSERT_EQ(members.size(), 2);
-    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.graph.children.type.type(members[0]))),
+    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.semantic.children.type.type(members[0]))),
               "State");
-    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.graph.children.type.type(members[1]))),
+    EXPECT_EQ(files_.text(analyzed.graph.name(analyzed.semantic.children.type.type(members[1]))),
               "Health");
 
     auto const generated{render_ok(files_.ctx, analyzed)};
@@ -647,8 +650,8 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 (export-cpp (header "Generated.h" FData))
 )");
     auto analyzed{files_.load_ok()};
-    auto const& semantic_relations{analyzed.graph.semantic_relations};
-    auto const& soa_members{analyzed.graph.soa_columns};
+    auto const& semantic_relations{analyzed.semantic.semantic_relations};
+    auto const& soa_members{analyzed.semantic.soa_columns};
 
     ASSERT_EQ(analyzed.cpp.headers.size(), 1);
     auto const& schema{schema_at(analyzed, 0)};
@@ -694,10 +697,10 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& packed_fields{analyzed.graph.children};
-    auto const& packed_named_codes{analyzed.graph.packed_named_codes};
+    auto const& packed_fields{analyzed.semantic.children};
+    auto const& packed_named_codes{analyzed.semantic.packed_named_codes};
     auto const& packed_values{analyzed.graph.records};
-    auto const& semantic_relations{analyzed.graph.semantic_relations};
+    auto const& semantic_relations{analyzed.semantic.semantic_relations};
     auto const& domains{analyzed.graph.integer_scalars};
     ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
     auto const& value{schema_at(analyzed, 0)};
@@ -770,8 +773,8 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
 
     auto analyzed{files_.load_ok()};
     auto const& integer_scalars{analyzed.graph.integer_scalars};
-    auto const& packed_named_codes{analyzed.graph.packed_named_codes};
-    auto const& semantic_relations{analyzed.graph.semantic_relations};
+    auto const& packed_named_codes{analyzed.semantic.packed_named_codes};
+    auto const& semantic_relations{analyzed.semantic.semantic_relations};
     auto const& domains{analyzed.graph.integer_scalars};
     ASSERT_EQ(analyzed.cpp.headers.size(), 1U);
     auto const& scalar{schema_at(analyzed, 0)};
@@ -848,7 +851,7 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& enumerators{analyzed.graph.enumerators};
+    auto const& enumerators{analyzed.semantic.enumerators};
     auto const& values{analyzed.graph.enums.values[schema_at(analyzed, 0)]};
     ASSERT_EQ(values.size(), 3U);
     EXPECT_FALSE(enumerators.sentinel[values[0]]);
@@ -879,7 +882,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 )schema");
 
     auto analyzed{files_.load_ok()};
-    auto const& enumerators{analyzed.graph.enumerators};
+    auto const& enumerators{analyzed.semantic.enumerators};
     auto const& enums{analyzed.graph.enums};
     auto const& values{enums.values[schema_at(analyzed, 0)]};
     ASSERT_EQ(values.size(), 2);
@@ -894,7 +897,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 )schema");
     auto const negative_graph{files_.load_ok()};
     auto const& negative_values{negative_graph.graph.enums.values[schema_at(negative_graph, 0)]};
-    EXPECT_EQ(negative_graph.graph.enumerators.initializer[negative_values[0]],
+    EXPECT_EQ(negative_graph.semantic.enumerators.initializer[negative_values[0]],
               lispb::SignedMagnitude{-1});
 
     files_.write_root(R"schema(
@@ -926,7 +929,7 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& facade_methods{analyzed.graph.functions};
+    auto const& facade_methods{analyzed.semantic.functions};
     auto const& facades{analyzed.graph.facades};
     auto const& facade{schema_at(analyzed, 0)};
     EXPECT_TRUE(facades.reference_target[facade]);
@@ -966,7 +969,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
 
     auto analyzed{files_.load_ok()};
     auto const& facades{analyzed.graph.facades};
-    auto const& functions{analyzed.graph.functions};
+    auto const& functions{analyzed.semantic.functions};
     auto const& soas{analyzed.graph.soas};
     ASSERT_EQ(analyzed.cpp.headers.size(), 2);
     auto const& prelude{analyzed.cpp.headers.front().file.prelude_lines};
@@ -997,7 +1000,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
 (export-cpp (header "Generated.h" FData))
 )");
     auto analyzed{files_.load_ok()};
-    auto const& functions{analyzed.graph.functions};
+    auto const& functions{analyzed.semantic.functions};
     auto const& function{analyzed.graph.soas.functions[schema_at(analyzed, 0)][0]};
     ASSERT_EQ(functions.body_lines[function].size(), 1);
     EXPECT_EQ(files_.text(functions.body_lines[function][0]), "");
@@ -1040,8 +1043,8 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
 )");
 
     auto analyzed{files_.load_ok()};
-    auto const& setting_controls{analyzed.graph.setting_controls};
-    auto const& settings{analyzed.graph.settings};
+    auto const& setting_controls{analyzed.semantic.setting_controls};
+    auto const& settings{analyzed.semantic.settings};
     auto const& setting_ids{analyzed.cpp.settings.back().settings};
     ASSERT_EQ(setting_ids.size(), 1);
     EXPECT_EQ(settings.device[setting_ids[0]], lispb::LanguageKeyword::keyboard_mouse);
@@ -1066,7 +1069,7 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     auto const setting{analyzed.cpp.settings.back().settings.front()};
     auto const record{analyzed.cpp.headers.front().declarations[0]};
     auto const member{analyzed.graph.records.members[record][0]};
-    EXPECT_EQ(analyzed.graph.setting(setting).member, member);
+    EXPECT_EQ(analyzed.semantic.setting(setting).member, member);
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
@@ -1086,7 +1089,7 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     auto const& soas{analyzed.graph.soas};
     auto const& schema{schema_at(analyzed, 0)};
     ASSERT_EQ(soas.const_view_functions[schema].size(), 1U);
-    EXPECT_TRUE(analyzed.graph.functions.is_const[soas.const_view_functions[schema][0]]);
+    EXPECT_TRUE(analyzed.semantic.functions.is_const[soas.const_view_functions[schema][0]]);
     ASSERT_EQ(soas.mutable_view_functions[schema].size(), 1U);
     auto const generated{render_ok(files_.ctx, analyzed)};
     auto const& output{generated.front().content};

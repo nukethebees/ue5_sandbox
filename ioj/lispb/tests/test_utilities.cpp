@@ -14,6 +14,7 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -27,7 +28,7 @@ namespace lispb::cpp {
 
 auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<CppExport> {
     return lispb::detail::resolve_cpp_export(
-        ctx.diagnostics, analyzed.graph, analyzed.cpp, ctx.types);
+        ctx.diagnostics, analyzed.graph, analyzed.semantic, analyzed.cpp, ctx.types);
 }
 
 auto export_ok(TestContext& ctx, AnalyzedSchema const& analyzed) -> CppExport {
@@ -39,7 +40,7 @@ auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
     using Result = ErrorOr<std::vector<ModuleId>>;
     auto output{check_export(ctx, analyzed)};
     RETURN_IF_ERROR(output);
-    ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, analyzed.graph};
+    ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, analyzed.graph, analyzed.semantic};
     return lowerer.lower_modules(std::move(*output));
 }
 

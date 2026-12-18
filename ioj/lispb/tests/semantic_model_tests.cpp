@@ -14,6 +14,7 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_types.h>
 #include <lispb/type_graph.h>
 
@@ -80,8 +81,8 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     EXPECT_EQ(domains.width[enumeration], 3);
     EXPECT_EQ(domains.signedness[enumeration], EnumSignedness::unsigned_);
     ASSERT_EQ(values.size(), 2U);
-    EXPECT_FALSE(analyzed.graph.enumerators.sentinel[values[0]]);
-    EXPECT_TRUE(analyzed.graph.enumerators.sentinel[values[1]]);
+    EXPECT_FALSE(analyzed.semantic.enumerators.sentinel[values[0]]);
+    EXPECT_TRUE(analyzed.semantic.enumerators.sentinel[values[1]]);
     EXPECT_NE(domains.count_value[enumeration], values[1]);
 }
 
@@ -132,9 +133,9 @@ TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
     auto const fields{analyzed.graph.records.members[record]};
     ASSERT_EQ(fields.size(), 4U);
     for (auto field : fields) {
-        EXPECT_EQ(analyzed.graph.children.type.type(field), real);
+        EXPECT_EQ(analyzed.semantic.children.type.type(field), real);
     }
-    auto const& expressions{analyzed.graph.children.type};
+    auto const& expressions{analyzed.semantic.children.type};
     EXPECT_TRUE(expressions[fields[0]].plain());
     EXPECT_TRUE(expressions[fields[1]].by_value());
     EXPECT_FALSE(expressions[fields[1]].plain());
@@ -214,7 +215,7 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     auto const parent{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Parent").value()};
     auto const columns{analyzed.graph.soas.members[parent]};
     ASSERT_EQ(columns.size(), 1);
-    auto const& members{analyzed.graph.soa_columns};
+    auto const& members{analyzed.semantic.soa_columns};
     auto const row{columns.front()};
     EXPECT_EQ(members.type.type(row), child);
 }
@@ -230,7 +231,7 @@ TEST(SemanticTypeGraph, OrdersSoaColumnRelationshipTargetBeforeUser) {
 )")};
 
     auto const& soas{analyzed.graph.soas};
-    auto const& soa_columns{analyzed.graph.soa_columns};
+    auto const& soa_columns{analyzed.semantic.soa_columns};
     auto const target{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Target")};
     auto const user{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "User")};
     ASSERT_TRUE(target.has_value());
@@ -239,7 +240,7 @@ TEST(SemanticTypeGraph, OrdersSoaColumnRelationshipTargetBeforeUser) {
     ASSERT_EQ(columns.size(), 1U);
     auto const related{soa_columns.relationship[columns.front()]};
     ASSERT_TRUE(related.has_value());
-    EXPECT_EQ(analyzed.graph.semantic_relations.target[*related], *target);
+    EXPECT_EQ(analyzed.semantic.semantic_relations.target[*related], *target);
 
     auto const order{cpp::export_ok(ctx, analyzed).headers.front().order};
     ASSERT_EQ(order.size(), 2U);
@@ -259,7 +260,7 @@ TEST(SemanticTypeGraph, OrdersFixedArrayElementAndRelationshipTargetBeforeRecord
 )")};
 
     auto const& records{analyzed.graph.records};
-    auto const& record_members{analyzed.graph.children};
+    auto const& record_members{analyzed.semantic.children};
     auto const position{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Position")};
     auto const table{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Table")};
     auto const path{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "Path")};
@@ -272,7 +273,7 @@ TEST(SemanticTypeGraph, OrdersFixedArrayElementAndRelationshipTargetBeforeRecord
     EXPECT_EQ(record_members.count[members[0]], 8);
     auto const related{record_members.relationship[members.front()]};
     ASSERT_TRUE(related.has_value());
-    EXPECT_EQ(analyzed.graph.semantic_relations.target[*related], *table);
+    EXPECT_EQ(analyzed.semantic.semantic_relations.target[*related], *table);
 
     auto const order{cpp::export_ok(ctx, analyzed).headers.front().order};
     ASSERT_EQ(order.size(), 3U);
@@ -402,7 +403,7 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
 )")};
 
     auto const& soas{analyzed.graph.soas};
-    auto const& record_members{analyzed.graph.children};
+    auto const& record_members{analyzed.semantic.children};
     auto const& records{analyzed.graph.records};
     auto const id{lispb::cpp::find_test_type(ctx.strings, analyzed.graph, "LogicalRows")};
     ASSERT_TRUE(id);

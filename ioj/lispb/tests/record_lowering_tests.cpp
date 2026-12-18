@@ -7,6 +7,7 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_types.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -67,7 +68,8 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
       (record First (projections (s7 :tag "shared")))
       (record Second (projections (s7 :tag "second")))
       (record Special (projections (s7 :tag "special" :constructor false))))")};
-    auto const output{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
     EXPECT_TRUE(output.contains("(export second shared)"));
     EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
     EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
@@ -85,7 +87,8 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
           (value Pause :serialized-name "General.Pause" :groups (general))
           (value Boost :serialized-name "Flight.Boost")))")};
 
-    auto const constructors{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
+    auto const constructors{
+        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
     EXPECT_TRUE(constructors.contains(
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
 
@@ -145,7 +148,7 @@ class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, GetParam())};
-    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph));
+    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic));
 }
 
 INSTANTIATE_TEST_SUITE_P(RecordLowering,
@@ -225,7 +228,8 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
           (member limit @NativeInt :default 10)
           (constructor limit Is_Active)
           (projections (s7 :tag "config"))))")};
-    auto const output{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
     EXPECT_TRUE(output.contains("#(:Is-Active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 
@@ -349,7 +353,7 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
         auto const expect_target = [&](TypeId owner, TypeId target) {
             auto const columns{analyzed.graph.soas.members[owner]};
             ASSERT_EQ(columns.size(), 1U);
-            auto const occurrence{analyzed.graph.soa_columns.type[columns.front()]};
+            auto const occurrence{analyzed.semantic.soa_columns.type[columns.front()]};
             EXPECT_EQ(occurrence.type, target);
         };
         expect_target(a, b);
