@@ -29,7 +29,6 @@ set(simulation_sources
   src/tasks/executor_table.cpp
   src/capital_ships/sim.cpp
   src/collision/grid_traversal.cpp
-  src/collision/collision_uniform_grid.cpp
   src/fighters/runtime_config.cpp
   src/fighters/sim.cpp
   src/lasers/sim.cpp
