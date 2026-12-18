@@ -9,7 +9,7 @@
 
 namespace lispb {
 
-struct ParameterSchemas {
+struct Parameters {
     using Indexing = OneBasedIndex<ParameterId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

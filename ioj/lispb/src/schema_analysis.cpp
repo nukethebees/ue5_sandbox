@@ -11,12 +11,12 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/record_schemas.h>
+#include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/tagged_union_schemas.h>
+#include <lispb/tagged_unions.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>

@@ -4,7 +4,7 @@
 
 #include <lispb/child_occurrences.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enum_schemas.h>
+#include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>

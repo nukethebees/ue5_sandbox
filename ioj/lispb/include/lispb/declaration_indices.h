@@ -4,28 +4,28 @@
 
 namespace lispb {
 
-struct EnumeratorSchemas;
-struct FunctionSchemas;
-struct PackedNamedCodeSchemas;
-struct ParameterSchemas;
+struct Enumerators;
+struct Functions;
+struct PackedNamedCodes;
+struct Parameters;
 struct ChildOccurrences;
-struct SemanticRelationSchemas;
-struct SettingCategorySchemas;
-struct SettingControlSchemas;
-struct SettingSchemas;
-struct SoaMaskDimensionSchemas;
-struct SoaMemberSchemas;
+struct SemanticRelations;
+struct SettingCategories;
+struct SettingControls;
+struct Settings;
+struct SoaMaskDimensions;
+struct SoaColumns;
 
-using EnumeratorId = Index<EnumeratorSchemas>;
-using FunctionId = Index<FunctionSchemas>;
-using PackedNamedCodeId = Index<PackedNamedCodeSchemas>;
-using ParameterId = Index<ParameterSchemas>;
+using EnumeratorId = Index<Enumerators>;
+using FunctionId = Index<Functions>;
+using PackedNamedCodeId = Index<PackedNamedCodes>;
+using ParameterId = Index<Parameters>;
 using ResolvedChildId = Index<ChildOccurrences>;
-using SemanticRelationId = Index<SemanticRelationSchemas>;
-using SettingCategoryId = Index<SettingCategorySchemas>;
-using SettingControlId = Index<SettingControlSchemas>;
-using SettingId = Index<SettingSchemas>;
-using SoaMaskDimensionId = Index<SoaMaskDimensionSchemas>;
-using SoaColumnId = Index<SoaMemberSchemas>;
+using SemanticRelationId = Index<SemanticRelations>;
+using SettingCategoryId = Index<SettingCategories>;
+using SettingControlId = Index<SettingControls>;
+using SettingId = Index<Settings>;
+using SoaMaskDimensionId = Index<SoaMaskDimensions>;
+using SoaColumnId = Index<SoaColumns>;
 
 }

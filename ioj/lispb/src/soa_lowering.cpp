@@ -18,9 +18,9 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
-#include <lispb/soa_mask_dimension_schemas.h>
-#include <lispb/soa_member_schemas.h>
-#include <lispb/soa_schemas.h>
+#include <lispb/soa_columns.h>
+#include <lispb/soa_mask_dimensions.h>
+#include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 

@@ -18,8 +18,8 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enum_schemas.h>
 #include <lispb/enum_signedness.h>
+#include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>

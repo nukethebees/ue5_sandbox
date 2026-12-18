@@ -21,7 +21,7 @@ struct RecordGroup {
     std::vector<RecordFieldPath> members;
 };
 
-struct RecordSchemas {
+struct Records {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::record>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

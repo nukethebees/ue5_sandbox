@@ -6,7 +6,7 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/error_or.h>
-#include <lispb/function_schemas.h>
+#include <lispb/functions.h>
 #include <lispb/indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>

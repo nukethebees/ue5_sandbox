@@ -11,7 +11,7 @@
 
 namespace lispb {
 
-struct SoaMemberSchemas {
+struct SoaColumns {
     using Indexing = OneBasedIndex<SoaColumnId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

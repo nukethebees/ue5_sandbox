@@ -1,4 +1,4 @@
-#include <lispb/setting_schemas.h>
+#include <lispb/settings.h>
 
 #include "schema_columns.h"
 
@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-auto SettingSchemas::append() -> SettingId {
+auto Settings::append() -> SettingId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     device.push_back(lispb::LanguageKeyword::shared);
     lispb::detail::append_defaults(span, name, label, tooltip, category, control);

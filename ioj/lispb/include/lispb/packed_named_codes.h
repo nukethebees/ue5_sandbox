@@ -9,7 +9,7 @@
 
 namespace lispb {
 
-struct PackedNamedCodeSchemas {
+struct PackedNamedCodes {
     using Indexing = OneBasedIndex<PackedNamedCodeId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

@@ -1,10 +1,10 @@
-#include <lispb/soa_mask_dimension_schemas.h>
+#include <lispb/soa_mask_dimensions.h>
 
 #include <cassert>
 
 namespace lispb {
 
-auto SoaMaskDimensionSchemas::append() -> SoaMaskDimensionId {
+auto SoaMaskDimensions::append() -> SoaMaskDimensionId {
     auto const index{static_cast<std::uint32_t>(index_name.size())};
     index_name.push_back({});
     extent.push_back({});

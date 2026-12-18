@@ -1,4 +1,4 @@
-#include <lispb/function_schemas.h>
+#include <lispb/functions.h>
 
 #include "schema_columns.h"
 
@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-auto FunctionSchemas::append() -> FunctionId {
+auto Functions::append() -> FunctionId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(name,
                                    target_name,

@@ -1,7 +1,7 @@
 #include "schema_analysis.h"
 
 #include <lispb/diagnostics.h>
-#include <lispb/enum_schemas.h>
+#include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/strings.h>

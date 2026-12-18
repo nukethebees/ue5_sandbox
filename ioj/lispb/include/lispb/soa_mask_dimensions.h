@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-struct SoaMaskDimensionSchemas {
+struct SoaMaskDimensions {
     using Indexing = OneBasedIndex<SoaMaskDimensionId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

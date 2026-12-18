@@ -12,7 +12,7 @@
 
 namespace lispb {
 
-struct TaggedUnionSchemas {
+struct TaggedUnions {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::tagged_union>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

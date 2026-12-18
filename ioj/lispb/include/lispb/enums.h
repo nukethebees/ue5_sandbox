@@ -43,7 +43,7 @@ struct EnumIndex {
     std::uint8_t known{1};
 };
 
-struct EnumSchemas {
+struct Enums {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::enum_>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

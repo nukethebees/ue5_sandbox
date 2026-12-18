@@ -1,4 +1,4 @@
-#include <lispb/soa_member_schemas.h>
+#include <lispb/soa_columns.h>
 
 #include "schema_columns.h"
 
@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-auto SoaMemberSchemas::append() -> SoaColumnId {
+auto SoaColumns::append() -> SoaColumnId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(name,
                                    type,

@@ -20,9 +20,9 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/setting_category_schemas.h>
-#include <lispb/setting_control_schemas.h>
-#include <lispb/setting_schemas.h>
+#include <lispb/setting_categories.h>
+#include <lispb/setting_controls.h>
+#include <lispb/settings.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 

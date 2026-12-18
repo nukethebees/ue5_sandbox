@@ -11,7 +11,7 @@
 
 namespace lispb {
 
-struct EnumeratorSchemas {
+struct Enumerators {
     using Indexing = OneBasedIndex<EnumeratorId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

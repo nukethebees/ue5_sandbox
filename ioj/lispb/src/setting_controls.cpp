@@ -1,4 +1,4 @@
-#include <lispb/setting_control_schemas.h>
+#include <lispb/setting_controls.h>
 
 #include "schema_columns.h"
 
@@ -8,7 +8,7 @@
 
 namespace lispb {
 
-auto SettingControlSchemas::append() -> SettingControlId {
+auto SettingControls::append() -> SettingControlId {
     auto const index{static_cast<std::uint32_t>(kind.size())};
     kind.push_back(LanguageKeyword::toggle);
     lispb::detail::append_defaults(

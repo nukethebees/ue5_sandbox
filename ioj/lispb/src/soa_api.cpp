@@ -14,13 +14,13 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/declaration_indices.h>
-#include <lispb/function_schemas.h>
+#include <lispb/functions.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_range.h>
-#include <lispb/soa_member_schemas.h>
-#include <lispb/soa_schemas.h>
+#include <lispb/soa_columns.h>
 #include <lispb/soa_types.h>
+#include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 

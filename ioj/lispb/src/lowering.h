@@ -5,13 +5,13 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/declaration_indices.h>
-#include <lispb/enum_schemas.h>
+#include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/facade_schemas.h>
+#include <lispb/facades.h>
 #include <lispb/indices.h>
-#include <lispb/record_schemas.h>
+#include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/soa_schemas.h>
+#include <lispb/soas.h>
 
 #include <map>
 #include <optional>

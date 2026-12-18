@@ -14,7 +14,7 @@
 
 namespace lispb {
 
-struct EnumArraySchemas {
+struct EnumArrays {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::enum_array>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

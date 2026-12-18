@@ -9,7 +9,7 @@
 
 namespace lispb {
 
-struct SemanticRelationSchemas {
+struct SemanticRelations {
     using Indexing = OneBasedIndex<SemanticRelationId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

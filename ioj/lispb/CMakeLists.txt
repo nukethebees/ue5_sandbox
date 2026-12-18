@@ -27,34 +27,34 @@ target_sources(lispb
     src/enum_domains.cpp
     src/enum_array_lowering.cpp
     src/enum_lowering.cpp
-    src/enumerator_schemas.cpp
+    src/enumerators.cpp
     src/facade_lowering.cpp
     src/format_expansion.cpp
-    src/function_schemas.cpp
+    src/functions.cpp
     src/generator.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/module_assembly.cpp
     src/packed_integer_value.cpp
-    src/packed_named_code_schemas.cpp
+    src/packed_named_codes.cpp
     src/packed_projection.cpp
     src/packed_value_lowering.cpp
-    src/parameter_schemas.cpp
+    src/parameters.cpp
     src/record_fields.cpp
     src/record_group_lowering.cpp
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
     src/schema_analysis.cpp
-    src/semantic_relation_schemas.cpp
-    src/setting_category_schemas.cpp
-    src/setting_control_schemas.cpp
-    src/setting_schemas.cpp
+    src/semantic_relations.cpp
+    src/setting_categories.cpp
+    src/setting_controls.cpp
+    src/settings.cpp
     src/settings_lowering.cpp
     src/soa_api.cpp
     src/soa_body.cpp
     src/soa_lowering.cpp
-    src/soa_mask_dimension_schemas.cpp
-    src/soa_member_schemas.cpp
+    src/soa_mask_dimensions.cpp
+    src/soa_columns.cpp
     src/source_formatter.cpp
     src/string_enum_parser.cpp
     src/type_graph.cpp

@@ -21,7 +21,7 @@ struct ColumnReference {
     std::vector<SoaColumnId> path;
 };
 
-struct FunctionSchemas {
+struct Functions {
     using Indexing = OneBasedIndex<FunctionId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

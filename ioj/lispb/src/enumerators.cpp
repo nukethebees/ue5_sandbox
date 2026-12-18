@@ -1,4 +1,4 @@
-#include <lispb/enumerator_schemas.h>
+#include <lispb/enumerators.h>
 
 #include "schema_columns.h"
 
@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-auto EnumeratorSchemas::append() -> EnumeratorId {
+auto Enumerators::append() -> EnumeratorId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(
         name, initializer, display_name, serialized_name, sentinel, groups);

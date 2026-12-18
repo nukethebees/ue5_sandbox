@@ -12,7 +12,7 @@
 
 namespace lispb {
 
-struct FacadeSchemas {
+struct Facades {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::facade>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

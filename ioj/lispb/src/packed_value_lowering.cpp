@@ -12,7 +12,7 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
-#include <lispb/enum_schemas.h>
+#include <lispb/enums.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>

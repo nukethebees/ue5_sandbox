@@ -6,7 +6,7 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/soa_schemas.h>
+#include <lispb/soas.h>
 
 #include <span>
 #include <string>

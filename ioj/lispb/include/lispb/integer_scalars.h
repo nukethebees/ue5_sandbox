@@ -15,7 +15,7 @@
 
 namespace lispb {
 
-struct IntegerScalarSchemas {
+struct IntegerScalars {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::integer_scalar>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

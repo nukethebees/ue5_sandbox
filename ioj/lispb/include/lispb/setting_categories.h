@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-struct SettingCategorySchemas {
+struct SettingCategories {
     using Indexing = OneBasedIndex<SettingCategoryId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

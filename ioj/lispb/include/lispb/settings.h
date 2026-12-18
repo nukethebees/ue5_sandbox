@@ -10,7 +10,7 @@
 
 namespace lispb {
 
-struct SettingSchemas {
+struct Settings {
     using Indexing = OneBasedIndex<SettingId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
