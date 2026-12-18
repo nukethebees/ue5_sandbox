@@ -169,8 +169,8 @@ flowchart TD
 
 ## Simulation property tables
 
-[Entity type groups](lispb/schema/ioj_entity_type.lispb) define membership at compile time.
-[Table schemas](lispb/schema/batch_game.lispb) define spatial, health and team columns.
+[Entity type groups](lispb/schema/ioj-entity-type.lispb) define membership at compile time.
+[Table schemas](lispb/schema/batch-game.lispb) define spatial, health and team columns.
 
 ```mermaid
 flowchart LR

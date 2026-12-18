@@ -4,4 +4,4 @@
 
 The first line of each file contains a CRC32 of the module source that follows. The checksum includes imports. Saves explicitly import constructors from `Libraries/constructors.scm` under the shared script root, aliasing `profile` and `selection` to avoid export conflicts. Saves that rely on implicit constructors are incompatible and are never converted automatically. Snapshot decoding checks the schema version, required fields and constrained values. Reports derive the latest score date, total duration, total kills and outcome count from score history. If the current generation fails validation, storage tries its `.bak`. An unrecoverable profile fails the operation with its path.
 
-Profile record definitions and serialized fields belong in the [Lispb schema](../../lispb/schema/profile_saves.lispb).
+Profile record definitions and serialized fields belong in the [Lispb schema](../../lispb/schema/profile-saves.lispb).

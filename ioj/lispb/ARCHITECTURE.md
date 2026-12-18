@@ -2,9 +2,10 @@
 
 ```mermaid
 flowchart LR
-    Project --> Closure["Ordered import closure"]
-    Closure --> Lexer --> Parser --> Forms
-    Forms --> Evaluation["Expansion and classified bindings"]
+    CMake --> CLI --> CompilationFiles
+    CompilationFiles --> Lexer --> Parser --> Forms
+    Forms --> Imports["Evaluate providers before importers"]
+    Imports --> Evaluation["Expansion and classified bindings"]
     Evaluation --> Syntax["Classified declarations and checked properties"]
     Syntax --> Registration["Register type IDs by kind and row"]
     Registration --> Types["Resolve every declaration"]
@@ -30,7 +31,8 @@ flowchart LR
 | --- | --- |
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
-| Evaluation | Bind local declarations and explicitly imported names per file. Collect output requests once per reachable file and exports. |
+| Inputs | Each row of `CompilationFiles` represents one supplied source. Look up exact filename stems by linear search of the interned names column. |
+| Evaluation | Visit every row once, resolving imports recursively. Bind local declarations and explicitly imported names per file. Collect exports and output requests. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |
@@ -39,8 +41,8 @@ flowchart LR
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
 | Lowering | Consume the completed export, immutable type graph and semantic model. Decorate interned C++ types in the context of each use and build typed IR. |
-| Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
-| Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
+| Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
+| Publication | Record one owner per output path. Reject competing claims across supplied overlapping roots and preserve other owners' files during partial rebuilds. |
 
 ## Ownership and diagnostics
 
@@ -58,7 +60,7 @@ flowchart TD
     Reset --> Load["Load each source from its overlay or disk"]
     Overlays --> Load
     subgraph Local["Compiler::compile locals"]
-        Load --> FrontEnd["Files, tokens, forms and evaluator"]
+        Load --> FrontEnd["CompilationFiles, tokens, forms and evaluator"]
         FrontEnd --> Analysis["SchemaAnalyzer"]
         Analysis --> Graph["TypeGraph"]
         Analysis --> Semantic["SemanticModel"]
@@ -69,10 +71,12 @@ flowchart TD
     Requests -->|Move file options| Export
     Graph & Semantic --> Export["C++ representations and emission decisions"]
     Graph & Semantic --> Scheme["Scheme and documentation"]
-    Project -->|Documentation requests| Scheme
+    Caller -->|Reference path and root tags| Scheme
     Export --> IR["C++ IR"]
     Graph & Semantic --> IR
-    IR -->|Move out| Result["Caller owns artifacts and publication options"]
+    IR -->|Move out| Result["Caller owns artifacts"]
+    Caller -->|Publication options| Publication
+    Result --> Publication
 ```
 
 Each exported header owns its file options, include path, definition order and forward declarations.

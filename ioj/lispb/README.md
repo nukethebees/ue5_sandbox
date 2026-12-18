@@ -6,7 +6,7 @@ Use `lispb fmt all <file>` for a LispB source or C++ file containing LispB raw s
 
 # Generate code
 
-Edit the inputs named in the [project manifest](../../lispb/project.lispb). From a prepared worktree, regenerate committed C++ and check for stale output:
+Edit the sources listed in [CMake](CMakeLists.txt). From a prepared worktree, regenerate committed artifacts and check for stale output.
 
 ```powershell
 cmake --build --preset ioj --target generate-code
@@ -17,14 +17,23 @@ cmake --build --preset ioj --target check-generated-code
 
 [Compiler architecture and stage contracts](ARCHITECTURE.md)
 
-Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. Names are private to each file until exported. Compilation collects the output requests of every module reachable through `:imports` once, even when several modules depend on it.
+Following the options, use `--` to introduce the complete list of source files. Paths are relative to the working directory.
 
-Each generated file belongs to one entry. Entries can share a directory if they write distinct paths. To transfer a path, remove the output from its current entry and recompile that entry before compiling the new owner.
+```powershell
+lispb --compile example generated -- records.lispb common-scalars.lispb
+lispb --check example generated -- records.lispb common-scalars.lispb
+```
+
+Each filename stem must be unique within the compilation. For example, `(import common-scalars UInt32)` loads the exported binding from `common-scalars.lispb`. The spelling must match exactly. Use `(export name ...)` to expose local or imported names. Every supplied file contributes its output requests once, including files with no importers. Providers can follow their importers in the source list.
+
+The first two arguments after the action identify the inventory owner and output directory. Supply `--other-root <directory>` for each overlapping inventory. To transfer a path or retire an owner, remove its output requests and recompile that owner first.
+
+Use `--reference <file> <tag>...` before `--` to generate a Scheme reference from the named records and their nested records.
 
 | Operation | Result |
 |---|---|
-| `--check` | Lower and generate the analyzed entry, then compare its artifacts and inventory with disk. |
-| `--compile` | Lower and generate the analyzed entry, then publish its artifacts and update the inventory. |
+| `--check` | Compare generated artifacts and inventory with disk without writing them. |
+| `--compile` | Publish generated artifacts and update the inventory. |
 
 Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration.
 
@@ -66,7 +75,7 @@ duplicate. Literal strings and native C++ expressions keep their original text.
 | `tagged-union` | A tag followed by space for the largest case |
 | `table` | A single-allocation collection of rows stored by column |
 
-Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. Declare native types with `external-type`. Each `map` supplies a C++ representation for a declared type. See [common scalars](../../lispb/schema/common_scalars.lispb) for shared numeric types.
+Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. Declare native types with `external-type`. Each `map` supplies a C++ representation for a declared type. See [common scalars](../../lispb/schema/common-scalars.lispb) for shared numeric types.
 
 ```lisp
 (integer-scalar UInt8 :bit-width 8)
@@ -121,13 +130,13 @@ Each table header contains its owner, resolved column views, layout and compact 
 | `:default #cpp{...}cpp#` | Authored C++, including `#cpp{}cpp#` for `{}` | Required |
 | `(s7 :exclude true)` | Unchanged | Omitted |
 
-Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
+Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/sandbox-types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
 
 Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use schema field names, including flattened packed fields. Positional records require every visible field.
 
 The top-level `(s7-constructors "LevelScripts/Libraries/constructors.scm")` form publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
 
-Each vector stores the tag followed by visible fields in declaration order. The native reader checks the tag, arity, field types and constraints. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+Each vector stores the tag followed by visible fields in declaration order. The native reader checks the tag, arity, field types and constraints. [Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
 ## Enum-indexed arrays
 
@@ -138,7 +147,7 @@ Each vector stores the tag followed by visible fields in declaration order. The 
   (projections (s7 :tag "flight-bindings")))
 ```
 
-The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag`. [Flight bindings](../../lispb/schema/player_input.lispb)
+The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag`. [Flight bindings](../../lispb/schema/player-input.lispb)
 
 ## Record groups
 
@@ -156,7 +165,7 @@ An ordinary field binds by reference. A mutable packed flag binds through a prox
 
 Packed records place members in declaration order, starting at the least significant bit.
 
-Each member takes its type's encoded width multiplied by its element count. A nested type uses its logical width even when its standalone C++ storage is wider. Use `:bits` on the enclosing type for additional space. An empty `(packed-record Padding2 :bits 2)` without a projection can occupy a gap between members. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb)
+Each member takes its type's encoded width multiplied by its element count. A nested type uses its logical width even when its standalone C++ storage is wider. Use `:bits` on the enclosing type for additional space. An empty `(packed-record Padding2 :bits 2)` without a projection can occupy a gap between members. [Entity IDs](../../lispb/schema/ioj-entity-id.lispb)
 
 A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give each case a unique nonnegative code, implicit or explicit, and an optional payload.
 
@@ -187,4 +196,4 @@ Use `:operators (dec-pre)` on an `integer-scalar` to generate prefix decrement. 
 
 ## Enum helpers
 
-Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/ioj_simulation_enums.lispb)
+Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/ioj-simulation-enums.lispb)
