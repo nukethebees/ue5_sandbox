@@ -22,8 +22,7 @@ auto Fields::make(Diagnostics& diagnostics,
                   ClassifiedForm declaration,
                   std::size_t const positionals,
                   Predicate properties,
-                  Predicate declarations,
-                  bool const allow_references) -> ErrorOr<Fields> {
+                  Predicate declarations) -> ErrorOr<Fields> {
     using Result = ErrorOr<Fields>;
 
     auto const [form, expected_keyword]{declaration};
@@ -72,8 +71,7 @@ auto Fields::make(Diagnostics& diagnostics,
 
         ++index;
         if (!forms.is_list(tokens, child)) {
-            if (expected_keyword == LanguageKeyword::header ||
-                (allow_references && tokens.reference_name(token))) {
+            if (expected_keyword == LanguageKeyword::header) {
                 fields.references_.push_back(child);
                 continue;
             }

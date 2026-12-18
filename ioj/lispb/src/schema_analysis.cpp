@@ -135,17 +135,9 @@ auto SchemaAnalyzer::read_fields(FormId form,
                                  LanguageKeyword head,
                                  std::size_t positionals,
                                  Fields::Predicate properties,
-                                 Fields::Predicate children,
-                                 bool allow_references) -> ErrorOr<Fields> {
-    return Fields::make(diagnostics,
-                        sources,
-                        tokens,
-                        forms,
-                        {form, head},
-                        positionals,
-                        properties,
-                        children,
-                        allow_references);
+                                 Fields::Predicate children) -> ErrorOr<Fields> {
+    return Fields::make(
+        diagnostics, sources, tokens, forms, {form, head}, positionals, properties, children);
 }
 
 auto SchemaAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, StringReader read)

@@ -120,8 +120,7 @@ struct SchemaAnalyzer {
                      LanguageKeyword head,
                      std::size_t positionals,
                      Fields::Predicate properties = nullptr,
-                     Fields::Predicate children = nullptr,
-                     bool allow_references = false) -> ErrorOr<Fields>;
+                     Fields::Predicate children = nullptr) -> ErrorOr<Fields>;
     auto optional_string(Fields const& fields,
                          LanguageKeyword key,
                          StringReader read = &SchemaAnalyzer::text_id)

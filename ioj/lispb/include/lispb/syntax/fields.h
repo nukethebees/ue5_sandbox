@@ -30,8 +30,7 @@ class Fields {
                      ClassifiedForm declaration,
                      std::size_t positionals,
                      Predicate properties = nullptr,
-                     Predicate declarations = nullptr,
-                     bool allow_references = false) -> ErrorOr<Fields>;
+                     Predicate declarations = nullptr) -> ErrorOr<Fields>;
 
     [[nodiscard]] auto positional(std::size_t index) const -> FormId { return positionals_[index]; }
     [[nodiscard]] auto optional(LanguageKeyword name) const -> std::optional<FormId>;
