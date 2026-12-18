@@ -40,9 +40,7 @@ class Project {
     auto module_name(ProjectModuleId id) const -> std::string_view;
     auto output_path(ProjectModuleId id) const -> std::filesystem::path;
     auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
-    auto closure(ProjectModuleId entry) const -> std::span<ProjectModuleId const> {
-        return closures_[entry.value];
-    }
+    auto closure(ProjectModuleId entry) const -> std::vector<ProjectModuleId>;
 
     auto append(Diagnostics& diagnostics,
                 SourceSpan location,
@@ -54,16 +52,11 @@ class Project {
 
   private:
     [[nodiscard]] auto find_module(StringId name) const -> std::optional<ProjectModuleId>;
-    auto visit(Diagnostics& diagnostics,
-               SourceSpan location,
-               ProjectModuleId id,
-               std::vector<ProjectModuleId>& active) -> DiagnosticId;
 
     Strings* strings_;
     ProjectModules modules_;
     std::vector<std::filesystem::path> source_paths_;
     std::vector<StringId> import_names_;
     std::vector<ProjectModuleId> edges_;
-    std::vector<std::vector<ProjectModuleId>> closures_;
 };
 }

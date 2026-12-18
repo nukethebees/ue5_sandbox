@@ -45,6 +45,27 @@ auto Project::imports(ProjectModuleId id) const -> std::span<ProjectModuleId con
     return std::span{edges_}.subspan(range.offset, range.count);
 }
 
+auto Project::closure(ProjectModuleId entry) const -> std::vector<ProjectModuleId> {
+    std::vector<bool> visited(module_count());
+    std::vector<ProjectModuleId> ordered;
+
+    auto visit = [&](auto&& self, ProjectModuleId id) -> void {
+        if (visited[id.value]) {
+            return;
+        }
+
+        visited[id.value] = true;
+        for (auto dependency : imports(id)) {
+            self(self, dependency);
+        }
+
+        ordered.push_back(id);
+    };
+
+    visit(visit, entry);
+    return ordered;
+}
+
 auto Project::output_path(ProjectModuleId id) const -> std::filesystem::path {
     return (root / strings_->view(modules_.output_paths()[id.value])).lexically_normal();
 }
@@ -83,7 +104,6 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
 
     auto const modules{modules_.view().resolve()};
     auto const count{modules.num()};
-    closures_.resize(count);
 
     for (std::uint32_t i{}; i < count; ++i) {
         auto const range{modules.imports()[i]};
@@ -100,52 +120,40 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
     }
 
     std::vector<StringId>{}.swap(import_names_);
+
+    std::vector<std::uint8_t> states(count);
     std::vector<ProjectModuleId> active;
 
-    for (std::uint32_t index{}; index < count; ++index) {
-        RETURN_IF_ERROR(visit(diagnostics, location, ProjectModuleId{index}, active));
-    }
-
-    return {};
-}
-
-auto Project::visit(Diagnostics& diagnostics,
-                    SourceSpan location,
-                    ProjectModuleId id,
-                    std::vector<ProjectModuleId>& active) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto& ordered{closures_[id.value]};
-    if (!ordered.empty() && ordered.back() == id) {
-        return {};
-    }
-
-    if (std::ranges::contains(active, id)) {
-        std::string chain;
-
-        for (auto member : active) {
-            chain += std::string{module_name(member)} + " -> ";
+    auto visit = [&](auto&& self, ProjectModuleId id) -> DiagnosticId {
+        auto& state{states[id.value]};
+        if (state == 2) {
+            return {};
         }
 
-        return diagnostics.add<DiagnosticKind::module_cycle>(location, chain, module_name(id));
-    }
-
-    active.push_back(id);
-    std::vector<bool> included(module_count());
-
-    for (auto dependency : imports(id)) {
-        RETURN_IF_ERROR(visit(diagnostics, location, dependency, active));
-
-        for (auto member : closure(dependency)) {
-            if (!included[member.value]) {
-                included[member.value] = true;
-                ordered.push_back(member);
+        if (state == 1) {
+            std::string chain;
+            for (auto member : active) {
+                chain += std::string{module_name(member)} + " -> ";
             }
-        }
-    }
 
-    active.pop_back();
-    ordered.push_back(id);
+            return diagnostics.add<DiagnosticKind::module_cycle>(location, chain, module_name(id));
+        }
+
+        state = 1;
+        active.push_back(id);
+
+        for (auto dependency : imports(id)) {
+            RETURN_IF_ERROR(self(self, dependency));
+        }
+
+        active.pop_back();
+        state = 2;
+        return {};
+    };
+
+    for (std::uint32_t index{}; index < count; ++index) {
+        RETURN_IF_ERROR(visit(visit, ProjectModuleId{index}));
+    }
 
     return {};
 }
