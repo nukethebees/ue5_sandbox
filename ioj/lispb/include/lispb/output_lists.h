@@ -1,5 +1,5 @@
 #pragma once
-#include <lispb/syntax/output/range.h>
+#include <lispb/output_range.h>
 
 #include <vector>
 

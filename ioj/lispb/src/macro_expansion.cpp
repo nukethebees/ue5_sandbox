@@ -1,12 +1,12 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/evaluator.h>
+#include <lispb/forms.h>
+#include <lispb/macro_expansions.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/evaluator.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/macro_expansions.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/tokens.h>
 
 #include <algorithm>
 #include <format>

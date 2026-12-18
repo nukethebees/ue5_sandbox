@@ -1,11 +1,11 @@
-#include <lispb/syntax/parser.h>
+#include <lispb/parser.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/forms.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
+#include <lispb/tokens.h>
 
 #include <array>
 #include <cassert>

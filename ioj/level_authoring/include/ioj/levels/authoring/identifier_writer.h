@@ -3,7 +3,7 @@
 #include <ioj/ascii.h>
 #include <ioj/levels/identifiers.h>
 
-#include <lispb/syntax/form_builder.h>
+#include <lispb/form_builder.h>
 
 #include <algorithm>
 

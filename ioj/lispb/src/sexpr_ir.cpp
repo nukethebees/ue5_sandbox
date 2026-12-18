@@ -1,6 +1,6 @@
-#include <lispb/syntax/sexpr_ir.h>
+#include <lispb/sexpr_ir.h>
 
-#include <lispb/syntax/form_builder.h>
+#include <lispb/form_builder.h>
 
 #include <cassert>
 

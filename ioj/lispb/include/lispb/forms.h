@@ -1,11 +1,11 @@
 #pragma once
 
 #include <lispb/error_or.h>
+#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/syntax/handle_range.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
+#include <lispb/syntax_indices.h>
 
 #include <cstddef>
 #include <cstdint>

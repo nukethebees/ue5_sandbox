@@ -24,7 +24,7 @@
 #include <lispb/soa_schemas.h>
 #include <lispb/soa_types.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/indices.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/tagged_union_schemas.h>
 
 #include <algorithm>

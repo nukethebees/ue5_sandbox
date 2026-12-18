@@ -1,4 +1,4 @@
-#include <lispb/syntax/form_builder.h>
+#include <lispb/form_builder.h>
 
 namespace lispb {
 FormBuilder::FormBuilder(SExprIR& ir, Expr head, std::initializer_list<Expr> positional)

@@ -1,14 +1,14 @@
-#include <lispb/syntax/sources.h>
+#include <lispb/sources.h>
 
 #include "read_contents.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
+#include <lispb/source_location.h>
+#include <lispb/source_span.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_location.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/syntax_indices.h>
 
 #include <algorithm>
 #include <cassert>

@@ -4,7 +4,7 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
 
 #include <optional>
 

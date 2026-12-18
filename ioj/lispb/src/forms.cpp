@@ -1,15 +1,15 @@
-#include <lispb/syntax/forms.h>
+#include <lispb/forms.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/handle_range.h>
 #include <lispb/indices.h>
+#include <lispb/source_span.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/handle_range.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
+#include <lispb/tokens.h>
 
 #include <cassert>
 #include <cstddef>

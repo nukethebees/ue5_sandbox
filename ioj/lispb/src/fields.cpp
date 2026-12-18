@@ -1,12 +1,12 @@
-#include <lispb/syntax/fields.h>
+#include <lispb/fields.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/forms.h>
+#include <lispb/sources.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
+#include <lispb/tokens.h>
 
 #include <cstddef>
 #include <optional>

@@ -1,5 +1,5 @@
 #pragma once
-#include <lispb/syntax/sexpr_ir.h>
+#include <lispb/sexpr_ir.h>
 
 #include <functional>
 #include <optional>

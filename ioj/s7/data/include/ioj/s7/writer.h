@@ -10,8 +10,8 @@
 #include <ioj/s7/source_format.h>
 #include <ioj/vector.h>
 
-#include <lispb/syntax/form_builder.h>
-#include <lispb/syntax/sexpr_renderer.h>
+#include <lispb/form_builder.h>
+#include <lispb/sexpr_renderer.h>
 
 #include <array>
 #include <concepts>

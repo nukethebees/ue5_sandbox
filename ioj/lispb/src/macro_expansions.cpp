@@ -1,8 +1,8 @@
-#include <lispb/syntax/macro_expansions.h>
+#include <lispb/macro_expansions.h>
 
+#include <lispb/source_location.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/source_location.h>
-#include <lispb/syntax/sources.h>
 
 #include <cstdint>
 #include <format>

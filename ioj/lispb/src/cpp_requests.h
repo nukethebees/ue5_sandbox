@@ -2,7 +2,7 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
 
 #include <map>
 #include <string>

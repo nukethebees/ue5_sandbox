@@ -2,17 +2,17 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/evaluator.h>
+#include <lispb/fields.h>
+#include <lispb/forms.h>
+#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/evaluator.h>
-#include <lispb/syntax/fields.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/handle_range.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/tokens.h>
 
 #include <filesystem>
 #include <format>

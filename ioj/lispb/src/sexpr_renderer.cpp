@@ -1,6 +1,6 @@
-#include <lispb/syntax/sexpr_renderer.h>
+#include <lispb/sexpr_renderer.h>
 
-#include <lispb/syntax/sexpr_ir.h>
+#include <lispb/sexpr_ir.h>
 
 #include <utility>
 

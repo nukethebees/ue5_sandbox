@@ -8,7 +8,7 @@
 #include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
 
 #include <cstdint>
 #include <optional>

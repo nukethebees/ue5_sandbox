@@ -1,4 +1,4 @@
-#include <lispb/syntax/lexer.h>
+#include <lispb/lexer.h>
 
 #include <ioj/ascii.h>
 
@@ -7,13 +7,13 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/source_span.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/token_range.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
+#include <lispb/token_range.h>
+#include <lispb/tokens.h>
 
 #include <algorithm>
 #include <cctype>

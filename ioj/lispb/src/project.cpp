@@ -2,10 +2,10 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/handle_range.h>
 
 #include <algorithm>
 #include <cassert>

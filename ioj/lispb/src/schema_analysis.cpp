@@ -5,20 +5,20 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/evaluator.h>
+#include <lispb/fields.h>
+#include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/record_schemas.h>
 #include <lispb/schema_indices.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/evaluator.h>
-#include <lispb/syntax/fields.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/tagged_union_schemas.h>
 #include <lispb/token_kind.h>
+#include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>

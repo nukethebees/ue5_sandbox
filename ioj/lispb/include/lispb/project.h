@@ -1,10 +1,10 @@
 #pragma once
 #include <lispb/error_or.h>
+#include <lispb/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/project_tables.h>
-#include <lispb/syntax/handle_range.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
 
 #include <cassert>
 #include <filesystem>

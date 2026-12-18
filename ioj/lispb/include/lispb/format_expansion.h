@@ -1,7 +1,7 @@
 #pragma once
 
-#include <lispb/syntax/handle_range.h>
-#include <lispb/syntax/indices.h>
+#include <lispb/handle_range.h>
+#include <lispb/syntax_indices.h>
 
 #include <string>
 

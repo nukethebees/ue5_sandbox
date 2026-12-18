@@ -1,5 +1,5 @@
 #pragma once
-#include <lispb/syntax/expr_kind.h>
+#include <lispb/expr_kind.h>
 
 #include <cstdint>
 

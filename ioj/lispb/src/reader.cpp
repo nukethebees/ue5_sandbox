@@ -1,12 +1,12 @@
-#include <lispb/syntax/reader.h>
+#include <lispb/reader.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/syntax/evaluator.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/lexer.h>
-#include <lispb/syntax/parser.h>
-#include <lispb/syntax/sources.h>
+#include <lispb/evaluator.h>
+#include <lispb/forms.h>
+#include <lispb/lexer.h>
+#include <lispb/parser.h>
+#include <lispb/sources.h>
 
 #include <utility>
 

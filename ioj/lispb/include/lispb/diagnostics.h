@@ -4,7 +4,7 @@
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
 
 #include <concepts>
 #include <cstddef>

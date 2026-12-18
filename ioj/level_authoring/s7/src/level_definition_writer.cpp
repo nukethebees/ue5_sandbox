@@ -5,7 +5,7 @@
 #include <ioj/s7/writer.h>
 #include <ioj/settings/entity_geometry.h>
 
-#include <lispb/syntax/sexpr_renderer.h>
+#include <lispb/sexpr_renderer.h>
 
 #include <format>
 #include <string_view>

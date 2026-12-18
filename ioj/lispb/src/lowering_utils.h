@@ -10,7 +10,7 @@
 #include <lispb/indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
-#include <lispb/syntax/indices.h>
+#include <lispb/syntax_indices.h>
 
 #include <optional>
 #include <span>

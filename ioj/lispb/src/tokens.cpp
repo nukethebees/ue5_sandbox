@@ -1,7 +1,7 @@
-#include <lispb/syntax/tokens.h>
+#include <lispb/tokens.h>
 
+#include <lispb/lexer.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/lexer.h>
 
 #include <cassert>
 #include <format>

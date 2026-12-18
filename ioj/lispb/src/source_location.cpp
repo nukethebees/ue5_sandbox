@@ -1,7 +1,7 @@
-#include <lispb/syntax/source_location.h>
+#include <lispb/source_location.h>
 
-#include <lispb/syntax/source_span.h>
-#include <lispb/syntax/sources.h>
+#include <lispb/source_span.h>
+#include <lispb/sources.h>
 
 #include <cassert>
 #include <format>

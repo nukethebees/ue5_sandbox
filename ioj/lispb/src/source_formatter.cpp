@@ -4,15 +4,15 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/fields.h>
+#include <lispb/forms.h>
 #include <lispb/language_keyword.h>
+#include <lispb/reader.h>
+#include <lispb/source_location.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/fields.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/reader.h>
-#include <lispb/syntax/source_location.h>
-#include <lispb/syntax/sources.h>
-#include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
+#include <lispb/tokens.h>
 
 #include <algorithm>
 #include <cctype>

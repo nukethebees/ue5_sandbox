@@ -1,10 +1,10 @@
 #include <lispb/format_expansion.h>
 
 #include <lispb/cpp_string.h>
+#include <lispb/forms.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
+#include <lispb/tokens.h>
 
 #include <cstddef>
 #include <string>

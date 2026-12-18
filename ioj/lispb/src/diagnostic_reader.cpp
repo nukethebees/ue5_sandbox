@@ -8,7 +8,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/tokens.h>
+#include <lispb/tokens.h>
 
 #include <array>
 #include <concepts>

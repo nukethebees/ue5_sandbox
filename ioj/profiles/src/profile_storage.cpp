@@ -17,7 +17,7 @@
 #include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
 
-#include <lispb/syntax/sexpr_renderer.h>
+#include <lispb/sexpr_renderer.h>
 
 #include <algorithm>
 #include <array>

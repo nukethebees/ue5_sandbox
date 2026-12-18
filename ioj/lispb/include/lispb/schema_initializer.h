@@ -2,7 +2,7 @@
 
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
 
 #include <cstdint>
 #include <vector>

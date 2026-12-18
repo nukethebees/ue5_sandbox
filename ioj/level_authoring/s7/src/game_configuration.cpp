@@ -18,7 +18,7 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/video_settings_reader.h>
 
-#include <lispb/syntax/sexpr_renderer.h>
+#include <lispb/sexpr_renderer.h>
 
 #include <expected>
 #include <filesystem>

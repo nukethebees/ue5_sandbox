@@ -1,8 +1,8 @@
 #pragma once
 
 #include <lispb/error_or.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/token_range.h>
+#include <lispb/syntax_indices.h>
+#include <lispb/token_range.h>
 #include <lispb/word_spelling.h>
 
 #include <cstdint>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/syntax/expr.h>
+#include <lispb/expr.h>
 
 #include <cstddef>
 #include <span>

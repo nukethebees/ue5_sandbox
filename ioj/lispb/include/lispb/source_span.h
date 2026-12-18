@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/syntax/indices.h>
+#include <lispb/syntax_indices.h>
 
 #include <cstdint>
 namespace lispb {

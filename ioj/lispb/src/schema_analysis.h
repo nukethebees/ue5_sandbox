@@ -4,15 +4,15 @@
 #include <lispb/bit_width.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
+#include <lispb/fields.h>
+#include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
-#include <lispb/syntax/fields.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/indices.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 
 #include <cstddef>

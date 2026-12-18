@@ -1,9 +1,9 @@
 #pragma once
-#include <lispb/syntax/expr.h>
-#include <lispb/syntax/output/indices.h>
-#include <lispb/syntax/output/lists.h>
-#include <lispb/syntax/output/texts.h>
-#include <lispb/syntax/serialized.h>
+#include <lispb/expr.h>
+#include <lispb/output_indices.h>
+#include <lispb/output_lists.h>
+#include <lispb/output_texts.h>
+#include <lispb/serialized.h>
 
 #include <concepts>
 #include <format>

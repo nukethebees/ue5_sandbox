@@ -3,8 +3,8 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/source_span.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/word_spelling.h>
 
