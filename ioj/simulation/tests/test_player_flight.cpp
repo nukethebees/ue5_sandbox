@@ -170,7 +170,7 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
 
 TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
     using Input = player::PlayerInputKind;
-    auto const fire{[&](Rotator3f rotation, ShipLaserMode mode, Input input) {
+    auto const fire{[&](Rotator3f rotation, ShipLaserMode mode, Input input, float yaw = 0.f) {
         SCOPED_TRACE(::testing::Message()
                      << rotation.pitch << ", " << rotation.yaw << ", " << to_serialized_string(mode)
                      << ", " << static_cast<int>(input));
@@ -182,13 +182,14 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
         std::optional<LevelResult> result;
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource(), result};
         simulation.start();
-        advance_ticks(simulation, 10);
+        simulation.append_player_input({.yaw = yaw});
+        advance_ticks(simulation, 44);
 
         auto const& ship{player_sim(simulation)};
         auto const& tables{simulation.entity_tables()};
         auto const health{ship.health(tables).health};
         std::array const press{input};
-        simulation.append_player_input({.events = press});
+        simulation.append_player_input({.yaw = yaw, .events = press});
         advance_ticks(simulation, 1);
         auto const forward{ship.physical_state().transform.forward()};
         EXPECT_GT(dot(velocity(simulation), forward), 0.f);
@@ -240,6 +241,12 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
         }
         fire(rotation, ShipLaserMode::Single, Input::FireSecondaryPressed);
     }
+
+    // Fire while banking through diagonal flight after a sustained turn.
+    for (auto const mode : EnumTraits<ShipLaserMode>::values) {
+        fire({0.f, -90.f, 0.f}, mode, Input::FirePressed, 1.f);
+    }
+    fire({0.f, -90.f, 0.f}, ShipLaserMode::Single, Input::FireSecondaryPressed, 1.f);
 }
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
