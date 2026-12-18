@@ -16,9 +16,9 @@ auto make_fixture(std::int32_t const target_health = 100) -> tests::SimulationSc
     tests::SimulationScenario data{tests::make_simulation_data(tests::make_fixture())};
     data.runtime.column_launch_count = 0;
     tests::add_capital_spawn(
-        data, {-4000.f, 0.f, 0.f}, Team::Blue, 60.f, 60.f, settings::PositiveHealth{Health{100}});
+        data, {-16000.f, 0.f, 0.f}, Team::Blue, 60.f, 60.f, settings::PositiveHealth{Health{100}});
     tests::add_capital_spawn(data,
-                             {4000.f, 0.f, 0.f},
+                             {16000.f, 0.f, 0.f},
                              Team::Red,
                              60.f,
                              60.f,
@@ -53,16 +53,6 @@ void queue_projectiles(LevelSim& simulation,
     LevelSimTestAccess::queue_laser_spawns(simulation, requests.const_view());
 }
 
-void queue_targeted_projectiles(LevelSim& simulation, std::int32_t const count = 1) {
-    auto const ids{simulation.capital_ships().get_entities().entity_ids()};
-    auto const shooter_location{observe_entity(simulation, ids[0])->location};
-    auto const target_location{observe_entity(simulation, ids[1])->location};
-    auto const radius{
-        simulation.spatial_query_manager().entity_type_radius(EntityType::CapitalShip)};
-    auto const direction{normalized(target_location - shooter_location)};
-    queue_projectiles(
-        simulation, shooter_location + direction * (radius + 100.f), direction, 20000.f, count);
-}
 }
 
 TEST(WorldlessSpaceGameSimulation, LasersQueuedSpawnHitsOnLaterTick) {
@@ -72,7 +62,7 @@ TEST(WorldlessSpaceGameSimulation, LasersQueuedSpawnHitsOnLaterTick) {
                         simulation_tick_zero_result};
     auto const target{simulation.capital_ships().get_entities().entity_ids()[1]};
     laser_lifecycle_test::advance_to_projectile_queue_time(simulation);
-    laser_lifecycle_test::queue_targeted_projectiles(simulation);
+    laser_lifecycle_test::queue_projectiles(simulation, {-2000.f, 0.f, 0.f}, {1.f, 0.f, 0.f});
     simulation.advance(1.5);
 
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 1u);
@@ -91,7 +81,8 @@ TEST(WorldlessSpaceGameSimulation, LasersSimultaneousHitsCauseOneDeath) {
     auto const shooter{ids[0]};
     auto const target{ids[1]};
     laser_lifecycle_test::advance_to_projectile_queue_time(simulation);
-    laser_lifecycle_test::queue_targeted_projectiles(simulation, 2);
+    laser_lifecycle_test::queue_projectiles(
+        simulation, {-2000.f, 0.f, 0.f}, {1.f, 0.f, 0.f}, 20000.f, 2);
     simulation.advance(1.5);
 
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 2u);

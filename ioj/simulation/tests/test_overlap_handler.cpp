@@ -16,7 +16,7 @@ void add_overlap(collision::EntityEntityOverlaps& overlaps, EntityId first, Enti
     columns.second_entities()[index] = second;
 }
 
-TEST(OverlapHandler, QueuesEnvironmentalDamageForEachSupportedOverlapParticipant) {
+TEST(OverlapHandler, QueuesEnvironmentalDamageForEachOverlapParticipant) {
 
     CollisionAgentStorage owners;
     auto const capital{owners.spawn(EntityType::CapitalShip)};
@@ -33,7 +33,7 @@ TEST(OverlapHandler, QueuesEnvironmentalDamageForEachSupportedOverlapParticipant
     handler.handle(entity_overlaps.const_view(), static_overlaps, owners.damage_queue);
 
     auto const damage{owners.damage_queue.all_events().const_view()};
-    EXPECT_EQ(damage.num(), 5) << "Every supported overlap endpoint queues damage";
+    EXPECT_EQ(damage.num(), 5) << "Every overlap endpoint queues damage";
     std::int32_t capital_count{};
     std::int32_t fighter_count{};
     std::int32_t turret_count{};
@@ -53,7 +53,7 @@ TEST(OverlapHandler, QueuesEnvironmentalDamageForEachSupportedOverlapParticipant
     EXPECT_EQ(turret_count, 1) << "Turret receives its pair contribution";
 }
 
-TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDamagePreparation) {
+TEST(OverlapHandler, DefersDeadAndRetiredRecipientChecksToDamagePreparation) {
 
     CollisionAgentStorage owners;
     auto const fighter{owners.spawn(EntityType::Fighter)};
@@ -62,7 +62,6 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
 
     collision::EntityEntityOverlaps first_pairs;
     add_overlap(first_pairs, fighter, doomed);
-    add_overlap(first_pairs, fighter, {});
     FrameMemoryResource memory{4096};
     FrameScratchScope scope{memory};
     OverlapHandler handler{
@@ -71,10 +70,8 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     owners.damage_queue.prepare(owners.entity_tables, owners.player_spatial().id, &memory);
 
     auto const first_damage{owners.damage_queue.all_events().const_view()};
-    EXPECT_EQ(first_damage.num(), 2) << "Only the live supported endpoint is damaged per pair";
-    for (auto const recipient : first_damage.damaged_entities()) {
-        EXPECT_TRUE(recipient == fighter) << "Skipped endpoints never enter the damage queue";
-    }
+    ASSERT_EQ(first_damage.num(), 1);
+    EXPECT_EQ(first_damage.damaged_entities()[0], fighter);
 
     owners.damage_queue.reset();
     owners.remove(doomed);

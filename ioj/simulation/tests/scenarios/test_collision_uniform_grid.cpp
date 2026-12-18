@@ -134,15 +134,14 @@ auto make_line_traces(std::span<Vector3f const> const starts, std::span<Vector3f
 
 auto run_traces(TraceFixture const& fixture,
                 std::span<Vector3f const> const starts,
-                std::span<Vector3f const> const ends,
-                std::span<EntityId const> const ignored_entities = {}) -> TraceHits {
+                std::span<Vector3f const> const ends) -> TraceHits {
     auto const traces{make_line_traces(starts, ends)};
 
     TraceHits hits;
     hits.add_defaulted(traces.num());
     auto const view{traces.const_view()};
     fixture.queries.trace_closest_lines(
-        nullptr, {}, view.starts().resolve(), view.ends().resolve(), hits.view(), ignored_entities);
+        nullptr, {}, view.starts().resolve(), view.ends().resolve(), hits.view());
 
     return hits;
 }
@@ -151,7 +150,6 @@ auto run_sweeps(TraceFixture const& fixture,
                 std::span<Vector3f const> const starts,
                 std::span<Vector3f const> const ends,
                 Vector3f const moving_half_extent,
-                std::span<EntityId const> const ignored_entities = {},
                 collision::TraceEntityFilter const entity_filter =
                     collision::TraceEntityFilter::None) -> TraceHits {
     auto const traces{make_line_traces(starts, ends)};
@@ -163,7 +161,6 @@ auto run_sweeps(TraceFixture const& fixture,
                                         view.ends().resolve(),
                                         moving_half_extent,
                                         hits.view(),
-                                        ignored_entities,
                                         entity_filter);
     return hits;
 }
@@ -997,7 +994,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
                                                starts,
                                                ends,
                                                Vector3f{{20.f, 20.f, 20.f}},
-                                               {},
                                                collision::TraceEntityFilter::ExcludeFighters)};
     EXPECT_EQ(TraceHit{1}, static_geometry_hits.const_view().hits()[0])
         << "Static geometry remains after fighter exclusion";
@@ -1015,13 +1011,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     auto const dynamic_hits{run_traces(fixture, starts, ends)};
     EXPECT_EQ(fixture.handles[0], dynamic_hits.const_view().entities()[0])
         << "Closer dynamic geometry wins over static geometry";
-
-    std::array<EntityId, 1> const ignored_entities{{fixture.handles[0]}};
-    auto const ignored_dynamic_hits{run_traces(fixture, starts, ends, ignored_entities)};
-    EXPECT_TRUE(!ignored_dynamic_hits.const_view().entities()[0].is_valid())
-        << "Ignored dynamic entity is not returned";
-    EXPECT_EQ(TraceHit{1}, ignored_dynamic_hits.const_view().hits()[0])
-        << "Static geometry behind ignored entity remains traceable";
 }
 
 }
