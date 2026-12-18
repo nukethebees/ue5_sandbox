@@ -5,7 +5,7 @@
 #include <lispb/cpp/cpp_type_shape.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/integer_type.h>
-#include <lispb/cpp/ir/range.h>
+#include <lispb/cpp/range.h>
 #include <lispb/cpp/standard_types.h>
 #include <lispb/indices.h>
 

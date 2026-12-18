@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/cpp/ir/range.h>
+#include <lispb/cpp/range.h>
 #include <lispb/cpp/template_id.h>
 
 #include <vector>

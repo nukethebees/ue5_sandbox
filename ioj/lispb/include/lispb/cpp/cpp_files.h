@@ -3,8 +3,8 @@
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/ir/range.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/cpp/range.h>
 #include <lispb/indices.h>
 
 #include <cstddef>

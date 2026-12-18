@@ -1,14 +1,14 @@
 #pragma once
 
-#include <lispb/cpp/expr.h>
-#include <lispb/cpp/ir/range.h>
+#include <lispb/cpp/range.h>
+#include <lispb/indices.h>
 
 #include <vector>
 
 namespace lispb::cpp::ir {
 
-struct ExprStmts {
-    std::vector<Expr> expr;
+struct Names {
+    std::vector<StringId> spelling;
     std::vector<Range> dependencies;
 };
 

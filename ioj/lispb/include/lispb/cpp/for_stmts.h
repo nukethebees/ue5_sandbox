@@ -1,8 +1,8 @@
 #pragma once
 
 #include <lispb/cpp/expr.h>
-#include <lispb/cpp/ir/range.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/cpp/range.h>
 
 #include <vector>
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <lispb/cpp/block_id.h>
-#include <lispb/cpp/ir/range.h>
+#include <lispb/cpp/range.h>
 
 #include <vector>
 

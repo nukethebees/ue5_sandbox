@@ -24,10 +24,10 @@
 #include <lispb/cpp/include.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/ir/range.h>
-#include <lispb/cpp/ir/range_storage.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
+#include <lispb/cpp/range.h>
+#include <lispb/cpp/range_storage.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_kind.h>
 #include <lispb/cpp/template_parameter_kind.h>

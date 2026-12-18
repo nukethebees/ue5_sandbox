@@ -1,15 +1,15 @@
 #pragma once
 
-#include <lispb/cpp/ir/range.h>
+#include <lispb/cpp/range.h>
 #include <lispb/indices.h>
 
 #include <vector>
 
 namespace lispb::cpp::ir {
 
-struct Namespaces {
-    std::vector<StringId> name;
-    std::vector<Range> children;
+struct RawExprs {
+    std::vector<StringId> text;
+    std::vector<Range> dependencies;
 };
 
 } // namespace lispb::cpp::ir

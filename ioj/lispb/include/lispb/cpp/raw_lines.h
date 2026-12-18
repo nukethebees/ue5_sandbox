@@ -1,14 +1,13 @@
 #pragma once
 
-#include <lispb/cpp/ir/range.h>
-#include <lispb/indices.h>
+#include <lispb/cpp/range.h>
 
 #include <vector>
 
 namespace lispb::cpp::ir {
 
-struct RawExprs {
-    std::vector<StringId> text;
+struct RawLines {
+    std::vector<Range> lines;
     std::vector<Range> dependencies;
 };
 

@@ -1,6 +1,6 @@
 #include <lispb/cpp/cpp_files.h>
 
-#include <lispb/cpp/ir/range_storage.h>
+#include <lispb/cpp/range_storage.h>
 
 #include <cassert>
 #include <cstdint>

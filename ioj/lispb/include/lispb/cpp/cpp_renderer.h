@@ -3,9 +3,9 @@
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/integer_type.h>
-#include <lispb/cpp/ir/range.h>
 #include <lispb/cpp/name_origin.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/cpp/range.h>
 #include <lispb/cpp/render_context.h>
 #include <lispb/cpp/render_state.h>
 #include <lispb/cpp/resolved_name.h>

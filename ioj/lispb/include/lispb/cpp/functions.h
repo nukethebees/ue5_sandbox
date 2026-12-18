@@ -6,7 +6,7 @@
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/ir/range.h>
+#include <lispb/cpp/range.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
