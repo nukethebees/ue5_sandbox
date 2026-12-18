@@ -4,6 +4,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -94,11 +95,11 @@ auto check_complete(Diagnostics& diagnostics,
 }
 }
 
-auto function_use(TypeGraph const& graph, TypeId owner, lispb::FunctionId function) -> Use {
+auto function_use(lispb::Functions const& functions, TypeId owner, lispb::FunctionId function)
+    -> Use {
     if (owner.kind() == K::facade) {
         return Use::ordinary;
     }
-    auto const& functions{graph.functions};
     auto const declaration{owner.kind() == K::record && (functions.definition_in_source[function] ||
                                                          (functions.body_lines[function].empty() &&
                                                           !functions.append_columns[function]))};
@@ -147,6 +148,7 @@ auto
 
 auto CppExport::resolve(Diagnostics& diagnostics,
                         TypeGraph const& graph,
+                        SemanticModel const& semantics,
                         Requests requests,
                         CppTypes& types) -> DiagnosticId {
     using Result = DiagnosticId;
@@ -263,7 +265,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 }
             }
         };
-        auto const& functions{graph.functions};
+        auto const& functions{semantics.functions};
         auto methods = [&](std::span<lispb::FunctionId const> ids,
                            std::string_view label) -> DiagnosticId {
             std::size_t index{};
@@ -273,13 +275,14 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     where += std::format(" [{}]", index);
                 }
                 ++index;
-                auto const use{function_use(graph, owner, id)};
+                auto const use{function_use(functions, owner, id)};
                 RETURN_IF_ERROR(bind(functions.return_type[id], where + " return", use));
                 for (auto parameter : functions.parameters[id]) {
-                    RETURN_IF_ERROR(bind(
-                        graph.parameters.type[parameter],
-                        where + " parameter " + text(graph.parameters.name[parameter]),
-                        parameter_use(use, graph.parameters.default_value[parameter].has_value())));
+                    RETURN_IF_ERROR(
+                        bind(semantics.parameters.type[parameter],
+                             where + " parameter " + text(semantics.parameters.name[parameter]),
+                             parameter_use(
+                                 use, semantics.parameters.default_value[parameter].has_value())));
                 }
                 if (auto trailing{functions.trailing_return_type[id]}; is_valid(trailing.type)) {
                     RETURN_IF_ERROR(bind(trailing, where + " trailing return", use));
@@ -299,9 +302,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 relation(graph.integer_scalars.relationship[owner]);
                 break;
             case K::facade:
-                RETURN_IF_ERROR(bind(graph.facades.target_type[owner], "target"));
-                RETURN_IF_ERROR(methods(graph.facades.methods[owner], "method"));
-                RETURN_IF_ERROR(check(graph.facades.validation_dependencies[owner]));
+                RETURN_IF_ERROR(bind(semantics.facades.target_type[owner], "target"));
+                RETURN_IF_ERROR(methods(semantics.facades.methods[owner], "method"));
+                RETURN_IF_ERROR(check(semantics.facades.validation_dependencies[owner]));
                 break;
             case K::record:
                 for (auto child : graph.records.members[owner]) {
@@ -314,7 +317,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     }
                     relation(children.relationship[child]);
                 }
-                RETURN_IF_ERROR(methods(graph.records.functions[owner], "function"));
+                RETURN_IF_ERROR(methods(semantics.records.functions[owner], "function"));
                 break;
             case K::table: {
                 auto const& columns{graph.soa_columns};
@@ -323,13 +326,14 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         columns.type[column], "member " + text(columns.name[column]), Use::member));
                     relation(columns.relationship[column]);
                 }
-                RETURN_IF_ERROR(methods(graph.soas.functions[owner], "function"));
+                RETURN_IF_ERROR(methods(semantics.soas.functions[owner], "function"));
                 if (auto ref{graph.soas.equivalent_type[owner]}; is_valid(ref.type)) {
                     RETURN_IF_ERROR(bind(ref, "equivalent type"));
                 }
                 RETURN_IF_ERROR(
-                    methods(graph.soas.const_view_functions[owner], "const view function"));
-                RETURN_IF_ERROR(methods(graph.soas.mutable_view_functions[owner], "view function"));
+                    methods(semantics.soas.const_view_functions[owner], "const view function"));
+                RETURN_IF_ERROR(
+                    methods(semantics.soas.mutable_view_functions[owner], "view function"));
                 break;
             }
             case K::tagged_union:

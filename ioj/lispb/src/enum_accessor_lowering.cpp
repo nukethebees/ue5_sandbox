@@ -23,7 +23,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         , packed_{packed} {}
 
     auto emit(LoweringContext& ctx, TypeId record, std::span<CppTypeId const> types) -> Nodes {
-        auto const& graph{ctx.semantic};
+        auto const& graph{ctx.types};
         auto const& fields{graph.records.fields[record]};
         auto const& groups{fields.accessors};
         if (groups.empty()) {
@@ -31,7 +31,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         }
 
         auto const& layout{graph.bit_layout(record)};
-        auto const& members{ctx.semantic.children};
+        auto const& members{ctx.types.children};
         std::vector<CppTypeId> values(fields.direct.size());
 
         for (auto const& [key, group] : groups) {
@@ -102,7 +102,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                 Accessor const& field,
                 CppTypeId value_type,
                 bool setter) -> BlockId {
-        auto const& members{ctx.semantic.children};
+        auto const& members{ctx.types.children};
         if (!packed_) {
             auto const member{member_access(receiver(setter), members.name[field.member])};
             return block({setter ? assignment(member, forwarded_value())
@@ -170,14 +170,14 @@ class EnumAccessorLowering : public CppIRBuilder {
 
         for (auto const& [key, group] : groups | std::views::reverse) {
             auto const type{
-                ctx.resolve(ctx.semantic.children.enum_accessor[group.fields.front().member])};
+                ctx.resolve(ctx.types.children.enum_accessor[group.fields.front().member])};
             auto values{unsupported};
 
             for (auto const& field : group.fields | std::views::reverse) {
                 auto const equal{
                     binary(BinaryOperator::equal,
                            named("Key"),
-                           scope_member(type, ctx.semantic.enumerators.name[field.enumerator]))};
+                           scope_member(type, ctx.types.enumerators.name[field.enumerator]))};
                 values = if_stmt(equal,
                                  access(ctx, layout, field, member_types[field.position], setter),
                                  block({values}),
@@ -203,8 +203,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                           AccessorGroup const& group,
                           CppTypeId value,
                           bool setter) -> NodeId {
-        auto const type{
-            ctx.resolve(ctx.semantic.children.enum_accessor[group.fields.front().member])};
+        auto const type{ctx.resolve(ctx.types.children.enum_accessor[group.fields.front().member])};
         auto result{function(setter)};
         result.parameters.push_back(parameter(type, "key"));
 
@@ -215,7 +214,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         std::vector<SwitchCaseId> cases;
 
         for (auto const& field : group.fields) {
-            auto const key{scope_member(type, ctx.semantic.enumerators.name[field.enumerator])};
+            auto const key{scope_member(type, ctx.types.enumerators.name[field.enumerator])};
             auto const callee{
                 member_name(receiver(setter), setter ? "template set" : "template get")};
             auto const invoke{setter ? template_call(callee, {key}, {forwarded_value()})

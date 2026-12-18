@@ -4,6 +4,7 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/type_expressions.h>
 
 #include <cstdint>

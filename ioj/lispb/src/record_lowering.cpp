@@ -15,6 +15,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -33,15 +34,15 @@ class RecordLowering : public CppIRBuilder {
 
     auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
-        auto const& records{ctx.semantic.records};
+        auto const& records{ctx.types.records};
         if (auto const policy{records.constraint_policy[schema]}) {
-            auto const name{ctx.text(ctx.semantic.name(schema))};
+            auto const name{ctx.text(ctx.types.name(schema))};
             auto const constrained{template_type(
                 named_type("ioj::ConstrainedValue",
                            NameOrigin::global,
                            {dependency("ioj::ConstrainedValue", "ioj/constrained_value.h")}),
                 {named_type(name + "Value"), reference_type(intern_type(ctx.text(*policy)))})};
-            result.header.push_back(using_declaration(ctx.semantic.name(schema), constrained));
+            result.header.push_back(using_declaration(ctx.types.name(schema), constrained));
         }
 
         if (records.s7_projection[schema]) {
@@ -53,9 +54,9 @@ class RecordLowering : public CppIRBuilder {
 
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
-        auto const& records{ctx.semantic.records};
-        auto const& record_members{ctx.semantic.children};
-        auto const name{ctx.text(ctx.semantic.name(record_id)) +
+        auto const& records{ctx.types.records};
+        auto const& record_members{ctx.types.children};
+        auto const name{ctx.text(ctx.types.name(record_id)) +
                         (records.constraint_policy[record_id] ? "Value" : "")};
         auto members{node_list()};
         members.append(lower_record_groups(ctx, record_id, named_type(name)));
@@ -87,13 +88,13 @@ class RecordLowering : public CppIRBuilder {
             members.add(header_function(add_function(comparison)));
         }
 
-        for (auto function_id : records.functions[record_id]) {
+        for (auto function_id : ctx.semantics.records.functions[record_id]) {
             members.add(
                 header_function(add_function(lower_schema_function(ctx, record_id, function_id))));
         }
 
         if (records.comparison[record_id] != lispb::LanguageKeyword::none ||
-            !records.functions[record_id].empty()) {
+            !ctx.semantics.records.functions[record_id].empty()) {
             members.new_lines(2);
         }
 

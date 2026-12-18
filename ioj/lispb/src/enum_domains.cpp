@@ -34,7 +34,7 @@ auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitud
 auto SchemaAnalyzer::resolve_enum(TypeId id,
                                   std::optional<StringId> count_name,
                                   std::span<StringId const> contiguous_groups) -> DiagnosticId {
-    auto& enums{graph.enums};
+    auto& enums{types.enums};
     auto const values{enums.values[id]};
     auto& info{enums.indices[id]};
     info.codes.reserve(values.size());
@@ -43,12 +43,12 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
 
     std::optional<SignedMagnitude> previous;
 
-    auto const name{diagnostics.strings().view(graph.name(id))};
+    auto const name{diagnostics.strings().view(types.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
     std::map<SignedMagnitude, EnumeratorId> aliases;
 
     std::size_t ordinal{};
-    auto const& enumerators{graph.enumerators};
+    auto const& enumerators{types.enumerators};
     auto const helpers{enums.helpers[id]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};

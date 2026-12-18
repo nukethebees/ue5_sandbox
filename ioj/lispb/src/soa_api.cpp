@@ -18,6 +18,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_model.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soa_types.h>
 #include <lispb/soas.h>
@@ -70,7 +71,7 @@ class SoaApiLowering : public CppIRBuilder {
                        SoaReceiver const receiver,
                        std::string const& type_name) -> LoweredSoa {
         auto& ctx{parent_context};
-        auto const& soas{ctx.semantic.soas};
+        auto const& soas{ctx.types.soas};
         auto header{node_list()};
         auto source{node_list()};
 
@@ -80,7 +81,7 @@ class SoaApiLowering : public CppIRBuilder {
 
         auto append = [&](std::span<lispb::FunctionId const> const functions) {
             for (auto const function_id : functions) {
-                auto const& function_schemas{ctx.semantic.functions};
+                auto const& function_schemas{ctx.semantics.functions};
                 auto const body{expand_columns(ctx, function_id, receiver)};
                 auto dependencies{
                     schema_dependencies(ctx, function_schemas.dependencies[function_id])};
@@ -89,7 +90,7 @@ class SoaApiLowering : public CppIRBuilder {
                 if (function_schemas.append_columns[function_id]) {
                     auto const& columns{*function_schemas.append_columns[function_id]};
                     auto const parameters{function_schemas.parameters[function_id]};
-                    auto const& parameter_schemas{ctx.semantic.parameters};
+                    auto const& parameter_schemas{ctx.semantics.parameters};
                     std::string index_name{"row"};
 
                     while (std::ranges::any_of(parameters, [&](auto parameter_id) {
@@ -106,10 +107,10 @@ class SoaApiLowering : public CppIRBuilder {
 
                     for (std::size_t column{}; column < count; ++column) {
                         append_body.add(assignment(
-                            subscript(member_call(
-                                          this_member_call("view"),
-                                          ctx.text(ctx.semantic.soa_columns.name[columns[column]])),
-                                      index),
+                            subscript(
+                                member_call(this_member_call("view"),
+                                            ctx.text(ctx.types.soa_columns.name[columns[column]])),
+                                index),
                             named(parameter_schemas.name[parameters[column]])));
                     }
 
@@ -148,13 +149,13 @@ class SoaApiLowering : public CppIRBuilder {
         };
 
         if (receiver == SoaReceiver::owner) {
-            append(soas.functions[schema]);
+            append(ctx.semantics.soas.functions[schema]);
 
         } else {
-            append(soas.const_view_functions[schema]);
+            append(ctx.semantics.soas.const_view_functions[schema]);
 
             if (receiver == SoaReceiver::mutable_view) {
-                append(soas.mutable_view_functions[schema]);
+                append(ctx.semantics.soas.mutable_view_functions[schema]);
             }
         }
 
@@ -162,8 +163,8 @@ class SoaApiLowering : public CppIRBuilder {
     }
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto const& soas{ctx.semantic.soas};
-        auto const& members{ctx.semantic.soa_columns};
+        auto const& soas{ctx.types.soas};
+        auto const& members{ctx.types.soa_columns};
         auto result{node_list()};
 
         if (auto const equivalent{soas.equivalent_type[schema]}; is_valid(equivalent.type)) {
@@ -198,7 +199,7 @@ class SoaApiLowering : public CppIRBuilder {
             result.add(header_function(add_function(function))).new_lines(1);
         }
 
-        auto const& table{ctx.semantic.table(schema)};
+        auto const& table{ctx.types.table(schema)};
         if (table.mapped) {
             result
                 .add(using_declaration(store_text("writable_equivalent"),
@@ -207,7 +208,7 @@ class SoaApiLowering : public CppIRBuilder {
             std::vector<Syntax> values;
 
             for (auto const& column : table.columns) {
-                if (is_valid(ctx.semantic.nested(column.path.back()))) {
+                if (is_valid(ctx.types.nested(column.path.back()))) {
                     continue;
                 }
 
@@ -248,7 +249,7 @@ class SoaApiLowering : public CppIRBuilder {
                                  TypeId schema,
                                  SoaReceiver receiver,
                                  std::string_view name) -> bool {
-        auto const& decls{ctx.semantic};
+        auto const& decls{ctx.semantics};
         auto const& soas{decls.soas};
         auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
                                                             : soas.mutable_view_functions[schema]};
@@ -261,24 +262,23 @@ class SoaApiLowering : public CppIRBuilder {
     auto expand_columns(LoweringContext& ctx,
                         lispb::FunctionId function,
                         SoaReceiver const receiver) -> std::vector<Syntax> {
-        auto const text{join_lines(ctx, ctx.semantic.functions.body_lines[function])};
+        auto const text{join_lines(ctx, ctx.semantics.functions.body_lines[function])};
         std::string_view const body{text};
         std::vector<Syntax> result;
         std::size_t copied{};
 
-        for (auto const& reference : ctx.semantic.functions.columns[function]) {
+        for (auto const& reference : ctx.semantics.functions.columns[function]) {
             auto const& path{reference.path};
             result.push_back(authored_fragment(body.substr(copied, reference.begin - copied)));
             auto const owner{receiver == SoaReceiver::owner};
             auto column{owner ? call(this->name("view")) : named("this")};
 
             for (std::size_t index{}; index < path.size(); ++index) {
-                column =
-                    call(!owner && index == 0
-                             ? pointer_member_access(
-                                   column, ctx.text(ctx.semantic.soa_columns.name[path[index]]))
-                             : member_access(column,
-                                             ctx.text(ctx.semantic.soa_columns.name[path[index]])));
+                column = call(
+                    !owner && index == 0
+                        ? pointer_member_access(column,
+                                                ctx.text(ctx.types.soa_columns.name[path[index]]))
+                        : member_access(column, ctx.text(ctx.types.soa_columns.name[path[index]])));
             }
 
             result.push_back(column);

@@ -12,6 +12,7 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -67,7 +68,7 @@ class FunctionLowering : public CppIRBuilder {
     // Lowering
     /* **************************************** */
     auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
-        auto const& members{ctx.semantic.children};
+        auto const& members{ctx.types.children};
         auto const element{ctx.resolve(members.type[member])};
         auto const count{members.count[member]};
         if (!count) {
@@ -82,10 +83,10 @@ class FunctionLowering : public CppIRBuilder {
                                lispb::FunctionId schema,
                                std::optional<Nodes> body,
                                bool inline_header_definition) -> FunctionDefinition {
-        auto const& decls{ctx.semantic};
+        auto const& decls{ctx.semantics};
         auto const& functions{decls.functions};
         auto const& parameter_schemas{decls.parameters};
-        auto const use{function_use(decls, owner, schema)};
+        auto const use{function_use(functions, owner, schema)};
         std::vector<FunctionParameterId> parameters;
 
         for (auto const parameter_id : functions.parameters[schema]) {
@@ -154,7 +155,7 @@ class FunctionLowering : public CppIRBuilder {
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax {
     auto& ir{ctx.ir};
-    auto const& values{ctx.semantic.initializers};
+    auto const& values{ctx.types.initializers};
     auto const index{initializer.index};
 
     switch (initializer.kind) {

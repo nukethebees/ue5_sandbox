@@ -207,15 +207,16 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
 
     auto analyzed{analyze(project, target)};
     RETURN_IF_ERROR(analyzed);
-    auto const& graph{analyzed->graph};
+    auto const& graph{analyzed->types};
 
     cpp::CppTypes types{strings_};
-    auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(analyzed->cpp), types)};
+    auto output{detail::resolve_cpp_export(
+        diagnostics_, graph, analyzed->semantics, std::move(analyzed->cpp), types)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
-    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph};
-    auto const modules{lowerer.lower_modules(std::move(*output))};
+    cpp::ModuleLowerer lowerer{diagnostics_, ir};
+    auto const modules{lowerer.lower_modules(graph, analyzed->semantics, std::move(*output))};
     RETURN_IF_ERROR(modules);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};

@@ -28,7 +28,7 @@ class GroupLowering : public CppIRBuilder {
 
     auto emit(TypeId record, CppTypeId self) -> Nodes {
         auto result{node_list()};
-        auto const& declarations{ctx_.semantic};
+        auto const& declarations{ctx_.types};
 
         for (auto const& group : ctx_.output.groups.at(record)) {
             auto const unpack{name(group.unpack)};
@@ -72,7 +72,7 @@ class GroupLowering : public CppIRBuilder {
 
   private:
     auto lower_field(GroupFieldPath const& path, CppTypeId self, bool read_only) -> GroupField {
-        auto const& members{ctx_.semantic.children};
+        auto const& members{ctx_.types.children};
         if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};
             auto const ref{members.type[path.member]};

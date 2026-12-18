@@ -330,7 +330,7 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
         return ok<Result>(std::optional<SchemaInitializer>{});
     }
 
-    auto& values{graph.initializers};
+    auto& values{types.initializers};
     auto const add = [&](InitializerKind kind, auto& column, auto value) {
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
@@ -404,7 +404,7 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     auto fields{read_fields(form, LanguageKeyword::parameter, 2, is_schema_parameter_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto& records{graph.parameters};
+    auto& records{semantics.parameters};
     auto const record_id{records.append()};
 
     auto type_result{analyze_type_expression(fields->positional(1))};
@@ -437,7 +437,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
         ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(item.form));
     }
 
-    auto& records{graph.functions};
+    auto& records{semantics.functions};
     auto const record_id{records.append()};
     auto const method{head == P::method};
 
@@ -533,7 +533,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
             }
 
             {
-                auto& records{graph.soa_mask_dimensions};
+                auto& records{types.soa_mask_dimensions};
                 auto const record_id{records.append()};
                 ASSIGN_OR_RETURN(records.index_name[record_id],
                                  symbol(forms.children(dimension)[0], "mask dimension index name"));
@@ -560,7 +560,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
         ASSIGN_OR_RETURN(relationship, analyze_relation(declaration));
     }
 
-    auto& records{graph.soa_columns};
+    auto& records{types.soa_columns};
     auto const record_id{records.append()};
 
     ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "column name"));
@@ -605,12 +605,12 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
         }
     }
 
-    auto& records{graph.soas};
+    auto& records{types.soas};
 
     records.members.set(record_id, members);
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
-    records.functions.set(record_id, functions);
-    records.mutable_view_functions.set(record_id, mutable_view_functions);
+    semantics.soas.functions.set(record_id, functions);
+    semantics.soas.mutable_view_functions.set(record_id, mutable_view_functions);
 
     auto text_id_list_or_result{optional_list(*fields, P::using_declarations)};
     RETURN_IF_ERROR(text_id_list_or_result);
@@ -626,7 +626,7 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
                      optional_string(*fields, P::field_mask_name, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.field_enum_name[record_id],
                      optional_string(*fields, P::field_enum_name, &SchemaAnalyzer::symbol));
-    records.const_view_functions.set(record_id, const_view_functions);
+    semantics.soas.const_view_functions.set(record_id, const_view_functions);
 
     return {};
 }
@@ -683,7 +683,7 @@ auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRela
     auto const relation{std::move(*relation_result)};
 
     auto const unit{relation.optional(P::unit)};
-    auto& records{graph.semantic_relations};
+    auto& records{types.semantic_relations};
     auto const record_id{records.append()};
     ASSIGN_OR_RETURN(
         records.kind[record_id],
@@ -738,8 +738,8 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
                     array ? is_schema_s7_array_properties : is_schema_s7_projection_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto& s7{array ? graph.enum_arrays.s7_projection[declaration].emplace()
-                   : graph.records.s7_projection[declaration].emplace()};
+    auto& s7{array ? types.enum_arrays.s7_projection[declaration].emplace()
+                   : types.records.s7_projection[declaration].emplace()};
     auto tag{fields->required(diagnostics, P::tag)};
     RETURN_IF_ERROR(tag);
     ASSIGN_OR_RETURN(s7.tag, forms.text_id(diagnostics, sources, tokens, *tag, "S7 record tag"));
@@ -757,7 +757,7 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
 auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId> {
     using Result = ErrorOr<EnumeratorId>;
 
-    auto& records{graph.enumerators};
+    auto& records{types.enumerators};
     auto const id{records.append()};
     ASSIGN_OR_RETURN(records.name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::value)}) {
@@ -785,7 +785,7 @@ auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagnos
                             is_schema_enum_array_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto& arrays{graph.enum_arrays};
+    auto& arrays{types.enum_arrays};
 
     RETURN_IF_ERROR(analyze_projections(*fields, id));
 
@@ -819,9 +819,9 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(*value));
     }
 
-    auto& records{graph.enums};
+    auto& records{types.enums};
     if (head == P::tag) {
-        ASSIGN_OR_RETURN(graph.names_[graph.index(record_id)],
+        ASSIGN_OR_RETURN(types.names_[types.index(record_id)],
                          symbol(fields->positional(0), "enum name"));
     }
     ASSIGN_OR_RETURN(records.description[record_id], optional_string(*fields, P::description));
@@ -939,7 +939,7 @@ auto SchemaAnalyzer::analyze_facade(TypeId record_id, FormId const form) -> Diag
         ASSIGN_OR_RETURN(reference_target, analyze_facade_target_storage(*value));
     }
 
-    auto& records{graph.facades};
+    auto& records{semantics.facades};
 
     auto target_type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(target_type_result);
@@ -1007,7 +1007,7 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
         return ok<Result>(*number_result);
     };
 
-    auto& records{graph.setting_controls};
+    auto& records{semantics.setting_controls};
     auto const record_id{records.append()};
 
     records.kind[record_id] = kind;
@@ -1041,7 +1041,7 @@ auto SchemaAnalyzer::analyze_setting(FormId form) -> ErrorOr<SettingId> {
                 forms.token_span(tokens, form)));
     }
 
-    auto& records{graph.settings};
+    auto& records{semantics.settings};
     auto const record_id{records.append()};
 
     ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "setting name"));
@@ -1146,7 +1146,7 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         ASSIGN_OR_RETURN(relationship, analyze_relation(declaration));
     }
 
-    auto& records{graph.children};
+    auto& records{types.children};
     auto const record_id{records.append()};
     ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "record member name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
@@ -1291,7 +1291,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     std::vector<ResolvedChildId> members;
     std::vector<PendingGroup> groups;
 
-    auto& records{graph.records};
+    auto& records{types.records};
 
     RETURN_IF_ERROR(analyze_projections(*fields, record_id));
 
@@ -1377,7 +1377,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                      optional_string(*fields, P::constraint_policy, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.generate_member_names[record_id],
                      boolean_or(*fields, P::generate_member_names));
-    records.functions.set(record_id, functions);
+    semantics.records.functions.set(record_id, functions);
 
     return {};
 }
@@ -1392,7 +1392,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
                             is_schema_tagged_union_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto& unions{graph.tagged_unions};
+    auto& unions{types.tagged_unions};
 
     ASSIGN_OR_RETURN(unions.export_specifier[id], analyze_export_specifier(*fields));
     if (auto const bits{fields->optional(P::bits)}) {
@@ -1429,9 +1429,9 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
         auto const value{*value_result};
         values.push_back(value);
 
-        auto& children{graph.children};
+        auto& children{types.children};
         auto const child{children.append()};
-        children.name[child] = graph.enumerators.name[value];
+        children.name[child] = types.enumerators.name[value];
 
         if (has_payload) {
             auto type_result{analyze_type_expression(alternative.positional(1))};
@@ -1447,13 +1447,13 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
             forms.token_span(tokens, form));
     }
 
-    auto const tag{graph.children.type.type(unions.tag[id])};
+    auto const tag{types.children.type.type(unions.tag[id])};
     if (tag_form) {
         RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, std::move(values)));
     } else {
-        graph.names_[graph.index(tag)] =
-            sources.strings().intern(std::format("{}Kind", str(graph.name(id))));
-        graph.enums.values.set(tag, values);
+        types.names_[types.index(tag)] =
+            sources.strings().intern(std::format("{}Kind", str(types.name(id))));
+        types.enums.values.set(tag, values);
         RETURN_IF_ERROR(resolve_enum(tag));
     }
     unions.cases.set(id, cases);
@@ -1500,7 +1500,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
 
     std::vector<PackedNamedCodeId> named_codes;
     std::vector<PackedIntegerValue> sentinels;
-    auto& codes{graph.packed_named_codes};
+    auto& codes{types.packed_named_codes};
 
     if (maximum_value < minimum_value) {
         return diagnostics.add<DiagnosticKind::minimum_exceeds_maximum>(span, ctx);
@@ -1601,7 +1601,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
         }
     }
 
-    auto& domains{graph.integer_scalars};
+    auto& domains{types.integer_scalars};
     domains.bit_width.push_back(effective);
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
@@ -1638,7 +1638,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form)
         }
     }
 
-    auto& records{graph.integer_scalars};
+    auto& records{types.integer_scalars};
 
     RETURN_IF_ERROR(read_integer_domain(form, *fields, record_id));
     auto operators_result{keywords(*fields, P::operators, is_schema_scalar_operator)};
@@ -1673,6 +1673,12 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
     }
 }
 
+auto SchemaAnalyzer::register_type(LanguageKeyword kind) -> TypeId {
+    auto const type{types.register_type(kind)};
+    semantics.register_type(type);
+    return type;
+}
+
 auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
     -> DiagnosticId {
     using Result = DiagnosticId;
@@ -1683,16 +1689,16 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
         auto id{evaluator.bind(source, *name, BindingKind::declaration, form, keyword)};
         RETURN_IF_ERROR(id);
         if (keyword == P::tagged_union) {
-            auto const tag{graph.register_type(P::enum_)};
-            auto const discriminator{graph.children.append()};
-            graph.children.name[discriminator] = sources.strings().intern("kind");
-            graph.children.type.set(discriminator, {tag});
-            auto const type{graph.register_type(keyword)};
-            graph.tagged_unions.tag[type] = discriminator;
+            auto const tag{register_type(P::enum_)};
+            auto const discriminator{types.children.append()};
+            types.children.name[discriminator] = sources.strings().intern("kind");
+            types.children.type.set(discriminator, {tag});
+            auto const type{register_type(keyword)};
+            types.tagged_unions.tag[type] = discriminator;
             definitions.emplace(*id, type);
         } else {
-            definitions.emplace(
-                *id, graph.register_type(keyword == P::packed_record ? P::record : keyword));
+            definitions.emplace(*id,
+                                register_type(keyword == P::packed_record ? P::record : keyword));
         }
 
         return {};
@@ -1757,7 +1763,7 @@ auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<cpp
             auto const category{std::move(*category_result)};
 
             {
-                auto& records{graph.setting_categories};
+                auto& records{semantics.setting_categories};
                 auto const record_id{records.append()};
                 ASSIGN_OR_RETURN(records.name[record_id],
                                  symbol(category.positional(0), "category name"));
@@ -1820,7 +1826,7 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
         (id->kind() != P::integer_scalar && id->kind() != P::external_type &&
          id->kind() != P::floating_point)) {
         return diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-            forms.token_span(tokens, form), sources.strings().view(graph.name(*id)));
+            forms.token_span(tokens, form), sources.strings().view(types.name(*id)));
     }
 
     requests.mappings.emplace(*id,
@@ -1834,7 +1840,7 @@ auto SchemaAnalyzer::analyze_external(FormId form, TypeId id) -> DiagnosticId {
     using Result = DiagnosticId;
     auto fields{read_fields(form, P::external_type, 1, nullptr, is_external_type_declarations)};
     RETURN_IF_ERROR(fields);
-    auto& default_value{graph.external_defaults[id]};
+    auto& default_value{types.external_defaults[id]};
 
     for (auto const& child : fields->declarations()) {
         if (default_value.kind != InitializerKind::absent) {
@@ -1893,11 +1899,11 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
         auto const type{*binding};
         if (type.kind() == P::external_type || type.kind() == P::floating_point) {
             return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-                forms.token_span(tokens, name), sources.strings().view(graph.name(type))));
+                forms.token_span(tokens, name), sources.strings().view(types.name(type))));
         }
 
         if (type.kind() == P::tagged_union) {
-            members.push_back(graph.children.type.type(graph.tagged_unions.tag[type]));
+            members.push_back(types.children.type.type(types.tagged_unions.tag[type]));
         }
         members.push_back(type);
     }
@@ -1907,12 +1913,12 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
 
 auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
     using Result = ErrorOr<AnalyzedSchema>;
-    graph.finish_registration();
-    graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
+    types.finish_registration();
+    types.names_[types.index(TypeId::boolean())] = sources.strings().intern("bool");
     for (auto const& [id, type] : definitions) {
         auto const& entry{evaluator.binding(id)};
         file = entry.source;
-        graph.names_[graph.index(type)] = entry.name;
+        types.names_[types.index(type)] = entry.name;
         auto const kind{entry.declaration_keyword};
         if (kind == P::external_type) {
             RETURN_IF_ERROR(analyze_external(entry.form, type));
@@ -1921,7 +1927,7 @@ auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
             RETURN_IF_ERROR(fields);
             auto format{fields->required(diagnostics, P::format)};
             RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(graph.float_formats[type],
+            ASSIGN_OR_RETURN(types.float_formats[type],
                              keyword(*format, "floating-point format", is_schema_float_format));
         } else {
             RETURN_IF_ERROR(analyze_normal_declaration(type, {entry.form, kind}));
@@ -1963,7 +1969,8 @@ auto SchemaAnalyzer::analyze() -> ErrorOr<AnalyzedSchema> {
         }
     }
 
-    return ok<Result>(std::move(graph), std::move(requests), constructors_path);
+    return ok<Result>(
+        std::move(types), std::move(semantics), std::move(requests), constructors_path);
 }
 
 }

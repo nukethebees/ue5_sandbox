@@ -20,6 +20,7 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/semantic_model.h>
 #include <lispb/setting_categories.h>
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>
@@ -82,10 +83,9 @@ class SettingsLowering : public CppIRBuilder {
         auto const& setting_list{module.settings};
 
         for (auto setting : setting_list) {
-            auto const path{ctx.semantic.setting(setting)};
-            auto const type{ctx.output.lower_type(ctx.ir.types,
-                                                  ctx.semantic.children.type[path.member],
-                                                  ctx.output.owner(path.owner))};
+            auto const path{ctx.semantics.setting(setting)};
+            auto const type{ctx.output.lower_type(
+                ctx.ir.types, ctx.types.children.type[path.member], ctx.output.owner(path.owner))};
             auto const it{
                 std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
                     return type_spelling_id(entry.type);
@@ -232,30 +232,29 @@ class SettingsLowering : public CppIRBuilder {
     }
 
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
-        auto const& decls{ctx.semantic};
-        auto const type{decls.children.type[ctx.semantic.setting(setting).member]};
+        auto const type{ctx.types.children.type[ctx.semantics.setting(setting).member]};
 
-        return title(ctx.text(ctx.semantic.name(type.type)));
+        return title(ctx.text(ctx.types.name(type.type)));
     }
 
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
 
     auto read_setting(LoweringContext const& ctx, SettingId setting, Expr state) -> Expr {
-        auto const& settings{ctx.semantic.settings};
+        auto const& settings{ctx.semantics.settings};
         auto const group{member_access(state, settings.category[setting])};
         auto const name{settings.name[setting]};
 
-        if (auto const storage{ctx.semantic.setting(setting).storage}; storage.value) {
-            return member_call(member_access(group, ctx.semantic.children.name[storage]), name);
+        if (auto const storage{ctx.semantics.setting(setting).storage}; storage.value) {
+            return member_call(member_access(group, ctx.types.children.name[storage]), name);
         }
 
         return member_access(group, name);
     }
 
     auto build_functions(LoweringContext& ctx, SettingsRequest const& module) -> SettingsFunctions {
-        auto const& decls{ctx.semantic};
-        auto const state_name{ctx.text(ctx.semantic.name(module.storage))};
+        auto const& decls{ctx.semantics};
+        auto const state_name{ctx.text(ctx.types.name(module.storage))};
         auto const& settings{module.settings};
 
         auto const state{named("state")};
@@ -332,13 +331,13 @@ class SettingsLowering : public CppIRBuilder {
             for (auto setting : entry.settings) {
                 auto const name{decls.settings.name[setting]};
                 auto const group{member_access(state, decls.settings.category[setting])};
-                auto const storage{ctx.semantic.setting(setting).storage};
-                auto const write{
-                    storage.value
-                        ? expr_stmt(member_call(member_access(group, decls.children.name[storage]),
-                                                "set_" + ctx.text(name),
-                                                {value}))
-                        : assignment(member_access(group, name), value)};
+                auto const storage{ctx.semantics.setting(setting).storage};
+                auto const write{storage.value
+                                     ? expr_stmt(member_call(
+                                           member_access(group, ctx.types.children.name[storage]),
+                                           "set_" + ctx.text(name),
+                                           {value}))
+                                     : assignment(member_access(group, name), value)};
                 cases.push_back(
                     switch_case(scope_member(named_type("GameSetting"), title(ctx.text(name))),
                                 block({write, return_stmt(literal(true))}),
@@ -360,9 +359,9 @@ class SettingsLowering : public CppIRBuilder {
         -> ErrorOr<std::vector<ModuleId>> {
         using Result = ErrorOr<std::vector<ModuleId>>;
 
-        auto const& setting_schemas{ctx.semantic.settings};
-        auto const& controls{ctx.semantic.setting_controls};
-        auto const& decls{ctx.semantic};
+        auto const& setting_schemas{ctx.semantics.settings};
+        auto const& controls{ctx.semantics.setting_controls};
+        auto const& decls{ctx.semantics};
         auto const& settings{module.file};
         auto const& setting_list{module.settings};
 
@@ -558,9 +557,9 @@ class SettingsLowering : public CppIRBuilder {
     auto build_source(LoweringContext& ctx,
                       SettingsRequest const& module,
                       SettingsFunctions const& functions) -> Nodes {
-        auto const& setting_schemas{ctx.semantic.settings};
-        auto const& controls{ctx.semantic.setting_controls};
-        auto const& category_schemas{ctx.semantic.setting_categories};
+        auto const& setting_schemas{ctx.semantics.settings};
+        auto const& controls{ctx.semantics.setting_controls};
+        auto const& category_schemas{ctx.semantics.setting_categories};
         auto const& settings{module.file};
         auto enum_value = [&](std::string_view const type, std::string_view const name) {
             return scope_member(named_type(type), name);

@@ -42,7 +42,7 @@ class PackedEmitter : public CppIRBuilder {
     PackedEmitter(LoweringContext& ctx, TypeId type)
         : CppIRBuilder{ctx.ir}
         , context_{ctx}
-        , graph_{ctx.semantic}
+        , graph_{ctx.types}
         , type_{type}
         , name_{ctx.text(graph_.name(type))} {
         field_metadata_.resize(bit_layout().placements.size());
@@ -148,9 +148,9 @@ class PackedEmitter : public CppIRBuilder {
         StringId export_specifier{};
 
         if (kind == LanguageKeyword::record) {
-            export_specifier = context_.semantic.records.export_specifier[type_];
+            export_specifier = context_.types.records.export_specifier[type_];
         } else if (kind == LanguageKeyword::tagged_union) {
-            export_specifier = context_.semantic.tagged_unions.export_specifier[type_];
+            export_specifier = context_.types.tagged_unions.export_specifier[type_];
         }
 
         auto const record_id{add_record({.name = this->name(text(name_)),
@@ -214,7 +214,7 @@ class PackedEmitter : public CppIRBuilder {
                              ? bit_layout().placements[placement.parent.value].type
                              : type_};
         auto const type{ctx.output.lower_type(
-            ctx.ir.types, ctx.semantic.children.type[placement.child], ctx.output.owner(owner))};
+            ctx.ir.types, ctx.types.children.type[placement.child], ctx.output.owner(owner))};
         if (type.value == 0) {
             return;
         }
@@ -734,7 +734,7 @@ class PackedEmitter : public CppIRBuilder {
             return {};
         }
 
-        return context_.semantic.records.invalid_value[record_id];
+        return context_.types.records.invalid_value[record_id];
     }
 
     void integer_constants(BitPlacement const& placement,
@@ -858,7 +858,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         return scope_member(type(context_.spelling(guard.enumeration), NameOrigin::global),
-                            context_.semantic.enumerators.name[guard.enumerator]);
+                            context_.types.enumerators.name[guard.enumerator]);
     }
 
     auto guard_check(BitGuard const& guard, Expr discriminator) -> Expr {

@@ -18,6 +18,7 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -36,9 +37,9 @@ class FacadeLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission {
-        auto const& facades{ctx.semantic.facades};
-        auto const& method_schemas{ctx.semantic.functions};
-        auto const& parameter_schemas{ctx.semantic.parameters};
+        auto const& facades{ctx.semantics.facades};
+        auto const& method_schemas{ctx.semantics.functions};
+        auto const& parameter_schemas{ctx.semantics.parameters};
 
         auto const target_type{ctx.resolve(facades.target_type[facade])};
         auto const definitions_in_source{facades.definitions_in_source[facade]};
@@ -47,7 +48,7 @@ class FacadeLowering : public CppIRBuilder {
         auto const flags{definitions_in_source ? FunctionFlags{}
                                                : FunctionDefinition::inline_header_definition};
         FunctionDefinition const binding{
-            .name = this->name(reference_target ? ctx.semantic.name(facade) : store_text("bind")),
+            .name = this->name(reference_target ? ctx.types.name(facade) : store_text("bind")),
             .return_type = reference_target ? CppTypeId{} : std_types().void_,
             .kind = reference_target ? FunctionKind::constructor : FunctionKind::ordinary,
             .parameters = {parameter(decorate_type(target_type, "", "&"), "new_target")},
@@ -181,14 +182,14 @@ class FacadeLowering : public CppIRBuilder {
                                               literal(nullptr)));
 
         auto const declaration_node{
-            add_record({.name = this->name(ctx.semantic.name(facade)),
+            add_record({.name = this->name(ctx.types.name(facade)),
                         .kind = lispb::LanguageKeyword::class_,
                         .children = class_nodes.build(),
                         .export_specifier = facades.export_specifier[facade]})};
         auto definitions{node_list()};
 
         if (definitions_in_source) {
-            auto const owner{intern_type(ctx.text(ctx.semantic.name(facade)))};
+            auto const owner{intern_type(ctx.text(ctx.types.name(facade)))};
             definitions.add(definition(binding_id, owner));
 
             for (auto const method : methods) {

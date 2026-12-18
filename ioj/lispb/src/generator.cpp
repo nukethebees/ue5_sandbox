@@ -245,17 +245,19 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
                       exports + ")\n\n" + source);
 }
 
-auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<ModuleId>> {
+auto ModuleLowerer::lower_modules(TypeGraph const& types,
+                                  SemanticModel const& semantics,
+                                  CppExport output) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
     ModuleLowering emitter{ir};
     std::vector<ModuleId> result;
-    detail::LoweringContext ctx{ir, diagnostics, graph, {}, std::move(output)};
+    detail::LoweringContext ctx{ir, diagnostics, types, semantics, {}, std::move(output)};
     for (auto const& header : ctx.output.headers) {
         ++ctx.header.value;
         auto const& decls{header.order};
         std::vector<detail::DeclarationEmission> emissions;
         emissions.reserve(decls.size() + 1);
-        emissions.push_back(emitter.generated_forward_declarations(ctx.header, graph, ctx.output));
+        emissions.push_back(emitter.generated_forward_declarations(ctx.header, types, ctx.output));
 
         for (auto value : decls) {
             switch (value.kind()) {
@@ -264,13 +266,13 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<Modul
                     emissions.push_back(detail::lower_packed_value(ctx, value));
                     break;
                 case LanguageKeyword::record: {
-                    if (!graph.records.packed[value]) {
+                    if (!types.records.packed[value]) {
                         emissions.push_back(detail::lower_record(ctx, value));
                         break;
                     }
 
                     emissions.push_back(detail::lower_packed_value(ctx, value));
-                    if (graph.records.s7_projection[value]) {
+                    if (types.records.s7_projection[value]) {
                         detail::lower_record_reader(ctx, value, emissions.back());
                     }
                     break;

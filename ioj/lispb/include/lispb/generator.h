@@ -10,6 +10,7 @@
 
 namespace lispb {
 class TypeGraph;
+class SemanticModel;
 }
 
 namespace lispb::cpp {
@@ -21,9 +22,9 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
 struct ModuleLowerer {
     Diagnostics& diagnostics;
     CppIR& ir;
-    TypeGraph const& graph;
 
-    auto lower_modules(CppExport output) -> ErrorOr<std::vector<ModuleId>>;
+    auto lower_modules(TypeGraph const& types, SemanticModel const& semantics, CppExport output)
+        -> ErrorOr<std::vector<ModuleId>>;
 };
 
 struct ModuleRenderer {

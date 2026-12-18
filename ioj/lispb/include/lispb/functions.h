@@ -5,6 +5,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_expressions.h>
 

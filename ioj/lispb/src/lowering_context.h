@@ -12,6 +12,7 @@
 
 namespace lispb {
 class TypeGraph;
+class SemanticModel;
 }
 
 namespace lispb::cpp {
@@ -23,7 +24,8 @@ namespace lispb::cpp::detail {
 struct LoweringContext {
     CppIR& ir;
     Diagnostics& diagnostics;
-    TypeGraph const& semantic;
+    TypeGraph const& types;
+    SemanticModel const& semantics;
     HeaderId header;
     CppExport output;
 

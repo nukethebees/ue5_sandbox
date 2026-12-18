@@ -45,6 +45,8 @@ target_sources(lispb
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
     src/schema_analysis.cpp
+    src/schema_resolution.cpp
+    src/semantic_model.cpp
     src/semantic_relations.cpp
     src/setting_categories.cpp
     src/setting_controls.cpp

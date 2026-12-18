@@ -7,6 +7,7 @@
 #include <lispb/index.h>
 #include <lispb/indexed_column.h>
 #include <lispb/record_fields.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/soa_types.h>
 #include <lispb/type_expressions.h>
 
@@ -14,6 +15,11 @@
 #include <set>
 #include <string>
 #include <vector>
+
+namespace lispb {
+class SemanticModel;
+struct Functions;
+}
 
 namespace lispb::cpp {
 class CppTypes;
@@ -47,7 +53,8 @@ struct PackedProjection {
 };
 
 enum class Use { ordinary, member, encoded, declaration, definition, complete };
-auto function_use(TypeGraph const& graph, TypeId owner, lispb::FunctionId function) -> Use;
+auto function_use(lispb::Functions const& functions, TypeId owner, lispb::FunctionId function)
+    -> Use;
 auto parameter_use(Use function, bool has_default) -> Use;
 
 struct ResolvedHeader {
@@ -96,6 +103,7 @@ struct CppExport {
     auto hidden(BitLayout const& layout, BitPlacement const& placement) const -> bool;
     auto resolve(Diagnostics& diagnostics,
                  TypeGraph const& graph,
+                 SemanticModel const& semantics,
                  Requests requests,
                  CppTypes& types) -> DiagnosticId;
 };

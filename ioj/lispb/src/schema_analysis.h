@@ -12,6 +12,8 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 
@@ -29,7 +31,8 @@ namespace lispb {
 class Evaluator;
 
 struct AnalyzedSchema {
-    TypeGraph graph;
+    TypeGraph types;
+    SemanticModel semantics;
     cpp::Requests cpp;
     StringId constructors_path;
 };
@@ -42,7 +45,8 @@ struct SchemaAnalyzer {
     Evaluator& evaluator;
 
     SourceFileId file{};
-    TypeGraph graph;
+    TypeGraph types;
+    SemanticModel semantics;
     cpp::Requests requests;
     std::map<BindingId, TypeId> definitions;
 
@@ -80,6 +84,7 @@ struct SchemaAnalyzer {
     std::map<FunctionId, std::vector<StringId>> append_columns;
     std::vector<TypeId> aggregate_order;
   private:
+    auto register_type(LanguageKeyword kind) -> TypeId;
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto resolve_record_arguments(TypeId record) -> DiagnosticId;

@@ -21,11 +21,11 @@ namespace lispb {
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const& children{graph.children};
-    auto const& records{graph.records};
-    auto const record_name{diagnostics.strings().view(graph.name(record))};
+    auto const& children{types.children};
+    auto const& records{types.records};
+    auto const record_name{diagnostics.strings().view(types.name(record))};
 
-    auto& result{graph.records.fields[record]};
+    auto& result{types.records.fields[record]};
     std::optional<StringId> duplicate;
     auto append = [&](RecordFieldPath path) {
         auto const name{children.name[path.member]};
@@ -66,7 +66,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                                                                                                ctx);
             }
 
-            auto const& index{graph.enums.indices[type]};
+            auto const& index{types.enums.indices[type]};
 
             auto const& names{index.by_name};
             auto const it{names.find(key)};
@@ -76,7 +76,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             }
 
             auto const code{index.codes[it->second]};
-            auto const enumerator{graph.enums.values[type][it->second]};
+            auto const enumerator{types.enums.values[type][it->second]};
             if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
                 return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);
             }
@@ -110,7 +110,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
 
     if (auto it{pending_groups.find(record)}; it != pending_groups.end()) {
         for (auto const& group : it->second) {
-            auto& resolved{graph.records.groups[record].emplace_back()};
+            auto& resolved{types.records.groups[record].emplace_back()};
             resolved.name = group.name;
             for (auto name : group.members) {
                 auto const path{result.find(name)};
@@ -132,13 +132,13 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
 }
 
 auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
-    auto& records{graph.records};
+    auto& records{types.records};
     auto const& fields{records.fields[record]};
     auto& reader{records.readers[record]};
-    auto const& members{graph.children};
+    auto const& members{types.children};
     auto const& policy{constructors[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
-    auto const name{diagnostics.strings().view(graph.name(record))};
+    auto const name{diagnostics.strings().view(types.name(record))};
 
     std::vector<bool> selected(fields.ordered.size());
 
@@ -191,7 +191,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
             auto const reference{members.type[member]};
             auto const target{reference.type};
             if (target.kind() == LanguageKeyword::external_type && reference.plain()) {
-                value = graph.external_defaults.at(target);
+                value = types.external_defaults.at(target);
             }
 
             if (value.kind == InitializerKind::type_default ||
@@ -200,7 +200,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
                     {},
                     name,
                     diagnostics.strings().view(field),
-                    diagnostics.strings().view(graph.name(target)));
+                    diagnostics.strings().view(types.name(target)));
             }
         }
 
@@ -227,7 +227,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
         argument.direct = !path.storage.value && !records.packed[record];
         argument.allows_none =
             value.kind == InitializerKind::target &&
-            diagnostics.strings().view(graph.initializers.texts[value.index]) == ":none";
+            diagnostics.strings().view(types.initializers.texts[value.index]) == ":none";
         argument.requires_construction =
             argument.direct && members.initializer[member].kind == InitializerKind::absent;
 
