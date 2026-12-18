@@ -41,7 +41,7 @@
 (integer-scalar LevelIndex
   :maximum (- invalid-level-index 1)
   :bit-width level-index-bits
-  (code invalid :value invalid-level-index :sentinel true))
+  (code invalid :value invalid-level-index))
 (packed-record LevelHandle
   :bits (+ level-index-bits generation-bits)
   (member index @LevelIndex)

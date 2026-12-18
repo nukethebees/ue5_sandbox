@@ -14,8 +14,8 @@
   :minimum 0
   :maximum 7
   :bit-width 8
-  (code direct_movement :value -1 :sentinel true)
-  (code stop_movement :value -2 :sentinel true))
+  (code direct_movement :value -1)
+  (code stop_movement :value -2))
 
 (export AvoidanceChoice NavigationRiskCode NavigationScanCount NavigationRiskTier)
 

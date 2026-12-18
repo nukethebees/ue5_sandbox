@@ -4,11 +4,11 @@
 (integer-scalar StaticGeometryIndex
   :maximum maximum-valid-index
   :bit-width 32
-  (code invalid :value invalid-index :sentinel true))
+  (code invalid :value invalid-index))
 (integer-scalar CellIndex
   :maximum maximum-valid-index
   :bit-width 32
-  (code invalid :value invalid-index :sentinel true))
+  (code invalid :value invalid-index))
 (integer-scalar GridCellCount :bit-width 32)
 (integer-scalar SphereInBoundsResult :bit-width 1)
 
