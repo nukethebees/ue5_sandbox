@@ -8,7 +8,6 @@
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
-#include <lispb/soa_types.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 

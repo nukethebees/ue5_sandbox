@@ -15,7 +15,6 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
-#include <lispb/soa_types.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>

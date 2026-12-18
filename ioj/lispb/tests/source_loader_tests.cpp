@@ -29,7 +29,6 @@
 #include <lispb/setting_controls.h>
 #include <lispb/settings.h>
 #include <lispb/soa_columns.h>
-#include <lispb/soa_types.h>
 #include <lispb/soas.h>
 #include <lispb/type_graph.h>
 
