@@ -33,9 +33,8 @@ If a reference member would substantially simplify the code, ask the maintainer 
   together. Rebuild or rerun checks only as needed to verify fixes.
 * Run one simple shell command per invocation. 
 * Report lines added, deleted and net change for the full task diff, including an overall total.
-  Break down handwritten and generated non-test changes separately by language.
-  Report all tests together, including handwritten and generated tests, fixtures, test helpers
-  and test-only build files. Count each changed line once.
+* Break down changes separately by language.
+* Report tests together.
 * Answer maintainer questions and any issues concisely in a task's final response.
 * Don't commit test code with non-test code
 
@@ -45,7 +44,7 @@ If a reference member would substantially simplify the code, ask the maintainer 
   ARCHITECTURE.md files. Document enduring contracts, not implementation history.
 * Use diagrams rather than prose unless absolutely needed.
 * Keep writing concise. Don't document inconsequential details.
-* Keep READMEs concise and user-oriented
+* Keep READMEs user-oriented
 
 # C++ and generation
 
@@ -63,9 +62,8 @@ If a reference member would substantially simplify the code, ask the maintainer 
 
 # Build and validation
 
-* Drive all builds, including UBT, through CMake. Before changing CMake, read [its style](cmake/STYLE.md).
-* Run the smallest existing checks covering affected behavior; prefer native checks.
-  Reserve full editor builds/cooks for changes requiring them; run needed Unreal tests last.
+* Drive all builds through CMake. Read [CMake's style](cmake/STYLE.md) before editing.
+* Run the smallest existing checks covering affected behavior.
 * Format changed C++ and LispB with the prepared `coj format-files <path-to-lispb> --changed`.
   Use the worktree's built `coj` and the LispB executable selected by CMake for that worktree.
   Avoid `coj format --changed` while it invokes the CMake build workflow.
@@ -75,6 +73,8 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Do not add production data members for tests/benchmarks.
 * Do not manually test UIs.
 * Run static analysis only when requested or changing its tooling.
+* Test observable behaviour through existing public interfaces, not implementation details. 
+* Never modify production interfaces solely to facilitate testing.
 
 # Planning and execution
 
