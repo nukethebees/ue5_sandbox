@@ -85,8 +85,6 @@ class CppIRBuilder {
 
     NodeId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }
 
-    CppFileId add_file(CppFileDefinition const& definition) { return ir_.files.add(definition); }
-
     Expr call(CppTypeId callee, std::span<Syntax const> arguments = {}) {
         return ir_.call(callee, arguments);
     }

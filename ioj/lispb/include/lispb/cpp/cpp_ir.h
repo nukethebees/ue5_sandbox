@@ -8,7 +8,6 @@
 #include <lispb/cpp/calls.h>
 #include <lispb/cpp/casts.h>
 #include <lispb/cpp/constexpr_members.h>
-#include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/designated_initializers.h>
 #include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/enums.h>
@@ -96,7 +95,6 @@ class CppIR {
 
     Strings& strings;
     CppTypes& types;
-    CppFiles files;
 
     auto store_text(std::string_view value) -> StringId;
 

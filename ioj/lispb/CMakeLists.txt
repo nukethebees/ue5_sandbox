@@ -6,7 +6,6 @@ target_sources(lispb
     ../core/src/require.cpp
     src/strings.cpp
     src/cpp_declaration_id.cpp
-    src/cpp_files.cpp
     src/cpp_ir.cpp
     src/cpp_renderer.cpp
     src/cpp_types.cpp
