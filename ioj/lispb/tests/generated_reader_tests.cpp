@@ -121,14 +121,14 @@ auto read_source(std::string_view const source) -> ReadResult<T> {
 }
 
 TEST(GeneratedS7Reader, OwningScalarChecksDomainBeforeConstructionAndFieldConstraints) {
-    auto const valid{read_source<ScalarSettings>("#(:scalar 42)")};
+    auto const valid{read_source<ScalarSettings>("#(:scalar-settings 42)")};
     ASSERT_TRUE(valid);
     EXPECT_EQ(valid->health.value(), 42);
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar -1)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar 256)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar 101)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar 9)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar 91)"));
+    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings -1)"));
+    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 256)"));
+    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 101)"));
+    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 9)"));
+    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 91)"));
 }
 
 auto read_record_source(std::string_view const source) -> ReadResult<ReadableRecord> {
@@ -138,27 +138,28 @@ auto read_record_source(std::string_view const source) -> ReadResult<ReadableRec
 TEST(GeneratedS7Reader, ReadsEmptyRecursiveAndCrossModuleRecords) {
     EXPECT_EQ(*read_source<ReaderEnum>("'MixedCase"), ReaderEnum::Mixed);
     EXPECT_EQ(*read_source<ReaderEnum>("'mixedcase"), ReaderEnum::Mixed);
-    EXPECT_TRUE(read_source<EmptyReadable>("#(:empty)"));
-    EXPECT_FALSE(read_source<EmptyReadable>("#(:empty 1)"));
+    EXPECT_TRUE(read_source<EmptyReadable>("#(:empty-readable)"));
+    EXPECT_FALSE(read_source<EmptyReadable>("#(:empty-readable 1)"));
     auto const recursive{
         read_source<RecursiveReadable>("#(:recursive (#(:recursive (#(:recursive ())))))")};
     ASSERT_TRUE(recursive);
     RecursiveReadable const expected{{RecursiveReadable{{RecursiveReadable{}}}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *recursive);
 
-    auto const dependency{read_source<ReaderDependency>("#(:dependent #(:integer 2))")};
+    auto const dependency{
+        read_source<ReaderDependency>("#(:reader-dependency #(:bounded-integer 2))")};
     ASSERT_TRUE(dependency);
     EXPECT_EQ(dependency->child.value, 2);
 }
 
 TEST(GeneratedS7Reader, PreservesExactIntegerBounds) {
-    auto const minimum{read_source<BoundedInteger>("#(:integer -9223372036854775808)")};
+    auto const minimum{read_source<BoundedInteger>("#(:bounded-integer -9223372036854775808)")};
     ASSERT_TRUE(minimum);
     EXPECT_EQ(minimum->value, std::numeric_limits<std::int64_t>::min());
-    auto const maximum{read_source<BoundedInteger>("#(:integer 9223372036854775806)")};
+    auto const maximum{read_source<BoundedInteger>("#(:bounded-integer 9223372036854775806)")};
     ASSERT_TRUE(maximum);
     EXPECT_EQ(maximum->value, std::numeric_limits<std::int64_t>::max() - 1);
-    EXPECT_FALSE(read_source<BoundedInteger>("#(:integer 9223372036854775807)"));
+    EXPECT_FALSE(read_source<BoundedInteger>("#(:bounded-integer 9223372036854775807)"));
 }
 
 TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
@@ -227,17 +228,19 @@ TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
 }
 
 TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndConstraints) {
-    EXPECT_TRUE(read_source<EmptyPositional>("#(:empty-position)"));
-    EXPECT_FALSE(read_source<EmptyPositional>("#(:empty-position 1)"));
-    auto result{read_source<PositionalChild>("#(:position 1 3)")};
+    EXPECT_TRUE(read_source<EmptyPositional>("#(:empty-positional)"));
+    EXPECT_FALSE(read_source<EmptyPositional>("#(:empty-positional 1)"));
+    auto result{read_source<PositionalChild>("#(:positional-child 1 3)")};
     ASSERT_TRUE(result);
     EXPECT_PRED_FORMAT2(structurally_equal, (PositionalChild{1, 3}), *result);
-    for (auto source :
-         {"#(:position 1)", "#(:position 1 3 4)", "#(:wrong 1 3)", "#(:position #f 3)"}) {
+    for (auto source : {"#(:positional-child 1)",
+                        "#(:positional-child 1 3 4)",
+                        "#(:wrong 1 3)",
+                        "#(:positional-child #f 3)"}) {
         SCOPED_TRACE(source);
         EXPECT_FALSE(read_source<PositionalChild>(source));
     }
-    auto invalid{read_source<PositionalChild>("#(:position 1 -1)")};
+    auto invalid{read_source<PositionalChild>("#(:positional-child 1 -1)")};
     ASSERT_FALSE(invalid);
     EXPECT_EQ(invalid.error().front().node_path, "record.count");
 }

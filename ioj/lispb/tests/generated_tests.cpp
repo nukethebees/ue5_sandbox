@@ -124,7 +124,7 @@ TEST(GeneratedPackedValue, HasStorageLayoutProperties) {
     static_assert([] {
         FighterState value;
         value.set_entity_index(0x123456u);
-        value.set_state(PackedState::AB);
+        value.set_state(PackedState::Ab);
         return value.raw_value() == 0xAB123456u;
     }());
 }
@@ -142,7 +142,7 @@ TEST(GeneratedPackedValue, ConstructorsDistinguishFieldValuesFromRawStorage) {
     static_assert(std::is_same_v<decltype(PackedSingle::value_layout)::value_type, std::uint8_t>);
     static_assert(std::is_same_v<FighterState::storage_type, std::uint32_t>);
     static_assert(std::is_same_v<PackedWide::storage_type, std::uint64_t>);
-    static_assert(FighterState{42, PackedState::AB}.raw_value() == 0xab00002a);
+    static_assert(FighterState{42, PackedState::Ab}.raw_value() == 0xab00002a);
     static_assert(SignedWide{std::numeric_limits<std::int64_t>::min()}.delta() ==
                   std::numeric_limits<std::int64_t>::min());
     static_assert(CheckedValue{42, DomainState::One}.serial() == 42);
@@ -151,12 +151,12 @@ TEST(GeneratedPackedValue, ConstructorsDistinguishFieldValuesFromRawStorage) {
 TEST(GeneratedPackedValue, CombinesAndExtractsFields) {
     FighterState value;
     value.set_entity_index(0x123456u);
-    value.set_state(PackedState::AB);
+    value.set_state(PackedState::Ab);
     EXPECT_EQ(value.raw_value(), 0xAB123456u);
 
     auto const from_raw{FighterState::from_raw(0xAB123456u)};
     EXPECT_EQ(from_raw.entity_index(), 0x123456u);
-    EXPECT_EQ(from_raw.state(), PackedState::AB);
+    EXPECT_EQ(from_raw.state(), PackedState::Ab);
 }
 
 TEST(GeneratedPackedValue, SettersPreserveOtherFieldsAndRejectOverflow) {
@@ -352,13 +352,13 @@ TEST(GeneratedEnum, ValuesAndConversions) {
     EXPECT_EQ(to_display_string(EPlainFixture::ReadableName), "Readable Name");
     EXPECT_EQ(to_display_string(EPlainFixture::First), "First");
     EXPECT_EQ(to_serialized_string(EPlainFixture::ReadableName), "readable_name");
-    EXPECT_EQ(try_parse_serialized_plain_fixture("readable_name"), EPlainFixture::ReadableName);
-    EXPECT_FALSE(try_parse_serialized_plain_fixture("missing"));
-    static_assert(!try_parse_serialized_plain_fixture("missing"));
-    EXPECT_EQ(try_parse_serialized_name_only_fixture("second"), ENameOnlyFixture::Second);
-    EXPECT_EQ(try_parse_serialized_reordered_fixture("first"), EReorderedFixture::First);
-    EXPECT_EQ(try_parse_serialized_reordered_fixture("later"), EReorderedFixture::Later);
-    EXPECT_FALSE(try_parse_serialized_reordered_fixture("missing"));
+    EXPECT_EQ(try_parse_serialized_e_plain_fixture("readable_name"), EPlainFixture::ReadableName);
+    EXPECT_FALSE(try_parse_serialized_e_plain_fixture("missing"));
+    static_assert(!try_parse_serialized_e_plain_fixture("missing"));
+    EXPECT_EQ(try_parse_serialized_e_name_only_fixture("second"), ENameOnlyFixture::Second);
+    EXPECT_EQ(try_parse_serialized_e_reordered_fixture("first"), EReorderedFixture::First);
+    EXPECT_EQ(try_parse_serialized_e_reordered_fixture("later"), EReorderedFixture::Later);
+    EXPECT_FALSE(try_parse_serialized_e_reordered_fixture("missing"));
 }
 
 TEST(GeneratedEnum, PackedStringsPreserveCategoriesLayoutsAndTerminators) {
