@@ -280,7 +280,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             auto visit = [&](auto&& self, TypeId type, bool payload) -> void {
                 auto const typed{packed_owner(graph, type)};
                 if (type != owner && this->owner(type).value &&
-                    (type.kind() == K::enum_ || (typed && type.kind() != K::integer_scalar))) {
+                    (type.kind() == K::enum_ ||
+                     (typed && (payload || type.kind() != K::integer_scalar)))) {
                     complete.emplace_back(row, type);
                     if (typed && (payload || type.kind() == K::tagged_union)) {
                         return;

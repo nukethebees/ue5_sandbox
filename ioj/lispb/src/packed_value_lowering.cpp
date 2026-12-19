@@ -2,10 +2,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include <ioj/min_max_formatter.h>
 
-#include <lispb/bit_layout.h>
-#include <lispb/bit_placement_flags.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
@@ -18,13 +15,11 @@
 #include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
-#include <cmath>
+#include <algorithm>
 #include <cstdint>
 #include <format>
-#include <limits>
-#include <map>
 #include <optional>
-#include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -43,58 +38,47 @@ class PackedEmitter : public CppIRBuilder {
         , context_{ctx}
         , graph_{ctx.graph}
         , type_{type}
-        , name_{ctx.text(graph_.name(type))} {
-        field_metadata_.resize(bit_layout().placements.size());
-    }
+        , name_{ctx.text(graph_.name(type))} {}
 
     auto emit() -> Nodes {
-        auto const& layout{bit_layout()};
-        auto const owner_namespace{
-            context_.text(context_.output.headers[context_.header].file.namespace_name)};
-        auto const detail_namespace{(owner_namespace.empty() ? "" : owner_namespace + "::") +
-                                    "detail::"};
+        auto const bits{graph_.bit_width(type_)};
+        auto const storage_type{std_types().integer(storage_bits(bits))};
+        auto const invalid{record_invalid(type_)};
+        auto const descriptor{template_type(named_type("ioj::PackedStorage",
+                                                       NameOrigin::global,
+                                                       {store_text("ioj/packed_value.h")}),
+                                            {storage_type, intern_type(std::to_string(bits))})};
+        auto const initial{invalid ? "{" + std::to_string(*invalid) + "ULL}" : "{}"};
+        auto const storage{compose_type({{.type = descriptor}, {.text = text(initial)}})};
+        auto const base{template_type(named_type("ioj::PackedValueBase",
+                                                 NameOrigin::global,
+                                                 {store_text("ioj/packed_value.h")}),
+                                      {type(name_), storage})};
 
-        Nodes detail_members;
-        auto default_value{intern_type("0")};
-        auto const base{named_type(
-            "ioj::PackedValueBase", NameOrigin::global, {store_text("ioj/packed_value.h")})};
-        auto const storage_type{std_types().integer(storage_bits(layout))};
-
-        if (layout.default_raw_value.value_or(0) != 0) {
-            auto const default_name{soa_namespace_name(name_) + "_default_raw_value"};
-            auto const default_symbol{type(detail_namespace + default_name, NameOrigin::global)};
-            detail_members.push_back(variable(decorate_type(storage_type, "inline constexpr ", ""),
-                                              text(default_name),
-                                              literal(*layout.default_raw_value)));
-            default_value = default_symbol;
-        }
-
-        auto const descriptor{template_type(
-            named_type(
-                "ioj::PackedStorage", NameOrigin::global, {store_text("ioj/packed_value.h")}),
-            {storage_type, intern_type(std::to_string(*layout.encoded_bits))})};
-        auto const storage{compose_type({{.type = descriptor},
-                                         {.text = text("{")},
-                                         {.type = default_value},
-                                         {.text = text("}")}})};
-
-        auto const base_type{template_type(base, {type(name_), storage})};
-        auto const base_name{name_ + "Base"};
-        auto const base_alias{type(detail_namespace + base_name, NameOrigin::global)};
-        detail_members.push_back(using_declaration(text(base_name), base_type));
-
-        metadata_.push_back(line_comment("Storage"));
-        metadata_.push_back(using_declaration(text("Base"), base_alias));
+        metadata_.push_back(using_declaration(text("Base"), base));
         metadata_.push_back(using_declaration(
             text("packed_integer_tag"),
             named_type(scalar_owner() ? "ioj::packed::ScalarTag" : "ioj::packed::IntegerTag",
                        NameOrigin::global,
                        {store_text("ioj/packed_value.h")})));
+        if (invalid) {
+            constant("invalid_value",
+                     type("storage_type"),
+                     member_access(named("storage"), "default_raw_value"));
+        }
 
-        std::vector<CppTypeId> types(layout.placements.size());
-        packed_members(types);
+        auto const validity{scalar_owner() ? field(type_, "value", 0, {}, true, false)
+                                           : fields(type_, "", 0, {}, true)};
+        if (validity) {
+            auto const base_valid{call(scope_name(type("Base"), "is_valid"), {})};
+            functions_.push_back(emit_function("is_valid",
+                                               std_types().bool_,
+                                               FunctionReceiver::const_,
+                                               {},
+                                               {return_stmt(*all({base_valid, validity}))}));
+        }
 
-        if (type_.kind() == LanguageKeyword::record) {
+        if (type_.kind() == K::record) {
             if (auto const key{graph_.records.accessor_enum[type_]}; is_valid(key)) {
                 auto const enumeration{context_.resolve(TypeExpression{key})};
                 enum_accessor(enumeration, false);
@@ -102,124 +86,78 @@ class PackedEmitter : public CppIRBuilder {
             }
         }
 
+        constructors_.push_back(default_constructor(invalid.has_value() || !contains_union(type_)));
+        std::vector<ResolvedChildId> selection;
+        if (!factories(type_, "", selection)) {
+            constructor("", selection);
+        }
+        comparison(!scalar_owner() || !graph_.integer_scalars.signedness[type_]);
+
         Nodes members{access()};
         members.append_range(metadata_);
-        auto const count{layout.placements.size()};
-
-        for (std::size_t index{}; index < count; ++index) {
-            if (!field_metadata_[index].empty()) {
-                members.push_back(line_comment(layout.placements[index].path));
-                members.append_range(field_metadata_[index]);
-            }
-        }
-
         members.append_range(constructors_);
         members.append_range(operators_);
         members.append_range(functions_);
-
-        if (!private_functions_.empty()) {
-            members.push_back(access(lispb::LanguageKeyword::private_));
-            members.append_range(private_functions_);
-        }
-
         members.append_range(lower_posts(context_, type_));
 
+        auto const record{add_record({.name = name(name_), .children = members, .bases = {base}})};
         std::vector<StringId> inherited;
-
-        for (auto const name : {"storage_type",
-                                "storage",
-                                "raw_value",
-                                "from_raw",
-                                "from_canonical_raw",
-                                "is_valid",
-                                "extract",
-                                "insert",
-                                "value_"}) {
-            inherited.push_back(text(name));
+        for (auto const symbol : {"storage_type",
+                                  "storage",
+                                  "raw_value",
+                                  "from_raw",
+                                  "from_canonical_raw",
+                                  "is_valid",
+                                  "extract",
+                                  "insert",
+                                  "value_"}) {
+            inherited.push_back(text(symbol));
         }
-
-        auto const record_id{add_record({.name = this->name(text(name_)),
-                                         .children = members,
-                                         .bases = {base_alias},
-                                         .dependencies = dependencies_})};
-        context_.ir.set_scope_bindings(record_id, inherited);
-
-        return Nodes{
-            forward_declaration(name(name_)),
-            namespace_node(text("detail"), detail_members),
-            record_id,
-            static_assertion(external_template_call(
-                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
+        context_.ir.set_scope_bindings(record, inherited);
+        return {record,
+                static_assertion(external_template_call(
+                    "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
     }
 
   private:
-    auto bit_layout() const -> BitLayout const& { return graph_.bit_layout(type_); }
-    auto scalar_owner() const -> bool { return !composite(type_.kind()); }
-
-    auto value_type(LoweringContext& ctx, TypeId type, std::uint32_t bits) -> CppTypeId {
-        auto const kind{type.kind()};
-        if (composite(kind) && ctx.output.packed.contains(type)) {
-            return named_type(ctx.spelling(type), NameOrigin::global);
-        }
-
-        if (kind == LanguageKeyword::enum_) {
-            if (context_.output.representation(type).type.value) {
-                return named_type(ctx.spelling(type), NameOrigin::global);
-            }
-        }
-
-        if (type == TypeId::boolean()) {
-            return std_types().bool_;
-        }
-
-        if (type.kind() == LanguageKeyword::integer_scalar) {
-            if (ctx.output.mapped(type)) {
-                return named_type(ctx.spelling(type), NameOrigin::global);
-            }
-
-            return std_types().integer(bits, graph_.integer_scalars.signedness[type] != 0);
-        }
-
-        return std_types().integer(bits);
-    }
-
-    auto is_signed(TypeId logical, CppTypeId decoded) -> bool {
-        if (logical.kind() == LanguageKeyword::integer_scalar) {
-            return graph_.integer_scalars.signedness[logical] != 0;
-        }
-
-        return std_types().is_signed_integer(decoded);
-    }
-
-    void append_dependencies(LoweringContext& ctx,
-                             BitPlacement const& placement,
-                             std::vector<StringId>& dependencies) {
-        auto const owner{is_valid(placement.parent)
-                             ? bit_layout().placements[placement.parent.value].type
-                             : type_};
-        auto const type{ctx.output.lower_type(
-            ctx.ir.types, ctx.semantic.children.type[placement.child], ctx.output.owner(owner))};
-        if (type.value == 0) {
-            return;
-        }
-
-        auto const required{type_dependencies(type)};
-        dependencies.insert(dependencies.end(), required.begin(), required.end());
-    }
-
+    using K = LanguageKeyword;
     using Predicate = std::optional<Expr>;
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-    struct Validation {
-        bool input_required{};
-        std::optional<std::string> stored_helper;
-    };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+
+    auto scalar_owner() const -> bool { return type_.kind() == K::integer_scalar; }
+    auto child(ResolvedChildId id) const -> TypeId {
+        return context_.semantic.children.type.type(id);
+    }
+    auto path(std::string const& prefix, ResolvedChildId id) const -> std::string {
+        return prefix + soa_namespace_name(context_.text(context_.semantic.children.name[id]));
+    }
+    auto record_invalid(TypeId logical) const -> std::optional<std::uint64_t> {
+        return logical.kind() == K::record ? graph_.records.invalid_value[logical] : std::nullopt;
+    }
+    auto contains_union(TypeId logical) const -> bool {
+        if (logical.kind() != K::record) {
+            return logical.kind() == K::tagged_union;
+        }
+        return std::ranges::any_of(graph_.records.members[logical],
+                                   [&](ResolvedChildId id) { return contains_union(child(id)); });
+    }
+    auto typed(TypeId logical, bool payload) const -> bool {
+        return (payload || composite(logical.kind())) &&
+               context_.output.packed_owner(graph_, logical);
+    }
+
+    auto value_type(TypeId logical, bool payload = false) -> CppTypeId {
+        if (typed(logical, payload) || logical == TypeId::boolean() ||
+            context_.output.mapped(logical) ||
+            (logical.kind() == K::enum_ && context_.output.owner(logical).value)) {
+            return context_.resolve(TypeExpression{logical});
+        }
+        if (composite(logical.kind())) {
+            return type("storage_type");
+        }
+        return std_types().integer(graph_.bit_width(logical),
+                                   logical.kind() == K::integer_scalar &&
+                                       graph_.integer_scalars.signedness[logical]);
+    }
 
     auto text(std::string_view value) -> StringId { return store_text(value); }
 
@@ -233,7 +171,6 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto value() -> Expr { return named("value"); }
-    auto stored_value() -> Expr { return named("value_"); }
 
     auto external(std::string_view name, std::string_view header) -> Syntax {
         return type_reference(named_type(name, NameOrigin::global, {store_text(header)}));
@@ -281,10 +218,6 @@ class PackedEmitter : public CppIRBuilder {
         return decltype_type(named(name));
     }
 
-    auto descriptor_value(std::string const& name) -> CppTypeId {
-        return field_value_types_.at(name);
-    }
-
     auto cast(CppTypeId target, Expr source) -> Expr { return static_cast_expr(target, source); }
 
     auto cast(std::string const& target, Expr source) -> Expr {
@@ -329,34 +262,17 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
 
-    void alias(Nodes& nodes, std::string const& name, CppTypeId target) {
-        nodes.push_back(using_declaration(text(name), target));
+    void constant(std::string const& name, CppTypeId target, Syntax initializer) {
+        metadata_.push_back(constexpr_member(target, text(name), initializer));
     }
 
-    auto constant(Nodes& nodes, std::string const& name, CppTypeId target, Syntax initializer)
-        -> Expr {
-        if (constants_.insert(name).second) {
-            nodes.push_back(constexpr_member(target, text(name), initializer));
-        }
-
-        return named(name);
-    }
-
-    auto constant(Nodes& nodes,
-                  std::string const& name,
-                  std::string const& target,
-                  Syntax initializer) -> Expr {
-        return constant(nodes, name, type(target), initializer);
-    }
-
-    void field_layout(Nodes& metadata,
-                      std::string const& name,
+    void field_layout(std::string const& name,
                       TypeId logical,
                       std::uint32_t bits,
                       CppTypeId decoded,
-                      std::uint32_t offset = 0,
-                      bool raw_bits = false) {
-        field_value_types_.emplace(name, decoded);
+                      std::uint32_t offset,
+                      bool raw_bits) {
+
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
 
@@ -374,7 +290,8 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         auto initializer{init_list({})};
-        auto const signedness{is_signed(logical, value_type(context_, logical, bits))};
+        auto const signedness{logical.kind() == K::integer_scalar &&
+                              graph_.integer_scalars.signedness[logical]};
         auto const [physical_min, physical_max]{integer_range(bits, signedness)};
         auto const lower{minimum.value_or(physical_min)};
         auto const upper{maximum.value_or(physical_max)};
@@ -392,7 +309,7 @@ class PackedEmitter : public CppIRBuilder {
              intern_type(std::to_string(offset)),
              intern_type(logical == type_ && !composite(type_.kind()) ? "storage.encoded_bits"
                                                                       : std::to_string(bits))})};
-        constant(metadata, name, descriptor, initializer);
+        constant(name, descriptor, initializer);
     }
 
     auto range_bound(std::string const& layout, std::string_view bound) -> Expr {
@@ -525,8 +442,14 @@ class PackedEmitter : public CppIRBuilder {
         if (scalar.kind() == LanguageKeyword::integer_scalar) {
             auto const& scalars{graph_.integer_scalars};
             auto const signedness{scalars.signedness[scalar] != 0};
+
+            auto const mapped{context_.output.mapped(scalar)
+                                  ? fixed_width_integer(context_.spelling(scalar))
+                                  : std::nullopt};
+            auto const width{mapped ? static_cast<std::uint32_t>(bit_count(mapped->type.width()))
+                                    : storage_bits(bits)};
             auto const [representable_minimum,
-                        representable_maximum]{integer_range(bits, signedness)};
+                        representable_maximum]{integer_range(width, signedness)};
             auto const minimum{scalars.minimum_value[scalar]};
             auto const maximum{scalars.maximum_value[scalar]};
 
@@ -569,7 +492,7 @@ class PackedEmitter : public CppIRBuilder {
                             BinaryOperator::greater_equal, expression, range_bound(layout, "min")));
                     }
 
-                    if (range->max != integer_mask(bits)) {
+                    if (range->max != integer_mask(storage_bits(bits))) {
                         checks.push_back(binary(
                             BinaryOperator::less_equal, expression, range_bound(layout, "max")));
                     }
@@ -577,16 +500,14 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const enumerators{domains.non_count_values(enumeration)};
+                auto const enumerators{domains.values[enumeration]};
                 std::vector<Predicate> checks;
                 for (auto const id : enumerators) {
                     auto const enumerator{context_.text(domains.enumerator_name[id])};
                     auto const projected{context_.output.representation(scalar).type.value != 0};
                     auto const enumerator_value{
-                        projected
-                            ? scope_member(type(context_.spelling(scalar), NameOrigin::global),
-                                           enumerator)
-                            : cast(decoded, integer(domains.enumerator_code[id]))};
+                        projected ? scope_member(decoded, enumerator)
+                                  : cast(decoded, integer(domains.enumerator_code[id]))};
                     checks.push_back(binary(BinaryOperator::equal, expression, enumerator_value));
                 }
 
@@ -597,500 +518,317 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
 
-    auto domain_implies_width(TypeId logical, std::uint32_t bits) const -> bool {
-        if (logical.kind() == LanguageKeyword::integer_scalar) {
-            auto const& scalars{graph_.integer_scalars};
-            auto const signedness{scalars.signedness[logical] != 0};
-            auto const [minimum, maximum]{integer_range(bits, signedness)};
-            // The stored-domain predicate omits representable endpoints.
-            return scalars.maximum_value[logical] < maximum &&
-                   (!signedness || minimum < scalars.minimum_value[logical]);
+    auto needs_check(TypeId logical) const -> bool {
+        if (logical == TypeId::boolean()) {
+            return false;
         }
-
-        if (logical.kind() == LanguageKeyword::enum_) {
-            auto const& metadata{graph_.enums.metadata};
-            auto const row{Enums::Indexing::offset(logical)};
-            auto const last{metadata.last()[row]};
-            return !metadata.minimum_value()[row].negative &&
-                   graph_.enums.enumerator_code[last].magnitude <= integer_mask(bits);
+        auto const bits{graph_.bit_width(logical)};
+        if (bits != storage_bits(bits)) {
+            return true;
         }
-
-        return false;
+        if (logical.kind() == K::integer_scalar) {
+            if (context_.output.mapped(logical)) {
+                auto const mapped{fixed_width_integer(context_.spelling(logical))};
+                if (mapped && static_cast<std::uint32_t>(bit_count(mapped->type.width())) > bits) {
+                    return true;
+                }
+            }
+            return !graph_.integer_scalars.covers_encoding[logical];
+        }
+        auto const range{graph_.enums.metadata.contiguous()[Enums::Indexing::offset(logical)]};
+        return !range || range->min != 0 || range->max != integer_mask(bits);
     }
 
-    auto representation(TypeId logical,
-                        CppTypeId decoded,
-                        std::string const& field,
-                        std::uint32_t bits,
-                        bool checked_domain) -> Predicate {
-        if (logical.kind() == LanguageKeyword::enum_) {
-            if (context_.output.representation(logical).type.value) {
-                if (storage_bits(graph_.bit_layout(logical)) <= bits ||
-                    (checked_domain && domain_implies_width(logical, bits))) {
-                    return {};
-                }
-
-                return binary(BinaryOperator::less_equal,
-                              call(std_types().to_underlying, {value()}),
-                              member_access(named(field), "value_mask"));
+    auto scalar(TypeId logical, std::string const& name, CppTypeId decoded) -> Predicate {
+        auto const bits{graph_.bit_width(logical)};
+        auto const prefix{scalar_owner() ? "" : name + "_"};
+        auto const layout{name + "_layout"};
+        if (logical.kind() == K::integer_scalar) {
+            for (auto const& code : graph_.integer_scalars.named_codes[logical]) {
+                constant(
+                    prefix + context_.text(code.name), decoded, cast(decoded, integer(code.value)));
             }
         }
-
-        if (decoded == std_types().bool_ || bits == 8 || bits == 16 || bits == 32 || bits == 64) {
+        auto const checked{needs_check(logical)};
+        if (!checked && !scalar_owner()) {
             return {};
         }
 
-        if (checked_domain && domain_implies_width(logical, bits)) {
-            return {};
+        auto const domain{
+            scalar_domain(logical, bits, value(), scalar_owner() ? "" : name, decoded)};
+        Predicate width;
+        if (checked && !domain) {
+            if (logical.kind() == K::enum_ && context_.output.representation(logical).type.value) {
+                width = binary(BinaryOperator::less_equal,
+                               call(std_types().to_underlying, {value()}),
+                               member_access(named(layout), "value_mask"));
+            } else if (logical.kind() == K::integer_scalar &&
+                       graph_.integer_scalars.signedness[logical]) {
+                width =
+                    binary(BinaryOperator::equal, extract(layout, pack(layout, value())), value());
+            } else {
+                width = binary(BinaryOperator::less_equal,
+                               value(),
+                               member_access(named(layout), "value_mask"));
+            }
         }
-
-        return is_signed(logical, decoded)
-                 ? binary(BinaryOperator::equal, extract(field, pack(field, value())), value())
-                 : binary(BinaryOperator::less_equal,
-                          cast("storage_type", value()),
-                          member_access(named(field), "value_mask"));
-    }
-
-    auto validator(std::string const& name, CppTypeId alias, Predicate domain, Predicate width)
-        -> Validation {
-        Validation result{.input_required = domain.has_value() || width.has_value()};
-        if (!result.input_required && composite(type_.kind())) {
-            return result;
-        }
-
+        functions_.push_back(emit_function("is_valid_" + name,
+                                           std_types().bool_,
+                                           FunctionReceiver::static_,
+                                           {const_parameter(decoded, checked ? "value" : "")},
+                                           {return_stmt(boolean(all({domain, width})))}));
         if (domain) {
-            result.stored_helper = width ? name + "_domain" : name;
-            if (width) {
-                private_functions_.push_back(emit_function(*result.stored_helper,
-                                                           std_types().bool_,
-                                                           FunctionReceiver::static_,
-                                                           {const_parameter(alias, "value")},
-                                                           {return_stmt(*domain)}));
-                domain = invoke(*result.stored_helper, {value()});
+            return invoke("is_valid_" + name, {extract(layout)});
+        }
+        return {};
+    }
+
+    auto tag_code(TypeId tag, EnumeratorId id) -> Expr {
+        if (context_.output.representation(tag).type.value) {
+            return scope_member(value_type(tag), graph_.enums.enumerator_name[id]);
+        }
+        return cast(value_type(tag), integer(graph_.enums.enumerator_code[id]));
+    }
+
+    auto fields(TypeId logical,
+                std::string const& prefix,
+                std::uint32_t offset,
+                Predicate guard,
+                bool writable) -> Predicate {
+        if (logical.kind() == K::record) {
+            Predicate valid;
+            for (auto member : graph_.records.members[logical]) {
+                auto const target{child(member)};
+                auto const check{
+                    field(target, path(prefix, member), offset, guard, writable, false)};
+                valid = all({valid, check});
+                offset += graph_.bit_width(target);
             }
+            return valid;
         }
 
-        functions_.push_back(
-            emit_function(name,
-                          std_types().bool_,
-                          FunctionReceiver::static_,
-                          {const_parameter(alias, result.input_required ? "value" : "")},
-                          {return_stmt(boolean(all({domain, width})))}));
-        return result;
+        auto const tag{graph_.tagged_unions.tag[logical]};
+        auto const enumeration{child(tag)};
+        auto const name{path(prefix, tag)};
+        field(enumeration, name, offset, guard, false, false);
+        offset += graph_.bit_width(enumeration);
+        auto const values{graph_.enums.values[enumeration]};
+        std::size_t ordinal{};
+        std::vector<Predicate> cases;
+        for (auto member : graph_.tagged_unions.cases[logical]) {
+            auto const active{binary(BinaryOperator::equal,
+                                     extract(name + "_layout"),
+                                     tag_code(enumeration, values[ordinal++]))};
+            Predicate check;
+            if (auto const payload{child(member)}; is_valid(payload)) {
+                check =
+                    field(payload, path(prefix, member), offset, all({guard, active}), false, true);
+            }
+            cases.push_back(all({active, check}));
+        }
+        return any(cases);
     }
 
-    auto aggregate(BitPlacement const& placement) const -> bool {
-        return composite(placement.type.kind()) || context_.output.boundary(placement);
-    }
-
-    auto access_type(BitPlacement const& placement) -> CppTypeId {
+    auto field(TypeId logical,
+               std::string const& name,
+               std::uint32_t offset,
+               Predicate guard,
+               bool writable,
+               bool payload) -> Predicate {
+        auto const bits{graph_.bit_width(logical)};
+        auto const layout{name + "_layout"};
+        auto const object{typed(logical, payload)};
+        auto const raw{object || composite(logical.kind())};
+        auto decoded{value_type(logical, payload)};
         if (scalar_owner()) {
-            return type("value_type");
+            metadata_.push_back(using_declaration(text("value_type"), decoded));
+            decoded = type("value_type");
+        }
+        field_layout(layout, logical, bits, raw ? type("storage_type") : decoded, offset, raw);
+        Predicate valid;
+        auto result{extract(layout)};
+        if (object) {
+            result = call(scope_name(decoded, "from_raw"),
+                          {cast(nested_type(decoded, "storage_type"), result)});
+        } else if (!raw) {
+            valid = scalar(logical, name, decoded);
         }
 
-        return aggregate(placement) && context_.output.packed.contains(placement.type)
-                 ? type(context_.spelling(placement.type), NameOrigin::global)
-                 : descriptor_value(placement.path + "_layout");
-    }
-
-    auto record_invalid(TypeId record_id) const -> std::optional<std::uint64_t> {
-        if (record_id.kind() != LanguageKeyword::record) {
-            return {};
-        }
-
-        return context_.graph.records.invalid_value[record_id];
-    }
-
-    void integer_constants(BitPlacement const& placement,
-                           std::string const& accessor,
-                           Nodes& metadata) {
-        if (placement.type.kind() != LanguageKeyword::integer_scalar) {
-            return;
-        }
-
-        auto const& scalars{graph_.integer_scalars};
-        auto const decoded{access_type(placement)};
-
-        for (auto const& code : scalars.named_codes[placement.type]) {
-            constant(metadata,
-                     (scalar_owner() ? "" : accessor + "_") + context_.text(code.name),
-                     decoded,
-                     cast(decoded, integer(code.value)));
-        }
-    }
-
-    void packed_members(std::span<CppTypeId> types) {
-        auto const& layout{bit_layout()};
-        auto const scalar{scalar_owner()};
-
-        if (auto const invalid{record_invalid(type_)}) {
-            constant(metadata_,
-                     "invalid_value",
-                     "storage_type",
-                     layout.default_raw_value == invalid
-                         ? member_access(named("storage"), "default_raw_value")
-                         : literal(*invalid));
-        }
-
-        auto const count{layout.placements.size()};
-
-        for (std::size_t index{}; index < count; ++index) {
-            auto const& placement{layout.placements[index]};
-            if (placement.bits == 0 || context_.output.hidden(layout, placement)) {
-                continue;
-            }
-
-            auto& metadata{field_metadata_[index]};
-            auto const& accessor{placement.path};
-            auto const decoded{context_.output.addressable(placement)
-                                   ? value_type(context_, placement.type, placement.bits)
-                                   : type("storage_type")};
-            types[index] = decoded;
-
-            if (!scalar && context_.output.addressable(placement)) {
-                append_dependencies(context_, placement, dependencies_);
-            }
-
-            if (scalar) {
-                alias(metadata, "value_type", decoded);
-            }
-
-            field_layout(metadata,
-                         accessor + "_layout",
-                         placement.type,
-                         placement.bits,
-                         scalar                 ? type("value_type")
-                         : aggregate(placement) ? type("storage_type")
-                                                : decoded,
-                         placement.offset,
-                         context_.output.boundary(placement));
-            if (!aggregate(placement)) {
-                integer_constants(placement, accessor, metadata);
-                auto const domain{scalar_domain(placement.type,
-                                                placement.bits,
-                                                value(),
-                                                scalar ? "" : accessor,
-                                                access_type(placement))};
-                checks_[accessor] = validator("is_valid_" + accessor,
-                                              access_type(placement),
-                                              domain,
-                                              representation(placement.type,
-                                                             decoded,
-                                                             accessor + "_layout",
-                                                             placement.bits,
-                                                             domain.has_value()));
-            }
-        }
-
-        constructors_.push_back(
-            default_constructor(scalar || layout.default_raw_value.has_value()));
-        comparison(!scalar || !std_types().is_signed_integer(
-                                  value_type(context_, type_, *layout.encoded_bits)));
-
-        for (auto const& factory : context_.output.packed.at(type_).factories) {
-            build_constructor(factory);
-        }
-
-        auto const validation{validation_body()};
-        if (!validation.empty()) {
-            functions_.push_back(emit_function(
-                "is_valid", std_types().bool_, FunctionReceiver::const_, {}, validation));
-        }
-
-        for (auto id : context_.output.packed.at(type_).accessors) {
-            accessor(id.value);
-        }
-    }
-
-    auto guard_code(BitGuard const& guard) -> Expr {
-        if (!context_.output.representation(guard.enumeration).type.value) {
-            return cast(descriptor_value(guard.path + "_layout"), literal(guard.value));
-        }
-
-        return scope_member(type(context_.spelling(guard.enumeration), NameOrigin::global),
-                            graph_.enums.enumerator_name[guard.enumerator]);
-    }
-
-    auto guard_check(BitGuard const& guard, Expr discriminator) -> Expr {
-        return binary(BinaryOperator::equal, discriminator, guard_code(guard));
-    }
-
-    auto value_check(BitPlacement const& placement, Expr expression, bool stored = false)
-        -> Predicate {
-        if (aggregate(placement)) {
-            return member_call(expression, "is_valid");
-        }
-
-        auto const& accessor{placement.path};
-        auto const& check{checks_.at(accessor)};
-
-        if (stored) {
-            return check.stored_helper ? Predicate{invoke(*check.stored_helper, {expression})}
-                                       : Predicate{};
-        }
-
-        return check.input_required ? Predicate{invoke("is_valid_" + accessor, {expression})}
-                                    : Predicate{};
-    }
-
-    auto decode_field(BitPlacement const& placement) -> Expr {
-        auto const raw{extract(placement.path + "_layout")};
-        if (!aggregate(placement)) {
-            return raw;
-        }
-
-        auto const decoded{access_type(placement)};
-        return call(scope_name(decoded, "from_raw"),
-                    {cast(nested_type(decoded, "storage_type"), raw)});
-    }
-
-    auto valid_field(BitPlacementId id) -> Predicate {
-        if (!is_valid(id)) {
-            return {};
-        }
-
-        auto const& placement{bit_layout().placements[id.value]};
-        if (context_.output.boundary(placement)) {
-            return member_call(decode_field(placement), "is_valid");
-        }
-
-        if (aggregate(placement)) {
-            return valid_children(id);
-        }
-
-        return value_check(placement, extract(placement.path + "_layout"), true);
-    }
-
-    auto valid_children(BitPlacementId parent) -> Predicate {
-        auto const& layout{bit_layout()};
-        auto const& children{layout.children(parent)};
-        std::vector<Predicate> checks;
-
-        if (!children.alternatives.empty()) {
-            for (auto const& item : children.alternatives) {
-                auto const active{guard_check(item.guard, extract(item.guard.path + "_layout"))};
-                checks.push_back(all({active, valid_field(item.payload)}));
-            }
-
-            return any(checks);
-        }
-
-        for (auto id : children.direct) {
-            checks.push_back(valid_field(id));
-        }
-
-        auto result{all(checks)};
-        if (is_valid(parent)) {
-            auto const& placement{layout.placements[parent.value]};
-            if (auto const invalid{record_invalid(placement.type)};
-                invalid && *invalid <= integer_mask(placement.bits)) {
-                auto const constant_{constant(field_metadata_[parent.value],
-                                              placement.path + "_invalid_value",
-                                              "storage_type",
-                                              literal(*invalid))};
-                result = all({binary(BinaryOperator::not_equal,
-                                     extract(placement.path + "_layout"),
-                                     constant_),
-                              result});
-            }
-        }
-
-        return result;
-    }
-
-    auto validation_body() -> Nodes {
-        auto const base_validity{call(scope_name(type("Base"), "is_valid"), {})};
-        auto const& alternatives{bit_layout().root.alternatives};
-        if (alternatives.empty()) {
-            auto const validity{valid_children({})};
-
-            return validity ? Nodes{return_stmt(*all({base_validity, validity}))} : Nodes{};
-        }
-
-        std::vector<SwitchCaseId> cases;
-        std::vector<Expr> unconditional;
-
-        for (auto const& item : alternatives) {
-            auto const label{guard_code(item.guard)};
-            if (auto const validity{valid_field(item.payload)}) {
-                cases.push_back(switch_case(label, save_nodes({return_stmt(*validity)}), false));
-            } else {
-                unconditional.push_back(label);
-            }
-        }
-
-        auto const count{unconditional.size()};
-
-        for (std::size_t index{}; index < count; ++index) {
-            auto const body{index + 1 == count ? save_nodes({return_stmt(literal(true))})
-                                               : save_nodes({})};
-            cases.push_back(switch_case(unconditional[index], body, false));
-        }
-
-        cases.push_back(
-            switch_case(std::nullopt, save_nodes({return_stmt(literal(false))}), false));
-        return {if_stmt(unary(UnaryOperator::logical_not, base_validity),
-                        save_nodes({return_stmt(literal(false))})),
-                switch_stmt(invoke(alternatives.front().guard.path), cases)};
-    }
-
-    auto encode_field(BitPlacement const& placement, Expr input) -> Expr {
-        auto const& layout{bit_layout()};
-        if (placement.offset != 0 || placement.bits != storage_bits(layout)) {
-            return pack(placement.path + "_layout", input);
-        }
-
-        auto const already_storage{
-            aggregate(placement) || !context_.output.addressable(placement) ||
-            type_spelling_id(value_type(context_, placement.type, placement.bits)) ==
-                type_spelling_id(std_types().integer(storage_bits(layout)))};
-        return already_storage ? input : cast("storage_type", input);
-    }
-
-    auto combine_fields(std::span<Expr const> fields) -> Expr {
-        if (fields.empty()) {
-            return literal(0);
-        }
-
-        auto encoded{fields.front()};
-        auto const count{fields.size()};
-
-        for (std::size_t index{1}; index < count; ++index) {
-            encoded = binary(BinaryOperator::bitwise_or, encoded, fields[index]);
-        }
-
-        return count == 1 ? encoded : cast("storage_type", encoded);
-    }
-
-    void build_constructor(BitFactory const& factory) {
-        auto const& layout{bit_layout()};
-        auto const choice{!factory.name.empty()};
-        std::vector<FunctionParameterId> params;
-        std::vector<Expr> fields;
-        Nodes body;
-
-        auto const result{named("result")};
-        auto const target{choice ? member_access(result, "value_") : stored_value()};
-        if (choice) {
-            for (auto const& guard : factory.guards) {
-                fields.push_back(pack(guard.path + "_layout", guard_code(guard)));
-            }
-        }
-
-        bool validate_record{};
-
-        for (auto const id : factory.inputs) {
-            auto const& input{layout.placements[id.value]};
-            auto const& name{input.path};
-            auto const argument_name{
-                scalar_owner()
-                    ? "value"
-                    : name + (context_.output.addressable(input) ? "_value" : "_encoded")};
-            auto const argument{named(argument_name)};
-            params.push_back(const_parameter(access_type(input), argument_name));
-            validate_record = validate_record || input.flags.discriminator();
-            Expr encoded{};
-
-            if (!context_.output.addressable(input)) {
-                validate_record = true;
-                if (input.bits < storage_bits(layout)) {
-                    body.push_back(
-                        assertion(binary(BinaryOperator::less_equal,
-                                         argument,
-                                         member_access(named(name + "_layout"), "value_mask"))));
-                }
-
-                encoded = cast("storage_type", argument);
-            } else {
-                assert_if(body, value_check(input, argument));
-                encoded = aggregate(input)
-                            ? cast("storage_type", member_call(argument, "raw_value"))
-                            : argument;
-            }
-
-            fields.push_back(encode_field(input, encoded));
-        }
-
-        auto const encoded{combine_fields(fields)};
-        if (choice) {
-            body.push_back(variable("auto", "result", invoke("from_raw", {encoded})));
-        }
-
-        if (validate_record) {
-            body.push_back(
-                assertion(choice ? member_call(result, "is_valid") : invoke("is_valid")));
-        }
-
-        if (record_invalid(type_)) {
-            body.push_back(
-                assertion(binary(BinaryOperator::not_equal, target, named("invalid_value"))));
-        }
-
-        if (choice) {
+        if (!raw || object) {
+            Nodes body;
+            assert_if(body, guard);
             body.push_back(return_stmt(result));
-            functions_.push_back(
-                emit_function(factory.name, name_, FunctionReceiver::static_, params, body));
-        } else {
-            FunctionDefinition const ctor{
-                .name = this->name(text(name_)),
-                .kind = FunctionKind::explicit_constructor,
-                .parameters = {params.begin(), params.end()},
-                .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = body,
-                                   .initializers = {member_initializer(text("Base"), encoded)}},
-                .exception_kind = FunctionExceptionKind::noexcept_,
-                .flags = FunctionDefinition::constexpr_function};
-            constructors_.push_back(add_function(ctor));
+            functions_.push_back(emit_function(name, decoded, FunctionReceiver::const_, {}, body));
+            if (writable) {
+                Nodes setter;
+                auto const encoded{encode_input(setter, logical, name, value(), object)};
+                setter.push_back(insert_member(layout, encoded));
+                functions_.push_back(emit_function("set_" + name,
+                                                   std_types().void_,
+                                                   FunctionReceiver::unqualified,
+                                                   {const_parameter(decoded, "value")},
+                                                   setter));
+            }
         }
+        if (object && (payload || logical.kind() == K::tagged_union)) {
+            return member_call(result, "is_valid");
+        }
+        if (raw) {
+            valid = fields(logical, name + "_", offset, guard, writable);
+            if (auto const invalid{record_invalid(logical)};
+                invalid && *invalid <= integer_mask(bits)) {
+                constant(name + "_invalid_value", type("storage_type"), literal(*invalid));
+                valid = all({binary(BinaryOperator::not_equal,
+                                    extract(layout),
+                                    named(name + "_invalid_value")),
+                             valid});
+            }
+        }
+        return valid;
     }
 
-    void accessor(std::uint32_t index) {
-        auto const& placement{bit_layout().placements[index]};
-        auto const& name{placement.path};
-        Nodes guards;
-
-        for (auto const& guard : placement.guards) {
-            guards.push_back(assertion(guard_check(guard, invoke(guard.path))));
+    auto encode_input(
+        Nodes& body, TypeId logical, std::string const& name, Expr argument, bool object) -> Expr {
+        if (object) {
+            body.push_back(assertion(member_call(argument, "is_valid")));
+            return cast("storage_type", member_call(argument, "raw_value"));
         }
-
-        auto body{guards};
-        auto const decoded_type{access_type(placement)};
-        body.push_back(return_stmt(decode_field(placement)));
-        functions_.push_back(emit_function(name, decoded_type, FunctionReceiver::const_, {}, body));
-
-        if (placement.flags.discriminator() || read_only(bit_layout(), type_, placement)) {
-            return;
+        if (needs_check(logical)) {
+            body.push_back(assertion(invoke("is_valid_" + name, {argument})));
         }
+        return argument;
+    }
 
-        body = std::move(guards);
-        assert_if(body, value_check(placement, value()));
-        auto const encoded{aggregate(placement)
-                               ? cast("storage_type", member_call(value(), "raw_value"))
-                               : value()};
-        body.push_back(insert_member(name + "_layout", encoded));
-        functions_.push_back(emit_function("set_" + name,
-                                           std_types().void_,
-                                           FunctionReceiver::unqualified,
-                                           {const_parameter(decoded_type, "value")},
-                                           body));
+    auto factories(TypeId logical,
+                   std::string const& prefix,
+                   std::vector<ResolvedChildId>& selection) -> bool {
+        bool emitted{};
+        if (logical.kind() == K::record) {
+            for (auto member : graph_.records.members[logical]) {
+                auto const target{child(member)};
+                if (!composite(target.kind()) || typed(target, false)) {
+                    continue;
+                }
+                selection.push_back(member);
+                emitted |= factories(target, path(prefix, member) + "_", selection);
+                selection.pop_back();
+            }
+        } else if (logical.kind() == K::tagged_union) {
+            for (auto member : graph_.tagged_unions.cases[logical]) {
+                auto const target{child(member)};
+                auto const name{path(prefix, member)};
+                selection.push_back(member);
+                if (composite(target.kind()) && !typed(target, true)) {
+                    factories(target, name + "_", selection);
+                }
+                if (target.kind() != K::tagged_union || typed(target, true)) {
+                    constructor("make_" + name, selection);
+                }
+                selection.pop_back();
+            }
+            emitted = true;
+        }
+        return emitted;
+    }
+
+    void constructor(std::string const& factory, std::span<ResolvedChildId const> selection) {
+        std::vector<FunctionParameterId> params;
+        std::vector<Expr> encoded;
+        Nodes body;
+        bool check_result{};
+        auto input = [&](TypeId logical, std::string const& name, bool payload) {
+            auto const object{typed(logical, payload)};
+            auto const raw{!object && logical.kind() == K::tagged_union};
+            auto const param{scalar_owner() ? "value" : name + (raw ? "_encoded" : "_value")};
+            params.push_back(const_parameter(
+                scalar_owner() ? type("value_type") : value_type(logical, payload), param));
+            auto const argument{named(param)};
+            if (raw) {
+                check_result = true;
+                body.push_back(
+                    assertion(binary(BinaryOperator::less_equal,
+                                     argument,
+                                     member_access(named(name + "_layout"), "value_mask"))));
+            }
+            auto const source{raw ? argument : encode_input(body, logical, name, argument, object)};
+            encoded.push_back(pack(name + "_layout", source));
+        };
+
+        auto collect = [&](auto&& self,
+                           TypeId logical,
+                           std::string const& prefix,
+                           std::span<ResolvedChildId const> route) -> void {
+            if (logical.kind() == K::record) {
+                for (auto member : graph_.records.members[logical]) {
+                    auto const target{child(member)};
+                    auto const name{path(prefix, member)};
+                    if (!route.empty() && member == route.front()) {
+                        self(self, target, name + "_", route.subspan(1));
+                    } else if (target.kind() == K::record && !typed(target, false)) {
+                        self(self, target, name + "_", {});
+                    } else {
+                        input(target, name, false);
+                    }
+                }
+            } else if (logical.kind() == K::tagged_union) {
+                auto const tag{graph_.tagged_unions.tag[logical]};
+                auto const cases{graph_.tagged_unions.cases[logical]};
+                auto const member{route.front()};
+                auto const index{
+                    static_cast<std::size_t>(std::ranges::find(cases, member) - cases.begin())};
+                auto const code{tag_code(child(tag), graph_.enums.values[child(tag)][index])};
+                encoded.push_back(pack(path(prefix, tag) + "_layout", code));
+                auto const target{child(member)};
+                auto const name{path(prefix, member)};
+                if (route.size() > 1 || (target.kind() == K::record && !typed(target, true))) {
+                    self(self, target, name + "_", route.subspan(1));
+                } else if (is_valid(target)) {
+                    input(target, name, true);
+                }
+            } else {
+                input(logical, "value", false);
+            }
+        };
+        collect(collect, type_, "", selection);
+        auto bits{encoded.front()};
+        for (auto part : std::span{encoded}.subspan(1)) {
+            bits = binary(BinaryOperator::bitwise_or, bits, part);
+        }
+        if (encoded.size() > 1) {
+            bits = cast("storage_type", bits);
+        }
+        if (!factory.empty()) {
+            body.push_back(variable("auto", "result", invoke("from_raw", {bits})));
+        }
+        if (check_result || record_invalid(type_)) {
+            body.push_back(assertion(factory.empty() ? invoke("is_valid")
+                                                     : member_call(named("result"), "is_valid")));
+        }
+        if (!factory.empty()) {
+            body.push_back(return_stmt(named("result")));
+            functions_.push_back(
+                emit_function(factory, name_, FunctionReceiver::static_, params, body));
+        } else {
+            constructors_.push_back(add_function(
+                {.name = name(name_),
+                 .kind = FunctionKind::explicit_constructor,
+                 .parameters = params,
+                 .implementation = {.kind = FunctionImplementationKind::body,
+                                    .body = body,
+                                    .initializers = {member_initializer(text("Base"), bits)}},
+                 .exception_kind = FunctionExceptionKind::noexcept_,
+                 .flags = FunctionDefinition::constexpr_function}));
+        }
     }
 
     LoweringContext& context_;
     TypeGraph const& graph_;
     TypeId type_;
     std::string name_;
-
     Nodes metadata_;
-    std::vector<Nodes> field_metadata_;
     Nodes constructors_;
     Nodes operators_;
     Nodes functions_;
-    Nodes private_functions_;
-
-    std::vector<StringId> dependencies_;
-    std::set<std::string> constants_;
-    std::map<std::string, Validation> checks_;
-    std::map<std::string, CppTypeId> field_value_types_;
 };
 
 } // namespace
