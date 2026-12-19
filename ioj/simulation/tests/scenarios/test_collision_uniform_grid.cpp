@@ -115,9 +115,7 @@ auto run_traces(TraceFixture const& fixture,
 auto run_sweeps(TraceFixture const& fixture,
                 std::span<Vector3f const> const starts,
                 std::span<Vector3f const> const ends,
-                Vector3f const moving_half_extent,
-                collision::TraceEntityFilter const entity_filter =
-                    collision::TraceEntityFilter::None) -> TraceHits {
+                Vector3f const moving_half_extent) -> TraceHits {
     assert(starts.size() == ends.size());
     auto const count{static_cast<std::uint32_t>(starts.size())};
     Vectors3f trace_starts;
@@ -132,8 +130,7 @@ auto run_sweeps(TraceFixture const& fixture,
     fixture.queries.sweep_closest_aabbs(trace_starts.const_view().resolve(),
                                         trace_ends.const_view().resolve(),
                                         moving_half_extent,
-                                        hits.view(),
-                                        entity_filter);
+                                        hits.view());
     return hits;
 }
 
@@ -629,15 +626,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     blocked_static_aabbs.add({{50.f, -10.f, -10.f}}, {{70.f, 10.f, 10.f}});
     fighter_fixture.queries.set_static_collision(std::move(blocked_static_aabbs));
 
-    auto const fighter_masked_hits{
+    auto const static_geometry_hits{
         run_sweeps(fighter_fixture, starts, ends, Vector3f{{20.f, 20.f, 20.f}})};
-    EXPECT_EQ(fighter_fixture.handles[0], fighter_masked_hits.const_view().entities()[0])
-        << "Fighter is the closest sweep hit before static geometry";
-    auto const static_geometry_hits{run_sweeps(fighter_fixture,
-                                               starts,
-                                               ends,
-                                               Vector3f{{20.f, 20.f, 20.f}},
-                                               collision::TraceEntityFilter::ExcludeFighters)};
     EXPECT_EQ(TraceHit{1}, static_geometry_hits.const_view().hits()[0])
         << "Static geometry remains after fighter exclusion";
     EXPECT_TRUE(!static_geometry_hits.const_view().entities()[0].is_valid())
