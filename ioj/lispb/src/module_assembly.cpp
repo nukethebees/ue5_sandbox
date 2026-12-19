@@ -166,7 +166,7 @@ class ModuleAssembler : public CppIRBuilder {
 
             for (auto const member : records.members(type)) {
                 for (auto const field : records.fields(member)) {
-                    self(self, records.member_type.type(field));
+                    self(self, records.member_type.type(field.value - 1));
                 }
             }
         };

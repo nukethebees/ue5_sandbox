@@ -54,7 +54,7 @@ auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaIniti
     }
 
     if (value.kind == InitializerKind::type_default) {
-        auto const ref{records.member_type[field]};
+        auto const ref{records.member_type[field.value - 1]};
         if (ref.type.kind() == LanguageKeyword::external_type && ref.plain()) {
             auto const external{graph.external_defaults[ref.type.index()]};
             if (external.kind != InitializerKind::absent) {
@@ -103,7 +103,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                 {}, record_name, diagnostics.strings().view(records.member_name[member]));
         }
 
-        auto const ref{records.member_type[member]};
+        auto const ref{records.member_type[member.value - 1]};
         if (ref.type == TypeId::boolean() && ref.by_value()) {
             auto const kind{records.member_initializer[member].kind};
             if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
@@ -217,7 +217,7 @@ auto SchemaAnalyzer::validate_projection(TypeId record) -> DiagnosticId {
             }
 
             auto const key{records.member_name[field]};
-            auto const ref{records.member_type[field]};
+            auto const ref{records.member_type[field.value - 1]};
             if (member != field && (!ref.plain() || ref.type != TypeId::boolean())) {
                 return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
                     {}, std::format("Record '{}'", name), str(key));

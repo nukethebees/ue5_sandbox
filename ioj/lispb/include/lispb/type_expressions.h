@@ -1,5 +1,4 @@
 #pragma once
-#include <lispb/indexed_column.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 
@@ -16,9 +15,7 @@ struct TypeExpression {
     auto plain() const -> bool { return by_value() && !is_const; }
 };
 
-template <typename Indexing>
 class TypeExpressions {
-    using Id = typename Indexing::id_type;
     using IsConstx8 = std::uint8_t;
 
   public:
@@ -30,26 +27,24 @@ class TypeExpressions {
         forms_.push_back(LanguageKeyword::value);
     }
 
-    void set(Id id, TypeExpression expression) {
-        types_[id] = expression.type;
-        forms_[id] = expression.form;
-        auto const index{Indexing::offset(id)};
-        auto& flags{is_const_[index / 8]};
-        auto const mask{1u << (index % 8)};
+    void set(std::uint32_t row, TypeExpression expression) {
+        types_[row] = expression.type;
+        forms_[row] = expression.form;
+        auto& flags{is_const_[row / 8]};
+        auto const mask{1u << (row % 8)};
         flags = static_cast<IsConstx8>(expression.is_const ? flags | mask : flags & ~mask);
     }
 
-    auto operator[](Id id) const -> TypeExpression {
-        auto const index{Indexing::offset(id)};
-        auto const flag{(is_const_[index / 8] >> (index % 8)) & 1u};
-        return {types_[id], forms_[id], static_cast<std::uint8_t>(flag)};
+    auto operator[](std::uint32_t row) const -> TypeExpression {
+        auto const flag{(is_const_[row / 8] >> (row % 8)) & 1u};
+        return {types_[row], forms_[row], static_cast<std::uint8_t>(flag)};
     }
 
-    auto type(Id id) const -> TypeId { return types_[id]; }
+    auto type(std::uint32_t row) const -> TypeId { return types_[row]; }
 
   private:
-    IndexedColumn<TypeId, Indexing> types_;
-    IndexedColumn<LanguageKeyword, Indexing> forms_;
+    std::vector<TypeId> types_;
+    std::vector<LanguageKeyword> forms_;
     std::vector<IsConstx8> is_const_;
 };
 }

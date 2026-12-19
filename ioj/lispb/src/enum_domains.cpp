@@ -29,7 +29,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     auto const ctx{std::format("Enum '{}'", name)};
 
     std::size_t ordinal{};
-    auto const helpers{enums.helpers[id]};
+    auto const helpers{enums.helpers[id.index()]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
 
@@ -73,7 +73,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx, spelling);
         }
 
-        auto const groups{enums.enumerator_groups[value]};
+        auto const groups{enums.enumerator_groups[value.value - 1]};
         auto const group_count{groups.size()};
 
         for (std::size_t index{}; index < group_count; ++index) {
@@ -89,7 +89,8 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
             std::ranges::find(previous, code, [&](EnumeratorId prior) { return codes[prior]; })};
         if (alias == previous.end()) {
             ++distinct_count;
-        } else if (!std::ranges::is_permutation(groups, enums.enumerator_groups[*alias])) {
+        } else if (!std::ranges::is_permutation(groups,
+                                                enums.enumerator_groups[(*alias).value - 1])) {
             return diagnostics.add<
                 DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                 {}, ctx);
@@ -114,7 +115,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     enums.signedness[id] = minimum.negative;
     graph.bit_widths_[graph.index(id)] = requested_width.value_or(*required);
 
-    auto const requests{enums.contiguous_groups[id]};
+    auto const requests{enums.contiguous_groups[id.index()]};
     std::size_t index{};
     for (auto key : requests) {
         auto const context{

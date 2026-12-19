@@ -142,7 +142,7 @@ class PackedEmitter : public CppIRBuilder {
             return logical.kind() == K::tagged_union;
         }
         return std::ranges::any_of(graph_.records.members(logical), [&](RecordMemberId id) {
-            return contains_union(graph_.records.member_type.type(id));
+            return contains_union(graph_.records.member_type.type(id.value - 1));
         });
     }
     auto typed(TypeId logical, bool payload) const -> bool {
@@ -473,7 +473,7 @@ class PackedEmitter : public CppIRBuilder {
 
             std::vector<Predicate> alternatives{all(bounds)};
 
-            for (auto const& code : scalars.named_codes[scalar]) {
+            for (auto const& code : scalars.named_codes[scalar.index()]) {
                 if (code.value < minimum || code.value > maximum) {
                     auto const name{qualify(context_.text(code.name))};
                     alternatives.push_back(binary(BinaryOperator::equal, expression, named(name)));
@@ -546,7 +546,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const prefix{scalar_owner() ? "" : name + "_"};
         auto const layout{name + "_layout"};
         if (logical.kind() == K::integer_scalar) {
-            for (auto const& code : graph_.integer_scalars.named_codes[logical]) {
+            for (auto const& code : graph_.integer_scalars.named_codes[logical.index()]) {
                 constant(
                     prefix + context_.text(code.name), decoded, cast(decoded, integer(code.value)));
             }
@@ -600,7 +600,7 @@ class PackedEmitter : public CppIRBuilder {
         if (logical.kind() == K::record) {
             Predicate valid;
             for (auto member : graph_.records.members(logical)) {
-                auto const target{graph_.records.member_type.type(member)};
+                auto const target{graph_.records.member_type.type(member.value - 1)};
                 auto const check{
                     field(target, path(prefix, member), offset, guard, writable, false)};
                 valid = all({valid, check});
@@ -708,7 +708,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const count{members.size()};
             for (std::size_t i{}; i < count; ++i) {
                 auto const member{members[i]};
-                auto const target{graph_.records.member_type.type(member)};
+                auto const target{graph_.records.member_type.type(member.value - 1)};
                 if (!composite(target.kind()) || typed(target, false)) {
                     continue;
                 }
@@ -769,7 +769,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const count{members.size()};
                 for (std::size_t i{}; i < count; ++i) {
                     auto const member{members[i]};
-                    auto const target{graph_.records.member_type.type(member)};
+                    auto const target{graph_.records.member_type.type(member.value - 1)};
                     auto const name{path(prefix, member)};
                     if (!route.empty() && i == route.front()) {
                         self(self, target, name + "_", route.subspan(1));

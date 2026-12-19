@@ -26,7 +26,7 @@ struct Soas {
     [[nodiscard]] auto append_column() -> SoaColumnId;
 
     auto nested(SoaColumnId member) const -> TypeId {
-        auto const ref{column_type[member]};
+        auto const ref{column_type[member.value - 1]};
         auto const id{ref.type};
         return id.kind() == LanguageKeyword::table && ref.plain() ? id : TypeId{};
     }
@@ -54,13 +54,13 @@ struct Soas {
     }
 
     Column<ioj::IndexSpan> member_ranges;
-    TypeExpressions<Indexing> equivalent_type;
+    TypeExpressions equivalent_type;
 
     /* **************************************** */
     // Columns
     /* **************************************** */
     MemberColumn<StringId> column_name;
-    TypeExpressions<ColumnIndexing> column_type;
+    TypeExpressions column_type;
     MemberColumn<StringId> column_equivalent_member;
     MemberColumn<std::uint8_t> column_equivalent_accessor;
 };

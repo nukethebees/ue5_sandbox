@@ -31,7 +31,7 @@ struct Records {
 
     auto fields(RecordMemberId member) const {
         if (member_visibility[member] == MemberVisibility::inline_members) {
-            return members(member_type.type(member));
+            return members(member_type.type(member.value - 1));
         }
 
         return declaration_ids<RecordMemberId>({MemberIndexing::offset(member), 1});
@@ -46,7 +46,7 @@ struct Records {
     Column<ioj::IndexSpan> member_ranges;
 
     MemberColumn<StringId> member_name;
-    TypeExpressions<MemberIndexing> member_type;
+    TypeExpressions member_type;
     MemberColumn<MemberVisibility> member_visibility;
     MemberColumn<StringId> member_accessor_key;
     MemberColumn<SchemaInitializer> member_initializer;

@@ -23,7 +23,7 @@ auto Enums::append_enumerator() -> EnumeratorId {
 auto Enums::distinct_members(TypeId id, StringId group) const -> std::vector<EnumeratorId> {
     std::vector<EnumeratorId> members;
     for (auto value : values(id)) {
-        if (std::ranges::contains(enumerator_groups[value], group)) {
+        if (std::ranges::contains(enumerator_groups[value.value - 1], group)) {
             members.push_back(value);
         }
     }

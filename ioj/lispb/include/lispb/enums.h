@@ -40,14 +40,14 @@ struct Enums {
     Column<std::uint8_t> enum_array;
     Column<std::uint8_t> signedness;
     Column<std::optional<ioj::MinMax<std::uint64_t>>> contiguous;
-    ListColumn<LanguageKeyword, Indexing> helpers;
-    ListColumn<StringId, Indexing> contiguous_groups;
+    ListColumn<LanguageKeyword> helpers;
+    ListColumn<StringId> contiguous_groups;
 
     EnumeratorColumn<StringId> enumerator_name;
     EnumeratorColumn<SignedMagnitude> enumerator_code;
     EnumeratorColumn<StringId> enumerator_display_name;
     EnumeratorColumn<StringId> enumerator_serialized_name;
-    ListColumn<StringId, EnumeratorIndexing> enumerator_groups;
+    ListColumn<StringId> enumerator_groups;
 };
 
 }

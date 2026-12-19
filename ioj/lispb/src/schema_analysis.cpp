@@ -376,7 +376,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     ASSIGN_OR_RETURN(soas.column_name[column], symbol(fields->positional(0), "column name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    soas.column_type.set(column, *type_result);
+    soas.column_type.set(column.value - 1, *type_result);
 
     if (auto const mapping{fields->optional(P::equivalent_member)}) {
         ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
@@ -409,7 +409,7 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
 
     auto equivalent_type_result{optional_type(*fields, P::equivalent_type)};
     RETURN_IF_ERROR(equivalent_type_result);
-    soas.equivalent_type.set(record_id, *equivalent_type_result);
+    soas.equivalent_type.set(record_id.index(), *equivalent_type_result);
 
     return {};
 }
@@ -528,7 +528,7 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::
 
     auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    enums.enumerator_groups.set(id, *identifier_list_or_result);
+    enums.enumerator_groups.set(id.value - 1, *identifier_list_or_result);
 
     return {};
 }
@@ -551,13 +551,13 @@ auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagnos
     RETURN_IF_ERROR(required_result);
     auto index_type_result{analyze_type_expression(*required_result)};
     RETURN_IF_ERROR(index_type_result);
-    arrays.index_type.set(id, *index_type_result);
+    arrays.index_type.set(id.index(), *index_type_result);
 
     auto required_result2{fields->required(diagnostics, P::value)};
     RETURN_IF_ERROR(required_result2);
     auto value_type_result{analyze_type_expression(*required_result2)};
     RETURN_IF_ERROR(value_type_result);
-    arrays.value_type.set(id, *value_type_result);
+    arrays.value_type.set(id.index(), *value_type_result);
 
     return {};
 }
@@ -601,7 +601,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     enums.value_ranges[record_id] = declaration_range(start, enums.enumerator_name.size());
     auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
-    enums.contiguous_groups.set(record_id, *groups);
+    enums.contiguous_groups.set(record_id.index(), *groups);
 
     std::optional<std::uint8_t> requested_width;
     if (auto value{fields->optional(P::bit_width)}) {
@@ -613,7 +613,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     ASSIGN_OR_RETURN(enums.enum_array[record_id], boolean_or(*fields, P::enum_array));
     auto helpers_result{keywords(*fields, P::helpers, is_schema_enum_helper)};
     RETURN_IF_ERROR(helpers_result);
-    enums.helpers.set(record_id, *helpers_result);
+    enums.helpers.set(record_id.index(), *helpers_result);
 
     return resolve_enum(record_id, owner, requested_width);
 }
@@ -702,7 +702,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
                      symbol(fields->positional(0), "record member name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    records.member_type.set(member, *type_result);
+    records.member_type.set(member.value - 1, *type_result);
 
     if (auto const key{fields->optional(P::enum_accessor)}) {
         if (!forms.is_list(tokens, *key) || forms.children(*key).size() != 2) {
@@ -1065,7 +1065,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
     domains.named_codes.emplace_back();
-    domains.named_codes.set(type, named_codes);
+    domains.named_codes.set(type.index(), named_codes);
     domains.covers_encoding.push_back(range.min == start && range.max == end);
 
     return {};

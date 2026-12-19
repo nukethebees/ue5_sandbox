@@ -152,7 +152,7 @@ class RecordReaderLowering : public CppIRBuilder {
                     continue;
                 }
 
-                auto const owner{ctx.resolve(records.member_type[member])};
+                auto const owner{ctx.resolve(records.member_type[member.value - 1])};
                 descriptors.push_back(template_type(
                     descriptor("PackedFieldAccess"),
                     {address_of(scope_member(owner, name)),

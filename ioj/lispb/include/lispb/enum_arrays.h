@@ -16,8 +16,8 @@ struct EnumArrays {
     using Column = IndexedColumn<T, Indexing>;
 
     Column<std::optional<S7Projection>> s7_projection;
-    TypeExpressions<Indexing> index_type;
-    TypeExpressions<Indexing> value_type;
+    TypeExpressions index_type;
+    TypeExpressions value_type;
 };
 
 }

@@ -63,7 +63,7 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const context{std::format("Enum-array '{}'", name)};
 
-    auto const index{arrays.index_type[array]};
+    auto const index{arrays.index_type[array.index()]};
     auto const source{index.type};
     if (source.kind() != LanguageKeyword::enum_ || !graph.enums.enum_array[source] ||
         !index.plain()) {
@@ -71,7 +71,7 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
                                                                                            context);
     }
 
-    auto const value{arrays.value_type[array]};
+    auto const value{arrays.value_type[array.index()]};
     if (value.type.kind() == LanguageKeyword::enum_array) {
         return diagnostics.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
     }
@@ -109,7 +109,7 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
             RETURN_IF_ERROR(validate_enum_array(type));
             auto& arrays{graph.enum_arrays};
             if (arrays.s7_projection[type]) {
-                return validate_enum_array_keys(arrays.index_type.type(type));
+                return validate_enum_array_keys(arrays.index_type.type(type.index()));
             }
             return {};
         }
@@ -217,7 +217,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             break;
         case LanguageKeyword::record: {
             for (auto member : graph.records.members(type)) {
-                auto const ref{graph.records.member_type[member]};
+                auto const ref{graph.records.member_type[member.value - 1]};
                 auto const bits{ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{}};
                 if (!bits || bits > std::numeric_limits<TypeBitWidth>::max() - width) {
                     width = 0;
@@ -284,12 +284,12 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
 
     switch (type.kind()) {
         case LanguageKeyword::enum_array:
-            RETURN_IF_ERROR(follow(graph.enum_arrays.value_type[type]));
+            RETURN_IF_ERROR(follow(graph.enum_arrays.value_type[type.index()]));
 
             break;
         case LanguageKeyword::record: {
             for (auto const id : graph.records.members(type)) {
-                RETURN_IF_ERROR(follow(graph.records.member_type[id]));
+                RETURN_IF_ERROR(follow(graph.records.member_type[id.value - 1]));
             }
             break;
         }

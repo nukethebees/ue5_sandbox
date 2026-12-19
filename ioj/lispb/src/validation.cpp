@@ -294,7 +294,7 @@ class Validator {
                     {}, name, name);
         }
         if (owner.kind() == K::integer_scalar) {
-            for (auto const& code : graph_.integer_scalars.named_codes[owner]) {
+            for (auto const& code : graph_.integer_scalars.named_codes[owner.index()]) {
                 if (!names.insert(text(code.name)).second) {
                     return diagnostics_.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
                         {}, text(code.name), name);
@@ -348,7 +348,7 @@ class Validator {
                     RETURN_IF_ERROR(add("is_valid_" + path));
                 }
                 if (kind == K::integer_scalar) {
-                    for (auto const& code : graph_.integer_scalars.named_codes[target]) {
+                    for (auto const& code : graph_.integer_scalars.named_codes[target.index()]) {
                         RETURN_IF_ERROR(add(path + "_" + text(code.name)));
                     }
                 }
@@ -366,7 +366,7 @@ class Validator {
             if (type.kind() == K::record) {
                 for (auto member : graph_.records.members(type)) {
                     RETURN_IF_ERROR(field(view(records.member_name[member]),
-                                          records.member_type.type(member),
+                                          records.member_type.type(member.value - 1),
                                           writable,
                                           false));
                 }
@@ -426,7 +426,7 @@ class Validator {
                 RETURN_IF_ERROR(validate_initializer(
                     types,
                     initializer,
-                    records.member_type[member],
+                    records.member_type[member.value - 1],
                     std::format("{} member {}", record_context, text(records.member_name[member])),
                     !records.packed[record]));
             }
@@ -486,7 +486,7 @@ class Validator {
             for (auto const member : soas.members(schema)) {
                 if (soas.column_equivalent_member[member].value) {
                     ++mapped_members;
-                    if (!is_valid(soas.equivalent_type.type(schema))) {
+                    if (!is_valid(soas.equivalent_type.type(schema.index()))) {
                         return diagnostics_
                             .add<DiagnosticKind::
                                      soa_equivalent_member_mapping_requires_an_equivalent_type>({});
@@ -556,7 +556,7 @@ class Validator {
             if (declaration.kind() == LanguageKeyword::enum_) {
                 auto const& enums{graph_.enums};
                 for (auto item : enums.values(declaration)) {
-                    for (auto group : enums.enumerator_groups[item]) {
+                    for (auto group : enums.enumerator_groups[item.value - 1]) {
                         RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
                     }
                     RETURN_IF_ERROR(
@@ -608,7 +608,8 @@ class Validator {
                     }
                     case LanguageKeyword::integer_scalar: {
                         auto const domain{value};
-                        for (auto const& code : graph_.integer_scalars.named_codes[domain]) {
+                        for (auto const& code :
+                             graph_.integer_scalars.named_codes[domain.index()]) {
                             RETURN_IF_ERROR(require_identifier(view(code.name), "integer code"));
                         }
                         break;

@@ -76,12 +76,15 @@ class SoaLowering : public CppIRBuilder {
             auto label{indent + ctx.text(soas.column_name[member]) + ":"};
             auto const child{soas.nested(member)};
             if (!is_valid(child)) {
-                result.add(line_comment(std::format(
-                    "{} {}", label, type_spelling(ctx.resolve(soas.column_type[member])))));
+                result.add(line_comment(
+                    std::format("{} {}",
+                                label,
+                                type_spelling(ctx.resolve(soas.column_type[member.value - 1])))));
                 continue;
             }
 
-            if (auto const equivalent{soas.equivalent_type[child]}; is_valid(equivalent.type)) {
+            if (auto const equivalent{soas.equivalent_type[child.index()]};
+                is_valid(equivalent.type)) {
                 label += std::format(" {}", type_spelling(ctx.resolve(equivalent)));
                 auto const fields{soas.members(child)};
                 std::string scalar;
@@ -92,7 +95,7 @@ class SoaLowering : public CppIRBuilder {
                         break;
                     }
 
-                    auto const type{type_spelling(ctx.resolve(soas.column_type[field]))};
+                    auto const type{type_spelling(ctx.resolve(soas.column_type[field.value - 1]))};
                     if (!scalar.empty() && scalar != type) {
                         scalar.clear();
                         break;
@@ -177,7 +180,7 @@ class SoaLowering : public CppIRBuilder {
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
                     {named_type(schema_namespace(ctx, child) + "::Schema", NameOrigin::global)}));
             } else {
-                types.push_back(ctx.resolve(soas.column_type[member]));
+                types.push_back(ctx.resolve(soas.column_type[member.value - 1]));
             }
         }
 

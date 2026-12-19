@@ -135,7 +135,7 @@ class EnumLowering : public CppIRBuilder {
         auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
                                         NameOrigin::global)};
-        auto const helpers{enums.helpers[schema]};
+        auto const helpers{enums.helpers[schema.index()]};
 
         emission.header_prefix.push_back(
             include(store_text("ioj/enum_traits.h"), IncludeStyle::quoted));
@@ -293,7 +293,7 @@ class EnumLowering : public CppIRBuilder {
         auto const values{enums.values(schema)};
         std::vector<StringId> groups;
         for (auto value : values) {
-            for (auto group : enums.enumerator_groups[value]) {
+            for (auto group : enums.enumerator_groups[value.value - 1]) {
                 if (!std::ranges::contains(groups, group)) {
                     groups.push_back(group);
                 }
@@ -312,7 +312,7 @@ class EnumLowering : public CppIRBuilder {
             auto const members{enums.distinct_members(schema, group)};
             std::vector<Syntax> array_values;
             for (auto value : values) {
-                if (std::ranges::contains(enums.enumerator_groups[value], group)) {
+                if (std::ranges::contains(enums.enumerator_groups[value.value - 1], group)) {
                     array_values.push_back(member(value));
                 }
             }
@@ -326,7 +326,7 @@ class EnumLowering : public CppIRBuilder {
                                 init_list(array_values),
                                 {.flags = VariableOptions::inline_constexpr}));
 
-            if (std::ranges::contains(enums.contiguous_groups[schema], group)) {
+            if (std::ranges::contains(enums.contiguous_groups[schema.index()], group)) {
                 auto const range_type{
                     template_type(named_type("ioj::EnumeratorRange",
                                              NameOrigin::global,
@@ -398,7 +398,7 @@ class EnumLowering : public CppIRBuilder {
 
         decls.add(
             enumeration(ctx.graph.name(schema), intern_type(alias), enum_values(ctx, schema)));
-        auto const helpers{enums.helpers[schema]};
+        auto const helpers{enums.helpers[schema.index()]};
 
         for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
             if (std::ranges::contains(helpers, helper)) {
@@ -418,7 +418,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.graph.enums};
         auto const name{ctx.text(ctx.graph.name(schema))};
         auto const snake_name{snake_case_type_name(name)};
-        auto const helpers{enums.helpers[schema]};
+        auto const helpers{enums.helpers[schema.index()]};
 
         NodeListBuilder parsers;
         if (!std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)) {
@@ -477,7 +477,7 @@ class EnumLowering : public CppIRBuilder {
         auto const members{enums.values(schema)};
         NodeListBuilder result;
 
-        if (std::ranges::contains(enums.helpers[schema], lispb::LanguageKeyword::traits)) {
+        if (std::ranges::contains(enums.helpers[schema.index()], lispb::LanguageKeyword::traits)) {
             std::vector<Syntax> values;
             values.reserve(members.size());
 

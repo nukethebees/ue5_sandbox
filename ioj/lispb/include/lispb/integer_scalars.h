@@ -23,7 +23,7 @@ struct IntegerScalars {
     Column<std::uint8_t> signedness;
     Column<PackedIntegerValue> minimum_value;
     Column<PackedIntegerValue> maximum_value;
-    ListColumn<NamedCode, Indexing> named_codes;
+    ListColumn<NamedCode> named_codes;
     Column<std::uint8_t> covers_encoding;
 };
 
