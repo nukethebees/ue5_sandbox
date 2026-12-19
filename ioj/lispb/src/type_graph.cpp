@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <ranges>
 #include <set>
 #include <span>
@@ -258,7 +259,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     auto const& children{semantic.children};
     auto const child_width = [&](ResolvedChildId id) {
         auto const ref{children.type[id]};
-        return ref.plain() ? graph.bit_width(ref.type) : 0U;
+        return ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{};
     };
 
     switch (type.kind()) {
@@ -274,7 +275,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
         case LanguageKeyword::record: {
             for (auto member : graph.records.members[type]) {
                 auto const bits{child_width(member)};
-                if (!bits || bits > UINT32_MAX - width) {
+                if (!bits || bits > std::numeric_limits<TypeBitWidth>::max() - width) {
                     width = 0;
                     break;
                 }
@@ -290,7 +291,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
         }
         case LanguageKeyword::tagged_union: {
             auto const& unions{graph.tagged_unions};
-            std::uint32_t payload{};
+            TypeBitWidth payload{};
             for (auto member : unions.cases[type]) {
                 if (!is_valid(children.type.type(member))) {
                     continue;
@@ -310,7 +311,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                     DiagnosticKind::tagged_union_discriminator_and_payload_exceed_the_encoding>(
                     {}, str(graph.name(type)));
             }
-            width = tag + payload;
+            width = static_cast<TypeBitWidth>(tag + payload);
             break;
         }
         default:

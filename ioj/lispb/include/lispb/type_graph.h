@@ -20,6 +20,8 @@
 
 namespace lispb {
 
+using TypeBitWidth = std::uint16_t;
+
 class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
@@ -33,7 +35,7 @@ class TypeGraph {
     Soas soas;
     TaggedUnions tagged_unions;
 
-    auto bit_width(TypeId id) const -> std::uint32_t { return bit_widths_[index(id)]; }
+    auto bit_width(TypeId id) const -> TypeBitWidth { return bit_widths_[index(id)]; }
 
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
@@ -46,7 +48,7 @@ class TypeGraph {
     auto register_type(LanguageKeyword kind) -> TypeId;
     void finish_registration();
 
-    std::vector<std::uint32_t> bit_widths_;
+    std::vector<TypeBitWidth> bit_widths_;
 
     std::array<std::uint32_t, 256> bases_{};
     std::vector<TypeId> types_;
