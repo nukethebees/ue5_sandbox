@@ -1,4 +1,4 @@
-(import common-scalars u-int32)
+(import common-scalars uint32)
 (import packed-flags packed-flags)
 
 (enum value-kind
@@ -9,7 +9,7 @@
   (value boolean)
   (value string)
   (value syntax))
-(packed-record value-id (member index u-int32) (member kind value-kind))
+(packed-record value-id (member index uint32) (member kind value-kind))
 
 (enum token-kind
   (value symbol)

@@ -1,4 +1,4 @@
-(import common-scalars float32 u-int8)
+(import common-scalars float32 uint8)
 (import packed-flags packed-flags)
 (import sandbox-types input-point)
 (import serialized-values serialized-values)
@@ -384,7 +384,7 @@
   (column positions input-point)
   (column keys physical-key)
   (column states button-state)
-  (column clicks u-int8))
+  (column clicks uint8))
 
 (table physical-axes-rows (column keys physical-key) (column positions float32))
 

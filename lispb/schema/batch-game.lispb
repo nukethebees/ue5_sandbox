@@ -1,5 +1,5 @@
 (import level-events level-entity-ref)
-(import common-scalars float32 int16 int32 u-int32 u-int8)
+(import common-scalars float32 int16 int32 uint32 uint8)
 (import fighter-navigation-types avoidance-choice navigation-risk-code navigation-scan-count)
 (import ioj-entity-id entity-id)
 (import ioj-levels team)
@@ -10,7 +10,7 @@
 
 (table fighter-entity-data
   (column entity-ids entity-id)
-  (column integral-biases u-int32)
+  (column integral-biases uint32)
   (column float-biases float32)
   (column desired-move-locations vectors3f)
   (column desired-aiming-directions vectors3f)
@@ -30,7 +30,7 @@
   (column intercept-times float32)
   (column target-distance-sq float32)
   (column target-radii float32)
-  (column carrier-launched u-int8))
+  (column carrier-launched uint8))
 
 (table capital-entity-data (column entity-ids entity-id))
 
@@ -73,7 +73,7 @@
 
 (table turret-entity-data
   (column entity-ids entity-id)
-  (column integral-biases u-int32)
+  (column integral-biases uint32)
   (column fire-point-locations vectors3f)
   (column laser-cooldowns int16)
   (column laser-damages int32)

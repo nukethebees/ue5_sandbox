@@ -1,4 +1,4 @@
-(import common-scalars float32 u-int32)
+(import common-scalars float32 uint32)
 (import sandbox-types ioj-vector-3f)
 
 (enum minefield-shape
@@ -15,7 +15,7 @@
   (member shape minefield-shape :default #cpp{}cpp#)
   (member half-extents ioj-vector-3f :default #cpp{}cpp#)
   (member radius float32 :default 0)
-  (member count u-int32 :default 0)
+  (member count uint32 :default 0)
   (constructor 'all))
 
 (export-s7 (mine-placement) (minefield (field radius :finite true)))

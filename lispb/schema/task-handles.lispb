@@ -1,4 +1,4 @@
-(import common-scalars u-int32)
+(import common-scalars uint32)
 (import packed-index-handle packed-index-handle)
 
 (packed-index-handle instruction-handle)

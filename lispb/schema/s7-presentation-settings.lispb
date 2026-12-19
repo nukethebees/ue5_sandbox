@@ -1,4 +1,4 @@
-(import common-scalars float32 int32 u-int32)
+(import common-scalars float32 int32 uint32)
 (import packed-flags packed-flags)
 (import packed-index-handle packed-index-handle)
 (import settings-records settings-record)
@@ -24,7 +24,7 @@
 (settings-record space-dust-tuning
   (member enabled bool :default true)
   (member particle-count int32 :default 96)
-  (member random-seed u-int32 :default 1337)
+  (member random-seed uint32 :default 1337)
   (member volume-dimensions ioj-vector-3f :default #cpp{16000.f, 12000.f, 8000.f}cpp#)
   (member particle-size float32 :default 8f32)
   (member brightness float32 :default 0.35f32)

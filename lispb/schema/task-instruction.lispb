@@ -1,8 +1,8 @@
-(import common-scalars u-int32)
+(import common-scalars uint32)
 (import ioj-entity-id entity-id)
 (import task-handles instruction-handle)
 
-(packed-record move-to (member location-index u-int32))
+(packed-record move-to (member location-index uint32))
 (tagged-union instruction
   (tag instruction-kind :helpers (to-serialized-string))
   (case kill entity-id :value 0 :serialized-name "kill")

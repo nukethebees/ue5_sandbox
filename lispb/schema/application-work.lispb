@@ -1,4 +1,4 @@
-(import common-scalars u-int16)
+(import common-scalars uint16)
 (import player-input main-menu-item pause-menu-item)
 
 (enum settings-prompt-result (value stay) (value discard) (value saved))
@@ -43,7 +43,7 @@
   :maximum (- invalid-level-index 1)
   :bit-width level-index-bits
   (code invalid :value invalid-level-index))
-(packed-record level-handle (member index level-index) (member generation u-int16))
+(packed-record level-handle (member index level-index) (member generation uint16))
 (integer-scalar launch-request-index :bit-width work-payload-bits)
 (integer-scalar error-handle :bit-width work-payload-bits)
 (tagged-union application-work

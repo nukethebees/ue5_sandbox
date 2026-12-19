@@ -1,4 +1,4 @@
-(import common-scalars float32 int32 u-int8)
+(import common-scalars float32 int32 uint8)
 
 (integer-scalar leaf-data-index :bit-width 24)
 (integer-scalar settings-positive-int :bit-width 32 :signed true :minimum 1)
@@ -42,10 +42,10 @@
   (member z int32 :default 0))
 
 (record srgb-colour
-  (member r u-int8 :default 0)
-  (member g u-int8 :default 0)
-  (member b u-int8 :default 0)
-  (member a u-int8 :default 255))
+  (member r uint8 :default 0)
+  (member g uint8 :default 0)
+  (member b uint8 :default 0)
+  (member a uint8 :default 255))
 
 (export-cpp
   (map leaf-data-index "ioj::sim::LeafDataIndex" :header "ioj/sim/expressions/leaf_data_index.h")

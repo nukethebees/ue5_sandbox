@@ -24,7 +24,7 @@ lispb --compile generated -- records.lispb common-scalars.lispb
 lispb --check generated -- records.lispb common-scalars.lispb
 ```
 
-Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars u-int32)`. This includes declarations created by macros.
+Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars uint32)`. This includes declarations created by macros.
 
 Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 
@@ -41,7 +41,7 @@ Immutable `(define name expression)` bindings allow forward references. Imported
 
 ```lisp
 (record foo
-  (member capacity u-int32 :default (* 1024 64)))
+  (member capacity uint32 :default (* 1024 64)))
 ```
 
 The default capacity is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
@@ -87,13 +87,13 @@ Explicit serialized names, C++ namespaces, mappings and raw fragments preserve t
 Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. A `map` supplies a native spelling and optional include for a logical declaration. Only a `header` owns a definition for the dependency walk. Leave a type unexported to use it only in the schema. See [common scalars](../../lispb/schema/common-scalars.lispb) for shared numeric types.
 
 ```lisp
-(integer-scalar u-int8 :bit-width 8)
+(integer-scalar uint8 :bit-width 8)
 (floating-point float32 :format ieee754-binary32)
 (integer-scalar grid-cell-count :bit-width 32)
 (record point (member x float32) (member y float32))
 
 (export-cpp
-  (map u-int8 "std::uint8_t" :header "cstdint")
+  (map uint8 "std::uint8_t" :header "cstdint")
   (map float32 "float")
   (map point "math::Point" :header "math/point.h")
   (header "include/game/grid.h" (namespace game grid-cell-count)))

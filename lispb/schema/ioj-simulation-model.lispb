@@ -2,7 +2,7 @@
 (import ioj-entity-type entity-type)
 (import ioj-levels team)
 (import fighter-navigation-types navigation-risk-tier)
-(import common-scalars float32 u-int8 u-int32 int32)
+(import common-scalars float32 uint8 uint32 int32)
 (import ioj-entity-id entity-id)
 (import packed-flags packed-flags)
 (import settings-records settings-record)
@@ -32,14 +32,14 @@
   (member roll-cos float32))
 (record navigation-risk-update
   (member tier navigation-risk-tier)
-  (member lower-risk-scan-count u-int8))
+  (member lower-risk-scan-count uint8))
 (record separation-observation-parameters
   (member separation-radius float32)
   (member immediate-distance-squared float32)
   (member close-distance-squared float32)
   (member memory-retention float32)
   (member separation-strength float32)
-  (member integral-bias u-int32)
+  (member integral-bias uint32)
   (member float-bias float32))
 (record separation-observation
   (member steering-memory ioj-vector-3f)
