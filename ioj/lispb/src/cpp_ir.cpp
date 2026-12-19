@@ -140,14 +140,6 @@ auto CppIR::return_stmt(std::optional<Syntax> expr) -> NodeId {
     return ir_detail::node(NodeKind::return_stmt, index);
 }
 
-auto CppIR::assignment(Expr target, Syntax value) -> NodeId {
-    auto const index{assignment_stmt_nodes_.target.size()};
-    assignment_stmt_nodes_.target.push_back(target);
-    assignment_stmt_nodes_.value.push_back(value);
-
-    return ir_detail::node(NodeKind::assignment_stmt, index);
-}
-
 auto CppIR::variable(CppTypeId type,
                      Syntax name,
                      std::optional<Syntax> initializer,
@@ -719,10 +711,6 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             if (auto const value{return_stmt_nodes_.expr[i]}) {
                 collect_dependencies(*value, result);
             }
-            break;
-        case NodeKind::assignment_stmt:
-            collect_dependencies(assignment_stmt_nodes_.target[i], result);
-            collect_dependencies(assignment_stmt_nodes_.value[i], result);
             break;
         case NodeKind::variable_declaration_stmt:
             collect_dependencies(variable_declaration_stmt_nodes_.template_declaration[i], result);

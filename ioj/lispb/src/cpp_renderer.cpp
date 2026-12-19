@@ -1740,18 +1740,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
             output += ';';
             break;
-        case NodeKind::assignment_stmt: {
-            RETURN_IF_ERROR(expr(ir_.assignment_stmt_nodes_.target[i]));
-
-            output += " = ";
-            auto value_destination_result{value_destination(ir_.assignment_stmt_nodes_.target[i])};
-            RETURN_IF_ERROR(value_destination_result);
-            RETURN_IF_ERROR(append_initializer(
-                output, ir_.assignment_stmt_nodes_.value[i], *value_destination_result, ctx));
-
-            output += ';';
-            break;
-        }
         case NodeKind::variable_declaration_stmt: {
             auto const& variables{ir_.variable_declaration_stmt_nodes_};
             RETURN_IF_ERROR(template_prefix(variables.template_declaration[i]));

@@ -3,7 +3,6 @@
 #include <ioj/index_span.h>
 
 #include <lispb/cpp/access_specifiers.h>
-#include <lispb/cpp/assignments.h>
 #include <lispb/cpp/binary_exprs.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/calls.h>
@@ -129,7 +128,6 @@ class CppIR {
 
     auto expr_stmt(Expr expr) -> NodeId;
     auto return_stmt(std::optional<Syntax> expr = {}) -> NodeId;
-    auto assignment(Expr target, Syntax value) -> NodeId;
 
     auto variable(CppTypeId type,
                   Syntax name,
@@ -393,7 +391,6 @@ class CppIR {
     ir::ExprStmts expr_stmt_nodes_;
     std::vector<Syntax> declaration_macros_;
     ir::Returns return_stmt_nodes_;
-    ir::Assignments assignment_stmt_nodes_;
     ir::Variables variable_declaration_stmt_nodes_;
     ir::StaticAssertions static_assert_nodes_;
 
