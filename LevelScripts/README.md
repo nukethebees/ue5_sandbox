@@ -40,7 +40,19 @@ To override fighter laser damage, replace those two forms with the following.
     (:settings (:fighters (:laser (:damage 20))))))
 ```
 
-Constructors fill schema defaults and require fields that have no default. `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Import `record-ref` and `record-set!` from `Libraries/records.scm`. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
+The public [constructor module](Libraries/constructors.scm) supplies defaults for five calls. Other calls require every parameter. Supply each keyword once, in any order.
+
+| Call | Required keywords | Defaults |
+| --- | --- | --- |
+| `catalog` | None | Empty levels and campaigns |
+| `entity` | `:archetype`, `:team`, `:position` | Zero rotation and spawn time, absent ID and overrides |
+| `level` | `:id`, `:title`, `:settings` | Empty description, collections and fresh logic, absent par time, player and camera |
+| `minefield` | `:position`, `:shape`, `:count` | Zero half-extents and radius |
+| `video-settings` | All except `:resolution` | Absent resolution |
+
+The underlying [generated procedures](Libraries/generated-constructors.scm) require all arguments. The native reader checks the complete record, including values supplied by the public module.
+
+`(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Import `record-ref` and `record-set!` from `Libraries/records.scm`. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
 
 Use Scheme vectors for coordinates, directions and rotations. A literal such as `#(1 2 3)` holds constants. Use `(vector x y z)` for computed components. Entity collections and camera target IDs use lists.
 

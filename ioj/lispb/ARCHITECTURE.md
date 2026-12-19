@@ -37,7 +37,7 @@ flowchart LR
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own registered types, names, declaration ranges, record members, authored constructor selections and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
+| Type graph | Own registered types, names, declaration ranges, record members, ordered constructor member IDs and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
 | Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
@@ -148,10 +148,13 @@ flowchart LR
     Domains["Integer ranges and enum codes"] --> Fields
     Members --> Projected["Visit direct members in declaration order"]
     Projected --> Reference["Scheme reference"]
-    Projected --> Readers["Reader metadata, construction and checks"] --> IR
-    Projected --> Constructors["Validate and emit Scheme constructors"]
-    Types --> Selection["Authored constructor mode and field names"] --> Constructors
-    Payloads["SemanticModel initializer payloads"] --> Constructors & Readers
+    Projected --> Readers["Decode all visible fields with constraints and allow-none flags"] --> IR
+    Projected --> Registration["Register visible fields in declaration order"]
+    Types --> Selection["Resolved constructor member IDs in parameter order"]
+    Selection --> Readers
+    Selection --> Constructors["Bind strict Scheme arguments"]
+    Registration --> Constructors --> Public["Public Scheme conveniences"]
+    Payloads["SemanticModel initializer payloads"] --> Constructors & Defaults
     Defaults["Representable C++ initializers"] --> IR
     Types --> Columns["Direct table columns"]
     Columns --> Walk["Visit plain nested tables in declaration order"]

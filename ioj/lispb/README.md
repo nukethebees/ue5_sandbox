@@ -119,44 +119,49 @@ An unqualified table value contributes its columns recursively. Other column typ
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 
+## Ordinary record constructors
+
+Every ordinary record has one constructor, even without an export. All parameters are required. Every omitted member needs an explicit initializer.
+
+```lisp
+(import common-scalars Int32)
+
+(record Point
+  (member x Int32)
+  (member y Int32)
+  (member visible bool :default true)
+  (constructor y x))
+```
+
+| Declaration | Parameters in call order |
+| --- | --- |
+| No constructor declaration | Members without an initializer, in declaration order |
+| `(constructor 'all)` or `(constructor (quote all))` | All members in declaration order |
+| `(constructor y x)` | Only `y` and `x` |
+| `(constructor all)` | Only the member named `all` |
+| `(constructor)` | None |
+
+An initializer on a parameter still applies to native aggregate initialization. Generated C++ records remain aggregates and support designated initialization.
+
+Use `:default 'default` to request the type's default explicitly. For `bool` this gives false. Floating-point values use zero. Integers use the value closest to zero in the declared range, ignoring named codes. An ordinary record must have a zero-argument constructor. Other types, including external types, pointers and references, do not support propagation. Use `:default #cpp{}cpp#` for native empty braces.
+
 ## S7 records and settings
 
 ```lisp
 (import common-scalars Int32 Float32)
-(import sandbox-types ioj_vector_3f)
 
 (record Example
   (member id Int32)
   (member count Int32 :default 5 :nonnegative true)
-  (member position ioj_vector_3f :default 'default)
   (member cached_value Float32 :default 0f32 (s7 :exclude true))
   (projections (s7 :tag "example")))
 ```
 
-| Ordinary member | C++ aggregate initializer | Inferred Scheme argument |
-| --- | --- | --- |
-| No default | No initializer | Required |
-| `:default 5` | `{5}` | Optional, defaults to 5 |
-| `:default 'default` | `{}` | Optional, uses the type's registered Scheme default |
-| `:default #cpp{...}cpp#` | Authored C++, including `#cpp{}cpp#` for `{}` | Required |
-| `(s7 :exclude true)` | Unchanged | Omitted |
+`(example :id 7)` produces `#(:example 7 5)`. Only `:id` is accepted. Keyword calls supply each parameter exactly once in any order. Use `:positional true` to supply arguments in constructor order. Use `:constructor false` for registration alone.
 
-Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/sandbox-types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`.
+The top-level `(s7-constructors "LevelScripts/Libraries/generated-constructors.scm")` form emits strict constructors. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences. Published parameters must be visible. Omitted visible members need a Scheme value, either a scalar or a call to a published zero-argument constructor. Opaque C++ fragments cannot supply Scheme values.
 
-Omit `constructor` to require fields without a Scheme default. Positional records require every visible field.
-
-| Declaration | Required visible fields |
-| --- | --- |
-| `(constructor 'all)` or `(constructor (quote all))` | Every field |
-| `(constructor)` | None |
-| `(constructor id count)` | Only `id` and `count` |
-| `(constructor all)` | Only the field named `all` |
-
-Quoted `'all` must be the sole argument. Use bare schema member names to select individual fields. Optional fields need a scalar or registered default and accept keyword overrides.
-
-The top-level `(s7-constructors "LevelScripts/Libraries/constructors.scm")` form publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
-
-Each vector stores the tag followed by visible fields in declaration order. The native reader checks the tag, arity, field types and constraints. [Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+Vectors store the tag followed by all visible members in declaration order. The native reader checks the complete vector, including fixed fields. Use `(s7 :allow-none true)` for a field whose reader needs explicit permission to accept `:none`. Use `:reader-includes` for custom reader headers. [Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
 ## Enum-indexed arrays
 
