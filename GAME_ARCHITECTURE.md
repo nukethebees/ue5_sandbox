@@ -174,8 +174,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    ID[Entity ID] --> Access[Property access]
-    Access --> Player[Player transform and velocity]
+    ID[Entity ID] --> Access[EntityTables]
     Access --> Health[HealthTable]
     Access --> Team[TeamTable]
     Access --> Motion[MotionTable]
@@ -184,7 +183,9 @@ flowchart LR
     Access --> Fixed[FixedOrientationsTable]
     Motion -->|Fighter span| Move[Integrate positions]
     Motion -->|Missile span| Move
-    Turning --> Turn[Parallel quaternion SLERP]
+    Turning -->|Fighter span| Turn[Parallel quaternion SLERP]
+    Motion <-->|PlayerShip| Controller[Player controller in Action]
+    Turning <-->|PlayerShip| Controller
 ```
 
 * Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
@@ -192,13 +193,17 @@ flowchart LR
   Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
 * Health and team each use one allocation with fixed lifetime ranges for each team agent type.
   Index both spans with `team_agent_index(id)`. Retirement preserves both values for combat accounting.
-* Each spatial table has one allocation split into fixed type ranges. The
-  [simulation limits](LevelScripts/Settings/simulation.scm) set concurrent capacities.
+* Each spatial table has one allocation split into fixed type ranges. The player has one
+  concurrent slot and one lifetime ID. [Simulation limits](LevelScripts/Settings/simulation.scm)
+  set concurrent capacities for the other types.
   Spawn batches accept the prefix that fits the remaining live and lifetime slots.
 * Only the live prefix of each range participates in simulation and presentation.
   `EntityTables` maintains matching per-kind row ordering across its spatial and ID tables through
   coordinated append and swap-removal. Subsystem-owned storage has separate mappings.
-* The player simulation owns the player's transform and velocity.
+* The player controller integrates position, velocity and orientation once per tick.
+  Presentation reads live columns and the player's fixed spawn scale. During `ResolutionCommit`,
+  the controller saves the final transform and velocity in `PlayerPresentationState` immediately
+  before removing the row. A player spawned dead uses the spawn pose without a live row.
 
 ### Dense spatial lookups
 
@@ -210,15 +215,15 @@ flowchart TD
     Lookup -->|present| Row["Dense row r within this kind"]
     ID -->|kind selects each chunk| Views["Applicable per-kind table views"]
     Row -->|use the same row r| Views
-    Views --> Motion["MotionTable<br/>Fighter, Missile"]
+    Views --> Motion["MotionTable<br/>PlayerShip, Fighter, Missile"]
     Views --> Stationary["StationaryLocationsTable<br/>Turret, CapitalShip, Mine"]
-    Views --> Turning["TurningOrientationsTable<br/>Fighter"]
+    Views --> Turning["TurningOrientationsTable<br/>PlayerShip, Fighter"]
     Views --> Fixed["FixedOrientationsTable<br/>Turret, CapitalShip, Missile"]
     Views --> IDs["ids_by_row_<br/>row r returns the EntityId"]
 ```
 
-Matching row numbers identify the same entity within each applicable kind chunk; physical chunk
-offsets can differ. Player spatial data remains owned by the player simulation.
+Matching row numbers identify the same entity within each applicable kind chunk.
+Physical chunk offsets can differ.
 
 ### Lifetime-ID lookups
 
