@@ -1,5 +1,6 @@
 #include <lispb/packed_integer_value.h>
 
+#include <cassert>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -26,10 +27,8 @@ auto consecutive(PackedIntegerValue left, PackedIntegerValue right) -> bool {
            right.magnitude == left.magnitude + 1;
 }
 
-auto packed_integer_as_signed(PackedIntegerValue const value) -> std::optional<std::int64_t> {
-    if (!packed_integer_fits(value, 64, true)) {
-        return std::nullopt;
-    }
+auto packed_integer_as_signed(PackedIntegerValue const value) -> std::int64_t {
+    assert(packed_integer_fits(value, 64, true));
 
     if (!value.negative) {
         return static_cast<std::int64_t>(value.magnitude);

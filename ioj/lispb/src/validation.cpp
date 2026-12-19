@@ -229,7 +229,7 @@ class Validator {
             if (initializer.kind == InitializerKind::integer &&
                 records.member_type[member].type.kind() == LanguageKeyword::external_type) {
                 auto const number{semantic_.initializers.integers[initializer.index]};
-                if (number.negative && !packed_integer_as_signed(number)) {
+                if (number.negative && !packed_integer_fits(number, 64, true)) {
                     return diagnostics_.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
                 }
             }

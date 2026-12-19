@@ -767,7 +767,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         }
 
         auto const integer{evaluator.integer(id)};
-        if (integer.negative && !packed_integer_as_signed(integer)) {
+        if (integer.negative && !packed_integer_fits(integer, 64, true)) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
                     forms.token_span(tokens, *operand)));

@@ -14,8 +14,7 @@ auto integer_range(std::uint32_t bits, bool signedness) -> ioj::MinMax<PackedInt
 auto consecutive(PackedIntegerValue left, PackedIntegerValue right) -> bool;
 auto packed_integer_fits(PackedIntegerValue value, std::uint32_t bits, bool signedness) -> bool;
 
-[[nodiscard]] auto packed_integer_as_signed(PackedIntegerValue value)
-    -> std::optional<std::int64_t>;
+[[nodiscard]] auto packed_integer_as_signed(PackedIntegerValue value) -> std::int64_t;
 
 [[nodiscard]] auto minimum_packed_integer_bits(PackedIntegerValue minimum,
                                                PackedIntegerValue maximum,

@@ -242,7 +242,7 @@ class EnumLowering : public CppIRBuilder {
 
         for (auto const value : members) {
             auto const code{enums.enumerator_code[value]};
-            auto const initializer{code.negative ? literal(*packed_integer_as_signed(code))
+            auto const initializer{code.negative ? literal(packed_integer_as_signed(code))
                                                  : literal(code.magnitude)};
             values.push_back({enums.enumerator_name[value], initializer});
         }

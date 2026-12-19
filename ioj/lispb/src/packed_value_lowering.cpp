@@ -173,8 +173,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto integer(PackedIntegerValue value) -> Expr {
-        return value.negative ? literal(*packed_integer_as_signed(value))
-                              : literal(value.magnitude);
+        return value.negative ? literal(packed_integer_as_signed(value)) : literal(value.magnitude);
     }
 
     auto value() -> Expr { return named("value"); }

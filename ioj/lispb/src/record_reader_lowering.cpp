@@ -129,7 +129,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         if (bound.integer.negative) {
-            return literal(*packed_integer_as_signed(bound.integer));
+            return literal(packed_integer_as_signed(bound.integer));
         }
 
         return literal(bound.integer.magnitude);

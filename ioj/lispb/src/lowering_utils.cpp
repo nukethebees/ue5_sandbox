@@ -38,8 +38,7 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer) -> S
         case InitializerKind::integer: {
             auto const integer{values.integers[index]};
             if (integer.negative) {
-                auto const value{packed_integer_as_signed(integer)};
-                return ir.literal(*value);
+                return ir.literal(packed_integer_as_signed(integer));
             }
 
             if (integer.magnitude <= std::numeric_limits<int>::max()) {
