@@ -15,8 +15,7 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstddef>
-#include <numeric>
+#include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -465,16 +464,15 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     FrameArray<collision::OverlapEntryCount> counts{&scratch};
     spatial_queries_.detect_overlaps(counts);
 
-    auto const total{std::accumulate(counts.begin(), counts.end(), std::size_t{})};
-    damage_queue_.reserve_additional(total);
-
     auto const ids{spatial_queries_.entity_collision_bounds().entity_ids()};
     auto const entity_count{counts.num()};
+    damage_queue_.reserve_additional(entity_count);
     for (collision::EntityAabbRow row{}; row < entity_count; ++row) {
-        auto const id{ids[row]};
         auto const count{counts[row]};
-        for (collision::OverlapEntryCount hit{}; hit < count; ++hit) {
-            damage_queue_.add(id, damage_per_overlap_detection_, {});
+        if (count != 0) {
+            auto const damage{std::int64_t{damage_per_overlap_detection_} * count};
+            auto const capped{std::min<std::int64_t>(damage, INT32_MAX)};
+            damage_queue_.add(ids[row], static_cast<Health::value_type>(capped), {});
         }
     }
 }
