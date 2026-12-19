@@ -3,7 +3,6 @@
 #include "text_expectations.h"
 
 #include <lispb/generator.h>
-#include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -61,34 +60,53 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
     }
 }
 
-TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
+TEST(RecordLowering, RegistersEachFieldVectorOnce) {
     TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
+    auto const analyzed{analyze_ok(ctx, R"(
       (s7-constructors "constructors.scm")
-      (integer-scalar Count :minimum 3 :maximum 10 (code missing :value 0))
       (record First
         (member x NativeInt)
-        (member inner Second :default 'default)
+        (member cache bool :default false (s7 :exclude true))
         (member y NativeInt)
-        (constructor y x)
         (projections (s7 :tag "shared" :positional true)))
       (record Second
-        (member count Count :default 'default)
         (member active bool :default 'default)
+        (constructor 'all)
+        (projections (s7 :tag "second")))
+      (record Special
+        (member active bool :default true)
         (constructor)
-        (projections (s7 :tag "second" :positional true)))
-      (record Special (projections (s7 :tag "special" :constructor false))))")};
-    auto const output{
-        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
-    EXPECT_TRUE(output.contains("(export second shared)"));
+        (projections (s7 :tag "special" :constructor false))))")};
+
+    auto const output{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
     expect_contains_all(output,
-                        {"(ioj-register-record :shared #(:x :inner :y))",
-                         "(define shared (ioj-constructor :shared #(:y :x) #t ",
-                         "(vector :shared (vector-ref $args 2) (second) (vector-ref $args 1))",
-                         "(define second (ioj-constructor :second #() #t ",
-                         "(vector :second 3 #f)",
-                         "(ioj-register-record :special #())"});
+                        {"(export second shared)",
+                         "(define shared (ioj-constructor :shared #(:x :y) #t))",
+                         "(define second (ioj-constructor :second #(:active) #f))",
+                         "(ioj-register-record :special #(:active))"});
     EXPECT_FALSE(output.contains("(define special "));
+    EXPECT_FALSE(output.contains("(ioj-register-record :shared"));
+    EXPECT_FALSE(output.contains("(lambda"));
+}
+
+TEST(RecordLowering, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
+    for (auto const members : {"(member x I32) (member y I32) (constructor y x)",
+                               "(member x I32 :default 1) (constructor)",
+                               "(member x I32 :default 1 (s7 :exclude true)) (constructor x)"}) {
+        SCOPED_TRACE(members);
+        TestContext ctx;
+        auto const analyzed{analyze_ok(ctx,
+                                       std::format(R"(
+            (record Config {} (projections (s7 :tag "config")))
+            (export-cpp (header "Records.h" Config)))",
+                                                   members))};
+        EXPECT_FALSE(render_ok(ctx, analyzed).empty());
+
+        auto const result{scheme_constructors(ctx.diagnostics, analyzed.graph)};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(ctx.diagnostics.kind(result.error()), DiagnosticKind::unsupported_s7_constructor);
+        EXPECT_TRUE(ctx.diagnostics.message(result.error()).contains("Config"));
+    }
 }
 
 TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
@@ -101,12 +119,10 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
           (value Pause :serialized-name "General.Pause" :groups (general))
           (value Boost :serialized-name "Flight.Boost")))")};
 
-    auto const constructors{
-        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
-    expect_contains_all(
-        constructors,
-        {"(ioj-register-record :bindings #(:General.Pause :Flight.Boost))",
-         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f #f))"});
+    auto const constructors{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
+    EXPECT_TRUE(constructors.contains(
+        "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
+    EXPECT_FALSE(constructors.contains("(ioj-register-record :bindings"));
 
     auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 1u);
@@ -164,21 +180,16 @@ class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, GetParam())};
-    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic));
+    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph));
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    RecordLowering,
-    InvalidConstructorTags,
-    testing::Values(R"((record Bad (projections (s7 :tag "a) (bad"))))",
-                    R"((record First (projections (s7 :tag "shared")))
+INSTANTIATE_TEST_SUITE_P(RecordLowering,
+                         InvalidConstructorTags,
+                         testing::Values(R"((record Bad (projections (s7 :tag "a) (bad"))))",
+                                         R"((record First (projections (s7 :tag "shared")))
            (record Second (projections (s7 :tag "shared" :constructor false))))",
-                    R"((record First (projections (s7 :tag "expr")))
-           (record Second (projections (s7 :tag "copy-with"))))",
-                    R"((record Config (member x NativeInt (s7 :exclude true)) (constructor x)
-                         (projections (s7 :tag a))))",
-                    R"((record Config (member x NativeInt :default #cpp{}cpp#) (constructor)
-                         (projections (s7 :tag a))))"));
+                                         R"((record First (projections (s7 :tag "expr")))
+           (record Second (projections (s7 :tag "copy-with"))))"));
 
 class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 

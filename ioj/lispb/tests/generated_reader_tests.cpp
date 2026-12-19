@@ -126,8 +126,6 @@ TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
                       "record.points",
                       "record.enabled",
                       "record.scale",
-                      "record.offset",
-                      "record.title",
                       "record.mode"}) {
         EXPECT_TRUE(std::ranges::any_of(result.error(), [&](auto const& error) {
             return error.node_path == path && !error.message.empty();

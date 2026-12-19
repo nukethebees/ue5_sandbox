@@ -81,7 +81,7 @@ INSTANTIATE_TEST_SUITE_P(
         InvalidSourceCase{
             "StatementInitializer",
             R"((record Value (member x NativeInt :default #cpp{0; int injected}cpp#)))"},
-        InvalidSourceCase{"QuotedInteger", R"((record Value (member x NativeInt :default "7")))"},
+        InvalidSourceCase{"QuotedInteger", R"((record Value (member x I32 :default "7")))"},
         InvalidSourceCase{"IntegerOverflow",
                           R"((record Value (member x I32 :default 2147483648)))"},
         InvalidSourceCase{

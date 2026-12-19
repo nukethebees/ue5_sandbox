@@ -90,8 +90,8 @@
   (member enabled bool :default true)
   (member maybe fixture_optional_int :default 7)
   (member scale Float32 :default 1f32 :positive true :finite true :minimum 0.5 :maximum 5)
-  (member offset NativeInt :default 1 :nonzero true)
-  (member title reader_string :default "untitled" :nonempty true)
+  (member offset NativeInt :default 1)
+  (member title reader_string :default "untitled")
   (member mode EPlainFixture :default #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#)
   (projections (s7 :tag "record")))
 

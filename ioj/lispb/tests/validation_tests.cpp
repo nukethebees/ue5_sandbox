@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -61,8 +62,137 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
     }
 }
 
+TEST(Validation, ResolvesLogicalConstructorsWithoutExports) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+      (record Inferred (member x I32) (member y bool :default true) (member z I32))
+      (record Ordered (member x I32) (member y I32) (constructor y x))
+      (record AllFields (member x bool :default false) (member y I32) (constructor 'all))
+      (record Empty (member x bool :default true) (constructor)))")};
+    auto const& graph{analyzed.graph};
+    auto const parameters = [&](std::string_view name) {
+        auto const type{find_test_type(ctx.strings, graph, name).value()};
+        std::string result;
+        for (auto member : graph.records.constructor_members[type.index()]) {
+            result += ctx.strings.view(graph.records.member_name[member]);
+        }
+        return result;
+    };
+
+    EXPECT_EQ(parameters("Inferred"), "xz");
+    EXPECT_EQ(parameters("Ordered"), "yx");
+    EXPECT_EQ(parameters("AllFields"), "xy");
+    EXPECT_EQ(parameters("Empty"), "");
+}
+
+TEST(Validation, PropagatesOrdinaryDefaultsAndAcceptsExplicitSentinels) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+      (integer-scalar Count :minimum 3 :maximum 10 (code missing :value 0))
+      (record Outer (member inner Inner :default 'default))
+      (record Inner (member count Count :default 'default)
+                    (member sentinel Count :default 0)
+                    (member active bool :default 'default))
+      (export-cpp (map Count "unsigned") (header "Values.h" Outer Inner)))")};
+    auto const output{render_ok(ctx, analyzed).front().content};
+    EXPECT_TRUE(output.contains("count{3}"));
+    EXPECT_TRUE(output.contains("sentinel{0}"));
+    EXPECT_TRUE(output.contains("active{false}"));
+    EXPECT_TRUE(output.contains("inner{}"));
+
+    TestContext invalid;
+    auto const result{analyze_source(invalid, R"(
+      (record Outer (member inner Inner :default 'default))
+      (record Inner (member x bool :default false) (constructor x)))")};
+    ASSERT_FALSE(result);
+    EXPECT_EQ(invalid.diagnostics.kind(result.error()), DiagnosticKind::unsupported_type_default);
+}
+
+TEST(Validation, ResolvesFloatingDefaultsBeforeExportAtDeclaredPrecision) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+      (record Values
+        (member small Single :default 'default)
+        (member wide Wide :default 'default)
+        (member rounded Single :default 0x4000004000000001)
+        (member negative Wide :default -9223372036854775809)
+        (member narrow_zero Single :default -0.0)
+        (member wide_zero Wide :default -0f32))
+      (floating-point Single :format ieee754-binary32)
+      (floating-point Wide :format ieee754-binary64))")};
+    auto const& graph{analyzed.graph};
+    auto const& values{analyzed.semantic.initializers};
+    auto const& members{graph.records.member_initializer};
+    ASSERT_EQ(members.size(), 6u);
+    for (auto i : {0u, 2u, 4u}) {
+        ASSERT_EQ(members[i].kind, InitializerKind::float32);
+        ASSERT_EQ(members[i + 1].kind, InitializerKind::float64);
+    }
+
+    EXPECT_EQ(values.float32_values[members[0].index], 0.0f);
+    EXPECT_EQ(values.float64_values[members[1].index], 0.0);
+    EXPECT_EQ(values.float32_values[members[2].index], 0x1.000002p62f);
+    EXPECT_EQ(values.float64_values[members[3].index], -0x1p63);
+    EXPECT_TRUE(std::signbit(values.float32_values[members[4].index]));
+    EXPECT_TRUE(std::signbit(values.float64_values[members[5].index]));
+}
+
+TEST(Validation, RejectsUnsupportedFormatsAndOverflowWithoutExports) {
+    TestContext ctx;
+    auto const result{analyze_source(ctx, R"(
+        (record Values (member value Single :default -1e39))
+        (floating-point Single :format ieee754-binary32))")};
+    ASSERT_FALSE(result);
+    EXPECT_EQ(ctx.diagnostics.kind(result.error()),
+              DiagnosticKind::initializer_exceeds_float_range);
+
+    TestContext half;
+    EXPECT_FALSE(analyze_source(half, "(floating-point Half :format ieee754-binary16)"));
+}
+
+TEST(Validation, ChecksKnownScalarRepresentationsEvenWithoutMembers) {
+    for (
+        auto source : {
+            R"((integer-scalar Index :signed true :minimum 0 :maximum 5 (code missing :value 2147483648))
+           (export-cpp (map Index "int")))",
+            R"((integer-scalar Index :bit-width 16) (export-cpp (map Index "signed int")))",
+            R"((integer-scalar Index :bit-width 16) (export-cpp (map Index "uint8")))",
+            R"((integer-scalar Index :bit-width 8) (export-cpp (map Index "float")))",
+            R"((integer-scalar Index :bit-width 1) (export-cpp (map Index "bool")))",
+            R"((floating-point F :format ieee754-binary32) (export-cpp (map F "int")))",
+            R"((floating-point F :format ieee754-binary32) (export-cpp (map F "double")))",
+            R"((floating-point F :format ieee754-binary64) (export-cpp (map F "float")))"}) {
+        SCOPED_TRACE(source);
+        TestContext ctx;
+        auto const analyzed{analyze_ok(ctx, source)};
+        auto const output{check_export(ctx, analyzed)};
+        ASSERT_FALSE(output);
+        EXPECT_EQ(ctx.diagnostics.kind(output.error()),
+                  DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type);
+    }
+
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+      (integer-scalar Index :bit-width 16)
+      (floating-point F :format ieee754-binary32)
+      (export-cpp (map Index "project::Index") (map F "Scalar")))")};
+    EXPECT_TRUE(check_export(ctx, analyzed));
+}
+
+TEST(Validation, LowersSignedMinimumAndNormalizesLargerMagnitudesForFloats) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+      (integer-scalar Wide :signed true :bit-width 64)
+      (record Values (member minimum Wide :default -9223372036854775808)
+                     (member number Double :default -9223372036854775809))
+      (export-cpp (map Wide "std::int64_t") (header "Values.h" Values)))")};
+    auto const output{render_ok(ctx, analyzed).front().content};
+    EXPECT_TRUE(output.contains("(-9223372036854775807"));
+    EXPECT_TRUE(output.contains(" - 1)"));
+}
+
 TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
-    auto const member{"(member number Double :default -9223372036854775809)"};
+    auto const member{"(member number NativeInt :default -9223372036854775809)"};
     TestContext ctx;
     auto const graph{analyze_ok(
         ctx, std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};

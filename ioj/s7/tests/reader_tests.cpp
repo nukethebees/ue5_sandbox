@@ -226,14 +226,10 @@ TEST(SchemeReader, ComposesContainersAndDistinguishesAbsence) {
 }
 
 TEST(SchemeReader, AppliesConstraintsToValuesAndPresentOptionals) {
-    EXPECT_FALSE(constraints::nonzero(0));
-    EXPECT_TRUE(constraints::nonzero(-1));
     EXPECT_FALSE(constraints::positive(0.f));
     EXPECT_TRUE(constraints::nonnegative(0.f));
     EXPECT_FALSE(constraints::finite(std::numeric_limits<double>::infinity()));
     EXPECT_TRUE(constraints::finite(3));
-    EXPECT_FALSE(constraints::nonempty(std::string{}));
-    EXPECT_TRUE(constraints::nonempty(*NonEmptyString::try_make("value")));
     EXPECT_TRUE(constraints::minimum(5)(std::optional<int>{}));
     EXPECT_FALSE(constraints::minimum(5)(std::optional{4}));
     EXPECT_TRUE(constraints::minimum(5)(5));
