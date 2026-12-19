@@ -23,8 +23,9 @@ flowchart LR
     Graph & Semantic --> Lowering
     Lowering --> IR["Typed C++ IR"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
-    Artifacts --> Comparison["Compare with files and inventories"]
-    Artifacts --> Publication["Publish files and update inventories"]
+    Artifacts --> Comparison["Compare with files on disk"]
+    Comparison -->|Check| Report["Report missing or changed files"]
+    Comparison -->|Compile| Publication["Write missing or changed files"]
 ```
 
 | Stage | Contract |
@@ -42,7 +43,7 @@ flowchart LR
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
 | Lowering | Build typed IR from the completed export, type graph and semantic model. Append matching raw posts in encounter order to records and packed values. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
-| Publication | Record one owner per output path. Reject competing claims across supplied overlapping roots and preserve other owners' files during partial rebuilds. |
+| Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
 
 ## Ownership and diagnostics
 

@@ -17,25 +17,25 @@ cmake --build --preset ioj --target check-generated-code
 
 [Compiler architecture and stage contracts](ARCHITECTURE.md)
 
-Following the options, use `--` to introduce the complete list of source files. Paths are relative to the working directory.
+Supply the output directory after the action. Use `--` to introduce the complete list of source files. Paths are relative to the working directory.
 
 ```powershell
-lispb --compile example generated -- records.lispb common-scalars.lispb
-lispb --check example generated -- records.lispb common-scalars.lispb
+lispb --compile generated -- records.lispb common-scalars.lispb
+lispb --check generated -- records.lispb common-scalars.lispb
 ```
 
 Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars UInt32)`. This includes declarations created by macros.
 
 Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 
-The first two arguments after the action identify the inventory owner and output directory. Supply `--other-root <directory>` for each overlapping inventory. To transfer a path or retire an owner, remove its output requests and recompile that owner first.
-
 Use `--reference <file> <tag>...` before `--` to generate a Scheme reference from the named records and their nested records.
 
 | Operation | Result |
 |---|---|
-| `--check` | Compare generated artifacts and inventory with disk without writing them. |
-| `--compile` | Publish generated artifacts and update the inventory. |
+| `--check` | Report missing or changed artifacts without writing them. |
+| `--compile` | Write only missing or changed artifacts. |
+
+Both commands consider only the current compilation. Delete obsolete generated files when removing or renaming declarations.
 
 Immutable `(define name expression)` bindings allow forward references. Imported macros resolve names in their defining file. Quoted values remain syntax until a macro produces a declaration.
 

@@ -138,36 +138,29 @@ set(compiler_schema ioj/lispb/schema)
 set(compiler_output ioj/lispb/include/lispb)
 set(fixture_output ioj/lispb/tests/compile_fixture/generated)
 set(soa_output ioj/lispb/tests/soa)
-set(inventories
-  --other-root .
-  --other-root ${compiler_output}
-  --other-root ${compiler_output}/cpp
-  --other-root ${fixture_output}
-  --other-root ${soa_output}
-)
 
 set(compiler_ir
-  compiler-ir ${compiler_output}/cpp ${inventories} --
+  ${compiler_output}/cpp --
   ${schema}/packed-flags.lispb
   ${schema}/serialized-values.lispb
   ${compiler_schema}/compiler-ir-schema.lispb
 )
 set(compiler_tables
-  compiler-schema ${compiler_output} ${inventories} --
+  ${compiler_output} --
   ${schema}/packed-flags.lispb
   ${compiler_schema}/compiler-types.lispb
   ${schema}/common-scalars.lispb
   ${compiler_schema}/compiler-schema.lispb
 )
 set(compiler_language
-  project-schema ${compiler_output} ${inventories} --
+  ${compiler_output} --
   ${schema}/packed-flags.lispb
   ${compiler_schema}/compiler-diagnostics.lispb
   ${schema}/common-scalars.lispb
   ${compiler_schema}/project-schema.lispb
 )
 set(sandbox_code
-  sandbox-code . ${inventories}
+  .
   --reference LevelScripts/Settings/REFERENCE.md settings application user-settings spark-range --
   ${schema}/common-scalars.lispb
   ${schema}/ioj-entity-type.lispb

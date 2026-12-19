@@ -59,6 +59,7 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Put generated production code beside handwritten code, never in production generated/ directories.
   Generated test fixtures may use them. For compiler/schema work, use the
   [LispB guide](ioj/lispb/README.md).
+* When removing or renaming LispB declarations, delete obsolete generated artifacts.
 
 # Build and validation
 

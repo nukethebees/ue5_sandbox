@@ -3,7 +3,7 @@ set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated"
 
 set(fixture_schema ioj/lispb/tests/compile_fixture)
 set(compile_fixture
-  cpp-compile-fixture ${fixture_output} ${inventories} --
+  ${fixture_output} --
   ${fixture_schema}/fixture-types.lispb
   ${schema}/common-scalars.lispb
   ${fixture_schema}/cpp-compile-fixture.lispb

@@ -1,5 +1,5 @@
 set(soa_fixture
-  ioj-soa-fixture ${soa_output} ${inventories} --
+  ${soa_output} --
   ${soa_output}/schema/soa-types.lispb
   ${schema}/common-scalars.lispb
   ${soa_output}/schema/ioj-soa-fixture.lispb

@@ -18,7 +18,7 @@ using namespace lispb;
 
 auto usage() -> int {
     std::println(stderr,
-                 "usage: lispb --<compile|check> <owner> <output-root> [--other-root <path>]... "
+                 "usage: lispb --<compile|check> <output-root> "
                  "[--reference <path> <tag>...] -- <source>...\n       lispb fmt all <file>");
     return 2;
 }
@@ -46,12 +46,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
         return err<Result>(diagnostics.add<DiagnosticKind::unknown_action>({}, action));
     }
 
-    if (argc < 6) {
-        return ok<Result>(usage());
-    }
-
-    auto const owner{std::string_view{argv[2]}};
-    if (owner.empty() || owner.find_first_of("\t\r\n") != owner.npos || !*argv[3]) {
+    if (argc < 5 || !*argv[2]) {
         return ok<Result>(usage());
     }
 
@@ -62,17 +57,10 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
             diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, ".", error.message()));
     }
 
-    PublicationOptions publication{
-        .path_base = base, .output_root = (base / argv[3]).lexically_normal(), .entry = argv[2]};
-    int i{4};
-    while (i < argc && std::string_view{argv[i]} == "--other-root") {
-        if (++i == argc || !*argv[i] || std::string_view{argv[i]}.starts_with("--")) {
-            return ok<Result>(usage());
-        }
+    PublicationOptions const publication{.path_base = base,
+                                         .output_root = (base / argv[2]).lexically_normal()};
 
-        publication.output_roots.push_back((base / argv[i++]).lexically_normal());
-    }
-
+    int i{3};
     std::filesystem::path reference;
     std::vector<std::string_view> roots;
     if (i < argc && std::string_view{argv[i]} == "--reference") {
@@ -98,14 +86,14 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
     RETURN_IF_ERROR(compiled);
 
     if (action == "--check") {
-        auto comparison{compare_artifacts(diagnostics, *compiled, publication)};
-        RETURN_IF_ERROR(comparison);
+        auto outdated{compare_artifacts(diagnostics, *compiled, publication)};
+        RETURN_IF_ERROR(outdated);
 
-        for (auto const& path : comparison->outdated_paths) {
-            std::println("Stale {}", path.generic_string());
+        for (auto const& artifact : *outdated) {
+            std::println("Stale {}", artifact.relative.generic_string());
         }
 
-        return ok<Result>(comparison->status == ArtifactStatus::current ? 0 : 1);
+        return ok<Result>(outdated->empty() ? 0 : 1);
     }
 
     RETURN_IF_ERROR(publish(diagnostics, *compiled, publication));
