@@ -33,11 +33,11 @@ flowchart LR
 | --- | --- |
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
-| Inputs | `SourceFileId` indexes `CompilationFiles` directly. Row zero is reserved. Intern all exact filename stems before lexing. |
+| Inputs | `SourceFileId` indexes `CompilationFiles` directly, starting at zero. Intern all exact filename stems before lexing. |
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own registered types, names, declaration ranges, record members, authored constructor selections and logical widths. |
+| Type graph | Own registered types, names, declaration ranges, record members, authored constructor selections and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
 | Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
@@ -104,13 +104,15 @@ flowchart TD
     Pass -->|Value| Ok["ok&lt;Result&gt;"]
     Pass -->|Error| Failure["FailureId"]
     Failure --> Check["RETURN_IF_ERROR"]
-    Status["DiagnosticId"] -->|Nonzero| Check
+    Status["DiagnosticId"] -->|Default| Continue["Success"]
+    Status -->|Zero-based diagnostic ID| Check
     Check -->|Result is DiagnosticId| Id["Original diagnostic ID"]
     Check -->|Result is ErrorOr| Err["err&lt;Result&gt; with original FailureId"]
 ```
 
-`ErrorOr<T>` carries a value or a constrained nonzero failure. Constructing a failure from
-zero terminates through `ioj::require`. Propagation uses the enclosing function or lambda's local
+`DiagnosticId{}` denotes success and holds the maximum `std::uint32_t` value. Diagnostic zero
+is the first failure. `ErrorOr<T>` carries a value or a `FailureId`. Constructing a `FailureId`
+from the success value terminates through `ioj::require`. Propagation uses the enclosing function or lambda's local
 `Result` alias and evaluates its argument once. Recovery loops return
 their first error after recording independent failures.
 
