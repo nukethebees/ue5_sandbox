@@ -12,8 +12,8 @@
 namespace lispb {
 
 auto Diagnostics::index(DiagnosticId id) const -> std::size_t {
-    ioj::require(id.value && id.value <= size(), "Invalid diagnostic ID");
-    return id.value - 1;
+    ioj::require(id.value < size(), "Invalid diagnostic ID");
+    return id.value;
 }
 
 auto Diagnostics::intern(std::string_view text) -> StringId {
@@ -21,13 +21,16 @@ auto Diagnostics::intern(std::string_view text) -> StringId {
 }
 
 auto Diagnostics::append(DiagnosticKind kind, SourceSpan span, DiagnosticId cause) -> FailureId {
-    ioj::require(cause.value <= size() && size() < std::numeric_limits<std::uint32_t>::max(),
+    ioj::require((cause == DiagnosticId{} || cause.value < size()) &&
+                     size() < std::numeric_limits<std::uint32_t>::max(),
                  "Invalid diagnostic link or capacity");
+
+    auto const id{DiagnosticId{static_cast<std::uint32_t>(size())}};
     kinds_.push_back(kind);
     spans_.push_back(span);
     causes_.push_back(cause);
 
-    return FailureId::make(DiagnosticId{static_cast<std::uint32_t>(size())});
+    return FailureId::make(id);
 }
 
 void Diagnostics::clear() {
@@ -64,15 +67,15 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
     auto const count{size()};
 
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const id{DiagnosticId{i + 1}};
+        auto const id{DiagnosticId{i}};
         auto const location{span(id)};
         auto const prefix{location.file.value ? format_location(sources, location) + ": "
                                               : std::string{}};
         messages.push_back(prefix + "error: " + reader.next_message() +
                            expansions.text(sources, location.expansion));
 
-        if (auto const parent{cause(id)}; parent.value) {
-            linked[index(parent)] = 1;
+        if (auto const parent{cause(id)}; parent != DiagnosticId{}) {
+            linked[parent.value] = 1;
         }
     }
 
@@ -84,9 +87,9 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
             continue;
         }
 
-        for (auto id{DiagnosticId{i + 1}}; id.value && !messages[index(id)].empty();
+        for (auto id{DiagnosticId{i}}; id != DiagnosticId{} && !messages[id.value].empty();
              id = cause(id)) {
-            result.push_back(std::exchange(messages[index(id)], {}));
+            result.push_back(std::exchange(messages[id.value], {}));
         }
     }
 

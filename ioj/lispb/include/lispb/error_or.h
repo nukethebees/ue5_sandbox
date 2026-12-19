@@ -14,7 +14,7 @@ using ioj::err;
 using ioj::ok;
 
 inline constexpr auto failure_id_policy{ioj::ConstrainedValuePolicy{
-    [](DiagnosticId const id) constexpr noexcept { return id.value != 0; },
+    [](DiagnosticId const id) constexpr noexcept { return id != DiagnosticId{}; },
     "A failure must identify a recorded diagnostic"}};
 using FailureId = ioj::ConstrainedValue<DiagnosticId, failure_id_policy>;
 template <typename T>

@@ -22,7 +22,7 @@ class DiagnosticReader {
     template <DiagnosticKind kind>
         requires (kind != DiagnosticKind::success)
     void read(auto&& consume) {
-        ioj::require(diagnostics_.kind(DiagnosticId{++position_}) == kind,
+        ioj::require(diagnostics_.kind(DiagnosticId{position_++}) == kind,
                      "Unexpected diagnostic kind");
         extract(diagnostic_detail::signature<kind>(), consume);
     }

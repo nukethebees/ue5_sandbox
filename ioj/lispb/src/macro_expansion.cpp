@@ -257,7 +257,7 @@ auto Evaluator::expand_form(FormId form,
                             std::vector<FormId>& output,
                             std::size_t& steps) -> DiagnosticId {
     auto const failure{expand_into(form, depth, trace, output, steps)};
-    if (failure.value && trace.value && !diagnostics_.span(failure).expansion.value) {
+    if (failure != DiagnosticId{} && trace.value && !diagnostics_.span(failure).expansion.value) {
         diagnostics_.set_expansion(failure, trace);
     }
 

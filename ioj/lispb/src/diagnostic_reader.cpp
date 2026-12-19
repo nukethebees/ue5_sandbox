@@ -74,7 +74,7 @@ constexpr auto decoders(std::index_sequence<indices...>) {
 auto DiagnosticReader::next_message() -> std::string {
     static constexpr auto table{decoders(
         std::make_index_sequence<std::to_underlying(ioj::enum_range<DiagnosticKind>.max)>{})};
-    auto const kind{diagnostics_.kind(DiagnosticId{position_ + 1})};
+    auto const kind{diagnostics_.kind(DiagnosticId{position_})};
     auto const number{std::to_underlying(kind)};
     ioj::require(number && number <= table.size(), "Unknown diagnostic kind");
 
