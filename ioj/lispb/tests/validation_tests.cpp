@@ -58,7 +58,7 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
         auto const analyzed{analyze_ok(
             ctx, std::format(R"((integer-scalar Index :signed false :bit-width {}))", width))};
         auto const scalar{find_test_type(ctx.strings, analyzed.graph, "Index").value()};
-        EXPECT_EQ(analyzed.graph.integer_scalars.bit_width[scalar].get(), width);
+        EXPECT_EQ(analyzed.graph.bit_width(scalar), width);
     }
 }
 
