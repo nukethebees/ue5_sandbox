@@ -36,126 +36,107 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     floating_point = 17,
     external_type = 18,
     bool_ = 19,
-    settings_module = 20,
-    include = 21,
-    rest = 22,
-    enum_ = 23,
-    integer_scalar = 24,
-    record = 25,
-    packed_record = 26,
-    struct_ = 27,
-    table = 28,
-    facade = 29,
-    tagged_union = 30,
-    value = 31,
-    form = 32,
-    ieee754_binary16 = 33,
-    ieee754_binary32 = 34,
-    ieee754_binary64 = 35,
-    signed_ = 36,
-    none = 37,
-    equality = 38,
-    three_way = 39,
-    toggle = 40,
-    choice = 41,
-    float_range = 42,
-    integer_range = 43,
-    custom = 44,
-    append_columns = 45,
-    availability_provider = 46,
-    bind_access = 47,
-    bit_width = 48,
-    bits = 49,
-    body = 50,
-    category = 51,
-    case_ = 52,
-    enum_accessor = 53,
-    comparison = 54,
-    const_ = 55,
-    constexpr_ = 56,
-    constraint_policy = 57,
-    count = 58,
-    custom_row = 59,
-    default_ = 60,
-    definition_in_source = 61,
-    definitions_in_source = 62,
-    dependencies = 63,
-    device = 64,
-    description = 65,
-    display_name = 66,
-    enum_array = 67,
-    index = 68,
-    equivalent_accessor = 69,
-    equivalent_constructor = 70,
-    equivalent_member = 71,
-    equivalent_type = 72,
-    export_specifier = 73,
-    field_enum_name = 74,
-    field_mask_name = 75,
-    finite = 76,
-    format = 77,
-    friend_kind = 78,
-    friends = 79,
-    generate_member_names = 80,
-    header = 81,
-    helpers = 82,
-    operators = 83,
-    inline_ = 84,
-    inline_members = 85,
-    invalid_value = 86,
-    mask_dimensions = 87,
-    mask_field = 88,
-    max = 89,
-    maximum = 90,
-    method_access = 91,
-    min = 92,
-    minimum = 93,
-    namespace_ = 94,
-    nodiscard = 95,
-    noexcept_ = 96,
-    nonempty = 97,
-    nonnegative = 98,
-    nonzero = 99,
-    options_provider = 100,
-    positive = 101,
-    prelude = 102,
-    epilogue = 103,
-    requires_ = 104,
-    s7_constructors = 105,
-    sentinel = 106,
-    serialized_name = 107,
-    source = 108,
-    static_ = 109,
-    step = 110,
-    storage = 111,
-    rvalue_reference = 112,
-    tag = 113,
-    target_name = 114,
-    target_storage = 115,
-    target_access = 116,
-    template_parameters = 117,
-    tooltip = 118,
-    trailing_return_type = 119,
-    using_declarations = 120,
-    validation = 121,
-    validation_dependencies = 122,
-    pack = 123,
-    groups = 124,
-    contiguous_groups = 125,
-    dec_pre = 126,
-    to_string = 127,
-    to_display_string = 128,
-    to_serialized_string = 129,
-    try_parse_serialized = 130,
-    traits = 131,
-    formatter = 132,
-    cycle_next = 133,
-    cycle_previous = 134,
-    shared = 135,
-    keyboard_mouse = 136,
-    controller = 137,
-    function = 138,
-    parameter = 139,
+    include = 20,
+    rest = 21,
+    enum_ = 22,
+    integer_scalar = 23,
+    record = 24,
+    packed_record = 25,
+    struct_ = 26,
+    table = 27,
+    facade = 28,
+    tagged_union = 29,
+    value = 30,
+    form = 31,
+    ieee754_binary16 = 32,
+    ieee754_binary32 = 33,
+    ieee754_binary64 = 34,
+    signed_ = 35,
+    none = 36,
+    equality = 37,
+    three_way = 38,
+    append_columns = 39,
+    bind_access = 40,
+    bit_width = 41,
+    bits = 42,
+    body = 43,
+    case_ = 44,
+    enum_accessor = 45,
+    comparison = 46,
+    const_ = 47,
+    constexpr_ = 48,
+    constraint_policy = 49,
+    count = 50,
+    default_ = 51,
+    definition_in_source = 52,
+    definitions_in_source = 53,
+    dependencies = 54,
+    description = 55,
+    display_name = 56,
+    enum_array = 57,
+    index = 58,
+    equivalent_accessor = 59,
+    equivalent_constructor = 60,
+    equivalent_member = 61,
+    equivalent_type = 62,
+    export_specifier = 63,
+    field_enum_name = 64,
+    field_mask_name = 65,
+    finite = 66,
+    format = 67,
+    friend_kind = 68,
+    friends = 69,
+    generate_member_names = 70,
+    header = 71,
+    helpers = 72,
+    operators = 73,
+    inline_ = 74,
+    inline_members = 75,
+    invalid_value = 76,
+    mask_dimensions = 77,
+    mask_field = 78,
+    maximum = 79,
+    method_access = 80,
+    minimum = 81,
+    namespace_ = 82,
+    nodiscard = 83,
+    noexcept_ = 84,
+    nonempty = 85,
+    nonnegative = 86,
+    nonzero = 87,
+    positive = 88,
+    prelude = 89,
+    epilogue = 90,
+    requires_ = 91,
+    s7_constructors = 92,
+    sentinel = 93,
+    serialized_name = 94,
+    source = 95,
+    static_ = 96,
+    rvalue_reference = 97,
+    tag = 98,
+    target_name = 99,
+    target_storage = 100,
+    target_access = 101,
+    template_parameters = 102,
+    trailing_return_type = 103,
+    using_declarations = 104,
+    validation = 105,
+    validation_dependencies = 106,
+    pack = 107,
+    groups = 108,
+    contiguous_groups = 109,
+    dec_pre = 110,
+    to_string = 111,
+    to_display_string = 112,
+    to_serialized_string = 113,
+    try_parse_serialized = 114,
+    traits = 115,
+    formatter = 116,
+    cycle_next = 117,
+    cycle_previous = 118,
+    function = 119,
+    parameter = 120,
     class_ = 320,
     public_ = 321,
     protected_ = 322,
@@ -173,17 +154,15 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     constructor = 334,
     positional = 335,
     reader_includes = 336,
-    control = 337,
-    setting = 338,
-    group = 339,
-    code = 340,
-    pointer = 341,
-    reference = 342,
-    method = 343,
-    line_length = 344,
-    indent_width = 345,
-    true_ = 346,
-    false_ = 347,
+    group = 337,
+    code = 338,
+    pointer = 339,
+    reference = 340,
+    method = 341,
+    line_length = 342,
+    indent_width = 343,
+    true_ = 344,
+    false_ = 345,
 };
 
 using ioj::to_serialized_string;
@@ -239,12 +218,6 @@ using ioj::to_serialized_string;
                 case 'm': {
                     if (value == "map") {
                         return LanguageKeyword::map;
-                    }
-                    if (value == "max") {
-                        return LanguageKeyword::max;
-                    }
-                    if (value == "min") {
-                        return LanguageKeyword::min;
                     }
                     return std::nullopt;
                 }
@@ -303,12 +276,6 @@ using ioj::to_serialized_string;
                 case 'p': {
                     if (value == "pack") {
                         return LanguageKeyword::pack;
-                    }
-                    return std::nullopt;
-                }
-                case 's': {
-                    if (value == "step") {
-                        return LanguageKeyword::step;
                     }
                     return std::nullopt;
                 }
@@ -387,12 +354,6 @@ using ioj::to_serialized_string;
         case 6ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
                 case 'c': {
-                    if (value == "choice") {
-                        return LanguageKeyword::choice;
-                    }
-                    if (value == "custom") {
-                        return LanguageKeyword::custom;
-                    }
                     if (value == "column") {
                         return LanguageKeyword::column;
                     }
@@ -401,9 +362,6 @@ using ioj::to_serialized_string;
                 case 'd': {
                     if (value == "define") {
                         return LanguageKeyword::definition;
-                    }
-                    if (value == "device") {
-                        return LanguageKeyword::device;
                     }
                     return std::nullopt;
                 }
@@ -466,12 +424,6 @@ using ioj::to_serialized_string;
                 }
                 case 's': {
                     switch (static_cast<unsigned char>(value[1ULL])) {
-                        case 'h': {
-                            if (value == "shared") {
-                                return LanguageKeyword::shared;
-                            }
-                            return std::nullopt;
-                        }
                         case 'i': {
                             if (value == "signed") {
                                 return LanguageKeyword::signed_;
@@ -505,9 +457,6 @@ using ioj::to_serialized_string;
                     }
                 }
                 case 't': {
-                    if (value == "toggle") {
-                        return LanguageKeyword::toggle;
-                    }
                     if (value == "traits") {
                         return LanguageKeyword::traits;
                     }
@@ -520,12 +469,6 @@ using ioj::to_serialized_string;
         }
         case 7ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
-                case 'c': {
-                    if (value == "control") {
-                        return LanguageKeyword::control;
-                    }
-                    return std::nullopt;
-                }
                 case 'd': {
                     if (value == "default") {
                         return LanguageKeyword::default_;
@@ -586,21 +529,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 's': {
-                    if (value == "storage") {
-                        return LanguageKeyword::storage;
-                    }
-                    if (value == "setting") {
-                        return LanguageKeyword::setting;
-                    }
-                    return std::nullopt;
-                }
-                case 't': {
-                    if (value == "tooltip") {
-                        return LanguageKeyword::tooltip;
-                    }
-                    return std::nullopt;
-                }
                 case 'u': {
                     if (value == "unquote") {
                         return LanguageKeyword::unquote;
@@ -614,12 +542,6 @@ using ioj::to_serialized_string;
         }
         case 8ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
-                case 'c': {
-                    if (value == "category") {
-                        return LanguageKeyword::category;
-                    }
-                    return std::nullopt;
-                }
                 case 'd': {
                     if (value == "defmacro") {
                         return LanguageKeyword::macro;
@@ -752,14 +674,8 @@ using ioj::to_serialized_string;
                     if (value == "comparison") {
                         return LanguageKeyword::comparison;
                     }
-                    if (value == "custom-row") {
-                        return LanguageKeyword::custom_row;
-                    }
                     if (value == "cycle-next") {
                         return LanguageKeyword::cycle_next;
-                    }
-                    if (value == "controller") {
-                        return LanguageKeyword::controller;
                     }
                     return std::nullopt;
                 }
@@ -822,9 +738,6 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'f': {
-                    if (value == "float-range") {
-                        return LanguageKeyword::float_range;
-                    }
                     if (value == "friend-kind") {
                         return LanguageKeyword::friend_kind;
                     }
@@ -886,9 +799,6 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'i': {
-                    if (value == "integer-range") {
-                        return LanguageKeyword::integer_range;
-                    }
                     if (value == "invalid-value") {
                         return LanguageKeyword::invalid_value;
                     }
@@ -952,12 +862,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'k': {
-                    if (value == "keyboard-mouse") {
-                        return LanguageKeyword::keyboard_mouse;
-                    }
-                    return std::nullopt;
-                }
                 case 't': {
                     if (value == "target-storage") {
                         return LanguageKeyword::target_storage;
@@ -999,9 +903,6 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 's': {
-                    if (value == "settings-module") {
-                        return LanguageKeyword::settings_module;
-                    }
                     if (value == "s7-constructors") {
                         return LanguageKeyword::s7_constructors;
                     }
@@ -1032,12 +933,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "ieee754-binary64") {
                         return LanguageKeyword::ieee754_binary64;
-                    }
-                    return std::nullopt;
-                }
-                case 'o': {
-                    if (value == "options-provider") {
-                        return LanguageKeyword::options_provider;
                     }
                     return std::nullopt;
                 }
@@ -1104,9 +999,6 @@ using ioj::to_serialized_string;
             return std::nullopt;
         }
         case 21ULL: {
-            if (value == "availability-provider") {
-                return LanguageKeyword::availability_provider;
-            }
             if (value == "definitions-in-source") {
                 return LanguageKeyword::definitions_in_source;
             }
@@ -1136,7 +1028,7 @@ using ioj::to_serialized_string;
     }
 }
 
-inline constexpr std::array<LanguageKeyword, 26ULL> language_keyword_reserved_macro_name_values{
+inline constexpr std::array<LanguageKeyword, 25ULL> language_keyword_reserved_macro_name_values{
     LanguageKeyword::add,
     LanguageKeyword::subtract,
     LanguageKeyword::multiply,
@@ -1157,7 +1049,6 @@ inline constexpr std::array<LanguageKeyword, 26ULL> language_keyword_reserved_ma
     LanguageKeyword::floating_point,
     LanguageKeyword::external_type,
     LanguageKeyword::bool_,
-    LanguageKeyword::settings_module,
     LanguageKeyword::include,
     LanguageKeyword::rest,
     LanguageKeyword::header,
@@ -1199,11 +1090,10 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_file_form_va
     return value >= LanguageKeyword::definition && value <= LanguageKeyword::import_names;
 }
 
-inline constexpr std::array<LanguageKeyword, 13ULL> language_keyword_declaration_form_values{
+inline constexpr std::array<LanguageKeyword, 12ULL> language_keyword_declaration_form_values{
     LanguageKeyword::export_cpp,
     LanguageKeyword::floating_point,
     LanguageKeyword::external_type,
-    LanguageKeyword::settings_module,
     LanguageKeyword::enum_,
     LanguageKeyword::integer_scalar,
     LanguageKeyword::record,
@@ -1222,8 +1112,6 @@ inline constexpr std::array<LanguageKeyword, 13ULL> language_keyword_declaration
         case LanguageKeyword::floating_point:
 
         case LanguageKeyword::external_type:
-
-        case LanguageKeyword::settings_module:
 
         case LanguageKeyword::enum_:
 
@@ -1387,30 +1275,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_compa
     return value >= LanguageKeyword::none && value <= LanguageKeyword::three_way;
 }
 
-inline constexpr std::array<LanguageKeyword, 5ULL> language_keyword_schema_setting_control_values{
-    LanguageKeyword::toggle,
-    LanguageKeyword::choice,
-    LanguageKeyword::float_range,
-    LanguageKeyword::integer_range,
-    LanguageKeyword::custom,
-};
-
-[[nodiscard]] constexpr auto is_schema_setting_control(LanguageKeyword const value) noexcept
-    -> bool {
-    return value >= LanguageKeyword::toggle && value <= LanguageKeyword::custom;
-}
-
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_setting_control_range_values{
-        LanguageKeyword::float_range,
-        LanguageKeyword::integer_range,
-};
-
-[[nodiscard]] constexpr auto is_schema_setting_control_range(LanguageKeyword const value) noexcept
-    -> bool {
-    return value >= LanguageKeyword::float_range && value <= LanguageKeyword::integer_range;
-}
-
 inline constexpr std::array<LanguageKeyword, 13ULL>
     language_keyword_schema_function_properties_values{
         LanguageKeyword::append_columns,
@@ -1456,36 +1320,6 @@ inline constexpr std::array<LanguageKeyword, 13ULL>
         case LanguageKeyword::template_parameters:
 
         case LanguageKeyword::trailing_return_type:
-            return true;
-        default:
-            return false;
-    }
-}
-
-inline constexpr std::array<LanguageKeyword, 6ULL>
-    language_keyword_schema_control_properties_values{
-        LanguageKeyword::availability_provider,
-        LanguageKeyword::custom_row,
-        LanguageKeyword::max,
-        LanguageKeyword::min,
-        LanguageKeyword::options_provider,
-        LanguageKeyword::step,
-};
-
-[[nodiscard]] constexpr auto is_schema_control_properties(LanguageKeyword const value) noexcept
-    -> bool {
-    switch (value) {
-        case LanguageKeyword::availability_provider:
-
-        case LanguageKeyword::custom_row:
-
-        case LanguageKeyword::max:
-
-        case LanguageKeyword::min:
-
-        case LanguageKeyword::options_provider:
-
-        case LanguageKeyword::step:
             return true;
         default:
             return false;
@@ -1590,30 +1424,6 @@ inline constexpr std::array<LanguageKeyword, 6ULL> language_keyword_schema_recor
         default:
             return false;
     }
-}
-
-inline constexpr std::array<LanguageKeyword, 3ULL>
-    language_keyword_schema_setting_properties_values{
-        LanguageKeyword::category,
-        LanguageKeyword::device,
-        LanguageKeyword::tooltip,
-};
-
-[[nodiscard]] constexpr auto is_schema_setting_properties(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::category || value == LanguageKeyword::device ||
-           value == LanguageKeyword::tooltip;
-}
-
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_settings_module_declarations_values{
-        LanguageKeyword::category,
-        LanguageKeyword::setting,
-};
-
-[[nodiscard]] constexpr auto
-    is_schema_settings_module_declarations(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::category || value == LanguageKeyword::setting;
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL>
@@ -1744,36 +1554,6 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
     return value == LanguageKeyword::export_specifier;
 }
 
-inline constexpr std::array<LanguageKeyword, 6ULL>
-    language_keyword_schema_settings_module_properties_values{
-        LanguageKeyword::export_specifier,
-        LanguageKeyword::header,
-        LanguageKeyword::namespace_,
-        LanguageKeyword::prelude,
-        LanguageKeyword::source,
-        LanguageKeyword::storage,
-};
-
-[[nodiscard]] constexpr auto
-    is_schema_settings_module_properties(LanguageKeyword const value) noexcept -> bool {
-    switch (value) {
-        case LanguageKeyword::export_specifier:
-
-        case LanguageKeyword::header:
-
-        case LanguageKeyword::namespace_:
-
-        case LanguageKeyword::prelude:
-
-        case LanguageKeyword::source:
-
-        case LanguageKeyword::storage:
-            return true;
-        default:
-            return false;
-    }
-}
-
 inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_float_properties_values{
     LanguageKeyword::format};
 
@@ -1874,17 +1654,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
 [[nodiscard]] constexpr auto
     is_schema_enum_helper_string_conversion(LanguageKeyword const value) noexcept -> bool {
     return value >= LanguageKeyword::to_string && value <= LanguageKeyword::to_serialized_string;
-}
-
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_setting_device_values{
-    LanguageKeyword::shared,
-    LanguageKeyword::keyboard_mouse,
-    LanguageKeyword::controller,
-};
-
-[[nodiscard]] constexpr auto is_schema_setting_device(LanguageKeyword const value) noexcept
-    -> bool {
-    return value >= LanguageKeyword::shared && value <= LanguageKeyword::controller;
 }
 
 inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_schema_soa_declarations_values{
@@ -2000,14 +1769,6 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_setting_declarations_values{LanguageKeyword::control};
-
-[[nodiscard]] constexpr auto is_schema_setting_declarations(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::control;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
     language_keyword_schema_integer_scalar_declarations_values{LanguageKeyword::code};
 
 [[nodiscard]] constexpr auto
@@ -2065,7 +1826,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::floating_point,
             lispb::LanguageKeyword::external_type,
             lispb::LanguageKeyword::bool_,
-            lispb::LanguageKeyword::settings_module,
             lispb::LanguageKeyword::include,
             lispb::LanguageKeyword::rest,
             lispb::LanguageKeyword::enum_,
@@ -2085,18 +1845,11 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::none,
             lispb::LanguageKeyword::equality,
             lispb::LanguageKeyword::three_way,
-            lispb::LanguageKeyword::toggle,
-            lispb::LanguageKeyword::choice,
-            lispb::LanguageKeyword::float_range,
-            lispb::LanguageKeyword::integer_range,
-            lispb::LanguageKeyword::custom,
             lispb::LanguageKeyword::append_columns,
-            lispb::LanguageKeyword::availability_provider,
             lispb::LanguageKeyword::bind_access,
             lispb::LanguageKeyword::bit_width,
             lispb::LanguageKeyword::bits,
             lispb::LanguageKeyword::body,
-            lispb::LanguageKeyword::category,
             lispb::LanguageKeyword::case_,
             lispb::LanguageKeyword::enum_accessor,
             lispb::LanguageKeyword::comparison,
@@ -2104,12 +1857,10 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::constexpr_,
             lispb::LanguageKeyword::constraint_policy,
             lispb::LanguageKeyword::count,
-            lispb::LanguageKeyword::custom_row,
             lispb::LanguageKeyword::default_,
             lispb::LanguageKeyword::definition_in_source,
             lispb::LanguageKeyword::definitions_in_source,
             lispb::LanguageKeyword::dependencies,
-            lispb::LanguageKeyword::device,
             lispb::LanguageKeyword::description,
             lispb::LanguageKeyword::display_name,
             lispb::LanguageKeyword::enum_array,
@@ -2134,10 +1885,8 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::invalid_value,
             lispb::LanguageKeyword::mask_dimensions,
             lispb::LanguageKeyword::mask_field,
-            lispb::LanguageKeyword::max,
             lispb::LanguageKeyword::maximum,
             lispb::LanguageKeyword::method_access,
-            lispb::LanguageKeyword::min,
             lispb::LanguageKeyword::minimum,
             lispb::LanguageKeyword::namespace_,
             lispb::LanguageKeyword::nodiscard,
@@ -2145,7 +1894,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::nonempty,
             lispb::LanguageKeyword::nonnegative,
             lispb::LanguageKeyword::nonzero,
-            lispb::LanguageKeyword::options_provider,
             lispb::LanguageKeyword::positive,
             lispb::LanguageKeyword::prelude,
             lispb::LanguageKeyword::epilogue,
@@ -2155,15 +1903,12 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::serialized_name,
             lispb::LanguageKeyword::source,
             lispb::LanguageKeyword::static_,
-            lispb::LanguageKeyword::step,
-            lispb::LanguageKeyword::storage,
             lispb::LanguageKeyword::rvalue_reference,
             lispb::LanguageKeyword::tag,
             lispb::LanguageKeyword::target_name,
             lispb::LanguageKeyword::target_storage,
             lispb::LanguageKeyword::target_access,
             lispb::LanguageKeyword::template_parameters,
-            lispb::LanguageKeyword::tooltip,
             lispb::LanguageKeyword::trailing_return_type,
             lispb::LanguageKeyword::using_declarations,
             lispb::LanguageKeyword::validation,
@@ -2180,9 +1925,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::formatter,
             lispb::LanguageKeyword::cycle_next,
             lispb::LanguageKeyword::cycle_previous,
-            lispb::LanguageKeyword::shared,
-            lispb::LanguageKeyword::keyboard_mouse,
-            lispb::LanguageKeyword::controller,
             lispb::LanguageKeyword::function,
             lispb::LanguageKeyword::parameter,
             lispb::LanguageKeyword::class_,
@@ -2202,8 +1944,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::constructor,
             lispb::LanguageKeyword::positional,
             lispb::LanguageKeyword::reader_includes,
-            lispb::LanguageKeyword::control,
-            lispb::LanguageKeyword::setting,
             lispb::LanguageKeyword::group,
             lispb::LanguageKeyword::code,
             lispb::LanguageKeyword::pointer,
@@ -2217,52 +1957,45 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
         PackedStrings{
             "+\000-\000*\000/\000quote\000quasiquote\000unquote\000unquote-splicing\000let\000for/"
             "list\000splice\000gensym\000define\000defmacro\000import\000export-"
-            "cpp\000map\000floating-point\000external-type\000bool\000settings-"
-            "module\000include\000&rest\000enum\000integer-scalar\000record\000packed-"
+            "cpp\000map\000floating-point\000external-type\000bool\000include\000&"
+            "rest\000enum\000integer-scalar\000record\000packed-"
             "record\000struct\000table\000facade\000tagged-union\000value\000form\000ieee754-"
             "binary16\000ieee754-binary32\000ieee754-"
-            "binary64\000signed\000none\000equality\000three-way\000toggle\000choice\000float-"
-            "range\000integer-range\000custom\000append-columns\000availability-provider\000bind-"
-            "access\000bit-width\000bits\000body\000category\000case\000enum-"
-            "accessor\000comparison\000const\000constexpr\000constraint-policy\000count\000custom-"
-            "row\000default\000definition-in-source\000definitions-in-"
-            "source\000dependencies\000device\000description\000display-name\000enum-"
+            "binary64\000signed\000none\000equality\000three-way\000append-columns\000bind-"
+            "access\000bit-width\000bits\000body\000case\000enum-"
+            "accessor\000comparison\000const\000constexpr\000constraint-"
+            "policy\000count\000default\000definition-in-source\000definitions-in-"
+            "source\000dependencies\000description\000display-name\000enum-"
             "array\000index\000equivalent-accessor\000equivalent-constructor\000equivalent-"
             "member\000equivalent-type\000export-specifier\000field-enum-name\000field-mask-"
             "name\000finite\000format\000friend-kind\000friends\000generate-member-"
             "names\000header\000helpers\000operators\000inline\000inline-members\000invalid-"
-            "value\000mask-dimensions\000mask-field\000max\000maximum\000method-"
-            "access\000min\000minimum\000namespace\000nodiscard\000noexcept\000nonempty\000nonnegat"
-            "ive\000nonzero\000options-"
-            "provider\000positive\000prelude\000epilogue\000requires\000s7-"
-            "constructors\000sentinel\000serialized-"
-            "name\000source\000static\000step\000storage\000rvalue-reference\000tag\000target-"
-            "name\000target-storage\000target-access\000template-parameters\000tooltip\000trailing-"
-            "return-type\000using-declarations\000validation\000validation-"
+            "value\000mask-dimensions\000mask-field\000maximum\000method-"
+            "access\000minimum\000namespace\000nodiscard\000noexcept\000nonempty\000nonnegative\000"
+            "nonzero\000positive\000prelude\000epilogue\000requires\000s7-"
+            "constructors\000sentinel\000serialized-name\000source\000static\000rvalue-"
+            "reference\000tag\000target-name\000target-storage\000target-access\000template-"
+            "parameters\000trailing-return-type\000using-declarations\000validation\000validation-"
             "dependencies\000pack\000groups\000contiguous-groups\000dec-pre\000to-string\000to-"
             "display-string\000to-serialized-string\000try-parse-"
             "serialized\000traits\000formatter\000cycle-next\000cycle-"
-            "previous\000shared\000keyboard-"
-            "mouse\000controller\000function\000parameter\000class\000public\000protected\000privat"
-            "e\000type-ref\000member\000column\000view-function\000mutable-view-"
+            "previous\000function\000parameter\000class\000public\000protected\000private\000type-"
+            "ref\000member\000column\000view-function\000mutable-view-"
             "function\000projections\000cpp\000s7\000exclude\000all\000constructor\000positional"
-            "\000reader-"
-            "includes\000control\000setting\000group\000code\000pointer\000reference\000method\000l"
-            "ine-length\000indent-width\000true\000false",
-            std::array<std::uint16_t, 169>{
-                0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,
-                84,   93,   100,  111,  115,  130,  144,  149,  165,  173,  179,  184,  199,
-                206,  220,  227,  233,  240,  253,  259,  264,  281,  298,  315,  322,  327,
-                336,  346,  353,  360,  372,  386,  393,  408,  430,  442,  452,  457,  462,
-                471,  476,  490,  501,  507,  517,  535,  541,  552,  560,  581,  603,  616,
-                623,  635,  648,  659,  665,  685,  708,  726,  742,  759,  775,  791,  798,
-                805,  817,  825,  847,  854,  862,  872,  879,  894,  908,  924,  935,  939,
-                947,  961,  965,  973,  983,  993,  1002, 1011, 1023, 1031, 1048, 1057, 1065,
-                1074, 1083, 1099, 1108, 1124, 1131, 1138, 1143, 1151, 1168, 1172, 1184, 1199,
-                1213, 1233, 1241, 1262, 1281, 1292, 1316, 1321, 1328, 1346, 1354, 1364, 1382,
-                1403, 1424, 1431, 1441, 1452, 1467, 1474, 1489, 1500, 1509, 1519, 1525, 1532,
-                1542, 1550, 1559, 1566, 1573, 1587, 1609, 1621, 1625, 1628, 1636, 1640, 1652,
-                1663, 1679, 1687, 1695, 1701, 1706, 1714, 1724, 1731, 1743, 1756, 1761, 1767},
+            "\000reader-includes\000group\000code\000pointer\000reference\000method\000line-"
+            "length\000indent-width\000true\000false",
+            std::array<std::uint16_t, 148>{
+                0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
+                93,   100,  111,  115,  130,  144,  149,  157,  163,  168,  183,  190,  204,  211,
+                217,  224,  237,  243,  248,  265,  282,  299,  306,  311,  320,  330,  345,  357,
+                367,  372,  377,  382,  396,  407,  413,  423,  441,  447,  455,  476,  498,  511,
+                523,  536,  547,  553,  573,  596,  614,  630,  647,  663,  679,  686,  693,  705,
+                713,  735,  742,  750,  760,  767,  782,  796,  812,  823,  831,  845,  853,  863,
+                873,  882,  891,  903,  911,  920,  928,  937,  946,  962,  971,  987,  994,  1001,
+                1018, 1022, 1034, 1049, 1063, 1083, 1104, 1123, 1134, 1158, 1163, 1170, 1188, 1196,
+                1206, 1224, 1245, 1266, 1273, 1283, 1294, 1309, 1318, 1328, 1334, 1341, 1351, 1359,
+                1368, 1375, 1382, 1396, 1418, 1430, 1434, 1437, 1445, 1449, 1461, 1472, 1488, 1494,
+                1499, 1507, 1517, 1524, 1536, 1549, 1554, 1560},
         },
     },
 };
