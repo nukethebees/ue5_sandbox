@@ -248,8 +248,6 @@
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
   (diagnostic diagnostic_string record_positional_constructor_must_require_every_field
     "Record '{}' positional constructor must require every field")
-  (diagnostic diagnostic_string expected_pointer_or_reference_got
-    "expected 'pointer' or 'reference'; got '{}'")
   (diagnostic diagnostic_string table_column_path_requires_a_nested_column
     "Table column path requires a nested column: {}")
   (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
@@ -364,13 +362,6 @@
     "Member collides with compact view API: {}")
   (diagnostic diagnostic_string single_allocation_flattened_leaf_name_collision
     "Single-allocation flattened leaf name collision: {}")
-  (diagnostic diagnostic_string must_have_methods "{} must have methods")
-  (diagnostic diagnostic_string definitions_in_source_require_a_source_output
-    "{} definitions in source require a source output")
-  (diagnostic diagnostic_string reference_targets_cannot_have_target_validation
-    "{} reference targets cannot have target validation")
-  (diagnostic diagnostic_string target_member_collides_with_bind
-    "{} target member collides with bind")
   (diagnostic diagnostic_string function_deleted_function_cannot_be_an_out_of_line_definition
     "Function '{}' deleted function cannot be an out-of-line definition")
   (diagnostic diagnostic_string duplicate_binding "duplicate binding '{}'")
@@ -489,8 +480,6 @@
     "SOA '{}' mask field '{}' has duplicate dimension names")
   (diagnostic diagnostic_string_string append_column_must_name_a_direct_array_member
     "{} append column must name a direct array member: {}")
-  (diagnostic diagnostic_string_string method_collides_with_a_generated_member
-    "{} method '{}' collides with a generated member")
   (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
     "Generated C++ name collision in module '{}': {}")
   (diagnostic diagnostic_string_string must_be_an_integer_got "{} must be an integer, got {}")
