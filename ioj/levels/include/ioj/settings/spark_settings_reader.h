@@ -18,11 +18,20 @@ struct TypeReader<presentation::SparkRendererSettings>
         if constexpr (I == 0ULL) {
             check(constraints::positive);
         }
-        if constexpr (I == 1ULL || (I >= 3ULL && I <= 5ULL)) {
+        if constexpr (I == 1ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
         if constexpr (I == 2ULL) {
             check(constraints::finite);
+        }
+        if constexpr (I == 3ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 4ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 5ULL) {
+            check(constraints::nonnegative, constraints::finite);
         }
     }
 };
@@ -33,11 +42,14 @@ struct TypeReader<presentation::SparkBurstStyle> : RecordReader<presentation::Sp
         if constexpr (I == 0ULL) {
             check(constraints::nonnegative);
         }
-        if constexpr (I == 4ULL || I == 6ULL) {
+        if constexpr (I == 4ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
         if constexpr (I == 5ULL) {
             check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(180ULL));
+        }
+        if constexpr (I == 6ULL) {
+            check(constraints::nonnegative, constraints::finite);
         }
     }
 };

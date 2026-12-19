@@ -13,7 +13,22 @@ template <>
 struct TypeReader<sim::PlayerSimConfig> : RecordReader<sim::PlayerSimConfig> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I >= 14ULL && I <= 19ULL) {
+        if constexpr (I == 14ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 15ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 16ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 17ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 18ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 19ULL) {
             check(constraints::finite);
         }
     }

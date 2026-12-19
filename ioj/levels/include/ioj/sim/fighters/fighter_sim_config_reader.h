@@ -13,7 +13,13 @@ template <>
 struct TypeReader<sim::FighterSimConfig> : RecordReader<sim::FighterSimConfig> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr ((I >= 4ULL && I <= 5ULL) || I == 19ULL) {
+        if constexpr (I == 4ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 5ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 19ULL) {
             check(constraints::finite);
         }
     }

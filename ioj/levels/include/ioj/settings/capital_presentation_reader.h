@@ -17,7 +17,10 @@ struct TypeReader<settings::CapitalPresentation> : RecordReader<settings::Capita
         if constexpr (I == 0ULL) {
             check(constraints::nonnegative);
         }
-        if constexpr (I >= 1ULL && I <= 2ULL) {
+        if constexpr (I == 1ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 2ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
     }

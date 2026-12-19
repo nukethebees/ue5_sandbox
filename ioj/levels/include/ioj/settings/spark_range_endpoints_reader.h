@@ -14,7 +14,10 @@ struct TypeReader<presentation::SparkRangeEndpoints>
     : RecordReader<presentation::SparkRangeEndpoints> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 1ULL) {
+        if constexpr (I == 0ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
     }

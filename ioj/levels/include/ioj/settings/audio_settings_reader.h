@@ -13,7 +13,16 @@ template <>
 struct TypeReader<AudioSettings> : RecordReader<AudioSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 3ULL) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        }
+        if constexpr (I == 2ULL) {
+            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        }
+        if constexpr (I == 3ULL) {
             check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
         }
     }

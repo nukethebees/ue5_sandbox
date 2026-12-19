@@ -13,7 +13,10 @@ template <>
 struct TypeReader<sim::OverlapResponseConfig> : RecordReader<sim::OverlapResponseConfig> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I >= 1ULL && I <= 2ULL) {
+        if constexpr (I == 1ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 2ULL) {
             check(constraints::finite);
         }
     }

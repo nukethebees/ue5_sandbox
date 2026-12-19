@@ -28,7 +28,13 @@ struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSetting
         if constexpr (I == 1ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
-        if constexpr (I >= 2ULL && I <= 4ULL) {
+        if constexpr (I == 2ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 3ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 4ULL) {
             check(constraints::finite);
         }
     }
@@ -62,11 +68,14 @@ template <>
 struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLaneSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL || I == 2ULL) {
+        if constexpr (I == 0ULL) {
             check(constraints::finite);
         }
         if constexpr (I == 1ULL) {
             check(constraints::positive, constraints::finite);
+        }
+        if constexpr (I == 2ULL) {
+            check(constraints::finite);
         }
     }
 };
@@ -74,11 +83,17 @@ template <>
 struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::BrightStarSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL || (I >= 2ULL && I <= 3ULL)) {
+        if constexpr (I == 0ULL) {
             check(constraints::finite);
         }
         if constexpr (I == 1ULL) {
             check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 2ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 3ULL) {
+            check(constraints::finite);
         }
     }
 };
@@ -86,7 +101,10 @@ template <>
 struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 1ULL) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
             check(constraints::finite);
         }
     }
