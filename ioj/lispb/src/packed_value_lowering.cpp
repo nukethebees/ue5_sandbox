@@ -87,7 +87,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         constructors_.push_back(default_constructor(invalid.has_value() || !contains_union(type_)));
-        std::vector<ResolvedChildId> selection;
+        std::vector<std::size_t> selection;
         if (!factories(type_, "", selection)) {
             constructor("", selection);
         }
@@ -129,6 +129,9 @@ class PackedEmitter : public CppIRBuilder {
     }
     auto path(std::string const& prefix, ResolvedChildId id) const -> std::string {
         return prefix + soa_namespace_name(context_.text(context_.semantic.children.name[id]));
+    }
+    auto case_path(std::string const& prefix, EnumeratorId value) const -> std::string {
+        return prefix + soa_namespace_name(context_.text(graph_.enums.enumerator_name[value]));
     }
     auto record_invalid(TypeId logical) const -> std::optional<std::uint64_t> {
         return logical.kind() == K::record ? graph_.records.invalid_value[logical] : std::nullopt;
@@ -607,22 +610,21 @@ class PackedEmitter : public CppIRBuilder {
             return valid;
         }
 
-        auto const tag{graph_.tagged_unions.tag[logical]};
-        auto const enumeration{child(tag)};
-        auto const name{path(prefix, tag)};
+        auto const enumeration{graph_.tagged_unions.tags[logical]};
+        auto const name{prefix + "kind"};
         field(enumeration, name, offset, guard, false, false);
         offset += graph_.bit_width(enumeration);
         auto const values{graph_.enums.values(enumeration)};
         std::size_t ordinal{};
         std::vector<Predicate> cases;
-        for (auto member : graph_.tagged_unions.cases[logical]) {
-            auto const active{binary(BinaryOperator::equal,
-                                     extract(name + "_layout"),
-                                     tag_code(enumeration, values[ordinal++]))};
+        for (auto payload : graph_.tagged_unions.cases(logical)) {
+            auto const value{values[ordinal++]};
+            auto const active{binary(
+                BinaryOperator::equal, extract(name + "_layout"), tag_code(enumeration, value))};
             Predicate check;
-            if (auto const payload{child(member)}; is_valid(payload)) {
-                check =
-                    field(payload, path(prefix, member), offset, all({guard, active}), false, true);
+            if (is_valid(payload)) {
+                check = field(
+                    payload, case_path(prefix, value), offset, all({guard, active}), false, true);
             }
             cases.push_back(all({active, check}));
         }
@@ -699,25 +701,30 @@ class PackedEmitter : public CppIRBuilder {
         return argument;
     }
 
-    auto factories(TypeId logical,
-                   std::string const& prefix,
-                   std::vector<ResolvedChildId>& selection) -> bool {
+    auto factories(TypeId logical, std::string const& prefix, std::vector<std::size_t>& selection)
+        -> bool {
         bool emitted{};
         if (logical.kind() == K::record) {
-            for (auto member : graph_.records.members[logical]) {
+            auto const members{graph_.records.members[logical]};
+            auto const count{members.size()};
+            for (std::size_t i{}; i < count; ++i) {
+                auto const member{members[i]};
                 auto const target{child(member)};
                 if (!composite(target.kind()) || typed(target, false)) {
                     continue;
                 }
-                selection.push_back(member);
+                selection.push_back(i);
                 emitted |= factories(target, path(prefix, member) + "_", selection);
                 selection.pop_back();
             }
         } else if (logical.kind() == K::tagged_union) {
-            for (auto member : graph_.tagged_unions.cases[logical]) {
-                auto const target{child(member)};
-                auto const name{path(prefix, member)};
-                selection.push_back(member);
+            auto const cases{graph_.tagged_unions.cases(logical)};
+            auto const values{graph_.enums.values(graph_.tagged_unions.tags[logical])};
+            auto const count{cases.size()};
+            for (std::size_t i{}; i < count; ++i) {
+                auto const target{cases[i]};
+                auto const name{case_path(prefix, values[i])};
+                selection.push_back(i);
                 if (composite(target.kind()) && !typed(target, true)) {
                     factories(target, name + "_", selection);
                 }
@@ -731,7 +738,7 @@ class PackedEmitter : public CppIRBuilder {
         return emitted;
     }
 
-    void constructor(std::string const& factory, std::span<ResolvedChildId const> selection) {
+    void constructor(std::string const& factory, std::span<std::size_t const> selection) {
         std::vector<FunctionParameterId> params;
         std::vector<Expr> encoded;
         Nodes body;
@@ -757,12 +764,15 @@ class PackedEmitter : public CppIRBuilder {
         auto collect = [&](auto&& self,
                            TypeId logical,
                            std::string const& prefix,
-                           std::span<ResolvedChildId const> route) -> void {
+                           std::span<std::size_t const> route) -> void {
             if (logical.kind() == K::record) {
-                for (auto member : graph_.records.members[logical]) {
+                auto const members{graph_.records.members[logical]};
+                auto const count{members.size()};
+                for (std::size_t i{}; i < count; ++i) {
+                    auto const member{members[i]};
                     auto const target{child(member)};
                     auto const name{path(prefix, member)};
-                    if (!route.empty() && member == route.front()) {
+                    if (!route.empty() && i == route.front()) {
                         self(self, target, name + "_", route.subspan(1));
                     } else if (target.kind() == K::record && !typed(target, false)) {
                         self(self, target, name + "_", {});
@@ -771,15 +781,12 @@ class PackedEmitter : public CppIRBuilder {
                     }
                 }
             } else if (logical.kind() == K::tagged_union) {
-                auto const tag{graph_.tagged_unions.tag[logical]};
-                auto const cases{graph_.tagged_unions.cases[logical]};
-                auto const member{route.front()};
-                auto const index{
-                    static_cast<std::size_t>(std::ranges::find(cases, member) - cases.begin())};
-                auto const code{tag_code(child(tag), graph_.enums.values(child(tag))[index])};
-                encoded.push_back(pack(path(prefix, tag) + "_layout", code));
-                auto const target{child(member)};
-                auto const name{path(prefix, member)};
+                auto const tag{graph_.tagged_unions.tags[logical]};
+                auto const index{route.front()};
+                auto const value{graph_.enums.values(tag)[index]};
+                encoded.push_back(pack(prefix + "kind_layout", tag_code(tag, value)));
+                auto const target{graph_.tagged_unions.cases(logical)[index]};
+                auto const name{case_path(prefix, value)};
                 if (route.size() > 1 || (target.kind() == K::record && !typed(target, true))) {
                     self(self, target, name + "_", route.subspan(1));
                 } else if (is_valid(target)) {

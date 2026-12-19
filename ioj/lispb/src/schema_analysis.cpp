@@ -868,7 +868,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
     auto& unions{graph.tagged_unions};
 
     std::optional<FormId> tag_form;
-    std::vector<ResolvedChildId> cases;
+    auto const case_start{unions.case_types.size()};
     auto const start{graph.enums.enumerator_name.size()};
 
     for (auto const [declaration, head] : fields->declarations()) {
@@ -893,20 +893,21 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
         auto const alternative{std::move(*alternative_result)};
 
         RETURN_IF_ERROR(analyze_enumerator(id, alternative, start));
-        auto const value{
-            EnumeratorId{static_cast<std::uint32_t>(graph.enums.enumerator_name.size())}};
 
-        auto& children{semantic.children};
-        auto const child{children.append()};
-        children.name[child] = graph.enums.enumerator_name[value];
-
+        auto& payload{unions.case_types.emplace_back()};
         if (has_payload) {
-            auto type_result{analyze_type_expression(alternative.positional(1))};
-            RETURN_IF_ERROR(type_result);
-            children.type.set(child, *type_result);
-        }
+            auto type{analyze_type_expression(alternative.positional(1))};
+            RETURN_IF_ERROR(type);
+            if (!type->plain()) {
+                return diagnostics
+                    .add<DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding>(
+                        forms.token_span(tokens, alternative.positional(1)),
+                        str(graph.enums.enumerator_name.back()),
+                        declaration_name(id));
+            }
 
-        cases.push_back(child);
+            payload = type->type;
+        }
     }
 
     if (!tag_form) {
@@ -914,14 +915,14 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
                                                               P::tag);
     }
 
-    if (cases.empty()) {
+    if (case_start == unions.case_types.size()) {
         return diagnostics.add<DiagnosticKind::tagged_union_requires_at_least_one_case>(
             forms.token_span(tokens, form));
     }
 
-    auto const tag{semantic.children.type.type(unions.tag[id])};
+    auto const tag{unions.tags[id]};
     RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, start));
-    unions.cases.set(id, cases);
+    unions.case_ranges[id] = declaration_range(case_start, unions.case_types.size());
 
     return {};
 }
@@ -1111,11 +1112,8 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
         FileBinding binding{source, *name, form, *word};
         if (*word == P::tagged_union) {
             auto const tag{graph.register_type(P::enum_)};
-            auto const discriminator{semantic.children.append()};
-            semantic.children.name[discriminator] = sources.strings().intern("kind");
-            semantic.children.type.set(discriminator, {tag});
             binding.type = graph.register_type(*word);
-            graph.tagged_unions.tag[binding.type] = discriminator;
+            graph.tagged_unions.tags[binding.type] = tag;
         } else {
             binding.type = graph.register_type(*word == P::packed_record ? P::record : *word);
         }
@@ -1239,7 +1237,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
         }
 
         if (type.kind() == P::tagged_union) {
-            members.push_back(semantic.children.type.type(graph.tagged_unions.tag[type]));
+            members.push_back(graph.tagged_unions.tags[type]);
         }
         members.push_back(type);
     }

@@ -85,7 +85,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const& unions{graph.tagged_unions};
     auto const name{str(graph.name(owner))};
 
-    auto const tag{semantic.children.type.type(unions.tag[owner])};
+    auto const tag{unions.tags[owner]};
     auto const& domains{graph.enums};
     auto const row{Enums::Indexing::offset(tag)};
     auto const metadata{domains.metadata.view().resolve()};
@@ -292,20 +292,25 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
         case LanguageKeyword::tagged_union: {
             auto const& unions{graph.tagged_unions};
             TypeBitWidth payload{};
-            for (auto member : unions.cases[type]) {
-                if (!is_valid(children.type.type(member))) {
+            auto const cases{unions.cases(type)};
+            auto const count{cases.size()};
+            for (std::size_t i{}; i < count; ++i) {
+                if (!is_valid(cases[i])) {
                     continue;
                 }
-                auto const bits{child_width(member)};
+
+                auto const bits{graph.bit_width(cases[i])};
                 if (!bits) {
+                    auto const value{graph.enums.values(unions.tags[type])[i]};
                     return diagnostics
                         .add<DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding>(
-                            {}, str(children.name[member]), str(graph.name(type)));
+                            {}, str(graph.enums.enumerator_name[value]), str(graph.name(type)));
                 }
+
                 payload = std::max(payload, bits);
             }
 
-            auto const tag{child_width(unions.tag[type])};
+            auto const tag{graph.bit_width(unions.tags[type])};
             if (payload > 64 - tag) {
                 return diagnostics.add<
                     DiagnosticKind::tagged_union_discriminator_and_payload_exceed_the_encoding>(
@@ -345,10 +350,11 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
             break;
         }
         case LanguageKeyword::tagged_union:
-            RETURN_IF_ERROR(follow(semantic.children.type[graph.tagged_unions.tag[type]]));
-
-            for (auto const id : graph.tagged_unions.cases[type]) {
-                RETURN_IF_ERROR(follow(semantic.children.type[id]));
+            RETURN_IF_ERROR(visit(graph.tagged_unions.tags[type]));
+            for (auto payload : graph.tagged_unions.cases(type)) {
+                if (is_valid(payload)) {
+                    RETURN_IF_ERROR(visit(payload));
+                }
             }
             break;
 
@@ -390,7 +396,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::tagged_union: {
             auto& rows{tagged_unions};
 
-            detail::append_defaults(rows.tag, rows.cases);
+            detail::append_defaults(rows.tags, rows.case_ranges);
             break;
         }
         case LanguageKeyword::table: {

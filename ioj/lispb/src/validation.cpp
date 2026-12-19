@@ -308,9 +308,11 @@ class Validator {
                          TypeId type,
                          std::string const& prefix,
                          bool writable) -> DiagnosticId {
-            auto field = [&](ResolvedChildId id, bool mutable_field, bool payload) -> DiagnosticId {
-                auto const path{prefix + soa_namespace_name(view(children.name[id]))};
-                auto const target{children.type.type(id)};
+            auto field = [&](std::string_view field_name,
+                             TypeId target,
+                             bool mutable_field,
+                             bool payload) -> DiagnosticId {
+                auto const path{prefix + soa_namespace_name(field_name)};
                 auto const kind{target.kind()};
                 auto const typed{output.packed_owner(graph_, target)};
                 if (payload && (kind != K::tagged_union || typed) &&
@@ -365,12 +367,18 @@ class Validator {
             };
             if (type.kind() == K::record) {
                 for (auto member : graph_.records.members[type]) {
-                    RETURN_IF_ERROR(field(member, writable, false));
+                    RETURN_IF_ERROR(field(
+                        view(children.name[member]), children.type.type(member), writable, false));
                 }
             } else {
-                RETURN_IF_ERROR(field(graph_.tagged_unions.tag[type], false, false));
-                for (auto member : graph_.tagged_unions.cases[type]) {
-                    RETURN_IF_ERROR(field(member, false, true));
+                auto const tag{graph_.tagged_unions.tags[type]};
+                RETURN_IF_ERROR(field("kind", tag, false, false));
+                auto const values{graph_.enums.values(tag)};
+                std::size_t ordinal{};
+                for (auto payload : graph_.tagged_unions.cases(type)) {
+                    auto const value{values[ordinal++]};
+                    RETURN_IF_ERROR(
+                        field(view(graph_.enums.enumerator_name[value]), payload, false, true));
                 }
             }
             return {};
@@ -580,17 +588,19 @@ class Validator {
 
                         break;
                     }
-                    case LanguageKeyword::tagged_union:
-                        for (auto child : graph_.tagged_unions.cases[value]) {
-                            auto const& children{semantic_.children};
-                            if (is_valid(children.type.type(child))) {
+                    case LanguageKeyword::tagged_union: {
+                        auto const values{graph_.enums.values(graph_.tagged_unions.tags[value])};
+                        std::size_t ordinal{};
+                        for (auto payload : graph_.tagged_unions.cases(value)) {
+                            auto const item{values[ordinal++]};
+                            if (is_valid(payload)) {
                                 RETURN_IF_ERROR(require_identifier(
-                                    soa_namespace_name(text(children.name[child])),
+                                    soa_namespace_name(text(graph_.enums.enumerator_name[item])),
                                     "case accessor"));
                             }
                         }
-
                         break;
+                    }
                     case LanguageKeyword::integer_scalar: {
                         auto const domain{value};
                         for (auto const& code : graph_.integer_scalars.named_codes[domain]) {

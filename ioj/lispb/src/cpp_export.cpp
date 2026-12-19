@@ -265,10 +265,10 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
             case K::tagged_union:
                 RETURN_IF_ERROR(
-                    bind(children.type[graph.tagged_unions.tag[owner]], {}, Use::encoded));
-                for (auto child : graph.tagged_unions.cases[owner]) {
-                    if (auto ref{children.type[child]}; is_valid(ref.type)) {
-                        RETURN_IF_ERROR(bind(ref, {}, Use::encoded));
+                    bind(TypeExpression{graph.tagged_unions.tags[owner]}, {}, Use::encoded));
+                for (auto payload : graph.tagged_unions.cases(owner)) {
+                    if (is_valid(payload)) {
+                        RETURN_IF_ERROR(bind(TypeExpression{payload}, {}, Use::encoded));
                     }
                 }
                 break;
@@ -292,9 +292,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         self(self, children.type.type(member), false);
                     }
                 } else if (type.kind() == K::tagged_union) {
-                    self(self, children.type.type(graph.tagged_unions.tag[type]), false);
-                    for (auto member : graph.tagged_unions.cases[type]) {
-                        if (auto const target{children.type.type(member)}; is_valid(target)) {
+                    self(self, graph.tagged_unions.tags[type], false);
+                    for (auto target : graph.tagged_unions.cases(type)) {
+                        if (is_valid(target)) {
                             self(self, target, true);
                         }
                     }
