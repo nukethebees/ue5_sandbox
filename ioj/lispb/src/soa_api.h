@@ -1,27 +1,18 @@
 #pragma once
 
-#include "lowered_soa.h"
 #include "lowering_context.h"
 #include "soa_receiver.h"
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/soas.h>
 
-#include <span>
 #include <string>
-#include <string_view>
 
 namespace lispb::cpp::detail {
 
 auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes;
 auto soa_row_operations(LoweringContext& ctx,
-                        TypeId schema,
                         SoaReceiver receiver,
                         std::string const& type_name,
                         CppTypeId base) -> CppTypeId;
-auto lower_soa_api(LoweringContext& ctx,
-                   TypeId schema,
-                   SoaReceiver receiver,
-                   std::string const& type_name) -> LoweredSoa;
 }

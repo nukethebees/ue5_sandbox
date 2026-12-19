@@ -43,7 +43,6 @@ target_sources(lispb
     src/record_reader_lowering.cpp
     src/schema_analysis.cpp
     src/soa_api.cpp
-    src/soa_body.cpp
     src/soa_lowering.cpp
     src/soas.cpp
     src/source_formatter.cpp

@@ -55,10 +55,6 @@
     "expected a scalar initializer or #s7 expression")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
     "expected a scalar initializer or #cpp expression")
-  (diagnostic diagnostic_no_arguments mutable_view_function
-    "view-function must be const; use mutable-view-function for a mutable receiver")
-  (diagnostic diagnostic_no_arguments append_columns_requires_an_owning_soa_function
-    "append-columns requires an owning SOA function")
   (diagnostic diagnostic_no_arguments mask_dimensions_must_be_a_list
     "mask-dimensions must be a list")
   (diagnostic diagnostic_no_arguments
@@ -248,8 +244,6 @@
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
   (diagnostic diagnostic_string record_positional_constructor_must_require_every_field
     "Record '{}' positional constructor must require every field")
-  (diagnostic diagnostic_string table_column_path_requires_a_nested_column
-    "Table column path requires a nested column: {}")
   (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
   (diagnostic diagnostic_string missing_or_unsupported_input "missing or unsupported input: {}")
   (diagnostic diagnostic_string invalid_cpp_export "Invalid C++ export '{}'")
@@ -265,12 +259,6 @@
   (diagnostic diagnostic_string must_not_be_blank "{} must not be blank")
   (diagnostic diagnostic_string has_a_non_defaulted_parameter_after_a_defaulted_one
     "{} has a non-defaulted parameter after a defaulted one")
-  (diagnostic diagnostic_string append_columns_requires_a_mutable_owner_function_without_a_body
-    "{} append-columns requires a mutable owner function without a body or constexpr")
-  (diagnostic diagnostic_string append_columns_requires_one_column_per_parameter
-    "{} append-columns requires one column per parameter")
-  (diagnostic diagnostic_string append_columns_parameters_must_be_passed_by_value_before_growth
-    "{} append-columns parameters must be passed by value before growth")
   (diagnostic diagnostic_string constexpr_function_requires_a_generated_header_body
     "{} constexpr function requires a generated header body")
   (diagnostic diagnostic_string must_not_be_both_static_and_const
@@ -281,8 +269,6 @@
     "{} function templates must be defined in the header")
   (diagnostic diagnostic_string trailing_return_type_requires_an_auto_return
     "{} trailing return type requires an auto return")
-  (diagnostic diagnostic_string append_columns_must_return_a_row_index_or_row_id
-    "{} append-columns must return a row index or row ID")
   (diagnostic diagnostic_string nodiscard_function_must_not_return_void
     "{} nodiscard function must not return void")
   (diagnostic diagnostic_string duplicate_signature "Duplicate {} signature")
@@ -351,11 +337,6 @@
     "SOA '{}' must have exactly one array member of its field-mask type")
   (diagnostic diagnostic_string soa_generated_field_mask_must_contain_at_least_one_field
     "SOA '{}' generated field mask must contain at least one field")
-  (diagnostic diagnostic_string out_of_line_function_requires_a_source_output
-    "{} out-of-line function requires a source output")
-  (diagnostic diagnostic_string static_function_cannot_access_a_receiver_column
-    "{} static function cannot access a receiver column")
-  (diagnostic diagnostic_string collides_with_its_owning_type "{} collides with its owning type")
   (diagnostic diagnostic_string single_allocation_leaf_would_generate_reserved_identifiers
     "Single-allocation leaf would generate reserved identifiers: {}")
   (diagnostic diagnostic_string member_collides_with_compact_view_api
@@ -375,9 +356,6 @@
   (diagnostic diagnostic_string unknown_property "unknown property ':{}'")
   (diagnostic diagnostic_string unexpected_nested_declaration "unexpected nested declaration '{}'")
   (diagnostic diagnostic_string must_be_text_or_a_symbol "{} must be text or a symbol")
-  (diagnostic diagnostic_string unterminated_column_reference_in_soa
-    "Unterminated $column reference in SOA '{}'")
-  (diagnostic diagnostic_string invalid_column_path_in_soa "Invalid $column path in SOA '{}'")
   (diagnostic diagnostic_string unknown_action "Unknown action: {}")
   (diagnostic diagnostic_string unknown_lispb_module "Unknown Lispb module: {}")
   (diagnostic diagnostic_string cannot_load_module "Cannot load module {}")
@@ -439,7 +417,6 @@
     "Record group '{}' names unknown field '{}'")
   (diagnostic diagnostic_string_string record_group_repeats_field
     "Record group '{}' repeats field '{}'")
-  (diagnostic diagnostic_string_string soa_has_no_column "SOA '{}' has no column '{}'")
   (diagnostic diagnostic_string_string cannot_open "cannot open {} ({})")
   (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
   (diagnostic diagnostic_string_string missing_cpp_owner
@@ -478,8 +455,6 @@
     "SOA '{}' mask field '{}' must be a leaf column")
   (diagnostic diagnostic_string_string soa_mask_field_has_duplicate_dimension_names
     "SOA '{}' mask field '{}' has duplicate dimension names")
-  (diagnostic diagnostic_string_string append_column_must_name_a_direct_array_member
-    "{} append column must name a direct array member: {}")
   (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
     "Generated C++ name collision in module '{}': {}")
   (diagnostic diagnostic_string_string must_be_an_integer_got "{} must be an integer, got {}")

@@ -77,7 +77,6 @@
     (none "none" (schema_comparison))
     (equality "equality" (schema_comparison))
     (three_way "three-way" (schema_comparison))
-    (append_columns "append-columns" (schema_function_properties))
     (bit_width "bit-width" (schema_enum_properties schema_integer_scalar_properties))
     (bits "bits" (schema_record_properties))
     (body "body" (schema_function_properties))
@@ -137,7 +136,6 @@
       (schema_tagged_union_declarations schema_s7_projection_properties schema_s7_array_properties))
     (template_parameters "template-parameters" (schema_function_properties))
     (trailing_return_type "trailing-return-type" (schema_function_properties))
-    (using_declarations "using-declarations" (schema_soa_properties))
     (pack "pack" (schema_parameter_properties))
     (groups "groups" (schema_enumerator_properties))
     (contiguous_groups "contiguous-groups" (schema_enum_properties))
@@ -152,7 +150,7 @@
     (formatter "formatter" (schema_enum_helper))
     (cycle_next "cycle-next" (schema_enum_helper))
     (cycle_previous "cycle-previous" (schema_enum_helper))
-    (function "function" (schema_soa_declarations schema_record_declarations))
+    (function "function" (schema_record_declarations))
     (parameter "parameter" (schema_callable_declarations)))
   (value class_ :value 320 :serialized-name "class")
   (keyword-values
@@ -162,8 +160,6 @@
     (type_ref "type-ref" ())
     (member "member" (schema_record_declarations))
     (column "column" (schema_soa_declarations))
-    (view_function "view-function" (schema_soa_declarations))
-    (mutable_view_function "mutable-view-function" (schema_soa_declarations))
     (projections "projections" (schema_record_declarations schema_enum_array_declarations))
     (cpp "cpp" ())
     (s7 "s7"

@@ -25,22 +25,6 @@
 
 namespace lispb::cpp::detail {
 
-auto join_lines(LoweringContext const& ctx, std::span<StringId const> values) -> std::string {
-    std::string result;
-    bool first{true};
-
-    for (auto const value : values) {
-        if (!first) {
-            result += '\n';
-        }
-
-        result += ctx.ir.strings.view(value);
-        first = false;
-    }
-
-    return result;
-}
-
 auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> std::string {
     return module_include_path(ctx.text(settings.header));
 }
@@ -105,10 +89,9 @@ class FunctionLowering : public CppIRBuilder {
                 parameter(type, functions.parameter_name[parameter_id], default_syntax));
         }
 
-        auto const define_in_header{!functions.definition_in_source[schema] &&
-                                    (functions.is_inline[schema] ||
-                                     !functions.body_lines[schema].empty() ||
-                                     functions.append_columns[schema].has_value())};
+        auto const define_in_header{
+            !functions.definition_in_source[schema] &&
+            (functions.is_inline[schema] || !functions.body_lines[schema].empty())};
         auto const trailing{functions.trailing_return_type[schema]};
         auto const return_type{
             ctx.resolve(is_valid(trailing.type) ? trailing : functions.return_type[schema], use)};

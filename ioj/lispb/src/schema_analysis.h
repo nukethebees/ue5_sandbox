@@ -72,13 +72,11 @@ struct SchemaAnalyzer {
         std::vector<StringId> members;
     };
     std::map<TypeId, std::vector<PendingGroup>> pending_groups;
-    std::map<FunctionId, std::vector<StringId>> append_columns;
     std::vector<TypeId> aggregate_order;
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto resolve_record_arguments(TypeId record) -> DiagnosticId;
-    auto resolve_soa_body(TypeId schema, FunctionId function) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
     auto str(StringId id) const -> std::string;
     auto declaration_name(TypeId id) const -> std::string;
@@ -131,8 +129,7 @@ struct SchemaAnalyzer {
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<std::optional<SchemaInitializer>>;
     auto analyze_parameter(FormId form) -> ErrorOr<ParameterId>;
-    auto analyze_function(FormId form, LanguageKeyword head, bool soa_owner = false)
-        -> ErrorOr<FunctionId>;
+    auto analyze_function(FormId form, LanguageKeyword head) -> ErrorOr<FunctionId>;
 
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;

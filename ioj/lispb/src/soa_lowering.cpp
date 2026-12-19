@@ -48,25 +48,17 @@ class SoaLowering : public CppIRBuilder {
 
         auto const& soas{ctx.graph.soas};
         auto const namespace_name{store_text(soa_namespace_name(ctx.text(ctx.graph.name(schema))))};
-        auto source{node_list()};
-
-        auto view_source{node_list()};
         auto views{node_list()};
         auto declarations{node_list()};
 
         declarations.add(forward_declaration(name("Schema"))).new_lines(1);
-        auto const resolved{emit_resolved_views(ctx, schema, view_source, declarations)};
+        auto const resolved{emit_resolved_views(ctx, schema, declarations)};
         views.append(declarations.build()).new_lines(2).append(resolved).new_lines(2);
 
         auto const physical_count{emit_layout(ctx, schema, views)};
         views.new_lines(2);
-        views.append(emit_compact_views(ctx, schema, view_source));
+        views.append(emit_compact_views(ctx, schema));
         header.add(namespace_node(namespace_name, views.build()));
-
-        auto const source_views{view_source.build()};
-        if (!source_views.empty()) {
-            source.add(namespace_node(namespace_name, source_views)).new_lines(2);
-        }
 
         header.new_lines(2).append(section_header("Owner")).new_lines(1);
         auto const count{soas.members[schema].size()};
@@ -75,10 +67,9 @@ class SoaLowering : public CppIRBuilder {
                 std::format("Columns ({} logical, {} physical):", count, physical_count)))
             .new_lines(1);
         describe_columns(ctx, schema, header, "");
-        header.add(emit_container(ctx, schema, source));
+        header.add(emit_container(ctx, schema));
 
-        return DeclarationEmission{
-            .header = header.build(), .source = source.build(), .format_generated = true};
+        return DeclarationEmission{.header = header.build(), .format_generated = true};
     }
 
   private:
@@ -139,10 +130,8 @@ class SoaLowering : public CppIRBuilder {
         }
     }
 
-    auto emit_resolved_views(LoweringContext& ctx,
-                             TypeId schema,
-                             NodeListBuilder& source,
-                             NodeListBuilder& declarations) -> Nodes {
+    auto emit_resolved_views(LoweringContext& ctx, TypeId schema, NodeListBuilder& declarations)
+        -> Nodes {
         auto result{node_list()};
         result
             .add(using_import(
@@ -156,12 +145,12 @@ class SoaLowering : public CppIRBuilder {
             .new_lines(2)
             .add(schema_node(ctx, schema))
             .new_lines(2)
-            .append(emit_pointer_views(ctx, schema, source, declarations));
+            .append(emit_pointer_views(ctx, schema, declarations));
 
         return result.build();
     }
 
-    auto emit_compact_views(LoweringContext& ctx, TypeId schema, NodeListBuilder& source) -> Nodes {
+    auto emit_compact_views(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto result{node_list()};
         result.append(section_header("Compact views")).new_lines(1);
 
@@ -172,13 +161,6 @@ class SoaLowering : public CppIRBuilder {
             auto children{node_list()};
             children.add(using_import(named_type("implementation_type::implementation_type")))
                 .new_lines(1);
-
-            auto api{lower_soa_api(ctx, schema, receiver, name)};
-            children.append(api.header);
-
-            if (!api.source.empty()) {
-                source.append(api.source).new_lines(2);
-            }
 
             auto const record_id{
                 add_record({.name = this->name(store_text(name)),
@@ -191,7 +173,7 @@ class SoaLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto emit_container(LoweringContext& ctx, TypeId schema, NodeListBuilder& source) -> NodeId {
+    auto emit_container(LoweringContext& ctx, TypeId schema) -> NodeId {
         auto const& soas{ctx.graph.soas};
         auto const owner_name{ctx.graph.name(schema)};
         auto const scope{schema_namespace(ctx, schema)};
@@ -202,14 +184,9 @@ class SoaLowering : public CppIRBuilder {
                 "ioj::soa::Owner", NameOrigin::global, {dependency("Owner", "ioj/soa/storage.h")}),
             {named_type(scope + "::CompactView", NameOrigin::global),
              named_type(scope + "::CompactConstView", NameOrigin::global)})};
-        auto const base{
-            soa_row_operations(ctx, schema, SoaReceiver::owner, ctx.text(owner_name), owner)};
+        auto const base{soa_row_operations(ctx, SoaReceiver::owner, ctx.text(owner_name), owner)};
         children.add(using_import(named_type("implementation_type::implementation_type")))
             .new_lines(1);
-
-        auto api{lower_soa_api(ctx, schema, SoaReceiver::owner, ctx.text(owner_name))};
-        children.append(api.header);
-        source.append(api.source).new_lines(2);
 
         auto const created_record{add_record({.name = this->name(owner_name),
                                               .children = children.build(),
@@ -398,13 +375,11 @@ class SoaLowering : public CppIRBuilder {
                                             : "ioj/single_allocation/compact_view.h")}),
             args)};
 
-        return soa_row_operations(ctx, schema, receiver, name, base);
+        return soa_row_operations(ctx, receiver, name, base);
     }
 
-    auto emit_pointer_views(LoweringContext& ctx,
-                            TypeId schema,
-                            NodeListBuilder& source,
-                            NodeListBuilder& declarations) -> Nodes {
+    auto emit_pointer_views(LoweringContext& ctx, TypeId schema, NodeListBuilder& declarations)
+        -> Nodes {
         for (auto view_name : {"View", "ConstView", "CompactView", "CompactConstView"}) {
             declarations.add(forward_declaration(name(view_name))).new_lines(1);
         }
@@ -419,13 +394,6 @@ class SoaLowering : public CppIRBuilder {
             auto wrapper{node_list()};
             wrapper.add(using_import(named_type("implementation_type::implementation_type")))
                 .new_lines(1);
-
-            auto api{lower_soa_api(ctx, schema, receiver, name)};
-            wrapper.append(api.header);
-
-            if (!api.source.empty()) {
-                source.append(api.source).new_lines(1);
-            }
 
             auto const type{add_record({.name = this->name(store_text(name)),
                                         .children = wrapper.build(),

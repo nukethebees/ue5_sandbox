@@ -8,18 +8,10 @@
 #include <lispb/syntax_indices.h>
 #include <lispb/type_expressions.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <vector>
 
 namespace lispb {
-
-struct ColumnReference {
-    std::size_t begin;
-    std::size_t end;
-    std::vector<SoaColumnId> path;
-};
 
 struct Functions {
     using Indexing = OneBasedIndex<FunctionId>;
@@ -36,8 +28,6 @@ struct Functions {
     TypeExpressions<Indexing> return_type;
     ListColumn<ParameterId, Indexing> parameters;
     ListColumn<StringId, Indexing> body_lines;
-    Column<std::optional<std::vector<SoaColumnId>>> append_columns;
-    Column<std::vector<ColumnReference>> columns;
     ListColumn<TypeId, Indexing> dependencies;
     TypeExpressions<Indexing> trailing_return_type;
     Column<std::uint8_t> is_const;

@@ -1,35 +1,23 @@
 #include "soa_api.h"
 
-#include "lowered_soa.h"
 #include "lowering_context.h"
-#include "lowering_utils.h"
 #include "soa_receiver.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/declaration_indices.h>
-#include <lispb/functions.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/schema_range.h>
-#include <lispb/semantic_model.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
-#include <algorithm>
-#include <cstddef>
-#include <format>
-#include <span>
 #include <string>
-#include <string_view>
-#include <utility>
 #include <vector>
 
 namespace lispb::cpp::detail {
@@ -43,13 +31,9 @@ class SoaApiLowering : public CppIRBuilder {
     /* **************************************** */
     // Lowering
     /* **************************************** */
-    auto soa_row_operations(LoweringContext& ctx,
-                            TypeId schema,
-                            SoaReceiver receiver,
-                            std::string const& type_name,
-                            CppTypeId base) -> CppTypeId {
-        if (receiver == SoaReceiver::const_view ||
-            has_custom_row_function(ctx, schema, receiver, "set")) {
+    auto soa_row_operations(SoaReceiver receiver, std::string const& type_name, CppTypeId base)
+        -> CppTypeId {
+        if (receiver == SoaReceiver::const_view) {
             return base;
         }
 
@@ -62,101 +46,6 @@ class SoaApiLowering : public CppIRBuilder {
                                                         ? "ioj/single_allocation/operations.h"
                                                         : "ioj/single_allocation/view.h")}),
                              {named_type(type_name), base});
-    }
-
-    auto lower_soa_api(LoweringContext& parent_context,
-                       TypeId schema,
-                       SoaReceiver const receiver,
-                       std::string const& type_name) -> LoweredSoa {
-        auto& ctx{parent_context};
-        auto const& soas{ctx.graph.soas};
-        auto header{node_list()};
-        auto source{node_list()};
-
-        for (auto const alias : soas.using_declarations[schema]) {
-            header.add(raw(std::format("using {};", ctx.text(alias)))).new_lines(1);
-        }
-
-        auto append = [&](std::span<lispb::FunctionId const> const functions) {
-            for (auto const function_id : functions) {
-                auto const& function_schemas{ctx.semantic.functions};
-                auto const body{expand_columns(ctx, function_id, receiver)};
-                auto dependencies{
-                    schema_dependencies(ctx, function_schemas.dependencies[function_id])};
-                Nodes implementation{raw_parts(body, dependencies)};
-
-                if (function_schemas.append_columns[function_id]) {
-                    auto const& columns{*function_schemas.append_columns[function_id]};
-                    auto const parameters{function_schemas.parameters[function_id]};
-                    std::string index_name{"row"};
-
-                    while (std::ranges::any_of(parameters, [&](auto parameter_id) {
-                        return ctx.text(function_schemas.parameter_name[parameter_id]) ==
-                               index_name;
-                    })) {
-                        index_name += '_';
-                    }
-
-                    auto const index{named(index_name)};
-                    auto append_body{node_list()};
-                    append_body.add(variable("auto const", index_name, this_member_call("num")))
-                        .add(expr_stmt(this_member_call("add_defaulted", {literal(1)})));
-                    auto const count{columns.size()};
-
-                    for (std::size_t column{}; column < count; ++column) {
-                        append_body.add(assignment(
-                            subscript(member_call(this_member_call("view"),
-                                                  ctx.text(soas.column_name[columns[column]])),
-                                      index),
-                            named(function_schemas.parameter_name[parameters[column]])));
-                    }
-
-                    auto const trailing{function_schemas.trailing_return_type[function_id]};
-                    auto const return_type{ctx.resolve(
-                        is_valid(trailing.type) ? trailing
-                                                : function_schemas.return_type[function_id])};
-                    auto const spelling{type_spelling(return_type)};
-                    append_body.add(return_stmt(spelling == "auto" || spelling == "decltype(auto)"
-                                                    ? index
-                                                    : init_list({index}, return_type)));
-                    implementation = append_body.build();
-                }
-
-                auto const spec{lower_schema_function(
-                    ctx, schema, function_id, std::move(implementation), true)};
-                if (function_schemas.definition_in_source[function_id]) {
-                    auto const return_syntax{spec.return_syntax};
-                    auto const return_spelling{type_spelling(spec.return_type)};
-                    auto const use_trailing_return{return_syntax == ReturnSyntax::direct &&
-                                                   return_spelling != "auto" &&
-                                                   return_spelling != "decltype(auto)"};
-
-                    auto const published{add_function(spec)};
-                    header.add(declaration(published)).new_lines(1);
-                    source
-                        .add(definition(published,
-                                        intern_type(type_name),
-                                        use_trailing_return ? ReturnSyntax::trailing
-                                                            : return_syntax))
-                        .new_lines(2);
-                } else {
-                    header.add(header_function(add_function(spec))).new_lines(1);
-                }
-            }
-        };
-
-        if (receiver == SoaReceiver::owner) {
-            append(soas.functions[schema]);
-
-        } else {
-            append(soas.const_view_functions[schema]);
-
-            if (receiver == SoaReceiver::mutable_view) {
-                append(soas.mutable_view_functions[schema]);
-            }
-        }
-
-        return LoweredSoa{header.build(), source.build()};
     }
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
@@ -235,51 +124,6 @@ class SoaApiLowering : public CppIRBuilder {
 
         return result.build();
     }
-
-  private:
-    /* **************************************** */
-    // Construction helpers
-    /* **************************************** */
-    auto has_custom_row_function(LoweringContext& ctx,
-                                 TypeId schema,
-                                 SoaReceiver receiver,
-                                 std::string_view name) -> bool {
-        auto const& soas{ctx.graph.soas};
-        auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
-                                                            : soas.mutable_view_functions[schema]};
-
-        return std::ranges::any_of(functions, [&](auto function_id) {
-            return ctx.text(ctx.semantic.functions.name[function_id]) == name;
-        });
-    }
-
-    auto expand_columns(LoweringContext& ctx,
-                        lispb::FunctionId function,
-                        SoaReceiver const receiver) -> std::vector<Syntax> {
-        auto const text{join_lines(ctx, ctx.semantic.functions.body_lines[function])};
-        std::string_view const body{text};
-        std::vector<Syntax> result;
-        std::size_t copied{};
-
-        for (auto const& reference : ctx.semantic.functions.columns[function]) {
-            auto const& path{reference.path};
-            result.push_back(authored_fragment(body.substr(copied, reference.begin - copied)));
-            auto const owner{receiver == SoaReceiver::owner};
-            auto column{owner ? call(this->name("view")) : named("this")};
-
-            for (std::size_t index{}; index < path.size(); ++index) {
-                auto const name{ctx.text(ctx.graph.soas.column_name[path[index]])};
-                column = call(!owner && index == 0 ? pointer_member_access(column, name)
-                                                   : member_access(column, name));
-            }
-
-            result.push_back(column);
-            copied = reference.end;
-        }
-
-        result.push_back(authored_fragment(body.substr(copied)));
-        return result;
-    }
 };
 
 } // namespace
@@ -289,18 +133,10 @@ auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
 }
 
 auto soa_row_operations(LoweringContext& ctx,
-                        TypeId schema,
                         SoaReceiver receiver,
                         std::string const& type_name,
                         CppTypeId base) -> CppTypeId {
-    return SoaApiLowering{ctx.ir}.soa_row_operations(ctx, schema, receiver, type_name, base);
-}
-
-auto lower_soa_api(LoweringContext& ctx,
-                   TypeId schema,
-                   SoaReceiver const receiver,
-                   std::string const& type_name) -> LoweredSoa {
-    return SoaApiLowering{ctx.ir}.lower_soa_api(ctx, schema, receiver, type_name);
+    return SoaApiLowering{ctx.ir}.soa_row_operations(receiver, type_name, base);
 }
 
 } // namespace lispb::cpp::detail

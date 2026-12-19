@@ -420,8 +420,7 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     return ok<Result>(parameter_id);
 }
 
-auto SchemaAnalyzer::analyze_function(FormId const form, P head, bool soa_owner)
-    -> ErrorOr<FunctionId> {
+auto SchemaAnalyzer::analyze_function(FormId const form, P head) -> ErrorOr<FunctionId> {
     using Result = ErrorOr<FunctionId>;
 
     auto fields{
@@ -444,14 +443,8 @@ auto SchemaAnalyzer::analyze_function(FormId const form, P head, bool soa_owner)
     records.parameters.set(record_id, parameters);
 
     ASSIGN_OR_RETURN(records.is_static[record_id], boolean_or(*fields, P::static_));
-    auto const read_only{head == P::view_function && !records.is_static[record_id]};
-    ASSIGN_OR_RETURN(records.is_const[record_id], boolean_or(*fields, P::const_, read_only));
+    ASSIGN_OR_RETURN(records.is_const[record_id], boolean_or(*fields, P::const_));
     ASSIGN_OR_RETURN(records.is_noexcept[record_id], boolean_or(*fields, P::noexcept_));
-
-    if (read_only && !records.is_const[record_id]) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::mutable_view_function>(forms.token_span(tokens, form)));
-    }
 
     auto body_lines_result{cpp_lines_or(*fields, P::body)};
     RETURN_IF_ERROR(body_lines_result);
@@ -460,19 +453,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form, P head, bool soa_owner)
         body_lines.emplace_back();
     }
 
-    if (fields->optional(P::append_columns) && !soa_owner) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::append_columns_requires_an_owning_soa_function>(
-                forms.token_span(tokens, form)));
-    }
-
     records.body_lines.set(record_id, body_lines);
-    if (fields->optional(P::append_columns)) {
-        auto identifier_list_or_result{
-            optional_list(*fields, P::append_columns, &SchemaAnalyzer::symbol)};
-        RETURN_IF_ERROR(identifier_list_or_result);
-        append_columns[record_id] = std::move(*identifier_list_or_result);
-    }
 
     auto dependencies_result{dependencies(*fields, P::dependencies)};
     RETURN_IF_ERROR(dependencies_result);
@@ -552,21 +533,10 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     RETURN_IF_ERROR(fields);
 
     std::vector<SoaColumnId> members;
-    std::vector<FunctionId> functions;
-    std::vector<FunctionId> const_view_functions;
-    std::vector<FunctionId> mutable_view_functions;
 
     for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::column) {
             ASSIGN_OR_RETURN(members.emplace_back(), analyze_column(declaration));
-        } else if (head == LanguageKeyword::function) {
-            ASSIGN_OR_RETURN(functions.emplace_back(), analyze_function(declaration, head, true));
-        } else if (head == LanguageKeyword::view_function) {
-            ASSIGN_OR_RETURN(const_view_functions.emplace_back(),
-                             analyze_function(declaration, head));
-        } else if (head == LanguageKeyword::mutable_view_function) {
-            ASSIGN_OR_RETURN(mutable_view_functions.emplace_back(),
-                             analyze_function(declaration, head));
         }
     }
 
@@ -574,12 +544,6 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
 
     records.members.set(record_id, members);
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
-    records.functions.set(record_id, functions);
-    records.mutable_view_functions.set(record_id, mutable_view_functions);
-
-    auto text_id_list_or_result{optional_list(*fields, P::using_declarations)};
-    RETURN_IF_ERROR(text_id_list_or_result);
-    records.using_declarations.set(record_id, *text_id_list_or_result);
 
     auto equivalent_type_result{optional_type(*fields, P::equivalent_type)};
     RETURN_IF_ERROR(equivalent_type_result);
@@ -591,7 +555,6 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
                      optional_string(*fields, P::field_mask_name, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.field_enum_name[record_id],
                      optional_string(*fields, P::field_enum_name, &SchemaAnalyzer::symbol));
-    records.const_view_functions.set(record_id, const_view_functions);
 
     return {};
 }

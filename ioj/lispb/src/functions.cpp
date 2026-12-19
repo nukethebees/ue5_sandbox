@@ -12,8 +12,6 @@ auto Functions::append() -> FunctionId {
                                    return_type,
                                    parameters,
                                    body_lines,
-                                   append_columns,
-                                   columns,
                                    dependencies,
                                    trailing_return_type,
                                    is_const,

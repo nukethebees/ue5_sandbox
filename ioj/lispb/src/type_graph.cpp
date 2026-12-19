@@ -161,15 +161,6 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
             return validate_tagged_union(type);
         case LanguageKeyword::record:
             return resolve_record(type);
-        case LanguageKeyword::table:
-            for (auto methods : {graph.soas.functions[type],
-                                 graph.soas.const_view_functions[type],
-                                 graph.soas.mutable_view_functions[type]}) {
-                for (auto method : methods) {
-                    RETURN_IF_ERROR(resolve_soa_body(type, method));
-                }
-            }
-            return {};
         default:
             return {};
     }
@@ -366,14 +357,10 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
 
             detail::append_defaults(rows.members,
                                     rows.export_specifier,
-                                    rows.functions,
-                                    rows.mutable_view_functions,
-                                    rows.using_declarations,
                                     rows.equivalent_type,
                                     rows.equivalent_constructor,
                                     rows.field_mask_name,
                                     rows.field_enum_name,
-                                    rows.const_view_functions,
                                     rows.direct,
                                     rows.columns,
                                     rows.mask_members,

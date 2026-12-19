@@ -153,11 +153,9 @@ class Validator {
         return std::ranges::binary_search(names, value);
     }
 
-    auto reject_generated_name_collision(std::string_view const value,
-                                         std::string const& ctx,
-                                         bool const include_mutations) -> DiagnosticId {
-        if (is_generated_storage_member_name(value) ||
-            (include_mutations && is_generated_mutation_name(value))) {
+    auto reject_generated_name_collision(std::string_view const value, std::string const& ctx)
+        -> DiagnosticId {
+        if (is_generated_storage_member_name(value) || is_generated_mutation_name(value)) {
             return diagnostics_.add<DiagnosticKind::collides_with_generated_api>({}, ctx, value);
         }
 
@@ -270,33 +268,6 @@ class Validator {
 
         auto const& functions{semantic_.functions};
 
-        if (auto const& columns{functions.append_columns[function]}) {
-            if (functions.is_static[function] || functions.is_const[function] ||
-                functions.is_constexpr[function] || !functions.body_lines[function].empty()) {
-                return diagnostics_
-                    .add<DiagnosticKind::
-                             append_columns_requires_a_mutable_owner_function_without_a_body>({},
-                                                                                              ctx);
-            }
-
-            if (columns->size() != functions.parameters[function].size()) {
-                return diagnostics_
-                    .add<DiagnosticKind::append_columns_requires_one_column_per_parameter>({}, ctx);
-            }
-
-            for (auto const parameter : functions.parameters[function]) {
-                auto const type{functions.parameter_type[parameter]};
-                auto const form{type.form};
-                if (form == LanguageKeyword::reference ||
-                    form == LanguageKeyword::rvalue_reference) {
-                    return diagnostics_
-                        .add<DiagnosticKind::
-                                 append_columns_parameters_must_be_passed_by_value_before_growth>(
-                            {}, ctx);
-                }
-            }
-        }
-
         if (functions.is_constexpr[function] &&
             (functions.body_lines[function].empty() || functions.definition_in_source[function])) {
             return diagnostics_
@@ -340,11 +311,6 @@ class Validator {
         auto const effective_return{is_valid(trailing.type) ? trailing : return_type};
         auto const base{output.representation(effective_return.type).type};
         auto const is_void{base.value && types.spelling(base) == "void"};
-        if (functions.append_columns[function] && is_void) {
-            return diagnostics_
-                .add<DiagnosticKind::append_columns_must_return_a_row_index_or_row_id>({}, ctx);
-        }
-
         if (functions.is_nodiscard[function] && effective_return.by_value() && is_void) {
             return diagnostics_.add<DiagnosticKind::nodiscard_function_must_not_return_void>({},
                                                                                              ctx);
@@ -600,13 +566,11 @@ class Validator {
         return {};
     }
 
-    auto validate_soa(cpp::FileOptions const& file,
-                      std::span<lispb::TypeId const> schemas,
-                      cpp::CppTypes& types) -> DiagnosticId {
+    auto validate_soa(std::span<lispb::TypeId const> schemas, cpp::CppTypes& types)
+        -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& soas{graph_.soas};
-        auto const& functions{semantic_.functions};
 
         for (auto const& schema : schemas) {
             auto const schema_name{text(graph_.name(schema))};
@@ -666,8 +630,7 @@ class Validator {
 
                 RETURN_IF_ERROR(reject_generated_name_collision(
                     text(soas.column_name[member]),
-                    std::format("Table '{}' column name", schema_name),
-                    true));
+                    std::format("Table '{}' column name", schema_name)));
 
                 if (soas.field_mask_name[schema].has_value() &&
                     types.spelling(output.lower_type(types, soas.column_type[member])) ==
@@ -746,52 +709,6 @@ class Validator {
                     .add<DiagnosticKind::soa_equivalent_member_mappings_must_cover_every_column>(
                         {});
             }
-
-            for (auto const declaration : soas.using_declarations[schema]) {
-                RETURN_IF_ERROR(require_non_blank_value(
-                    declaration, std::format("SOA '{}' using declaration", schema_name)));
-            }
-
-            auto validate_functions =
-                [&](std::span<FunctionId const> function_ids,
-                    std::set<std::string>& function_signatures) -> DiagnosticId {
-                using Result = DiagnosticId;
-
-                for (auto const function : function_ids) {
-                    auto const ctx{std::format(
-                        "SOA '{}' function '{}'", schema_name, text(functions.name[function]))};
-                    RETURN_IF_ERROR(validate_function(function, types, ctx, function_signatures));
-
-                    if (functions.definition_in_source[function] && !file.source.value) {
-                        return diagnostics_
-                            .add<DiagnosticKind::out_of_line_function_requires_a_source_output>(
-                                {}, ctx);
-                    }
-
-                    RETURN_IF_ERROR(
-                        require_identifier(text(functions.name[function]),
-                                           std::format("SOA '{}' function name", schema_name)));
-
-                    if (text(functions.name[function]) == schema_name) {
-                        return diagnostics_.add<DiagnosticKind::collides_with_its_owning_type>({},
-                                                                                               ctx);
-                    }
-
-                    RETURN_IF_ERROR(reject_generated_name_collision(
-                        text(functions.name[function]), ctx, false));
-                }
-
-                return {};
-            };
-
-            std::set<std::string> owner_signatures;
-            std::set<std::string> view_signatures;
-            RETURN_IF_ERROR(validate_functions(soas.functions[schema], owner_signatures));
-
-            RETURN_IF_ERROR(validate_functions(soas.const_view_functions[schema], view_signatures));
-
-            RETURN_IF_ERROR(
-                validate_functions(soas.mutable_view_functions[schema], view_signatures));
         }
 
         return {};
@@ -905,7 +822,7 @@ class Validator {
         }
 
         if (!schemas.empty()) {
-            RETURN_IF_ERROR(validate_soa(settings, schemas, types));
+            RETURN_IF_ERROR(validate_soa(schemas, types));
         }
 
         return {};
