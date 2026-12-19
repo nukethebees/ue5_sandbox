@@ -182,22 +182,6 @@ TEST(RecordLowering, RejectsDuplicateFieldsDuringAnalysis) {
     EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::record_has_ambiguous_field);
 }
 
-TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-      (export-cpp (header "Records.h" Flags Config))
-        (packed-record Flags (member Is-Active bool))
-        (record Config
-          (member flags Flags :inline-members true :default #cpp{}cpp#)
-          (member count NativeInt :default 5)
-          (member limit NativeInt :default 10)
-          (constructor limit Is_Active)
-          (projections (s7 :tag "config"))))")};
-    auto const output{
-        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
-    EXPECT_TRUE(output.contains("#(:Is-Active :count :limit) #f (vector #f (lambda () 5) #f)"));
-}
-
 TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     auto const render{[](std::string_view const options) {
         TestContext ctx;

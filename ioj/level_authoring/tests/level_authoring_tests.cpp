@@ -329,8 +329,8 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     auto personal{initial->applied};
     personal.controls.mouse_turn_sensitivity = 2.f;
     personal.controls.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::B;
-    auto const invert_pitch{!initial->defaults.controls.bit_options.invert_mouse_pitch()};
-    personal.controls.bit_options.set_invert_mouse_pitch(invert_pitch);
+    auto const invert_pitch{!initial->defaults.controls.invert_mouse_pitch};
+    personal.controls.invert_mouse_pitch = invert_pitch;
     ASSERT_TRUE(save_user_settings(path, personal, initial->defaults));
     auto const saved_source{read_file(path)};
     ASSERT_TRUE(saved_source);
@@ -355,8 +355,8 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     EXPECT_EQ(updated->applied.controls.bindings[FlightMapping::FlightBrakeKeyboardMouse],
               PhysicalKey::H);
     EXPECT_EQ(updated->applied.controls.mouse_turn_sensitivity, 2.f);
-    EXPECT_EQ(updated->applied.controls.bit_options.invert_mouse_pitch(), invert_pitch);
-    EXPECT_TRUE(updated->applied.controls.bit_options.invert_mouse_yaw());
+    EXPECT_EQ(updated->applied.controls.invert_mouse_pitch, invert_pitch);
+    EXPECT_TRUE(updated->applied.controls.invert_mouse_yaw);
     ASSERT_TRUE(save_user_settings(path, updated->defaults, updated->defaults));
     auto const reset_source{read_file(path)};
     ASSERT_TRUE(reset_source);
@@ -418,7 +418,7 @@ TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     presentation.entity_overlay.maximum_inset_height_ratio = 0.3f;
     presentation.entity_overlay.soft_target.opacity = 0.5f;
     presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
-    presentation.debug_visibility.set_fighter_debug_locations(true);
+    presentation.fighter_debug_locations = true;
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
 }
 

@@ -7,8 +7,8 @@ TEST(IojInputResponse, RemapsScalarDeadZoneAndAppliesSelectedDeviceInversion) {
     ControlsSettings settings{.mouse_turn_sensitivity = 0.5f,
                               .gamepad_turn_sensitivity = 2.0f,
                               .gamepad_turn_dead_zone = 0.25f};
-    settings.bit_options.set_invert_mouse_pitch(true);
-    settings.bit_options.set_invert_gamepad_yaw(true);
+    settings.invert_mouse_pitch = true;
+    settings.invert_gamepad_yaw = true;
 
     EXPECT_FLOAT_EQ(apply_response(0.25f, InputResponse::GamepadTurn, FlightAxis::Yaw, settings),
                     0.0f);
@@ -25,7 +25,7 @@ TEST(IojInputResponse, RemapsScalarDeadZoneAndAppliesSelectedDeviceInversion) {
 
 TEST(IojInputResponse, RadialDeadZonePreservesDirectionSaturatesAndInvertsOnlyY) {
     ControlsSettings settings{.gamepad_turn_sensitivity = 2.0f, .gamepad_turn_dead_zone = 0.25f};
-    settings.bit_options.set_invert_gamepad_pitch(true);
+    settings.invert_gamepad_pitch = true;
     EXPECT_EQ(
         apply_response(Vector2f{0.1, 0.1}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings),
         Vector2f{});
