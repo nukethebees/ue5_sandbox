@@ -2,19 +2,13 @@
 #include "text_expectations.h"
 
 #include <lispb/cpp/binary_operator.h>
-#include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/cpp/function_flags.h>
-#include <lispb/cpp/function_formatting.h>
-#include <lispb/cpp/function_opening_brace_placement.h>
 #include <lispb/cpp/function_receiver.h>
-#include <lispb/cpp/function_requires_placement.h>
-#include <lispb/cpp/function_template_placement.h>
 #include <lispb/cpp/include.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
@@ -78,13 +72,12 @@ TEST_F(AstTest, RendersBraceInitialisedTree) {
                                     .return_syntax = ReturnSyntax::trailing,
                                     .implementation = {.kind = FunctionImplementationKind::body,
                                                        .body = {ir_.raw("return value;")}},
-                                    .receiver = FunctionReceiver::const_,
-                                    .flags = FunctionDefinition::inline_header_definition};
+                                    .receiver = FunctionReceiver::const_};
 
     auto const value_record{ir_.add_record(
         {.name = ir_.name("FValue"),
          .children = {ir_.instance_member(types_.intern("int32"), ir_.strings.intern("value")),
-                      ir_.header_function(ir_.add_function(getter))}})};
+                      ir_.add_function(getter)}})};
     auto const file{ir_.files.add(
         {.path = ir_.strings.intern("Example.h"),
          .nodes = {ir_.include(ir_.store_text("Example/Dependency.h"), IncludeStyle::quoted),
@@ -134,17 +127,13 @@ TEST_F(AstTest, CollectsNestedTypeDependenciesOnceAndInGroups) {
 }
 
 TEST_F(AstTest, RendersExplicitIncludesAtTheirNodeLocation) {
-    CppFileFlags file_flags;
-    file_flags.set_pragma_once(false);
-    auto const file{ir_.files.add(
-        {.path = ir_.strings.intern("Example.cpp"),
-         .nodes =
-             {
-                 ir_.include(ir_.store_text("Project/Explicit.h"), IncludeStyle::quoted),
-                 ir_.lines(2),
-                 ir_.raw("int value;"),
-             },
-         .flags = file_flags})};
+    auto const file{
+        ir_.files.add({.path = ir_.strings.intern("Example.h"),
+                       .nodes = {
+                           ir_.include(ir_.store_text("Project/Explicit.h"), IncludeStyle::quoted),
+                           ir_.lines(2),
+                           ir_.raw("int value;"),
+                       }})};
 
     auto const rendered{render(file)};
     EXPECT_LT(rendered.find("Project/Explicit.h"), rendered.find("int value;"));
@@ -202,72 +191,16 @@ TEST_F(AstTest, RendersTemplatedConstrainedFunctions) {
         .parameters = {ir_.parameter(types_.intern("Other const&"), ir_.strings.intern("other"))},
         .implementation = {.kind = FunctionImplementationKind::body,
                            .body = {ir_.raw("append_from(other);")}},
-        .flags = FunctionDefinition::inline_header_definition,
         .template_declaration =
             ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("Other"))}),
         .requires_clause = ir_.reference(
             ir_.template_id(ir_.name("Appendable"), {ir_.type_reference(types_.intern("Other"))}),
             types_.std.bool_)};
 
-    auto const rendered{require_success(
-        diagnostics_, renderer_.render(ir_.header_function(ir_.add_function(spec))))};
+    auto const rendered{require_success(diagnostics_, renderer_.render(ir_.add_function(spec)))};
     expect_contains_all(
         rendered,
         {"template <typename Other>", "requires Appendable<Other>", "append_from(other);"});
-}
-
-TEST_F(AstTest, RendersTypedFunctionFormattingPolicies) {
-    auto const function_template{
-        ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("TFunc"))})};
-    auto make_definition = [&](TemplateId template_declaration, FunctionFormatting formatting) {
-        return FunctionDefinition{.name = ir_.name("apply"),
-                                  .return_type = types_.std.void_,
-                                  .implementation = {.kind = FunctionImplementationKind::body,
-                                                     .body = {ir_.raw("func();")}},
-                                  .flags = FunctionDefinition::inline_header_definition,
-                                  .template_declaration = template_declaration,
-                                  .requires_clause = ir_.reference(
-                                      ir_.template_id(ir_.name("Invocable"),
-                                                      {ir_.type_reference(types_.intern("TFunc"))}),
-                                      types_.std.bool_),
-                                  .formatting = formatting};
-    };
-    auto const compact{
-        make_definition(function_template,
-                        {.body_layout = FunctionBodyLayout::compact,
-                         .requires_placement = FunctionRequiresPlacement::trailing_same_line,
-                         .template_placement = FunctionTemplatePlacement::same_line})};
-    expect_rendered(
-        ir_.add_record({.name = ir_.name(ir_.strings.intern("FValue")),
-                        .children = {ir_.header_function(ir_.add_function(compact))}}),
-        "struct FValue {\n"
-        "    template <typename TFunc> void apply() requires Invocable<TFunc> { func(); }\n"
-        "};");
-
-    auto const prefixed{make_definition(
-        function_template, {.requires_placement = FunctionRequiresPlacement::before_signature})};
-    expect_rendered(ir_.add_record({.name = ir_.name(ir_.strings.intern("FValue")),
-                                    .children = {ir_.header_function(ir_.add_function(prefixed))}}),
-                    "struct FValue {\n"
-                    "    template <typename TFunc>\n"
-                    "        requires Invocable<TFunc>\n"
-                    "    void apply() {\n"
-                    "        func();\n"
-                    "    }\n"
-                    "};");
-
-    auto const separate_brace{make_definition(
-        {}, {.opening_brace_placement = FunctionOpeningBracePlacement::separate_line})};
-    expect_rendered(
-        ir_.add_record({.name = ir_.name(ir_.strings.intern("FValue")),
-                        .children = {ir_.header_function(ir_.add_function(separate_brace))}}),
-        "struct FValue {\n"
-        "    void apply()\n"
-        "        requires Invocable<TFunc>\n"
-        "    {\n"
-        "        func();\n"
-        "    }\n"
-        "};");
 }
 
 TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
@@ -275,26 +208,22 @@ TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
         .name = ir_.name("TFixedData"),
         .kind = FunctionKind::constructor,
         .implementation = {.kind = FunctionImplementationKind::defaulted},
-        .exception_specification = {.kind = FunctionExceptionKind::noexcept_}};
+        .exception_kind = FunctionExceptionKind::noexcept_};
 
     FunctionDefinition const apply{
         .name = ir_.name("apply"),
         .return_type = types_.std.void_,
         .parameters = {ir_.parameter(types_.intern("TFunc&&"), ir_.strings.intern("func"))},
         .implementation = {.kind = FunctionImplementationKind::body, .body = {ir_.raw("func();")}},
-        .flags = FunctionDefinition::inline_header_definition,
         .template_declaration =
             ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("TFunc"))}),
-        .formatting = FunctionFormatting{
-            .body_layout = FunctionBodyLayout::compact,
-            .template_placement = FunctionTemplatePlacement::same_line,
-        }};
+        .body_layout = FunctionBodyLayout::compact};
 
     auto const structure{ir_.add_record(
         {.name = ir_.name("TFixedData"),
-         .children = {ir_.declaration(ir_.add_function(constructor)),
+         .children = {ir_.add_function(constructor),
                       ir_.lines(1),
-                      ir_.header_function(ir_.add_function(apply)),
+                      ir_.add_function(apply),
                       ir_.lines(2),
                       ir_.access(lispb::LanguageKeyword::private_)},
          .template_declaration = ir_.template_declaration(
@@ -307,149 +236,13 @@ TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
               "    requires (Capacity >= 0)\n"
               "struct TFixedData {\n"
               "    TFixedData() noexcept = default;\n"
-              "    template <typename TFunc> void apply(TFunc&& func) { func(); }\n\n"
+              "    template <typename TFunc>\n"
+              "    void apply(TFunc&& func) { func(); }\n\n"
               "  private:\n"
               "};");
 }
 
-TEST_F(AstTest, RendersDeclarationsAndOutOfLineDefinitionsFromOneSpec) {
-    FunctionDefinition const function{
-        .name = ir_.name("set"),
-        .return_type = types_.std.void_,
-        .parameters = {ir_.parameter(
-            types_.intern("int32 const"), ir_.strings.intern("value"), ir_.literal(0))},
-        .implementation = {.kind = FunctionImplementationKind::body,
-                           .body = {ir_.raw("stored = value;")}},
-        .exception_specification = {.kind = FunctionExceptionKind::noexcept_}};
-
-    auto const published_function{ir_.add_function(function)};
-    expect_rendered(ir_.declaration(published_function),
-                    "void set(int32 const value = 0) noexcept;");
-    expect_rendered(ir_.definition(published_function, types_.intern("FValue")),
-                    "void FValue::set(int32 const value) noexcept {\n"
-                    "    stored = value;\n"
-                    "}");
-}
-
-TEST_F(AstTest, CollectsOpaqueDeclarationDependenciesWithoutIncludingTheBody) {
-    auto const requirement{types_.dependency("SupportsValue", "Project/Requirement.h")};
-    auto const implementation{types_.dependency("apply", "Project/Implementation.h")};
-    FunctionDefinition const spec{
-        .name = ir_.name("use"),
-        .return_type = types_.std.void_,
-        .parameters = {ir_.parameter(types_.intern("T const&"), ir_.strings.intern("value"))},
-        .implementation = {.kind = FunctionImplementationKind::body,
-                           .body = {ir_.expr_stmt(ir_.call(ir_.name("apply", {implementation}),
-                                                           {ir_.named("value")}))}},
-        .template_declaration =
-            ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("T"))}),
-        .requires_clause = ir_.reference(ir_.template_id(ir_.name("SupportsValue", {requirement}),
-                                                         {ir_.type_reference(types_.intern("T"))}),
-                                         types_.std.bool_)};
-    auto const published_spec{ir_.add_function(spec)};
-    auto const file{
-        ir_.files.add({.path = ir_.strings.intern("Example.h"),
-                       .nodes = {ir_.include_dependencies(), ir_.declaration(published_spec)}})};
-    auto const header{render(file)};
-    EXPECT_TRUE(header.contains("#include \"Project/Requirement.h\""));
-    EXPECT_FALSE(header.contains("Project/Implementation.h"));
-    EXPECT_TRUE(header.contains("requires SupportsValue<T>"));
-
-    ir_.files.set_nodes(file, {ir_.files.nodes(file).front(), ir_.definition(published_spec)});
-    auto const source{render(file)};
-    expect_contains_all(
-        source, {"#include \"Project/Requirement.h\"", "#include \"Project/Implementation.h\""});
-    EXPECT_EQ(source.find("Project/Requirement.h"), source.rfind("Project/Requirement.h"));
-}
-
-TEST_F(AstTest, RendersQualifiedTrailingReturnAndDefaultedConstructor) {
-    FunctionFlags function_flags;
-    function_flags.set_is_constexpr(true);
-    FunctionDefinition const function{.name = ir_.name("qualified_placeholder_return"),
-                                      .return_type = types_.intern("int32"),
-                                      .return_syntax = ReturnSyntax::trailing,
-                                      .receiver = FunctionReceiver::static_,
-                                      .flags = function_flags};
-    expect_rendered(ir_.declaration(ir_.add_function(function)),
-                    "static constexpr auto qualified_placeholder_return() -> int32;");
-
-    FunctionDefinition const constructor{
-        .name = ir_.name("FValue"),
-        .kind = FunctionKind::constructor,
-        .implementation = {.kind = FunctionImplementationKind::defaulted}};
-    expect_rendered(ir_.definition(ir_.add_function(constructor), ir_.types.intern("FValue")),
-                    "FValue::FValue() = default;");
-
-    auto const factory{ir_.call(types_.named("a::make_value", NameOrigin::global), {})};
-    FunctionDefinition const initialized{
-        .name = ir_.name("Initialized"),
-        .kind = FunctionKind::constructor,
-        .parameters = {ir_.parameter(ir_.types.std.int_, "make_value")},
-        .implementation = {.kind = FunctionImplementationKind::body,
-                           .body = {},
-                           .initializers = {ir_.member_initializer(ir_.strings.intern("value_"),
-                                                                   factory)}},
-        .flags = FunctionDefinition::header_definition};
-    auto const published_initialized{ir_.add_function(initialized)};
-    auto const record{ir_.add_record(
-        {.name = ir_.name("Initialized"),
-         .children = {ir_.header_function(published_initialized),
-                      ir_.instance_member(types_.std.int_, ir_.strings.intern("value_"))}})};
-    auto const output{require_success(
-        diagnostics_, renderer_.render(ir_.namespace_node(ir_.strings.intern("a"), {record})))};
-    EXPECT_TRUE(output.contains("value_{a::make_value()}")) << output;
-}
-
-TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
-    CppFileFlags file_flags;
-    file_flags.set_pragma_once(false);
-    file_flags.set_clang_format_off(true);
-    auto const file{ir_.files.add(
-        {.path = ir_.strings.intern("Example.cpp"),
-         .nodes =
-             {
-                 ir_.forward_declaration(ir_.name("FValue"), lispb::LanguageKeyword::struct_),
-                 ir_.lines(1),
-                 ir_.using_declaration(ir_.strings.intern("Value"), types_.intern("FValue")),
-             },
-         .flags = file_flags,
-         .prologue = {ir_.strings.intern("// prologue")},
-         .epilogue = {ir_.strings.intern("// epilogue")}})};
-
-    auto const rendered{render(file)};
-    EXPECT_TRUE(rendered.starts_with("// clang-format off\n"));
-    EXPECT_FALSE(rendered.contains("#pragma once"));
-    expect_contains_all(rendered,
-                        {"// prologue\n\nstruct FValue;\nusing Value = FValue;",
-                         "// epilogue\n// clang-format on\n"});
-}
-
-TEST_F(AstTest, AppliesStaticAndDefaultArgumentRulesToFunctionForms) {
-    FunctionDefinition const function{
-        .name = ir_.name("make"),
-        .return_type = types_.intern("int32"),
-        .parameters = {ir_.parameter(
-            types_.intern("int32 const"), ir_.strings.intern("value"), ir_.literal(7))},
-        .implementation = {.kind = FunctionImplementationKind::body,
-                           .body = {ir_.return_stmt(ir_.raw_expr(types_.std.int_, "value"))}},
-        .receiver = FunctionReceiver::static_,
-        .flags = FunctionDefinition::inline_header_definition};
-
-    auto const published_function{ir_.add_function(function)};
-    expect_rendered(ir_.add_record({.name = ir_.name("FValue"),
-                                    .children = {ir_.header_function(published_function)}}),
-                    "struct FValue {\n"
-                    "    static int32 make(int32 const value = 7) {\n"
-                    "        return value;\n"
-                    "    }\n"
-                    "};");
-    expect_rendered(ir_.definition(published_function, ir_.types.intern("FValue")),
-                    "int32 FValue::make(int32 const value) {\n"
-                    "    return value;\n"
-                    "}");
-}
-
-TEST_F(AstTest, RendersEnumsAndExportedFreeFunctions) {
+TEST_F(AstTest, RendersEnumsAndFreeFunctions) {
     auto const value{
         ir_.enumeration(ir_.strings.intern("EMode"),
                         types_.intern("uint8", {types_.dependency("uint8", "CoreMinimal.h")}),
@@ -468,13 +261,8 @@ TEST_F(AstTest, RendersEnumsAndExportedFreeFunctions) {
         .name = ir_.name("to_string_view"),
         .return_type = types_.intern("FStringView"),
         .return_syntax = ReturnSyntax::trailing,
-        .implementation = {.kind = FunctionImplementationKind::body, .body = {}},
-        .export_specifier = ir_.strings.intern("PROJECT_API")};
-    auto const published_function{ir_.add_function(function)};
-    expect_rendered(ir_.declaration(published_function),
-                    "PROJECT_API auto to_string_view() -> FStringView;");
-    expect_rendered(ir_.definition(published_function),
-                    "auto to_string_view() -> FStringView {\n\n}");
+        .implementation = {.kind = FunctionImplementationKind::body, .body = {}}};
+    expect_rendered(ir_.add_function(function), "auto to_string_view() -> FStringView {\n\n}");
     expect_rendered(ir_.namespace_node(ir_.strings.intern(""), {ir_.raw("int value;")}),
                     "namespace {\nint value;\n} // namespace");
 }
@@ -685,18 +473,10 @@ TEST_F(AstTest, UsesTemplateAndMemberScopesInSignaturesAndExpressions) {
     auto const record{ir_.add_record(
         {.name = ir_.name("Holder"),
          .children = {ir_.using_declaration(ir_.strings.intern("Token"), ir_.types.std.int_),
-                      ir_.declaration(published_make)}})};
-    auto const definition{ir_.definition(published_make, ir_.types.intern("Holder"))};
-    auto const output{require_success(
-        diagnostics_,
-        renderer_.render_nodes(
-            std::vector<NodeId>{in_namespace(ir_, "a", record), in_namespace(ir_, "a", definition)},
-            {},
-            1))};
-    expect_contains_all(output,
-                        {"a::Token make(a::Token argument);",
-                         "Token Holder::make(a::Token argument)",
-                         "return a::Token{};"});
+                      published_make}})};
+    auto const output{
+        require_success(diagnostics_, renderer_.render(in_namespace(ir_, "a", record)))};
+    expect_contains_all(output, {"a::Token make(a::Token argument)", "return a::Token{};"});
 
     FunctionDefinition const template_function{
         .name = ir_.name("use"),
@@ -711,8 +491,7 @@ TEST_F(AstTest, UsesTemplateAndMemberScopesInSignaturesAndExpressions) {
             ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("Token"))})};
     auto const templated{require_success(
         diagnostics_,
-        renderer_.render(in_namespace(
-            ir_, "a", ir_.definition(ir_.add_function(template_function), {}, {}, true))))};
+        renderer_.render(in_namespace(ir_, "a", ir_.add_function(template_function))))};
     for (auto const expected : {"-> a::Token",
                                 "a::Token value{a::Token{}};",
                                 "sizeof(a::Token)",
@@ -756,8 +535,7 @@ TEST_F(AstTest, TracksLocalHidingAtTheDeclarationAndRestoresEnclosingLookup) {
                                     ir_.variable(ir_.types.std.int_, "Token"),
                                     ir_.variable(token, "hidden")}}};
     auto const output{require_success(
-        diagnostics_,
-        renderer_.render(in_namespace(ir_, "a", ir_.definition(ir_.add_function(function)))))};
+        diagnostics_, renderer_.render(in_namespace(ir_, "a", ir_.add_function(function))))};
 
     for (auto const expected :
          {"Token before{};", "a::Token inside{};", "Token after{};", "a::Token hidden{};"}) {
@@ -777,23 +555,19 @@ TEST_F(AstTest, ResolvesNestedClassOwnersAndForwardDeclaredInjectedNames) {
     auto const inner{ir_.add_record(
         {.name = ir_.name("Inner"),
          .children = {ir_.using_declaration(ir_.strings.intern("Token"), ir_.types.std.int_),
-                      ir_.declaration(published_make)}})};
+                      published_make}})};
     auto const outer{ir_.add_record({.name = ir_.name("Outer"), .children = {inner}})};
     auto const self{ir_.add_record(
         {.name = ir_.name("Self"),
          .children = {ir_.instance_member(
              ir_.types.decorate(ir_.types.named("a::Self", NameOrigin::global), "", " const*"),
              ir_.strings.intern("next"))}})};
-    auto const output{
-        require_success(diagnostics_,
-                        renderer_.render(ir_.namespace_node(
-                            ir_.strings.intern("a"),
-                            {outer,
-                             ir_.definition(published_make, ir_.types.intern("Outer::Inner")),
-                             ir_.forward_declaration(ir_.name("Self")),
-                             self})))};
+    auto const output{require_success(
+        diagnostics_,
+        renderer_.render(ir_.namespace_node(
+            ir_.strings.intern("a"), {outer, ir_.forward_declaration(ir_.name("Self")), self})))};
 
-    EXPECT_TRUE(output.contains("Token Outer::Inner::make(a::Token value)")) << output;
+    EXPECT_TRUE(output.contains("a::Token make(a::Token value)")) << output;
     EXPECT_TRUE(output.contains("return a::Token{};")) << output;
     EXPECT_TRUE(output.contains("Self const* next;")) << output;
 }
@@ -808,8 +582,7 @@ TEST_F(AstTest, KeepsTemplateHeadersIndependentOfFunctionParameters) {
         .template_declaration = ir_.template_declaration(
             {ir_.value_template_parameter(token, ir_.strings.intern("N"))})};
     auto const output{require_success(
-        diagnostics_,
-        renderer_.render(in_namespace(ir_, "a", ir_.declaration(ir_.add_function(function)))))};
+        diagnostics_, renderer_.render(in_namespace(ir_, "a", ir_.add_function(function))))};
 
     EXPECT_TRUE(output.contains("template <Token N>")) << output;
     EXPECT_TRUE(output.contains("use(Token Token, a::Token other) -> a::Token;")) << output;

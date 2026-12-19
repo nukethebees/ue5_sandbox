@@ -22,7 +22,7 @@ namespace lispb::cpp {
 auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<AnalyzedSchema>;
 auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<CppExport>;
 auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<ModuleId>>;
+    -> ErrorOr<std::vector<CppFileId>>;
 auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
     -> std::optional<TypeId>;
 
@@ -35,7 +35,7 @@ auto analyze_ok(TestContext& ctx,
 auto lower_ok(TestContext& ctx,
               AnalyzedSchema const& analyzed,
               std::source_location location = std::source_location::current())
-    -> std::vector<ModuleId>;
+    -> std::vector<CppFileId>;
 auto render_ok(TestContext& ctx,
                AnalyzedSchema const& analyzed,
                std::source_location location = std::source_location::current())

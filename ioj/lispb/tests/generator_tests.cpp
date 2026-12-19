@@ -25,32 +25,21 @@
 namespace lispb::cpp {
 namespace {
 
-auto generated_compilation(Diagnostics& diagnostics,
-                           std::vector<GeneratedFile> files,
-                           std::filesystem::path const& project_root) -> ErrorOr<Compilation> {
-    using Result = ErrorOr<Compilation>;
-
-    FileFormatter formatter{diagnostics, project_root};
-    RETURN_IF_ERROR(formatter.format_files(files));
-
+auto generated_compilation(std::vector<GeneratedFile> files) -> Compilation {
     Compilation compilation;
     for (auto& file : files) {
         compilation.add_text(std::move(file.path), std::move(file.content));
     }
 
-    return ioj::ok<Result>(std::move(compilation));
+    return compilation;
 }
 
 auto publish_files(Diagnostics& diagnostics,
                    std::vector<GeneratedFile> files,
                    std::filesystem::path const& project_root,
                    std::filesystem::path const& output_root) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto compilation{generated_compilation(diagnostics, std::move(files), project_root)};
-    RETURN_IF_ERROR(compilation);
     return publish(diagnostics,
-                   *compilation,
+                   generated_compilation(std::move(files)),
                    {.path_base = project_root, .output_root = output_root, .entry = "fixture"});
 }
 
@@ -59,11 +48,9 @@ auto check_files(Diagnostics& diagnostics,
                  std::filesystem::path const& directory) -> ErrorOr<ArtifactStatus> {
     using Result = ErrorOr<ArtifactStatus>;
 
-    auto compilation{generated_compilation(diagnostics, std::move(files), directory)};
-    RETURN_IF_ERROR(compilation);
     auto comparison{
         compare_artifacts(diagnostics,
-                          *compilation,
+                          generated_compilation(std::move(files)),
                           {.path_base = directory, .output_root = directory, .entry = "fixture"})};
     RETURN_IF_ERROR(comparison);
     return ioj::ok<Result>(comparison->status);
@@ -103,10 +90,10 @@ INSTANTIATE_TEST_SUITE_P(Generator,
 
 TEST(Generator, RendersDeterministically) {
     TestContext ctx;
-    auto const modules{lower_ok(ctx, example_graph(ctx))};
+    auto const headers{lower_ok(ctx, example_graph(ctx))};
     ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
-    EXPECT_EQ(renderer.render_modules(modules).value().front().content,
-              renderer.render_modules(modules).value().front().content);
+    EXPECT_EQ(renderer.render_files(headers).value().front().content,
+              renderer.render_files(headers).value().front().content);
 }
 
 class OutputTest : public testing::Test {
@@ -261,13 +248,16 @@ TEST_F(OutputTest, AcceptsCrLfOutputInventory) {
     EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::current);
 }
 
-TEST_F(OutputTest, FormatsOptedInOutputBeforeWritingAndChecking) {
+TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
     {
         std::ofstream style{directory_ / ".clang-format"};
         style << "BasedOnStyle: LLVM\nIndentWidth: 4\nLineEnding: CRLF\n";
     }
-    auto const files{
-        std::vector<GeneratedFile>{{"Generated/Value.h", "struct Value{int number;};\n", true}}};
+    std::vector<GeneratedFile> const original{
+        {"Generated/Value.h", "struct Value{int number;};\n"}};
+    auto files{original};
+    FileFormatter formatter{output_diagnostics_, directory_};
+    ASSERT_FALSE(formatter.format_files(files).value);
     ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
     auto const destination{directory_ / "Generated/Value.h"};
     auto read = [&] {
@@ -281,16 +271,16 @@ TEST_F(OutputTest, FormatsOptedInOutputBeforeWritingAndChecking) {
     EXPECT_EQ(std::filesystem::last_write_time(destination), timestamp);
     {
         std::ofstream output{destination, std::ios::binary};
-        output << files.front().content;
+        output << original.front().content;
     }
     EXPECT_EQ(check_files(output_diagnostics_, files, directory_).value(), ArtifactStatus::stale);
-    EXPECT_EQ(read(), files.front().content);
+    EXPECT_EQ(read(), original.front().content);
     {
         std::ofstream style{directory_ / ".clang-format"};
         style << "InvalidFormatterOption: true\n";
     }
-    EXPECT_NE(publish_files(output_diagnostics_, files, directory_, directory_).value, 0u);
-    EXPECT_EQ(read(), files.front().content);
+    EXPECT_NE(formatter.format_files(files).value, 0u);
+    EXPECT_EQ(read(), original.front().content);
 }
 
 } // namespace

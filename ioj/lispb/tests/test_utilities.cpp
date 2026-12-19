@@ -26,8 +26,8 @@ auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<C
 }
 
 auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<ModuleId>> {
-    using Result = ErrorOr<std::vector<ModuleId>>;
+    -> ErrorOr<std::vector<CppFileId>> {
+    using Result = ErrorOr<std::vector<CppFileId>>;
     auto output{check_export(ctx, analyzed)};
     RETURN_IF_ERROR(output);
     ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, analyzed.graph, analyzed.semantic};
@@ -79,18 +79,18 @@ auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
     -> ErrorOr<std::vector<GeneratedFile>> {
     using Result = ErrorOr<std::vector<GeneratedFile>>;
 
-    auto modules{lower_graph(ctx, analyzed)};
-    RETURN_IF_ERROR(modules);
+    auto headers{lower_graph(ctx, analyzed)};
+    RETURN_IF_ERROR(headers);
 
     ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
-    return renderer.render_modules(*modules);
+    return renderer.render_files(*headers);
 }
 auto analyze_ok(TestContext& ctx, std::string_view source, std::source_location location)
     -> AnalyzedSchema {
     return require_success(ctx.diagnostics, analyze_source(ctx, source), location);
 }
 auto lower_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
-    -> std::vector<ModuleId> {
+    -> std::vector<CppFileId> {
     return require_success(ctx.diagnostics, lower_graph(ctx, analyzed), location);
 }
 auto render_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)

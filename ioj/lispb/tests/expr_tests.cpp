@@ -7,13 +7,10 @@
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/expr.h>
-#include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
 #include <lispb/indices.h>
@@ -118,22 +115,21 @@ TEST_F(ExprTest, UsesEnumUnderlyingTypeForStructuredInitializers) {
                     "};");
 }
 
-TEST_F(ExprTest, ResolvesAliasesDefaultsReturnsAndAssignments) {
+TEST_F(ExprTest, ResolvesAliasesReturnsAndAssignments) {
     auto const alias{ir_.using_declaration(ir_.strings.intern("Count"), types_.std.u8)};
     auto const count_type{types_.named("Count")};
-    auto const function{ir_.add_function(
-        {.name = ir_.name("calculate"),
-         .return_type = count_type,
-         .parameters = {ir_.parameter(count_type, "count", ir_.literal(std::uint64_t{7}))},
-         .implementation = {.kind = FunctionImplementationKind::body,
-                            .body = {ir_.assignment(ir_.named("count"),
-                                                    ir_.literal(std::uint64_t{8})),
-                                     ir_.return_stmt(ir_.literal(std::uint64_t{9}))}},
-         .flags = FunctionDefinition::header_definition})};
-    auto const scope{
-        ir_.namespace_node(ir_.strings.intern("example"), {alias, ir_.header_function(function)})};
+    auto const function{ir_.add_function({
+        .name = ir_.name("calculate"),
+        .return_type = count_type,
+        .parameters = {ir_.parameter(count_type, "count")},
+        .implementation = {.kind = FunctionImplementationKind::body,
+                           .body = {ir_.assignment(ir_.named("count"),
+                                                   ir_.literal(std::uint64_t{8})),
+                                    ir_.return_stmt(ir_.literal(std::uint64_t{9}))}},
+    })};
+    auto const scope{ir_.namespace_node(ir_.strings.intern("example"), {alias, function})};
     auto const output{render(scope)};
-    expect_contains_all(output, {"count = 7", "count = 8;", "return 9;"});
+    expect_contains_all(output, {"count = 8;", "return 9;"});
 }
 
 TEST_F(ExprTest, SimplifiesOnlyUnambiguousNonTemplateCalls) {
@@ -145,16 +141,14 @@ TEST_F(ExprTest, SimplifiesOnlyUnambiguousNonTemplateCalls) {
     auto const first{function(types_.std.u8)};
     auto const call{ir_.expr_stmt(ir_.call(ir_.name("consume"), {ir_.literal(std::uint64_t{7})}))};
     auto const scope_name{ir_.strings.intern("example")};
-    EXPECT_NE(require_success(
-                  diagnostics_,
-                  renderer_.render(ir_.namespace_node(scope_name, {ir_.declaration(first), call})))
+    EXPECT_NE(require_success(diagnostics_,
+                              renderer_.render(ir_.namespace_node(scope_name, {first, call})))
                   .find("consume(7);"),
               std::string::npos);
     auto const second{function(types_.std.u64)};
     EXPECT_NE(
         require_success(diagnostics_,
-                        renderer_.render(ir_.namespace_node(
-                            scope_name, {ir_.declaration(first), ir_.declaration(second), call})))
+                        renderer_.render(ir_.namespace_node(scope_name, {first, second, call})))
             .find("consume(7ULL);"),
         std::string::npos);
 }
@@ -202,20 +196,20 @@ TEST_F(ExprTest, KeepsDeducedLambdaReturnsSeparateAndUsesConstructorMembers) {
              .kind = FunctionImplementationKind::body,
              .body = {ir_.variable(types_.intern("auto"), ir_.name("helper"), lambda),
                       ir_.return_stmt(ir_.literal(std::uint64_t{8}))}}})};
-    auto const output{require_success(diagnostics_, renderer_.render(ir_.definition(function)))};
+    auto const output{require_success(diagnostics_, renderer_.render(function))};
     expect_contains_all(output, {"return 7ULL;", "return 8;"});
 
-    auto const constructor{ir_.add_function(
-        {.name = ir_.name("Counter"),
-         .kind = FunctionKind::constructor,
-         .parameters = {ir_.parameter(types_.std.u64, "count")},
-         .implementation = {.kind = FunctionImplementationKind::body,
-                            .initializers = {ir_.member_initializer(
-                                ir_.strings.intern("count"), ir_.literal(std::uint64_t{9}))}},
-         .flags = FunctionDefinition::header_definition})};
+    auto const constructor{ir_.add_function({
+        .name = ir_.name("Counter"),
+        .kind = FunctionKind::constructor,
+        .parameters = {ir_.parameter(types_.std.u64, "count")},
+        .implementation = {.kind = FunctionImplementationKind::body,
+                           .initializers = {ir_.member_initializer(ir_.strings.intern("count"),
+                                                                   ir_.literal(std::uint64_t{9}))}},
+    })};
     auto const record{ir_.add_record(
         {.name = ir_.name("Counter"),
-         .children = {ir_.header_function(constructor),
+         .children = {constructor,
                       ir_.instance_member(types_.std.u8, ir_.strings.intern("count"))}})};
     EXPECT_NE(render(record).find("count{9}"), std::string::npos);
 }
@@ -228,10 +222,9 @@ TEST_F(ExprTest, KeepsTemplateAndAdlSensitiveCallsTyped) {
          .template_declaration =
              ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("T"))})})};
     auto const call{ir_.expr_stmt(ir_.call(ir_.name("consume"), {ir_.literal(std::uint64_t{7})}))};
-    auto const output{
-        require_success(diagnostics_,
-                        renderer_.render(ir_.namespace_node(ir_.strings.intern("example"),
-                                                            {ir_.declaration(function), call})))};
+    auto const output{require_success(
+        diagnostics_,
+        renderer_.render(ir_.namespace_node(ir_.strings.intern("example"), {function, call})))};
     EXPECT_NE(output.find("consume(7ULL);"), std::string::npos);
     auto const adl_function{
         ir_.add_function({.name = ir_.name("apply"),
@@ -242,10 +235,9 @@ TEST_F(ExprTest, KeepsTemplateAndAdlSensitiveCallsTyped) {
         ir_.expr_stmt(ir_.call(ir_.name("apply"),
                                {ir_.reference(ir_.name("widget"), types_.named("Widget")),
                                 ir_.literal(std::uint64_t{7})}))};
-    EXPECT_NE(require_success(
-                  diagnostics_,
-                  renderer_.render(ir_.namespace_node(ir_.strings.intern("example"),
-                                                      {ir_.declaration(adl_function), adl_call})))
+    EXPECT_NE(require_success(diagnostics_,
+                              renderer_.render(ir_.namespace_node(ir_.strings.intern("example"),
+                                                                  {adl_function, adl_call})))
                   .find("apply(widget, 7ULL);"),
               std::string::npos);
 }
@@ -386,35 +378,6 @@ TEST_F(ExprTest, PreservesBitwiseAndShiftPrecedence) {
     expect_rendered(ir_.member_call(combined, "test"), "(value | bit(field)).test()");
 }
 
-TEST_F(AstTest, RendersRefQualifiedMethodsAndInlineOutOfLineConstructors) {
-    FunctionDefinition const spec{
-        .name = ir_.name(ir_.strings.intern("view")),
-        .return_type = types_.intern("View"),
-        .return_syntax = ReturnSyntax::trailing,
-        .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-        .receiver = FunctionReceiver::const_lvalue};
-    expect_rendered(ir_.declaration(ir_.add_function(spec)),
-                    "auto view() const & noexcept -> View;");
-    FunctionDefinition const rvalue_spec{
-        .name = spec.name,
-        .return_type = spec.return_type,
-        .return_syntax = spec.return_syntax,
-        .implementation = {.kind = FunctionImplementationKind::deleted},
-        .exception_specification = spec.exception_specification,
-        .receiver = FunctionReceiver::const_rvalue};
-    expect_rendered(ir_.definition(ir_.add_function(rvalue_spec)),
-                    "auto view() const && noexcept -> View = delete;");
-    FunctionDefinition const constructor_spec{
-        .name = ir_.name(ir_.strings.intern("View")),
-        .kind = FunctionKind::constructor,
-        .implementation = {.kind = FunctionImplementationKind::body, .body = {}},
-        .flags = FunctionDefinition::inline_header_definition,
-        .formatting = {.body_layout = FunctionBodyLayout::compact}};
-    auto const constructor{
-        ir_.definition(ir_.add_function(constructor_spec), ir_.types.intern("View"), {}, true)};
-    expect_rendered(constructor, "inline View::View() {  }");
-}
-
 TEST_F(ExprTest, RendersSizeofAndPreservesArithmeticGrouping) {
     auto const a{ir_.named("a")};
     auto const b{ir_.named("b")};
@@ -445,9 +408,9 @@ TEST_F(ExprTest, CollectsSizeofTypeDependenciesThroughArithmetic) {
             .kind = FunctionImplementationKind::body,
             .body = {ir_.return_stmt(
                 ir_.binary(BinaryOperator::multiply, ir_.literal(2), ir_.sizeof_type(element)))}}};
-    auto const file{ir_.files.add(
-        {.path = ir_.strings.intern("Example.h"),
-         .nodes = {ir_.include_dependencies(), ir_.definition(ir_.add_function(function))}})};
+    auto const file{
+        ir_.files.add({.path = ir_.strings.intern("Example.h"),
+                       .nodes = {ir_.include_dependencies(), ir_.add_function(function)}})};
     auto const output{render(file)};
     expect_contains_all(output, {"#include \"Project/Element.h\"", "return 2 * sizeof(Element);"});
 }
@@ -606,7 +569,7 @@ TEST_F(AstTest, RendersUnbracedSwitchReturnsWithoutChangingOtherCases) {
         "switch (field) {\ncase Field::value:\n    return value;\ndefault: {\n    return 0;\n}\n}");
 }
 
-TEST_F(AstTest, CollectsDeepControlFlowDependenciesOnlyForDefinitions) {
+TEST_F(AstTest, CollectsDeepControlFlowDependencies) {
     auto symbol = [&](std::string const& name) {
         auto const header{"Project/" + name + ".h"};
         return ir_.named(name, {types_.dependency(name, header)});
@@ -627,12 +590,8 @@ TEST_F(AstTest, CollectsDeepControlFlowDependenciesOnlyForDefinitions) {
                                  ir_.block({selection}),
                                  ir_.block({ir_.return_stmt(ir_.call(symbol("else_only")))}))}}};
     auto const published_spec{ir_.add_function(spec)};
-    auto const file{
-        ir_.files.add({.path = ir_.strings.intern("Example.h"),
-                       .nodes = {ir_.include_dependencies(), ir_.declaration(published_spec)}})};
-    EXPECT_EQ(render(file).find("Project/"), std::string::npos);
-
-    ir_.files.set_nodes(file, {ir_.files.nodes(file).front(), ir_.definition(published_spec)});
+    auto const file{ir_.files.add({.path = ir_.strings.intern("Example.h"),
+                                   .nodes = {ir_.include_dependencies(), published_spec}})};
     auto const output{render(file)};
     for (auto const* name : {"condition_only",
                              "switch_only",
@@ -660,7 +619,7 @@ TEST_F(AstTest, DeduplicatesSharedSymbolDependenciesAndTheirNestedHeaders) {
          .nodes = {
              ir_.include_dependencies(),
              ir_.instance_member(types_.intern("auto"), ir_.strings.intern("value"), expression),
-             ir_.definition(ir_.add_function(function))}})};
+             ir_.add_function(function)}})};
     auto const output{render(file)};
     for (auto const* header : {"Project/Make.h", "Project/Value.h"}) {
         EXPECT_NE(output.find(header), std::string::npos);
