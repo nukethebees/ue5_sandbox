@@ -8,7 +8,6 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/switches.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/enums.h>
 #include <lispb/fixed_width_integer_types.h>
@@ -128,10 +127,10 @@ class PackedEmitter : public CppIRBuilder {
     using Predicate = std::optional<Expr>;
 
     auto scalar_owner() const -> bool { return type_.kind() == K::integer_scalar; }
-    auto path(std::string const& prefix, RecordMemberId id) const -> std::string {
+    auto path(std::string const& prefix, std::uint32_t id) const -> std::string {
         return prefix + soa_namespace_name(context_.text(graph_.records.member_name[id]));
     }
-    auto case_path(std::string const& prefix, EnumeratorId value) const -> std::string {
+    auto case_path(std::string const& prefix, std::uint32_t value) const -> std::string {
         return prefix + soa_namespace_name(context_.text(graph_.enums.enumerator_name[value]));
     }
     auto record_invalid(TypeId logical) const -> std::optional<std::uint64_t> {
@@ -141,8 +140,8 @@ class PackedEmitter : public CppIRBuilder {
         if (logical.kind() != K::record) {
             return logical.kind() == K::tagged_union;
         }
-        return std::ranges::any_of(graph_.records.members(logical), [&](RecordMemberId id) {
-            return contains_union(graph_.records.member_type.type(id.value - 1));
+        return std::ranges::any_of(graph_.records.members(logical), [&](std::uint32_t id) {
+            return contains_union(graph_.records.member_type.type(id));
         });
     }
     auto typed(TypeId logical, bool payload) const -> bool {
@@ -585,7 +584,7 @@ class PackedEmitter : public CppIRBuilder {
         return {};
     }
 
-    auto tag_code(TypeId tag, EnumeratorId id) -> Expr {
+    auto tag_code(TypeId tag, std::uint32_t id) -> Expr {
         if (context_.output.representation(tag).type.value) {
             return scope_member(value_type(tag), graph_.enums.enumerator_name[id]);
         }
@@ -600,7 +599,7 @@ class PackedEmitter : public CppIRBuilder {
         if (logical.kind() == K::record) {
             Predicate valid;
             for (auto member : graph_.records.members(logical)) {
-                auto const target{graph_.records.member_type.type(member.value - 1)};
+                auto const target{graph_.records.member_type.type(member)};
                 auto const check{
                     field(target, path(prefix, member), offset, guard, writable, false)};
                 valid = all({valid, check});
@@ -708,7 +707,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const count{members.size()};
             for (std::size_t i{}; i < count; ++i) {
                 auto const member{members[i]};
-                auto const target{graph_.records.member_type.type(member.value - 1)};
+                auto const target{graph_.records.member_type.type(member)};
                 if (!composite(target.kind()) || typed(target, false)) {
                     continue;
                 }
@@ -769,7 +768,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const count{members.size()};
                 for (std::size_t i{}; i < count; ++i) {
                     auto const member{members[i]};
-                    auto const target{graph_.records.member_type.type(member.value - 1)};
+                    auto const target{graph_.records.member_type.type(member)};
                     auto const name{path(prefix, member)};
                     if (!route.empty() && i == route.front()) {
                         self(self, target, name + "_", route.subspan(1));

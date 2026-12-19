@@ -3,7 +3,6 @@
 #include "schema_analysis.h"
 #include "schema_columns.h"
 
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -13,7 +12,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/schema_range.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -81,7 +79,8 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
 auto SchemaAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     auto const& enums{graph.enums};
-    for (auto value : enums.values(enumeration)) {
+    auto const values{enums.values(enumeration)};
+    for (auto value : values) {
         auto const name{enums.spelling(value)};
         auto const key{diagnostics.strings().view(name)};
         if (key.empty() ||
@@ -91,10 +90,9 @@ auto SchemaAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticI
             return diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key);
         }
 
-        auto const previous{declaration_ids<EnumeratorId>(declaration_range(
-            enums.value_ranges[enumeration].offset, Enums::EnumeratorIndexing::offset(value)))};
+        auto const previous{std::views::iota(values.front(), value)};
         if (std::ranges::contains(
-                previous, name, [&](EnumeratorId prior) { return enums.spelling(prior); })) {
+                previous, name, [&](std::uint32_t prior) { return enums.spelling(prior); })) {
             return diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key);
         }
     }
@@ -188,8 +186,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
     for (auto member : soas.members(type)) {
         auto const name{soas.column_name[member]};
         auto const start{soas.member_ranges[type].offset};
-        auto const previous{std::span{soas.column_name}.subspan(
-            start, Soas::ColumnIndexing::offset(member) - start)};
+        auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, name)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, std::format("Table '{}' columns", str(graph.name(type))), str(name));
@@ -198,9 +195,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 
     std::set<std::string> leaves;
     return soas.visit_names(
-        diagnostics.strings(),
-        type,
-        [&](std::string const& name, SoaColumnId, TypeId child) -> DiagnosticId {
+        diagnostics.strings(), type, [&](std::string const& name, TypeId child) -> DiagnosticId {
             if (!is_valid(child) && !leaves.insert(name).second) {
                 return diagnostics
                     .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>({}, name);
@@ -217,7 +212,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             break;
         case LanguageKeyword::record: {
             for (auto member : graph.records.members(type)) {
-                auto const ref{graph.records.member_type[member.value - 1]};
+                auto const ref{graph.records.member_type[member]};
                 auto const bits{ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{}};
                 if (!bits || bits > std::numeric_limits<TypeBitWidth>::max() - width) {
                     width = 0;
@@ -289,7 +284,7 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
             break;
         case LanguageKeyword::record: {
             for (auto const id : graph.records.members(type)) {
-                RETURN_IF_ERROR(follow(graph.records.member_type[id.value - 1]));
+                RETURN_IF_ERROR(follow(graph.records.member_type[id]));
             }
             break;
         }

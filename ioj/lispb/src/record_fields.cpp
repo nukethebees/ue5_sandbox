@@ -15,14 +15,19 @@
 
 #include <algorithm>
 #include <format>
+#include <limits>
 #include <set>
 #include <span>
 
 namespace lispb {
 namespace {
 
-auto find_field(Records const& records, TypeId record, StringId name, RecordMemberId before = {})
-    -> RecordMemberId {
+constexpr auto missing_field{std::numeric_limits<std::uint32_t>::max()};
+
+auto find_field(Records const& records,
+                TypeId record,
+                StringId name,
+                std::uint32_t before = missing_field) -> std::uint32_t {
     for (auto const member : records.members(record)) {
         if (member == before) {
             break;
@@ -35,7 +40,7 @@ auto find_field(Records const& records, TypeId record, StringId name, RecordMemb
         }
     }
 
-    return {};
+    return missing_field;
 }
 
 } // namespace
@@ -46,7 +51,7 @@ auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
     return key;
 }
 
-auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaInitializer {
+auto scheme_default(TypeGraph const& graph, std::uint32_t field) -> SchemaInitializer {
     auto const& records{graph.records};
     auto const value{records.member_initializer[field]};
     if (value.kind == InitializerKind::target) {
@@ -54,7 +59,7 @@ auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaIniti
     }
 
     if (value.kind == InitializerKind::type_default) {
-        auto const ref{records.member_type[field.value - 1]};
+        auto const ref{records.member_type[field]};
         if (ref.type.kind() == LanguageKeyword::external_type && ref.plain()) {
             auto const external{graph.external_defaults[ref.type.index()]};
             if (external.kind != InitializerKind::absent) {
@@ -82,7 +87,7 @@ auto required_field(S7Projection const& projection, StringId name, SchemaInitial
            std::ranges::contains(projection.constructor_names, name);
 }
 
-auto needs_construction(Records const& records, RecordMemberId member) -> bool {
+auto needs_construction(Records const& records, std::uint32_t member) -> bool {
     return records.member_visibility[member] == MemberVisibility::named &&
            !records.member_s7[member].flags.exclude() &&
            records.member_initializer[member].kind == InitializerKind::absent;
@@ -96,14 +101,13 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
 
     for (auto const member : records.members(record)) {
         auto const start{records.member_ranges[record].offset};
-        auto const previous{std::span{records.member_name}.subspan(
-            start, Records::MemberIndexing::offset(member) - start)};
+        auto const previous{std::span{records.member_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, records.member_name[member])) {
             return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
                 {}, record_name, diagnostics.strings().view(records.member_name[member]));
         }
 
-        auto const ref{records.member_type[member.value - 1]};
+        auto const ref{records.member_type[member]};
         if (ref.type == TypeId::boolean() && ref.by_value()) {
             auto const kind{records.member_initializer[member].kind};
             if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
@@ -126,7 +130,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             auto const& enums{graph.enums};
             auto const values{enums.values(type)};
             auto const it{std::ranges::find(
-                values, key, [&](EnumeratorId id) { return enums.enumerator_name[id]; })};
+                values, key, [&](std::uint32_t id) { return enums.enumerator_name[id]; })};
             auto const name{diagnostics.strings().view(key)};
             if (it == values.end()) {
                 return diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name);
@@ -154,7 +158,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     for (auto const member : records.members(record)) {
         for (auto const field : records.fields(member)) {
             auto const name{records.member_name[field]};
-            if (find_field(records, record, name, member).value) {
+            if (find_field(records, record, name, member) != missing_field) {
                 return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
                     {}, record_name, str(name));
             }
@@ -190,9 +194,12 @@ auto SchemaAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> D
         auto const key{symbol(form, "constructor argument")};
         RETURN_IF_ERROR(key);
         auto const field{find_field(records, record, *key)};
-        if (!field.value || records.member_s7[field].flags.exclude()) {
+        if (field == missing_field || records.member_s7[field].flags.exclude()) {
             return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                span, declaration_name(record), field.value ? "excluded" : "unknown", str(*key));
+                span,
+                declaration_name(record),
+                field != missing_field ? "excluded" : "unknown",
+                str(*key));
         }
 
         if (std::ranges::contains(projection.constructor_names, *key)) {
@@ -217,7 +224,7 @@ auto SchemaAnalyzer::validate_projection(TypeId record) -> DiagnosticId {
             }
 
             auto const key{records.member_name[field]};
-            auto const ref{records.member_type[field.value - 1]};
+            auto const ref{records.member_type[field]};
             if (member != field && (!ref.plain() || ref.type != TypeId::boolean())) {
                 return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
                     {}, std::format("Record '{}'", name), str(key));

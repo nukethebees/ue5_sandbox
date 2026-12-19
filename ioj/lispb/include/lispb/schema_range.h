@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <ranges>
 #include <span>
 #include <vector>
 
@@ -13,12 +12,6 @@ namespace lispb {
 inline auto declaration_range(std::size_t start, std::size_t end) -> ioj::IndexSpan {
     assert(start <= end && end <= std::numeric_limits<std::uint32_t>::max());
     return {static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(end - start)};
-}
-
-template <typename Id>
-auto declaration_ids(ioj::IndexSpan range) {
-    return std::views::iota(range.offset, range.offset + range.count) |
-           std::views::transform([](std::uint32_t offset) { return Id{offset + 1}; });
 }
 
 template <typename T>

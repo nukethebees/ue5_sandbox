@@ -1,6 +1,5 @@
 #pragma once
 
-#include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
@@ -11,22 +10,21 @@
 #include <lispb/type_expressions.h>
 
 #include <cstdint>
+#include <ranges>
 #include <string>
+#include <vector>
 
 namespace lispb {
 
 struct Soas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::table>;
-    using ColumnIndexing = OneBasedIndex<SoaColumnId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
-    template <typename T>
-    using MemberColumn = IndexedColumn<T, ColumnIndexing>;
 
-    [[nodiscard]] auto append_column() -> SoaColumnId;
+    [[nodiscard]] auto append_column() -> std::uint32_t;
 
-    auto nested(SoaColumnId member) const -> TypeId {
-        auto const ref{column_type[member.value - 1]};
+    auto nested(std::uint32_t member) const -> TypeId {
+        auto const ref{column_type[member]};
         auto const id{ref.type};
         return id.kind() == LanguageKeyword::table && ref.plain() ? id : TypeId{};
     }
@@ -34,7 +32,10 @@ struct Soas {
     /* **************************************** */
     // Tables
     /* **************************************** */
-    auto members(TypeId id) const { return declaration_ids<SoaColumnId>(member_ranges[id]); }
+    auto members(TypeId id) const {
+        auto const range{member_ranges[id]};
+        return std::views::iota(range.start(), range.end());
+    }
 
     auto visit_names(Strings const& strings,
                      TypeId table,
@@ -45,7 +46,7 @@ struct Soas {
             auto name{prefix};
             name += strings.view(column_name[member]);
             auto const child{nested(member)};
-            RETURN_IF_ERROR(visit(name, member, child));
+            RETURN_IF_ERROR(visit(name, child));
             if (is_valid(child)) {
                 RETURN_IF_ERROR(visit_names(strings, child, visit, name + "_"));
             }
@@ -59,10 +60,10 @@ struct Soas {
     /* **************************************** */
     // Columns
     /* **************************************** */
-    MemberColumn<StringId> column_name;
+    std::vector<StringId> column_name;
     TypeExpressions column_type;
-    MemberColumn<StringId> column_equivalent_member;
-    MemberColumn<std::uint8_t> column_equivalent_accessor;
+    std::vector<StringId> column_equivalent_member;
+    std::vector<std::uint8_t> column_equivalent_accessor;
 };
 
 }

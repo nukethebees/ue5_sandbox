@@ -1,6 +1,5 @@
 #pragma once
 
-#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -13,6 +12,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <ranges>
+#include <vector>
 
 namespace lispb {
 
@@ -23,18 +24,17 @@ struct Records {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    using MemberIndexing = OneBasedIndex<RecordMemberId>;
-    template <typename T>
-    using MemberColumn = IndexedColumn<T, MemberIndexing>;
+    auto members(TypeId id) const {
+        auto const range{member_ranges[id]};
+        return std::views::iota(range.start(), range.end());
+    }
 
-    auto members(TypeId id) const { return declaration_ids<RecordMemberId>(member_ranges[id]); }
-
-    auto fields(RecordMemberId member) const {
+    auto fields(std::uint32_t member) const {
         if (member_visibility[member] == MemberVisibility::inline_members) {
-            return members(member_type.type(member.value - 1));
+            return members(member_type.type(member));
         }
 
-        return declaration_ids<RecordMemberId>({MemberIndexing::offset(member), 1});
+        return std::views::iota(member, member + 1);
     }
 
     Column<std::uint8_t> generate_member_names;
@@ -45,12 +45,12 @@ struct Records {
     Column<lispb::LanguageKeyword> comparison;
     Column<ioj::IndexSpan> member_ranges;
 
-    MemberColumn<StringId> member_name;
+    std::vector<StringId> member_name;
     TypeExpressions member_type;
-    MemberColumn<MemberVisibility> member_visibility;
-    MemberColumn<StringId> member_accessor_key;
-    MemberColumn<SchemaInitializer> member_initializer;
-    MemberColumn<S7FieldOptions> member_s7;
+    std::vector<MemberVisibility> member_visibility;
+    std::vector<StringId> member_accessor_key;
+    std::vector<SchemaInitializer> member_initializer;
+    std::vector<S7FieldOptions> member_s7;
 };
 
 }

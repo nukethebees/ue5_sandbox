@@ -72,7 +72,7 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
                 }
 
                 auto const key{scheme_field_name(strings, graph.records.member_name[field])};
-                auto const member_type{graph.records.member_type.type(field.value - 1)};
+                auto const member_type{graph.records.member_type.type(field)};
 
                 result += graph.records.s7_projection[type]->positional ? "| `" : "| `:";
                 result += key + "` | `";

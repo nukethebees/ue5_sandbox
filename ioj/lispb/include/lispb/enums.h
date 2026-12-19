@@ -2,7 +2,6 @@
 
 #include <ioj/min_max.h>
 
-#include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -12,28 +11,29 @@
 
 #include <cstdint>
 #include <optional>
+#include <ranges>
 #include <vector>
 
 namespace lispb {
 
 struct Enums {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::enum_>;
-    using EnumeratorIndexing = OneBasedIndex<EnumeratorId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
-    template <typename T>
-    using EnumeratorColumn = IndexedColumn<T, EnumeratorIndexing>;
 
-    [[nodiscard]] auto append_enumerator() -> EnumeratorId;
+    [[nodiscard]] auto append_enumerator() -> std::uint32_t;
 
-    auto spelling(EnumeratorId value) const -> StringId {
+    auto spelling(std::uint32_t value) const -> StringId {
         auto const serialized{enumerator_serialized_name[value]};
         return serialized.value ? serialized : enumerator_name[value];
     }
 
-    auto distinct_members(TypeId id, StringId group) const -> std::vector<EnumeratorId>;
+    auto distinct_members(TypeId id, StringId group) const -> std::vector<std::uint32_t>;
 
-    auto values(TypeId id) const { return declaration_ids<EnumeratorId>(value_ranges[id]); }
+    auto values(TypeId id) const {
+        auto const range{value_ranges[id]};
+        return std::views::iota(range.start(), range.end());
+    }
 
     Column<ioj::IndexSpan> value_ranges;
     Column<std::optional<StringId>> description;
@@ -43,10 +43,10 @@ struct Enums {
     ListColumn<LanguageKeyword> helpers;
     ListColumn<StringId> contiguous_groups;
 
-    EnumeratorColumn<StringId> enumerator_name;
-    EnumeratorColumn<SignedMagnitude> enumerator_code;
-    EnumeratorColumn<StringId> enumerator_display_name;
-    EnumeratorColumn<StringId> enumerator_serialized_name;
+    std::vector<StringId> enumerator_name;
+    std::vector<SignedMagnitude> enumerator_code;
+    std::vector<StringId> enumerator_display_name;
+    std::vector<StringId> enumerator_serialized_name;
     ListColumn<StringId> enumerator_groups;
 };
 

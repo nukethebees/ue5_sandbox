@@ -238,7 +238,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             case K::record:
                 for (auto child : graph.records.members(owner)) {
                     auto const label{"member " + text(graph.records.member_name[child])};
-                    RETURN_IF_ERROR(bind(graph.records.member_type[child.value - 1],
+                    RETURN_IF_ERROR(bind(graph.records.member_type[child],
                                          label,
                                          graph.records.packed[owner] ? Use::encoded : Use::member));
                 }
@@ -249,7 +249,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             case K::table: {
                 auto const& soas{graph.soas};
                 for (auto column : soas.members(owner)) {
-                    RETURN_IF_ERROR(bind(soas.column_type[column.value - 1],
+                    RETURN_IF_ERROR(bind(soas.column_type[column],
                                          "member " + text(soas.column_name[column]),
                                          Use::member));
                 }
@@ -284,7 +284,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 }
                 if (type.kind() == K::record) {
                     for (auto member : graph.records.members(type)) {
-                        self(self, graph.records.member_type.type(member.value - 1), false);
+                        self(self, graph.records.member_type.type(member), false);
                     }
                 } else if (type.kind() == K::tagged_union) {
                     self(self, graph.tagged_unions.tags[type], false);

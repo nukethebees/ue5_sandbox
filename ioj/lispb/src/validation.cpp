@@ -6,7 +6,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/identifiers.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -366,7 +365,7 @@ class Validator {
             if (type.kind() == K::record) {
                 for (auto member : graph_.records.members(type)) {
                     RETURN_IF_ERROR(field(view(records.member_name[member]),
-                                          records.member_type.type(member.value - 1),
+                                          records.member_type.type(member),
                                           writable,
                                           false));
                 }
@@ -426,7 +425,7 @@ class Validator {
                 RETURN_IF_ERROR(validate_initializer(
                     types,
                     initializer,
-                    records.member_type[member.value - 1],
+                    records.member_type[member],
                     std::format("{} member {}", record_context, text(records.member_name[member])),
                     !records.packed[record]));
             }
@@ -441,10 +440,9 @@ class Validator {
         }
 
         auto const used = [&](std::string_view name) {
-            return std::ranges::contains(
-                records.members(record), strings_.find(name), [&](RecordMemberId id) {
-                    return records.member_name[id];
-                });
+            return std::ranges::contains(records.members(record),
+                                         strings_.find(name),
+                                         [&](std::uint32_t id) { return records.member_name[id]; });
         };
 
         if (records.generate_member_names[record] && used("member_names")) {
@@ -511,9 +509,7 @@ class Validator {
             }
 
             RETURN_IF_ERROR(soas.visit_names(
-                strings_,
-                schema,
-                [&](std::string const& name, SoaColumnId, TypeId) -> DiagnosticId {
+                strings_, schema, [&](std::string const& name, TypeId) -> DiagnosticId {
                     if (name == "column_count" || name.contains("__") || name.ends_with('_')) {
                         return diagnostics_
                             .add<DiagnosticKind::
@@ -556,7 +552,7 @@ class Validator {
             if (declaration.kind() == LanguageKeyword::enum_) {
                 auto const& enums{graph_.enums};
                 for (auto item : enums.values(declaration)) {
-                    for (auto group : enums.enumerator_groups[item.value - 1]) {
+                    for (auto group : enums.enumerator_groups[item]) {
                         RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
                     }
                     RETURN_IF_ERROR(

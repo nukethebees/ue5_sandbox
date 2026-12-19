@@ -1,12 +1,10 @@
 #include "schema_analysis.h"
 #include <ioj/min_max.h>
 
-#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/schema_range.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -15,6 +13,7 @@
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <ranges>
 
 namespace lispb {
 
@@ -46,10 +45,9 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         auto const key{enums.enumerator_name[value]};
         auto const code{enums.enumerator_code[value]};
 
-        auto const previous{declaration_ids<EnumeratorId>(declaration_range(
-            enums.value_ranges[id].offset, Enums::EnumeratorIndexing::offset(value)))};
+        auto const previous{std::views::iota(values.front(), value)};
         if (std::ranges::contains(
-                previous, key, [&](EnumeratorId prior) { return enums.enumerator_name[prior]; })) {
+                previous, key, [&](std::uint32_t prior) { return enums.enumerator_name[prior]; })) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx, diagnostics.strings().view(key));
         }
@@ -62,7 +60,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         }
 
         if (auto const label{enums.enumerator_serialized_name[value]}; label.value) {
-            if (std::ranges::contains(previous, label, [&](EnumeratorId prior) {
+            if (std::ranges::contains(previous, label, [&](std::uint32_t prior) {
                     return enums.enumerator_serialized_name[prior];
                 })) {
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
@@ -73,7 +71,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx, spelling);
         }
 
-        auto const groups{enums.enumerator_groups[value.value - 1]};
+        auto const groups{enums.enumerator_groups[value]};
         auto const group_count{groups.size()};
 
         for (std::size_t index{}; index < group_count; ++index) {
@@ -86,11 +84,10 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         }
 
         auto const alias{
-            std::ranges::find(previous, code, [&](EnumeratorId prior) { return codes[prior]; })};
+            std::ranges::find(previous, code, [&](std::uint32_t prior) { return codes[prior]; })};
         if (alias == previous.end()) {
             ++distinct_count;
-        } else if (!std::ranges::is_permutation(groups,
-                                                enums.enumerator_groups[(*alias).value - 1])) {
+        } else if (!std::ranges::is_permutation(groups, enums.enumerator_groups[*alias])) {
             return diagnostics.add<
                 DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                 {}, ctx);

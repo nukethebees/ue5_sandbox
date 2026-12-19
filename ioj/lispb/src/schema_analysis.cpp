@@ -3,7 +3,6 @@
 #include "schema_columns.h"
 
 #include <lispb/bit_width.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
@@ -376,7 +375,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     ASSIGN_OR_RETURN(soas.column_name[column], symbol(fields->positional(0), "column name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    soas.column_type.set(column.value - 1, *type_result);
+    soas.column_type.set(column, *type_result);
 
     if (auto const mapping{fields->optional(P::equivalent_member)}) {
         ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
@@ -491,8 +490,8 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::
     ASSIGN_OR_RETURN(enums.enumerator_name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::value)}) {
         ASSIGN_OR_RETURN(enums.enumerator_code[id], evaluator.integer(*operand, "enum value"));
-    } else if (id.value - 1 > start) {
-        auto const previous{enums.enumerator_code[EnumeratorId{id.value - 1}]};
+    } else if (id > start) {
+        auto const previous{enums.enumerator_code[id - 1]};
         if (previous.negative) {
             enums.enumerator_code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
@@ -528,7 +527,7 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::
 
     auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    enums.enumerator_groups.set(id.value - 1, *identifier_list_or_result);
+    enums.enumerator_groups.set(id, *identifier_list_or_result);
 
     return {};
 }
@@ -689,20 +688,20 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     }
 
     auto& records{graph.records};
-    assert(records.member_name.size() < UINT32_MAX);
+    assert(records.member_name.size() < std::numeric_limits<std::uint32_t>::max());
+    auto const member{static_cast<std::uint32_t>(records.member_name.size())};
     detail::append_defaults(records.member_name,
                             records.member_type,
                             records.member_visibility,
                             records.member_accessor_key,
                             records.member_initializer,
                             records.member_s7);
-    auto const member{RecordMemberId{static_cast<std::uint32_t>(records.member_name.size())}};
 
     ASSIGN_OR_RETURN(records.member_name[member],
                      symbol(fields->positional(0), "record member name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    records.member_type.set(member.value - 1, *type_result);
+    records.member_type.set(member, *type_result);
 
     if (auto const key{fields->optional(P::enum_accessor)}) {
         if (!forms.is_list(tokens, *key) || forms.children(*key).size() != 2) {

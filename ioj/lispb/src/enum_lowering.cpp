@@ -17,7 +17,6 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/switches.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -158,12 +157,12 @@ class EnumLowering : public CppIRBuilder {
                 namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
         }
 
-        std::vector<EnumeratorId> dense;
+        std::vector<std::uint32_t> dense;
         if (std::ranges::any_of(helpers, is_schema_enum_helper_string_conversion)) {
             auto const values{enums.values(schema)};
             auto const count{values.size()};
             auto const& codes{enums.enumerator_code};
-            if (std::ranges::all_of(values, [&](EnumeratorId id) {
+            if (std::ranges::all_of(values, [&](std::uint32_t id) {
                     auto const code{codes[id]};
                     return !code.negative && code.magnitude < count;
                 })) {
@@ -200,7 +199,7 @@ class EnumLowering : public CppIRBuilder {
     auto packed_enum_strings(LoweringContext& ctx,
                              TypeId schema,
                              std::string_view category,
-                             std::span<EnumeratorId const> dense) -> ErrorOr<NodeId> {
+                             std::span<std::uint32_t const> dense) -> ErrorOr<NodeId> {
 
         auto const& enums{ctx.graph.enums};
         auto const values{enums.values(schema)};
@@ -265,14 +264,14 @@ class EnumLowering : public CppIRBuilder {
                                 CppTypeId const enum_type) -> Nodes {
         auto const& enums{ctx.graph.enums};
         auto const values{enums.values(schema)};
-        auto code = [&](EnumeratorId id) { return enums.enumerator_code[id]; };
+        auto code = [&](std::uint32_t id) { return enums.enumerator_code[id]; };
         auto const first{std::ranges::min(values, {}, code)};
         auto const last{std::ranges::max(values, {}, code)};
 
         auto const range_type{template_type(
             named_type("ioj::MinMax", NameOrigin::global, {store_text("ioj/min_max.h")}),
             {enum_type})};
-        auto enumerator_value = [&](EnumeratorId const value) {
+        auto enumerator_value = [&](std::uint32_t const value) {
             return scope_member(enum_type, ctx.graph.enums.enumerator_name[value]);
         };
 
@@ -293,7 +292,7 @@ class EnumLowering : public CppIRBuilder {
         auto const values{enums.values(schema)};
         std::vector<StringId> groups;
         for (auto value : values) {
-            for (auto group : enums.enumerator_groups[value.value - 1]) {
+            for (auto group : enums.enumerator_groups[value]) {
                 if (!std::ranges::contains(groups, group)) {
                     groups.push_back(group);
                 }
@@ -303,8 +302,8 @@ class EnumLowering : public CppIRBuilder {
         NodeListBuilder result;
         auto const unsigned_storage{!enums.signedness[schema]};
 
-        auto code = [&](EnumeratorId id) { return enums.enumerator_code[id]; };
-        auto member = [&](EnumeratorId id) {
+        auto code = [&](std::uint32_t id) { return enums.enumerator_code[id]; };
+        auto member = [&](std::uint32_t id) {
             return scope_member(enum_type, enums.enumerator_name[id]);
         };
 
@@ -312,7 +311,7 @@ class EnumLowering : public CppIRBuilder {
             auto const members{enums.distinct_members(schema, group)};
             std::vector<Syntax> array_values;
             for (auto value : values) {
-                if (std::ranges::contains(enums.enumerator_groups[value.value - 1], group)) {
+                if (std::ranges::contains(enums.enumerator_groups[value], group)) {
                     array_values.push_back(member(value));
                 }
             }

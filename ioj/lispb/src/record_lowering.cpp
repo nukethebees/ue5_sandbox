@@ -75,7 +75,7 @@ class RecordLowering : public CppIRBuilder {
 
         for (auto member : records.members(record_id)) {
             auto const initializer{records.member_initializer[member]};
-            auto const type{ctx.resolve(records.member_type[member.value - 1])};
+            auto const type{ctx.resolve(records.member_type[member])};
             std::optional<Syntax> default_syntax{};
 
             if (initializer.kind != InitializerKind::absent) {
