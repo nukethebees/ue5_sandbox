@@ -554,6 +554,7 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
     auto const destructure{forms_.is_list(tokens_, pattern)};
     std::vector<Binding> bindings;
     auto bind_name = [&](FormId field) -> DiagnosticId {
+        using Result = DiagnosticId;
         auto const name{tokens_.identifier(forms_.token(field))};
         if (!forms_.is_bare(tokens_, field) ||
             std::ranges::contains(bindings, name, &Binding::name)) {
