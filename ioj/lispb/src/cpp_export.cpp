@@ -45,14 +45,13 @@ auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types,
     auto const fixed{fixed_width_integer(name)};
     auto const integer{fixed ? fixed->type : types.integer_type(type)};
     if (integer.is_valid()) {
-        return id.kind() == K::integer_scalar &&
-               graph.bit_width(id) <= bit_count(integer.width()) &&
+        return id.kind() == K::IntegerScalar && graph.bit_width(id) <= bit_count(integer.width()) &&
                integer.is_signed() == (graph.integer_scalars.signedness[id.index()] != 0);
     }
 
     if (name == "float" || name == "double") {
-        auto const format{name == "float" ? K::ieee754_binary32 : K::ieee754_binary64};
-        return id.kind() == K::floating_point && graph.float_formats[id.index()] == format;
+        auto const format{name == "float" ? K::Ieee754Binary32 : K::Ieee754Binary64};
+        return id.kind() == K::FloatingPoint && graph.float_formats[id.index()] == format;
     }
 
     return name != "bool" && name != "char" && name != "void";
@@ -73,8 +72,8 @@ auto CppExport::representation(TypeGraph const& graph, TypeId id) const -> Repre
 
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
     return owner(graph, type) != HeaderId{} &&
-           (type.kind() == K::tagged_union || type.kind() == K::integer_scalar ||
-            (type.kind() == K::record && graph.records.packed[type.index()]));
+           (type.kind() == K::TaggedUnion || type.kind() == K::IntegerScalar ||
+            (type.kind() == K::Record && graph.records.packed[type.index()]));
 }
 
 auto CppExport::lower_type(TypeGraph const& graph,
@@ -89,13 +88,13 @@ auto CppExport::lower_type(TypeGraph const& graph,
     auto type{types.reference(rep.type)};
     std::string suffix{expression.is_const ? " const" : ""};
     switch (expression.form) {
-        case K::pointer:
+        case K::Pointer:
             suffix += "*";
             break;
-        case K::reference:
+        case K::Reference:
             suffix += "&";
             break;
-        case K::rvalue_reference:
+        case K::RvalueReference:
             suffix += "&&";
             break;
         default:
@@ -134,7 +133,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
         auto const type{types.intern(name, includes)};
         if (!compatible_scalar(graph, id, types, type)) {
-            return diagnostics.add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
+            return diagnostics.add<DiagnosticKind::ConflictingScalarDescriptionsForCppType>(
                 mapping.span, name);
         }
 
@@ -162,7 +161,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
     for (auto target : post_targets) {
         if (owner(graph, target) == HeaderId{}) {
-            return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
+            return diagnostics.add<DiagnosticKind::MissingCppOwner>(
                 {}, text(graph.name(target)), "post");
         }
     }

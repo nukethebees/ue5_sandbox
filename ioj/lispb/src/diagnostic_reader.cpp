@@ -41,8 +41,8 @@ auto display_argument(Strings const& strings, auto value) {
     } else if constexpr (std::same_as<decltype(value), SignedMagnitude>) {
         return to_string(value);
     } else if constexpr (std::floating_point<decltype(value)> &&
-                         kind != DiagnosticKind::float32_division_by_zero &&
-                         kind != DiagnosticKind::float64_division_by_zero) {
+                         kind != DiagnosticKind::Float32DivisionByZero &&
+                         kind != DiagnosticKind::Float64DivisionByZero) {
         return format_float_literal(value);
     } else {
         return value;
@@ -53,7 +53,7 @@ template <DiagnosticKind kind>
 auto decode(DiagnosticReader& reader, Strings const& strings) -> std::string {
     std::string result;
     reader.read<kind>([&](auto... args) {
-        if constexpr (kind == DiagnosticKind::positional_count) {
+        if constexpr (kind == DiagnosticKind::PositionalCount) {
             result = std::format(to_display_string(kind),
                                  display_argument<kind>(strings, args)...,
                                  args...[1] == 1 ? "" : "s");

@@ -25,8 +25,8 @@ auto Tokens::add(Strings const& strings,
     assert(kinds_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{TokenId{count()}};
 
-    if (kind == TokenKind::string ||
-        (kind == TokenKind::symbol && !spelling.logical_identifier() && !payload)) {
+    if (kind == TokenKind::String ||
+        (kind == TokenKind::Symbol && !spelling.logical_identifier() && !payload)) {
         auto const word{classify_word(strings.view(text))};
         spelling = word.spelling;
         payload = word.keyword_payload;
@@ -53,7 +53,7 @@ auto Tokens::text_id(TokenId const id) const -> StringId {
 
 auto Tokens::identifier(TokenId const id) const -> StringId {
     auto const token_kind{kind(id)};
-    return token_kind == TokenKind::symbol || token_kind == TokenKind::attribute ? text_id(id)
+    return token_kind == TokenKind::Symbol || token_kind == TokenKind::Attribute ? text_id(id)
                                                                                  : StringId{};
 }
 
@@ -67,13 +67,13 @@ auto Tokens::tag(Strings const& strings, TokenId const id) const -> std::string_
 
 auto Tokens::keyword(TokenId const id) const -> std::optional<LanguageKeyword> {
     switch (kind(id)) {
-        case TokenKind::boolean:
-            return payload(id) ? LanguageKeyword::true_ : LanguageKeyword::false_;
-        case TokenKind::symbol:
-        case TokenKind::attribute:
-        case TokenKind::string:
-        case TokenKind::prefix:
-        case TokenKind::raw_literal: {
+        case TokenKind::Boolean:
+            return payload(id) ? LanguageKeyword::True : LanguageKeyword::False;
+        case TokenKind::Symbol:
+        case TokenKind::Attribute:
+        case TokenKind::String:
+        case TokenKind::Prefix:
+        case TokenKind::RawLiteral: {
             auto const value{payload(id)};
             return value ? std::optional{static_cast<LanguageKeyword>(value - 1u)} : std::nullopt;
         }
@@ -97,13 +97,13 @@ auto format_float_literal(double value) -> std::string {
 
 auto Tokens::scalar_spelling(TokenId id) const -> std::string {
     switch (kind(id)) {
-        case TokenKind::integer:
+        case TokenKind::Integer:
             return to_string(literal_integer(id));
-        case TokenKind::boolean:
+        case TokenKind::Boolean:
             return payload(id) ? "true" : "false";
-        case TokenKind::float32:
+        case TokenKind::Float32:
             return format_float_literal(literal_float32(id));
-        case TokenKind::float64:
+        case TokenKind::Float64:
             return format_float_literal(literal_float64(id));
         default:
             std::unreachable();

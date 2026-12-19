@@ -66,7 +66,7 @@ class SoaApiLowering : public CppIRBuilder {
                 .parameters = {parameter("this auto const&", "self"),
                                parameter(std_types().u32, "index")},
                 .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {assertion(binary(BinaryOperator::less,
+                                   .body = {assertion(binary(BinaryOperator::Less,
                                                              named("index"),
                                                              member_call(named("self"), "num"))),
                                             variable("auto const&",

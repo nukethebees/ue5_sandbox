@@ -1,349 +1,347 @@
 (defmacro diagnostic (group name message) `(value ,name :display-name ,message :groups (,group)))
 
-(enum DiagnosticKind
+(enum diagnostic-kind
   :helpers (to-display-string)
   (value success :value 0 :display-name "Success")
 
-  (diagnostic diagnostic_char unexpected_character "unexpected character '{}'")
+  (diagnostic diagnostic-char unexpected-character "unexpected character '{}'")
 
-  (diagnostic diagnostic_double_double float64_division_by_zero "{} / {}: division by zero")
+  (diagnostic diagnostic-double-double float64-division-by-zero "{} / {}: division by zero")
 
-  (diagnostic diagnostic_double_keyword incompatible_float64_operand
+  (diagnostic diagnostic-double-keyword incompatible-float64-operand
     "incompatible operand {} for {}")
 
-  (diagnostic diagnostic_float_float float32_division_by_zero "{} / {}: division by zero")
+  (diagnostic diagnostic-float-float float32-division-by-zero "{} / {}: division by zero")
 
-  (diagnostic diagnostic_float_keyword incompatible_float32_operand "incompatible operand {} for {}")
+  (diagnostic diagnostic-float-keyword incompatible-float32-operand "incompatible operand {} for {}")
 
-  (diagnostic diagnostic_keyword expected_a_initializer "expected a #{} initializer")
-  (diagnostic diagnostic_keyword expected_form "expected '{}' form")
-  (diagnostic diagnostic_keyword missing_required_property "missing required property ':{}'")
+  (diagnostic diagnostic-keyword expected-a-initializer "expected a #{} initializer")
+  (diagnostic diagnostic-keyword expected-form "expected '{}' form")
+  (diagnostic diagnostic-keyword missing-required-property "missing required property ':{}'")
 
-  (diagnostic diagnostic_keyword_int32_uint64 expects_at_least_operands_got
+  (diagnostic diagnostic-keyword-int32-uint64 expects-at-least-operands-got
     "{} expects at least {} operands, got {}")
 
-  (diagnostic diagnostic_keyword_string requires_a_cpp_raw_literal_got
+  (diagnostic diagnostic-keyword-string requires-a-cpp-raw-literal-got
     "{} requires a #cpp raw literal; got #{}")
 
-  (diagnostic diagnostic_keyword_uint64 positional_count "'{}' requires {} positional value{}")
+  (diagnostic diagnostic-keyword-uint64 positional-count "'{}' requires {} positional value{}")
 
-  (diagnostic diagnostic_keyword_uint64_uint64 integer_addition_or_subtraction_overflow
+  (diagnostic diagnostic-keyword-uint64-uint64 integer-addition-or-subtraction-overflow
     "integer overflow applying {} to magnitudes {} and {}")
 
-  (diagnostic diagnostic_magnitude integer_division_by_zero "{} / 0: division by zero")
+  (diagnostic diagnostic-magnitude integer-division-by-zero "{} / 0: division by zero")
 
-  (diagnostic diagnostic_magnitude_keyword incompatible_integer_operand
+  (diagnostic diagnostic-magnitude-keyword incompatible-integer-operand
     "incompatible operand {} for {}")
 
-  (diagnostic diagnostic_no_arguments expected_import_module_name
+  (diagnostic diagnostic-no-arguments expected-import-module-name
     "expected (import module name ...)")
-  (diagnostic diagnostic_no_arguments enum_string_table_exceeds_uint32_t_offsets
+  (diagnostic diagnostic-no-arguments enum-string-table-exceeds-uint32-t-offsets
     "Enum string table exceeds uint32_t offsets")
-  (diagnostic diagnostic_no_arguments clang_format_failed_for_generated_output
+  (diagnostic diagnostic-no-arguments clang-format-failed-for-generated-output
     "clang-format failed for generated output")
-  (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
+  (diagnostic diagnostic-no-arguments expected-a-scalar-initializer-or-cpp-expression
     "expected a scalar initializer or #cpp expression")
-  (diagnostic diagnostic_no_arguments enum_description_must_fit_on_one_comment_line
+  (diagnostic diagnostic-no-arguments enum-description-must-fit-on-one-comment-line
     "enum description must fit on one comment line")
-  (diagnostic diagnostic_no_arguments expected_enum_accessor_enum_enumerator
+  (diagnostic diagnostic-no-arguments expected-enum-accessor-enum-enumerator
     "expected :enum-accessor (Enum Enumerator)")
-  (diagnostic diagnostic_no_arguments expected_a_lispb_enum_reference "expected an enum name")
-  (diagnostic diagnostic_no_arguments expected_a_numeric_bound "expected a numeric bound")
-  (diagnostic diagnostic_no_arguments s7_integer_bound_is_below_the_signed_64_bit_range
+  (diagnostic diagnostic-no-arguments expected-a-lispb-enum-reference "expected an enum name")
+  (diagnostic diagnostic-no-arguments expected-a-numeric-bound "expected a numeric bound")
+  (diagnostic diagnostic-no-arguments s7-integer-bound-is-below-the-signed-64-bit-range
     "S7 integer bound is below the signed 64-bit range")
-  (diagnostic diagnostic_no_arguments s7_field_minimum_exceeds_maximum
+  (diagnostic diagnostic-no-arguments s7-field-minimum-exceeds-maximum
     "S7 field minimum exceeds maximum")
-  (diagnostic diagnostic_no_arguments expected_equality_or_three_way
+  (diagnostic diagnostic-no-arguments expected-equality-or-three-way
     "expected equality or three-way")
-  (diagnostic diagnostic_no_arguments duplicate_record_constructor "duplicate record constructor")
-  (diagnostic diagnostic_no_arguments duplicate_constructor_argument
+  (diagnostic diagnostic-no-arguments duplicate-record-constructor "duplicate record constructor")
+  (diagnostic diagnostic-no-arguments duplicate-constructor-argument
     "duplicate constructor argument")
-  (diagnostic diagnostic_no_arguments tagged_union_has_more_than_one_tag
+  (diagnostic diagnostic-no-arguments tagged-union-has-more-than-one-tag
     "tagged union has more than one tag")
-  (diagnostic diagnostic_no_arguments tagged_union_requires_at_least_one_case
+  (diagnostic diagnostic-no-arguments tagged-union-requires-at-least-one-case
     "tagged union requires at least one case")
-  (diagnostic diagnostic_no_arguments integer_scalar_requires_bit_width_or_both_minimum_and_maximum
+  (diagnostic diagnostic-no-arguments integer-scalar-requires-bit-width-or-both-minimum-and-maximum
     "integer scalar requires :bit-width or both :minimum and :maximum")
-  (diagnostic diagnostic_no_arguments lispb_format_requires_one_format_form
+  (diagnostic diagnostic-no-arguments lispb-format-requires-one-format-form
     ".lispb-format requires one format form")
-  (diagnostic diagnostic_no_arguments expected_a_positive_integer "expected a positive integer")
-  (diagnostic diagnostic_no_arguments packed_record_does_not_support_native_record_member_names
+  (diagnostic diagnostic-no-arguments expected-a-positive-integer "expected a positive integer")
+  (diagnostic diagnostic-no-arguments packed-record-does-not-support-native-record-member-names
     "Packed record does not support native record member names")
-  (diagnostic diagnostic_no_arguments record_initializer_must_be_a_brace_initializer_expression_list
+  (diagnostic diagnostic-no-arguments record-initializer-must-be-a-brace-initializer-expression-list
     "Record initializer must be a brace initializer expression list")
-  (diagnostic diagnostic_no_arguments soa_equivalent_member_mapping_requires_an_equivalent_type
+  (diagnostic diagnostic-no-arguments soa-equivalent-member-mapping-requires-an-equivalent-type
     "SOA equivalent member mapping requires an equivalent type")
-  (diagnostic diagnostic_no_arguments soa_equivalent_accessor_requires_a_member_mapping
+  (diagnostic diagnostic-no-arguments soa-equivalent-accessor-requires-a-member-mapping
     "SOA equivalent accessor requires a member mapping")
-  (diagnostic diagnostic_no_arguments soa_equivalent_member_mappings_must_cover_every_column
+  (diagnostic diagnostic-no-arguments soa-equivalent-member-mappings-must-cover-every-column
     "SOA equivalent member mappings must cover every column")
-  (diagnostic diagnostic_no_arguments cpp_environment_id_capacity_exceeded
+  (diagnostic diagnostic-no-arguments cpp-environment-id-capacity-exceeded
     "C++ environment ID capacity exceeded")
-  (diagnostic diagnostic_no_arguments cpp_external_declaration_id_capacity_exceeded
+  (diagnostic diagnostic-no-arguments cpp-external-declaration-id-capacity-exceeded
     "C++ external declaration ID capacity exceeded")
-  (diagnostic diagnostic_no_arguments expected_a_numeric_literal "expected a numeric literal")
-  (diagnostic diagnostic_no_arguments recursive_macro_expansion_or_expansion_limit_exceeded
+  (diagnostic diagnostic-no-arguments expected-a-numeric-literal "expected a numeric literal")
+  (diagnostic diagnostic-no-arguments recursive-macro-expansion-or-expansion-limit-exceeded
     "recursive macro expansion or expansion limit exceeded")
-  (diagnostic diagnostic_no_arguments unknown_evaluation_form "unknown evaluation form")
-  (diagnostic diagnostic_no_arguments splice_requires_a_sibling_expansion_context
+  (diagnostic diagnostic-no-arguments unknown-evaluation-form "unknown evaluation form")
+  (diagnostic diagnostic-no-arguments splice-requires-a-sibling-expansion-context
     "splice requires a sibling expansion context")
-  (diagnostic diagnostic_no_arguments gensym_expects_no_arguments "gensym expects no arguments")
-  (diagnostic diagnostic_no_arguments expected_let_name_value_body
+  (diagnostic diagnostic-no-arguments gensym-expects-no-arguments "gensym expects no arguments")
+  (diagnostic diagnostic-no-arguments expected-let-name-value-body
     "expected (let ((name value) ...) body)")
-  (diagnostic diagnostic_no_arguments expected_name_value_in_let "expected (name value) in let")
-  (diagnostic diagnostic_no_arguments duplicate_let_binding "duplicate let binding")
-  (diagnostic diagnostic_no_arguments quotation_requires_one_operand
+  (diagnostic diagnostic-no-arguments expected-name-value-in-let "expected (name value) in let")
+  (diagnostic diagnostic-no-arguments duplicate-let-binding "duplicate let binding")
+  (diagnostic diagnostic-no-arguments quotation-requires-one-operand
     "quotation requires one operand")
-  (diagnostic diagnostic_no_arguments unquote_outside_quasiquote "unquote outside quasiquote")
-  (diagnostic diagnostic_no_arguments unquote_splicing_requires_a_quasiquoted_list
+  (diagnostic diagnostic-no-arguments unquote-outside-quasiquote "unquote outside quasiquote")
+  (diagnostic diagnostic-no-arguments unquote-splicing-requires-a-quasiquoted-list
     "unquote-splicing requires a quasiquoted list")
-  (diagnostic diagnostic_no_arguments floating_result_out_of_range "floating result out of range")
-  (diagnostic diagnostic_no_arguments expected_for_list_pattern_sequence_body
+  (diagnostic diagnostic-no-arguments floating-result-out-of-range "floating result out of range")
+  (diagnostic diagnostic-no-arguments expected-for-list-pattern-sequence-body
     "expected (for/list (pattern sequence) body)")
-  (diagnostic diagnostic_no_arguments expected_pattern_sequence_in_for_list
+  (diagnostic diagnostic-no-arguments expected-pattern-sequence-in-for-list
     "expected (pattern sequence) in for/list")
-  (diagnostic diagnostic_no_arguments expected_a_distinct_binding_name_in_for_list
+  (diagnostic diagnostic-no-arguments expected-a-distinct-binding-name-in-for-list
     "expected a distinct binding name in for/list")
-  (diagnostic diagnostic_no_arguments for_list_requires_list_syntax "for/list requires list syntax")
-  (diagnostic diagnostic_no_arguments unquote_splicing_requires_one_operand
+  (diagnostic diagnostic-no-arguments for-list-requires-list-syntax "for/list requires list syntax")
+  (diagnostic diagnostic-no-arguments unquote-splicing-requires-one-operand
     "unquote-splicing requires one operand")
-  (diagnostic diagnostic_no_arguments unquote_splicing_requires_list_syntax
+  (diagnostic diagnostic-no-arguments unquote-splicing-requires-list-syntax
     "unquote-splicing requires list syntax")
-  (diagnostic diagnostic_no_arguments expected_a_property_or_nested_declaration
+  (diagnostic diagnostic-no-arguments expected-a-property-or-nested-declaration
     "expected a property or nested declaration")
-  (diagnostic diagnostic_no_arguments nested_declaration_must_begin_with_a_symbol
+  (diagnostic diagnostic-no-arguments nested-declaration-must-begin-with-a-symbol
     "nested declaration must begin with a symbol")
-  (diagnostic diagnostic_no_arguments reserved_gensym_prefix
-    "lispb_gensym_ is reserved for generated symbols")
-  (diagnostic diagnostic_no_arguments invalid_numeric_literal "invalid numeric literal")
-  (diagnostic diagnostic_no_arguments float32_literal_out_of_range "float32 literal out of range")
-  (diagnostic diagnostic_no_arguments float64_literal_out_of_range "float64 literal out of range")
-  (diagnostic diagnostic_no_arguments invalid_floating_point_literal
+  (diagnostic diagnostic-no-arguments reserved-gensym-prefix
+    "lispb-gensym- is reserved for generated symbols")
+  (diagnostic diagnostic-no-arguments invalid-numeric-literal "invalid numeric literal")
+  (diagnostic diagnostic-no-arguments float32-literal-out-of-range "float32 literal out of range")
+  (diagnostic diagnostic-no-arguments float64-literal-out-of-range "float64 literal out of range")
+  (diagnostic diagnostic-no-arguments invalid-floating-point-literal
     "invalid floating-point literal")
-  (diagnostic diagnostic_no_arguments integer_literal_out_of_range "integer literal out of range")
-  (diagnostic diagnostic_no_arguments invalid_integer_literal "invalid integer literal")
-  (diagnostic diagnostic_no_arguments unterminated_text_literal "unterminated text literal")
-  (diagnostic diagnostic_no_arguments unsupported_text_escape "unsupported text escape")
-  (diagnostic diagnostic_no_arguments expected_defmacro_name_parameters_expression
+  (diagnostic diagnostic-no-arguments integer-literal-out-of-range "integer literal out of range")
+  (diagnostic diagnostic-no-arguments invalid-integer-literal "invalid integer literal")
+  (diagnostic diagnostic-no-arguments unterminated-text-literal "unterminated text literal")
+  (diagnostic diagnostic-no-arguments unsupported-text-escape "unsupported text escape")
+  (diagnostic diagnostic-no-arguments expected-defmacro-name-parameters-expression
     "expected (defmacro name (parameters...) expression)")
-  (diagnostic diagnostic_no_arguments invalid_macro_name
+  (diagnostic diagnostic-no-arguments invalid-macro-name
     "macro name must start with a lowercase letter and not name a built-in form")
-  (diagnostic diagnostic_no_arguments rest_requires_one_final_parameter
+  (diagnostic diagnostic-no-arguments rest-requires-one-final-parameter
     "&rest requires one final parameter")
-  (diagnostic diagnostic_no_arguments invalid_or_duplicate_macro_parameter
+  (diagnostic diagnostic-no-arguments invalid-or-duplicate-macro-parameter
     "invalid or duplicate macro parameter")
-  (diagnostic diagnostic_no_arguments expected_exactly_one_expanded_expression
+  (diagnostic diagnostic-no-arguments expected-exactly-one-expanded-expression
     "expected exactly one expanded expression")
-  (diagnostic diagnostic_no_arguments invalid_binding_declaration "invalid binding declaration")
-  (diagnostic diagnostic_no_arguments macro_must_return_syntax "macro must return syntax")
-  (diagnostic diagnostic_no_arguments unexpected_binding_form
+  (diagnostic diagnostic-no-arguments invalid-binding-declaration "invalid binding declaration")
+  (diagnostic diagnostic-no-arguments macro-must-return-syntax "macro must return syntax")
+  (diagnostic diagnostic-no-arguments unexpected-binding-form
     "unexpected binding form. Use define, defmacro and import only at the top level")
-  (diagnostic diagnostic_no_arguments expected_expression "expected an expression")
-  (diagnostic diagnostic_no_arguments reader_prefix_requires_an_operand
+  (diagnostic diagnostic-no-arguments expected-expression "expected an expression")
+  (diagnostic diagnostic-no-arguments reader-prefix-requires-an-operand
     "reader prefix requires an operand")
-  (diagnostic diagnostic_no_arguments expected_closing_parenthesis "expected ')' after expression")
-  (diagnostic diagnostic_no_arguments expected_fmt_all_file "expected fmt all <file>")
+  (diagnostic diagnostic-no-arguments expected-closing-parenthesis "expected ')' after expression")
+  (diagnostic diagnostic-no-arguments expected-fmt-all-file "expected fmt all <file>")
 
-  (diagnostic diagnostic_string packed_projection_has_no_fixed_width_encoding
+  (diagnostic diagnostic-string packed-projection-has-no-fixed-width-encoding
     "Packed projection has no fixed-width encoding: {}")
-  (diagnostic diagnostic_string packed_cpp_owners_require_an_encoding_between_1_and_64
+  (diagnostic diagnostic-string packed-cpp-owners-require-an-encoding-between-1-and-64
     "Packed C++ owners require an encoding between 1 and 64 bits: {}")
-  (diagnostic diagnostic_string invalid_value_exceeds_the_owning_storage
+  (diagnostic diagnostic-string invalid-value-exceeds-the-owning-storage
     "Invalid value exceeds the owning storage: {}")
-  (diagnostic diagnostic_string packed_enum_members_require_an_unsigned_encoding
+  (diagnostic diagnostic-string packed-enum-members-require-an-unsigned-encoding
     "Packed enum members require an unsigned encoding: {}")
-  (diagnostic diagnostic_string tagged_union_discriminator_and_payload_exceed_the_encoding
+  (diagnostic diagnostic-string tagged-union-discriminator-and-payload-exceed-the-encoding
     "Tagged union discriminator and payload exceed the encoding: {}")
-  (diagnostic diagnostic_string unknown_top_level_lispb_declaration
+  (diagnostic diagnostic-string unknown-top-level-lispb-declaration
     "unknown top-level LispB declaration '{}'")
-  (diagnostic diagnostic_string cpp_complete_definition_dependency_cycle
+  (diagnostic diagnostic-string cpp-complete-definition-dependency-cycle
     "C++ complete-definition dependency cycle: {}")
-  (diagnostic diagnostic_string invalid_s7_field_name "Invalid S7 field name '{}'")
-  (diagnostic diagnostic_string duplicate_s7_field_name "Duplicate S7 field name: {}")
-  (diagnostic diagnostic_string no_clang_format_found_for_generated_file
+  (diagnostic diagnostic-string invalid-s7-field-name "Invalid S7 field name '{}'")
+  (diagnostic diagnostic-string duplicate-s7-field-name "Duplicate S7 field name: {}")
+  (diagnostic diagnostic-string no-clang-format-found-for-generated-file
     "No .clang-format found for generated file: {}")
-  (diagnostic diagnostic_string unsupported_s7_constructor
+  (diagnostic diagnostic-string unsupported-s7-constructor
     "Record '{}' S7 constructor must take every member in declaration order")
-  (diagnostic diagnostic_string invalid_s7_constructor_tag "Invalid S7 constructor tag '{}'")
-  (diagnostic diagnostic_string duplicate_s7_record_tag "Duplicate S7 record tag '{}'")
-  (diagnostic diagnostic_string duplicate_s7_record_function "Duplicate S7 record function '{}'")
-  (diagnostic diagnostic_string duplicate_generated_output_path
+  (diagnostic diagnostic-string invalid-logical-identifier "Invalid logical identifier '{}'")
+  (diagnostic diagnostic-string duplicate-s7-record-tag "Duplicate S7 record tag '{}'")
+  (diagnostic diagnostic-string duplicate-s7-record-function "Duplicate S7 record function '{}'")
+  (diagnostic diagnostic-string duplicate-generated-output-path
     "Duplicate generated output path: {}")
-  (diagnostic diagnostic_string generated_output_path_is_outside_the_output_root
+  (diagnostic diagnostic-string generated-output-path-is-outside-the-output-root
     "Generated output path is outside the output root: {}")
-  (diagnostic diagnostic_string generated_output_path_escapes_the_output_root
+  (diagnostic diagnostic-string generated-output-path-escapes-the-output-root
     "Generated output path escapes the output root: {}")
-  (diagnostic diagnostic_string generated_output_file_must_not_be_a_symbolic_link
+  (diagnostic diagnostic-string generated-output-file-must-not-be-a-symbolic-link
     "Generated output file must not be a symbolic link: {}")
-  (diagnostic diagnostic_string duplicate_module "duplicate module '{}'")
-  (diagnostic diagnostic_string must_be_a_list "{} must be a list")
-  (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
-  (diagnostic diagnostic_string missing_or_unsupported_input "missing or unsupported input: {}")
-  (diagnostic diagnostic_string unknown_logical_type_reference "Unknown logical type reference: {}")
-  (diagnostic diagnostic_string cyclic_nested_soa "Cyclic nested SOA: {}")
-  (diagnostic diagnostic_string illegal_by_value_aggregate_cycle
+  (diagnostic diagnostic-string duplicate-module "duplicate module '{}'")
+  (diagnostic diagnostic-string must-be-a-list "{} must be a list")
+  (diagnostic diagnostic-string unterminated-raw-string "{}: unterminated raw string")
+  (diagnostic diagnostic-string missing-or-unsupported-input "missing or unsupported input: {}")
+  (diagnostic diagnostic-string unknown-logical-type-reference "Unknown logical type reference: {}")
+  (diagnostic diagnostic-string cyclic-nested-soa "Cyclic nested SOA: {}")
+  (diagnostic diagnostic-string illegal-by-value-aggregate-cycle
     "Illegal by-value aggregate cycle: {}")
-  (diagnostic diagnostic_string conflicting_scalar_descriptions_for_cpp_type
+  (diagnostic diagnostic-string conflicting-scalar-descriptions-for-cpp-type
     "Conflicting scalar descriptions for C++ type '{}'")
-  (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
-  (diagnostic diagnostic_string module_header_must_not_be_empty
+  (diagnostic diagnostic-string must-not-be-empty "{} must not be empty")
+  (diagnostic diagnostic-string module-header-must-not-be-empty
     "Module '{}' header must not be empty")
-  (diagnostic diagnostic_string unsupported_type_default "{} has no zero-argument default")
-  (diagnostic diagnostic_string incompatible_scalar_initializer "{} cannot use a scalar initializer")
-  (diagnostic diagnostic_string requires_a_boolean_initializer "{} requires a boolean initializer")
-  (diagnostic diagnostic_string requires_an_integer_initializer "{} requires an integer initializer")
-  (diagnostic diagnostic_string integer_initializer_is_out_of_range
+  (diagnostic diagnostic-string unsupported-type-default "{} has no zero-argument default")
+  (diagnostic diagnostic-string incompatible-scalar-initializer "{} cannot use a scalar initializer")
+  (diagnostic diagnostic-string requires-a-boolean-initializer "{} requires a boolean initializer")
+  (diagnostic diagnostic-string requires-an-integer-initializer "{} requires an integer initializer")
+  (diagnostic diagnostic-string integer-initializer-is-out-of-range
     "{} integer initializer is out of range")
-  (diagnostic diagnostic_string requires_a_numeric_initializer "{} requires a numeric initializer")
-  (diagnostic diagnostic_string initializer_exceeds_float_range "{} initializer exceeds float range")
-  (diagnostic diagnostic_string has_an_invalid_or_duplicate_helper
+  (diagnostic diagnostic-string requires-a-numeric-initializer "{} requires a numeric initializer")
+  (diagnostic diagnostic-string initializer-exceeds-float-range "{} initializer exceeds float range")
+  (diagnostic diagnostic-string has-an-invalid-or-duplicate-helper
     "{} has an invalid or duplicate helper")
-  (diagnostic diagnostic_string enum_formatter_requires_the_to_string_helper
+  (diagnostic diagnostic-string enum-formatter-requires-the-to-string-helper
     "Enum '{}' formatter requires the to-string helper")
-  (diagnostic diagnostic_string must_have_values "{} must have values")
-  (diagnostic diagnostic_string enum_cycling_requires_real_values_with_known_unique_codes
+  (diagnostic diagnostic-string must-have-values "{} must have values")
+  (diagnostic diagnostic-string enum-cycling-requires-real-values-with-known-unique-codes
     "{} cycling requires unique codes")
-  (diagnostic diagnostic_string enum_string_conversions_require_known_unique_codes
+  (diagnostic diagnostic-string enum-string-conversions-require-known-unique-codes
     "Enum '{}' string conversions require unique codes")
-  (diagnostic diagnostic_string aliases_with_the_same_numeric_value_must_have_identical_groups
+  (diagnostic diagnostic-string aliases-with-the-same-numeric-value-must-have-identical-groups
     "{} aliases with the same numeric value must have identical groups")
-  (diagnostic diagnostic_string is_unknown "{} is unknown")
-  (diagnostic diagnostic_string has_a_gap_in_its_numeric_values "{} has a gap in its numeric values")
-  (diagnostic diagnostic_string index_must_be_an_enum_with_enum_array_true
+  (diagnostic diagnostic-string is-unknown "{} is unknown")
+  (diagnostic diagnostic-string has-a-gap-in-its-numeric-values "{} has a gap in its numeric values")
+  (diagnostic diagnostic-string index-must-be-an-enum-with-enum-array-true
     "{} index must be an enum with :enum-array true")
-  (diagnostic diagnostic_string cannot_contain_another_enum_array
+  (diagnostic diagnostic-string cannot-contain-another-enum-array
     "{} cannot contain another enum-array")
-  (diagnostic diagnostic_string generated_member_names_conflicts_with_record_name
-    "Generated member_names conflicts with record name: {}")
-  (diagnostic diagnostic_string generated_member_names_conflicts_with_member_name
+  (diagnostic diagnostic-string generated-member-names-conflicts-with-member-name
     "Generated member_names conflicts with member name: {}")
-  (diagnostic diagnostic_string enum_accessor_requires_a_declared_enum
+  (diagnostic diagnostic-string enum-accessor-requires-a-declared-enum
     "{} enum-accessor requires a declared enum")
-  (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
+  (diagnostic diagnostic-string tagged-union-needs-unique-nonnegative-numeric-tag-codes
     "Tagged union '{}' needs unique nonnegative numeric tag codes")
-  (diagnostic diagnostic_string minimum_exceeds_maximum "{} minimum exceeds maximum")
-  (diagnostic diagnostic_string unsigned_domain_contains_a_negative_value
+  (diagnostic diagnostic-string minimum-exceeds-maximum "{} minimum exceeds maximum")
+  (diagnostic diagnostic-string unsigned-domain-contains-a-negative-value
     "{} unsigned domain contains a negative value")
-  (diagnostic diagnostic_string is_negative_in_an_unsigned_domain
+  (diagnostic diagnostic-string is-negative-in-an-unsigned-domain
     "{} is negative in an unsigned domain")
-  (diagnostic diagnostic_string domain_does_not_fit_the_supported_1_64_bit_range
+  (diagnostic diagnostic-string domain-does-not-fit-the-supported-1-64-bit-range
     "{} domain does not fit the supported 1-64-bit range")
-  (diagnostic diagnostic_string table_must_have_columns "Table '{}' must have columns")
-  (diagnostic diagnostic_string single_allocation_leaf_would_generate_reserved_identifiers
+  (diagnostic diagnostic-string table-must-have-columns "Table '{}' must have columns")
+  (diagnostic diagnostic-string single-allocation-leaf-would-generate-reserved-identifiers
     "Single-allocation leaf would generate reserved identifiers: {}")
-  (diagnostic diagnostic_string member_collides_with_compact_view_api
+  (diagnostic diagnostic-string member-collides-with-compact-view-api
     "Member collides with compact view API: {}")
-  (diagnostic diagnostic_string single_allocation_flattened_leaf_name_collision
+  (diagnostic diagnostic-string single-allocation-flattened-leaf-name-collision
     "Single-allocation flattened leaf name collision: {}")
-  (diagnostic diagnostic_string duplicate_binding "duplicate binding '{}'")
-  (diagnostic diagnostic_string cyclic_definition "cyclic definition '{}'")
-  (diagnostic diagnostic_string unbound_symbol "unbound symbol '{}'")
-  (diagnostic diagnostic_string expected_number_got "expected number, got {}")
-  (diagnostic diagnostic_string must_be_true_or_false "{} must be 'true' or 'false'")
-  (diagnostic diagnostic_string is_out_of_range "{} is out of range")
-  (diagnostic diagnostic_string property_requires_a_value "property ':{}' requires a value")
-  (diagnostic diagnostic_string duplicate_property "duplicate property ':{}'")
-  (diagnostic diagnostic_string unknown_property "unknown property ':{}'")
-  (diagnostic diagnostic_string unexpected_nested_declaration "unexpected nested declaration '{}'")
-  (diagnostic diagnostic_string must_be_text_or_a_symbol "{} must be text or a symbol")
-  (diagnostic diagnostic_string unknown_action "Unknown action: {}")
-  (diagnostic diagnostic_string unknown_lispb_module "Unknown Lispb module: {}")
-  (diagnostic diagnostic_string cannot_load_module "Cannot load module {}")
-  (diagnostic diagnostic_string enum_domain_overflow
+  (diagnostic diagnostic-string duplicate-binding "duplicate binding '{}'")
+  (diagnostic diagnostic-string cyclic-definition "cyclic definition '{}'")
+  (diagnostic diagnostic-string unbound-symbol "unbound symbol '{}'")
+  (diagnostic diagnostic-string expected-number-got "expected number, got {}")
+  (diagnostic diagnostic-string must-be-true-or-false "{} must be 'true' or 'false'")
+  (diagnostic diagnostic-string is-out-of-range "{} is out of range")
+  (diagnostic diagnostic-string property-requires-a-value "property ':{}' requires a value")
+  (diagnostic diagnostic-string duplicate-property "duplicate property ':{}'")
+  (diagnostic diagnostic-string unknown-property "unknown property ':{}'")
+  (diagnostic diagnostic-string unexpected-nested-declaration "unexpected nested declaration '{}'")
+  (diagnostic diagnostic-string must-be-text-or-a-symbol "{} must be text or a symbol")
+  (diagnostic diagnostic-string unknown-action "Unknown action: {}")
+  (diagnostic diagnostic-string unknown-lispb-module "Unknown Lispb module: {}")
+  (diagnostic diagnostic-string cannot-load-module "Cannot load module {}")
+  (diagnostic diagnostic-string enum-domain-overflow
     "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range.")
 
-  (diagnostic diagnostic_string_double expected_integer_got_float64 "{} must be an integer, got {}")
+  (diagnostic diagnostic-string-double expected-integer-got-float64 "{} must be an integer, got {}")
 
-  (diagnostic diagnostic_string_float expected_integer_got_float32 "{} must be an integer, got {}")
+  (diagnostic diagnostic-string-float expected-integer-got-float32 "{} must be an integer, got {}")
 
-  (diagnostic diagnostic_string_int32_int32_int32 must_be_in_the_range_got
+  (diagnostic diagnostic-string-int32-int32-int32 must-be-in-the-range-got
     "{} must be in the range {}..{}, got {}")
 
-  (diagnostic diagnostic_string_keyword incompatible_operand "incompatible operand {} for {}")
+  (diagnostic diagnostic-string-keyword incompatible-operand "incompatible operand {} for {}")
 
-  (diagnostic diagnostic_string_magnitude has_duplicate_code_value "{} has duplicate code value: {}")
+  (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
 
-  (diagnostic diagnostic_string_string invalid_export "Invalid {} export '{}'")
-  (diagnostic diagnostic_string_string duplicate_export "Duplicate {} export for '{}'")
-  (diagnostic diagnostic_string_string tagged_union_payload_has_no_fixed_width_encoding
+  (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
+  (diagnostic diagnostic-string-string duplicate-export "Duplicate {} export for '{}'")
+  (diagnostic diagnostic-string-string tagged-union-payload-has-no-fixed-width-encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")
-  (diagnostic diagnostic_string_string module_does_not_define "module '{}' does not define '{}'")
-  (diagnostic diagnostic_string_string cannot_launch_clang_format
+  (diagnostic diagnostic-string-string module-does-not-define "module '{}' does not define '{}'")
+  (diagnostic diagnostic-string-string cannot-launch-clang-format
     "Cannot launch clang-format: {} ({})")
-  (diagnostic diagnostic_string_string cannot_write_temporary_clang_format_input
+  (diagnostic diagnostic-string-string cannot-write-temporary-clang-format-input
     "Cannot write temporary clang-format input: {} ({})")
-  (diagnostic diagnostic_string_string cannot_write_temporary_clang_format_file_list
+  (diagnostic diagnostic-string-string cannot-write-temporary-clang-format-file-list
     "Cannot write temporary clang-format file list: {} ({})")
-  (diagnostic diagnostic_string_string cannot_read_formatted_generated_output
+  (diagnostic diagnostic-string-string cannot-read-formatted-generated-output
     "Cannot read formatted generated output: {} ({})")
-  (diagnostic diagnostic_string_string cannot_resolve_generated_output_root
+  (diagnostic diagnostic-string-string cannot-resolve-generated-output-root
     "Cannot resolve generated output root: {} ({})")
-  (diagnostic diagnostic_string_string cannot_resolve_generated_output_directory
+  (diagnostic diagnostic-string-string cannot-resolve-generated-output-directory
     "Cannot resolve generated output directory: {} ({})")
-  (diagnostic diagnostic_string_string cannot_inspect_generated_output_path
+  (diagnostic diagnostic-string-string cannot-inspect-generated-output-path
     "Cannot inspect generated output path: {} ({})")
-  (diagnostic diagnostic_string_string cannot_replace_generated_file
+  (diagnostic diagnostic-string-string cannot-replace-generated-file
     "Cannot replace generated file: {} ({})")
-  (diagnostic diagnostic_string_string cannot_write_generated_file
+  (diagnostic diagnostic-string-string cannot-write-generated-file
     "Cannot write generated file: {} ({})")
-  (diagnostic diagnostic_string_string failed_while_writing_generated_file
+  (diagnostic diagnostic-string-string failed-while-writing-generated-file
     "Failed while writing generated file: {} ({})")
-  (diagnostic diagnostic_string_string record_has_ambiguous_field
+  (diagnostic diagnostic-string-string record-has-ambiguous-field
     "Record '{}' has ambiguous field '{}'")
-  (diagnostic diagnostic_string_string unknown_constructor_member
+  (diagnostic diagnostic-string-string unknown-constructor-member
     "Record '{}' has unknown constructor member '{}'")
-  (diagnostic diagnostic_string_string omitted_member_requires_initializer
+  (diagnostic diagnostic-string-string omitted-member-requires-initializer
     "Record '{}' omitted member '{}' requires an initializer")
-  (diagnostic diagnostic_string_string cannot_open "cannot open {} ({})")
-  (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
-  (diagnostic diagnostic_string_string missing_cpp_owner
+  (diagnostic diagnostic-string-string cannot-open "cannot open {} ({})")
+  (diagnostic diagnostic-string-string cannot-write "cannot write {} ({})")
+  (diagnostic diagnostic-string-string missing-cpp-owner
     "Logical layout schema '{}' has no C++ owner for {}")
-  (diagnostic diagnostic_string_string collides_with_generated_api
+  (diagnostic diagnostic-string-string collides-with-generated-api
     "{} collides with generated API: {}")
-  (diagnostic diagnostic_string_string must_be_a_cpp_identifier "{} must be a C++ identifier: {}")
-  (diagnostic diagnostic_string_string must_not_be_a_reserved_cpp_identifier
+  (diagnostic diagnostic-string-string must-be-a-cpp-identifier "{} must be a C++ identifier: {}")
+  (diagnostic diagnostic-string-string must-not-be-a-reserved-cpp-identifier
     "{} must not be a reserved C++ identifier: {}")
-  (diagnostic diagnostic_string_string must_be_a_qualified_cpp_identifier
+  (diagnostic diagnostic-string-string must-be-a-qualified-cpp-identifier
     "{} must be a qualified C++ identifier: {}")
-  (diagnostic diagnostic_string_string contains_duplicate_name "{} contains duplicate name: {}")
-  (diagnostic diagnostic_string_string value_requires_a_serialized_name
+  (diagnostic diagnostic-string-string contains-duplicate-name "{} contains duplicate name: {}")
+  (diagnostic diagnostic-string-string value-requires-a-serialized-name
     "{} value '{}' requires a serialized name")
-  (diagnostic diagnostic_string_string unknown_accessor_enumerator
+  (diagnostic diagnostic-string-string unknown-accessor-enumerator
     "{} unknown accessor enumerator {}")
-  (diagnostic diagnostic_string_string duplicate_enum_accessor_key
+  (diagnostic diagnostic-string-string duplicate-enum-accessor-key
     "{} duplicate enum-accessor key {}")
-  (diagnostic diagnostic_string_string has_duplicate_code "{} has duplicate code: {}")
-  (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
+  (diagnostic diagnostic-string-string has-duplicate-code "{} has duplicate code: {}")
+  (diagnostic diagnostic-string-string generated-cpp-name-collision-in-module
     "Generated C++ name collision in module '{}': {}")
-  (diagnostic diagnostic_string_string must_be_an_integer_got "{} must be an integer, got {}")
-  (diagnostic diagnostic_string_string unknown_keyword "unknown {} '{}'")
-  (diagnostic diagnostic_string_string unterminated_raw_literal_expected
+  (diagnostic diagnostic-string-string must-be-an-integer-got "{} must be an integer, got {}")
+  (diagnostic diagnostic-string-string unknown-keyword "unknown {} '{}'")
+  (diagnostic diagnostic-string-string unterminated-raw-literal-expected
     "unterminated raw literal '#{}{{'; expected '{}'")
-  (diagnostic diagnostic_string_string cannot_open_lispb_source "Cannot open LispB source: {} ({})")
-  (diagnostic diagnostic_string_string cannot_resolve_path "Cannot resolve path: {} ({})")
-  (diagnostic diagnostic_string_string cannot_create_directory "Cannot create directory: {} ({})")
-  (diagnostic diagnostic_string_string cannot_remove_file "Cannot remove file: {} ({})")
-  (diagnostic diagnostic_string_string cannot_inspect_path "Cannot inspect path: {} ({})")
-  (diagnostic diagnostic_string_string cannot_read_file "Cannot read file: {} ({})")
-  (diagnostic diagnostic_string_string implicit_enumerator_overflow
+  (diagnostic diagnostic-string-string cannot-open-lispb-source "Cannot open LispB source: {} ({})")
+  (diagnostic diagnostic-string-string cannot-resolve-path "Cannot resolve path: {} ({})")
+  (diagnostic diagnostic-string-string cannot-create-directory "Cannot create directory: {} ({})")
+  (diagnostic diagnostic-string-string cannot-remove-file "Cannot remove file: {} ({})")
+  (diagnostic diagnostic-string-string cannot-inspect-path "Cannot inspect path: {} ({})")
+  (diagnostic diagnostic-string-string cannot-read-file "Cannot read file: {} ({})")
+  (diagnostic diagnostic-string-string implicit-enumerator-overflow
     "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
 
-  (diagnostic diagnostic_string_string_uint64
-    enum_array_enum_value_must_have_the_zero_based_contiguous
+  (diagnostic diagnostic-string-string-uint64
+    enum-array-enum-value-must-have-the-zero-based-contiguous
     "Enum-array enum '{}' value '{}' must have the zero-based contiguous code {}")
 
-  (diagnostic diagnostic_string_uint32_uint32 insufficient_enum_bit_width
+  (diagnostic diagnostic-string-uint32-uint32 insufficient-enum-bit-width
     "Enum '{}' known value domain requires at least {} bits but its semantic bit width is {}")
-  (diagnostic diagnostic_string_uint32_uint32 bit_width_is_smaller_than_the_required_bits
+  (diagnostic diagnostic-string-uint32-uint32 bit-width-is-smaller-than-the-required-bits
     "{} {}-bit width is smaller than the required {} bits")
 
-  (diagnostic diagnostic_string_uint64 requires_a_nonnegative_integer_got
+  (diagnostic diagnostic-string-uint64 requires-a-nonnegative-integer-got
     "{} requires a nonnegative integer, got -{}")
-  (diagnostic diagnostic_string_uint64 macro_expects_arguments "macro '{}' expects {} arguments")
+  (diagnostic diagnostic-string-uint64 macro-expects-arguments "macro '{}' expects {} arguments")
 
-  (diagnostic diagnostic_uint64 for_list_expects_a_row_with_fields
+  (diagnostic diagnostic-uint64 for-list-expects-a-row-with-fields
     "for/list expects a row with {} fields")
 
-  (diagnostic diagnostic_uint64_uint64 integer_multiplication_overflow "{} * {} overflows"))
+  (diagnostic diagnostic-uint64-uint64 integer-multiplication-overflow "{} * {} overflows"))
 
-(export-cpp (header "diagnostic_kind.h" (namespace lispb DiagnosticKind)))
+(export-cpp (header "diagnostic_kind.h" (namespace lispb diagnostic-kind)))

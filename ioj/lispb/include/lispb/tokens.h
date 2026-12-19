@@ -43,8 +43,8 @@ class Tokens {
 
     [[nodiscard]] auto is_number(TokenId id) const -> bool {
         auto const type{kind(id)};
-        return type == TokenKind::integer || type == TokenKind::float32 ||
-               type == TokenKind::float64;
+        return type == TokenKind::Integer || type == TokenKind::Float32 ||
+               type == TokenKind::Float64;
     }
 
     [[nodiscard]] auto scalar_spelling(TokenId id) const -> std::string;

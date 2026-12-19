@@ -94,7 +94,7 @@ class StringEnumParserLowering : public CppIRBuilder {
 
         for (auto const entry : entries) {
             body.add(if_stmt(
-                binary(BinaryOperator::equal, input, string_literal(entry.key.substr(prefix_size))),
+                binary(BinaryOperator::Equal, input, string_literal(entry.key.substr(prefix_size))),
                 save_nodes({return_stmt(entry.value)})));
         }
 
@@ -178,7 +178,7 @@ class StringEnumParserLowering : public CppIRBuilder {
         auto suffix{input};
 
         if (!prefix.empty()) {
-            body.add(if_stmt(unary(UnaryOperator::logical_not,
+            body.add(if_stmt(unary(UnaryOperator::LogicalNot,
                                    member_call(input, "starts_with", {string_literal(prefix)})),
                              save_nodes({return_stmt(type_reference(std_types().nullopt))})));
             body.add(variable(

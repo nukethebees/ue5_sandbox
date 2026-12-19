@@ -20,7 +20,7 @@ class DiagnosticReader {
     explicit DiagnosticReader(Diagnostics const& diagnostics)
         : diagnostics_{diagnostics} {}
     template <DiagnosticKind kind>
-        requires (kind != DiagnosticKind::success)
+        requires (kind != DiagnosticKind::Success)
     void read(auto&& consume) {
         ioj::require(diagnostics_.kind(DiagnosticId{position_++}) == kind,
                      "Unexpected diagnostic kind");

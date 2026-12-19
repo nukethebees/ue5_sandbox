@@ -19,7 +19,7 @@ namespace lispb {
 
 struct Records {
     auto members(TypeId id) const {
-        assert(id.kind() == LanguageKeyword::record);
+        assert(id.kind() == LanguageKeyword::Record);
         auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }

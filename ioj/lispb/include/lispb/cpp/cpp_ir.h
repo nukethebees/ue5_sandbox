@@ -133,7 +133,7 @@ class CppIR {
     auto static_assertion(Expr condition) -> NodeId;
     auto assertion(Expr condition) -> NodeId;
 
-    auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::public_) -> NodeId;
+    auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::Public) -> NodeId;
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
     auto forward_declaration(Syntax name, TemplateId declaration = {}) -> NodeId;
@@ -411,19 +411,19 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
     auto const i{node.index()};
 
     switch (node.kind()) {
-        case NodeKind::struct_:
+        case NodeKind::Struct:
             visit_range(struct_nodes_.children[i]);
             break;
-        case NodeKind::namespace_:
+        case NodeKind::Namespace:
             visit_range(namespace_nodes_.children[i]);
             break;
-        case NodeKind::function:
+        case NodeKind::Function:
             visit_range(functions_.body[i]);
             break;
-        case NodeKind::if_stmt:
+        case NodeKind::IfStmt:
             visit_range(if_stmt_nodes_.then_children[i]);
             break;
-        case NodeKind::switch_stmt: {
+        case NodeKind::SwitchStmt: {
             auto const range{switch_stmt_nodes_.case_ranges[i]};
             auto const end{range.end()};
 

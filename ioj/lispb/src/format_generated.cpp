@@ -45,7 +45,7 @@ class FormatTemporary {
         static std::atomic<unsigned> sequence{};
         auto const root{std::filesystem::temp_directory_path(ec)};
         if (ec) {
-            return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+            return diagnostics.add<DiagnosticKind::CannotResolvePath>(
                 {}, "temporary directory", ec.message());
         }
 
@@ -59,7 +59,7 @@ class FormatTemporary {
             }
 
             if (ec) {
-                return diagnostics.add<DiagnosticKind::cannot_create_directory>(
+                return diagnostics.add<DiagnosticKind::CannotCreateDirectory>(
                     {}, candidate.string(), ec.message());
             }
         } while (true);
@@ -91,7 +91,7 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
     std::error_code ec;
     auto directory{std::filesystem::absolute(destination, ec).parent_path()};
     if (ec) {
-        return err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotResolvePath>(
             {}, destination.string(), ec.message()));
     }
 
@@ -102,7 +102,7 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
         }
 
         if (ec && ec != std::errc::no_such_file_or_directory) {
-            return err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
+            return err<Result>(diagnostics.add<DiagnosticKind::CannotInspectPath>(
                 {}, candidate.string(), ec.message()));
         }
 
@@ -114,7 +114,7 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
         directory = parent;
     }
 
-    return err<Result>(diagnostics.add<DiagnosticKind::no_clang_format_found_for_generated_file>(
+    return err<Result>(diagnostics.add<DiagnosticKind::NoClangFormatFoundForGeneratedFile>(
         {}, destination.string()));
 }
 
@@ -185,7 +185,7 @@ auto run_formatter(Diagnostics& diagnostics,
                         &startup,
                         &process)) {
         auto const error{std::error_code{static_cast<int>(GetLastError()), std::system_category()}};
-        return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>(
+        return diagnostics.add<DiagnosticKind::CannotLaunchClangFormat>(
             {}, executable.string(), error.message());
     }
 
@@ -195,7 +195,7 @@ auto run_formatter(Diagnostics& diagnostics,
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     if (wait_result != WAIT_OBJECT_0 || !have_exit_code || exit_code != 0) {
-        return diagnostics.add<DiagnosticKind::clang_format_failed_for_generated_output>({});
+        return diagnostics.add<DiagnosticKind::ClangFormatFailedForGeneratedOutput>({});
     }
 #else
     auto const executable_string{executable.string()};
@@ -203,7 +203,7 @@ auto run_formatter(Diagnostics& diagnostics,
     auto const files_argument{"--files=" + file_list.string()};
     auto const child{fork()};
     if (child == -1) {
-        return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>(
+        return diagnostics.add<DiagnosticKind::CannotLaunchClangFormat>(
             {}, executable_string, std::generic_category().message(errno));
     }
 
@@ -223,7 +223,7 @@ auto run_formatter(Diagnostics& diagnostics,
         waited = waitpid(child, &status, 0);
     } while (waited == -1 && errno == EINTR);
     if (waited == -1 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        return diagnostics.add<DiagnosticKind::clang_format_failed_for_generated_output>({});
+        return diagnostics.add<DiagnosticKind::ClangFormatFailedForGeneratedOutput>({});
     }
 #endif
     return {};
@@ -271,7 +271,7 @@ auto format_generated(Diagnostics& diagnostics,
         output.close();
         if (!output) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_input>(
+                diagnostics.add<DiagnosticKind::CannotWriteTemporaryClangFormatInput>(
                     {}, temporary->path().string(), std::generic_category().message(errno)));
         }
     }
@@ -294,7 +294,7 @@ auto format_generated(Diagnostics& diagnostics,
         output.close();
         if (!output) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_file_list>(
+                diagnostics.add<DiagnosticKind::CannotWriteTemporaryClangFormatFileList>(
                     {}, file_list.path().string(), std::generic_category().message(errno)));
         }
 
@@ -307,9 +307,8 @@ auto format_generated(Diagnostics& diagnostics,
     for (auto const& temporary : temporaries) {
         std::ifstream input{temporary->path(), std::ios::binary};
         if (!input) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::cannot_read_formatted_generated_output>(
-                    {}, temporary->path().string(), std::generic_category().message(errno)));
+            return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFormattedGeneratedOutput>(
+                {}, temporary->path().string(), std::generic_category().message(errno)));
         }
 
         auto content{read_contents(diagnostics, input, temporary->path())};

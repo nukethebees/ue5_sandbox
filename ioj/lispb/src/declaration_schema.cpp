@@ -66,14 +66,14 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
     auto const id{strings.intern(name)};
 
     switch (declaration.kind()) {
-        case LanguageKeyword::enum_:
+        case LanguageKeyword::Enum:
             return {id, strings.intern(name + "Underlying")};
-        case LanguageKeyword::enum_array:
-        case LanguageKeyword::record:
-        case LanguageKeyword::tagged_union:
-        case LanguageKeyword::integer_scalar:
+        case LanguageKeyword::EnumArray:
+        case LanguageKeyword::Record:
+        case LanguageKeyword::TaggedUnion:
+        case LanguageKeyword::IntegerScalar:
             return {id};
-        case LanguageKeyword::table:
+        case LanguageKeyword::Table:
             return soa_generated_cpp_names(strings, graph, declaration);
         default:
             return {};

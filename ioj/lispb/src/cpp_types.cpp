@@ -381,19 +381,19 @@ auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
     }
 
     if (name == "int" || name == "signed int" || name == "signed") {
-        return IntegerType{IntegerWidth::bits_32, true};
+        return IntegerType{IntegerWidth::Bits32, true};
     }
 
     if (name == "unsigned" || name == "unsigned int") {
-        return IntegerType{IntegerWidth::bits_32, false};
+        return IntegerType{IntegerWidth::Bits32, false};
     }
 
     if (name == "signed char") {
-        return IntegerType{IntegerWidth::bits_8, true};
+        return IntegerType{IntegerWidth::Bits8, true};
     }
 
     if (name == "unsigned char") {
-        return IntegerType{IntegerWidth::bits_8, false};
+        return IntegerType{IntegerWidth::Bits8, false};
     }
 
     return {};

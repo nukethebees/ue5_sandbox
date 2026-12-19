@@ -26,7 +26,7 @@ void format_form(Strings const& strings,
     if (!forms.is_list(tokens, form)) {
         auto const token{forms.token(form)};
         auto const kind{tokens.kind(token)};
-        if (kind == TokenKind::raw_literal) {
+        if (kind == TokenKind::RawLiteral) {
             output += '#';
             output += tokens.tag(strings, token);
             output += '{';
@@ -34,15 +34,15 @@ void format_form(Strings const& strings,
             output += '}';
             output += tokens.tag(strings, token);
             output += '#';
-        } else if (kind == TokenKind::attribute) {
+        } else if (kind == TokenKind::Attribute) {
             output += ':';
             output += tokens.text(strings, token);
-        } else if (kind == TokenKind::string) {
+        } else if (kind == TokenKind::String) {
             output += '"';
             output += lispb::cpp::escape_cpp_string(tokens.text(strings, token));
             output += '"';
         } else if (!tokens.text_id(token).value &&
-                   (tokens.is_number(token) || kind == TokenKind::boolean)) {
+                   (tokens.is_number(token) || kind == TokenKind::Boolean)) {
             output += tokens.scalar_spelling(token);
         } else {
             output += tokens.text(strings, token);
@@ -59,9 +59,9 @@ void format_form(Strings const& strings,
         auto const child{children[index]};
         if (index != 0) {
             auto const previous{children[index - 1]};
-            if (tokens.kind(forms.token(previous)) != TokenKind::attribute &&
+            if (tokens.kind(forms.token(previous)) != TokenKind::Attribute &&
                 (forms.is_list(tokens, child) || forms.is_list(tokens, previous) ||
-                 tokens.kind(forms.token(child)) == TokenKind::attribute)) {
+                 tokens.kind(forms.token(child)) == TokenKind::Attribute)) {
                 output += '\n';
                 output.append(indent + 2, ' ');
             } else {

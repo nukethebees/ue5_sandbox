@@ -32,7 +32,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
 
     if (format) {
         if (argc != 4 || std::string_view{argv[2]} != "all") {
-            return err<Result>(diagnostics.add<DiagnosticKind::expected_fmt_all_file>({}));
+            return err<Result>(diagnostics.add<DiagnosticKind::ExpectedFmtAllFile>({}));
         }
 
         RETURN_IF_ERROR(format_source_file(diagnostics, compiler.sources(), argv[3]));
@@ -45,7 +45,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
 
     auto const action{std::string_view{argv[1]}};
     if (action != "--compile" && action != "--check") {
-        return err<Result>(diagnostics.add<DiagnosticKind::unknown_action>({}, action));
+        return err<Result>(diagnostics.add<DiagnosticKind::UnknownAction>({}, action));
     }
 
     if (argc < 5 || !*argv[2] || std::string_view{argv[3]} != "--") {
@@ -56,7 +56,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
     auto const base{std::filesystem::current_path(error)};
     if (error) {
         return err<Result>(
-            diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, ".", error.message()));
+            diagnostics.add<DiagnosticKind::CannotResolvePath>({}, ".", error.message()));
     }
 
     PublicationOptions const publication{.path_base = base,

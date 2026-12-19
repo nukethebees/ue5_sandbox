@@ -37,8 +37,7 @@ auto Environments::append(Diagnostics& diagnostics, EnvironmentId parent, Enviro
     assert(kind != EnvironmentKind::global);
 
     if (parents_.size() == EnvironmentId::null_value) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::cpp_environment_id_capacity_exceeded>({}));
+        return err<Result>(diagnostics.add<DiagnosticKind::CppEnvironmentIdCapacityExceeded>({}));
     }
 
     EnvironmentId const result{static_cast<std::uint16_t>(parents_.size())};
@@ -193,7 +192,7 @@ auto Environments::reference(Diagnostics& diagnostics,
 
     if (external_declaration_count_ == 0x01000000U) {
         return err<Result>(
-            diagnostics.add<DiagnosticKind::cpp_external_declaration_id_capacity_exceeded>({}));
+            diagnostics.add<DiagnosticKind::CppExternalDeclarationIdCapacityExceeded>({}));
     }
 
     auto const declaration{CppDeclarationId{ExternalDeclarationId{external_declaration_count_++}}};

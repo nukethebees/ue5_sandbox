@@ -23,14 +23,14 @@ struct Soas {
     auto nested(std::uint32_t member) const -> TypeId {
         auto const ref{column_type[member]};
         auto const id{ref.type};
-        return id.kind() == LanguageKeyword::table && ref.plain() ? id : TypeId{};
+        return id.kind() == LanguageKeyword::Table && ref.plain() ? id : TypeId{};
     }
 
     /* **************************************** */
     // Tables
     /* **************************************** */
     auto members(TypeId id) const {
-        assert(id.kind() == LanguageKeyword::table);
+        assert(id.kind() == LanguageKeyword::Table);
         auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }

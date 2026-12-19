@@ -56,8 +56,8 @@ class RecordLowering : public CppIRBuilder {
             members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)));
         }
 
-        if (records.comparison[row] != lispb::LanguageKeyword::none) {
-            auto const three_way{records.comparison[row] == lispb::LanguageKeyword::three_way};
+        if (records.comparison[row] != lispb::LanguageKeyword::None) {
+            auto const three_way{records.comparison[row] == lispb::LanguageKeyword::ThreeWay};
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
                 .return_type =

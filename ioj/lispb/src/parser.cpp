@@ -31,7 +31,7 @@ auto Parser::parse() -> ErrorOr<ioj::IndexSpan> {
     std::vector<FormId> roots;
 
     while (tokens_.kind(TokenId{range_.offset + static_cast<std::uint32_t>(index_)}) !=
-           TokenKind::end) {
+           TokenKind::End) {
         auto form_result{form()};
         RETURN_IF_ERROR(form_result);
         roots.push_back(*form_result);
@@ -48,19 +48,19 @@ auto Parser::form() -> ErrorOr<FormId> {
     auto const token{TokenId{range_.offset + static_cast<std::uint32_t>(index_++)}};
     auto const kind{tokens_.kind(token)};
 
-    if (kind == TokenKind::right_parenthesis || kind == TokenKind::end) {
+    if (kind == TokenKind::RightParenthesis || kind == TokenKind::End) {
         return err<Result>(
-            diagnostics_.add<DiagnosticKind::expected_expression>(tokens_.span(token)));
+            diagnostics_.add<DiagnosticKind::ExpectedExpression>(tokens_.span(token)));
     }
 
-    if (kind == TokenKind::prefix) {
+    if (kind == TokenKind::Prefix) {
         auto const span{tokens_.span(token)};
         auto const text{tokens_.text_id(token)};
         auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens_.kind(next)};
-        if (next_kind == TokenKind::end || next_kind == TokenKind::right_parenthesis) {
+        if (next_kind == TokenKind::End || next_kind == TokenKind::RightParenthesis) {
             return err<Result>(
-                diagnostics_.add<DiagnosticKind::reader_prefix_requires_an_operand>(span));
+                diagnostics_.add<DiagnosticKind::ReaderPrefixRequiresAnOperand>(span));
         }
 
         auto operand_result{form()};
@@ -69,15 +69,15 @@ auto Parser::form() -> ErrorOr<FormId> {
 
         auto const head{forms_.add_leaf(
             tokens_,
-            tokens_.add(strings_, TokenKind::symbol, text, span, {}, tokens_.payload(token)))};
+            tokens_.add(strings_, TokenKind::Symbol, text, span, {}, tokens_.payload(token)))};
         return ok<Result>(
             forms_.add_list(tokens_,
-                            tokens_.add(strings_, TokenKind::left_parenthesis, text, span),
+                            tokens_.add(strings_, TokenKind::LeftParenthesis, text, span),
                             std::array{head, operand},
                             forms_.span(tokens_, operand)));
     }
 
-    if (kind != TokenKind::left_parenthesis) {
+    if (kind != TokenKind::LeftParenthesis) {
         return ok<Result>(forms_.add_leaf(tokens_, token));
     }
 
@@ -86,7 +86,7 @@ auto Parser::form() -> ErrorOr<FormId> {
     while (index_ < range_.count) {
         auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens_.kind(next)};
-        if (next_kind == TokenKind::right_parenthesis) {
+        if (next_kind == TokenKind::RightParenthesis) {
             ++index_;
             auto const result{forms_.add_list(
                 tokens_, token, std::span{children_}.subspan(child_begin), tokens_.span(next))};
@@ -95,7 +95,7 @@ auto Parser::form() -> ErrorOr<FormId> {
             return ok<Result>(result);
         }
 
-        if (next_kind == TokenKind::end) {
+        if (next_kind == TokenKind::End) {
             break;
         }
 
@@ -106,7 +106,7 @@ auto Parser::form() -> ErrorOr<FormId> {
     }
 
     return err<Result>(
-        diagnostics_.add<DiagnosticKind::expected_closing_parenthesis>(tokens_.span(token)));
+        diagnostics_.add<DiagnosticKind::ExpectedClosingParenthesis>(tokens_.span(token)));
 }
 
 }

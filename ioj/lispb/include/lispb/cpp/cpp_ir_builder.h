@@ -164,7 +164,7 @@ class CppIRBuilder {
 
     NodeId assertion(Expr condition) { return ir_.assertion(condition); }
 
-    NodeId access(LanguageKeyword value = lispb::LanguageKeyword::public_) {
+    NodeId access(LanguageKeyword value = lispb::LanguageKeyword::Public) {
         return ir_.access(value);
     }
 

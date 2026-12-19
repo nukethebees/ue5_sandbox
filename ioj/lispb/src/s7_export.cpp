@@ -45,13 +45,13 @@ auto SchemaAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticI
             key.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
                 std::string_view::npos) {
-            return diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key);
+            return diagnostics.add<DiagnosticKind::InvalidS7FieldName>({}, key);
         }
 
         auto const previous{std::views::iota(values.front(), value)};
         if (std::ranges::contains(
                 previous, name, [&](std::uint32_t prior) { return enums.spelling(prior); })) {
-            return diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key);
+            return diagnostics.add<DiagnosticKind::DuplicateS7FieldName>({}, key);
         }
     }
 
@@ -96,7 +96,7 @@ static auto bound_exceeds(InitializerValues const& bounds,
 auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t start)
     -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(form, P::field, 1, is_s7_field_properties)};
+    auto fields{read_fields(form, P::Field, 1, is_s7_field_properties)};
     RETURN_IF_ERROR(fields);
     auto name{symbol(fields->positional(0), "S7 field")};
     RETURN_IF_ERROR(name);
@@ -106,17 +106,17 @@ auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t 
     auto const member{std::ranges::find(
         members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
     if (member == members.end()) {
-        return diagnostics.add<DiagnosticKind::invalid_s7_field_name>(
-            forms.token_span(tokens, form), str(*name));
+        return diagnostics.add<DiagnosticKind::InvalidS7FieldName>(forms.token_span(tokens, form),
+                                                                   str(*name));
     }
 
-    auto positive{boolean_or(*fields, P::positive)};
+    auto positive{boolean_or(*fields, P::Positive)};
     RETURN_IF_ERROR(positive);
-    auto nonnegative{boolean_or(*fields, P::nonnegative)};
+    auto nonnegative{boolean_or(*fields, P::Nonnegative)};
     RETURN_IF_ERROR(nonnegative);
-    auto finite{boolean_or(*fields, P::finite)};
+    auto finite{boolean_or(*fields, P::Finite)};
     RETURN_IF_ERROR(finite);
-    auto allow_none{boolean_or(*fields, P::allow_none)};
+    auto allow_none{boolean_or(*fields, P::AllowNone)};
     RETURN_IF_ERROR(allow_none);
     S7FieldFlags const flags{*positive, *nonnegative, *finite, *allow_none};
 
@@ -138,15 +138,15 @@ auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t 
             return ok<Result>(SchemaInitializer{InitializerKind::float64, index});
         }
 
-        if (id.kind() != ValueKind::integer) {
-            return err<Result>(diagnostics.add<DiagnosticKind::expected_a_numeric_bound>(
+        if (id.kind() != ValueKind::Integer) {
+            return err<Result>(diagnostics.add<DiagnosticKind::ExpectedANumericBound>(
                 forms.token_span(tokens, *operand)));
         }
 
         auto const integer{evaluator.integer(id)};
         if (integer.negative && !packed_integer_fits(integer, 64, true)) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
+                diagnostics.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
                     forms.token_span(tokens, *operand)));
         }
 
@@ -156,9 +156,9 @@ auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t 
         return ok<Result>(SchemaInitializer{InitializerKind::integer, index});
     };
 
-    auto minimum{bound(P::minimum)};
+    auto minimum{bound(P::Minimum)};
     RETURN_IF_ERROR(minimum);
-    auto maximum{bound(P::maximum)};
+    auto maximum{bound(P::Maximum)};
     RETURN_IF_ERROR(maximum);
     auto const has_minimum{minimum->kind != InitializerKind::absent};
     auto const has_maximum{maximum->kind != InitializerKind::absent};
@@ -166,13 +166,13 @@ auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t 
         return {};
     }
     if (has_minimum && has_maximum && bound_exceeds(exports.bounds, *minimum, *maximum)) {
-        return diagnostics.add<DiagnosticKind::s7_field_minimum_exceeds_maximum>(
+        return diagnostics.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
             forms.token_span(tokens, form));
     }
 
     if (std::ranges::contains(std::span{exports.field_member}.subspan(start), *member)) {
-        return diagnostics.add<DiagnosticKind::duplicate_s7_field_name>(
-            forms.token_span(tokens, form), str(*name));
+        return diagnostics.add<DiagnosticKind::DuplicateS7FieldName>(forms.token_span(tokens, form),
+                                                                     str(*name));
     }
 
     exports.field_member.push_back(*member);
@@ -186,19 +186,19 @@ auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnostic
     using Result = DiagnosticId;
     auto const list{forms.is_list(tokens, form)};
     if (list && forms.children(form).empty()) {
-        return diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
+        return diagnostics.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
             forms.token_span(tokens, form));
     }
 
     auto type{export_binding(list ? forms.children(form).front() : form)};
     RETURN_IF_ERROR(type);
-    auto const array{type->kind() == P::enum_array};
-    if (!array && (type->kind() != P::record || graph.records.packed[type->index()])) {
-        return diagnostics.add<DiagnosticKind::invalid_export>(
+    auto const array{type->kind() == P::EnumArray};
+    if (!array && (type->kind() != P::Record || graph.records.packed[type->index()])) {
+        return diagnostics.add<DiagnosticKind::InvalidExport>(
             forms.token_span(tokens, form), "S7", str(graph.name(*type)));
     }
     if (exports.find(*type)) {
-        return diagnostics.add<DiagnosticKind::duplicate_export>(
+        return diagnostics.add<DiagnosticKind::DuplicateExport>(
             forms.token_span(tokens, form), "S7", str(graph.name(*type)));
     }
     if (array) {
@@ -216,21 +216,21 @@ auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnostic
                                 array ? nullptr : is_s7_record_properties,
                                 array ? nullptr : is_s7_declarations)};
         RETURN_IF_ERROR(fields);
-        if (auto invocation{fields->optional(P::form)}) {
+        if (auto invocation{fields->optional(P::Form)}) {
             auto value{evaluator.evaluate(*invocation)};
             RETURN_IF_ERROR(value);
-            if (value->kind() != ValueKind::syntax) {
-                return diagnostics.add<DiagnosticKind::unknown_keyword>(
+            if (value->kind() != ValueKind::Syntax) {
+                return diagnostics.add<DiagnosticKind::UnknownKeyword>(
                     forms.token_span(tokens, *invocation),
                     "S7 form",
                     tokens.text(sources.strings(), forms.token(*invocation)));
             }
             auto style{keyword(evaluator.quoted(*value), "S7 form", is_s7_form)};
             RETURN_IF_ERROR(style);
-            exports.flags[row].set_positional(*style == P::positional);
+            exports.flags[row].set_positional(*style == P::Positional);
         }
 
-        auto includes{optional_list(*fields, P::reader_includes)};
+        auto includes{optional_list(*fields, P::ReaderIncludes)};
         RETURN_IF_ERROR(includes);
         exports.reader_includes.set(row, *includes);
         for (auto const& field : fields->declarations()) {
@@ -244,17 +244,17 @@ auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnostic
 
 auto SchemaAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(form, P::export_s7, 0, is_s7_export_properties)};
+    auto fields{read_fields(form, P::ExportS7, 0, is_s7_export_properties)};
     RETURN_IF_ERROR(fields);
-    if (auto path{fields->optional(P::constructors)}) {
+    if (auto path{fields->optional(P::Constructors)}) {
         if (exports.constructors_path.value) {
-            return diagnostics.add<DiagnosticKind::duplicate_property>(
+            return diagnostics.add<DiagnosticKind::DuplicateProperty>(
                 forms.token_span(tokens, *path), "constructors");
         }
         ASSIGN_OR_RETURN(exports.constructors_path, text_id(*path, "constructors path"));
         if (!exports.constructors_path.value) {
-            return diagnostics.add<DiagnosticKind::must_not_be_empty>(
-                forms.token_span(tokens, *path), "constructors path");
+            return diagnostics.add<DiagnosticKind::MustNotBeEmpty>(forms.token_span(tokens, *path),
+                                                                   "constructors path");
         }
     }
 
@@ -291,12 +291,11 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exp
         auto const name{graph.name(type)};
         auto const tag{text(name)};
         if (!tags.insert(name).second) {
-            return err<Result>(diagnostics.add<DiagnosticKind::duplicate_s7_record_tag>({}, tag));
+            return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordTag>({}, tag));
         }
 
         if (std::ranges::contains(reserved, tag)) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::duplicate_s7_record_function>({}, tag));
+            return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordFunction>({}, tag));
         }
 
         std::string fields;
@@ -304,14 +303,14 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exp
             std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
         };
 
-        if (type.kind() == LanguageKeyword::enum_array) {
+        if (type.kind() == LanguageKeyword::EnumArray) {
             for (auto value : graph.enums.values(graph.enum_arrays.index_type.type(type.index()))) {
                 append_key(text(graph.enums.spelling(value)));
             }
         } else {
             auto const parameters{records.constructor_members[type.index()]};
             if (!std::ranges::equal(parameters, records.members(type))) {
-                return err<Result>(diagnostics.add<DiagnosticKind::unsupported_s7_constructor>(
+                return err<Result>(diagnostics.add<DiagnosticKind::UnsupportedS7Constructor>(
                     {}, text(graph.name(type))));
             }
             for (auto member : parameters) {

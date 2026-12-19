@@ -70,13 +70,13 @@ class Diagnostics {
     explicit Diagnostics(Strings& store)
         : store_{store} {}
     template <DiagnosticKind kind, typename... Args>
-        requires (kind != DiagnosticKind::success)
+        requires (kind != DiagnosticKind::Success)
     auto add(SourceSpan span, Args const&... args) -> FailureId {
         return record<kind>(span, {}, diagnostic_detail::signature<kind>(), args...);
     }
 
     template <DiagnosticKind kind, typename... Args>
-        requires (kind != DiagnosticKind::success)
+        requires (kind != DiagnosticKind::Success)
     auto add_context(SourceSpan span, FailureId cause, Args const&... args) -> FailureId {
         return record<kind>(span, cause.get(), diagnostic_detail::signature<kind>(), args...);
     }

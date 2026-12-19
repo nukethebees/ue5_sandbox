@@ -31,7 +31,7 @@ auto Fields::make(Diagnostics& diagnostics,
 
     auto const children{forms.children(form)};
     if (children.size() < positionals + 1) {
-        return err<Result>(diagnostics.add<DiagnosticKind::positional_count>(
+        return err<Result>(diagnostics.add<DiagnosticKind::PositionalCount>(
             forms.token_span(tokens, form), expected_keyword, positionals));
     }
 
@@ -41,21 +41,21 @@ auto Fields::make(Diagnostics& diagnostics,
     for (std::size_t index{positionals + 1}; index < count;) {
         auto const child{children[index]};
         auto const token{forms.token(child)};
-        if (tokens.kind(token) == TokenKind::attribute) {
+        if (tokens.kind(token) == TokenKind::Attribute) {
             if (index + 1 >= count ||
-                tokens.kind(forms.token(children[index + 1])) == TokenKind::attribute) {
-                return err<Result>(diagnostics.add<DiagnosticKind::property_requires_a_value>(
+                tokens.kind(forms.token(children[index + 1])) == TokenKind::Attribute) {
+                return err<Result>(diagnostics.add<DiagnosticKind::PropertyRequiresAValue>(
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
 
             auto const keyword{tokens.keyword(token)};
             if (!keyword || !properties || !properties(*keyword)) {
-                return err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
+                return err<Result>(diagnostics.add<DiagnosticKind::UnknownProperty>(
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
 
             if (fields.optional(*keyword)) {
-                return err<Result>(diagnostics.add<DiagnosticKind::duplicate_property>(
+                return err<Result>(diagnostics.add<DiagnosticKind::DuplicateProperty>(
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
 
@@ -66,15 +66,15 @@ auto Fields::make(Diagnostics& diagnostics,
 
         ++index;
         auto const list{forms.is_list(tokens, child)};
-        if ((expected_keyword == LanguageKeyword::header && !list) ||
-            expected_keyword == LanguageKeyword::export_s7) {
+        if ((expected_keyword == LanguageKeyword::Header && !list) ||
+            expected_keyword == LanguageKeyword::ExportS7) {
             fields.references_.push_back(child);
             continue;
         }
 
         if (!list) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::expected_a_property_or_nested_declaration>(
+                diagnostics.add<DiagnosticKind::ExpectedAPropertyOrNestedDeclaration>(
                     forms.token_span(tokens, child)));
         }
 
@@ -83,11 +83,11 @@ auto Fields::make(Diagnostics& diagnostics,
             auto const head{forms.head(sources.strings(), tokens, child)};
             if (head.empty()) {
                 return err<Result>(
-                    diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
+                    diagnostics.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
                         forms.token_span(tokens, child)));
             }
 
-            return err<Result>(diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
+            return err<Result>(diagnostics.add<DiagnosticKind::UnexpectedNestedDeclaration>(
                 forms.token_span(tokens, child), head));
         }
 
@@ -112,7 +112,7 @@ auto Fields::required(Diagnostics& diagnostics, LanguageKeyword name) const -> E
 
     auto const value{optional(name)};
     if (!value.has_value()) {
-        return err<Result>(diagnostics.add<DiagnosticKind::missing_required_property>(span_, name));
+        return err<Result>(diagnostics.add<DiagnosticKind::MissingRequiredProperty>(span_, name));
     }
 
     return ok<Result>(*value);

@@ -60,7 +60,7 @@ class Lexer {
             auto const begin{index_};
 
             if (at_end()) {
-                emit(TokenKind::end, {}, begin);
+                emit(TokenKind::End, {}, begin);
                 return ok<Result>(ioj::IndexSpan{first, tokens_.count() - first});
             }
 
@@ -75,20 +75,20 @@ class Lexer {
                 ++index_;
                 if (character == ',' && !at_end() && peek() == '@') {
                     ++index_;
-                    emit_prefix(LanguageKeyword::unquote_splicing, begin);
+                    emit_prefix(LanguageKeyword::UnquoteSplicing, begin);
                     continue;
                 }
 
-                auto const keyword{character == '\''  ? LanguageKeyword::quote
-                                   : character == '`' ? LanguageKeyword::quasiquote
-                                                      : LanguageKeyword::unquote};
+                auto const keyword{character == '\''  ? LanguageKeyword::Quote
+                                   : character == '`' ? LanguageKeyword::Quasiquote
+                                                      : LanguageKeyword::Unquote};
                 emit_prefix(keyword, begin);
                 continue;
             }
 
             if (character == '(' || character == ')') {
-                auto const kind{character == '(' ? TokenKind::left_parenthesis
-                                                 : TokenKind::right_parenthesis};
+                auto const kind{character == '(' ? TokenKind::LeftParenthesis
+                                                 : TokenKind::RightParenthesis};
                 ++index_;
                 emit(kind, slice(begin, index_), begin);
             } else if (character == '"') {
@@ -96,10 +96,10 @@ class Lexer {
 
             } else if (character == ':' && peek_next() != ':') {
                 ++index_;
-                RETURN_IF_ERROR(lex_atom(TokenKind::attribute, begin));
+                RETURN_IF_ERROR(lex_atom(TokenKind::Attribute, begin));
 
             } else {
-                RETURN_IF_ERROR(lex_atom(TokenKind::symbol, begin));
+                RETURN_IF_ERROR(lex_atom(TokenKind::Symbol, begin));
             }
         }
     }
@@ -125,7 +125,7 @@ class Lexer {
     void emit_prefix(LanguageKeyword keyword, std::uint32_t begin) {
         auto text{strings_.intern(to_serialized_string(keyword))};
         static_cast<void>(tokens_.add(strings_,
-                                      TokenKind::prefix,
+                                      TokenKind::Prefix,
                                       text,
                                       span(begin),
                                       {},
@@ -171,7 +171,7 @@ class Lexer {
         auto const payload_start{index_};
         auto const closing_start{source().find(closing, payload_start)};
         if (closing_start == std::string_view::npos) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::unterminated_raw_literal_expected>(
+            return err<Result>(diagnostics_.add<DiagnosticKind::UnterminatedRawLiteralExpected>(
                 span(begin), strings_.view(tag), closing));
         }
 
@@ -179,7 +179,7 @@ class Lexer {
         index_ = static_cast<std::uint32_t>(closing_start + closing.size());
         auto const word{classify_word(strings_.view(tag))};
         static_cast<void>(tokens_.add(
-            strings_, TokenKind::raw_literal, text, span(begin), tag, word.keyword_payload));
+            strings_, TokenKind::RawLiteral, text, span(begin), tag, word.keyword_payload));
 
         return ok<Result>(true);
     }
@@ -204,18 +204,18 @@ class Lexer {
         auto const word{classify_word(spelling)};
         if (word.keyword_payload != 0) {
             auto const keyword{static_cast<LanguageKeyword>(word.keyword_payload - 1u)};
-            if (keyword == LanguageKeyword::true_ || keyword == LanguageKeyword::false_) {
+            if (keyword == LanguageKeyword::True || keyword == LanguageKeyword::False) {
                 static_cast<void>(tokens_.add(strings_,
-                                              TokenKind::boolean,
+                                              TokenKind::Boolean,
                                               text,
                                               span(begin),
                                               {},
-                                              keyword == LanguageKeyword::true_));
+                                              keyword == LanguageKeyword::True));
                 return {};
             }
 
             static_cast<void>(tokens_.add(strings_,
-                                          TokenKind::symbol,
+                                          TokenKind::Symbol,
                                           text,
                                           span(begin),
                                           {},
@@ -235,18 +235,18 @@ class Lexer {
         }
 
         if (word.spelling.generated_name()) {
-            return diagnostics_.add<DiagnosticKind::reserved_gensym_prefix>(span(begin));
+            return diagnostics_.add<DiagnosticKind::ReservedGensymPrefix>(span(begin));
         }
 
         static_cast<void>(
-            tokens_.add(strings_, TokenKind::symbol, text, span(begin), {}, 0, word.spelling));
+            tokens_.add(strings_, TokenKind::Symbol, text, span(begin), {}, 0, word.spelling));
         return {};
     }
 
     auto emit_number(StringId text, std::uint32_t begin, std::string_view digits, bool negative)
         -> DiagnosticId {
         if (digits.starts_with('+') || digits.starts_with('-')) {
-            return diagnostics_.add<DiagnosticKind::invalid_numeric_literal>(span(begin));
+            return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
         }
 
         int base{10};
@@ -274,17 +274,16 @@ class Lexer {
                 auto const limit{digits.data() + digits.size()};
                 auto const [end, error]{std::from_chars(digits.data(), limit, value)};
                 if (error == std::errc::result_out_of_range) {
-                    if (kind == TokenKind::float32) {
-                        return diagnostics_.add<DiagnosticKind::float32_literal_out_of_range>(
+                    if (kind == TokenKind::Float32) {
+                        return diagnostics_.add<DiagnosticKind::Float32LiteralOutOfRange>(
                             span(begin));
                     }
 
-                    return diagnostics_.add<DiagnosticKind::float64_literal_out_of_range>(
-                        span(begin));
+                    return diagnostics_.add<DiagnosticKind::Float64LiteralOutOfRange>(span(begin));
                 }
 
                 if (error != std::errc{} || end != limit || !std::isfinite(value)) {
-                    return diagnostics_.add<DiagnosticKind::invalid_floating_point_literal>(
+                    return diagnostics_.add<DiagnosticKind::InvalidFloatingPointLiteral>(
                         span(begin));
                 }
 
@@ -293,24 +292,24 @@ class Lexer {
             };
 
             if (float32) {
-                return parse_number(TokenKind::float32, float{});
+                return parse_number(TokenKind::Float32, float{});
             }
 
-            return parse_number(TokenKind::float64, double{});
+            return parse_number(TokenKind::Float64, double{});
         }
 
         std::uint64_t magnitude{};
         auto const limit{digits.data() + digits.size()};
         auto const [end, error]{std::from_chars(digits.data(), limit, magnitude, base)};
         if (error == std::errc::result_out_of_range) {
-            return diagnostics_.add<DiagnosticKind::integer_literal_out_of_range>(span(begin));
+            return diagnostics_.add<DiagnosticKind::IntegerLiteralOutOfRange>(span(begin));
         }
 
         if (error != std::errc{} || end != limit) {
-            return diagnostics_.add<DiagnosticKind::invalid_integer_literal>(span(begin));
+            return diagnostics_.add<DiagnosticKind::InvalidIntegerLiteral>(span(begin));
         }
 
-        emit_literal(TokenKind::integer, SignedMagnitude::from_parts(negative, magnitude));
+        emit_literal(TokenKind::Integer, SignedMagnitude::from_parts(negative, magnitude));
         return {};
     }
 
@@ -322,11 +321,11 @@ class Lexer {
         }
 
         if (index_ == text_begin) {
-            return diagnostics_.add<DiagnosticKind::unexpected_character>(span(text_begin), peek());
+            return diagnostics_.add<DiagnosticKind::UnexpectedCharacter>(span(text_begin), peek());
         }
 
         auto const text{slice(text_begin, index_)};
-        if (kind == TokenKind::symbol) {
+        if (kind == TokenKind::Symbol) {
             return emit_word(text, begin);
         }
 
@@ -346,7 +345,7 @@ class Lexer {
         while (!at_end() && peek() != '"') {
             auto value{source()[index_++]};
             if (value == '\n') {
-                return diagnostics_.add<DiagnosticKind::unterminated_text_literal>(span(begin));
+                return diagnostics_.add<DiagnosticKind::UnterminatedTextLiteral>(span(begin));
             }
 
             if (value != '\\') {
@@ -357,7 +356,7 @@ class Lexer {
             decoded.append(source().substr(chunk_begin, index_ - chunk_begin - 1));
 
             if (at_end()) {
-                return diagnostics_.add<DiagnosticKind::unterminated_text_literal>(span(begin));
+                return diagnostics_.add<DiagnosticKind::UnterminatedTextLiteral>(span(begin));
             }
 
             value = source()[index_++];
@@ -377,14 +376,14 @@ class Lexer {
                     decoded.push_back('\t');
                     break;
                 default:
-                    return diagnostics_.add<DiagnosticKind::unsupported_text_escape>(span(index_));
+                    return diagnostics_.add<DiagnosticKind::UnsupportedTextEscape>(span(index_));
             }
 
             chunk_begin = index_;
         }
 
         if (at_end()) {
-            return diagnostics_.add<DiagnosticKind::unterminated_text_literal>(span(begin));
+            return diagnostics_.add<DiagnosticKind::UnterminatedTextLiteral>(span(begin));
         }
 
         lispb::StringId text;
@@ -396,7 +395,7 @@ class Lexer {
         }
 
         ++index_;
-        emit(TokenKind::string, text, begin);
+        emit(TokenKind::String, text, begin);
 
         return {};
     }

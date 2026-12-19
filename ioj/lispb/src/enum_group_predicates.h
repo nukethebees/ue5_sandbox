@@ -27,14 +27,14 @@ auto enum_group_predicates(CppIR& ir,
 
         auto const lower{member(members[first])};
         if (first == last) {
-            predicates.push_back(ir.binary(BinaryOperator::equal, value, lower));
+            predicates.push_back(ir.binary(BinaryOperator::Equal, value, lower));
         } else {
-            auto const maximum{ir.binary(BinaryOperator::less_equal, value, member(members[last]))};
+            auto const maximum{ir.binary(BinaryOperator::LessEqual, value, member(members[last]))};
             predicates.push_back(
                 starts_at_minimum(members[first])
                     ? maximum
-                    : ir.binary(BinaryOperator::logical_and,
-                                ir.binary(BinaryOperator::greater_equal, value, lower),
+                    : ir.binary(BinaryOperator::LogicalAnd,
+                                ir.binary(BinaryOperator::GreaterEqual, value, lower),
                                 maximum));
         }
 

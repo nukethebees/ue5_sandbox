@@ -16,8 +16,8 @@ namespace {
 auto can_forward_declare(TypeId type) -> bool {
     using K = LanguageKeyword;
     auto const kind{type.kind()};
-    return kind == K::table || kind == K::tagged_union || kind == K::integer_scalar ||
-           kind == K::record;
+    return kind == K::Table || kind == K::TaggedUnion || kind == K::IntegerScalar ||
+           kind == K::Record;
 }
 }
 

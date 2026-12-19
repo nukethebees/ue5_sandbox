@@ -8,10 +8,10 @@
 namespace lispb {
 struct TypeExpression {
     TypeId type;
-    LanguageKeyword form{LanguageKeyword::value};
+    LanguageKeyword form{LanguageKeyword::Value};
     std::uint8_t is_const{};
 
-    auto by_value() const -> bool { return form == LanguageKeyword::value; }
+    auto by_value() const -> bool { return form == LanguageKeyword::Value; }
     auto plain() const -> bool { return by_value() && !is_const; }
 };
 
@@ -24,7 +24,7 @@ class TypeExpressions {
             is_const_.emplace_back();
         }
         types_.emplace_back();
-        forms_.push_back(LanguageKeyword::value);
+        forms_.push_back(LanguageKeyword::Value);
     }
 
     void set(std::uint32_t row, TypeExpression expression) {

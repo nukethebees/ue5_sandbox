@@ -83,7 +83,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
-        if (type.kind() == LanguageKeyword::enum_array) {
+        if (type.kind() == LanguageKeyword::EnumArray) {
             auto const& indices{ctx.graph.enum_arrays.index_type};
             auto const index{
                 ctx.output.lower_type(ctx.graph, ctx.ir.types, indices[type.index()], ctx.header)};
@@ -132,7 +132,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
             auto const constraints{constraint_arguments(ctx.ir, exports, i)};
             if (!constraints.empty()) {
-                auto const condition{binary(BinaryOperator::equal, named("I"), literal(ordinal))};
+                auto const condition{binary(BinaryOperator::Equal, named("I"), literal(ordinal))};
                 auto const check{call(named("check"), constraints)};
                 checks.add(if_stmt(condition, save_nodes({expr_stmt(check)}), true));
             }
@@ -231,7 +231,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<TypeId> seen;
         auto visit = [&](auto&& self, TypeId type) -> void {
-            if (type.kind() != LanguageKeyword::record || std::ranges::contains(seen, type)) {
+            if (type.kind() != LanguageKeyword::Record || std::ranges::contains(seen, type)) {
                 return;
             }
             auto const row{exports.find(type)};

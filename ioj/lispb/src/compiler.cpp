@@ -43,14 +43,14 @@ auto Compiler::load_files(std::span<StringId> names,
         auto const& path{paths[row]};
         auto const name{strings_.intern(path.stem().string())};
         if (std::ranges::contains(names.first(row), name)) {
-            return diagnostics_.add<DiagnosticKind::duplicate_module>({}, strings_.view(name));
+            return diagnostics_.add<DiagnosticKind::DuplicateModule>({}, strings_.view(name));
         }
 
         auto const full_path{(path_base / path).lexically_normal()};
         auto file{sources_.load(
             diagnostics_, full_path, full_path.lexically_relative(path_base).generic_string())};
         if (!file) {
-            return diagnostics_.add_context<DiagnosticKind::cannot_load_module>(
+            return diagnostics_.add_context<DiagnosticKind::CannotLoadModule>(
                 {}, file.error(), strings_.view(name));
         }
 

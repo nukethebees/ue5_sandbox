@@ -70,8 +70,8 @@ auto Sources::load(Diagnostics& diagnostics,
     std::error_code error;
     auto const absolute{std::filesystem::absolute(path, error).lexically_normal()};
     if (error) {
-        return err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
-            {}, path.string(), error.message()));
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::CannotResolvePath>({}, path.string(), error.message()));
     }
 
     auto const path_text{absolute.generic_string()};
@@ -86,7 +86,7 @@ auto Sources::load(Diagnostics& diagnostics,
         auto const open_error{errno};
         auto const file{add(displayed, {})};
 
-        return err<Result>(diagnostics.add<DiagnosticKind::cannot_open_lispb_source>(
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotOpenLispbSource>(
             {.file = file}, path_text, std::generic_category().message(open_error)));
     }
 
@@ -106,8 +106,7 @@ auto Sources::overlay(Diagnostics& diagnostics,
     std::error_code ec;
     auto const absolute{std::filesystem::absolute(path, ec).lexically_normal().generic_string()};
     if (ec) {
-        return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
-            {}, path.string(), ec.message());
+        return diagnostics.add<DiagnosticKind::CannotResolvePath>({}, path.string(), ec.message());
     }
 
     auto const replacement{strings_.intern(text)};

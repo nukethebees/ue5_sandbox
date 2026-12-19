@@ -44,7 +44,7 @@ auto Forms::add_list(Tokens const& tokens,
                      TokenId const token,
                      std::span<FormId const> const children,
                      SourceSpan const closing) -> FormId {
-    assert(tokens.kind(token) == TokenKind::left_parenthesis);
+    assert(tokens.kind(token) == TokenKind::LeftParenthesis);
 
     auto const child_range{range(children)};
     auto const id{add_leaf(tokens, token, closing.expansion)};
@@ -97,11 +97,11 @@ auto Forms::head(Strings const& strings, Tokens const& tokens, FormId id) const
 }
 
 auto Forms::is_list(Tokens const& tokens, FormId const id) const -> bool {
-    return tokens.kind(token(id)) == TokenKind::left_parenthesis;
+    return tokens.kind(token(id)) == TokenKind::LeftParenthesis;
 }
 
 auto Forms::is_bare(Tokens const& tokens, FormId id) const -> bool {
-    return tokens.kind(token(id)) == TokenKind::symbol;
+    return tokens.kind(token(id)) == TokenKind::Symbol;
 }
 
 auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
@@ -151,7 +151,7 @@ auto Forms::keyword(Diagnostics& diagnostics,
         return ok<Result>(*value);
     }
 
-    return err<Result>(diagnostics.add<DiagnosticKind::unknown_keyword>(
+    return err<Result>(diagnostics.add<DiagnosticKind::UnknownKeyword>(
         token_span(tokens, id), diagnostic_label, spelling));
 }
 
@@ -177,8 +177,8 @@ auto Forms::text_id(Diagnostics& diagnostics,
 
     auto const id{token(form)};
     auto const kind{tokens.kind(id)};
-    if (kind != TokenKind::symbol && kind != TokenKind::string) {
-        return err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
+    if (kind != TokenKind::Symbol && kind != TokenKind::String) {
+        return err<Result>(diagnostics.add<DiagnosticKind::MustBeTextOrASymbol>(
             token_span(tokens, form), diagnostic_label));
     }
 
@@ -198,13 +198,13 @@ auto Forms::identifier(Diagnostics& diagnostics,
 
     auto const spelling{tokens.spelling(token(form))};
     if (!spelling.logical_identifier()) {
-        return err<Result>(diagnostics.add<DiagnosticKind::invalid_logical_identifier>(
+        return err<Result>(diagnostics.add<DiagnosticKind::InvalidLogicalIdentifier>(
             token_span(tokens, form), sources.strings().view(value)));
     }
 
     if (!is_bare(tokens, form) && spelling.generated_name()) {
         return err<Result>(
-            diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(token_span(tokens, form)));
+            diagnostics.add<DiagnosticKind::ReservedGensymPrefix>(token_span(tokens, form)));
     }
 
     return ok<Result>(value);

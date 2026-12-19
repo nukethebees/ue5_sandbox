@@ -80,7 +80,7 @@ class Evaluator {
 
     auto integer(ValueId id) const -> SignedMagnitude;
     auto is_float(ValueId id) const -> bool {
-        return id.kind() == ValueKind::float32 || id.kind() == ValueKind::float64;
+        return id.kind() == ValueKind::Float32 || id.kind() == ValueKind::Float64;
     }
 
     auto float32(ValueId id) const -> float;
@@ -139,7 +139,7 @@ class Evaluator {
     std::vector<MacroDefinition> macros_;
     std::vector<Import> imports_;
 
-    std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::syntax) + 1> origins_;
+    std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;
     std::vector<float> float32_values_;
     std::vector<double> float64_values_;

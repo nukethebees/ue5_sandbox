@@ -61,7 +61,7 @@ auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string
 
     std::ifstream input{path, std::ios::binary};
     if (!input) {
-        return err<Result>(diagnostics.add<DiagnosticKind::cannot_open>(
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotOpen>(
             {}, path.string(), std::generic_category().message(errno)));
     }
 
@@ -76,7 +76,7 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
     std::error_code ec;
     if (!fs::exists(path, ec)) {
         if (ec) {
-            return err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
+            return err<Result>(diagnostics.add<DiagnosticKind::CannotInspectPath>(
                 {}, path.string(), ec.message()));
         }
 
@@ -91,21 +91,20 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
     RETURN_IF_ERROR(parse_document_result);
     auto& doc{*parse_document_result};
     if (doc.roots.count != 1) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::lispb_format_requires_one_format_form>({}));
+        return err<Result>(diagnostics.add<DiagnosticKind::LispbFormatRequiresOneFormatForm>({}));
     }
 
     auto const root{doc.forms.items(doc.roots).front()};
-    if (doc.forms.head_keyword(doc.tokens, root) != LanguageKeyword::format) {
-        return err<Result>(diagnostics.add<DiagnosticKind::expected_form>(
-            doc.forms.token_span(doc.tokens, root), LanguageKeyword::format));
+    if (doc.forms.head_keyword(doc.tokens, root) != LanguageKeyword::Format) {
+        return err<Result>(diagnostics.add<DiagnosticKind::ExpectedForm>(
+            doc.forms.token_span(doc.tokens, root), LanguageKeyword::Format));
     }
 
     auto make_result{Fields::make(diagnostics,
                                   sources,
                                   doc.tokens,
                                   doc.forms,
-                                  {root, LanguageKeyword::format},
+                                  {root, LanguageKeyword::Format},
                                   0,
                                   is_formatter_properties)};
     RETURN_IF_ERROR(make_result);
@@ -114,15 +113,15 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
     auto number = [&](LanguageKeyword name, unsigned& result) -> DiagnosticId {
         if (auto const id{fields.optional(name)}) {
             auto const token{doc.forms.token(*id)};
-            if (doc.tokens.kind(token) != TokenKind::integer) {
-                return diagnostics.add<DiagnosticKind::expected_a_positive_integer>(
+            if (doc.tokens.kind(token) != TokenKind::Integer) {
+                return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
                     doc.forms.token_span(doc.tokens, *id));
             }
 
             auto const value{doc.tokens.literal_integer(token)};
             if (value.negative || value.magnitude == 0 ||
                 value.magnitude > std::numeric_limits<unsigned>::max()) {
-                return diagnostics.add<DiagnosticKind::expected_a_positive_integer>(
+                return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
                     doc.forms.token_span(doc.tokens, *id));
             }
 
@@ -132,9 +131,9 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
         return {};
     };
 
-    RETURN_IF_ERROR(number(LanguageKeyword::line_length, config.width));
+    RETURN_IF_ERROR(number(LanguageKeyword::LineLength, config.width));
 
-    RETURN_IF_ERROR(number(LanguageKeyword::indent_width, config.indent));
+    RETURN_IF_ERROR(number(LanguageKeyword::IndentWidth, config.indent));
 
     return ok<Result>(config);
 }
@@ -343,14 +342,14 @@ class Printer {
 
         append("(");
         size_t cursor{span.offset + 1U};
-        auto const import_list{forms.head_keyword(tokens, id) == LanguageKeyword::import_names};
+        auto const import_list{forms.head_keyword(tokens, id) == LanguageKeyword::ImportNames};
         bool prior_label{};
         auto const children{forms.children(id)};
 
         for (auto child : children) {
             auto const child_span{forms.span(tokens, child)};
             auto const first{cursor == span.offset + 1U};
-            auto const label{tokens.kind(forms.token(child)) == lispb::TokenKind::attribute};
+            auto const label{tokens.kind(forms.token(child)) == lispb::TokenKind::Attribute};
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
 
             if (!first && !at_start()) {
@@ -517,7 +516,7 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
             auto end{source.find(closing, open + 1)};
             if (end == View::npos) {
                 return err<Result>(
-                    diagnostics.add<DiagnosticKind::unterminated_raw_string>({}, path));
+                    diagnostics.add<DiagnosticKind::UnterminatedRawString>({}, path));
             }
 
             if (delimiter == "lispb") {
@@ -613,14 +612,13 @@ auto format_source_file(Diagnostics& diagnostics,
     std::error_code ec;
     auto const regular{fs::is_regular_file(file, ec)};
     if (ec && ec != std::errc::no_such_file_or_directory) {
-        return diagnostics.add<DiagnosticKind::cannot_inspect_path>(
-            {}, file.string(), ec.message());
+        return diagnostics.add<DiagnosticKind::CannotInspectPath>({}, file.string(), ec.message());
     }
 
     if (!regular ||
         (ext != ".lispb" && ext != ".cpp" && ext != ".h" && ext != ".hpp" && ext != ".cc" &&
          ext != ".cxx" && ext != ".hh" && ext != ".hxx" && ext != ".inl")) {
-        return diagnostics.add<DiagnosticKind::missing_or_unsupported_input>({}, file.string());
+        return diagnostics.add<DiagnosticKind::MissingOrUnsupportedInput>({}, file.string());
     }
 
     auto source_result{read(diagnostics, file)};
@@ -643,7 +641,7 @@ auto format_source_file(Diagnostics& diagnostics,
         stream << output;
         stream.close();
         if (!stream) {
-            return diagnostics.add<DiagnosticKind::cannot_write>(
+            return diagnostics.add<DiagnosticKind::CannotWrite>(
                 {}, file.string(), std::generic_category().message(errno));
         }
     }

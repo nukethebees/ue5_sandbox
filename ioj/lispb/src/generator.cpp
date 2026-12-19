@@ -49,19 +49,19 @@ class ModuleLowering : public CppIRBuilder {
     auto lower_declaration(detail::LoweringContext& ctx, TypeId type)
         -> ErrorOr<detail::DeclarationEmission> {
         switch (type.kind()) {
-            case LanguageKeyword::record:
+            case LanguageKeyword::Record:
                 if (!ctx.graph.records.packed[type.index()]) {
                     return detail::lower_record(ctx, type);
                 }
                 [[fallthrough]];
-            case LanguageKeyword::integer_scalar:
-            case LanguageKeyword::tagged_union:
+            case LanguageKeyword::IntegerScalar:
+            case LanguageKeyword::TaggedUnion:
                 return detail::lower_packed_value(ctx, type);
-            case LanguageKeyword::table:
+            case LanguageKeyword::Table:
                 return detail::lower_soa_declaration(ctx, type);
-            case LanguageKeyword::enum_array:
+            case LanguageKeyword::EnumArray:
                 return enum_array(ctx, type);
-            case LanguageKeyword::enum_:
+            case LanguageKeyword::Enum:
                 return detail::lower_enum(ctx, type);
             default:
                 std::unreachable();
@@ -99,7 +99,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     using Result = ErrorOr<std::vector<CppFileDefinition>>;
     for (auto const type : exports.types) {
         if (output.owner(graph, type) == HeaderId{}) {
-            return err<Result>(diagnostics.add<DiagnosticKind::missing_cpp_owner>(
+            return err<Result>(diagnostics.add<DiagnosticKind::MissingCppOwner>(
                 {}, diagnostics.strings().view(graph.name(type)), "S7 export"));
         }
     }
@@ -134,8 +134,8 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
                 message += ctx.spelling(*it) + " -> ";
             }
             message += ctx.spelling(type);
-            return diagnostics.add<DiagnosticKind::cpp_complete_definition_dependency_cycle>(
-                {}, message);
+            return diagnostics.add<DiagnosticKind::CppCompleteDefinitionDependencyCycle>({},
+                                                                                         message);
         }
 
         state = State::active;
@@ -186,8 +186,8 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     for (auto const& file : files) {
         auto path{std::filesystem::path{ir.strings.view(file.path)}.lexically_normal()};
         if (!paths.insert(output_path_key(path)).second) {
-            return err<Result>(diagnostics.add<DiagnosticKind::duplicate_generated_output_path>(
-                {}, path.string()));
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path.string()));
         }
 
         auto render_result{renderer.render(file)};

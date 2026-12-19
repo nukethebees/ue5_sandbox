@@ -48,14 +48,14 @@ auto Evaluator::check_imports(std::span<StringId const> names) -> DiagnosticId {
     for (auto const& [consumer, provider, name, requested] : imports_) {
         auto const binding{local_binding(provider, name)};
         if (!binding) {
-            return diagnostics_.add<DiagnosticKind::module_does_not_define>(
+            return diagnostics_.add<DiagnosticKind::ModuleDoesNotDefine>(
                 forms_.token_span(tokens_, requested),
                 strings.view(names[provider.value]),
                 strings.view(name));
         }
 
         if (lookup(consumer, name) != binding) {
-            return diagnostics_.add<DiagnosticKind::duplicate_binding>(
+            return diagnostics_.add<DiagnosticKind::DuplicateBinding>(
                 forms_.span(tokens_, requested), strings.view(name));
         }
     }
@@ -65,7 +65,7 @@ auto Evaluator::check_imports(std::span<StringId const> names) -> DiagnosticId {
 
 auto Evaluator::bind(FileBinding binding) -> DiagnosticId {
     if (local_binding(binding.source, binding.name)) {
-        return diagnostics_.add<DiagnosticKind::duplicate_binding>(
+        return diagnostics_.add<DiagnosticKind::DuplicateBinding>(
             forms_.span(tokens_, binding.form), sources_.strings().view(binding.name));
     }
 
@@ -77,7 +77,7 @@ auto Evaluator::evaluate_definitions() -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto& binding : bindings_) {
-        if (binding.keyword == LanguageKeyword::definition) {
+        if (binding.keyword == LanguageKeyword::Definition) {
             RETURN_IF_ERROR(resolve(binding));
         }
     }
@@ -89,7 +89,7 @@ auto Evaluator::resolve(FileBinding& definition) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
     if (definition.state == DefinitionState::resolving) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::cyclic_definition>(
+        return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(tokens_, definition.form), sources_.strings().view(definition.name)));
     }
 
@@ -119,36 +119,36 @@ auto Evaluator::append(ValueKind kind, FormId origin, std::size_t index) -> Valu
 }
 
 auto Evaluator::integer(ValueId id) const -> SignedMagnitude {
-    assert(id.kind() == ValueKind::integer);
+    assert(id.kind() == ValueKind::Integer);
     return integers_[id.index()];
 }
 
 auto Evaluator::float32(ValueId id) const -> float {
-    assert(id.kind() == ValueKind::float32);
+    assert(id.kind() == ValueKind::Float32);
     return float32_values_[id.index()];
 }
 
 auto Evaluator::float64(ValueId id) const -> double {
-    assert(id.kind() == ValueKind::float64);
+    assert(id.kind() == ValueKind::Float64);
     return float64_values_[id.index()];
 }
 
 auto Evaluator::float_as_double(ValueId id) const -> double {
-    return id.kind() == ValueKind::float32 ? static_cast<double>(float32(id)) : float64(id);
+    return id.kind() == ValueKind::Float32 ? static_cast<double>(float32(id)) : float64(id);
 }
 
 auto Evaluator::boolean(ValueId id) const -> bool {
-    assert(id.kind() == ValueKind::boolean);
+    assert(id.kind() == ValueKind::Boolean);
     return booleans_[id.index()] != 0;
 }
 
 auto Evaluator::string(ValueId id) const -> StringId {
-    assert(id.kind() == ValueKind::string);
+    assert(id.kind() == ValueKind::String);
     return strings_[id.index()];
 }
 
 auto Evaluator::quoted(ValueId id) const -> FormId {
-    assert(id.kind() == ValueKind::syntax);
+    assert(id.kind() == ValueKind::Syntax);
     return quoted_forms_[id.index()];
 }
 
@@ -158,18 +158,18 @@ auto Evaluator::integer(FormId form, std::string_view purpose) -> ErrorOr<Signed
     auto id_result{evaluate(form)};
     RETURN_IF_ERROR(id_result);
     auto id = *id_result;
-    if (id.kind() == ValueKind::float32) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::expected_integer_got_float32>(
+    if (id.kind() == ValueKind::Float32) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
             forms_.span(tokens_, form), purpose, float32(id)));
     }
 
-    if (id.kind() == ValueKind::float64) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::expected_integer_got_float64>(
+    if (id.kind() == ValueKind::Float64) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat64>(
             forms_.span(tokens_, form), purpose, float64(id)));
     }
 
-    if (id.kind() != ValueKind::integer) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::must_be_an_integer_got>(
+    if (id.kind() != ValueKind::Integer) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAnIntegerGot>(
             forms_.span(tokens_, form), purpose, spelling(id)));
     }
 
@@ -178,17 +178,17 @@ auto Evaluator::integer(FormId form, std::string_view purpose) -> ErrorOr<Signed
 
 auto Evaluator::spelling(ValueId id) const -> std::string {
     switch (id.kind()) {
-        case ValueKind::boolean:
+        case ValueKind::Boolean:
             return boolean(id) ? "true" : "false";
-        case ValueKind::string:
+        case ValueKind::String:
             return "string";
-        case ValueKind::syntax:
+        case ValueKind::Syntax:
             return "quoted syntax";
-        case ValueKind::integer:
+        case ValueKind::Integer:
             return to_string(integer(id));
-        case ValueKind::float32:
+        case ValueKind::Float32:
             return format_float_literal(float32(id));
-        case ValueKind::float64:
+        case ValueKind::Float64:
             return format_float_literal(float64(id));
     }
 
@@ -197,7 +197,7 @@ auto Evaluator::spelling(ValueId id) const -> std::string {
 
 auto Evaluator::syntax_value(FormId form) -> ValueId {
     quoted_forms_.push_back(form);
-    return append(ValueKind::syntax, form, quoted_forms_.size() - 1);
+    return append(ValueKind::Syntax, form, quoted_forms_.size() - 1);
 }
 
 auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId> {
@@ -205,36 +205,36 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
 
     auto store_integer = [&](SignedMagnitude n) {
         integers_.push_back(n);
-        return append(ValueKind::integer, form, integers_.size() - 1);
+        return append(ValueKind::Integer, form, integers_.size() - 1);
     };
 
     auto store_float32 = [&](float n) {
         float32_values_.push_back(n);
-        return append(ValueKind::float32, form, float32_values_.size() - 1);
+        return append(ValueKind::Float32, form, float32_values_.size() - 1);
     };
 
     auto store_float64 = [&](double n) {
         float64_values_.push_back(n);
-        return append(ValueKind::float64, form, float64_values_.size() - 1);
+        return append(ValueKind::Float64, form, float64_values_.size() - 1);
     };
 
     if (!forms_.is_list(tokens_, form)) {
         auto const token{forms_.token(form)};
 
         switch (tokens_.kind(token)) {
-            case TokenKind::string:
+            case TokenKind::String:
                 strings_.push_back(tokens_.text_id(token));
-                return ok<Result>(append(ValueKind::string, form, strings_.size() - 1));
-            case TokenKind::boolean:
+                return ok<Result>(append(ValueKind::String, form, strings_.size() - 1));
+            case TokenKind::Boolean:
                 booleans_.push_back(static_cast<std::uint8_t>(tokens_.payload(token)));
-                return ok<Result>(append(ValueKind::boolean, form, booleans_.size() - 1));
-            case TokenKind::integer:
+                return ok<Result>(append(ValueKind::Boolean, form, booleans_.size() - 1));
+            case TokenKind::Integer:
                 return ok<Result>(store_integer(tokens_.literal_integer(token)));
-            case TokenKind::float32:
+            case TokenKind::Float32:
                 return ok<Result>(store_float32(tokens_.literal_float32(token)));
-            case TokenKind::float64:
+            case TokenKind::Float64:
                 return ok<Result>(store_float64(tokens_.literal_float64(token)));
-            case TokenKind::symbol: {
+            case TokenKind::Symbol: {
                 auto const name{tokens_.identifier(token)};
 
                 for (auto frame{&scope}; frame; frame = frame->parent) {
@@ -245,15 +245,15 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                 }
 
                 if (auto binding{lookup(forms_.token_span(tokens_, form).file, name)};
-                    binding && binding->keyword == LanguageKeyword::definition) {
+                    binding && binding->keyword == LanguageKeyword::Definition) {
                     return resolve(*binding);
                 }
 
-                return err<Result>(diagnostics_.add<DiagnosticKind::unbound_symbol>(
+                return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
                     forms_.span(tokens_, form), tokens_.text(sources_.strings(), token)));
             }
             default:
-                return err<Result>(diagnostics_.add<DiagnosticKind::expected_a_numeric_literal>(
+                return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
                     forms_.span(tokens_, form)));
         }
     }
@@ -266,12 +266,12 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
             auto symbol{forms_.child(form, 0)};
             auto const binding{lookup(forms_.token_span(tokens_, symbol).file,
                                       tokens_.identifier(forms_.token(symbol)))};
-            if (binding && binding->keyword == LanguageKeyword::macro) {
+            if (binding && binding->keyword == LanguageKeyword::Macro) {
                 if (macro_depth_ >= 128) {
                     return err<Result>(
-                        diagnostics_.add<
-                            DiagnosticKind::recursive_macro_expansion_or_expansion_limit_exceeded>(
-                            forms_.span(tokens_, form)));
+                        diagnostics_
+                            .add<DiagnosticKind::RecursiveMacroExpansionOrExpansionLimitExceeded>(
+                                forms_.span(tokens_, form)));
                 }
 
                 ++macro_depth_;
@@ -288,27 +288,27 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         }
 
         return err<Result>(
-            diagnostics_.add<DiagnosticKind::unknown_evaluation_form>(forms_.span(tokens_, form)));
+            diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(tokens_, form)));
     }
 
     switch (*operation) {
-        case LanguageKeyword::splice:
+        case LanguageKeyword::Splice:
             return err<Result>(
-                diagnostics_.add<DiagnosticKind::splice_requires_a_sibling_expansion_context>(
+                diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
                     forms_.span(tokens_, form)));
-        case LanguageKeyword::for_list:
+        case LanguageKeyword::ForList:
             return collect(form, scope);
-        case LanguageKeyword::gensym: {
+        case LanguageKeyword::Gensym: {
             if (count != 1) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::gensym_expects_no_arguments>(
+                return err<Result>(diagnostics_.add<DiagnosticKind::GensymExpectsNoArguments>(
                     forms_.span(tokens_, form)));
             }
 
             return ok<Result>(syntax_value(fresh_symbol(forms_.span(tokens_, form))));
         }
-        case LanguageKeyword::let_binding: {
+        case LanguageKeyword::LetBinding: {
             if (count != 3 || !forms_.is_list(tokens_, forms_.child(form, 1))) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::expected_let_name_value_body>(
+                return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedLetNameValueBody>(
                     forms_.span(tokens_, form)));
             }
 
@@ -321,7 +321,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                 auto const binding{forms_.child(declarations, index)};
                 if (forms_.children(binding).size() != 2 ||
                     !forms_.is_bare(tokens_, forms_.child(binding, 0))) {
-                    return err<Result>(diagnostics_.add<DiagnosticKind::expected_name_value_in_let>(
+                    return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNameValueInLet>(
                         forms_.span(tokens_, binding)));
                 }
 
@@ -331,7 +331,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                     forms_.identifier(
                         diagnostics_, sources_, tokens_, forms_.child(binding, 0), "let binding"));
                 if (std::ranges::contains(bindings, name, &Binding::name)) {
-                    return err<Result>(diagnostics_.add<DiagnosticKind::duplicate_let_binding>(
+                    return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateLetBinding>(
                         forms_.span(tokens_, binding)));
                 }
 
@@ -342,37 +342,37 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
 
             return evaluate(forms_.child(form, 2), {bindings, &scope});
         }
-        case LanguageKeyword::quote:
-        case LanguageKeyword::quasiquote: {
+        case LanguageKeyword::Quote:
+        case LanguageKeyword::Quasiquote: {
             if (count != 2) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::quotation_requires_one_operand>(
+                return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
                     forms_.span(tokens_, form)));
             }
 
             auto operand = forms_.child(form, 1);
             auto result{operand};
 
-            if (operation != LanguageKeyword::quote) {
+            if (operation != LanguageKeyword::Quote) {
                 ASSIGN_OR_RETURN(result, expand(operand, 1, scope));
             }
 
             quoted_forms_.push_back(result);
-            return ok<Result>(append(ValueKind::syntax, form, quoted_forms_.size() - 1));
+            return ok<Result>(append(ValueKind::Syntax, form, quoted_forms_.size() - 1));
         }
-        case LanguageKeyword::unquote:
-            return err<Result>(diagnostics_.add<DiagnosticKind::unquote_outside_quasiquote>(
+        case LanguageKeyword::Unquote:
+            return err<Result>(diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
                 forms_.span(tokens_, form)));
-        case LanguageKeyword::unquote_splicing:
+        case LanguageKeyword::UnquoteSplicing:
             return err<Result>(
-                diagnostics_.add<DiagnosticKind::unquote_splicing_requires_a_quasiquoted_list>(
+                diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
                     forms_.span(tokens_, form)));
-        case LanguageKeyword::add:
-        case LanguageKeyword::subtract:
-        case LanguageKeyword::multiply:
-        case LanguageKeyword::divide:
+        case LanguageKeyword::Add:
+        case LanguageKeyword::Subtract:
+        case LanguageKeyword::Multiply:
+        case LanguageKeyword::Divide:
             break;
         default:
-            return err<Result>(diagnostics_.add<DiagnosticKind::unknown_evaluation_form>(
+            return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
                 forms_.span(tokens_, form)));
     }
 
@@ -381,29 +381,29 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         auto const span{forms_.span(tokens_, origin(rhs))};
 
         switch (rhs.kind()) {
-            case ValueKind::integer:
-                return diagnostics_.add<DiagnosticKind::incompatible_integer_operand>(
+            case ValueKind::Integer:
+                return diagnostics_.add<DiagnosticKind::IncompatibleIntegerOperand>(
                     span, integer(rhs), op);
-            case ValueKind::float32:
-                return diagnostics_.add<DiagnosticKind::incompatible_float32_operand>(
+            case ValueKind::Float32:
+                return diagnostics_.add<DiagnosticKind::IncompatibleFloat32Operand>(
                     span, float32(rhs), op);
-            case ValueKind::float64:
-                return diagnostics_.add<DiagnosticKind::incompatible_float64_operand>(
+            case ValueKind::Float64:
+                return diagnostics_.add<DiagnosticKind::IncompatibleFloat64Operand>(
                     span, float64(rhs), op);
             default:
-                return diagnostics_.add<DiagnosticKind::incompatible_operand>(
+                return diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
                     span, spelling(rhs), op);
         }
     };
 
-    if ((op == LanguageKeyword::subtract && count < 2) ||
-        (op == LanguageKeyword::divide && count < 3)) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::expects_at_least_operands_got>(
-            forms_.span(tokens_, form), op, op == LanguageKeyword::divide ? 2 : 1, count - 1));
+    if ((op == LanguageKeyword::Subtract && count < 2) ||
+        (op == LanguageKeyword::Divide && count < 3)) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
+            forms_.span(tokens_, form), op, op == LanguageKeyword::Divide ? 2 : 1, count - 1));
     }
 
     if (count == 1) {
-        return ok<Result>(store_integer(SignedMagnitude{op == LanguageKeyword::multiply ? 1 : 0}));
+        return ok<Result>(store_integer(SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
     }
 
     auto evaluate_result2{evaluate(forms_.child(form, 1), scope)};
@@ -416,7 +416,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
             using Result = ErrorOr<decltype(result)>;
 
             using Float = decltype(result);
-            if (op == LanguageKeyword::subtract && count == 2) {
+            if (op == LanguageKeyword::Subtract && count == 2) {
                 result = -result;
             }
 
@@ -431,24 +431,24 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                 auto const value{static_cast<Float>(float_as_double(rhs))};
 
                 switch (op) {
-                    case LanguageKeyword::add:
+                    case LanguageKeyword::Add:
                         result += value;
                         break;
-                    case LanguageKeyword::subtract:
+                    case LanguageKeyword::Subtract:
                         result -= value;
                         break;
-                    case LanguageKeyword::multiply:
+                    case LanguageKeyword::Multiply:
                         result *= value;
                         break;
-                    case LanguageKeyword::divide:
+                    case LanguageKeyword::Divide:
                         if (value == 0) {
                             if constexpr (std::same_as<Float, float>) {
                                 return err<Result>(
-                                    diagnostics_.add<DiagnosticKind::float32_division_by_zero>(
+                                    diagnostics_.add<DiagnosticKind::Float32DivisionByZero>(
                                         forms_.span(tokens_, form), result, value));
                             } else {
                                 return err<Result>(
-                                    diagnostics_.add<DiagnosticKind::float64_division_by_zero>(
+                                    diagnostics_.add<DiagnosticKind::Float64DivisionByZero>(
                                         forms_.span(tokens_, form), result, value));
                             }
                         }
@@ -460,16 +460,15 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                 }
 
                 if (!std::isfinite(result)) {
-                    return err<Result>(
-                        diagnostics_.add<DiagnosticKind::floating_result_out_of_range>(
-                            forms_.span(tokens_, form)));
+                    return err<Result>(diagnostics_.add<DiagnosticKind::FloatingResultOutOfRange>(
+                        forms_.span(tokens_, form)));
                 }
             }
 
             return ok<Result>(result);
         };
 
-        if (type == ValueKind::float32) {
+        if (type == ValueKind::Float32) {
             auto fold_result{fold(float32(first))};
             RETURN_IF_ERROR(fold_result);
 
@@ -482,13 +481,13 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         return ok<Result>(store_float64(*fold_result2));
     }
 
-    if (type != ValueKind::integer) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::expected_number_got>(
+    if (type != ValueKind::Integer) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
             forms_.span(tokens_, origin(first)), spelling(first)));
     }
 
     auto n{integer(first)};
-    if (op == LanguageKeyword::subtract && count == 2) {
+    if (op == LanguageKeyword::Subtract && count == 2) {
         n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
     }
 
@@ -505,26 +504,25 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         auto b = v.magnitude;
         constexpr auto max = std::numeric_limits<std::uint64_t>::max();
 
-        if (op == LanguageKeyword::multiply || op == LanguageKeyword::divide) {
-            if (op == LanguageKeyword::divide && b == 0) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::integer_division_by_zero>(
+        if (op == LanguageKeyword::Multiply || op == LanguageKeyword::Divide) {
+            if (op == LanguageKeyword::Divide && b == 0) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::IntegerDivisionByZero>(
                     forms_.span(tokens_, form), n));
             }
 
-            if (op == LanguageKeyword::multiply && b && a > max / b) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::integer_multiplication_overflow>(
-                        forms_.span(tokens_, form), a, b));
+            if (op == LanguageKeyword::Multiply && b && a > max / b) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::IntegerMultiplicationOverflow>(
+                    forms_.span(tokens_, form), a, b));
             }
 
             n = SignedMagnitude::from_parts(n.negative != v.negative,
-                                            op == LanguageKeyword::multiply ? a * b : a / b);
+                                            op == LanguageKeyword::Multiply ? a * b : a / b);
         } else {
-            auto sign = v.negative != (op == LanguageKeyword::subtract);
+            auto sign = v.negative != (op == LanguageKeyword::Subtract);
             if (n.negative == sign) {
                 if (a > max - b) {
                     return err<Result>(
-                        diagnostics_.add<DiagnosticKind::integer_addition_or_subtraction_overflow>(
+                        diagnostics_.add<DiagnosticKind::IntegerAdditionOrSubtractionOverflow>(
                             forms_.span(tokens_, form), op, a, b));
                 }
 
@@ -542,14 +540,13 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
     using Result = ErrorOr<ValueId>;
 
     if (forms_.children(form).size() != 3) {
-        return err<Result>(
-            diagnostics_.add<DiagnosticKind::expected_for_list_pattern_sequence_body>(
-                forms_.span(tokens_, form)));
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedForListPatternSequenceBody>(
+            forms_.span(tokens_, form)));
     }
 
     auto const clause{forms_.child(form, 1)};
     if (forms_.children(clause).size() != 2) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::expected_pattern_sequence_in_for_list>(
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedPatternSequenceInForList>(
             forms_.span(tokens_, clause)));
     }
 
@@ -560,7 +557,7 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
         auto const name{tokens_.identifier(forms_.token(field))};
         if (!forms_.is_bare(tokens_, field) ||
             std::ranges::contains(bindings, name, &Binding::name)) {
-            return diagnostics_.add<DiagnosticKind::expected_a_distinct_binding_name_in_for_list>(
+            return diagnostics_.add<DiagnosticKind::ExpectedADistinctBindingNameInForList>(
                 forms_.span(tokens_, field));
         }
 
@@ -582,8 +579,8 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
     auto value_result{evaluate(sequence, scope)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
-    if (value.kind() != ValueKind::syntax || !forms_.is_list(tokens_, quoted(value))) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::for_list_requires_list_syntax>(
+    if (value.kind() != ValueKind::Syntax || !forms_.is_list(tokens_, quoted(value))) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ForListRequiresListSyntax>(
             forms_.span(tokens_, sequence)));
     }
 
@@ -597,7 +594,7 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
         auto const row{forms_.child(rows, i)};
         if (destructure &&
             (!forms_.is_list(tokens_, row) || forms_.children(row).size() != bindings.size())) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::for_list_expects_a_row_with_fields>(
+            return err<Result>(diagnostics_.add<DiagnosticKind::ForListExpectsARowWithFields>(
                 forms_.span(tokens_, row), bindings.size()));
         }
 
@@ -622,7 +619,7 @@ auto Evaluator::fresh_symbol(SourceSpan const span) -> FormId {
     auto const text{store.intern(spelling)};
 
     return forms_.add_leaf(
-        tokens_, tokens_.add(store, TokenKind::symbol, text, span, {}, 0, properties.spelling));
+        tokens_, tokens_.add(store, TokenKind::Symbol, text, span, {}, 0, properties.spelling));
 }
 
 auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
@@ -633,19 +630,19 @@ auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
     };
 
     switch (value.kind()) {
-        case ValueKind::syntax:
+        case ValueKind::Syntax:
             return quoted(value);
-        case ValueKind::string:
+        case ValueKind::String:
             return forms_.add_leaf(tokens_,
-                                   tokens_.add(strings, TokenKind::string, string(value), span));
-        case ValueKind::integer:
-            return literal(TokenKind::integer, tokens_.store_literal(integer(value)));
-        case ValueKind::float32:
-            return literal(TokenKind::float32, tokens_.store_literal(float32(value)));
-        case ValueKind::float64:
-            return literal(TokenKind::float64, tokens_.store_literal(float64(value)));
-        case ValueKind::boolean:
-            return literal(TokenKind::boolean, boolean(value));
+                                   tokens_.add(strings, TokenKind::String, string(value), span));
+        case ValueKind::Integer:
+            return literal(TokenKind::Integer, tokens_.store_literal(integer(value)));
+        case ValueKind::Float32:
+            return literal(TokenKind::Float32, tokens_.store_literal(float32(value)));
+        case ValueKind::Float64:
+            return literal(TokenKind::Float64, tokens_.store_literal(float64(value)));
+        case ValueKind::Boolean:
+            return literal(TokenKind::Boolean, boolean(value));
     }
 
     std::unreachable();
@@ -662,20 +659,20 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
     auto const head{forms_.head_keyword(tokens_, form)};
     auto const count{forms_.children(form).size()};
 
-    if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing ||
-        head == LanguageKeyword::quasiquote) {
+    if (head == LanguageKeyword::Unquote || head == LanguageKeyword::UnquoteSplicing ||
+        head == LanguageKeyword::Quasiquote) {
         if (count != 2) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::quotation_requires_one_operand>(
+            return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
                 forms_.span(tokens_, form)));
         }
 
-        if (head == LanguageKeyword::unquote_splicing && depth == 1) {
+        if (head == LanguageKeyword::UnquoteSplicing && depth == 1) {
             return err<Result>(
-                diagnostics_.add<DiagnosticKind::unquote_splicing_requires_a_quasiquoted_list>(
+                diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
                     forms_.span(tokens_, form)));
         }
 
-        if (head == LanguageKeyword::unquote && depth == 1) {
+        if (head == LanguageKeyword::Unquote && depth == 1) {
             auto operand = forms_.child(form, 1);
             auto id_result{evaluate(operand, scope)};
             RETURN_IF_ERROR(id_result);
@@ -684,7 +681,7 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
             return ok<Result>(materialize(operand, id));
         }
 
-        depth = head == LanguageKeyword::quasiquote ? depth + 1 : depth - 1;
+        depth = head == LanguageKeyword::Quasiquote ? depth + 1 : depth - 1;
     }
 
     std::vector<FormId> children;
@@ -693,20 +690,19 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
     for (std::size_t i{}; i < count; ++i) {
         auto child = forms_.child(form, i);
 
-        if (depth == 1 &&
-            forms_.head_keyword(tokens_, child) == LanguageKeyword::unquote_splicing) {
+        if (depth == 1 && forms_.head_keyword(tokens_, child) == LanguageKeyword::UnquoteSplicing) {
             if (forms_.children(child).size() != 2) {
                 return err<Result>(
-                    diagnostics_.add<DiagnosticKind::unquote_splicing_requires_one_operand>(
+                    diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresOneOperand>(
                         forms_.span(tokens_, child)));
             }
 
             auto evaluate_result{evaluate(forms_.child(child, 1), scope)};
             RETURN_IF_ERROR(evaluate_result);
             auto const value{*evaluate_result};
-            if (value.kind() != ValueKind::syntax || !forms_.is_list(tokens_, quoted(value))) {
+            if (value.kind() != ValueKind::Syntax || !forms_.is_list(tokens_, quoted(value))) {
                 return err<Result>(
-                    diagnostics_.add<DiagnosticKind::unquote_splicing_requires_list_syntax>(
+                    diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresListSyntax>(
                         forms_.span(tokens_, child)));
             }
 
@@ -745,8 +741,8 @@ auto Evaluator::boolean(FormId const form, std::string_view const purpose) -> Er
     auto id_result{evaluate(form)};
     RETURN_IF_ERROR(id_result);
     auto const id{*id_result};
-    if (id.kind() != ValueKind::boolean) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::must_be_true_or_false>(
+    if (id.kind() != ValueKind::Boolean) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(
             forms_.span(tokens_, form), purpose));
     }
 
@@ -762,7 +758,7 @@ auto Evaluator::bounded_integer(FormId const form, std::string_view const purpos
     auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
     if (n.magnitude > max + static_cast<unsigned>(n.negative)) {
         return err<Result>(
-            diagnostics_.add<DiagnosticKind::is_out_of_range>(forms_.span(tokens_, form), purpose));
+            diagnostics_.add<DiagnosticKind::IsOutOfRange>(forms_.span(tokens_, form), purpose));
     }
 
     return ok<Result>(static_cast<int>(n.negative ? -static_cast<std::int64_t>(n.magnitude)

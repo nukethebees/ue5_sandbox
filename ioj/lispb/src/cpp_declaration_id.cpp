@@ -14,7 +14,7 @@ CppDeclarationId::CppDeclarationId(NodeId node)
                            static_cast<std::uint8_t>(CppDeclarationKind::node_begin) +
                            static_cast<std::uint8_t>(node.kind())),
                        node.index()} {
-    assert(node.kind() != NodeKind::invalid);
+    assert(node.kind() != NodeKind::Invalid);
 }
 
 CppDeclarationId::CppDeclarationId(EnvironmentId environment)

@@ -97,7 +97,7 @@ auto CppIR::line_comment(std::string_view text) -> NodeId {
     auto const index{line_comment_nodes_.text.size()};
     line_comment_nodes_.text.push_back(strings.intern(text));
 
-    return ir_detail::node(NodeKind::line_comment, index);
+    return ir_detail::node(NodeKind::LineComment, index);
 }
 
 auto CppIR::if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr) -> NodeId {
@@ -106,7 +106,7 @@ auto CppIR::if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr
     if_stmt_nodes_.then_children.push_back(then_block);
     if_stmt_nodes_.is_constexpr.push_back(is_constexpr);
 
-    return ir_detail::node(NodeKind::if_stmt, index);
+    return ir_detail::node(NodeKind::IfStmt, index);
 }
 
 auto CppIR::switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> NodeId {
@@ -132,21 +132,21 @@ auto CppIR::switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> No
     switches.conditions.push_back(condition);
     switches.case_ranges.push_back(range);
 
-    return ir_detail::node(NodeKind::switch_stmt, index);
+    return ir_detail::node(NodeKind::SwitchStmt, index);
 }
 
 auto CppIR::expr_stmt(Expr expr) -> NodeId {
     auto const index{expr_stmt_nodes_.expr.size()};
     expr_stmt_nodes_.expr.push_back(expr);
 
-    return ir_detail::node(NodeKind::expr_stmt, index);
+    return ir_detail::node(NodeKind::ExprStmt, index);
 }
 
 auto CppIR::return_stmt(std::optional<Syntax> expr) -> NodeId {
     auto const index{return_stmt_nodes_.expr.size()};
     return_stmt_nodes_.expr.push_back(expr);
 
-    return ir_detail::node(NodeKind::return_stmt, index);
+    return ir_detail::node(NodeKind::ReturnStmt, index);
 }
 
 auto CppIR::variable(CppTypeId type,
@@ -160,7 +160,7 @@ auto CppIR::variable(CppTypeId type,
     variable_declaration_stmt_nodes_.template_declaration.push_back(options.template_declaration);
     variable_declaration_stmt_nodes_.flags.push_back(options.flags);
 
-    return ir_detail::node(NodeKind::variable_declaration_stmt, index);
+    return ir_detail::node(NodeKind::VariableDeclarationStmt, index);
 }
 
 auto CppIR::variable(CppTypeId type, StringId name, std::optional<Syntax> initializer) -> NodeId {
@@ -182,14 +182,14 @@ auto CppIR::static_assertion(Expr condition) -> NodeId {
     auto const index{static_assert_nodes_.condition.size()};
     static_assert_nodes_.condition.push_back(condition);
 
-    return ir_detail::node(NodeKind::static_assert_, index);
+    return ir_detail::node(NodeKind::StaticAssert, index);
 }
 
 auto CppIR::access(lispb::LanguageKeyword value) -> NodeId {
     auto const index{access_specifier_nodes_.access.size()};
     access_specifier_nodes_.access.push_back(value);
 
-    return ir_detail::node(NodeKind::access_specifier, index);
+    return ir_detail::node(NodeKind::AccessSpecifier, index);
 }
 
 auto CppIR::include(StringId path, IncludeStyle style) -> NodeId {
@@ -197,7 +197,7 @@ auto CppIR::include(StringId path, IncludeStyle style) -> NodeId {
     include_nodes_.path.push_back(path);
     include_nodes_.style.push_back(style);
 
-    return ir_detail::node(NodeKind::include, index);
+    return ir_detail::node(NodeKind::Include, index);
 }
 
 auto CppIR::assertion(Expr condition) -> NodeId {
@@ -205,7 +205,7 @@ auto CppIR::assertion(Expr condition) -> NodeId {
 }
 
 auto CppIR::include_dependencies() -> NodeId {
-    return ir_detail::node(NodeKind::include_dependencies, 0);
+    return ir_detail::node(NodeKind::IncludeDependencies, 0);
 }
 
 auto CppIR::forward_declaration(Syntax name, TemplateId declaration) -> NodeId {
@@ -213,7 +213,7 @@ auto CppIR::forward_declaration(Syntax name, TemplateId declaration) -> NodeId {
     forward_declaration_nodes_.name.push_back(name);
     forward_declaration_nodes_.template_declaration.push_back(declaration);
 
-    return ir_detail::node(NodeKind::forward_declaration, index);
+    return ir_detail::node(NodeKind::ForwardDeclaration, index);
 }
 
 auto CppIR::using_declaration(StringId name, CppTypeId type) -> NodeId {
@@ -221,7 +221,7 @@ auto CppIR::using_declaration(StringId name, CppTypeId type) -> NodeId {
     using_declaration_nodes_.name.push_back(name);
     using_declaration_nodes_.type.push_back(type);
 
-    return ir_detail::node(NodeKind::using_declaration, index);
+    return ir_detail::node(NodeKind::UsingDeclaration, index);
 }
 
 auto CppIR::using_import(CppTypeId qualified_name) -> NodeId {
@@ -235,7 +235,7 @@ auto CppIR::instance_member(CppTypeId type, StringId name, std::optional<Syntax>
     instance_members_.name.push_back(name);
     instance_members_.initializer.push_back(initializer.value_or(Syntax{}));
 
-    return ir_detail::node(NodeKind::instance_member, index);
+    return ir_detail::node(NodeKind::InstanceMember, index);
 }
 
 auto CppIR::constexpr_member(CppTypeId type, StringId name, Syntax initializer) -> NodeId {
@@ -246,7 +246,7 @@ auto CppIR::constexpr_member(CppTypeId type, StringId name, Syntax initializer) 
     constexpr_members_.name.push_back(name);
     constexpr_members_.initializer.push_back(initializer);
 
-    return ir_detail::node(NodeKind::constexpr_member, index);
+    return ir_detail::node(NodeKind::ConstexprMember, index);
 }
 
 auto CppIR::enumeration(StringId name,
@@ -264,7 +264,7 @@ auto CppIR::enumeration(StringId name,
     enum_nodes_.underlying_type.push_back(underlying_type);
     enum_nodes_.values.push_back(range);
 
-    return ir_detail::node(NodeKind::enum_, index);
+    return ir_detail::node(NodeKind::Enum, index);
 }
 
 auto CppIR::add_record(RecordDefinition const& definition) -> NodeId {
@@ -275,7 +275,7 @@ auto CppIR::add_record(RecordDefinition const& definition) -> NodeId {
     struct_nodes_.template_declaration.push_back(definition.template_declaration);
     struct_nodes_.dependencies.push_back(save_dependencies(definition.dependencies));
 
-    return ir_detail::node(NodeKind::struct_, index);
+    return ir_detail::node(NodeKind::Struct, index);
 }
 
 auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> NodeId {
@@ -283,7 +283,7 @@ auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> N
     namespace_nodes_.name.push_back(name);
     namespace_nodes_.children.push_back(save_nodes(children));
 
-    return ir_detail::node(NodeKind::namespace_, index);
+    return ir_detail::node(NodeKind::Namespace, index);
 }
 
 auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
@@ -318,7 +318,7 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     functions_.parameters.push_back(
         ir::save_range(parameter_references_, std::span{definition.parameters}));
 
-    return ir_detail::node(NodeKind::function, index);
+    return ir_detail::node(NodeKind::Function, index);
 }
 
 auto CppIR::get_view(FunctionId function) const -> FunctionView {
@@ -368,14 +368,14 @@ auto CppIR::raw(StringId value) -> NodeId {
     auto const index{raw_nodes_.text.size()};
     raw_nodes_.text.push_back(value);
 
-    return ir_detail::node(NodeKind::raw, index);
+    return ir_detail::node(NodeKind::Raw, index);
 }
 
 auto CppIR::raw_lines(std::span<StringId const> lines) -> NodeId {
     auto const index{raw_lines_nodes_.lines.size()};
     raw_lines_nodes_.lines.push_back(ir::save_range(raw_lines_, lines));
 
-    return ir_detail::node(NodeKind::raw_lines, index);
+    return ir_detail::node(NodeKind::RawLines, index);
 }
 
 auto CppIR::name(std::string_view value, std::span<StringId const> dependencies) -> Syntax {
@@ -401,8 +401,7 @@ auto CppIR::named(StringId value, std::span<StringId const> dependencies) -> Exp
 }
 
 auto CppIR::boolean_literal(bool const value) -> Expr {
-    return finish_expression(expr_detail::handle(ExprKind::boolean_literal, value),
-                             types.std.bool_);
+    return finish_expression(expr_detail::handle(ExprKind::BooleanLiteral, value), types.std.bool_);
 }
 
 template <ir::NumericLiteralValue Value>
@@ -413,22 +412,22 @@ auto CppIR::numeric_literal(Value const number) -> Expr {
             auto const limits{types.template_type(types.std.numeric_limits, {scalar})};
             auto const result{
                 call(scope_name(limits, std::isnan(number) ? "quiet_NaN" : "infinity"))};
-            return std::signbit(number) ? unary(UnaryOperator::negate, result) : result;
+            return std::signbit(number) ? unary(UnaryOperator::Negate, result) : result;
         }
 
         if (std::signbit(number)) {
-            return unary(UnaryOperator::negate, literal(-number));
+            return unary(UnaryOperator::Negate, literal(-number));
         }
     } else if constexpr (std::signed_integral<Value> && sizeof(Value) >= sizeof(std::int32_t)) {
         if (number == std::numeric_limits<Value>::min()) {
             return parenthesized(
-                binary(BinaryOperator::subtract,
-                       unary(UnaryOperator::negate, literal(std::numeric_limits<Value>::max())),
+                binary(BinaryOperator::Subtract,
+                       unary(UnaryOperator::Negate, literal(std::numeric_limits<Value>::max())),
                        literal(1)));
         }
 
         if (number < 0) {
-            return unary(UnaryOperator::negate, literal(-number));
+            return unary(UnaryOperator::Negate, literal(-number));
         }
     }
 
@@ -440,25 +439,25 @@ auto CppIR::numeric_literal(Value const number) -> Expr {
     };
 
     if constexpr (std::same_as<Value, std::int8_t>) {
-        return store(numeric_literal_exprs_.i8, ExprKind::i8_literal, types.std.i8);
+        return store(numeric_literal_exprs_.i8, ExprKind::I8Literal, types.std.i8);
     } else if constexpr (std::same_as<Value, std::int16_t>) {
-        return store(numeric_literal_exprs_.i16, ExprKind::i16_literal, types.std.i16);
+        return store(numeric_literal_exprs_.i16, ExprKind::I16Literal, types.std.i16);
     } else if constexpr (std::same_as<Value, std::int32_t>) {
-        return store(numeric_literal_exprs_.i32, ExprKind::i32_literal, types.std.i32);
+        return store(numeric_literal_exprs_.i32, ExprKind::I32Literal, types.std.i32);
     } else if constexpr (std::same_as<Value, std::int64_t>) {
-        return store(numeric_literal_exprs_.i64, ExprKind::i64_literal, types.std.i64);
+        return store(numeric_literal_exprs_.i64, ExprKind::I64Literal, types.std.i64);
     } else if constexpr (std::same_as<Value, std::uint8_t>) {
-        return store(numeric_literal_exprs_.u8, ExprKind::u8_literal, types.std.u8);
+        return store(numeric_literal_exprs_.u8, ExprKind::U8Literal, types.std.u8);
     } else if constexpr (std::same_as<Value, std::uint16_t>) {
-        return store(numeric_literal_exprs_.u16, ExprKind::u16_literal, types.std.u16);
+        return store(numeric_literal_exprs_.u16, ExprKind::U16Literal, types.std.u16);
     } else if constexpr (std::same_as<Value, std::uint32_t>) {
-        return store(numeric_literal_exprs_.u32, ExprKind::u32_literal, types.std.u32);
+        return store(numeric_literal_exprs_.u32, ExprKind::U32Literal, types.std.u32);
     } else if constexpr (std::same_as<Value, std::uint64_t>) {
-        return store(numeric_literal_exprs_.u64, ExprKind::u64_literal, types.std.u64);
+        return store(numeric_literal_exprs_.u64, ExprKind::U64Literal, types.std.u64);
     } else if constexpr (std::same_as<Value, float>) {
-        return store(numeric_literal_exprs_.f32, ExprKind::f32_literal, types.std.f32);
+        return store(numeric_literal_exprs_.f32, ExprKind::F32Literal, types.std.f32);
     } else if constexpr (std::same_as<Value, double>) {
-        return store(numeric_literal_exprs_.f64, ExprKind::f64_literal, types.std.f64);
+        return store(numeric_literal_exprs_.f64, ExprKind::F64Literal, types.std.f64);
     }
 }
 
@@ -475,11 +474,11 @@ template auto CppIR::numeric_literal(double) -> Expr;
 
 auto CppIR::literal(CppTypeId type, std::string_view spelling) -> Expr {
     if (spelling.starts_with('-')) {
-        return unary(UnaryOperator::negate, literal(type, spelling.substr(1)));
+        return unary(UnaryOperator::Negate, literal(type, spelling.substr(1)));
     }
 
     auto const value{strings.intern(spelling)};
-    auto const result{expr_detail::handle(ExprKind::literal, literal_exprs_.spelling.size())};
+    auto const result{expr_detail::handle(ExprKind::Literal, literal_exprs_.spelling.size())};
     literal_exprs_.spelling.push_back(value);
 
     return finish_expression(result, type);
@@ -490,7 +489,7 @@ auto CppIR::string_literal(std::string_view value) -> Expr {
 }
 
 auto CppIR::string_literal(StringId value) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::string_literal, string_literal_exprs_.size())};
+    auto const result{expr_detail::handle(ExprKind::StringLiteral, string_literal_exprs_.size())};
     string_literal_exprs_.push_back(value);
 
     return finish_expression(
@@ -500,7 +499,7 @@ auto CppIR::string_literal(StringId value) -> Expr {
 }
 
 auto CppIR::call(Syntax callee, std::span<Syntax const> arguments) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::call, call_exprs_.callee.size())};
+    auto const result{expr_detail::handle(ExprKind::Call, call_exprs_.callee.size())};
     call_exprs_.callee.push_back(callee);
     call_exprs_.arguments.push_back(save_exprs(arguments));
 
@@ -512,7 +511,7 @@ auto CppIR::member_access(Expr object, std::string_view member) -> Expr {
 }
 
 auto CppIR::member_access(Expr object, StringId member) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::member_access, member_exprs_.object.size())};
+    auto const result{expr_detail::handle(ExprKind::MemberAccess, member_exprs_.object.size())};
     member_exprs_.object.push_back(object);
     member_exprs_.member.push_back(member);
 
@@ -542,7 +541,7 @@ auto CppIR::scope_member(CppTypeId const owner, StringId const member) -> Expr {
 }
 
 auto CppIR::unary(UnaryOperator operation, Expr operand) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::unary, unary_exprs_.operation.size())};
+    auto const result{expr_detail::handle(ExprKind::Unary, unary_exprs_.operation.size())};
     unary_exprs_.operation.push_back(operation);
     unary_exprs_.operand.push_back(operand);
 
@@ -550,7 +549,7 @@ auto CppIR::unary(UnaryOperator operation, Expr operand) -> Expr {
 }
 
 auto CppIR::subscript(Expr object, Expr index) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::subscript, subscript_exprs_.object.size())};
+    auto const result{expr_detail::handle(ExprKind::Subscript, subscript_exprs_.object.size())};
     subscript_exprs_.object.push_back(object);
     subscript_exprs_.index.push_back(index);
 
@@ -558,7 +557,7 @@ auto CppIR::subscript(Expr object, Expr index) -> Expr {
 }
 
 auto CppIR::binary(BinaryOperator operation, Expr left, Expr right) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::binary, binary_exprs_.operation.size())};
+    auto const result{expr_detail::handle(ExprKind::Binary, binary_exprs_.operation.size())};
     binary_exprs_.operation.push_back(operation);
     binary_exprs_.left.push_back(left);
     binary_exprs_.right.push_back(right);
@@ -567,7 +566,7 @@ auto CppIR::binary(BinaryOperator operation, Expr left, Expr right) -> Expr {
 }
 
 auto CppIR::static_cast_expr(CppTypeId type, Expr operand) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::static_cast_, cast_exprs_.type.size())};
+    auto const result{expr_detail::handle(ExprKind::StaticCast, cast_exprs_.type.size())};
     cast_exprs_.type.push_back(type);
     cast_exprs_.operand.push_back(operand);
 
@@ -586,7 +585,7 @@ auto CppIR::init_list(std::span<Syntax const> elements, CppTypeId type) -> Expr 
     assert(type != CppTypeId{});
 
     auto const result{
-        expr_detail::handle(ExprKind::initializer_list, initializer_exprs_.type.size())};
+        expr_detail::handle(ExprKind::InitializerList, initializer_exprs_.type.size())};
     initializer_exprs_.type.push_back(type);
     initializer_exprs_.elements.push_back(save_exprs(elements));
     // Preserve deduction when the written type is a template name such as std::array.
@@ -616,7 +615,7 @@ auto CppIR::template_type(CppTypeId const primary, std::span<Syntax const> const
 
 auto CppIR::parenthesized(Expr expr) -> Expr {
     auto const result{
-        expr_detail::handle(ExprKind::parenthesized, parenthesized_exprs_.operand.size())};
+        expr_detail::handle(ExprKind::Parenthesized, parenthesized_exprs_.operand.size())};
     parenthesized_exprs_.operand.push_back(expr);
 
     return dependent_expression(result);
@@ -677,21 +676,21 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
     auto const i{node.index()};
 
     switch (node.kind()) {
-        case NodeKind::static_assert_:
+        case NodeKind::StaticAssert:
             collect_dependencies(static_assert_nodes_.condition[i], result);
             break;
-        case NodeKind::expr_stmt:
+        case NodeKind::ExprStmt:
             collect_dependencies(expr_stmt_nodes_.expr[i], result);
             break;
-        case NodeKind::declaration_macro:
+        case NodeKind::DeclarationMacro:
             collect_dependencies(declaration_macros_[i], result);
             break;
-        case NodeKind::return_stmt:
+        case NodeKind::ReturnStmt:
             if (auto const value{return_stmt_nodes_.expr[i]}) {
                 collect_dependencies(*value, result);
             }
             break;
-        case NodeKind::variable_declaration_stmt:
+        case NodeKind::VariableDeclarationStmt:
             collect_dependencies(variable_declaration_stmt_nodes_.template_declaration[i], result);
             type(variable_declaration_stmt_nodes_.type[i]);
             collect_dependencies(variable_declaration_stmt_nodes_.name[i], result);
@@ -699,10 +698,10 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
                 collect_dependencies(*initializer, result);
             }
             break;
-        case NodeKind::if_stmt:
+        case NodeKind::IfStmt:
             collect_dependencies(if_stmt_nodes_.condition[i], result);
             break;
-        case NodeKind::switch_stmt: {
+        case NodeKind::SwitchStmt: {
             auto const& switches{switch_stmt_nodes_};
             collect_dependencies(switches.conditions[i], result);
             auto const range{switches.case_ranges[i]};
@@ -714,24 +713,24 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             }
             break;
         }
-        case NodeKind::forward_declaration:
+        case NodeKind::ForwardDeclaration:
             collect_dependencies(forward_declaration_nodes_.name[i], result);
             collect_dependencies(forward_declaration_nodes_.template_declaration[i], result);
             break;
-        case NodeKind::using_declaration:
+        case NodeKind::UsingDeclaration:
             type(using_declaration_nodes_.type[i]);
             break;
-        case NodeKind::instance_member:
+        case NodeKind::InstanceMember:
             type(instance_members_.type[i]);
             if (auto const value{instance_members_.initializer[i]}) {
                 collect_dependencies(value, result);
             }
             break;
-        case NodeKind::constexpr_member:
+        case NodeKind::ConstexprMember:
             type(constexpr_members_.type[i]);
             collect_dependencies(constexpr_members_.initializer[i], result);
             break;
-        case NodeKind::function: {
+        case NodeKind::Function: {
             collect_dependencies(functions_.name[i], result);
             collect_dependencies(functions_.template_declaration[i], result);
 
@@ -752,7 +751,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             }
             break;
         }
-        case NodeKind::enum_:
+        case NodeKind::Enum:
             if (enum_nodes_.underlying_type[i] != CppTypeId{}) {
                 type(enum_nodes_.underlying_type[i]);
             }
@@ -764,7 +763,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
                 }
             }
             break;
-        case NodeKind::struct_:
+        case NodeKind::Struct:
             collect_dependencies(struct_nodes_.name[i], result);
             collect_dependencies(struct_nodes_.template_declaration[i], result);
             append(dependency_list(struct_nodes_.dependencies[i]));
@@ -787,35 +786,35 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
     };
 
     switch (expr.kind()) {
-        case ExprKind::parenthesized:
+        case ExprKind::Parenthesized:
             collect_dependencies(parenthesized_exprs_.operand[index], result);
             break;
-        case ExprKind::call:
+        case ExprKind::Call:
             collect_dependencies(call_exprs_.callee[index], result);
 
             for (auto const child : exprs(call_exprs_.arguments[index])) {
                 collect_dependencies(child, result);
             }
             break;
-        case ExprKind::member_access:
+        case ExprKind::MemberAccess:
             collect_dependencies(member_exprs_.object[index], result);
             break;
-        case ExprKind::subscript:
+        case ExprKind::Subscript:
             collect_dependencies(subscript_exprs_.object[index], result);
             collect_dependencies(subscript_exprs_.index[index], result);
             break;
-        case ExprKind::binary:
+        case ExprKind::Binary:
             collect_dependencies(binary_exprs_.left[index], result);
             collect_dependencies(binary_exprs_.right[index], result);
             break;
-        case ExprKind::unary:
+        case ExprKind::Unary:
             collect_dependencies(unary_exprs_.operand[index], result);
             break;
-        case ExprKind::static_cast_:
+        case ExprKind::StaticCast:
             append(types.dependencies(cast_exprs_.type[index]));
             collect_dependencies(cast_exprs_.operand[index], result);
             break;
-        case ExprKind::initializer_list:
+        case ExprKind::InitializerList:
             if (auto const type{initializer_exprs_.type[index]}) {
                 append(types.dependencies(*type));
             }
@@ -824,26 +823,26 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
                 collect_dependencies(child, result);
             }
             break;
-        case ExprKind::i8_literal:
-        case ExprKind::i16_literal:
-        case ExprKind::u8_literal:
-        case ExprKind::u16_literal:
+        case ExprKind::I8Literal:
+        case ExprKind::I16Literal:
+        case ExprKind::U8Literal:
+        case ExprKind::U16Literal:
             append(types.dependencies(expression_type(expr)));
             break;
-        case ExprKind::literal:
-        case ExprKind::boolean_literal:
-        case ExprKind::i32_literal:
-        case ExprKind::i64_literal:
-        case ExprKind::u32_literal:
-        case ExprKind::u64_literal:
-        case ExprKind::f32_literal:
-        case ExprKind::f64_literal:
-        case ExprKind::string_literal:
+        case ExprKind::Literal:
+        case ExprKind::BooleanLiteral:
+        case ExprKind::I32Literal:
+        case ExprKind::I64Literal:
+        case ExprKind::U32Literal:
+        case ExprKind::U64Literal:
+        case ExprKind::F32Literal:
+        case ExprKind::F64Literal:
+        case ExprKind::StringLiteral:
             break;
-        case ExprKind::symbol_reference:
+        case ExprKind::SymbolReference:
             collect_dependencies(symbol_references_[index], result);
             break;
-        case ExprKind::invalid:
+        case ExprKind::Invalid:
             std::unreachable();
     }
 }
@@ -902,7 +901,7 @@ auto CppIR::reference(Syntax symbol, CppTypeId type) -> Expr {
     assert(symbol.kind() == SyntaxKind::name || symbol.kind() == SyntaxKind::scope_name ||
            symbol.kind() == SyntaxKind::member_name ||
            symbol.kind() == SyntaxKind::type_reference || symbol.kind() == SyntaxKind::template_id);
-    auto const result{expr_detail::handle(ExprKind::symbol_reference, symbol_references_.size())};
+    auto const result{expr_detail::handle(ExprKind::SymbolReference, symbol_references_.size())};
     symbol_references_.push_back(symbol);
 
     return finish_expression(result, type);
@@ -994,7 +993,7 @@ auto CppIR::macro_statement(Syntax name, std::span<Syntax const> arguments) -> N
     auto const index{declaration_macros_.size()};
     declaration_macros_.push_back(macro_invocation(name, arguments));
 
-    return ir_detail::node(NodeKind::declaration_macro, index);
+    return ir_detail::node(NodeKind::DeclarationMacro, index);
 }
 
 } // namespace lispb::cpp

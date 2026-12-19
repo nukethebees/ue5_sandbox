@@ -28,7 +28,7 @@ struct Enums {
     auto distinct_members(TypeId id, StringId group) const -> std::vector<std::uint32_t>;
 
     auto values(TypeId id) const {
-        assert(id.kind() == LanguageKeyword::enum_);
+        assert(id.kind() == LanguageKeyword::Enum);
         auto const range{value_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }

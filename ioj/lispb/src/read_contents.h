@@ -30,7 +30,7 @@ inline auto read_contents(Diagnostics& diagnostics,
         if (input.bad() || (input.fail() && !input.eof())) {
             auto const error{read_error ? std::error_code{read_error, std::generic_category()}
                                         : std::make_error_code(std::errc::io_error)};
-            return err<Result>(diagnostics.add<DiagnosticKind::cannot_read_file>(
+            return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFile>(
                 {}, path.string(), error.message()));
         }
 

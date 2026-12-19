@@ -84,7 +84,7 @@ class EnumLowering : public CppIRBuilder {
         auto const maximum{offsets.back()};
         if (maximum > std::numeric_limits<std::uint32_t>::max()) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::enum_string_table_exceeds_uint32_t_offsets>({}));
+                diagnostics.add<DiagnosticKind::EnumStringTableExceedsUint32TOffsets>({}));
         }
 
         auto const bits{maximum <= 255 ? 8 : maximum <= 65535 ? 16 : 32};
@@ -143,8 +143,8 @@ class EnumLowering : public CppIRBuilder {
         decls.append({enum_declaration(ctx, schema), enum_parser(ctx, schema)});
 
         for (auto const helper : helpers) {
-            if (helper == lispb::LanguageKeyword::cycle_next ||
-                helper == lispb::LanguageKeyword::cycle_previous) {
+            if (helper == lispb::LanguageKeyword::CycleNext ||
+                helper == lispb::LanguageKeyword::CyclePrevious) {
                 decls.add(enum_cycle(ctx, schema, enum_type, helper));
             }
         }
@@ -153,7 +153,7 @@ class EnumLowering : public CppIRBuilder {
         emission.header = decls.build();
         emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
 
-        if (enums.enum_array[row] || std::ranges::contains(helpers, LanguageKeyword::traits)) {
+        if (enums.enum_array[row] || std::ranges::contains(helpers, LanguageKeyword::Traits)) {
             emission.header_global = {
                 namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
         }
@@ -176,8 +176,8 @@ class EnumLowering : public CppIRBuilder {
 
         for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
             if (std::ranges::contains(helpers, helper)) {
-                auto const category{helper == lispb::LanguageKeyword::to_string ? "Name"
-                                    : helper == lispb::LanguageKeyword::to_display_string
+                auto const category{helper == lispb::LanguageKeyword::ToString ? "Name"
+                                    : helper == lispb::LanguageKeyword::ToDisplayString
                                         ? "Display"
                                         : "Serialized"};
                 auto packed_enum_strings_result{packed_enum_strings(ctx, schema, category, dense)};
@@ -186,7 +186,7 @@ class EnumLowering : public CppIRBuilder {
             }
         }
 
-        if (std::ranges::contains(helpers, LanguageKeyword::formatter)) {
+        if (std::ranges::contains(helpers, LanguageKeyword::Formatter)) {
             emission.header_global.push_back(enum_formatter(ctx, schema));
         }
 
@@ -372,7 +372,7 @@ class EnumLowering : public CppIRBuilder {
                 auto const count{predicates.size()};
 
                 for (std::size_t index{1}; index < count; ++index) {
-                    predicate = binary(BinaryOperator::logical_or, predicate, predicates[index]);
+                    predicate = binary(BinaryOperator::LogicalOr, predicate, predicates[index]);
                 }
 
                 body.push_back(return_stmt(predicate));
@@ -409,8 +409,8 @@ class EnumLowering : public CppIRBuilder {
 
         for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
             if (std::ranges::contains(helpers, helper)) {
-                auto const name{helper == lispb::LanguageKeyword::to_string ? "to_string"
-                                : helper == lispb::LanguageKeyword::to_display_string
+                auto const name{helper == lispb::LanguageKeyword::ToString ? "to_string"
+                                : helper == lispb::LanguageKeyword::ToDisplayString
                                     ? "to_display_string"
                                     : "to_serialized_string"};
                 decls.add(using_import(
@@ -429,7 +429,7 @@ class EnumLowering : public CppIRBuilder {
         auto const helpers{enums.helpers[schema.index()]};
 
         NodeListBuilder parsers;
-        if (!std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)) {
+        if (!std::ranges::contains(helpers, LanguageKeyword::TryParseSerialized)) {
             return {};
         }
 
@@ -461,7 +461,7 @@ class EnumLowering : public CppIRBuilder {
         };
         std::vector<SwitchCase> cases;
         auto const count{values.size()};
-        auto const step{helper == lispb::LanguageKeyword::cycle_next ? 1u : count - 1};
+        auto const step{helper == lispb::LanguageKeyword::CycleNext ? 1u : count - 1};
 
         for (std::size_t index{}; index < count; ++index) {
             cases.push_back(
@@ -471,8 +471,8 @@ class EnumLowering : public CppIRBuilder {
         cases.push_back(
             {Expr{}, save_nodes({assertion(literal(false)), return_stmt(named("value"))})});
         FunctionDefinition const function{
-            .name = name(helper == lispb::LanguageKeyword::cycle_next ? "cycle_next"
-                                                                      : "cycle_previous"),
+            .name =
+                name(helper == lispb::LanguageKeyword::CycleNext ? "cycle_next" : "cycle_previous"),
             .return_type = enum_type,
             .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
             .implementation = {.kind = FunctionImplementationKind::body,
@@ -488,7 +488,7 @@ class EnumLowering : public CppIRBuilder {
         NodeListBuilder result;
 
         auto const row{schema.index()};
-        if (std::ranges::contains(enums.helpers[row], lispb::LanguageKeyword::traits)) {
+        if (std::ranges::contains(enums.helpers[row], lispb::LanguageKeyword::Traits)) {
             std::vector<Syntax> values;
             values.reserve(members.size());
 

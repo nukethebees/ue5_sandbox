@@ -13,7 +13,7 @@ namespace lispb {
 
 struct TaggedUnions {
     auto cases(TypeId id) const -> std::span<TypeId const> {
-        assert(id.kind() == LanguageKeyword::tagged_union);
+        assert(id.kind() == LanguageKeyword::TaggedUnion);
         auto const range{case_ranges[id.index()]};
         return std::span{case_types}.subspan(range.offset, range.count);
     }
