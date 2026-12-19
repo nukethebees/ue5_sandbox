@@ -3,6 +3,8 @@
 #include <ioj/constrained_value.h>
 #include <ioj/s7/ast_result.h>
 
+#include <optional>
+#include <string>
 #include <string_view>
 
 namespace ioj::s7 {
@@ -38,12 +40,12 @@ struct FieldConstraint {
     template <typename T>
     void validate(T const& value, std::string_view path, AstDiagnostics& errors) const {
         if (!(*this)(value)) {
-            errors.push_back({code, std::string{path}, std::string{message}});
+            errors.push_back(
+                {AstErrorCode::InvalidNumber, std::string{path}, std::string{message}});
         }
     }
 
     Predicate predicate;
     std::string_view message;
-    AstErrorCode code{AstErrorCode::InvalidNumber};
 };
 }

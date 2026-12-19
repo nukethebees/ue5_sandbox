@@ -2,8 +2,7 @@
 (external-type string_id)
 (external-type index_span)
 
-(packed-record S7FieldFlags
-  (packed-flags exclude nonzero positive nonnegative finite nonempty allow_none))
+(packed-record S7FieldFlags (packed-flags exclude positive nonnegative finite allow_none))
 
 (table CompilationFiles
   (column names string_id)

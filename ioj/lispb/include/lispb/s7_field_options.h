@@ -16,9 +16,8 @@ struct S7Bound {
 
 struct S7FieldOptions {
     auto needs_check() const -> bool {
-        return flags.nonzero() || flags.positive() || flags.nonnegative() || flags.finite() ||
-               flags.nonempty() || minimum.kind != BoundKind::absent ||
-               maximum.kind != BoundKind::absent;
+        return flags.positive() || flags.nonnegative() || flags.finite() ||
+               minimum.kind != BoundKind::absent || maximum.kind != BoundKind::absent;
     }
 
     S7Bound minimum;

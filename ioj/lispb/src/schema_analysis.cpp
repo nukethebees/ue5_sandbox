@@ -725,10 +725,6 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     s7.flags.set_exclude(exclude);
     s7.flags.set_allow_none(allow_none);
 
-    auto boolean_or_result2{boolean_or(*fields, P::nonzero)};
-    RETURN_IF_ERROR(boolean_or_result2);
-    s7.flags.set_nonzero(*boolean_or_result2);
-
     auto boolean_or_result3{boolean_or(*fields, P::positive)};
     RETURN_IF_ERROR(boolean_or_result3);
     s7.flags.set_positive(*boolean_or_result3);
@@ -740,10 +736,6 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     auto boolean_or_result5{boolean_or(*fields, P::finite)};
     RETURN_IF_ERROR(boolean_or_result5);
     s7.flags.set_finite(*boolean_or_result5);
-
-    auto boolean_or_result6{boolean_or(*fields, P::nonempty)};
-    RETURN_IF_ERROR(boolean_or_result6);
-    s7.flags.set_nonempty(*boolean_or_result6);
 
     auto bound = [&](LanguageKeyword key) -> ErrorOr<S7Bound> {
         using Result = ErrorOr<S7Bound>;

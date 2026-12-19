@@ -1,14 +1,12 @@
 #pragma once
 
 #include <ioj/constrained_numbers.h>
-#include <ioj/constrained_strings.h>
 #include <ioj/constrained_vectors.h>
 #include <ioj/s7/field_constraint.h>
 
 #include <cmath>
+#include <concepts>
 #include <limits>
-#include <optional>
-#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -41,13 +39,6 @@ auto less_equal(L const left, R const right) -> bool {
     }
 }
 
-inline constexpr auto nonzero{FieldConstraint{[]<typename U>(U const& number) {
-                                                  static_assert(std::is_arithmetic_v<U> &&
-                                                                    !std::same_as<U, bool>,
-                                                                "nonzero requires a number");
-                                                  return number != 0;
-                                              },
-                                              "Expected a nonzero value"}};
 inline constexpr auto positive{FieldConstraint{
     []<typename U>(U const& number) { return Positive<U>::try_make(number).has_value(); },
     "Expected a positive value"}};
@@ -68,13 +59,6 @@ inline constexpr auto finite{FieldConstraint{
         }
     },
     "Expected a finite value"}};
-inline constexpr auto nonempty{
-    FieldConstraint{[]<typename U>(U const& text) {
-                        static_assert(std::same_as<U, std::string>, "nonempty requires a string");
-                        return NonEmptyString::try_make(text).has_value();
-                    },
-                    "Expected a nonempty string",
-                    AstErrorCode::InvalidType}};
 
 template <typename Bound>
 auto minimum(Bound const bound) {

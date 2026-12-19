@@ -151,10 +151,6 @@ class RecordReaderLowering : public CppIRBuilder {
 
         auto const constraint{[&](std::string_view check) { checks.push_back(reference(check)); }};
 
-        if (options.flags.nonzero()) {
-            constraint("nonzero");
-        }
-
         if (options.flags.positive()) {
             constraint("positive");
         }
@@ -165,10 +161,6 @@ class RecordReaderLowering : public CppIRBuilder {
 
         if (options.flags.finite()) {
             constraint("finite");
-        }
-
-        if (options.flags.nonempty()) {
-            constraint("nonempty");
         }
 
         if (options.minimum.kind != BoundKind::absent) {
