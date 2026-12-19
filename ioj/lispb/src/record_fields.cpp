@@ -10,6 +10,7 @@
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 
@@ -166,7 +167,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
     }
 
-    if (auto const constructor{constructor_forms[row]}; constructor.value) {
+    if (auto const constructor{constructor_forms[row]}; constructor != FormId{}) {
         using Result = DiagnosticId;
         RETURN_IF_ERROR(analyze_constructor(record, constructor));
     }

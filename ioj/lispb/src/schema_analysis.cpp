@@ -858,7 +858,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
             }
 
             auto& constructor{constructor_forms[row]};
-            if (constructor.value) {
+            if (constructor != FormId{}) {
                 return diagnostics.add<DiagnosticKind::duplicate_record_constructor>(
                     forms.token_span(tokens, declaration));
             }

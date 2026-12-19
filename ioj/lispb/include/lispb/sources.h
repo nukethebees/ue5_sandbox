@@ -52,9 +52,9 @@ class Sources {
 
     Strings& strings_;
 
-    std::vector<StringId> paths_{{}};
-    std::vector<StringId> texts_{{}};
-    std::vector<ioj::IndexSpan> lines_{{}};
+    std::vector<StringId> paths_;
+    std::vector<StringId> texts_;
+    std::vector<ioj::IndexSpan> lines_;
     std::vector<std::uint32_t> line_offsets_;
 
     std::vector<Overlay> overlays_;

@@ -6,6 +6,7 @@
 #include <lispb/macro_expansions.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 
 #include <limits>
 #include <utility>
@@ -69,8 +70,9 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
     for (std::uint32_t i{}; i < count; ++i) {
         auto const id{DiagnosticId{i}};
         auto const location{span(id)};
-        auto const prefix{location.file.value ? format_location(sources, location) + ": "
-                                              : std::string{}};
+        auto const prefix{location.file != SourceFileId{}
+                              ? format_location(sources, location) + ": "
+                              : std::string{}};
         messages.push_back(prefix + "error: " + reader.next_message() +
                            expansions.text(sources, location.expansion));
 

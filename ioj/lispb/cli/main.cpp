@@ -6,6 +6,7 @@
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/source_formatter.h>
+#include <lispb/syntax_indices.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -117,7 +118,7 @@ auto main(int argc, char const* const* argv) -> int {
         std::println(stderr, "{}: {}", format ? "lispb fmt" : "lispb", message);
     }
 
-    if (!format && !diagnostics.span(status.error()).file.value) {
+    if (!format && diagnostics.span(status.error()).file == lispb::SourceFileId{}) {
         return usage();
     }
 

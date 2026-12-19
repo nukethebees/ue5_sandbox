@@ -5,20 +5,11 @@
 
 #include <cassert>
 #include <format>
+#include <limits>
 #include <string>
 #include <utility>
 
 namespace lispb {
-
-Tokens::Tokens() {
-
-    spellings_.assign(1, {});
-    payloads_.assign(1, 0);
-    kinds_.assign(1, TokenKind::end);
-    texts_.assign(1, {});
-    spans_.assign(1, {});
-    tags_.assign(1, {});
-}
 
 auto Tokens::count() const -> std::uint32_t {
     return static_cast<std::uint32_t>(kinds_.size());
@@ -31,6 +22,7 @@ auto Tokens::add(Strings const& strings,
                  StringId const tag,
                  std::uint32_t payload,
                  WordSpelling spelling) -> TokenId {
+    assert(kinds_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{TokenId{count()}};
 
     if (kind == TokenKind::string) {
@@ -50,7 +42,7 @@ auto Tokens::add(Strings const& strings,
 }
 
 auto Tokens::kind(TokenId const id) const -> TokenKind {
-    assert(id.value > 0 && id.value < kinds_.size());
+    assert(id.value < kinds_.size());
     return kinds_[id.value];
 }
 

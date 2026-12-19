@@ -8,6 +8,7 @@
 #include <lispb/macro_expansions.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
@@ -102,7 +103,7 @@ auto Evaluator::bind_definitions(std::span<ioj::IndexSpan const> roots,
                     forms_.text_id(diagnostics_, sources_, tokens_, children[1], "import module")};
                 RETURN_IF_ERROR(module);
 
-                auto const provider{std::ranges::find(names.begin() + 1, names.end(), *module)};
+                auto const provider{std::ranges::find(names, *module)};
                 if (provider == names.end()) {
                     return diagnostics_.add<DiagnosticKind::unknown_lispb_module>(
                         forms_.token_span(tokens_, children[1]), sources_.strings().view(*module));
@@ -181,7 +182,7 @@ auto Evaluator::expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId {
 }
 
 auto Evaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
-    if (!trace.value) {
+    if (trace == ExpansionId{}) {
         return form;
     }
 
@@ -233,7 +234,7 @@ auto Evaluator::evaluate_macro(FormId form,
     }
 
     auto invocation{forms_.token_span(tokens_, form)};
-    if (expansion.value) {
+    if (expansion != ExpansionId{}) {
         invocation.expansion = expansion;
     }
 
@@ -257,7 +258,8 @@ auto Evaluator::expand_form(FormId form,
                             std::vector<FormId>& output,
                             std::size_t& steps) -> DiagnosticId {
     auto const failure{expand_into(form, depth, trace, output, steps)};
-    if (failure != DiagnosticId{} && trace.value && !diagnostics_.span(failure).expansion.value) {
+    if (failure != DiagnosticId{} && trace != ExpansionId{} &&
+        diagnostics_.span(failure).expansion == ExpansionId{}) {
         diagnostics_.set_expansion(failure, trace);
     }
 
@@ -272,7 +274,7 @@ auto Evaluator::expand_into(FormId form,
     using Result = DiagnosticId;
 
     while (true) {
-        if ((trace.value && ++steps > 100000) || depth > 128) {
+        if ((trace != ExpansionId{} && ++steps > 100000) || depth > 128) {
             return diagnostics_
                 .add<DiagnosticKind::recursive_macro_expansion_or_expansion_limit_exceeded>(
                     forms_.token_span(tokens_, form));
@@ -280,8 +282,9 @@ auto Evaluator::expand_into(FormId form,
 
         auto head{forms_.head_keyword(tokens_, form)};
         if (!forms_.is_list(tokens_, form)) {
-            output.push_back(trace.value ? forms_.add_leaf(tokens_, forms_.token(form), trace)
-                                         : form);
+            output.push_back(trace != ExpansionId{}
+                                 ? forms_.add_leaf(tokens_, forms_.token(form), trace)
+                                 : form);
             return {};
         }
 
@@ -334,9 +337,9 @@ auto Evaluator::expand_into(FormId form,
     auto const children{std::span{output}.subspan(start)};
     auto result{form};
 
-    if (trace.value || !std::ranges::equal(children, forms_.children(form))) {
+    if (trace != ExpansionId{} || !std::ranges::equal(children, forms_.children(form))) {
         auto closing{forms_.closing_span(tokens_, form)};
-        if (trace.value) {
+        if (trace != ExpansionId{}) {
             closing.expansion = trace;
         }
 

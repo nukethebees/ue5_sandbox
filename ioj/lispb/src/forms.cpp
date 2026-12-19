@@ -24,20 +24,13 @@
 
 namespace lispb {
 
-Forms::Forms() {
-
-    form_tokens_.assign(1, {});
-    form_children_.assign(1, {});
-    form_ends_.assign(1, 0);
-    form_expansions_.assign(1, {});
-}
-
 auto Forms::count() const -> std::uint32_t {
     return static_cast<std::uint32_t>(form_tokens_.size());
 }
 
 auto Forms::add_leaf(Tokens const& tokens, TokenId const token, ExpansionId const expansion)
     -> FormId {
+    assert(form_tokens_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{FormId{count()}};
     form_tokens_.push_back(token);
     form_children_.push_back({});
@@ -62,13 +55,13 @@ auto Forms::add_list(Tokens const& tokens,
 }
 
 auto Forms::token(FormId const id) const -> TokenId {
-    assert(id.value > 0 && id.value < form_tokens_.size());
+    assert(id.value < form_tokens_.size());
     return form_tokens_[id.value];
 }
 
 auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     auto result{tokens.span(token(id))};
-    if (form_expansions_[id.value].value != 0) {
+    if (form_expansions_[id.value] != ExpansionId{}) {
         result.expansion = form_expansions_[id.value];
     }
 

@@ -151,7 +151,7 @@ class Printer {
                ioj::IndexSpan roots,
                size_t indent,
                size_t column) -> std::string {
-        widths_.resize(forms.count() + 1U);
+        widths_.resize(forms.count());
         column_ = column;
         size_t cursor{};
 

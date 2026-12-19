@@ -22,8 +22,6 @@ auto format_float_literal(double value) -> std::string;
 
 class Tokens {
   public:
-    Tokens();
-
     [[nodiscard]] auto count() const -> std::uint32_t;
     [[nodiscard]] auto add(Strings const& strings,
                            TokenKind kind,

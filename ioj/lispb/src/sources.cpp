@@ -32,6 +32,7 @@ Sources::Sources(lispb::Strings& strings)
 auto Sources::add(std::string_view const path, std::string_view const text) -> SourceFileId {
     assert(text.size() <= std::numeric_limits<std::uint32_t>::max());
 
+    assert(paths_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{SourceFileId{static_cast<std::uint32_t>(paths_.size())}};
     auto const lines_begin{static_cast<std::uint32_t>(line_offsets_.size())};
     line_offsets_.push_back(0);
@@ -137,7 +138,7 @@ auto Sources::span(SourceFileId const file,
 }
 
 auto Sources::location(SourceSpan const span) const -> SourceLocation {
-    if (span.file.value == 0) {
+    if (span.file == SourceFileId{}) {
         return {};
     }
 
@@ -150,9 +151,9 @@ auto Sources::location(SourceSpan const span) const -> SourceLocation {
 }
 
 void Sources::clear() {
-    paths_.resize(1);
-    texts_.resize(1);
-    lines_.resize(1);
+    paths_.clear();
+    texts_.clear();
+    lines_.clear();
     line_offsets_.clear();
 }
 

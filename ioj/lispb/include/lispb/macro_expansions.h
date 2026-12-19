@@ -17,9 +17,9 @@ class MacroExpansions {
     void clear();
 
   private:
-    std::vector<StringId> names_{{}};
-    std::vector<SourceSpan> invocations_{{}};
-    std::vector<SourceSpan> definitions_{{}};
+    std::vector<StringId> names_;
+    std::vector<SourceSpan> invocations_;
+    std::vector<SourceSpan> definitions_;
 };
 
 }

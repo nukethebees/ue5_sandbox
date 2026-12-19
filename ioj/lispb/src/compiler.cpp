@@ -25,8 +25,10 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <span>
 #include <string>
 #include <string_view>
@@ -41,7 +43,7 @@ auto Compiler::load_files(std::span<StringId> names,
     for (std::uint32_t row{}; row < count; ++row) {
         auto const& path{paths[row]};
         auto const name{strings_.intern(path.stem().string())};
-        if (std::ranges::contains(names.subspan(1, row), name)) {
+        if (std::ranges::contains(names.first(row), name)) {
             return diagnostics_.add<DiagnosticKind::duplicate_module>({}, strings_.view(name));
         }
 
@@ -73,8 +75,9 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     using Result = ErrorOr<Compilation>;
     reset_compilation();
 
+    assert(sources.size() <= std::numeric_limits<std::uint32_t>::max());
     CompilationFiles storage;
-    storage.set_num(static_cast<std::uint32_t>(sources.size()) + 1);
+    storage.set_num(static_cast<std::uint32_t>(sources.size()));
     auto const files{storage.view().resolve()};
     auto const count{files.num()};
     auto const names{files.names()};
@@ -82,28 +85,28 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     Tokens tokens;
     auto const ranges{files.tokens()};
-    for (std::uint32_t row{1}; row < count; ++row) {
+    for (std::uint32_t row{}; row < count; ++row) {
         ASSIGN_OR_RETURN(ranges[row], lex(diagnostics_, sources_, tokens, SourceFileId{row}));
     }
 
     Forms forms;
     auto const roots{files.roots()};
-    for (std::uint32_t row{1}; row < count; ++row) {
+    for (std::uint32_t row{}; row < count; ++row) {
         Parser parser{diagnostics_, strings_, tokens, forms, ranges[row]};
         ASSIGN_OR_RETURN(roots[row], parser.parse());
     }
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    RETURN_IF_ERROR(evaluator.bind_definitions(roots.subspan(1), names));
+    RETURN_IF_ERROR(evaluator.bind_definitions(roots, names));
     RETURN_IF_ERROR(evaluator.evaluate_definitions());
-    RETURN_IF_ERROR(evaluator.expand_macros(roots.subspan(1)));
+    RETURN_IF_ERROR(evaluator.expand_macros(roots));
 
     TypeGraph graph;
     SemanticModel semantic;
     cpp::Requests requests;
     SchemaAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
-    for (std::uint32_t row{1}; row < count; ++row) {
+    for (std::uint32_t row{}; row < count; ++row) {
         RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.items(roots[row])));
     }
 
