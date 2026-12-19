@@ -9,6 +9,7 @@
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/include_style.h>
@@ -239,17 +240,17 @@ class EnumLowering : public CppIRBuilder {
             ctx.diagnostics, qualified, category, names, sparse_keys);
     }
 
-    auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumValueId> {
+    auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumeratorDefinition> {
         auto const& enums{ctx.graph.enums};
         auto const members{enums.values[schema]};
-        std::vector<EnumValueId> values;
+        std::vector<EnumeratorDefinition> values;
         values.reserve(members.size());
 
         for (auto const value : members) {
             auto const code{enums.enumerator_code[value]};
             auto const initializer{code.negative ? literal(*packed_integer_as_signed(code))
                                                  : literal(code.magnitude)};
-            values.push_back(enumerator(enums.enumerator_name[value], initializer));
+            values.push_back({enums.enumerator_name[value], initializer});
         }
 
         return values;

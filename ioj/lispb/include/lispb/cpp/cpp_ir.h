@@ -16,7 +16,7 @@
 #include <lispb/cpp/constexpr_members.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/designated_initializers.h>
-#include <lispb/cpp/enumerators.h>
+#include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/enums.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_stmts.h>
@@ -217,19 +217,21 @@ class CppIR {
                           Syntax initializer,
                           TemplateId template_declaration = {}) -> NodeId;
 
-    auto enumerator(StringId name, std::optional<Syntax> initializer = {}) -> EnumValueId;
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
-                     std::span<EnumValueId const> values,
+                     std::span<EnumeratorDefinition const> values,
                      StringId export_specifier = {},
                      bool scoped = true) -> NodeId;
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
-                     std::initializer_list<EnumValueId> values,
+                     std::initializer_list<EnumeratorDefinition> values,
                      StringId export_specifier = {},
                      bool scoped = true) -> NodeId {
-        return enumeration(
-            name, underlying_type, std::span<EnumValueId const>{values}, export_specifier, scoped);
+        return enumeration(name,
+                           underlying_type,
+                           std::span<EnumeratorDefinition const>{values},
+                           export_specifier,
+                           scoped);
     }
 
     auto add_record(RecordDefinition const& definition) -> RecordId;
@@ -563,7 +565,6 @@ class CppIR {
     std::vector<FunctionParameterId> parameter_references_;
     std::vector<MemberInitializerId> initializer_references_;
     std::vector<SwitchCaseId> case_references_;
-    std::vector<EnumValueId> enumerator_references_;
     std::vector<NodeId> children_;
     std::vector<Syntax> arguments_;
 
@@ -624,7 +625,6 @@ class CppIR {
 
     ir::Parameters parameters_;
     ir::MemberInitializers initializers_;
-    ir::Enumerators enumerators_;
     ir::SwitchCases cases_;
     ir::Functions functions_;
     ir::FunctionBodies function_bodies_;

@@ -7,6 +7,7 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_definition.h>
@@ -505,7 +506,7 @@ class SoaLowering : public CppIRBuilder {
         auto const int32_type{std_types().i32};
         auto const enum_type{intern_type(enum_name)};
 
-        std::vector<EnumValueId> values;
+        std::vector<EnumeratorDefinition> values;
         std::optional<Expr> previous;
         Expr previous_width;
         auto next_value = [&] {
@@ -517,12 +518,12 @@ class SoaLowering : public CppIRBuilder {
 
         for (auto const member : selected) {
             auto const name{title_case_identifier(ctx.text(members.name[member]))};
-            values.push_back(enumerator(store_text(name), next_value()));
+            values.push_back({store_text(name), next_value()});
             previous = reference(this->name(name), enum_type);
             previous_width = mask_field_width(ctx, member);
         }
 
-        values.push_back(enumerator(store_text("Count"), next_value()));
+        values.push_back({store_text("Count"), next_value()});
 
         auto const field_count{
             static_cast_expr(std_types().size_t, scope_member(enum_type, "Count"))};

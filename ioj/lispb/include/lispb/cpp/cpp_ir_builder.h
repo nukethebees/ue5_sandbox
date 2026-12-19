@@ -5,6 +5,7 @@
 
 #include "lispb/cpp/cpp_ir.h"
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/enumerator_definition.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
@@ -273,13 +274,9 @@ class CppIRBuilder {
         return ir_.constexpr_member(type, name, initializer, template_declaration);
     }
 
-    EnumValueId enumerator(StringId name, std::optional<Syntax> initializer = {}) {
-        return ir_.enumerator(name, initializer);
-    }
-
     NodeId enumeration(StringId name,
                        CppTypeId underlying_type,
-                       std::span<EnumValueId const> values,
+                       std::span<EnumeratorDefinition const> values,
                        StringId export_specifier = {},
                        bool scoped = true) {
         return ir_.enumeration(name, underlying_type, values, export_specifier, scoped);
@@ -287,7 +284,7 @@ class CppIRBuilder {
 
     NodeId enumeration(StringId name,
                        CppTypeId underlying_type,
-                       std::initializer_list<EnumValueId> values,
+                       std::initializer_list<EnumeratorDefinition> values,
                        StringId export_specifier = {},
                        bool scoped = true) {
         return ir_.enumeration(name, underlying_type, values, export_specifier, scoped);

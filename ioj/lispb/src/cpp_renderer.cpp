@@ -615,9 +615,9 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 auto const nested{*nested_result};
                 auto const range{ir_.enum_nodes_.values[i]};
 
-                for (auto const enumerator : ir::range_values(ir_.enumerator_references_, range)) {
-                    environments.declare(
-                        nested, ir_.enumerators_.name[enumerator.value], declaration);
+                for (auto const enumerator :
+                     ir::range_values(ir_.enum_nodes_.enumerator_name, range)) {
+                    environments.declare(nested, enumerator, declaration);
                 }
 
                 if (!ir_.enum_nodes_.scoped[i]) {
@@ -2595,13 +2595,13 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             auto const end{range.end()};
 
             for (auto e{range.offset}; e < end; ++e) {
-                auto const row{ir_.enumerator_references_[e].value};
-                append_indented(output, ir_.strings.view(ir_.enumerators_.name[row]), ctx.indent());
+                append_indented(
+                    output, ir_.strings.view(ir_.enum_nodes_.enumerator_name[e]), ctx.indent());
 
-                if (auto const initializer{ir_.enumerators_.initializer[row]}) {
+                if (auto const initializer{ir_.enum_nodes_.enumerator_initializer[e]}) {
                     output += " = ";
                     RETURN_IF_ERROR(append_initializer(
-                        output, *initializer, ir_.enum_nodes_.underlying_type[i], ctx));
+                        output, initializer, ir_.enum_nodes_.underlying_type[i], ctx));
                 }
 
                 output += ',';

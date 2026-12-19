@@ -6,6 +6,7 @@
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_kind.h>
 #include <lispb/cpp/function_body_layout.h>
@@ -339,23 +340,22 @@ auto CppIR::constexpr_member(CppTypeId type,
     return ir_detail::node(NodeKind::constexpr_member, index);
 }
 
-auto CppIR::enumerator(StringId name, std::optional<Syntax> initializer) -> EnumValueId {
-    EnumValueId const result{static_cast<std::uint32_t>(enumerators_.name.size())};
-    enumerators_.name.push_back(name);
-    enumerators_.initializer.push_back(initializer);
-
-    return result;
-}
-
 auto CppIR::enumeration(StringId name,
                         CppTypeId underlying_type,
-                        std::span<EnumValueId const> values,
+                        std::span<EnumeratorDefinition const> values,
                         StringId export_specifier,
                         bool scoped) -> NodeId {
+    ioj::IndexSpan const range{static_cast<std::uint32_t>(enum_nodes_.enumerator_name.size()),
+                               static_cast<std::uint32_t>(values.size())};
+    for (auto const& value : values) {
+        enum_nodes_.enumerator_name.push_back(value.name);
+        enum_nodes_.enumerator_initializer.push_back(value.initializer);
+    }
+
     auto const index{enum_nodes_.name.size()};
     enum_nodes_.name.push_back(name);
     enum_nodes_.underlying_type.push_back(underlying_type);
-    enum_nodes_.values.push_back(ir::save_range(enumerator_references_, values));
+    enum_nodes_.values.push_back(range);
     enum_nodes_.export_specifier.push_back(export_specifier);
     enum_nodes_.scoped.push_back(scoped);
 
@@ -1224,10 +1224,10 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
                 type(enum_nodes_.underlying_type[i]);
             }
 
-            for (auto const value :
-                 ir::range_values(enumerator_references_, enum_nodes_.values[i])) {
-                if (auto const initializer{enumerators_.initializer[value.value]}) {
-                    collect_dependencies(*initializer, result);
+            for (auto const initializer :
+                 ir::range_values(enum_nodes_.enumerator_initializer, enum_nodes_.values[i])) {
+                if (initializer) {
+                    collect_dependencies(initializer, result);
                 }
             }
             break;
