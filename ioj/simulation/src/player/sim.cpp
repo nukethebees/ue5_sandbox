@@ -184,38 +184,35 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
 }
 // Resolution
 void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
-
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
-    auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip).events};
-    auto& stored_health{tables.healths()[team_agent_index(unique_entity_id)]};
-    auto const original_health{stored_health};
-    auto health{original_health};
+    auto& health{tables.healths()[team_agent_index(unique_entity_id)]};
     for (auto const delta : health_changes_) {
+        health = std::min(Health{health.value() + delta.value()}, max_health_);
         if (is_dead(health)) {
             break;
         }
-        health = std::min(Health{health.value() + delta.value()}, max_health_);
     }
-
     health_changes_.clear();
-    EntityId killer{};
-    if (sim::is_alive(health)) {
-        auto const amounts{damage_events.damage_amounts()};
-        auto const lethal{apply_damage(health, amounts, {0, damage_events.num()})};
-        if (lethal != amounts.size()) {
-            killer = damage_events.instigators()[lethal];
-        }
-    }
 
-    stored_health = health;
-
-    if (sim::is_alive(original_health) && is_dead(health)) {
-        inputs.deaths.add(killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown,
-                          unique_entity_id,
-                          killer,
-                          tables.locations(EntityType::PlayerShip)[0]);
+    constexpr auto type{EntityType::PlayerShip};
+    if (is_dead(health)) {
+        inputs.deaths.add(
+            DeathReason::Unknown, unique_entity_id, EntityId{}, tables.locations(type)[0]);
+        inputs.removals.push_back(unique_entity_id);
+        return;
     }
+    sim::resolve_damage_events(
+        inputs.damage_queue.events_for(type), tables, inputs.removals, inputs.deaths);
+}
+
+void Sim::retire(EntityTables& tables, std::span<EntityId const> removals) {
+    constexpr auto type{EntityType::PlayerShip};
+    auto const motion{tables.motion(type)};
+    presentation_.final_transform = {
+        tables.orientations(type)[0], motion.locations()[0], presentation_.spawn_scale};
+    presentation_.final_velocity = motion.velocities()[0];
+    tables.remove(removals);
 }
 
 /* **************************************** */

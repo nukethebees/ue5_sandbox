@@ -46,14 +46,20 @@ auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::Fra
 
 auto player_frame(sim::player::Sim const& player, sim::EntityTables const& tables, Team team)
     -> presentation::PlayerFrame {
-    auto const& physical{player.physical_state()};
+    auto const& state{player.presentation_state()};
+    constexpr auto type{sim::EntityType::PlayerShip};
+    auto const alive{player.is_alive(tables)};
+    auto const transform{alive ? Transform3f{tables.orientations(type)[0],
+                                             tables.locations(type)[0],
+                                             state.spawn_scale}
+                               : state.final_transform};
     return {.team = team,
-            .transform = physical.transform,
-            .body_transform = player.presentation_state().body_transform,
-            .middle_socket = player.get_middle_socket(),
+            .transform = transform,
+            .body_transform = state.body_transform,
+            .middle_socket = player.middle_socket * state.body_transform * transform,
             .weapon_range = player.laser_effective_range(),
             .health = player.health(tables),
-            .velocity = physical.velocity,
+            .velocity = alive ? tables.motion(type).velocities()[0] : state.final_velocity,
             .boost_brake_state = player.controller_state().effective_action};
 }
 }

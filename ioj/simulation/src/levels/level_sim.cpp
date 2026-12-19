@@ -356,6 +356,7 @@ void LevelSim::advance_tick(float const tick_period) {
             fighters::ResolutionInterface fighters_phase{fighters_simulation_};
             turrets::ResolutionInterface turrets_phase{turrets_simulation_};
             auto& phase_memory{memory_manager_.phase_memory()};
+            std::pmr::vector<EntityId> player_removals{&memory_manager_.tick_memory()};
             std::pmr::vector<EntityId> mine_removals{&memory_manager_.tick_memory()};
             std::pmr::vector<EntityId> fighter_removals{&memory_manager_.tick_memory()};
             std::pmr::vector<EntityId> capital_removals{&memory_manager_.tick_memory()};
@@ -382,7 +383,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     entity_tables_, damage_queue_, turret_removals, deaths};
 
                 if (ship) {
-                    player::ResolutionInputs const inputs{damage_queue_, deaths};
+                    player::ResolutionInputs const inputs{damage_queue_, player_removals, deaths};
                     player::ResolutionInterface{*ship}.resolve_damage_events(inputs,
                                                                              entity_tables_);
                 }
@@ -437,6 +438,9 @@ void LevelSim::advance_tick(float const tick_period) {
                 turrets::ResolutionCommitInputs const turret_inputs{
                     entity_tables_, frame_events_.turret_changes, clock_, turret_removals};
 
+                if (!player_removals.empty()) {
+                    ship->retire(entity_tables_, player_removals);
+                }
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);

@@ -116,6 +116,7 @@ struct Sim {
     void think(float dt, EntityTables const& tables, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
     void resolve_damage_events(ResolutionInputs inputs, EntityTables& tables);
+    void retire(EntityTables& tables, std::span<EntityId const> removals);
 
     /* **************************************** */
     // Movement
