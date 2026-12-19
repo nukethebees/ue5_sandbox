@@ -8,11 +8,6 @@
 namespace lispb::cpp {
 
 struct StandardTypes {
-    struct Pmr {
-        CppTypeId memory_resource;
-        CppTypeId get_default_resource;
-    };
-
     // Select the smallest fixed-width integer that holds the requested bits.
     auto integer(std::uint32_t bits, bool is_signed = false) const -> CppTypeId {
         assert(bits > 0 && bits <= 64);
@@ -50,42 +45,18 @@ struct StandardTypes {
     CppTypeId void_;
     CppTypeId char_;
     CppTypeId unsigned_char;
-    CppTypeId int_;
     CppTypeId size_t;
-    CppTypeId ptrdiff_t;
-    CppTypeId intptr_t;
-    CppTypeId byte;
-    CppTypeId string;
     CppTypeId string_view;
     CppTypeId array;
-    CppTypeId span;
-    CppTypeId vector;
     CppTypeId optional;
-    CppTypeId variant;
     CppTypeId numeric_limits;
-    CppTypeId conditional_t;
-    CppTypeId remove_cvref_t;
-    CppTypeId remove_const_t;
     CppTypeId same_as;
-    CppTypeId is_const_v;
-    CppTypeId is_constructible_v;
     CppTypeId is_trivially_copyable_v;
 
     // Functions and values use the same scope-aware symbol references as types.
-    CppTypeId move;
     CppTypeId to_underlying;
     CppTypeId unreachable;
-    CppTypeId get_if;
     CppTypeId nullopt;
-    CppTypeId ldexp;
-    CppTypeId isfinite;
-    CppTypeId lerp;
-    CppTypeId trunc;
-    CppTypeId floor;
-    CppTypeId fmod;
-    CppTypeId to_string;
-
-    Pmr pmr;
 };
 
 } // namespace lispb::cpp

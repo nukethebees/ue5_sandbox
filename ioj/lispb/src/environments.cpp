@@ -134,32 +134,11 @@ auto Environments::named(Diagnostics& diagnostics,
     return ok<Result>(introduced_scope);
 }
 
-void Environments::import_symbols(EnvironmentId destination, EnvironmentId source) {
-    assert(destination != source);
-
-    auto& table{symbols_[index(destination)]};
-
-    for (auto const& [name, symbol] : symbols(source)) {
-        auto const [entry, inserted]{table.emplace(name, symbol)};
-        if (!inserted && !entry->second.same_declaration(symbol)) {
-            entry->second.flags.set_ambiguous(true);
-        }
-    }
-
-    if (!bindings_complete_[index(source)]) {
-        mark_unknown(destination);
-    }
-}
-
 auto Environments::lookup_local(EnvironmentId environment, StringId name) const -> SymbolLookup {
     auto const symbol{find_local(environment, name)};
     if (symbol.declaration.is_null()) {
         return {.status = bindings_complete_[index(environment)] ? LookupStatus::missing
                                                                  : LookupStatus::unknown};
-    }
-
-    if (symbol.flags.ambiguous()) {
-        return {.status = LookupStatus::unknown};
     }
 
     return {.status = LookupStatus::found, .symbol = symbol};

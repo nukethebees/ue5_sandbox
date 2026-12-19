@@ -104,12 +104,12 @@ class EnumAccessorLowering : public CppIRBuilder {
                 BitLayout const& layout,
                 Accessor const& field,
                 CppTypeId value_type,
-                bool setter) -> BlockId {
+                bool setter) -> ioj::IndexSpan {
         auto const& members{ctx.semantic.children};
         if (!packed_) {
             auto const member{member_access(receiver(setter), members.name[field.member])};
-            return block({setter ? assignment(member, forwarded_value())
-                                 : return_stmt(parenthesized(member))});
+            return save_nodes({setter ? assignment(member, forwarded_value())
+                                      : return_stmt(parenthesized(member))});
         }
 
         auto const read = [&](StringId element) {
@@ -124,7 +124,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto const placements{layout.elements(layout.members.at(field.member))};
         if (!members.count[field.member]) {
             auto const name{store_text(placements.front().path)};
-            return block({setter ? write(name, forwarded_value()) : return_stmt(read(name))});
+            return save_nodes({setter ? write(name, forwarded_value()) : return_stmt(read(name))});
         }
 
         Nodes body;
@@ -151,7 +151,7 @@ class EnumAccessorLowering : public CppIRBuilder {
             body.push_back(return_stmt(init_list(elements, value_type)));
         }
 
-        return block(body);
+        return save_nodes(body);
     }
 
     auto keyed_function(LoweringContext& ctx,
@@ -183,7 +183,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                            scope_member(type, ctx.graph.enums.enumerator_name[field.enumerator]))};
                 values = if_stmt(equal,
                                  access(ctx, layout, field, member_types[field.position], setter),
-                                 block({values}),
+                                 save_nodes({values}),
                                  true);
             }
 
@@ -191,7 +191,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                 result.requires_clause = matches(type);
                 result.implementation.body = {values};
             } else {
-                types = if_stmt(matches(type), block({values}), block({types}), true);
+                types = if_stmt(matches(type), save_nodes({values}), save_nodes({types}), true);
             }
         }
 
@@ -223,15 +223,15 @@ class EnumAccessorLowering : public CppIRBuilder {
                 member_name(receiver(setter), setter ? "template set" : "template get")};
             auto const invoke{setter ? template_call(callee, {key}, {forwarded_value()})
                                      : template_call(callee, {key}, {})};
-            cases.push_back(switch_case(key, block({return_stmt(invoke)}), false));
+            cases.push_back(switch_case(key, save_nodes({return_stmt(invoke)}), false));
         }
 
         cases.push_back(
             switch_case({},
-                        block({assertion(binary(BinaryOperator::logical_and,
-                                                literal(false),
-                                                string_literal("Unmapped enum accessor key"))),
-                               expr_stmt(call(std_types().unreachable))}),
+                        save_nodes({assertion(binary(BinaryOperator::logical_and,
+                                                     literal(false),
+                                                     string_literal("Unmapped enum accessor key"))),
+                                    expr_stmt(call(std_types().unreachable))}),
                         false));
         result.implementation.body = {switch_stmt(named("key"), cases)};
 

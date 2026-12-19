@@ -17,7 +17,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -55,7 +54,6 @@ class EnumLowering : public CppIRBuilder {
         FunctionDefinition const function{
             .name = template_id(this->name("enum_count"), {type_reference(enum_type)}),
             .return_type = std_types().size_t,
-            .return_syntax = ReturnSyntax::trailing,
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(literal(count))}},
             .exception_kind = FunctionExceptionKind::noexcept_,
@@ -362,13 +360,14 @@ class EnumLowering : public CppIRBuilder {
                 std::vector<SwitchCaseId> cases;
 
                 for (auto const id : members) {
-                    auto const body_block{id == members.back() ? block({return_stmt(literal(true))})
-                                                               : block({})};
+                    auto const body_block{id == members.back()
+                                              ? save_nodes({return_stmt(literal(true))})
+                                              : save_nodes({})};
                     cases.push_back(switch_case(member(id), body_block, false));
                 }
 
                 cases.push_back(
-                    switch_case(std::nullopt, block({return_stmt(literal(false))}), false));
+                    switch_case(std::nullopt, save_nodes({return_stmt(literal(false))}), false));
                 body = {switch_stmt(named("value"), cases)};
             } else {
                 auto predicate{predicates.front()};
@@ -384,7 +383,6 @@ class EnumLowering : public CppIRBuilder {
             result.add(add_function(
                 {.name = this->name("is_" + ctx.text(group)),
                  .return_type = std_types().bool_,
-                 .return_syntax = ReturnSyntax::trailing,
                  .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
                  .implementation = {.kind = FunctionImplementationKind::body, .body = body},
                  .exception_kind = FunctionExceptionKind::noexcept_,
@@ -469,17 +467,16 @@ class EnumLowering : public CppIRBuilder {
 
         for (std::size_t index{}; index < count; ++index) {
             cases.push_back(switch_case(scope_member(enum_type, names[values[index]]),
-                                        block({return_stmt(scope_member(
+                                        save_nodes({return_stmt(scope_member(
                                             enum_type, names[values[(index + step) % count]]))})));
         }
 
         cases.push_back(switch_case(
-            std::nullopt, block({assertion(literal(false)), return_stmt(named("value"))})));
+            std::nullopt, save_nodes({assertion(literal(false)), return_stmt(named("value"))})));
         FunctionDefinition const function{
             .name = name(helper == lispb::LanguageKeyword::cycle_next ? "cycle_next"
                                                                       : "cycle_previous"),
             .return_type = enum_type,
-            .return_syntax = ReturnSyntax::trailing,
             .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {switch_stmt(named("value"), cases)}},

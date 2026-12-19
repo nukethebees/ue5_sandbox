@@ -30,13 +30,7 @@ class CppIR;
 class CppRenderer {
   public:
     CppRenderer(CppIR const& ir, Diagnostics& diagnostics);
-    // Reset lookup state for each entry point; the same renderer can emit multiple files.
-    auto render(Expr expr, RenderContext const& ctx = {}) -> ErrorOr<std::string>;
-    auto render(Syntax syntax, RenderContext const& ctx = {}) -> ErrorOr<std::string>;
-    auto render(NodeId node, RenderContext const& ctx = {}) -> ErrorOr<std::string>;
     auto render(CppFileId file) -> ErrorOr<std::string>;
-    auto render_nodes(std::span<NodeId const> values, RenderContext const& ctx)
-        -> ErrorOr<std::string>;
 
   private:
     enum class IntegerEmission : std::uint8_t { preserve_type, initializer, conversion };
@@ -77,8 +71,6 @@ class CppRenderer {
     /* **************************************** */
     // Expressions and declarations
     /* **************************************** */
-    auto expression(Expr expr, RenderContext const& ctx) -> ErrorOr<std::string>;
-    auto expression(Syntax syntax, RenderContext const& ctx) -> ErrorOr<std::string>;
     auto expr_precedence(Syntax syntax) -> int;
     auto append_arguments(std::string& output, RenderContext const& ctx, ioj::IndexSpan range)
         -> DiagnosticId;
@@ -115,11 +107,6 @@ class CppRenderer {
                             TypeDestination destination,
                             RenderContext const& ctx,
                             int minimum = 0) -> DiagnosticId;
-    auto append_conditional_initializer(std::string& output,
-                                        Expr value,
-                                        CppTypeId destination,
-                                        RenderContext const& ctx,
-                                        int minimum) -> ErrorOr<bool>;
     auto call_destinations(Syntax callee, ioj::IndexSpan arguments)
         -> ErrorOr<std::vector<TypeDestination>>;
     auto aggregate_members(TypeDestination type) -> ErrorOr<std::vector<SymbolBinding>>;
@@ -129,10 +116,8 @@ class CppRenderer {
                      int minimum = 0,
                      bool equal = false) -> DiagnosticId;
 
-    auto append_template(std::string& output,
-                         TemplateId declaration,
-                         RenderContext const& ctx,
-                         bool keyword = true) -> DiagnosticId;
+    auto append_template(std::string& output, TemplateId declaration, RenderContext const& ctx)
+        -> DiagnosticId;
     auto append_parameters(std::string& output,
                            std::span<FunctionParameterId const> parameters,
                            RenderContext const& ctx) -> DiagnosticId;

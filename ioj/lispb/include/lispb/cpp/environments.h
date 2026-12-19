@@ -39,14 +39,13 @@ class Environments {
                  CppDeclarationId declaration,
                  EnvironmentId introduced_scope = {},
                  CppTypeId aliased_type = {}) -> SymbolBinding;
-    // Preserve declaration ownership for injected names and anonymous namespace imports.
+    // Preserve declaration ownership for injected names.
     auto bind(EnvironmentId environment, StringId name, SymbolBinding symbol) -> SymbolBinding;
     auto named(Diagnostics& diagnostics,
                EnvironmentId parent,
                EnvironmentKind kind,
                StringId name,
                CppDeclarationId declaration = {}) -> ErrorOr<EnvironmentId>;
-    void import_symbols(EnvironmentId destination, EnvironmentId source);
 
     // Search parents for the first component, then only its introduced scopes.
     // Missing and unknown results contain null handles.

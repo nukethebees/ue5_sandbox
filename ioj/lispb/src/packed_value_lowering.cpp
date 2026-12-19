@@ -419,17 +419,14 @@ class PackedEmitter : public CppIRBuilder {
                        CppTypeId result,
                        FunctionReceiver receiver,
                        std::span<FunctionParameterId const> parameters,
-                       Nodes const& body,
-                       bool constexpr_ = true) -> NodeId {
+                       Nodes const& body) -> NodeId {
         FunctionFlags flags;
-        flags.set_is_constexpr(constexpr_);
+        flags.set_is_constexpr(true);
         flags.set_is_nodiscard(result != std_types().void_);
 
         return add_function({
             .name = this->name(name),
             .return_type = result,
-            .return_syntax =
-                result == std_types().void_ ? ReturnSyntax::direct : ReturnSyntax::trailing,
             .parameters = {parameters.begin(), parameters.end()},
             .implementation = {.kind = FunctionImplementationKind::body, .body = body},
             .exception_kind = FunctionExceptionKind::noexcept_,
@@ -442,23 +439,17 @@ class PackedEmitter : public CppIRBuilder {
                        CppTypeId result,
                        FunctionReceiver receiver,
                        std::initializer_list<FunctionParameterId> parameters,
-                       Nodes const& body,
-                       bool constexpr_ = true) -> NodeId {
-        return emit_function(name,
-                             result,
-                             receiver,
-                             std::span<FunctionParameterId const>{parameters},
-                             body,
-                             constexpr_);
+                       Nodes const& body) -> NodeId {
+        return emit_function(
+            name, result, receiver, std::span<FunctionParameterId const>{parameters}, body);
     }
 
     auto emit_function(std::string const& name,
                        std::string const& result,
                        FunctionReceiver receiver,
                        std::span<FunctionParameterId const> parameters,
-                       Nodes const& body,
-                       bool constexpr_ = true) -> NodeId {
-        return emit_function(name, type(result), receiver, parameters, body, constexpr_);
+                       Nodes const& body) -> NodeId {
+        return emit_function(name, type(result), receiver, parameters, body);
     }
 
     auto default_constructor(bool available) -> NodeId {
@@ -901,7 +892,7 @@ class PackedEmitter : public CppIRBuilder {
         for (auto const& item : alternatives) {
             auto const label{guard_code(item.guard)};
             if (auto const validity{valid_field(item.payload)}) {
-                cases.push_back(switch_case(label, block({return_stmt(*validity)}), false));
+                cases.push_back(switch_case(label, save_nodes({return_stmt(*validity)}), false));
             } else {
                 unconditional.push_back(label);
             }
@@ -910,13 +901,15 @@ class PackedEmitter : public CppIRBuilder {
         auto const count{unconditional.size()};
 
         for (std::size_t index{}; index < count; ++index) {
-            auto const body{index + 1 == count ? block({return_stmt(literal(true))}) : block({})};
+            auto const body{index + 1 == count ? save_nodes({return_stmt(literal(true))})
+                                               : save_nodes({})};
             cases.push_back(switch_case(unconditional[index], body, false));
         }
 
-        cases.push_back(switch_case(std::nullopt, block({return_stmt(literal(false))}), false));
+        cases.push_back(
+            switch_case(std::nullopt, save_nodes({return_stmt(literal(false))}), false));
         return {if_stmt(unary(UnaryOperator::logical_not, base_validity),
-                        block({return_stmt(literal(false))})),
+                        save_nodes({return_stmt(literal(false))})),
                 switch_stmt(invoke(alternatives.front().guard.path), cases)};
     }
 

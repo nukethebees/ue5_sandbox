@@ -6,11 +6,8 @@
 #include <lispb/cpp/assignments.h>
 #include <lispb/cpp/binary_exprs.h>
 #include <lispb/cpp/binary_operator.h>
-#include <lispb/cpp/block_id.h>
-#include <lispb/cpp/blocks.h>
 #include <lispb/cpp/calls.h>
 #include <lispb/cpp/casts.h>
-#include <lispb/cpp/conditional_exprs.h>
 #include <lispb/cpp/constexpr_members.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/designated_initializers.h>
@@ -18,11 +15,8 @@
 #include <lispb/cpp/enums.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_stmts.h>
-#include <lispb/cpp/for_stmts.h>
 #include <lispb/cpp/forward_declarations.h>
-#include <lispb/cpp/function_bodies.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_parameter_view.h>
 #include <lispb/cpp/function_view.h>
 #include <lispb/cpp/functions.h>
@@ -47,8 +41,6 @@
 #include <lispb/cpp/raw_lines.h>
 #include <lispb/cpp/raw_nodes.h>
 #include <lispb/cpp/record_definition.h>
-#include <lispb/cpp/record_id.h>
-#include <lispb/cpp/record_view.h>
 #include <lispb/cpp/records.h>
 #include <lispb/cpp/returns.h>
 #include <lispb/cpp/sizeof_exprs.h>
@@ -112,27 +104,23 @@ class CppIR {
 
     auto store_text(std::string_view value) -> StringId;
 
-    auto line_comment(StringId text) -> NodeId;
     auto line_comment(std::string_view text) -> NodeId;
 
-    auto block(std::span<NodeId const> children) -> BlockId;
-    auto block(std::initializer_list<NodeId> children) -> BlockId {
-        return block(std::span<NodeId const>{children});
+    auto save_nodes(std::span<NodeId const> children) -> ioj::IndexSpan;
+    auto save_nodes(std::initializer_list<NodeId> children) -> ioj::IndexSpan {
+        return save_nodes(std::span<NodeId const>{children});
     }
 
     auto if_stmt(Expr condition,
-                 BlockId then_block,
-                 std::optional<BlockId> else_block = {},
+                 ioj::IndexSpan then_block,
+                 std::optional<ioj::IndexSpan> else_block = {},
                  bool is_constexpr = false) -> NodeId;
-    // Require a variable declaration, assignment or expression statement as the initializer.
-    auto for_stmt(NodeId initializer, Expr condition, Expr increment, BlockId body) -> NodeId;
-    auto switch_case(std::optional<Expr> label, BlockId body, bool braced = true) -> SwitchCaseId;
+    auto switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced = true)
+        -> SwitchCaseId;
     auto switch_stmt(Expr condition, std::span<SwitchCaseId const> cases) -> NodeId;
     auto switch_stmt(Expr condition, std::initializer_list<SwitchCaseId> cases) -> NodeId {
         return switch_stmt(condition, std::span<SwitchCaseId const>{cases});
     }
-
-    auto break_stmt() -> NodeId;
 
     // Annotate the following declaration without introducing bindings into its scope.
     auto macro_invocation(Syntax name, std::span<Syntax const> arguments = {}) -> Syntax;
@@ -145,24 +133,9 @@ class CppIR {
         return macro_statement(name, std::span<Syntax const>{arguments});
     }
 
-    auto expr_stmt(Expr expr, std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
-    auto expr_stmt(Expr expr, std::initializer_list<TypeDependencyId> dependencies) -> NodeId {
-        return expr_stmt(expr, std::span<TypeDependencyId const>{dependencies});
-    }
-
-    auto return_stmt(std::optional<Syntax> expr = {},
-                     std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
-    auto return_stmt(std::optional<Syntax> expr,
-                     std::initializer_list<TypeDependencyId> dependencies) -> NodeId {
-        return return_stmt(expr, std::span<TypeDependencyId const>{dependencies});
-    }
-
-    auto assignment(Expr target, Syntax value, std::span<TypeDependencyId const> dependencies = {})
-        -> NodeId;
-    auto assignment(Expr target, Syntax value, std::initializer_list<TypeDependencyId> dependencies)
-        -> NodeId {
-        return assignment(target, value, std::span<TypeDependencyId const>{dependencies});
-    }
+    auto expr_stmt(Expr expr) -> NodeId;
+    auto return_stmt(std::optional<Syntax> expr = {}) -> NodeId;
+    auto assignment(Expr target, Syntax value) -> NodeId;
 
     auto variable(CppTypeId type,
                   Syntax name,
@@ -176,7 +149,6 @@ class CppIR {
                   std::string_view name,
                   std::optional<Syntax> initializer = {}) -> NodeId;
 
-    auto static_assertion(StringId condition, StringId message) -> NodeId;
     auto static_assertion(Expr condition, StringId message = {}) -> NodeId;
     auto assertion(Expr condition) -> NodeId;
 
@@ -186,35 +158,27 @@ class CppIR {
     auto forward_declaration(Syntax name,
                              TemplateId declaration = {},
                              StringId export_specifier = {}) -> NodeId;
-    auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
+    auto using_declaration(StringId name, CppTypeId type) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
 
     auto instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer = {})
         -> NodeId;
     // Require a nonempty initializer expression.
-    auto constexpr_member(CppTypeId type,
-                          StringId name,
-                          Syntax initializer,
-                          TemplateId template_declaration = {}) -> NodeId;
+    auto constexpr_member(CppTypeId type, StringId name, Syntax initializer) -> NodeId;
 
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
                      std::span<EnumeratorDefinition const> values,
-                     StringId export_specifier = {},
-                     bool scoped = true) -> NodeId;
+                     StringId export_specifier = {}) -> NodeId;
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
                      std::initializer_list<EnumeratorDefinition> values,
-                     StringId export_specifier = {},
-                     bool scoped = true) -> NodeId {
-        return enumeration(name,
-                           underlying_type,
-                           std::span<EnumeratorDefinition const>{values},
-                           export_specifier,
-                           scoped);
+                     StringId export_specifier = {}) -> NodeId {
+        return enumeration(
+            name, underlying_type, std::span<EnumeratorDefinition const>{values}, export_specifier);
     }
 
-    auto add_record(RecordDefinition const& definition) -> RecordId;
+    auto add_record(RecordDefinition const& definition) -> NodeId;
     auto namespace_node(StringId name, std::span<NodeId const> children) -> NodeId;
     auto namespace_node(StringId name, std::initializer_list<NodeId> children) -> NodeId {
         return namespace_node(name, std::span<NodeId const>{children});
@@ -232,7 +196,6 @@ class CppIR {
     auto add_function(FunctionDefinition const& definition) -> NodeId;
 
     // Views borrow storage; do not retain them across IR mutations.
-    auto get_view(RecordId record) const -> RecordView;
     auto get_view(FunctionId function) const -> FunctionView;
     auto get_view(FunctionParameterId parameter) const -> FunctionParameterView;
 
@@ -243,7 +206,6 @@ class CppIR {
 
     auto raw(StringId value) -> NodeId;
     auto raw_lines(std::span<StringId const> lines) -> NodeId;
-    auto raw(std::string_view value) -> NodeId;
 
     // Refer to a local name. Use type_reference with structured CppTypes for qualified symbols.
     auto name(std::string_view value, std::span<TypeDependencyId const> dependencies = {})
@@ -272,8 +234,6 @@ class CppIR {
 
         if constexpr (std::same_as<Value, bool>) {
             return boolean_literal(value);
-        } else if constexpr (std::same_as<Value, std::nullptr_t>) {
-            return nullptr_literal();
         } else if constexpr (ir::NumericLiteralValue<Value>) {
             return numeric_literal(value);
         } else {
@@ -285,19 +245,8 @@ class CppIR {
     auto literal(CppTypeId type, std::string_view spelling) -> Expr;
     auto string_literal(std::string_view value) -> Expr;
     auto string_literal(StringId value) -> Expr;
-    auto raw_string_literal(std::string_view value) -> Expr;
 
-    auto raw_expr(CppTypeId type,
-                  StringId value,
-                  std::span<TypeDependencyId const> dependencies = {}) -> Expr;
-    auto raw_expr(CppTypeId type,
-                  std::string_view value,
-                  std::span<TypeDependencyId const> dependencies = {}) -> Expr;
-    auto raw_expr(CppTypeId type,
-                  std::string_view value,
-                  std::initializer_list<TypeDependencyId> dependencies) -> Expr {
-        return raw_expr(type, value, std::span<TypeDependencyId const>{dependencies});
-    }
+    auto raw_expr(CppTypeId type, StringId value) -> Expr;
 
     auto call(Syntax callee, std::span<Syntax const> arguments = {}) -> Expr;
     auto call(CppTypeId callee, std::span<Syntax const> arguments = {}) -> Expr {
@@ -334,20 +283,7 @@ class CppIR {
                              std::span<Syntax const>{arguments});
     }
 
-    // Capture local names by value or apply address_of for explicit reference captures.
-    auto lambda(std::span<Syntax const> captures,
-                std::span<FunctionParameterId const> parameters,
-                BlockId body,
-                TemplateId template_declaration = {}) -> Expr;
-    auto lambda(std::initializer_list<Syntax> captures,
-                std::initializer_list<FunctionParameterId> parameters,
-                BlockId body,
-                TemplateId template_declaration = {}) -> Expr {
-        return lambda(std::span<Syntax const>{captures},
-                      std::span<FunctionParameterId const>{parameters},
-                      body,
-                      template_declaration);
-    }
+    auto lambda(std::span<FunctionParameterId const> parameters, ioj::IndexSpan body) -> Expr;
 
     auto call(Syntax callee, std::initializer_list<Syntax> arguments) -> Expr {
         return call(callee, std::span<Syntax const>{arguments});
@@ -355,14 +291,12 @@ class CppIR {
 
     auto member_access(Expr object, std::string_view member) -> Expr;
     auto member_access(Expr object, StringId member) -> Expr;
-    auto member_name(Expr object, StringId member, bool through_pointer = false) -> Syntax;
-    auto member_name(Expr object, std::string_view member, bool through_pointer = false) -> Syntax;
+    auto member_name(Expr object, StringId member) -> Syntax;
+    auto member_name(Expr object, std::string_view member) -> Syntax;
     auto scope_name(CppTypeId owner, StringId member) -> Syntax;
     auto scope_name(CppTypeId owner, std::string_view member) -> Syntax;
     auto scope_member(CppTypeId owner, std::string_view member) -> Expr;
     auto scope_member(CppTypeId owner, StringId member) -> Expr;
-    auto pointer_member_access(Expr object, std::string_view member) -> Expr;
-    auto pointer_member_access(Expr object, StringId member) -> Expr;
 
     auto member_call(Expr object, std::string_view member, std::span<Syntax const> arguments = {})
         -> Expr {
@@ -383,46 +317,6 @@ class CppIR {
         return member_call(object, member, std::span<Syntax const>{arguments});
     }
 
-    auto pointer_member_call(Expr object,
-                             std::string_view member,
-                             std::span<Syntax const> arguments = {}) -> Expr {
-        return call(member_name(object, member, true), arguments);
-    }
-
-    auto pointer_member_call(Expr object,
-                             std::string_view member,
-                             std::initializer_list<Syntax> arguments) -> Expr {
-        return pointer_member_call(object, member, std::span<Syntax const>{arguments});
-    }
-
-    auto pointer_member_call(Expr object, StringId member, std::span<Syntax const> arguments = {})
-        -> Expr {
-        return call(member_name(object, member, true), arguments);
-    }
-
-    auto pointer_member_call(Expr object, StringId member, std::initializer_list<Syntax> arguments)
-        -> Expr {
-        return pointer_member_call(object, member, std::span<Syntax const>{arguments});
-    }
-
-    auto this_member_call(std::string_view member, std::span<Syntax const> arguments = {}) -> Expr {
-        return pointer_member_call(named("this"), member, arguments);
-    }
-
-    auto this_member_call(std::string_view member, std::initializer_list<Syntax> arguments)
-        -> Expr {
-        return this_member_call(member, std::span<Syntax const>{arguments});
-    }
-
-    auto this_member_call(StringId member, std::span<Syntax const> arguments = {}) -> Expr {
-        return pointer_member_call(named("this"), member, arguments);
-    }
-
-    auto this_member_call(StringId member, std::initializer_list<Syntax> arguments) -> Expr {
-        return this_member_call(member, std::span<Syntax const>{arguments});
-    }
-
-    auto capture(std::string_view name, bool by_reference = false) -> Syntax;
     auto unary(UnaryOperator operation, Expr operand) -> Expr;
     auto address_of(Syntax symbol) -> Expr;
     auto subscript(Expr object, Expr index) -> Expr;
@@ -442,7 +336,6 @@ class CppIR {
     }
 
     auto static_cast_expr(CppTypeId type, Expr operand) -> Expr;
-    auto conditional(Expr condition, Expr when_true, Expr when_false) -> Expr;
     auto sizeof_type(CppTypeId type) -> Expr;
 
     auto init_list(std::span<Syntax const> elements) -> Syntax;
@@ -473,7 +366,6 @@ class CppIR {
     auto finish_expression(Expr expression, CppTypeId type) -> Expr;
     auto dependent_expression(Expr expression) -> Expr;
     auto boolean_literal(bool value) -> Expr;
-    auto nullptr_literal() -> Expr;
     template <ir::NumericLiteralValue Value>
     auto numeric_literal(Value number) -> Expr;
 
@@ -486,7 +378,6 @@ class CppIR {
     ir::TemplateIdExprs template_id_exprs_;
     ir::ParenthesizedExprs parenthesized_exprs_;
 
-    auto save_nodes(std::span<NodeId const> values) -> ioj::IndexSpan;
     auto save_exprs(std::span<Syntax const> values) -> ioj::IndexSpan;
     auto save_types(std::span<CppTypeId const> values) -> ioj::IndexSpan;
     auto save_dependencies(std::span<TypeDependencyId const> values) -> ioj::IndexSpan;
@@ -515,9 +406,7 @@ class CppIR {
     std::vector<StringId> raw_lines_;
     ir::LineComments line_comment_nodes_;
 
-    ir::Blocks block_nodes_;
     ir::IfStmts if_stmt_nodes_;
-    ir::ForStmts for_stmt_nodes_;
     ir::Switches switch_stmt_nodes_;
     ir::ExprStmts expr_stmt_nodes_;
     std::vector<Syntax> declaration_macros_;
@@ -546,7 +435,6 @@ class CppIR {
     ir::BinaryExprs binary_exprs_;
     ir::UnaryExprs unary_exprs_;
     ir::Casts cast_exprs_;
-    ir::ConditionalExprs conditional_exprs_;
     ir::LambdaExprs lambda_exprs_;
     ir::SizeofExprs sizeof_exprs_;
     ir::InitializerExprs initializer_exprs_;
@@ -557,7 +445,6 @@ class CppIR {
     ir::MemberInitializers initializers_;
     ir::SwitchCases cases_;
     ir::Functions functions_;
-    ir::FunctionBodies function_bodies_;
 };
 
 void CppIR::for_each_child(NodeId node, auto&& visit) const {
@@ -570,32 +457,20 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
     auto const i{node.index()};
 
     switch (node.kind()) {
-        case NodeKind::block:
-            visit_range(block_nodes_.children[i]);
-            break;
         case NodeKind::struct_:
             visit_range(struct_nodes_.children[i]);
             break;
         case NodeKind::namespace_:
             visit_range(namespace_nodes_.children[i]);
             break;
-        case NodeKind::function: {
-            auto const implementation{functions_.implementation[i]};
-            if (implementation.kind() == FunctionImplementationKind::body) {
-                visit_range(
-                    block_nodes_.children[function_bodies_.block[implementation.index()].index()]);
-            }
+        case NodeKind::function:
+            visit_range(functions_.body[i]);
             break;
-        }
         case NodeKind::if_stmt:
             visit_range(if_stmt_nodes_.then_children[i]);
             if (auto const otherwise{if_stmt_nodes_.else_children[i]}) {
                 visit_range(*otherwise);
             }
-            break;
-        case NodeKind::for_stmt:
-            visit(for_stmt_nodes_.initializer[i]);
-            visit_range(for_stmt_nodes_.children[i]);
             break;
         case NodeKind::switch_stmt: {
             auto const range{switch_stmt_nodes_.cases[i]};

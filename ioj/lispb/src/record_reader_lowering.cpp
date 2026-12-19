@@ -289,7 +289,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
 
             body.add(if_stmt(
-                condition, block({expr_stmt(call(named("check"), group.checks))}), {}, true));
+                condition, save_nodes({expr_stmt(call(named("check"), group.checks))}), {}, true));
         }
 
         return add_function({
@@ -319,9 +319,8 @@ class RecordReaderLowering : public CppIRBuilder {
             }
         }
 
-        auto const factory{lambda({},
-                                  {parameter("auto", initializers.empty() ? "" : "take")},
-                                  block({return_stmt(init_list(initializers, value_type))}))};
+        auto const factory{lambda({parameter("auto", initializers.empty() ? "" : "take")},
+                                  save_nodes({return_stmt(init_list(initializers, value_type))}))};
         auto const construct{template_call(
             type_reference(named_type("ioj::s7::construct_record", NameOrigin::global)),
             {type_reference(value_type)},

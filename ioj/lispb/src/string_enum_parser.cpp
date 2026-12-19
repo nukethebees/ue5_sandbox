@@ -8,7 +8,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/strings.h>
 
@@ -42,7 +41,6 @@ class StringEnumParserLowering : public CppIRBuilder {
         FunctionDefinition const function{
             .name = this->name(function_name),
             .return_type = template_type(std_types().optional, {named_type(enum_type)}),
-            .return_syntax = ReturnSyntax::trailing,
             .parameters = {parameter(decorate_type(std_types().string_view, "", " const"),
                                      parameter_name)},
             .implementation = {.kind = FunctionImplementationKind::body,
@@ -96,7 +94,7 @@ class StringEnumParserLowering : public CppIRBuilder {
         for (auto const entry : entries) {
             body.add(if_stmt(
                 binary(BinaryOperator::equal, input, string_literal(entry.key.substr(prefix_size))),
-                block({return_stmt(entry.value)})));
+                save_nodes({return_stmt(entry.value)})));
         }
 
         body.add(return_stmt(type_reference(std_types().nullopt)));
@@ -114,11 +112,11 @@ class StringEnumParserLowering : public CppIRBuilder {
             for (auto const entry : entries) {
                 auto const byte{static_cast<unsigned char>(entry.key[prefix_size])};
                 cases.push_back(
-                    switch_case(character_literal(byte), block({return_stmt(entry.value)})));
+                    switch_case(character_literal(byte), save_nodes({return_stmt(entry.value)})));
             }
 
             cases.push_back(
-                switch_case({}, block({return_stmt(type_reference(std_types().nullopt))})));
+                switch_case({}, save_nodes({return_stmt(type_reference(std_types().nullopt))})));
             auto const byte{
                 static_cast_expr(std_types().unsigned_char, subscript(input, literal(0u)))};
             return {switch_stmt(byte, cases)};
@@ -152,12 +150,13 @@ class StringEnumParserLowering : public CppIRBuilder {
         std::vector<SwitchCaseId> cases;
 
         for (auto const& [character, group] : characters) {
-            cases.push_back(
-                switch_case(character_literal(character),
-                            block(length_bucket(input, length, group, prefix_size, position + 1))));
+            cases.push_back(switch_case(
+                character_literal(character),
+                save_nodes(length_bucket(input, length, group, prefix_size, position + 1))));
         }
 
-        cases.push_back(switch_case({}, block({return_stmt(type_reference(std_types().nullopt))})));
+        cases.push_back(
+            switch_case({}, save_nodes({return_stmt(type_reference(std_types().nullopt))})));
         auto const selected_character{
             static_cast_expr(std_types().unsigned_char, subscript(input, literal(position)))};
         return {switch_stmt(selected_character, cases)};
@@ -182,7 +181,7 @@ class StringEnumParserLowering : public CppIRBuilder {
         if (!prefix.empty()) {
             body.add(if_stmt(unary(UnaryOperator::logical_not,
                                    member_call(input, "starts_with", {string_literal(prefix)})),
-                             block({return_stmt(type_reference(std_types().nullopt))})));
+                             save_nodes({return_stmt(type_reference(std_types().nullopt))})));
             body.add(variable(
                 "auto const", "suffix", member_call(input, "substr", {literal(prefix.size())})));
             suffix = named("suffix");
@@ -198,10 +197,11 @@ class StringEnumParserLowering : public CppIRBuilder {
 
         for (auto const& [length, group] : lengths) {
             cases.push_back(switch_case(
-                literal(length), block(length_bucket(suffix, length, group, prefix.size()))));
+                literal(length), save_nodes(length_bucket(suffix, length, group, prefix.size()))));
         }
 
-        cases.push_back(switch_case({}, block({return_stmt(type_reference(std_types().nullopt))})));
+        cases.push_back(
+            switch_case({}, save_nodes({return_stmt(type_reference(std_types().nullopt))})));
         body.add(switch_stmt(member_call(suffix, "size"), cases));
 
         return body.build();

@@ -6,7 +6,6 @@
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
 #include <lispb/indices.h>
@@ -22,10 +21,8 @@ struct FunctionDefinition {
 
     Syntax name{};
     CppTypeId return_type{};
-    ReturnSyntax return_syntax{ReturnSyntax::direct};
     FunctionKind kind{FunctionKind::ordinary};
     std::vector<FunctionParameterId> parameters;
-    // Leave empty for a declaration without an implementation.
     FunctionImplementation implementation{};
     FunctionExceptionKind exception_kind{};
     FunctionReceiver receiver{FunctionReceiver::unqualified};

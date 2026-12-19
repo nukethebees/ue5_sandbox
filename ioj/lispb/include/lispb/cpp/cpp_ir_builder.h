@@ -100,7 +100,7 @@ class CppIRBuilder {
         return ir_.types.dependency(spelling, header);
     }
 
-    RecordId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }
+    NodeId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }
 
     CppFileId add_file(CppFileDefinition const& definition) { return ir_.files.add(definition); }
 
@@ -136,26 +136,24 @@ class CppIRBuilder {
         return ir_.template_call(callee, template_arguments, arguments);
     }
 
-    std::string_view text_view(StringId id) const { return ir_.strings.view(id); }
-
     StringId store_text(std::string_view value) { return ir_.store_text(value); }
-
-    NodeId line_comment(StringId text) { return ir_.line_comment(text); }
 
     NodeId line_comment(std::string_view text) { return ir_.line_comment(text); }
 
-    BlockId block(std::span<NodeId const> children) { return ir_.block(children); }
+    ioj::IndexSpan save_nodes(std::span<NodeId const> children) { return ir_.save_nodes(children); }
 
-    BlockId block(std::initializer_list<NodeId> children) { return ir_.block(children); }
+    ioj::IndexSpan save_nodes(std::initializer_list<NodeId> children) {
+        return ir_.save_nodes(children);
+    }
 
     NodeId if_stmt(Expr condition,
-                   BlockId then_block,
-                   std::optional<BlockId> else_block = {},
+                   ioj::IndexSpan then_block,
+                   std::optional<ioj::IndexSpan> else_block = {},
                    bool is_constexpr = false) {
         return ir_.if_stmt(condition, then_block, else_block, is_constexpr);
     }
 
-    SwitchCaseId switch_case(std::optional<Expr> label, BlockId body, bool braced = true) {
+    SwitchCaseId switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced = true) {
         return ir_.switch_case(label, body, braced);
     }
 
@@ -167,34 +165,9 @@ class CppIRBuilder {
         return ir_.switch_stmt(condition, cases);
     }
 
-    NodeId expr_stmt(Expr expr, std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.expr_stmt(expr, dependencies);
-    }
-
-    NodeId expr_stmt(Expr expr, std::initializer_list<TypeDependencyId> dependencies) {
-        return ir_.expr_stmt(expr, dependencies);
-    }
-
-    NodeId return_stmt(std::optional<Syntax> expr = {},
-                       std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.return_stmt(expr, dependencies);
-    }
-
-    NodeId return_stmt(std::optional<Syntax> expr,
-                       std::initializer_list<TypeDependencyId> dependencies) {
-        return ir_.return_stmt(expr, dependencies);
-    }
-
-    NodeId
-        assignment(Expr target, Syntax value, std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.assignment(target, value, dependencies);
-    }
-
-    NodeId assignment(Expr target,
-                      Syntax value,
-                      std::initializer_list<TypeDependencyId> dependencies) {
-        return ir_.assignment(target, value, dependencies);
-    }
+    NodeId expr_stmt(Expr expr) { return ir_.expr_stmt(expr); }
+    NodeId return_stmt(std::optional<Syntax> expr = {}) { return ir_.return_stmt(expr); }
+    NodeId assignment(Expr target, Syntax value) { return ir_.assignment(target, value); }
 
     NodeId variable(CppTypeId type,
                     Syntax name,
@@ -215,10 +188,6 @@ class CppIRBuilder {
                     std::string_view name,
                     std::optional<Syntax> initializer = {}) {
         return ir_.variable(type, name, initializer);
-    }
-
-    NodeId static_assertion(StringId condition, StringId message) {
-        return ir_.static_assertion(condition, message);
     }
 
     NodeId static_assertion(Expr condition, StringId message = {}) {
@@ -243,8 +212,8 @@ class CppIRBuilder {
         return ir_.forward_declaration(name, declaration, export_specifier);
     }
 
-    NodeId using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) {
-        return ir_.using_declaration(name, type, declaration);
+    NodeId using_declaration(StringId name, CppTypeId type) {
+        return ir_.using_declaration(name, type);
     }
 
     NodeId using_import(CppTypeId qualified_name) { return ir_.using_import(qualified_name); }
@@ -253,27 +222,22 @@ class CppIRBuilder {
         return ir_.instance_member(type, name, initializer);
     }
 
-    NodeId constexpr_member(CppTypeId type,
-                            StringId name,
-                            Syntax initializer,
-                            TemplateId template_declaration = {}) {
-        return ir_.constexpr_member(type, name, initializer, template_declaration);
+    NodeId constexpr_member(CppTypeId type, StringId name, Syntax initializer) {
+        return ir_.constexpr_member(type, name, initializer);
     }
 
     NodeId enumeration(StringId name,
                        CppTypeId underlying_type,
                        std::span<EnumeratorDefinition const> values,
-                       StringId export_specifier = {},
-                       bool scoped = true) {
-        return ir_.enumeration(name, underlying_type, values, export_specifier, scoped);
+                       StringId export_specifier = {}) {
+        return ir_.enumeration(name, underlying_type, values, export_specifier);
     }
 
     NodeId enumeration(StringId name,
                        CppTypeId underlying_type,
                        std::initializer_list<EnumeratorDefinition> values,
-                       StringId export_specifier = {},
-                       bool scoped = true) {
-        return ir_.enumeration(name, underlying_type, values, export_specifier, scoped);
+                       StringId export_specifier = {}) {
+        return ir_.enumeration(name, underlying_type, values, export_specifier);
     }
 
     NodeId namespace_node(StringId name, std::span<NodeId const> children) {
@@ -322,11 +286,7 @@ class CppIRBuilder {
         return ir_.add_function(definition);
     }
 
-    NodeId raw(StringId value) { return ir_.raw(value); }
-
     NodeId raw_lines(std::span<StringId const> lines) { return ir_.raw_lines(lines); }
-
-    NodeId raw(std::string_view value) { return ir_.raw(value); }
 
     Syntax name(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) {
         return ir_.name(value, dependencies);
@@ -346,13 +306,11 @@ class CppIRBuilder {
 
     Syntax authored_fragment(StringId value) { return ir_.authored_fragment(value); }
 
-    Syntax member_name(Expr object, std::string_view member, bool through_pointer = false) {
-        return ir_.member_name(object, member, through_pointer);
+    Syntax member_name(Expr object, std::string_view member) {
+        return ir_.member_name(object, member);
     }
 
-    Syntax member_name(Expr object, StringId member, bool through_pointer = false) {
-        return ir_.member_name(object, member, through_pointer);
-    }
+    Syntax member_name(Expr object, StringId member) { return ir_.member_name(object, member); }
 
     Syntax scope_name(CppTypeId owner, std::string_view member) {
         return ir_.scope_name(owner, member);
@@ -380,40 +338,14 @@ class CppIRBuilder {
 
     Expr string_literal(StringId value) { return ir_.string_literal(value); }
 
-    Expr raw_expr(CppTypeId type,
-                  StringId value,
-                  std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.raw_expr(type, value, dependencies);
-    }
-
-    Expr raw_expr(CppTypeId type,
-                  std::string_view value,
-                  std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.raw_expr(type, value, dependencies);
-    }
-
-    Expr raw_expr(CppTypeId type,
-                  std::string_view value,
-                  std::initializer_list<TypeDependencyId> dependencies) {
-        return ir_.raw_expr(type, value, dependencies);
-    }
+    Expr raw_expr(CppTypeId type, StringId value) { return ir_.raw_expr(type, value); }
 
     Expr call(Syntax callee, std::span<Syntax const> arguments = {}) {
         return ir_.call(callee, arguments);
     }
 
-    Expr lambda(std::span<Syntax const> captures,
-                std::span<FunctionParameterId const> parameters,
-                BlockId body,
-                TemplateId template_declaration = {}) {
-        return ir_.lambda(captures, parameters, body, template_declaration);
-    }
-
-    Expr lambda(std::initializer_list<Syntax> captures,
-                std::initializer_list<FunctionParameterId> parameters,
-                BlockId body,
-                TemplateId template_declaration = {}) {
-        return ir_.lambda(captures, parameters, body, template_declaration);
+    Expr lambda(std::initializer_list<FunctionParameterId> parameters, ioj::IndexSpan body) {
+        return ir_.lambda(parameters, body);
     }
 
     Expr call(Syntax callee, std::initializer_list<Syntax> arguments) {
@@ -425,14 +357,6 @@ class CppIRBuilder {
     }
 
     Expr member_access(Expr object, StringId member) { return ir_.member_access(object, member); }
-
-    Expr pointer_member_access(Expr object, std::string_view member) {
-        return ir_.pointer_member_access(object, member);
-    }
-
-    Expr pointer_member_access(Expr object, StringId member) {
-        return ir_.pointer_member_access(object, member);
-    }
 
     Expr member_call(Expr object, std::string_view member, std::span<Syntax const> arguments = {}) {
         return ir_.member_call(object, member, arguments);

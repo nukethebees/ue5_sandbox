@@ -10,13 +10,13 @@
 namespace lispb::cpp {
 
 struct FunctionImplementation {
-    FunctionImplementationKind kind{FunctionImplementationKind::none};
+    FunctionImplementationKind kind{FunctionImplementationKind::body};
     std::vector<NodeId> body;
     std::vector<MemberInitializerId> initializers;
 };
 
 struct FunctionImplementationView {
-    FunctionImplementationKind kind{FunctionImplementationKind::none};
+    FunctionImplementationKind kind{FunctionImplementationKind::body};
     std::span<NodeId const> body;
     std::span<MemberInitializerId const> initializers;
 };

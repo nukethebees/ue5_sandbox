@@ -4,6 +4,6 @@
 
 namespace lispb::cpp {
 
-enum class FunctionImplementationKind : std::uint8_t { none, body, defaulted, deleted };
+enum class FunctionImplementationKind : std::uint8_t { body, defaulted, deleted };
 
 }

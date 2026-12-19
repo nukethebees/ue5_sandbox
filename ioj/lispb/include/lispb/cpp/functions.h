@@ -3,11 +3,10 @@
 
 #include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_flags.h>
-#include <lispb/cpp/function_implementation_id.h>
+#include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
 #include <lispb/indices.h>
@@ -19,10 +18,11 @@ namespace lispb::cpp::ir {
 struct Functions {
     std::vector<Syntax> name;
     std::vector<CppTypeId> return_type;
-    std::vector<ReturnSyntax> return_syntax;
     std::vector<FunctionKind> kind;
     std::vector<ioj::IndexSpan> parameters;
-    std::vector<FunctionImplementationId> implementation;
+    std::vector<FunctionImplementationKind> implementation;
+    std::vector<ioj::IndexSpan> body;
+    std::vector<ioj::IndexSpan> initializers;
     std::vector<FunctionExceptionKind> exception_kind;
     std::vector<FunctionReceiver> receiver;
     std::vector<FunctionFlags> flags;

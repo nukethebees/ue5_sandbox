@@ -10,7 +10,6 @@ namespace lispb::cpp {
 struct FunctionView {
     Syntax name{};
     CppTypeId return_type{};
-    ReturnSyntax return_syntax{ReturnSyntax::direct};
     FunctionKind kind{FunctionKind::ordinary};
     std::span<FunctionParameterId const> parameters;
     FunctionImplementationView implementation{};

@@ -41,10 +41,6 @@ class CppTypes {
         -> CppTypeId;
     auto intern(std::string_view spelling, std::initializer_list<TypeDependencyId> dependencies)
         -> CppTypeId;
-    auto derive(CppTypeId base, std::string_view spelling) -> CppTypeId;
-    auto derive(CppTypeId base,
-                std::string_view spelling,
-                std::span<TypeDependencyId const> dependencies) -> CppTypeId;
 
     // Resolve names from the enclosing scope unless a global origin is supplied.
     auto named(std::string_view spelling, std::span<TypeDependencyId const> dependencies = {})

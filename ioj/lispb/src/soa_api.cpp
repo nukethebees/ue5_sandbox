@@ -9,7 +9,6 @@
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
 #include <lispb/schema_range.h>
@@ -68,7 +67,6 @@ class SoaApiLowering : public CppIRBuilder {
             FunctionDefinition const function{
                 .name = this->name("operator[]"),
                 .return_type = named_type("equivalent_type"),
-                .return_syntax = ReturnSyntax::trailing,
                 .parameters = {parameter("this auto const&", "self"),
                                parameter(std_types().u32, "index")},
                 .implementation = {.kind = FunctionImplementationKind::body,

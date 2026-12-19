@@ -19,8 +19,6 @@ enum class SyntaxKind : std::uint8_t {
     designated_initializer,
     authored_fragment,
     macro_invocation,
-    capture,
-    reference_capture,
 };
 
 // Embed values in syntax without allowing syntax to become a value expression.

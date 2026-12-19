@@ -4,7 +4,6 @@
 #include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 
 #include <vector>
 
@@ -15,9 +14,7 @@ struct Records {
     std::vector<ioj::IndexSpan> children;
     std::vector<ioj::IndexSpan> bases;
     std::vector<TemplateId> template_declaration;
-    std::vector<Expr> requires_clause;
     std::vector<StringId> export_specifier;
-    std::vector<lispb::LanguageKeyword> record_kind;
     std::vector<ioj::IndexSpan> dependencies;
 };
 

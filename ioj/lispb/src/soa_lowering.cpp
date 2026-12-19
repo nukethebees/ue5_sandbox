@@ -460,7 +460,6 @@ class SoaLowering : public CppIRBuilder {
             FunctionDefinition const function{
                 .name = this->name(name + "_field"),
                 .return_type = enum_type,
-                .return_syntax = ReturnSyntax::trailing,
                 .parameters = {parameters.begin(), parameters.end()},
                 .implementation =
                     {.kind = FunctionImplementationKind::body,

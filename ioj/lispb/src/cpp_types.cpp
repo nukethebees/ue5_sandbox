@@ -49,41 +49,16 @@ void CppTypes::initialise_standard_types() {
         .void_ = intern("void"),
         .char_ = intern("char"),
         .unsigned_char = intern("unsigned char"),
-        .int_ = intern("int"),
         .size_t = library("std::size_t", "cstddef"),
-        .ptrdiff_t = library("std::ptrdiff_t", "cstddef"),
-        .intptr_t = library("std::intptr_t", "cstdint"),
-        .byte = library("std::byte", "cstddef"),
-        .string = library("std::string", "string"),
         .string_view = library("std::string_view", "string_view"),
         .array = library("std::array", "array"),
-        .span = library("std::span", "span"),
-        .vector = library("std::vector", "vector"),
         .optional = library("std::optional", "optional"),
-        .variant = library("std::variant", "variant"),
         .numeric_limits = library("std::numeric_limits", "limits"),
-        .conditional_t = library("std::conditional_t", "type_traits"),
-        .remove_cvref_t = library("std::remove_cvref_t", "type_traits"),
-        .remove_const_t = library("std::remove_const_t", "type_traits"),
         .same_as = library("std::same_as", "concepts"),
-        .is_const_v = library("std::is_const_v", "type_traits"),
-        .is_constructible_v = library("std::is_constructible_v", "type_traits"),
         .is_trivially_copyable_v = library("std::is_trivially_copyable_v", "type_traits"),
-        .move = library("std::move", "utility"),
         .to_underlying = library("std::to_underlying", "utility"),
         .unreachable = library("std::unreachable", "utility"),
-        .get_if = library("std::get_if", "variant"),
         .nullopt = library("std::nullopt", "optional"),
-        .ldexp = library("std::ldexp", "cmath"),
-        .isfinite = library("std::isfinite", "cmath"),
-        .lerp = library("std::lerp", "cmath"),
-        .trunc = library("std::trunc", "cmath"),
-        .floor = library("std::floor", "cmath"),
-        .fmod = library("std::fmod", "cmath"),
-        .to_string = library("std::to_string", "string"),
-        .pmr = {.memory_resource = library("std::pmr::memory_resource", "memory_resource"),
-                .get_default_resource =
-                    library("std::pmr::get_default_resource", "memory_resource")},
     };
 }
 
@@ -165,19 +140,6 @@ auto CppTypes::intern(std::string_view const spelling,
 auto CppTypes::intern(std::string_view const spelling,
                       std::initializer_list<TypeDependencyId> const dependencies) -> CppTypeId {
     return intern(spelling, std::span{dependencies});
-}
-
-auto CppTypes::derive(CppTypeId const base, std::string_view const spelling) -> CppTypeId {
-    return derive(base, spelling, dependencies(base));
-}
-
-auto CppTypes::derive(CppTypeId const base,
-                      std::string_view const spelling,
-                      std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
-    assert(base.value != 0 && base.value <= spellings_.size());
-
-    auto const shape{spelling == this->spelling(base) ? shapes_[base.value - 1] : CppTypeShape{}};
-    return intern_shape(spelling, dependencies, shape);
 }
 
 auto CppTypes::intern_shape(std::string_view const spelling,
