@@ -42,8 +42,7 @@ void decode_record(DecodeContext context, Visit visit) {
 template <typename T, typename Make, typename... Fields>
 auto read_staged_record(DecodeContext context, Make make, std::optional<Fields>... staged)
     -> ReadResult<T> {
-    using Schema = RecordSchema<T>;
-    static_assert(sizeof...(Fields) == Schema::field_names.size());
+    static_assert(sizeof...(Fields) == RecordSchema<T>::field_names.size());
     decode_record<T>(context, [&]<std::size_t index>(DecodeContext field) {
         read_record_field<T, index, true>(field, staged...[index]);
     });
@@ -51,15 +50,7 @@ auto read_staged_record(DecodeContext context, Make make, std::optional<Fields>.
         return err<ReadResult<T>>(std::move(context.errors));
     }
 
-    auto result{make([&]<std::size_t index> { return take_field(staged...[index]); })};
-    static constexpr auto const& [... indices]{field_indices<sizeof...(Fields)>};
-    template for (constexpr auto index : {indices...}) {
-        auto& field{staged...[index]};
-        if constexpr (requires { Schema::template Field<index>::set(result, take_field(field)); }) {
-            Schema::template Field<index>::set(result, take_field(field));
-        }
-    }
-    return result;
+    return make([&]<std::size_t index> { return take_field(staged...[index]); });
 }
 
 template <typename T, typename Make>
@@ -77,16 +68,8 @@ struct RecordReader {
     using value_type = T;
 
     static void decode(DecodeContext context, T& value) {
-        using Schema = RecordSchema<T>;
         decode_record<T>(context, [&]<std::size_t index>(DecodeContext field) {
-            auto&& member{record_field<index>(value)};
-            auto const error_count{field.errors.size()};
-            read_record_field<T, index>(field, member);
-            if constexpr (requires { Schema::template Field<index>::set(value, member); }) {
-                if (field.errors.size() == error_count) {
-                    Schema::template Field<index>::set(value, member);
-                }
-            }
+            read_record_field<T, index>(field, record_field<index>(value));
         });
     }
 

@@ -1,26 +1,20 @@
 #pragma once
 
-#include <ioj/s7/record_projection.h>
 #include <ioj/s7/record_schema.h>
 
 #include <cstddef>
 #include <type_traits>
 
 namespace ioj::s7 {
-template <std::size_t Index, typename... Fields>
-struct ProjectedFieldType {
-    using type = Fields...[Index];
-};
-
 template <std::size_t Index, typename T>
-constexpr decltype(auto) record_field(T& record) {
+constexpr auto& record_field(T& record) {
     using Schema = RecordSchema<std::remove_const_t<T>>;
-    if constexpr (requires { typename Schema::template Field<Index>; }) {
-        return Schema::template Field<Index>::get(record);
+    if constexpr (requires { Schema::template get<Index>(record); }) {
+        return Schema::template get<Index>(record);
     } else {
         auto& [... fields]{record};
         static_assert(sizeof...(fields) == Schema::field_names.size());
-        return (fields...[Index]);
+        return fields...[Index];
     }
 }
 }
