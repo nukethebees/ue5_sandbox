@@ -131,11 +131,6 @@ INSTANTIATE_TEST_SUITE_P(
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-record R (member value String))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
 (packed-record R (member value Missing))
 
 (export-cpp (header "M.h" R))

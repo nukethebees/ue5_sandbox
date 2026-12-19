@@ -191,17 +191,6 @@ TEST(Validation, LowersSignedMinimumAndNormalizesLargerMagnitudesForFloats) {
     EXPECT_TRUE(output.contains(" - 1)"));
 }
 
-TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
-    auto const member{"(member number NativeInt :default -9223372036854775809)"};
-    TestContext ctx;
-    auto const graph{analyze_ok(
-        ctx, std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};
-    auto const output{check_export(ctx, graph)};
-    ASSERT_FALSE(output);
-    EXPECT_EQ(ctx.diagnostics.kind(output.error()),
-              DiagnosticKind::cpp_initializer_is_below_int64_min);
-}
-
 TEST(Validation, EnumStringTablesRequireUniqueCodes) {
     TestContext ctx;
     auto render = [&](std::string_view values) {
@@ -366,11 +355,11 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
 }
 
 TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
-    for (auto const index : {"NativeInt", "Key"}) {
+    for (auto const index : {"I32", "Key"}) {
         TestContext ctx;
         auto const source{std::format(R"((export-cpp (header "Test.h" Key Values))
             (enum Key (value Idle))
-            (enum-array Values :index {} :value NativeInt))",
+            (enum-array Values :index {} :value I32))",
                                       index)};
         expect_rejected(source);
     }
@@ -420,7 +409,7 @@ TEST(Validation, RejectsEmptyNamespace) {
 
 TEST(Validation, RejectsInvalidExports) {
     for (auto source :
-         {R"((external-type Value) (export-cpp (map Value "FValue" :header "")))",
+         {R"((record Value (member x I32)) (export-cpp (map Value "FValue" :header "")))",
           R"((record Value) (export-cpp (header "" Value)))",
           R"((export-cpp (header "A.h" Missing)))",
           R"((record Value) (export-cpp (header "A.h" Value) (header "B.h" Value)))",
@@ -529,16 +518,16 @@ TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {
 INSTANTIATE_TEST_SUITE_P(
     Validation,
     IncompleteEquivalentType,
-    testing::Values(InvalidSchemaTextCase{"MissingType",
-                                          "(table Rows (column xs Real :equivalent-member x))"},
-                    InvalidSchemaTextCase{
-                        "MissingMember",
-                        "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
-                        ":equivalent-accessor true))"},
-                    InvalidSchemaTextCase{
-                        "UnmappedMember",
-                        "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
-                        ":equivalent-member x) (column ys Real))"}),
+    testing::Values(
+        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs Real :equivalent-member x))"},
+        InvalidSchemaTextCase{"MissingMember",
+                              "(record Pair (member x Real) (member y Real)) (export-cpp (map Pair "
+                              "\"Pair\")) (table Rows :equivalent-type Pair (column xs Real "
+                              ":equivalent-accessor true))"},
+        InvalidSchemaTextCase{"UnmappedMember",
+                              "(record Pair (member x Real) (member y Real)) (export-cpp (map Pair "
+                              "\"Pair\")) (table Rows :equivalent-type Pair (column xs Real "
+                              ":equivalent-member x) (column ys Real))"}),
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace

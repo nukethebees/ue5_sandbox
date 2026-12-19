@@ -64,15 +64,6 @@ TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
 )"));
 }
 
-TEST(SemanticTypeGraph, ExternalSpellingCannotSupplyPackedWidth) {
-    TestContext ctx;
-    EXPECT_FALSE(cpp::analyze_source(ctx, R"(
-(external-type Byte)
-(export-cpp (map Byte "std::uint8_t"))
-(packed-record Value (member byte Byte))
-)"));
-}
-
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(

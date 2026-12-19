@@ -36,29 +36,23 @@ auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
 
 auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<AnalyzedSchema> {
     static constexpr auto test_types = R"(
-(external-type NativeInt)
 (floating-point Real :format ieee754-binary32)
 (floating-point Double :format ieee754-binary64)
-(external-type String)
 (integer-scalar U64 :bit-width 64)
 (integer-scalar U32 :bit-width 32)
 (integer-scalar I32 :bit-width 32 :signed true)
 (integer-scalar U8 :bit-width 8)
 (integer-scalar I8 :bit-width 8 :signed true)
 (integer-scalar U16 :bit-width 16)
-(external-type Aligned256)
 (export-cpp
-  (map NativeInt "int")
   (map Real "float")
   (map Double "double")
-  (map String "std::string")
   (map U64 "std::uint64_t" :header "cstdint")
   (map U32 "std::uint32_t" :header "cstdint")
   (map I32 "std::int32_t" :header "cstdint")
   (map U8 "std::uint8_t" :header "cstdint")
   (map I8 "std::int8_t" :header "cstdint")
-  (map U16 "std::uint16_t" :header "cstdint")
-  (map Aligned256 "Aligned256"))
+  (map U16 "std::uint16_t" :header "cstdint"))
 )";
     auto const file{ctx.sources.add("test.lispb", std::string{test_types} + std::string{source})};
     return analyze_module_source(ctx, file);

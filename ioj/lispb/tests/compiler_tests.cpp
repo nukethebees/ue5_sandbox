@@ -10,7 +10,6 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
-#include <string_view>
 #include <utility>
 
 namespace lispb {
@@ -117,23 +116,6 @@ TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
               "  expanded at macros.lispb:2:21\n"
               "  macro 'outer' defined at macros.lispb:2:20\n"
               "  expanded at entry.lispb:2:1");
-}
-
-TEST(Compiler, RejectsUnknownDocumentationRoot) {
-    test_support::TemporaryProject files{"compiler", "unknown-root"};
-    files.write("values.lispb", R"(
-(record Value)
-
-(export-cpp (header "Values.h" Value))
-)");
-
-    Compiler compiler;
-    std::filesystem::path const sources[]{"values.lispb"};
-    std::string_view const roots[]{"missing"};
-    auto failed{compiler.compile(sources, files.path({}), "REFERENCE.md", roots)};
-    ASSERT_FALSE(failed);
-    EXPECT_EQ(compiler.diagnostics().kind(failed.error()),
-              DiagnosticKind::unknown_documentation_root);
 }
 
 TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {

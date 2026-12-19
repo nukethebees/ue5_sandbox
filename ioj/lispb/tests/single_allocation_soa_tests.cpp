@@ -14,7 +14,7 @@ using lispb::cpp::render_graph;
 auto schemas() -> std::string {
     return R"(
         (export-cpp (header "Test.h" Child Rows))
-        (table Child (column small U8) (column wide Aligned256))
+        (table Child (column small U8) (column wide U64))
         (table Rows
           (column ids I32)
           (column nested Child)))";
@@ -52,14 +52,15 @@ TEST_P(InvalidSoaMember, RejectsDeclaration) {
     EXPECT_FALSE(compiles(ctx, changed(test.from, test.to)));
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    FlatteningAndGeneratedNames,
-    InvalidSoaMember,
-    testing::Values(
-        InvalidSoaMutation{"small", "validate"},
-        InvalidSoaMutation{"(column small U8) (column wide Aligned256)", "(column cycle Rows)"},
-        InvalidSoaMutation{"(column ids I32)", "(column ids I32) (column nested_small I32)"},
-        InvalidSoaMutation{"ids", "trailing_"}));
+INSTANTIATE_TEST_SUITE_P(FlatteningAndGeneratedNames,
+                         InvalidSoaMember,
+                         testing::Values(InvalidSoaMutation{"small", "validate"},
+                                         InvalidSoaMutation{"(column small U8) (column wide U64)",
+                                                            "(column cycle Rows)"},
+                                         InvalidSoaMutation{
+                                             "(column ids I32)",
+                                             "(column ids I32) (column nested_small I32)"},
+                                         InvalidSoaMutation{"ids", "trailing_"}));
 
 class InvalidSoaDeclaration : public testing::TestWithParam<std::string> {};
 

@@ -37,8 +37,8 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () `,(+ 16777216f32 1e0f32))
       (record Values
-          (member decimal_count NativeInt :default 010)
-          (member binary_count NativeInt :default -0b1010)
+          (member decimal_count I32 :default 010)
+          (member binary_count I32 :default -0b1010)
           (member direct Real :default 16777217f32)
           (member evaluated Real :default (+ 16777216f32 1e0f32))
           (member generated Real :default (rounded))
@@ -51,8 +51,8 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
 
     auto const output{render_ok(files_.ctx, analyzed).front().content};
     expect_contains_all(output,
-                        {"int decimal_count{10};",
-                         "int binary_count{-10",
+                        {"std::int32_t decimal_count{10};",
+                         "std::int32_t binary_count{-10",
                          "float direct{16777216.0f};",
                          "float evaluated{16777216.0f};",
                          "float generated{16777216.0f};",
@@ -78,17 +78,15 @@ INSTANTIATE_TEST_SUITE_P(
     SourceLoader,
     SourceLoaderInvalidRecord,
     testing::Values(
-        InvalidSourceCase{
-            "StatementInitializer",
-            R"((record Value (member x NativeInt :default #cpp{0; int injected}cpp#)))"},
+        InvalidSourceCase{"StatementInitializer",
+                          R"((record Value (member x I32 :default #cpp{0; int injected}cpp#)))"},
         InvalidSourceCase{"QuotedInteger", R"((record Value (member x I32 :default "7")))"},
         InvalidSourceCase{"IntegerOverflow",
                           R"((record Value (member x I32 :default 2147483648)))"},
         InvalidSourceCase{"ReversedMixedBounds",
                           R"((record Value (member x Double))
             (export-s7 (Value (field x :minimum 9007199254740993 :maximum 9007199254740992.0))))"},
-        InvalidSourceCase{"WrongRawTag",
-                          R"((record Value (member x NativeInt :default #s7{1}s7#)))"}),
+        InvalidSourceCase{"WrongRawTag", R"((record Value (member x I32 :default #s7{1}s7#)))"}),
     [](auto const& info) { return info.param.name; });
 
 class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSourceCase> {};
@@ -112,9 +110,9 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
     EXPECT_FALSE(check_export(files_.ctx, files_.load_ok()));
 }
 
-TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
+TEST_F(SourceLoaderTest, PreservesMappedIntegerSpellings) {
     files_.write_root(R"(
-(external-type engine_integer) (export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
+(integer-scalar engine_integer :signed true :bit-width 32) (export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
           (member signed_value I32)
           (member unsigned_value U16)
           (member engine_value engine_integer))
