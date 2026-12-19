@@ -93,7 +93,7 @@
 (record MinePlacement
   :comparison equality
   (member position ioj_vector_3f :default #cpp{}cpp#)
-  (constructor all)
+  (constructor 'all)
   (projections (s7 :tag "mine")))
 (record Minefield
   :comparison equality

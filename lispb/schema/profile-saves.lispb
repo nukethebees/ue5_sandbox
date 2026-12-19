@@ -11,7 +11,7 @@
 
 (defmacro profile-record
   (name options &rest body)
-  `(record ,name :comparison equality ,@body (constructor all) (projections (s7 ,@options))))
+  `(record ,name :comparison equality ,@body (constructor 'all) (projections (s7 ,@options))))
 
 (profile-record ScoreRecord
   (:tag "score")

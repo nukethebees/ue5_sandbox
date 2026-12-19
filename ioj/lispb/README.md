@@ -145,7 +145,16 @@ Set the Scheme value for `'default` on the corresponding [declaration](../../lis
 
 Use `:inline-members true` on a packed options member to expose its fields by name in the parent’s Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
 
-Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use schema field names, including flattened packed fields. Positional records require every visible field.
+Omit `constructor` to require fields without a Scheme default. Positional records require every visible field.
+
+| Declaration | Required visible fields |
+| --- | --- |
+| `(constructor 'all)` or `(constructor (quote all))` | Every field |
+| `(constructor)` | None |
+| `(constructor id count)` | Only `id` and `count` |
+| `(constructor all)` | Only the field named `all` |
+
+Quoted `'all` must be the sole argument. Use bare schema field names to select individual fields, including inline packed fields. Optional fields need a scalar or registered default and accept keyword overrides.
 
 The top-level `(s7-constructors "LevelScripts/Libraries/constructors.scm")` form publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
 

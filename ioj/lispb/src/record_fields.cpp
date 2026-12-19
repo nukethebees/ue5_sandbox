@@ -153,8 +153,12 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
     auto const name{declaration_name(record)};
     auto const arguments{constructor.value ? forms.children(constructor).subspan(1)
                                            : std::span<FormId const>{}};
-    auto const all{arguments.size() == 1 && forms.is_bare(tokens, arguments.front()) &&
-                   tokens.keyword(forms.token(arguments.front())) == LanguageKeyword::all};
+    auto const quoted{arguments.size() == 1 &&
+                      forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::quote};
+    auto const all{quoted && forms.children(arguments.front()).size() == 2 &&
+                   forms.is_bare(tokens, forms.child(arguments.front(), 1)) &&
+                   tokens.keyword(forms.token(forms.child(arguments.front(), 1))) ==
+                       LanguageKeyword::all};
     std::vector<bool> selected(fields.size(), all);
 
     if (!all) {

@@ -5,7 +5,7 @@
     :comparison equality
     :generate-member-names true
     ,@body
-    (constructor all)
+    (constructor 'all)
     (projections (s7 ,@options))))
 
 (defmacro finite-float

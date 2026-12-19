@@ -39,7 +39,7 @@
   :comparison equality
   (member max_speed settings_positive_float :default 500000f32)
   (member speed_step settings_positive_float :default 5000f32)
-  (constructor all)
+  (constructor 'all)
   (projections (s7 :tag "observer")))
 (packed-record ApplicationFlags
   (member unlock_all_levels bool)
@@ -50,7 +50,7 @@
   :comparison equality
   (member flags ApplicationFlags :inline-members true :default #cpp{}cpp#)
   (member observer ObserverSettings :default #cpp{}cpp#)
-  (constructor all)
+  (constructor 'all)
   (projections (s7 :tag "application")))
 
 (packed-record VideoSettingsBitOptions

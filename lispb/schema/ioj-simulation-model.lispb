@@ -67,7 +67,7 @@
   (member minimum_ratio Float32 :default 0.4f32)
   (member desired_ratio Float32 :default 0.5f32)
   (member maximum_ratio Float32 :default 0.6f32)
-  (constructor all)
+  (constructor 'all)
   (projections (s7 :tag "attack-distance-band")))
 
 (s7-settings-record LaserWeaponSimConfig
