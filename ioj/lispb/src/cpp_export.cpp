@@ -3,7 +3,9 @@
 #include <lispb/complete_dependencies.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enums.h>
 #include <lispb/fixed_width_integer_types.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -291,30 +293,55 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         if (packed_owner(graph, owner)) {
-            auto visit = [&](auto&& self, TypeId type, bool payload) -> void {
+            auto const bits{graph.bit_width(owner)};
+            if (!bits || bits > 64) {
+                return diagnostics
+                    .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>(
+                        {}, text(graph.name(owner)));
+            }
+
+            if (owner.kind() == K::record) {
+                auto const invalid{graph.records.invalid_value[row]};
+                if (invalid && *invalid > integer_mask(storage_bits(bits))) {
+                    return diagnostics
+                        .add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
+                            {}, text(graph.name(owner)));
+                }
+            }
+
+            auto visit = [&](auto&& self, TypeId type, bool payload) -> DiagnosticId {
+                if (type.kind() == K::enum_ && graph.enums.signedness[type.index()]) {
+                    return diagnostics
+                        .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
+                            {}, text(graph.name(type)));
+                }
+
                 auto const typed{packed_owner(graph, type)};
                 if (type != owner && this->owner(graph, type) != HeaderId{} &&
                     (type.kind() == K::enum_ ||
                      (typed && (payload || type.kind() != K::integer_scalar)))) {
                     complete.emplace_back(slot, type);
                     if (typed && (payload || type.kind() == K::tagged_union)) {
-                        return;
+                        return {};
                     }
                 }
+
                 if (type.kind() == K::record) {
                     for (auto member : graph.records.members(type)) {
-                        self(self, graph.records.member_type.type(member), false);
+                        RETURN_IF_ERROR(self(self, graph.records.member_type.type(member), false));
                     }
                 } else if (type.kind() == K::tagged_union) {
-                    self(self, graph.tagged_unions.tags[type.index()], false);
+                    RETURN_IF_ERROR(self(self, graph.tagged_unions.tags[type.index()], false));
                     for (auto target : graph.tagged_unions.cases(type)) {
                         if (is_valid(target)) {
-                            self(self, target, true);
+                            RETURN_IF_ERROR(self(self, target, true));
                         }
                     }
                 }
+
+                return {};
             };
-            visit(visit, owner, false);
+            RETURN_IF_ERROR(visit(visit, owner, false));
         }
     }
 

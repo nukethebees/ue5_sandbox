@@ -1,11 +1,7 @@
 #include "validation.h"
 
-#include <ioj/enum_traits.h>
-
-#include <lispb/bit_width.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/identifiers.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -19,29 +15,24 @@
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
-#include <lispb/tagged_unions.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cassert>
-#include <cctype>
-#include <compare>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
 #include <limits>
 #include <map>
-#include <optional>
 #include <set>
 #include <span>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -251,142 +242,6 @@ class Validator {
         return {};
     }
 
-    auto validate_packed(TypeId owner) -> DiagnosticId {
-        using Result = DiagnosticId;
-        using K = LanguageKeyword;
-        auto const owner_row{owner.index()};
-        auto const bits{graph_.bit_width(owner)};
-        auto const name{text(graph_.name(owner))};
-        if (!bits || bits > 64) {
-            return diagnostics_
-                .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>({},
-                                                                                             name);
-        }
-        std::set<std::string> names{"Base",
-                                    "extract",
-                                    "insert",
-                                    "storage",
-                                    "storage_type",
-                                    "packed_integer_tag",
-                                    "raw_value",
-                                    "from_raw",
-                                    "from_canonical_raw",
-                                    "is_valid",
-                                    "value_"};
-        if (owner.kind() == K::record) {
-            if (auto const invalid{graph_.records.invalid_value[owner_row]}) {
-                if (*invalid > integer_mask(cpp::storage_bits(bits))) {
-                    return diagnostics_
-                        .add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>({}, name);
-                }
-                names.insert("invalid_value");
-            }
-            if (is_valid(graph_.records.accessor_enum[owner_row])) {
-                names.insert({"get", "set"});
-            }
-        } else if (owner.kind() == K::integer_scalar) {
-            names.insert({"value_type", "value_layout", "value", "set_value", "is_valid_value"});
-        }
-
-        if (!names.insert(name).second) {
-            return diagnostics_
-                .add<DiagnosticKind::owning_type_name_collides_with_generated_cpp_member>(
-                    {}, name, name);
-        }
-        if (owner.kind() == K::integer_scalar) {
-            for (auto const& code : graph_.integer_scalars.named_codes[owner_row]) {
-                if (!names.insert(text(code.name)).second) {
-                    return diagnostics_.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
-                        {}, text(code.name), name);
-                }
-            }
-            return {};
-        }
-
-        auto const& records{graph_.records};
-        auto visit = [&](auto&& self,
-                         TypeId type,
-                         std::string const& prefix,
-                         bool writable) -> DiagnosticId {
-            auto field = [&](std::string_view field_name,
-                             TypeId target,
-                             bool mutable_field,
-                             bool payload) -> DiagnosticId {
-                auto const path{prefix + soa_namespace_name(field_name)};
-                auto const kind{target.kind()};
-                auto const typed{output.packed_owner(graph_, target)};
-                if (payload && (kind != K::tagged_union || typed) &&
-                    !names.insert("make_" + path).second) {
-                    return diagnostics_
-                        .add<DiagnosticKind::flattened_packed_factory_name_collision>(
-                            {}, path, name);
-                }
-                if (!is_valid(target)) {
-                    return {};
-                }
-                auto const row{target.index()};
-                if (kind == K::enum_ && graph_.enums.signedness[row]) {
-                    return diagnostics_
-                        .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
-                            {}, text(graph_.name(target)));
-                }
-                auto add = [&](std::string const& symbol) -> DiagnosticId {
-                    if (!names.insert(symbol).second) {
-                        return diagnostics_
-                            .add<DiagnosticKind::flattened_packed_cpp_name_collision_at>(
-                                {}, path, symbol, name);
-                    }
-                    return {};
-                };
-                RETURN_IF_ERROR(add(path + "_layout"));
-                if (typed || (kind != K::record && kind != K::tagged_union)) {
-                    RETURN_IF_ERROR(add(path));
-                    if (mutable_field) {
-                        RETURN_IF_ERROR(add("set_" + path));
-                    }
-                }
-                if (kind == K::integer_scalar || kind == K::enum_) {
-                    RETURN_IF_ERROR(add("is_valid_" + path));
-                }
-                if (kind == K::integer_scalar) {
-                    for (auto const& code : graph_.integer_scalars.named_codes[row]) {
-                        RETURN_IF_ERROR(add(path + "_" + text(code.name)));
-                    }
-                }
-                if (typed && (payload || kind == K::tagged_union)) {
-                    return {};
-                }
-                if (kind == K::record && graph_.records.invalid_value[row]) {
-                    RETURN_IF_ERROR(add(path + "_invalid_value"));
-                }
-                if (kind == K::record || kind == K::tagged_union) {
-                    return self(self, target, path + "_", mutable_field);
-                }
-                return {};
-            };
-            if (type.kind() == K::record) {
-                for (auto member : graph_.records.members(type)) {
-                    RETURN_IF_ERROR(field(view(records.member_name[member]),
-                                          records.member_type.type(member),
-                                          writable,
-                                          false));
-                }
-            } else {
-                auto const tag{graph_.tagged_unions.tags[type.index()]};
-                RETURN_IF_ERROR(field("kind", tag, false, false));
-                auto const values{graph_.enums.values(tag)};
-                std::size_t ordinal{};
-                for (auto payload : graph_.tagged_unions.cases(type)) {
-                    auto const value{values[ordinal++]};
-                    RETURN_IF_ERROR(
-                        field(view(graph_.enums.enumerator_name[value]), payload, false, true));
-                }
-            }
-            return {};
-        };
-        return visit(visit, owner, "", true);
-    }
-
     auto validate_record(lispb::TypeId const& record, cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -422,7 +277,14 @@ class Validator {
                                                                                                ctx);
             }
 
-            RETURN_IF_ERROR(require_identifier(view(records.member_name[member]), ctx));
+            auto const name{view(records.member_name[member])};
+            RETURN_IF_ERROR(require_identifier(name, ctx));
+            if (records.generate_member_names[row] && name == "member_names") {
+                return diagnostics_
+                    .add<DiagnosticKind::generated_member_names_conflicts_with_member_name>({},
+                                                                                            name);
+            }
+
             auto const initializer{records.member_initializer[member]};
             if (initializer.kind != InitializerKind::absent &&
                 initializer.kind != InitializerKind::type_default) {
@@ -440,27 +302,6 @@ class Validator {
                 return diagnostics_.add<
                     DiagnosticKind::record_initializer_must_be_a_brace_initializer_expression_list>(
                     {});
-            }
-        }
-
-        auto const used = [&](std::string_view name) {
-            return std::ranges::contains(records.members(record),
-                                         strings_.find(name),
-                                         [&](std::uint32_t id) { return records.member_name[id]; });
-        };
-
-        if (records.generate_member_names[row] && used("member_names")) {
-            return diagnostics_
-                .add<DiagnosticKind::generated_member_names_conflicts_with_member_name>(
-                    {}, "member_names");
-        }
-
-        if (is_valid(records.accessor_enum[row])) {
-            for (auto name : {"get", "set"}) {
-                if (view(graph_.name(record)) == name || used(name)) {
-                    return diagnostics_.add<DiagnosticKind::enum_accessor_conflicts_with>(
-                        {}, record_context, name);
-                }
             }
         }
 
@@ -548,10 +389,6 @@ class Validator {
         auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
 
         for (auto const declaration : module.order) {
-            if (output.packed_owner(graph_, declaration)) {
-                RETURN_IF_ERROR(validate_packed(declaration));
-            }
-
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
@@ -587,25 +424,12 @@ class Validator {
                     case LanguageKeyword::enum_:
                         break;
                     case LanguageKeyword::enum_array:
+                    case LanguageKeyword::tagged_union:
                         break;
                     case LanguageKeyword::record: {
 
                         RETURN_IF_ERROR(validate_record(value, types));
 
-                        break;
-                    }
-                    case LanguageKeyword::tagged_union: {
-                        auto const values{
-                            graph_.enums.values(graph_.tagged_unions.tags[value.index()])};
-                        std::size_t ordinal{};
-                        for (auto payload : graph_.tagged_unions.cases(value)) {
-                            auto const item{values[ordinal++]};
-                            if (is_valid(payload)) {
-                                RETURN_IF_ERROR(require_identifier(
-                                    soa_namespace_name(text(graph_.enums.enumerator_name[item])),
-                                    "case accessor"));
-                            }
-                        }
                         break;
                     }
                     case LanguageKeyword::integer_scalar: {

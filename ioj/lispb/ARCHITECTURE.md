@@ -41,7 +41,7 @@ flowchart LR
 | Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
-| C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Traverse declared members and payloads to check dependencies and generated names. |
+| C++ export | Resolve representations, ownership, dependencies, includes, forward declarations and definition order. Check authored identifiers, module-level names, SoA names and packed encodings. |
 | Lowering | Build typed IR from the completed export, type graph and semantic model. Resolve reader includes when assembling a reader header. Append matching raw posts in encounter order to records and packed values. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
