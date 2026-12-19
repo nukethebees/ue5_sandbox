@@ -851,7 +851,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                     forms.token_span(tokens, declaration));
             }
 
-            auto& constructor{constructor_forms[record_id]};
+            auto& constructor{constructor_forms[record_id.index()]};
             if (constructor.value) {
                 return diagnostics.add<DiagnosticKind::duplicate_record_constructor>(
                     forms.token_span(tokens, declaration));
@@ -1191,7 +1191,7 @@ auto SchemaAnalyzer::analyze_external(FormId form, TypeId id) -> DiagnosticId {
     using Result = DiagnosticId;
     auto fields{read_fields(form, P::external_type, 1, nullptr, is_external_type_declarations)};
     RETURN_IF_ERROR(fields);
-    auto& default_value{graph.external_defaults[id]};
+    auto& default_value{graph.external_defaults[id.index()]};
 
     for (auto const& child : fields->declarations()) {
         if (default_value.kind != InitializerKind::absent) {

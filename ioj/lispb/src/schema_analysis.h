@@ -8,7 +8,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/semantic_model.h>
@@ -51,7 +50,7 @@ struct SchemaAnalyzer {
 
     std::set<TypeId> assigned;
 
-    Records::Column<FormId> constructor_forms;
+    std::vector<FormId> constructor_forms;
 
   private:
     enum class Edges { tables, aggregate };

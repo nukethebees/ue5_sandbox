@@ -2,7 +2,6 @@
 
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
-#include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
@@ -25,9 +24,8 @@ using TypeBitWidth = std::uint16_t;
 class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
-    IndexedColumn<SchemaInitializer, TaggedIndex<TypeId, LanguageKeyword::external_type>>
-        external_defaults;
 
+    std::vector<SchemaInitializer> external_defaults;
     Enums enums;
     EnumArrays enum_arrays;
     IntegerScalars integer_scalars;

@@ -56,7 +56,7 @@ auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaIniti
     if (value.kind == InitializerKind::type_default) {
         auto const ref{records.member_type[field]};
         if (ref.type.kind() == LanguageKeyword::external_type && ref.plain()) {
-            auto const external{graph.external_defaults[ref.type]};
+            auto const external{graph.external_defaults[ref.type.index()]};
             if (external.kind != InitializerKind::absent) {
                 return external;
             }
@@ -161,7 +161,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
     }
 
-    if (auto const constructor{constructor_forms[record]}; constructor.value) {
+    if (auto const constructor{constructor_forms[record.index()]}; constructor.value) {
         using Result = DiagnosticId;
         RETURN_IF_ERROR(analyze_constructor(record, constructor));
     }
