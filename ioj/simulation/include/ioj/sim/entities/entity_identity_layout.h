@@ -11,15 +11,17 @@
 namespace ioj::sim {
 using EntityTypeSizes = EnumArray<std::uint32_t, EntityType>;
 
+inline constexpr std::uint32_t player_capacity{1};
 inline constexpr EntityTypeSizes entity_lifetime_capacities{[] {
     EntityTypeSizes capacities{200'000};
+    capacities[EntityType::PlayerShip] = player_capacity;
     capacities[EntityType::Fighter] = 500'000;
     return capacities;
 }()};
 
 inline auto concurrent_capacities(settings::EntityLimits const& limits) -> EntityTypeSizes {
     EntityTypeSizes result;
-    result[EntityType::PlayerShip] = static_cast<std::uint32_t>(limits.player_ship.get());
+    result[EntityType::PlayerShip] = player_capacity;
     result[EntityType::Turret] = static_cast<std::uint32_t>(limits.turrets.get());
     result[EntityType::CapitalShip] = static_cast<std::uint32_t>(limits.capital_ships.get());
     result[EntityType::Fighter] = static_cast<std::uint32_t>(limits.fighters.get());

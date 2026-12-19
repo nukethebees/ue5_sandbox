@@ -39,17 +39,19 @@ struct EntityTables {
         assert(is_moving(type));
         return self.motion_.view(type);
     }
-    auto turning(this auto& self) { return self.turning_orientations_.view(EntityType::Fighter); }
+    auto turning(this auto& self, EntityType type) {
+        assert(is_turning(type));
+        return self.turning_orientations_.view(type);
+    }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
             return self.motion(type).locations();
         }
-        assert(is_stationary(type));
         return self.stationary_locations_.view(type).locations();
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
-            return self.turning().current();
+            return self.turning(type).current();
         }
         assert(is_fixed_orientation(type));
         return self.fixed_orientations_.view(type).orientations();
@@ -68,8 +70,6 @@ struct EntityTables {
 
   private:
     auto valid_removals(std::span<EntityId const> victims) const -> bool;
-    template <EntityType Type>
-    void remove_kind(std::span<EntityId const> victims);
 
     // Lifetime ID slots.
     tasks::ExecutorTable executors_;

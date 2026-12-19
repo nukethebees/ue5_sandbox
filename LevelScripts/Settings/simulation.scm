@@ -6,7 +6,6 @@
 
 (define default-entity-limits
   (entity-limits
-    :player-ship 200000
     :turrets 200000
     :capital-ships 200000
     :fighters 200000

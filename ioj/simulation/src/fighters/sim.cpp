@@ -139,7 +139,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter).right(n_new)};
     auto const velocities{motion.velocities()};
     auto const locations{motion.locations()};
-    auto const rotations{inputs.entity_tables.turning().right(n_new)};
+    auto const rotations{inputs.entity_tables.turning(EntityType::Fighter).right(n_new)};
     auto const current{rotations.current()};
     auto const desired{rotations.desired()};
     auto const fractions{rotations.fractions()};
@@ -341,7 +341,7 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const target_ids{data.target_ids()};
     auto const choices{data.avoidance_choice_indices()};
     auto const desired_aim{data.desired_aiming_directions().resolve()};
-    auto const rotations{inputs.entity_tables.turning()};
+    auto const rotations{inputs.entity_tables.turning(EntityType::Fighter)};
     auto const desired{rotations.desired()};
     auto const current{rotations.current()};
     auto const velocities{inputs.entity_tables.motion(EntityType::Fighter).velocities()};

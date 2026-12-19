@@ -2,20 +2,23 @@
   :bit-width 8
   :helpers (to-string traits to-serialized-string)
   :enum-array true
-  (value PlayerShip :display-name "Player Ship" :serialized-name "player_ship" :groups (team_agent))
+  (value PlayerShip
+    :display-name "Player Ship"
+    :serialized-name "player_ship"
+    :groups (team_agent moving turning))
   (value Turret
     :display-name "Turret"
     :serialized-name "turret"
-    :groups (team_agent stationary fixed_orientation))
+    :groups (team_agent fixed_orientation))
   (value CapitalShip
     :display-name "Capital Ship"
     :serialized-name "capital_ship"
-    :groups (team_agent stationary fixed_orientation))
+    :groups (team_agent fixed_orientation))
   (value Fighter
     :display-name "Capital Ship Fighter"
     :serialized-name "capital_ship_fighter"
     :groups (team_agent moving turning))
-  (value Mine :display-name "Mine" :serialized-name "mine" :groups (stationary))
+  (value Mine :display-name "Mine" :serialized-name "mine")
   (value Missile
     :display-name "Missile"
     :serialized-name "missile"

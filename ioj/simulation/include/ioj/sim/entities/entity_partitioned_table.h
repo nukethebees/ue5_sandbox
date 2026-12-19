@@ -16,7 +16,7 @@
 #include <span>
 
 namespace ioj::sim {
-template <typename Columns, auto const& Types>
+template <typename Columns, auto includes>
 class EntityPartitionedTable {
   public:
     using View = typename Columns::template resolved_view_for<false>;
@@ -26,7 +26,11 @@ class EntityPartitionedTable {
         : columns_{memory} {
         auto const capacities{concurrent_capacities(limits)};
         std::uint32_t total{};
-        for (auto const type : Types) {
+        for (auto const type : EnumTraits<EntityType>::values) {
+            if (!includes(type)) {
+                continue;
+            }
+
             chunks_[type] = {.offset = total, .capacity = capacities[type]};
             total += capacities[type];
         }
@@ -71,12 +75,12 @@ class EntityPartitionedTable {
     Columns columns_;
 };
 
-using EntityIdTable = EntityPartitionedTable<EntityIdColumns, EnumTraits<EntityType>::values>;
-using MotionTable = EntityPartitionedTable<MotionColumns, entity_type_moving_values>;
+using EntityIdTable = EntityPartitionedTable<EntityIdColumns, [](EntityType) { return true; }>;
+using MotionTable = EntityPartitionedTable<MotionColumns, is_moving>;
 using StationaryLocationsTable =
-    EntityPartitionedTable<StationaryLocationsColumns, entity_type_stationary_values>;
-using TurningOrientationsTable =
-    EntityPartitionedTable<TurningOrientationsColumns, entity_type_turning_values>;
+    EntityPartitionedTable<StationaryLocationsColumns,
+                           [](EntityType type) { return !is_moving(type); }>;
+using TurningOrientationsTable = EntityPartitionedTable<TurningOrientationsColumns, is_turning>;
 using FixedOrientationsTable =
-    EntityPartitionedTable<FixedOrientationsColumns, entity_type_fixed_orientation_values>;
+    EntityPartitionedTable<FixedOrientationsColumns, is_fixed_orientation>;
 } // namespace ioj::sim

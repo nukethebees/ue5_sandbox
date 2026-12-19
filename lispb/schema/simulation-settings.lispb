@@ -26,7 +26,6 @@
 
 (s7-settings-record EntityLimits
   (:tag "entity-limits")
-  (member player_ship settings_positive_int :default default-entity-limit)
   (member turrets settings_positive_int :default default-entity-limit)
   (member capital_ships settings_positive_int :default default-entity-limit)
   (member fighters settings_positive_int :default default-entity-limit)

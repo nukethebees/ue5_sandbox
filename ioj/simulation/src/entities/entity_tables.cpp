@@ -9,7 +9,6 @@
 #include <cmath>
 #include <cstdint>
 #include <unordered_set>
-#include <utility>
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
@@ -27,14 +26,12 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
 }
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
-    assert(is_moving(type) || is_stationary(type));
     auto const slots{is_moving(type) ? motion_.available(type)
                                      : stationary_locations_.available(type)};
     return std::min(slots, entity_lifetime_capacities[type] - ledger.issued_counts()[type]);
 }
 
 void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint32_t count) {
-    assert(is_moving(type) || is_stationary(type));
     assert(count > 0);
     assert(first_index < entity_lifetime_capacities[type]);
     assert(count <= entity_lifetime_capacities[type] - first_index);
@@ -67,7 +64,7 @@ auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bo
     }
 
     auto const type{victims.front().entity_type()};
-    if (!is_moving(type) && !is_stationary(type)) {
+    if (!victims.front().is_valid()) {
         return false;
     }
 
@@ -93,30 +90,35 @@ auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bo
     return true;
 }
 
-template <EntityType Type>
-void EntityTables::remove_kind(std::span<EntityId const> victims) {
-    auto dense{ids_by_row_.view(Type).entity_ids()};
-    auto lookup{std::span{ids_to_dense_row_indices_}.subspan(entity_identity_offsets[Type],
-                                                             entity_lifetime_capacities[Type])};
+void EntityTables::remove(std::span<EntityId const> victims) {
+    assert(valid_removals(victims));
+    if (victims.empty()) {
+        return;
+    }
+
+    auto const type{victims.front().entity_type()};
+    auto dense{ids_by_row_.view(type).entity_ids()};
+    auto lookup{std::span{ids_to_dense_row_indices_}.subspan(entity_identity_offsets[type],
+                                                             entity_lifetime_capacities[type])};
     // A subspan of our dense IDs must be consumed from the back before a swap overwrites it.
     auto const aliases_dense{victims.data() == &dense[lookup[victims.front().index()]]};
     auto const count{victims.size()};
     for (std::size_t i{}; i < count; ++i) {
         auto const id{victims[aliases_dense ? count - 1 - i : i]};
         auto const row{lookup[id.index()]};
-        if constexpr (is_moving(Type)) {
-            motion_.remove_at_swap(Type, row);
+        if (is_moving(type)) {
+            motion_.remove_at_swap(type, row);
         } else {
-            stationary_locations_.remove_at_swap(Type, row);
+            stationary_locations_.remove_at_swap(type, row);
         }
-        if constexpr (is_turning(Type)) {
-            turning_orientations_.remove_at_swap(Type, row);
-        } else if constexpr (is_fixed_orientation(Type)) {
-            fixed_orientations_.remove_at_swap(Type, row);
+        if (is_turning(type)) {
+            turning_orientations_.remove_at_swap(type, row);
+        } else if (is_fixed_orientation(type)) {
+            fixed_orientations_.remove_at_swap(type, row);
         }
 
         auto const moved{dense.back()};
-        ids_by_row_.remove_at_swap(Type, row);
+        ids_by_row_.remove_at_swap(type, row);
         lookup[moved.index()] = row;
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -130,27 +132,6 @@ void EntityTables::remove_kind(std::span<EntityId const> victims) {
     }
 }
 
-void EntityTables::remove(std::span<EntityId const> victims) {
-    assert(valid_removals(victims));
-    if (victims.empty()) {
-        return;
-    }
-    switch (victims.front().entity_type()) {
-        using enum EntityType;
-        case Fighter:
-            return remove_kind<Fighter>(victims);
-        case CapitalShip:
-            return remove_kind<CapitalShip>(victims);
-        case Turret:
-            return remove_kind<Turret>(victims);
-        case Missile:
-            return remove_kind<Missile>(victims);
-        case Mine:
-            return remove_kind<Mine>(victims);
-        default:
-            std::unreachable();
-    }
-}
 void EntityTables::update_orientations() {
     auto const rows{turning_orientations_.view(EntityType::Fighter)};
     auto const current{rows.current()};
@@ -184,7 +165,7 @@ void EntityTables::update_orientations() {
 }
 
 void EntityTables::integrate_motion(float dt) {
-    for (auto const type : entity_type_moving_values) {
+    for (auto const type : {EntityType::Fighter, EntityType::Missile}) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
