@@ -29,7 +29,7 @@ TEST(Lowering, OrdersTypedFieldsInFlattenedRecordsAndUnionPayloads) {
 (packed-record Payload (member count U8))
 (tagged-union Action (tag Kind) (case Move Payload) (case Stop))
 (packed-record Packet (member details Details) (member action Action))
-(export-cpp (header "Packet.h" Packet Action Payload Kind Mode))
+(export-cpp (header "Packet.h" Packet Action Payload Mode))
 )"))};
 
     auto const& output{files.front().content};
