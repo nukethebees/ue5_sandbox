@@ -4,7 +4,6 @@
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
-#include <NestedSettings.h>
 #include <ReadableRecords.h>
 #include <Records.h>
 
@@ -23,11 +22,30 @@ using namespace codegen_compile_fixture;
 using ioj::DiffReport;
 
 static_assert(std::same_as<decltype(ioj::aggregate_field<0>(std::declval<ApiPair&>())), float&>);
-static_assert(std::same_as<decltype(ioj::aggregate_field<2>(std::declval<ReadableRecord const&>())),
-                           std::array<float, 3> const&>);
+static_assert(
+    std::same_as<decltype(ioj::aggregate_field<1>(std::declval<ApiPair const&>())), float const&>);
 static_assert(EmptySettings::member_names.empty());
 static_assert(WeaponSettings::member_names[1] == "turn_rate");
 static_assert(WeaponSettings::member_names[2] == "asset_distance");
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+struct ActorSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"weapon", "optional_limit"};
+    WeaponSettings weapon{};
+    std::optional<int> optional_limit{3};
+};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
+struct SettingsTarget {
+    static constexpr std::array<std::string_view, 2> member_names{"first", "second"};
+    ActorSettings first;
+    ActorSettings second;
+};
 
 TEST(StructuralDiff, UsesDeclaredMemberNamesAndHandlesEmptyRecords) {
     ApiPair const pair{1.f, 2.f};

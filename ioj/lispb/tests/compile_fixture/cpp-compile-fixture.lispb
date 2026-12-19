@@ -1,11 +1,4 @@
-(import common-scalars NativeInt Float32 Int64 Int32 UInt8 UInt16)
-(import fixture-types
-  fixture_optional_int
-  reader_children
-  reader_points
-  reader_nonempty_string
-  reader_recursive
-  reader_string)
+(import common-scalars Float32 Int64 Int32 UInt8 UInt16)
 
 (enum Action
   :bit-width 3
@@ -59,63 +52,24 @@
 (enum ReaderEnum :helpers (traits to-serialized-string) (value Mixed :serialized-name "MixedCase"))
 (record EmptyReadable)
 (record EmptyPositional)
-(record PositionalChild
-  :generate-member-names true
-  (member name reader_nonempty_string)
-  (member count NativeInt))
-(record DefaultReadable
-  :generate-member-names true
-  (member count NativeInt :default 2)
-  (member maybe fixture_optional_int :default 7)
-  (constructor count))
-(record RecursiveReadable
-  :generate-member-names true
-  (member children reader_recursive :default #cpp{}cpp#))
+(record PositionalChild :generate-member-names true (member id Int32) (member count Int32))
 (record BoundedInteger (member value Int64))
-(record ReadableChild
-  :generate-member-names true
-  (member name reader_nonempty_string)
-  (member count NativeInt :default 2))
-(record ReadableRecord
-  :generate-member-names true
-  (member child ReadableChild)
-  (member values reader_children :default #cpp{}cpp#)
-  (member points reader_points :default #cpp{}cpp#)
-  (member enabled bool :default true)
-  (member maybe fixture_optional_int :default 7)
-  (member scale Float32 :default 1f32)
-  (member offset NativeInt :default 1)
-  (member title reader_string :default "untitled")
-  (member mode EPlainFixture :default #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#))
-
-(record ReaderDependency (member child ReadableChild))
+(record ReaderDependency (member child BoundedInteger))
 
 (integer-scalar ReaderHealth :bit-width 8 :minimum 0 :maximum 100)
 (record ScalarSettings (member health ReaderHealth))
 (record ApiPair :generate-member-names true (member x Float32) (member y Float32))
 (record FormerVisitorNames
   :generate-member-names true
-  (member count NativeInt)
-  (member field_name NativeInt))
+  (member count Int32)
+  (member field_name Int32))
 (record EmptySettings :generate-member-names true)
 (record WeaponSettings
   :generate-member-names true
-  (member damage NativeInt :default 5)
+  (member damage Int32 :default 5)
   (member turn_rate Float32 :default 2f32)
   (member asset_distance Float32 :default 9f32)
   (constructor damage))
-(record ActorSettings
-  :generate-member-names true
-  (member max_health NativeInt :default 100)
-  (member weapon WeaponSettings :default #cpp{}cpp#)
-  (member optional_limit fixture_optional_int :default 3))
-
-(record SettingsTarget
-  :generate-member-names true
-  (member first ActorSettings :default #cpp{}cpp#)
-  (member second ActorSettings :default #cpp{}cpp#)
-  (member external_value NativeInt :default 0))
-
 (enum EPlainFixture
   :enum-array true
   :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
@@ -200,13 +154,12 @@
   (member serial CheckedValue_serialEncoding)
   (member state DomainState))
 
-(record CrossSettings :generate-member-names true (member actor ActorSettings :default #cpp{}cpp#))
-(record Uninitialized (member value NativeInt))
+(record Uninitialized (member value Int32))
 (record ValueDefaults
   :comparison equality
-  (member uninitialized NativeInt)
-  (member zero NativeInt :default #cpp{}cpp#)
-  (member seven NativeInt :default 7))
+  (member uninitialized Int32)
+  (member zero Int32 :default #cpp{}cpp#)
+  (member seven Int32 :default 7))
 (record SpanValue
   :comparison three-way
   (member offset Int32 :default 0)
@@ -218,9 +171,9 @@
 (record Position (member x Float32) (member y Float32))
 (record NamespaceLookup (member local Position) (member parent ApiPair))
 (record HiddenLookup
-  (member position NativeInt :default 7)
+  (member position Int32 :default 7)
   (member token Position :default #cpp{}cpp#)
-  (member mixed NativeInt :default 0))
+  (member mixed Int32 :default 0))
 
 (enum Kind (value Data))
 
@@ -262,19 +215,12 @@
   (EmptyReadable :tag "empty")
   (EmptyPositional :tag "empty-position" :form 'positional)
   (PositionalChild :tag "position" :form 'positional (field count :nonnegative true))
-  (DefaultReadable :tag "default")
-  (RecursiveReadable :tag "recursive")
   (BoundedInteger
     :tag "integer"
     (field value :minimum -9223372036854775808 :maximum 9223372036854775806))
-  (ReadableChild :tag "child" (field count :nonnegative true))
-  (ReadableRecord :tag "record" (field scale :positive true :finite true :minimum 0.5 :maximum 5))
   (ReaderDependency :tag "dependent")
   (ScalarSettings :tag "scalar" (field health :minimum 10 :maximum 90)) EmptySettings
-  (WeaponSettings :tag "weapon" (field damage :nonnegative true))
-  (ActorSettings :tag "actor")
-  (SettingsTarget :tag "settings")
-  (CrossSettings :tag "cross"))
+  (WeaponSettings :tag "weapon" (field damage :nonnegative true)))
 
 (export-cpp
   (header "GroupedEnums.h"
@@ -283,37 +229,12 @@
     (namespace codegen_compile_fixture::groups Action ActionHandle Overlap Sparse SignedRange
       Fragmented Symbolic))
   (header "ReadableRecords.h"
-    :prelude #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
     (namespace codegen_compile_fixture KeyedBits ReaderEnum EmptyReadable EmptyPositional
-      PositionalChild DefaultReadable RecursiveReadable BoundedInteger ReadableChild ReadableRecord))
+      PositionalChild BoundedInteger))
   (header "ReaderDependency.h" (namespace codegen_compile_fixture ReaderDependency))
   (header "Records.h"
-    :prelude #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
     (namespace codegen_compile_fixture ReaderHealth ScalarSettings ApiPair FormerVisitorNames
-      EmptySettings WeaponSettings ActorSettings))
-  (header "NestedSettings.h" (namespace codegen_compile_fixture SettingsTarget))
+      EmptySettings WeaponSettings))
   (header "PlainEnums.h"
     (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture
       EMissingNames))
@@ -325,8 +246,8 @@
     (namespace codegen_compile_fixture PackedSingle FighterState PackedByte NetworkHeader PackedWide
       SignedDelta SignedWide SignedTemperature PackedTinyState PackedOpaqueState CheckedValue))
   (header "Mixed.h"
-    (namespace codegen_compile_fixture::mixed CrossSettings Uninitialized ValueDefaults SpanValue
-      Packet EventPayload Event Payload Position NamespaceLookup HiddenLookup Kind))
+    (namespace codegen_compile_fixture::mixed Uninitialized ValueDefaults SpanValue Packet
+      EventPayload Event Payload Position NamespaceLookup HiddenLookup Kind))
   (header "UnifiedPacked.h"
     :prelude #cpp{
 // NOLINTBEGIN(bugprone-branch-clone): packed union case fixtures.

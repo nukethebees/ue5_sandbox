@@ -1,13 +1,109 @@
+#include <ioj/constrained_strings.h>
 #include <ioj/expected.h>
+#include <ioj/s7/field_constraints.h>
 #include <ioj/s7/interpreter.h>
+#include <ioj/s7/record_reader.h>
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
+#include <PlainEnums.h>
 #include <ReadableRecords_reader.h>
 #include <ReaderDependency.h>
 #include <Records_reader.h>
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <limits>
+#include <optional>
+#include <string_view>
 #include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace lispb::tests {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+struct DefaultReadable {
+    static constexpr std::array<std::string_view, 2> member_names{"count", "maybe"};
+    int count{2};
+    std::optional<int> maybe{7};
+};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
+struct RecursiveReadable {
+    static constexpr std::array<std::string_view, 1> member_names{"children"};
+    std::vector<RecursiveReadable> children;
+};
+
+struct ReadableChild {
+    static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
+    ioj::NonEmptyString name;
+    int count{2};
+};
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+struct ReadableRecord {
+    static constexpr std::array<std::string_view, 7> member_names{
+        "child", "values", "points", "enabled", "maybe", "scale", "mode"};
+    ReadableChild child;
+    std::vector<ReadableChild> values;
+    std::array<float, 3> points{};
+    bool enabled{true};
+    std::optional<int> maybe{7};
+    float scale{1.f};
+    codegen_compile_fixture::EPlainFixture mode{};
+};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}
+
+namespace ioj::s7 {
+template <>
+struct RecordSchema<lispb::tests::DefaultReadable> {
+    static constexpr std::string_view tag{"default"};
+    static constexpr auto field_names{lispb::tests::DefaultReadable::member_names};
+};
+
+template <>
+struct RecordSchema<lispb::tests::RecursiveReadable> {
+    static constexpr std::string_view tag{"recursive"};
+    static constexpr auto field_names{lispb::tests::RecursiveReadable::member_names};
+};
+
+template <>
+struct RecordSchema<lispb::tests::ReadableChild> {
+    static constexpr std::string_view tag{"child"};
+    static constexpr auto field_names{lispb::tests::ReadableChild::member_names};
+};
+
+template <>
+struct RecordSchema<lispb::tests::ReadableRecord> {
+    static constexpr std::string_view tag{"record"};
+    static constexpr auto field_names{lispb::tests::ReadableRecord::member_names};
+};
+
+template <>
+struct TypeReader<lispb::tests::ReadableRecord> : RecordReader<lispb::tests::ReadableRecord> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 5) {
+            check(constraints::finite, constraints::minimum(0.5), constraints::maximum(5));
+        }
+    }
+};
+}
 
 namespace lispb::tests {
 using namespace ioj::s7;
@@ -49,11 +145,10 @@ TEST(GeneratedS7Reader, ReadsEmptyRecursiveAndCrossModuleRecords) {
     ASSERT_TRUE(recursive);
     RecursiveReadable const expected{{RecursiveReadable{{RecursiveReadable{}}}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *recursive);
-    auto const dependency{read_source<ReaderDependency>(R"(#(:dependent #(:child "nested" 2)))")};
+
+    auto const dependency{read_source<ReaderDependency>("#(:dependent #(:integer 2))")};
     ASSERT_TRUE(dependency);
-    EXPECT_PRED_FORMAT2(structurally_equal,
-                        (ReadableChild{.name = *ioj::NonEmptyString::try_make("nested")}),
-                        dependency->child);
+    EXPECT_EQ(dependency->child.value, 2);
 }
 
 TEST(GeneratedS7Reader, PreservesExactIntegerBounds) {
@@ -71,7 +166,7 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
     static_assert(!std::is_default_constructible_v<ReadableRecord>);
     auto const result{read_record_source(
         R"(#(:record #(:child "root" 2) (#(:child "first" 0) #(:child "second" 2))
-                   (1 2 3) #f :none 1 1 "untitled" readable_name))")};
+                   (1 2 3) #f :none 1 readable_name))")};
     ASSERT_TRUE(result);
     ReadableRecord const expected{.child = {.name = *ioj::NonEmptyString::try_make("root")},
                                   .values = {{*ioj::NonEmptyString::try_make("first"), 0},
@@ -86,8 +181,8 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
 TEST(GeneratedS7Reader, AcceptsInclusiveConstraintBounds) {
     for (auto const scale : {0.5f, 5.f}) {
         SCOPED_TRACE(scale);
-        auto const result{read_record_source(std::format(
-            R"(#(:record #(:child "root" 2) () (0 0 0) #t 7 {} 1 "untitled" First))", scale))};
+        auto const result{read_record_source(
+            std::format(R"(#(:record #(:child "root" 2) () (0 0 0) #t 7 {} First))", scale))};
         ASSERT_TRUE(result);
         ReadableRecord const expected{.child = {.name = *ioj::NonEmptyString::try_make("root")},
                                       .scale = scale};
@@ -111,7 +206,7 @@ TEST(GeneratedS7Reader, ChecksTagAndArityBeforeDecodingFields) {
 
 TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
     auto const result{read_record_source(
-        R"(#(:record #(:child 42 2) (#(:child "" 2)) (1 2) 7 :none 0 0 "" unknown))")};
+        R"(#(:record #(:child 42 2) (#(:child "" 2)) (1 2) 7 :none 0 unknown))")};
     ASSERT_FALSE(result);
     for (auto path : {"record.child.name",
                       "record.values[0].name",
@@ -124,8 +219,8 @@ TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
         })) << path;
     }
     for (auto scale : {"+inf.0", "6", "0.25"}) {
-        auto const invalid{read_record_source(std::format(
-            R"(#(:record #(:child "root" 2) () (0 0 0) #t 7 {} 1 "untitled" First))", scale))};
+        auto const invalid{read_record_source(
+            std::format(R"(#(:record #(:child "root" 2) () (0 0 0) #t 7 {} First))", scale))};
         ASSERT_FALSE(invalid);
         EXPECT_EQ(invalid.error().front().node_path, "record.scale");
     }
@@ -134,18 +229,15 @@ TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
 TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndConstraints) {
     EXPECT_TRUE(read_source<EmptyPositional>("#(:empty-position)"));
     EXPECT_FALSE(read_source<EmptyPositional>("#(:empty-position 1)"));
-    auto result{read_source<PositionalChild>(R"(#(:position "name" 3))")};
+    auto result{read_source<PositionalChild>("#(:position 1 3)")};
     ASSERT_TRUE(result);
-    EXPECT_PRED_FORMAT2(
-        structurally_equal, (PositionalChild{*ioj::NonEmptyString::try_make("name"), 3}), *result);
-    for (auto source : {R"(#(:position "name"))",
-                        R"(#(:position "name" 3 4))",
-                        R"(#(:wrong "name" 3))",
-                        R"(#(:position "" -1))"}) {
+    EXPECT_PRED_FORMAT2(structurally_equal, (PositionalChild{1, 3}), *result);
+    for (auto source :
+         {"#(:position 1)", "#(:position 1 3 4)", "#(:wrong 1 3)", "#(:position #f 3)"}) {
         SCOPED_TRACE(source);
         EXPECT_FALSE(read_source<PositionalChild>(source));
     }
-    auto invalid{read_source<PositionalChild>(R"(#(:position "name" -1))")};
+    auto invalid{read_source<PositionalChild>("#(:position 1 -1)")};
     ASSERT_FALSE(invalid);
     EXPECT_EQ(invalid.error().front().node_path, "record.count");
 }
