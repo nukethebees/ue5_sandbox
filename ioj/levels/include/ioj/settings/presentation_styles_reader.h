@@ -14,11 +14,11 @@ template <>
 struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
     }
 };
@@ -27,8 +27,8 @@ struct TypeReader<settings::CollisionVisualization>
     : RecordReader<settings::CollisionVisualization> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
     }
 };

@@ -13,14 +13,16 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
-    static constexpr std::array<std::size_t, 1> allows_none{0ULL};
+    static constexpr std::array<std::size_t, 1> allows_none{0U};
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 5ULL) {
-            check(constraints::finite, constraints::minimum(0ULL));
+        if constexpr (I == 5U) {
+            check(ioj::s7::constraints::finite, ioj::s7::constraints::minimum(0));
         }
-        if constexpr (I == 6ULL) {
-            check(constraints::finite, constraints::minimum(50ULL), constraints::maximum(100ULL));
+        if constexpr (I == 6U) {
+            check(ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(50),
+                  ioj::s7::constraints::maximum(100));
         }
     }
 };

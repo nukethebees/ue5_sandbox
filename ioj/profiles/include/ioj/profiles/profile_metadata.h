@@ -24,6 +24,4 @@ struct RecordSchema<profiles::ProfileMetadata> {
     static constexpr std::array<std::string_view, 3> field_names{
         "profile-id", "display-name", "created-at"};
 };
-template <>
-struct TypeReader<profiles::ProfileMetadata>;
 } // namespace ioj::s7

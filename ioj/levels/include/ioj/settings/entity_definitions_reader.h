@@ -13,8 +13,8 @@ template <>
 struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDefinition> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };

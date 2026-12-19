@@ -33,199 +33,193 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     clang_format_failed_for_generated_output = 17,
     cpp_initializer_is_below_int64_min = 18,
     expected_a_scalar_initializer_or_cpp_expression = 19,
-    only_one_projections_form_is_permitted = 20,
-    only_one_s7_projection_is_permitted = 21,
-    enum_description_must_fit_on_one_comment_line = 22,
-    member_s7_requires_an_s7_projection = 23,
-    only_one_member_s7_form_is_permitted = 24,
-    expected_enum_accessor_enum_enumerator = 25,
-    expected_a_lispb_enum_reference = 26,
-    expected_a_numeric_bound = 27,
-    s7_integer_bound_is_below_the_signed_64_bit_range = 28,
-    s7_field_minimum_exceeds_maximum = 29,
-    expected_equality_or_three_way = 30,
-    duplicate_record_constructor = 31,
-    duplicate_constructor_argument = 32,
-    tagged_union_has_more_than_one_tag = 33,
-    tagged_union_requires_at_least_one_case = 34,
-    integer_scalar_requires_bit_width_or_both_minimum_and_maximum = 35,
-    lispb_format_requires_one_format_form = 36,
-    expected_a_positive_integer = 37,
-    packed_record_does_not_support_native_record_member_names = 38,
-    record_initializer_must_be_a_brace_initializer_expression_list = 39,
-    soa_equivalent_member_mapping_requires_an_equivalent_type = 40,
-    soa_equivalent_accessor_requires_a_member_mapping = 41,
-    soa_equivalent_member_mappings_must_cover_every_column = 42,
-    an_unnamed_closure_type_must_be_named_through_its_owning = 43,
-    cpp_environment_id_capacity_exceeded = 44,
-    cpp_external_declaration_id_capacity_exceeded = 45,
-    expected_a_numeric_literal = 46,
-    recursive_macro_expansion_or_expansion_limit_exceeded = 47,
-    unknown_evaluation_form = 48,
-    splice_requires_a_sibling_expansion_context = 49,
-    gensym_expects_no_arguments = 50,
-    expected_let_name_value_body = 51,
-    expected_name_value_in_let = 52,
-    duplicate_let_binding = 53,
-    quotation_requires_one_operand = 54,
-    unquote_outside_quasiquote = 55,
-    unquote_splicing_requires_a_quasiquoted_list = 56,
-    floating_result_out_of_range = 57,
-    expected_for_list_pattern_sequence_body = 58,
-    expected_pattern_sequence_in_for_list = 59,
-    expected_a_distinct_binding_name_in_for_list = 60,
-    for_list_requires_list_syntax = 61,
-    unquote_splicing_requires_one_operand = 62,
-    unquote_splicing_requires_list_syntax = 63,
-    expected_a_property_or_nested_declaration = 64,
-    nested_declaration_must_begin_with_a_symbol = 65,
-    reserved_gensym_prefix = 66,
-    invalid_numeric_literal = 67,
-    float32_literal_out_of_range = 68,
-    float64_literal_out_of_range = 69,
-    invalid_floating_point_literal = 70,
-    integer_literal_out_of_range = 71,
-    invalid_integer_literal = 72,
-    unterminated_text_literal = 73,
-    unsupported_text_escape = 74,
-    expected_defmacro_name_parameters_expression = 75,
-    invalid_macro_name = 76,
-    rest_requires_one_final_parameter = 77,
-    invalid_or_duplicate_macro_parameter = 78,
-    expected_exactly_one_expanded_expression = 79,
-    invalid_binding_declaration = 80,
-    macro_must_return_syntax = 81,
-    unexpected_binding_form = 82,
-    expected_expression = 83,
-    reader_prefix_requires_an_operand = 84,
-    expected_closing_parenthesis = 85,
-    expected_fmt_all_file = 86,
-    packed_projection_has_no_fixed_width_encoding = 87,
-    packed_cpp_owners_require_an_encoding_between_1_and_64 = 88,
-    invalid_value_exceeds_the_owning_storage = 89,
-    packed_enum_members_require_an_unsigned_encoding = 90,
-    tagged_union_discriminator_and_payload_exceed_the_encoding = 91,
-    unknown_documentation_root = 92,
-    unknown_top_level_lispb_declaration = 93,
-    cpp_complete_definition_dependency_cycle = 94,
-    invalid_s7_field_name = 95,
-    duplicate_s7_field_name = 96,
-    no_clang_format_found_for_generated_file = 97,
-    unsupported_s7_constructor = 98,
-    invalid_s7_constructor_tag = 99,
-    duplicate_s7_record_tag = 100,
-    duplicate_s7_record_function = 101,
-    duplicate_generated_output_path = 102,
-    generated_output_path_is_outside_the_output_root = 103,
-    generated_output_path_escapes_the_output_root = 104,
-    generated_output_file_must_not_be_a_symbolic_link = 105,
-    duplicate_module = 106,
-    must_be_a_list = 107,
-    unterminated_raw_string = 108,
-    missing_or_unsupported_input = 109,
-    invalid_cpp_export = 110,
-    duplicate_cpp_export = 111,
-    unknown_logical_type_reference = 112,
-    cyclic_nested_soa = 113,
-    illegal_by_value_aggregate_cycle = 114,
-    conflicting_scalar_descriptions_for_cpp_type = 115,
-    must_not_be_empty = 116,
-    module_header_must_not_be_empty = 117,
-    unsupported_type_default = 118,
-    incompatible_scalar_initializer = 119,
-    requires_a_boolean_initializer = 120,
-    requires_an_integer_initializer = 121,
-    integer_initializer_is_out_of_range = 122,
-    requires_a_numeric_initializer = 123,
-    initializer_exceeds_float_range = 124,
-    has_an_invalid_or_duplicate_helper = 125,
-    enum_formatter_requires_the_to_string_helper = 126,
-    must_have_values = 127,
-    enum_cycling_requires_real_values_with_known_unique_codes = 128,
-    enum_string_conversions_require_known_unique_codes = 129,
-    aliases_with_the_same_numeric_value_must_have_identical_groups = 130,
-    is_unknown = 131,
-    has_a_gap_in_its_numeric_values = 132,
-    index_must_be_an_enum_with_enum_array_true = 133,
-    cannot_contain_another_enum_array = 134,
-    generated_member_names_conflicts_with_record_name = 135,
-    generated_member_names_conflicts_with_member_name = 136,
-    enum_accessor_requires_a_declared_enum = 137,
-    packed_member_bounds_belong_to_its_scalar_definition = 138,
-    tagged_union_needs_unique_nonnegative_numeric_tag_codes = 139,
-    minimum_exceeds_maximum = 140,
-    unsigned_domain_contains_a_negative_value = 141,
-    is_negative_in_an_unsigned_domain = 142,
-    domain_does_not_fit_the_supported_1_64_bit_range = 143,
-    table_must_have_columns = 144,
-    single_allocation_leaf_would_generate_reserved_identifiers = 145,
-    member_collides_with_compact_view_api = 146,
-    single_allocation_flattened_leaf_name_collision = 147,
-    duplicate_binding = 148,
-    cyclic_definition = 149,
-    unbound_symbol = 150,
-    expected_number_got = 151,
-    must_be_true_or_false = 152,
-    is_out_of_range = 153,
-    property_requires_a_value = 154,
-    duplicate_property = 155,
-    unknown_property = 156,
-    unexpected_nested_declaration = 157,
-    must_be_text_or_a_symbol = 158,
-    unknown_action = 159,
-    unknown_lispb_module = 160,
-    cannot_load_module = 161,
-    enum_domain_overflow = 162,
-    expected_integer_got_float64 = 163,
-    expected_integer_got_float32 = 164,
-    must_be_in_the_range_got = 165,
-    incompatible_operand = 166,
-    has_duplicate_code_value = 167,
-    tagged_union_payload_has_no_fixed_width_encoding = 168,
-    module_does_not_define = 169,
-    cannot_launch_clang_format = 170,
-    cannot_write_temporary_clang_format_input = 171,
-    cannot_write_temporary_clang_format_file_list = 172,
-    cannot_read_formatted_generated_output = 173,
-    cannot_resolve_generated_output_root = 174,
-    cannot_resolve_generated_output_directory = 175,
-    cannot_inspect_generated_output_path = 176,
-    cannot_replace_generated_file = 177,
-    cannot_write_generated_file = 178,
-    failed_while_writing_generated_file = 179,
-    record_has_ambiguous_field = 180,
-    unknown_constructor_member = 181,
-    omitted_member_requires_initializer = 182,
-    cannot_open = 183,
-    cannot_write = 184,
-    missing_cpp_owner = 185,
-    collides_with_generated_api = 186,
-    must_be_a_cpp_identifier = 187,
-    must_not_be_a_reserved_cpp_identifier = 188,
-    must_be_a_qualified_cpp_identifier = 189,
-    contains_duplicate_name = 190,
-    value_requires_a_serialized_name = 191,
-    unknown_accessor_enumerator = 192,
-    duplicate_enum_accessor_key = 193,
-    has_duplicate_code = 194,
-    generated_cpp_name_collision_in_module = 195,
-    must_be_an_integer_got = 196,
-    unknown_keyword = 197,
-    unterminated_raw_literal_expected = 198,
-    cannot_open_lispb_source = 199,
-    cannot_resolve_path = 200,
-    cannot_create_directory = 201,
-    cannot_remove_file = 202,
-    cannot_inspect_path = 203,
-    cannot_read_file = 204,
-    implicit_enumerator_overflow = 205,
-    enum_array_enum_value_must_have_the_zero_based_contiguous = 206,
-    insufficient_enum_bit_width = 207,
-    bit_width_is_smaller_than_the_required_bits = 208,
-    requires_a_nonnegative_integer_got = 209,
-    macro_expects_arguments = 210,
-    for_list_expects_a_row_with_fields = 211,
-    integer_multiplication_overflow = 212,
+    enum_description_must_fit_on_one_comment_line = 20,
+    expected_enum_accessor_enum_enumerator = 21,
+    expected_a_lispb_enum_reference = 22,
+    expected_a_numeric_bound = 23,
+    s7_integer_bound_is_below_the_signed_64_bit_range = 24,
+    s7_field_minimum_exceeds_maximum = 25,
+    expected_equality_or_three_way = 26,
+    duplicate_record_constructor = 27,
+    duplicate_constructor_argument = 28,
+    tagged_union_has_more_than_one_tag = 29,
+    tagged_union_requires_at_least_one_case = 30,
+    integer_scalar_requires_bit_width_or_both_minimum_and_maximum = 31,
+    lispb_format_requires_one_format_form = 32,
+    expected_a_positive_integer = 33,
+    packed_record_does_not_support_native_record_member_names = 34,
+    record_initializer_must_be_a_brace_initializer_expression_list = 35,
+    soa_equivalent_member_mapping_requires_an_equivalent_type = 36,
+    soa_equivalent_accessor_requires_a_member_mapping = 37,
+    soa_equivalent_member_mappings_must_cover_every_column = 38,
+    cpp_environment_id_capacity_exceeded = 39,
+    cpp_external_declaration_id_capacity_exceeded = 40,
+    expected_a_numeric_literal = 41,
+    recursive_macro_expansion_or_expansion_limit_exceeded = 42,
+    unknown_evaluation_form = 43,
+    splice_requires_a_sibling_expansion_context = 44,
+    gensym_expects_no_arguments = 45,
+    expected_let_name_value_body = 46,
+    expected_name_value_in_let = 47,
+    duplicate_let_binding = 48,
+    quotation_requires_one_operand = 49,
+    unquote_outside_quasiquote = 50,
+    unquote_splicing_requires_a_quasiquoted_list = 51,
+    floating_result_out_of_range = 52,
+    expected_for_list_pattern_sequence_body = 53,
+    expected_pattern_sequence_in_for_list = 54,
+    expected_a_distinct_binding_name_in_for_list = 55,
+    for_list_requires_list_syntax = 56,
+    unquote_splicing_requires_one_operand = 57,
+    unquote_splicing_requires_list_syntax = 58,
+    expected_a_property_or_nested_declaration = 59,
+    nested_declaration_must_begin_with_a_symbol = 60,
+    reserved_gensym_prefix = 61,
+    invalid_numeric_literal = 62,
+    float32_literal_out_of_range = 63,
+    float64_literal_out_of_range = 64,
+    invalid_floating_point_literal = 65,
+    integer_literal_out_of_range = 66,
+    invalid_integer_literal = 67,
+    unterminated_text_literal = 68,
+    unsupported_text_escape = 69,
+    expected_defmacro_name_parameters_expression = 70,
+    invalid_macro_name = 71,
+    rest_requires_one_final_parameter = 72,
+    invalid_or_duplicate_macro_parameter = 73,
+    expected_exactly_one_expanded_expression = 74,
+    invalid_binding_declaration = 75,
+    macro_must_return_syntax = 76,
+    unexpected_binding_form = 77,
+    expected_expression = 78,
+    reader_prefix_requires_an_operand = 79,
+    expected_closing_parenthesis = 80,
+    expected_fmt_all_file = 81,
+    packed_projection_has_no_fixed_width_encoding = 82,
+    packed_cpp_owners_require_an_encoding_between_1_and_64 = 83,
+    invalid_value_exceeds_the_owning_storage = 84,
+    packed_enum_members_require_an_unsigned_encoding = 85,
+    tagged_union_discriminator_and_payload_exceed_the_encoding = 86,
+    unknown_documentation_root = 87,
+    unknown_top_level_lispb_declaration = 88,
+    cpp_complete_definition_dependency_cycle = 89,
+    invalid_s7_field_name = 90,
+    duplicate_s7_field_name = 91,
+    no_clang_format_found_for_generated_file = 92,
+    unsupported_s7_constructor = 93,
+    invalid_s7_constructor_tag = 94,
+    duplicate_s7_record_tag = 95,
+    duplicate_s7_record_function = 96,
+    duplicate_generated_output_path = 97,
+    generated_output_path_is_outside_the_output_root = 98,
+    generated_output_path_escapes_the_output_root = 99,
+    generated_output_file_must_not_be_a_symbolic_link = 100,
+    duplicate_module = 101,
+    must_be_a_list = 102,
+    unterminated_raw_string = 103,
+    missing_or_unsupported_input = 104,
+    unknown_logical_type_reference = 105,
+    cyclic_nested_soa = 106,
+    illegal_by_value_aggregate_cycle = 107,
+    conflicting_scalar_descriptions_for_cpp_type = 108,
+    must_not_be_empty = 109,
+    module_header_must_not_be_empty = 110,
+    unsupported_type_default = 111,
+    incompatible_scalar_initializer = 112,
+    requires_a_boolean_initializer = 113,
+    requires_an_integer_initializer = 114,
+    integer_initializer_is_out_of_range = 115,
+    requires_a_numeric_initializer = 116,
+    initializer_exceeds_float_range = 117,
+    has_an_invalid_or_duplicate_helper = 118,
+    enum_formatter_requires_the_to_string_helper = 119,
+    must_have_values = 120,
+    enum_cycling_requires_real_values_with_known_unique_codes = 121,
+    enum_string_conversions_require_known_unique_codes = 122,
+    aliases_with_the_same_numeric_value_must_have_identical_groups = 123,
+    is_unknown = 124,
+    has_a_gap_in_its_numeric_values = 125,
+    index_must_be_an_enum_with_enum_array_true = 126,
+    cannot_contain_another_enum_array = 127,
+    generated_member_names_conflicts_with_record_name = 128,
+    generated_member_names_conflicts_with_member_name = 129,
+    enum_accessor_requires_a_declared_enum = 130,
+    tagged_union_needs_unique_nonnegative_numeric_tag_codes = 131,
+    minimum_exceeds_maximum = 132,
+    unsigned_domain_contains_a_negative_value = 133,
+    is_negative_in_an_unsigned_domain = 134,
+    domain_does_not_fit_the_supported_1_64_bit_range = 135,
+    table_must_have_columns = 136,
+    single_allocation_leaf_would_generate_reserved_identifiers = 137,
+    member_collides_with_compact_view_api = 138,
+    single_allocation_flattened_leaf_name_collision = 139,
+    duplicate_binding = 140,
+    cyclic_definition = 141,
+    unbound_symbol = 142,
+    expected_number_got = 143,
+    must_be_true_or_false = 144,
+    is_out_of_range = 145,
+    property_requires_a_value = 146,
+    duplicate_property = 147,
+    unknown_property = 148,
+    unexpected_nested_declaration = 149,
+    must_be_text_or_a_symbol = 150,
+    unknown_action = 151,
+    unknown_lispb_module = 152,
+    cannot_load_module = 153,
+    enum_domain_overflow = 154,
+    expected_integer_got_float64 = 155,
+    expected_integer_got_float32 = 156,
+    must_be_in_the_range_got = 157,
+    incompatible_operand = 158,
+    has_duplicate_code_value = 159,
+    invalid_export = 160,
+    duplicate_export = 161,
+    tagged_union_payload_has_no_fixed_width_encoding = 162,
+    module_does_not_define = 163,
+    cannot_launch_clang_format = 164,
+    cannot_write_temporary_clang_format_input = 165,
+    cannot_write_temporary_clang_format_file_list = 166,
+    cannot_read_formatted_generated_output = 167,
+    cannot_resolve_generated_output_root = 168,
+    cannot_resolve_generated_output_directory = 169,
+    cannot_inspect_generated_output_path = 170,
+    cannot_replace_generated_file = 171,
+    cannot_write_generated_file = 172,
+    failed_while_writing_generated_file = 173,
+    record_has_ambiguous_field = 174,
+    unknown_constructor_member = 175,
+    omitted_member_requires_initializer = 176,
+    cannot_open = 177,
+    cannot_write = 178,
+    missing_cpp_owner = 179,
+    collides_with_generated_api = 180,
+    must_be_a_cpp_identifier = 181,
+    must_not_be_a_reserved_cpp_identifier = 182,
+    must_be_a_qualified_cpp_identifier = 183,
+    contains_duplicate_name = 184,
+    value_requires_a_serialized_name = 185,
+    unknown_accessor_enumerator = 186,
+    duplicate_enum_accessor_key = 187,
+    has_duplicate_code = 188,
+    generated_cpp_name_collision_in_module = 189,
+    must_be_an_integer_got = 190,
+    unknown_keyword = 191,
+    unterminated_raw_literal_expected = 192,
+    cannot_open_lispb_source = 193,
+    cannot_resolve_path = 194,
+    cannot_create_directory = 195,
+    cannot_remove_file = 196,
+    cannot_inspect_path = 197,
+    cannot_read_file = 198,
+    implicit_enumerator_overflow = 199,
+    enum_array_enum_value_must_have_the_zero_based_contiguous = 200,
+    insufficient_enum_bit_width = 201,
+    bit_width_is_smaller_than_the_required_bits = 202,
+    requires_a_nonnegative_integer_got = 203,
+    macro_expects_arguments = 204,
+    for_list_expects_a_row_with_fields = 205,
+    integer_multiplication_overflow = 206,
 };
 using ioj::to_display_string;
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_char_values{
@@ -296,17 +290,13 @@ inline constexpr std::array<DiagnosticKind, 1ULL>
 [[nodiscard]] constexpr bool is_diagnostic_magnitude_keyword(DiagnosticKind const value) noexcept {
     return value == DiagnosticKind::incompatible_integer_operand;
 }
-inline constexpr std::array<DiagnosticKind, 72ULL> diagnostic_kind_diagnostic_no_arguments_values{
+inline constexpr std::array<DiagnosticKind, 67ULL> diagnostic_kind_diagnostic_no_arguments_values{
     DiagnosticKind::expected_import_module_name,
     DiagnosticKind::enum_string_table_exceeds_uint32_t_offsets,
     DiagnosticKind::clang_format_failed_for_generated_output,
     DiagnosticKind::cpp_initializer_is_below_int64_min,
     DiagnosticKind::expected_a_scalar_initializer_or_cpp_expression,
-    DiagnosticKind::only_one_projections_form_is_permitted,
-    DiagnosticKind::only_one_s7_projection_is_permitted,
     DiagnosticKind::enum_description_must_fit_on_one_comment_line,
-    DiagnosticKind::member_s7_requires_an_s7_projection,
-    DiagnosticKind::only_one_member_s7_form_is_permitted,
     DiagnosticKind::expected_enum_accessor_enum_enumerator,
     DiagnosticKind::expected_a_lispb_enum_reference,
     DiagnosticKind::expected_a_numeric_bound,
@@ -325,7 +315,6 @@ inline constexpr std::array<DiagnosticKind, 72ULL> diagnostic_kind_diagnostic_no
     DiagnosticKind::soa_equivalent_member_mapping_requires_an_equivalent_type,
     DiagnosticKind::soa_equivalent_accessor_requires_a_member_mapping,
     DiagnosticKind::soa_equivalent_member_mappings_must_cover_every_column,
-    DiagnosticKind::an_unnamed_closure_type_must_be_named_through_its_owning,
     DiagnosticKind::cpp_environment_id_capacity_exceeded,
     DiagnosticKind::cpp_external_declaration_id_capacity_exceeded,
     DiagnosticKind::expected_a_numeric_literal,
@@ -373,7 +362,7 @@ inline constexpr std::array<DiagnosticKind, 72ULL> diagnostic_kind_diagnostic_no
     return value >= DiagnosticKind::expected_import_module_name &&
            value <= DiagnosticKind::expected_fmt_all_file;
 }
-inline constexpr std::array<DiagnosticKind, 76ULL> diagnostic_kind_diagnostic_string_values{
+inline constexpr std::array<DiagnosticKind, 73ULL> diagnostic_kind_diagnostic_string_values{
     DiagnosticKind::packed_projection_has_no_fixed_width_encoding,
     DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64,
     DiagnosticKind::invalid_value_exceeds_the_owning_storage,
@@ -397,8 +386,6 @@ inline constexpr std::array<DiagnosticKind, 76ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::must_be_a_list,
     DiagnosticKind::unterminated_raw_string,
     DiagnosticKind::missing_or_unsupported_input,
-    DiagnosticKind::invalid_cpp_export,
-    DiagnosticKind::duplicate_cpp_export,
     DiagnosticKind::unknown_logical_type_reference,
     DiagnosticKind::cyclic_nested_soa,
     DiagnosticKind::illegal_by_value_aggregate_cycle,
@@ -425,7 +412,6 @@ inline constexpr std::array<DiagnosticKind, 76ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::generated_member_names_conflicts_with_record_name,
     DiagnosticKind::generated_member_names_conflicts_with_member_name,
     DiagnosticKind::enum_accessor_requires_a_declared_enum,
-    DiagnosticKind::packed_member_bounds_belong_to_its_scalar_definition,
     DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes,
     DiagnosticKind::minimum_exceeds_maximum,
     DiagnosticKind::unsigned_domain_contains_a_negative_value,
@@ -481,7 +467,9 @@ inline constexpr std::array<DiagnosticKind, 1ULL>
 [[nodiscard]] constexpr bool is_diagnostic_string_magnitude(DiagnosticKind const value) noexcept {
     return value == DiagnosticKind::has_duplicate_code_value;
 }
-inline constexpr std::array<DiagnosticKind, 38ULL> diagnostic_kind_diagnostic_string_string_values{
+inline constexpr std::array<DiagnosticKind, 40ULL> diagnostic_kind_diagnostic_string_string_values{
+    DiagnosticKind::invalid_export,
+    DiagnosticKind::duplicate_export,
     DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding,
     DiagnosticKind::module_does_not_define,
     DiagnosticKind::cannot_launch_clang_format,
@@ -521,7 +509,7 @@ inline constexpr std::array<DiagnosticKind, 38ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::cannot_read_file,
     DiagnosticKind::implicit_enumerator_overflow};
 [[nodiscard]] constexpr bool is_diagnostic_string_string(DiagnosticKind const value) noexcept {
-    return value >= DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding &&
+    return value >= DiagnosticKind::invalid_export &&
            value <= DiagnosticKind::implicit_enumerator_overflow;
 }
 inline constexpr std::array<DiagnosticKind, 1ULL>
@@ -572,25 +560,22 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
     "value{}\000integer overflow applying {} to magnitudes {} and {}\000{} / 0: division by "
     "zero\000incompatible operand {} for {}\000expected (import module name ...)\000Enum string "
     "table exceeds uint32_t offsets\000clang-format failed for generated output\000C++ initializer "
-    "is below INT64_MIN\000expected a scalar initializer or #cpp expression\000only one "
-    "projections form is permitted\000only one S7 projection is permitted\000enum description must "
-    "fit on one comment line\000member s7 requires an S7 projection\000only one member s7 form is "
-    "permitted\000expected :enum-accessor (Enum Enumerator)\000expected an enum name\000expected a "
-    "numeric bound\000S7 integer bound is below the signed 64-bit range\000S7 field minimum "
-    "exceeds maximum\000expected equality or three-way\000duplicate record "
+    "is below INT64_MIN\000expected a scalar initializer or #cpp expression\000enum description "
+    "must fit on one comment line\000expected :enum-accessor (Enum Enumerator)\000expected an enum "
+    "name\000expected a numeric bound\000S7 integer bound is below the signed 64-bit range\000S7 "
+    "field minimum exceeds maximum\000expected equality or three-way\000duplicate record "
     "constructor\000duplicate constructor argument\000tagged union has more than one tag\000tagged "
     "union requires at least one case\000integer scalar requires :bit-width or both :minimum and "
     ":maximum\000.lispb-format requires one format form\000expected a positive integer\000Packed "
     "record does not support native record member names\000Record initializer must be a brace "
     "initializer expression list\000SOA equivalent member mapping requires an equivalent "
     "type\000SOA equivalent accessor requires a member mapping\000SOA equivalent member mappings "
-    "must cover every column\000An unnamed closure type must be named through its owning "
-    "declaration\000C++ environment ID capacity exceeded\000C++ external declaration ID capacity "
-    "exceeded\000expected a numeric literal\000recursive macro expansion or expansion limit "
-    "exceeded\000unknown evaluation form\000splice requires a sibling expansion context\000gensym "
-    "expects no arguments\000expected (let ((name value) ...) body)\000expected (name value) in "
-    "let\000duplicate let binding\000quotation requires one operand\000unquote outside "
-    "quasiquote\000unquote-splicing requires a quasiquoted list\000floating result out of "
+    "must cover every column\000C++ environment ID capacity exceeded\000C++ external declaration "
+    "ID capacity exceeded\000expected a numeric literal\000recursive macro expansion or expansion "
+    "limit exceeded\000unknown evaluation form\000splice requires a sibling expansion "
+    "context\000gensym expects no arguments\000expected (let ((name value) ...) body)\000expected "
+    "(name value) in let\000duplicate let binding\000quotation requires one operand\000unquote "
+    "outside quasiquote\000unquote-splicing requires a quasiquoted list\000floating result out of "
     "range\000expected (for/list (pattern sequence) body)\000expected (pattern sequence) in "
     "for/list\000expected a distinct binding name in for/list\000for/list requires list "
     "syntax\000unquote-splicing requires one operand\000unquote-splicing requires list "
@@ -610,74 +595,72 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
     "{}\000Tagged union discriminator and payload exceed the encoding: {}\000Unknown documentation "
     "root: {}\000unknown top-level LispB declaration '{}'\000C++ complete-definition dependency "
     "cycle: {}\000Invalid S7 field name '{}'\000Duplicate S7 field name: {}\000No .clang-format "
-    "found for generated file: {}\000Record '{}' S7 constructor must take every visible member in "
+    "found for generated file: {}\000Record '{}' S7 constructor must take every member in "
     "declaration order\000Invalid S7 constructor tag '{}'\000Duplicate S7 record tag "
     "'{}'\000Duplicate S7 record function '{}'\000Duplicate generated output path: {}\000Generated "
     "output path is outside the output root: {}\000Generated output path escapes the output root: "
     "{}\000Generated output file must not be a symbolic link: {}\000duplicate module '{}'\000{} "
-    "must be a list\000{}: unterminated raw string\000missing or unsupported input: {}\000Invalid "
-    "C++ export '{}'\000Duplicate C++ export for '{}'\000Unknown logical type reference: "
-    "{}\000Cyclic nested SOA: {}\000Illegal by-value aggregate cycle: {}\000Conflicting scalar "
-    "descriptions for C++ type '{}'\000{} must not be empty\000Module '{}' header must not be "
-    "empty\000{} has no zero-argument default\000{} cannot use a scalar initializer\000{} requires "
-    "a boolean initializer\000{} requires an integer initializer\000{} integer initializer is out "
-    "of range\000{} requires a numeric initializer\000{} initializer exceeds float range\000{} has "
-    "an invalid or duplicate helper\000Enum '{}' formatter requires the to-string helper\000{} "
-    "must have values\000{} cycling requires unique codes\000Enum '{}' string conversions require "
-    "unique codes\000{} aliases with the same numeric value must have identical groups\000{} is "
-    "unknown\000{} has a gap in its numeric values\000{} index must be an enum with :enum-array "
-    "true\000{} cannot contain another enum-array\000Generated member_names conflicts with record "
-    "name: {}\000Generated member_names conflicts with member name: {}\000{} enum-accessor "
-    "requires a declared enum\000{} packed member bounds belong to its scalar definition\000Tagged "
-    "union '{}' needs unique nonnegative numeric tag codes\000{} minimum exceeds maximum\000{} "
-    "unsigned domain contains a negative value\000{} is negative in an unsigned domain\000{} "
-    "domain does not fit the supported 1-64-bit range\000Table '{}' must have "
-    "columns\000Single-allocation leaf would generate reserved identifiers: {}\000Member collides "
-    "with compact view API: {}\000Single-allocation flattened leaf name collision: {}\000duplicate "
-    "binding '{}'\000cyclic definition '{}'\000unbound symbol '{}'\000expected number, got "
-    "{}\000{} must be 'true' or 'false'\000{} is out of range\000property ':{}' requires a "
-    "value\000duplicate property ':{}'\000unknown property ':{}'\000unexpected nested declaration "
-    "'{}'\000{} must be text or a symbol\000Unknown action: {}\000Unknown Lispb module: "
-    "{}\000Cannot load module {}\000{}: Enum value domain does not fit its signedness within the "
-    "supported 64-bit analysis range.\000{} must be an integer, got {}\000{} must be an integer, "
-    "got {}\000{} must be in the range {}..{}, got {}\000incompatible operand {} for {}\000{} has "
-    "duplicate code value: {}\000Tagged union payload '{}' has no fixed-width encoding: "
-    "{}\000module '{}' does not define '{}'\000Cannot launch clang-format: {} ({})\000Cannot write "
-    "temporary clang-format input: {} ({})\000Cannot write temporary clang-format file list: {} "
-    "({})\000Cannot read formatted generated output: {} ({})\000Cannot resolve generated output "
-    "root: {} ({})\000Cannot resolve generated output directory: {} ({})\000Cannot inspect "
-    "generated output path: {} ({})\000Cannot replace generated file: {} ({})\000Cannot write "
-    "generated file: {} ({})\000Failed while writing generated file: {} ({})\000Record '{}' has "
-    "ambiguous field '{}'\000Record '{}' has unknown constructor member '{}'\000Record '{}' "
-    "omitted member '{}' requires an initializer\000cannot open {} ({})\000cannot write {} "
-    "({})\000Logical layout schema '{}' has no C++ owner for {}\000{} collides with generated API: "
-    "{}\000{} must be a C++ identifier: {}\000{} must not be a reserved C++ identifier: {}\000{} "
-    "must be a qualified C++ identifier: {}\000{} contains duplicate name: {}\000{} value '{}' "
-    "requires a serialized name\000{} unknown accessor enumerator {}\000{} duplicate enum-accessor "
-    "key {}\000{} has duplicate code: {}\000Generated C++ name collision in module '{}': {}\000{} "
-    "must be an integer, got {}\000unknown {} '{}'\000unterminated raw literal '#{}{{'; expected "
-    "'{}'\000Cannot open LispB source: {} ({})\000Cannot resolve path: {} ({})\000Cannot create "
-    "directory: {} ({})\000Cannot remove file: {} ({})\000Cannot inspect path: {} ({})\000Cannot "
-    "read file: {} ({})\000{}: Implicit value for enumerator '{}' overflows the supported 64-bit "
-    "analysis range.\000Enum-array enum '{}' value '{}' must have the zero-based contiguous code "
-    "{}\000Enum '{}' known value domain requires at least {} bits but its semantic bit width is "
-    "{}\000{} {}-bit width is smaller than the required {} bits\000{} requires a nonnegative "
-    "integer, got -{}\000macro '{}' expects {} arguments\000for/list expects a row with {} "
-    "fields\000{} * {} overflows",
-    std::array<std::uint16_t, 214>{
+    "must be a list\000{}: unterminated raw string\000missing or unsupported input: {}\000Unknown "
+    "logical type reference: {}\000Cyclic nested SOA: {}\000Illegal by-value aggregate cycle: "
+    "{}\000Conflicting scalar descriptions for C++ type '{}'\000{} must not be empty\000Module "
+    "'{}' header must not be empty\000{} has no zero-argument default\000{} cannot use a scalar "
+    "initializer\000{} requires a boolean initializer\000{} requires an integer initializer\000{} "
+    "integer initializer is out of range\000{} requires a numeric initializer\000{} initializer "
+    "exceeds float range\000{} has an invalid or duplicate helper\000Enum '{}' formatter requires "
+    "the to-string helper\000{} must have values\000{} cycling requires unique codes\000Enum '{}' "
+    "string conversions require unique codes\000{} aliases with the same numeric value must have "
+    "identical groups\000{} is unknown\000{} has a gap in its numeric values\000{} index must be "
+    "an enum with :enum-array true\000{} cannot contain another enum-array\000Generated "
+    "member_names conflicts with record name: {}\000Generated member_names conflicts with member "
+    "name: {}\000{} enum-accessor requires a declared enum\000Tagged union '{}' needs unique "
+    "nonnegative numeric tag codes\000{} minimum exceeds maximum\000{} unsigned domain contains a "
+    "negative value\000{} is negative in an unsigned domain\000{} domain does not fit the "
+    "supported 1-64-bit range\000Table '{}' must have columns\000Single-allocation leaf would "
+    "generate reserved identifiers: {}\000Member collides with compact view API: "
+    "{}\000Single-allocation flattened leaf name collision: {}\000duplicate binding '{}'\000cyclic "
+    "definition '{}'\000unbound symbol '{}'\000expected number, got {}\000{} must be 'true' or "
+    "'false'\000{} is out of range\000property ':{}' requires a value\000duplicate property "
+    "':{}'\000unknown property ':{}'\000unexpected nested declaration '{}'\000{} must be text or a "
+    "symbol\000Unknown action: {}\000Unknown Lispb module: {}\000Cannot load module {}\000{}: Enum "
+    "value domain does not fit its signedness within the supported 64-bit analysis range.\000{} "
+    "must be an integer, got {}\000{} must be an integer, got {}\000{} must be in the range "
+    "{}..{}, got {}\000incompatible operand {} for {}\000{} has duplicate code value: "
+    "{}\000Invalid {} export '{}'\000Duplicate {} export for '{}'\000Tagged union payload '{}' has "
+    "no fixed-width encoding: {}\000module '{}' does not define '{}'\000Cannot launch "
+    "clang-format: {} ({})\000Cannot write temporary clang-format input: {} ({})\000Cannot write "
+    "temporary clang-format file list: {} ({})\000Cannot read formatted generated output: {} "
+    "({})\000Cannot resolve generated output root: {} ({})\000Cannot resolve generated output "
+    "directory: {} ({})\000Cannot inspect generated output path: {} ({})\000Cannot replace "
+    "generated file: {} ({})\000Cannot write generated file: {} ({})\000Failed while writing "
+    "generated file: {} ({})\000Record '{}' has ambiguous field '{}'\000Record '{}' has unknown "
+    "constructor member '{}'\000Record '{}' omitted member '{}' requires an initializer\000cannot "
+    "open {} ({})\000cannot write {} ({})\000Logical layout schema '{}' has no C++ owner for "
+    "{}\000{} collides with generated API: {}\000{} must be a C++ identifier: {}\000{} must not be "
+    "a reserved C++ identifier: {}\000{} must be a qualified C++ identifier: {}\000{} contains "
+    "duplicate name: {}\000{} value '{}' requires a serialized name\000{} unknown accessor "
+    "enumerator {}\000{} duplicate enum-accessor key {}\000{} has duplicate code: {}\000Generated "
+    "C++ name collision in module '{}': {}\000{} must be an integer, got {}\000unknown {} "
+    "'{}'\000unterminated raw literal '#{}{{'; expected '{}'\000Cannot open LispB source: {} "
+    "({})\000Cannot resolve path: {} ({})\000Cannot create directory: {} ({})\000Cannot remove "
+    "file: {} ({})\000Cannot inspect path: {} ({})\000Cannot read file: {} ({})\000{}: Implicit "
+    "value for enumerator '{}' overflows the supported 64-bit analysis range.\000Enum-array enum "
+    "'{}' value '{}' must have the zero-based contiguous code {}\000Enum '{}' known value domain "
+    "requires at least {} bits but its semantic bit width is {}\000{} {}-bit width is smaller than "
+    "the required {} bits\000{} requires a nonnegative integer, got -{}\000macro '{}' expects {} "
+    "arguments\000for/list expects a row with {} fields\000{} * {} overflows",
+    std::array<std::uint16_t, 208>{
         0,    8,    34,   60,   91,   117,  148,  175,  194,  226,  266,  306,  342,  395,  420,
-        451,  485,  528,  569,  604,  653,  692,  728,  774,  810,  847,  889,  911,  936,  986,
-        1019, 1050, 1079, 1110, 1145, 1185, 1250, 1289, 1317, 1375, 1438, 1496, 1546, 1601, 1670,
-        1707, 1753, 1780, 1834, 1858, 1902, 1930, 1969, 1998, 2020, 2051, 2078, 2123, 2152, 2196,
-        2236, 2281, 2311, 2349, 2387, 2429, 2473, 2521, 2545, 2574, 2603, 2634, 2663, 2687, 2713,
-        2737, 2789, 2864, 2899, 2936, 2977, 3005, 3030, 3109, 3132, 3166, 3196, 3220, 3270, 3334,
-        3379, 3432, 3495, 3526, 3567, 3612, 3639, 3667, 3713, 3792, 3824, 3853, 3887, 3923, 3976,
-        4026, 4080, 4102, 4120, 4148, 4181, 4205, 4235, 4270, 4292, 4329, 4379, 4400, 4437, 4469,
-        4504, 4538, 4573, 4612, 4646, 4681, 4719, 4769, 4789, 4822, 4872, 4938, 4952, 4987, 5034,
-        5071, 5125, 5179, 5221, 5277, 5338, 5365, 5410, 5447, 5499, 5528, 5591, 5633, 5685, 5708,
-        5731, 5751, 5775, 5804, 5823, 5855, 5880, 5903, 5938, 5966, 5985, 6010, 6032, 6126, 6156,
-        6186, 6225, 6256, 6288, 6346, 6379, 6415, 6466, 6521, 6569, 6615, 6666, 6712, 6751, 6788,
-        6833, 6870, 6918, 6974, 6994, 7015, 7066, 7101, 7133, 7178, 7220, 7251, 7292, 7326, 7360,
-        7386, 7434, 7464, 7480, 7528, 7562, 7591, 7624, 7652, 7681, 7707, 7793, 7869, 7957, 8010,
-        8053, 8085, 8123, 8141}}};
+        451,  485,  528,  569,  604,  653,  699,  741,  763,  788,  838,  871,  902,  931,  962,
+        997,  1037, 1102, 1141, 1169, 1227, 1290, 1348, 1398, 1453, 1490, 1536, 1563, 1617, 1641,
+        1685, 1713, 1752, 1781, 1803, 1834, 1861, 1906, 1935, 1979, 2019, 2064, 2094, 2132, 2170,
+        2212, 2256, 2304, 2328, 2357, 2386, 2417, 2446, 2470, 2496, 2520, 2572, 2647, 2682, 2719,
+        2760, 2788, 2813, 2892, 2915, 2949, 2979, 3003, 3053, 3117, 3162, 3215, 3278, 3309, 3350,
+        3395, 3422, 3450, 3496, 3567, 3599, 3628, 3662, 3698, 3751, 3801, 3855, 3877, 3895, 3923,
+        3956, 3991, 4013, 4050, 4100, 4121, 4158, 4190, 4225, 4259, 4294, 4333, 4367, 4402, 4440,
+        4490, 4510, 4543, 4593, 4659, 4673, 4708, 4755, 4792, 4846, 4900, 4942, 5003, 5030, 5075,
+        5112, 5164, 5193, 5256, 5298, 5350, 5373, 5396, 5416, 5440, 5469, 5488, 5520, 5545, 5568,
+        5603, 5631, 5650, 5675, 5697, 5791, 5821, 5851, 5890, 5921, 5953, 5976, 6005, 6063, 6096,
+        6132, 6183, 6238, 6286, 6332, 6383, 6429, 6468, 6505, 6550, 6587, 6635, 6691, 6711, 6732,
+        6783, 6818, 6850, 6895, 6937, 6968, 7009, 7043, 7077, 7103, 7151, 7181, 7197, 7245, 7279,
+        7308, 7341, 7369, 7398, 7424, 7510, 7586, 7674, 7727, 7770, 7802, 7840, 7858}}};
 } // namespace ioj

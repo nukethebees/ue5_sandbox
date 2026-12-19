@@ -5,7 +5,6 @@
 
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/game_anti_aliasing_method.h"
-#include "ioj/settings/game_graphics_preset.h"
 #include "ioj/settings/game_quality_level.h"
 #include "ioj/settings/game_window_mode.h"
 #include "ioj/settings/screen_resolution.h"
@@ -19,14 +18,13 @@
 #endif
 namespace ioj {
 struct VideoSettings {
-    static constexpr std::array<std::string_view, 18> member_names{"resolution",
+    static constexpr std::array<std::string_view, 17> member_names{"resolution",
                                                                    "window_mode",
                                                                    "vsync",
                                                                    "bloom",
                                                                    "motion_blur",
                                                                    "frame_rate_limit",
                                                                    "resolution_scale",
-                                                                   "overall_quality",
                                                                    "view_distance_quality",
                                                                    "aa_method",
                                                                    "aa_quality",
@@ -45,7 +43,6 @@ struct VideoSettings {
     bool motion_blur{false};
     float frame_rate_limit{0.0f};
     float resolution_scale{0.0f};
-    GameGraphicsPreset overall_quality{};
     GameQualityLevel view_distance_quality{};
     GameAntiAliasingMethod aa_method{};
     GameQualityLevel aa_quality{};
@@ -62,14 +59,13 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<VideoSettings> {
     static constexpr std::string_view tag{"video-settings"};
-    static constexpr std::array<std::string_view, 18> field_names{"resolution",
+    static constexpr std::array<std::string_view, 17> field_names{"resolution",
                                                                   "window-mode",
                                                                   "vsync",
                                                                   "bloom",
                                                                   "motion-blur",
                                                                   "frame-rate-limit",
                                                                   "resolution-scale",
-                                                                  "",
                                                                   "view-distance-quality",
                                                                   "aa-method",
                                                                   "aa-quality",

@@ -27,6 +27,4 @@ struct RecordSchema<profiles::ProfileSnapshot> {
     static constexpr std::array<std::string_view, 3> field_names{
         "version", "metadata", "score-records"};
 };
-template <>
-struct TypeReader<profiles::ProfileSnapshot>;
 } // namespace ioj::s7

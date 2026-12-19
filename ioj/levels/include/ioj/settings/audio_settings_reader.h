@@ -13,17 +13,25 @@ template <>
 struct TypeReader<AudioSettings> : RecordReader<AudioSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(0),
+                  ioj::s7::constraints::maximum(1));
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(0),
+                  ioj::s7::constraints::maximum(1));
         }
-        if constexpr (I == 2ULL) {
-            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(0),
+                  ioj::s7::constraints::maximum(1));
         }
-        if constexpr (I == 3ULL) {
-            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(0),
+                  ioj::s7::constraints::maximum(1));
         }
     }
 };

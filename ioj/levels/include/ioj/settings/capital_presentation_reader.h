@@ -14,14 +14,14 @@ template <>
 struct TypeReader<settings::CapitalPresentation> : RecordReader<settings::CapitalPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::nonnegative);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::nonnegative);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 2ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
     }
 };

@@ -14,38 +14,38 @@ template <>
 struct TypeReader<settings::SoftTarget> : RecordReader<settings::SoftTarget> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 2ULL) {
-            check(constraints::finite);
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 3ULL) {
-            check(constraints::finite);
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 4ULL) {
-            check(constraints::finite);
+        if constexpr (I == 4U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 5ULL) {
-            check(constraints::finite);
+        if constexpr (I == 5U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 6ULL) {
-            check(constraints::finite);
+        if constexpr (I == 6U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 7ULL) {
-            check(constraints::finite);
+        if constexpr (I == 7U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 8ULL) {
-            check(constraints::finite);
+        if constexpr (I == 8U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 9ULL) {
-            check(constraints::finite);
+        if constexpr (I == 9U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 10ULL) {
-            check(constraints::finite);
+        if constexpr (I == 10U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 11ULL) {
-            check(constraints::finite);
+        if constexpr (I == 11U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 12ULL) {
-            check(constraints::finite);
+        if constexpr (I == 12U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };

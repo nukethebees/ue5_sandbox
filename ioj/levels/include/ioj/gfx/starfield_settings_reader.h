@@ -13,8 +13,8 @@ template <>
 struct TypeReader<starfield::GenerationSettings> : RecordReader<starfield::GenerationSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::minimum(1ULL), constraints::maximum(1000000ULL));
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::minimum(1), ioj::s7::constraints::maximum(1000000));
         }
     }
 };
@@ -22,20 +22,20 @@ template <>
 struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 2ULL) {
-            check(constraints::finite);
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 3ULL) {
-            check(constraints::finite);
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 4ULL) {
-            check(constraints::finite);
+        if constexpr (I == 4U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };
@@ -43,11 +43,13 @@ template <>
 struct TypeReader<starfield::GalacticBandSettings> : RecordReader<starfield::GalacticBandSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite, constraints::maximum(90ULL));
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive,
+                  ioj::s7::constraints::finite,
+                  ioj::s7::constraints::maximum(90));
         }
     }
 };
@@ -56,11 +58,11 @@ struct TypeReader<starfield::StellarClusterSettings>
     : RecordReader<starfield::StellarClusterSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
     }
 };
@@ -68,14 +70,14 @@ template <>
 struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLaneSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 2ULL) {
-            check(constraints::finite);
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };
@@ -83,17 +85,17 @@ template <>
 struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::BrightStarSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 2ULL) {
-            check(constraints::finite);
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 3ULL) {
-            check(constraints::finite);
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };
@@ -101,11 +103,11 @@ template <>
 struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };
@@ -113,11 +115,11 @@ template <>
 struct TypeReader<starfield::GalacticHazeSettings> : RecordReader<starfield::GalacticHazeSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
     }
 };
@@ -125,11 +127,11 @@ template <>
 struct TypeReader<starfield::GalacticCoreSettings> : RecordReader<starfield::GalacticCoreSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
     }
 };
@@ -137,11 +139,11 @@ template <>
 struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::NebularKnotSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
     }
 };

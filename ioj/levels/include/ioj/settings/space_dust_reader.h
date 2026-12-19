@@ -14,38 +14,40 @@ template <>
 struct TypeReader<SpaceDustTuning> : RecordReader<SpaceDustTuning> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 1ULL) {
-            check(constraints::minimum(0ULL), constraints::maximum(2048ULL));
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::minimum(0), ioj::s7::constraints::maximum(2048));
         }
-        if constexpr (I == 3ULL) {
-            check(constraints::finite);
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 4ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 4U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 5ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 5U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 7ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 7U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 8ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 8U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 9ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 9U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 10ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 10U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 11ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 11U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 12ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 12U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 13ULL) {
-            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(0.49));
+        if constexpr (I == 13U) {
+            check(ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(0),
+                  ioj::s7::constraints::maximum(0.49));
         }
     }
 };

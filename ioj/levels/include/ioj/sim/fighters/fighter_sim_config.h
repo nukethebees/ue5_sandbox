@@ -13,9 +13,8 @@
 #include <string_view>
 namespace ioj::sim {
 struct FighterSimConfig {
-    static constexpr std::array<std::string_view, 20> member_names{
+    static constexpr std::array<std::string_view, 19> member_names{
         "max_live_auto_spawned_fighters",
-        "fire_point_distance",
         "fire_dot_product_threshold",
         "attack_distance_band",
         "speed",
@@ -36,7 +35,6 @@ struct FighterSimConfig {
         "los_check_buffer"};
     bool operator==(FighterSimConfig const&) const = default;
     ioj::NonNegative<std::int32_t> max_live_auto_spawned_fighters{2000};
-    float fire_point_distance{0.0f};
     settings::DotProduct fire_dot_product_threshold{0.95f};
     settings::AttackDistanceBand attack_distance_band{};
     float speed{2000.0f};
@@ -61,9 +59,8 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<sim::FighterSimConfig> {
     static constexpr std::string_view tag{"fighters"};
-    static constexpr std::array<std::string_view, 20> field_names{
+    static constexpr std::array<std::string_view, 19> field_names{
         "max-live-auto-spawned-fighters",
-        "",
         "fire-dot-product-threshold",
         "attack-distance-band",
         "speed",

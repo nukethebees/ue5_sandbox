@@ -12,6 +12,6 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::EntitySpawnDefinition> : RecordReader<levels::EntitySpawnDefinition> {
-    static constexpr std::array<std::size_t, 1> allows_none{0ULL};
+    static constexpr std::array<std::size_t, 1> allows_none{0U};
 };
 } // namespace ioj::s7

@@ -33,6 +33,4 @@ struct RecordSchema<profiles::ScoreRecord> {
     static constexpr std::array<std::string_view, 7> field_names{
         "date", "level-name", "team", "outcome", "end-reason", "kills", "time-seconds"};
 };
-template <>
-struct TypeReader<profiles::ScoreRecord>;
 } // namespace ioj::s7

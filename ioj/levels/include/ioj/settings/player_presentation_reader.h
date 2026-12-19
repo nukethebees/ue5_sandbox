@@ -16,8 +16,8 @@ template <>
 struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 3ULL) {
-            check(constraints::finite);
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::finite);
         }
     }
 };

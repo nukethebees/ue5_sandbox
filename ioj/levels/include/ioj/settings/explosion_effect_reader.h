@@ -13,29 +13,29 @@ template <>
 struct TypeReader<settings::ExplosionEffect> : RecordReader<settings::ExplosionEffect> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 1ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 2ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 2U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 3ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 3U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 4ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 4U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 5ULL) {
-            check(constraints::positive, constraints::finite);
+        if constexpr (I == 5U) {
+            check(ioj::s7::constraints::positive, ioj::s7::constraints::finite);
         }
-        if constexpr (I == 6ULL) {
-            check(constraints::finite);
+        if constexpr (I == 6U) {
+            check(ioj::s7::constraints::finite);
         }
-        if constexpr (I == 7ULL) {
-            check(constraints::nonnegative, constraints::finite);
+        if constexpr (I == 7U) {
+            check(ioj::s7::constraints::nonnegative, ioj::s7::constraints::finite);
         }
     }
 };
