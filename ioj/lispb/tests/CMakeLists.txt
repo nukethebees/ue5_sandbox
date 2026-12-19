@@ -19,7 +19,6 @@ target_sources(codegen-generated-compile-fixture
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.cpp"
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.cpp"
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureDefinitions.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SourceFacade.cpp"
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
 )
 set_target_properties(codegen-generated-compile-fixture PROPERTIES UNITY_BUILD OFF)

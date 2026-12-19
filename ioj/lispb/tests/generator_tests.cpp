@@ -237,39 +237,17 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
     EXPECT_TRUE(std::filesystem::exists(output_root / "Generated/Value.h"));
 }
 
-TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
-    TestContext ctx;
-    auto const source{R"(
-(external-type check) (external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h") (map check "check" :header "CoreMinimal.h"))
-        (facade FFacade target target :validation ("check(target != nullptr);")
-            :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
-(method get I32 (parameter index I32)))
-
-(export-cpp (header "Facade.h" :source "Facade.cpp" FFacade))
-)"};
-    auto const analyzed{analyze_ok(ctx, source)};
-
-    auto const files{render_ok(ctx, analyzed)};
-    ASSERT_EQ(files.size(), 2);
-    EXPECT_TRUE(files[0].content.contains("friend class FOwner;"));
-
-    auto struct_source{std::string{source}};
-    struct_source.insert(struct_source.find(":friends"), ":friend-kind struct ");
-    auto const struct_files{render_ok(ctx, analyze_ok(ctx, struct_source))};
-    EXPECT_TRUE(struct_files[0].content.contains("friend struct FOwner;"));
-}
-
-TEST(Generator, AppliesFacadePreludeSettings) {
+TEST(Generator, AppliesHeaderPreludeSettings) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
-(facade FFacade FTarget target (method reset Void))
+(record Value)
 
-(export-cpp (header "Facade.h" :prelude ("class FFacadeForward;") FFacade))
+(export-cpp (header "Value.h" :prelude ("class Forward;") Value))
 )")};
 
     auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 1);
-    EXPECT_TRUE(files[0].content.contains("class FFacadeForward;"));
+    EXPECT_TRUE(files[0].content.contains("class Forward;"));
 }
 
 TEST_F(OutputTest, AcceptsCrLfOutputInventory) {

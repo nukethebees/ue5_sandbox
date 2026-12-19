@@ -284,18 +284,16 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
     TestContext ctx;
     std::string source{
-        R"((export-cpp (header "Kinds.h" :source "Kinds.cpp" Uses Record Tag Packed Facade Values Alias))
+        R"((export-cpp (header "Kinds.h" :source "Kinds.cpp" Uses Record Tag Packed Values Alias))
         (external-type External) (external-type Table) (export-cpp (map External "External") (map Table "Table"))
         (record Uses )"};
-    for (auto const name :
-         {"Record", "Packed", "Table", "Facade", "Values", "Alias", "Tag", "External"}) {
+    for (auto const name : {"Record", "Packed", "Table", "Values", "Alias", "Tag", "External"}) {
         source += "(member p" + std::string{name} + " (type-ref " + name + R"( :form pointer)))";
     }
-    source += R"((member facade_reference (type-ref Facade :form reference)))
+    source += R"()
         (record Record)
         (enum Tag (value Value))
         (packed-record Packed :bits 8 (member value U8))
-        (facade Facade External target (method reset Void))
         (table Values (column xs Real) (column ys Real))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8))";
     auto analyzed{analyze_ok(ctx, source)};
@@ -304,8 +302,6 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
     for (auto const name : {"Record", "Packed", "Values"}) {
         EXPECT_NE(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
     }
-    expect_contains_all(output, {"class Facade;"});
-    EXPECT_FALSE(output.contains("struct Facade;"));
     for (auto const name : {"Tag", "External"}) {
         EXPECT_EQ(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
     }

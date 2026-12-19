@@ -558,37 +558,6 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                              return info.param.name;
                          });
 
-TEST(Validation, RejectsOutOfLineFacadesWithoutSourceOutput) {
-    expect_invalid_export(
-        R"((facade FFacade FTarget target :definitions-in-source true (method reset Void))
-(export-cpp (header "Facade.h" FFacade)))");
-}
-
-TEST(Validation, AllowsInlineFacadesInModulesWithSourceOutput) {
-    TestContext ctx;
-    auto const graph{analyze_ok(ctx, R"((facade FFacade FTarget target (method reset Void))
-(export-cpp (header "Facade.h" :source "Facade.cpp" FFacade)))")};
-    EXPECT_TRUE(lower_graph(ctx, graph));
-}
-
-TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
-    expect_invalid_export(R"((facade FFacade FTarget target
-    (method bind Void (parameter target (type-ref FTarget :form reference))))
-(export-cpp (header "Facade.h" FFacade)))");
-}
-
-TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
-    TestContext ctx;
-    EXPECT_FALSE(analyze_source(
-        ctx, R"((facade FFacade FTarget target :friend-kind union (method reset Void)))"));
-    for (auto const body : {"target :friends (class) (method reset Void)",
-                            "bind (method reset Void)",
-                            "target (method target Void)"}) {
-        expect_invalid_export(std::format(
-            R"((facade FFacade FTarget {}) (export-cpp (header "Facade.h" FFacade)))", body));
-    }
-}
-
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
     for (auto schema : {R"((table Foo (column values I32)) (enum foo (value One))
                            (export-cpp (header "Mixed.h" Foo foo)))",

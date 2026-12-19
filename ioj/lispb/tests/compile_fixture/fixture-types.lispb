@@ -1,5 +1,3 @@
-(external-type target)
-(external-type assertion)
 (external-type fixture_optional_int)
 (external-type reader_nonempty_string)
 (external-type reader_string)
@@ -7,8 +5,6 @@
 (external-type reader_recursive)
 
 (export-cpp
-  (map target "FTarget" :header "compile_fixture/target.hpp")
-  (map assertion "assert" :header "cassert")
   (map fixture_optional_int "std::optional<int>" :header "optional")
   (map reader_nonempty_string "ioj::NonEmptyString" :header "ioj/constrained_strings.h")
   (map reader_string "std::string" :header "string")

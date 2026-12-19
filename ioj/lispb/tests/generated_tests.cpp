@@ -1,15 +1,12 @@
 #include "FieldMasks.h"
-#include "InlineFacade.h"
 #include "Mixed.h"
 #include "PackedEnums.h"
 #include "PackedLookup.h"
 #include "PackedValues.h"
 #include "PlainEnums.h"
 #include "Records.h"
-#include "ReferenceFacade.h"
 #include "ScalarValues.h"
 #include "SignatureDefinitions.h"
-#include "SourceFacade.h"
 #include "UnifiedPacked.h"
 #include <ioj/aggregate_fields.h>
 #include <ioj/enum_array.h>
@@ -547,34 +544,6 @@ TEST(GeneratedPackedValue, GeneratesConstructionValidationAndScalarRanges) {
     EXPECT_EQ(zero.state(), DomainState::Zero);
     EXPECT_EQ(zero.raw_value(), 7u);
     EXPECT_FALSE(CheckedValue::from_raw(0xffffffffu).is_valid());
-}
-
-TEST(GeneratedFacade, Operations) {
-    FTarget target;
-    target.value = 5;
-
-    FInlineFacade inline_facade;
-    inline_facade.bind(target);
-    EXPECT_TRUE(inline_facade.get() == 5);
-    EXPECT_TRUE(inline_facade.get(3) == 8);
-    inline_facade.reset();
-    EXPECT_TRUE(target.value == 0);
-
-    FSourceFacade source_facade;
-    source_facade.bind(target);
-    source_facade.set_value(42);
-    EXPECT_TRUE(source_facade.get() == 42);
-
-    struct ReferenceFacade : FReferenceFacade {
-        explicit ReferenceFacade(FTarget& value)
-            : FReferenceFacade{value} {}
-        using FReferenceFacade::set_value;
-        auto target_address() const -> FTarget const* { return &target_; }
-    };
-    ReferenceFacade reference_facade{target};
-    reference_facade.set_value(17);
-    EXPECT_TRUE(reference_facade.get() == 17);
-    EXPECT_EQ(reference_facade.target_address(), &target);
 }
 
 TEST(GeneratedEnum, ValuesAndConversions) {

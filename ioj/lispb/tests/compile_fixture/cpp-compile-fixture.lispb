@@ -1,13 +1,11 @@
 (import signature-second B A)
 (import common-scalars NativeInt Float32 Int64 Int32 UInt8 UInt16 Void Auto)
 (import fixture-types
-  assertion
   fixture_optional_int
   reader_children
   reader_nonempty_string
   reader_recursive
-  reader_string
-  target)
+  reader_string)
 
 (enum Action
   :bit-width 3
@@ -296,28 +294,6 @@
   (member serial CheckedValue_serialEncoding)
   (member state DomainState))
 
-(facade FInlineFacade target target_
-  :validation #cpp{assert(target_ != nullptr);}cpp#
-  :validation-dependencies (assertion)
-  (method get Int32 :const true (parameter offset (type-ref Int32 :const true) :default 0))
-  (method reset Void :target-name clear))
-
-(facade FReferenceFacade target target_
-  :target-storage reference
-  :target-access protected
-  :bind-access protected
-  (public (method get Int32 :const true))
-  (protected
-    (method set_value Void :target-name set (parameter value (type-ref Int32 :const true))))
-  (private (method reset Void :target-name clear)))
-
-(facade FSourceFacade target target_
-  :validation #cpp{assert(target_ != nullptr);}cpp#
-  :validation-dependencies (assertion)
-  :definitions-in-source true
-  (method set_value Void :target-name set (parameter value Int32))
-  (method get Int32 :const true))
-
 (record CrossSettings
   :generate-member-names true
   (member actor ActorSettings :default #cpp{}cpp#)
@@ -509,11 +485,6 @@
     (namespace codegen_compile_fixture Defaults PartialDefaults PackedSingle FighterState PackedByte
       NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature PackedTinyState
       PackedOpaqueState CheckedValue))
-  (header "InlineFacade.h" (namespace codegen_compile_fixture FInlineFacade))
-  (header "ReferenceFacade.h" (namespace codegen_compile_fixture FReferenceFacade))
-  (header "SourceFacade.h"
-    :source "SourceFacade.cpp"
-    (namespace codegen_compile_fixture FSourceFacade))
   (header "Mixed.h"
     (namespace codegen_compile_fixture::mixed CrossSettings DefaultArguments DefaultValue
       DefaultReference DefaultPointer MethodConsumer PointerFactory ValueFactory MethodProvider
