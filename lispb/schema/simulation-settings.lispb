@@ -69,13 +69,16 @@
   (finite-float spawn_delay 5f32)
   (member max_health settings_positive_health :default #cpp{Health{5000}}cpp#))
 
-(s7-settings-record TurretSimConfig
-  (:tag "turrets")
+(record TurretSimConfig
+  :comparison equality
+  :generate-member-names true
   (finite-float detection_radius 3000f32)
   (member target_refresh_frequency settings_positive_float :default 5f32)
   (member fire_point_offset ioj_vector_3f :default #cpp{}cpp# (s7 :exclude true))
   (member laser LaserWeaponSimConfig :default #cpp{}cpp#)
-  (member max_health settings_positive_health :default #cpp{Health{20}}cpp#))
+  (member max_health settings_positive_health :default #cpp{Health{20}}cpp#)
+  (constructor detection_radius target_refresh_frequency laser max_health)
+  (projections (s7 :tag "turrets")))
 
 (s7-settings-record HudSettings
   (:tag "hud")

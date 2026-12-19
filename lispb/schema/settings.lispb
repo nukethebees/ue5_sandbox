@@ -33,6 +33,7 @@
   :comparison equality
   (member width Int32 :default 0 :positive true)
   (member height Int32 :default 0 :positive true)
+  (constructor 'all)
   (projections (s7 :tag "resolution" :positional true)))
 
 (record ObserverSettings
@@ -54,7 +55,7 @@
 (record VideoSettings
   :comparison equality
   :generate-member-names true
-  (member resolution int_point :default 'default)
+  (member resolution int_point :default #cpp{}cpp# (s7 :allow-none true))
   (member window_mode GameWindowMode :default #cpp{}cpp#)
   (member vsync bool :default false)
   (member bloom bool :default false)
@@ -72,7 +73,7 @@
   (member texture_quality GameQualityLevel :default #cpp{}cpp#)
   (member effects_quality GameQualityLevel :default #cpp{}cpp#)
   (member shading_quality GameQualityLevel :default #cpp{}cpp#)
-  (constructor window_mode vsync bloom motion_blur frame_rate_limit resolution_scale
+  (constructor resolution window_mode vsync bloom motion_blur frame_rate_limit resolution_scale
     view_distance_quality aa_method aa_quality shadow_quality global_illumination_quality
     reflections_quality post_processing_quality texture_quality effects_quality shading_quality)
   (projections
