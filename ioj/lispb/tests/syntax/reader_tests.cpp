@@ -402,7 +402,7 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     EXPECT_EQ(evaluator.bounded_integer(minimum, "minimum").value(), 2);
     EXPECT_EQ(fields.optional(lispb::LanguageKeyword::maximum),
               std::optional{fixture.forms.child(form, 4)});
-    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::step));
+    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::bit_width));
 }
 
 struct PropertyDiagnosticCase {
