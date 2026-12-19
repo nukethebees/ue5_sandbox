@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/artifact_id.h>
 #include <lispb/error_or.h>
 
 #include <filesystem>
@@ -9,17 +10,16 @@ namespace lispb {
 struct Compilation;
 struct PublicationOptions;
 
-enum class ArtifactStatus { current, stale };
-
-struct ArtifactComparison {
-    ArtifactStatus status;
-    std::vector<std::filesystem::path> outdated_paths;
+struct OutdatedArtifact {
+    ArtifactId id;
+    std::filesystem::path relative;
 };
 
 [[nodiscard]] auto compare_artifacts(Diagnostics& diagnostics,
                                      Compilation const& compilation,
                                      PublicationOptions const& options)
-    -> ErrorOr<ArtifactComparison>;
+    -> ErrorOr<std::vector<OutdatedArtifact>>;
+
 auto publish(Diagnostics& diagnostics,
              Compilation const& compilation,
              PublicationOptions const& options) -> DiagnosticId;

@@ -43,12 +43,6 @@
     "clang-format failed for generated output")
   (diagnostic diagnostic_no_arguments cpp_initializer_is_below_int64_min
     "C++ initializer is below INT64_MIN")
-  (diagnostic diagnostic_no_arguments invalid_generated_output_inventory
-    "Invalid generated output inventory")
-  (diagnostic diagnostic_no_arguments expected_one_entry_per_generated_output_path
-    "Expected one entry per generated output path")
-  (diagnostic diagnostic_no_arguments invalid_path_in_generated_output_inventory
-    "Invalid path in generated output inventory")
   (diagnostic diagnostic_no_arguments expected_a_scheme_default_expression
     "expected a Scheme default expression")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_s7_expression
@@ -226,10 +220,6 @@
     "Generated output path escapes the output root: {}")
   (diagnostic diagnostic_string generated_output_file_must_not_be_a_symbolic_link
     "Generated output file must not be a symbolic link: {}")
-  (diagnostic diagnostic_string duplicate_or_reserved_generated_output_path
-    "Duplicate or reserved generated output path: {}")
-  (diagnostic diagnostic_string refusing_to_remove_non_generated_orphan
-    "Refusing to remove non-generated orphan: {}")
   (diagnostic diagnostic_string enum_accessor_cannot_independently_set_packed_discriminator
     "enum-accessor cannot independently set packed discriminator: {}")
   (diagnostic diagnostic_string enum_accessor_needs_an_addressable_packed_member
@@ -373,10 +363,6 @@
     "Cannot write generated file: {} ({})")
   (diagnostic diagnostic_string_string failed_while_writing_generated_file
     "Failed while writing generated file: {} ({})")
-  (diagnostic diagnostic_string_string cannot_lock_generated_output_inventory
-    "Cannot lock generated output inventory: {} ({})")
-  (diagnostic diagnostic_string_string cannot_read_generated_output_inventory
-    "Cannot read generated output inventory: {} ({})")
   (diagnostic diagnostic_string_string
     record_field_inline_members_requires_a_single_packed_record_value
     "Record '{}' field '{}': inline-members requires a single packed record value inside a native record")
@@ -442,8 +428,6 @@
 
   (diagnostic diagnostic_string_string_string flattened_packed_cpp_name_collision_at
     "Flattened packed C++ name collision at '{}': {}: {}")
-  (diagnostic diagnostic_string_string_string conflicting_output_claim
-    "Output '{}' claimed by '{}' conflicts with '{}'")
   (diagnostic diagnostic_string_string_string record_has_constructor_argument
     "Record '{}' has {} constructor argument '{}'")
   (diagnostic diagnostic_string_string_string missing_s7_default
