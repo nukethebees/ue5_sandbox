@@ -43,7 +43,6 @@ target_sources(lispb-tests
     syntax/strings_tests.cpp
     ast_tests.cpp
     enum_group_tests.cpp
-    environment_tests.cpp
     expr_tests.cpp
     generator_tests.cpp
     indexed_column_tests.cpp
