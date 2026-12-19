@@ -4,29 +4,18 @@
 #pragma once
 
 #include "GroupedEnums.h"
-#include "ioj/constrained_strings.h"
 #include "ioj/enum_strings.h"
+#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 #include "ioj/s7/record_schema.h"
-#include "PlainEnums.h"
 
 #include <array>
 #include <cassert>
 #include <compare>
 #include <cstdint>
-#include <optional>
-#include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-#include "ioj/enum_traits.h"
 namespace codegen_compile_fixture {
 struct KeyedBits : ioj::PackedValueBase<KeyedBits, ioj::PackedStorage<std::uint8_t, 2>{}> {
   public:
@@ -84,39 +73,12 @@ namespace codegen_compile_fixture {
 struct EmptyReadable {};
 struct EmptyPositional {};
 struct PositionalChild {
-    static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
-    ioj::NonEmptyString name;
-    int count;
-};
-struct DefaultReadable {
-    static constexpr std::array<std::string_view, 2> member_names{"count", "maybe"};
-    int count{2};
-    std::optional<int> maybe{7};
-};
-struct RecursiveReadable {
-    static constexpr std::array<std::string_view, 1> member_names{"children"};
-    std::vector<codegen_compile_fixture::RecursiveReadable> children{};
+    static constexpr std::array<std::string_view, 2> member_names{"id", "count"};
+    std::int32_t id;
+    std::int32_t count;
 };
 struct BoundedInteger {
     std::int64_t value;
-};
-struct ReadableChild {
-    static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
-    ioj::NonEmptyString name;
-    int count{2};
-};
-struct ReadableRecord {
-    static constexpr std::array<std::string_view, 9> member_names{
-        "child", "values", "points", "enabled", "maybe", "scale", "offset", "title", "mode"};
-    ReadableChild child;
-    std::vector<codegen_compile_fixture::ReadableChild> values{};
-    std::array<float, 3> points{};
-    bool enabled{true};
-    std::optional<int> maybe{7};
-    float scale{1.0f};
-    int offset{1};
-    std::string title{"untitled"};
-    EPlainFixture mode{codegen_compile_fixture::EPlainFixture::First};
 };
 } // namespace codegen_compile_fixture
 namespace ioj {
@@ -149,25 +111,11 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::PositionalChild> {
     static constexpr std::string_view tag{"position"};
-    static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
+    static constexpr std::array<std::string_view, 2> field_names{"id", "count"};
     static constexpr bool positional{true};
 };
 template <>
 struct TypeReader<codegen_compile_fixture::PositionalChild>;
-} // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::DefaultReadable> {
-    static constexpr std::string_view tag{"default"};
-    static constexpr std::array<std::string_view, 2> field_names{"count", "maybe"};
-};
-} // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::RecursiveReadable> {
-    static constexpr std::string_view tag{"recursive"};
-    static constexpr std::array<std::string_view, 1> field_names{"children"};
-};
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -178,26 +126,3 @@ struct RecordSchema<codegen_compile_fixture::BoundedInteger> {
 template <>
 struct TypeReader<codegen_compile_fixture::BoundedInteger>;
 } // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::ReadableChild> {
-    static constexpr std::string_view tag{"child"};
-    static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
-};
-template <>
-struct TypeReader<codegen_compile_fixture::ReadableChild>;
-} // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
-    static constexpr std::string_view tag{"record"};
-    static constexpr std::array<std::string_view, 9> field_names{
-        "child", "values", "points", "enabled", "maybe", "scale", "offset", "title", "mode"};
-};
-template <>
-struct TypeReader<codegen_compile_fixture::ReadableRecord>;
-} // namespace ioj::s7
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif

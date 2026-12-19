@@ -5,26 +5,19 @@
 
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/s7/record_schema.h"
 #include "Records.h"
 
-#include <array>
 #include <compare>
 #include <cstdint>
-#include <string_view>
 namespace codegen_compile_fixture::mixed {
-struct CrossSettings {
-    static constexpr std::array<std::string_view, 1> member_names{"actor"};
-    ActorSettings actor{};
-};
 struct Uninitialized {
-    int value;
+    std::int32_t value;
 };
 struct ValueDefaults {
     bool operator==(ValueDefaults const&) const = default;
-    int uninitialized;
-    int zero{};
-    int seven{7};
+    std::int32_t uninitialized;
+    std::int32_t zero{};
+    std::int32_t seven{7};
 };
 struct SpanValue {
     auto operator<=>(SpanValue const&) const = default;
@@ -66,15 +59,8 @@ struct NamespaceLookup {
     ApiPair parent;
 };
 struct HiddenLookup {
-    int position{7};
+    std::int32_t position{7};
     Position token{};
-    int mixed{0};
+    std::int32_t mixed{0};
 };
 } // namespace codegen_compile_fixture::mixed
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::mixed::CrossSettings> {
-    static constexpr std::string_view tag{"cross"};
-    static constexpr std::array<std::string_view, 1> field_names{"actor"};
-};
-} // namespace ioj::s7

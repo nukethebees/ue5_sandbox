@@ -10,7 +10,7 @@
 #include <string_view>
 namespace codegen_compile_fixture {
 struct ReaderDependency {
-    ReadableChild child;
+    BoundedInteger child;
 };
 } // namespace codegen_compile_fixture
 namespace ioj::s7 {

@@ -813,7 +813,7 @@ struct Schema
     auto horizontal(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto vertical(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto depth(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    using equivalent_type = ioj::Vector3f;
+    using equivalent_type = Vector3f;
     equivalent_type operator[](this auto const& self, std::uint32_t index) {
         assert((index < self.num()));
         auto const& columns{self.view()};

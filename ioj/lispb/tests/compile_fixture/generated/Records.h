@@ -10,14 +10,7 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-#include <optional>
 #include <string_view>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 namespace codegen_compile_fixture {
 struct ReaderHealth : ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
@@ -57,8 +50,8 @@ struct ApiPair {
 };
 struct FormerVisitorNames {
     static constexpr std::array<std::string_view, 2> member_names{"count", "field_name"};
-    int count;
-    int field_name;
+    std::int32_t count;
+    std::int32_t field_name;
 };
 struct EmptySettings {
     static constexpr std::array<std::string_view, 0> member_names{};
@@ -66,16 +59,9 @@ struct EmptySettings {
 struct WeaponSettings {
     static constexpr std::array<std::string_view, 3> member_names{
         "damage", "turn_rate", "asset_distance"};
-    int damage{5};
+    std::int32_t damage{5};
     float turn_rate{2.0f};
     float asset_distance{9.0f};
-};
-struct ActorSettings {
-    static constexpr std::array<std::string_view, 3> member_names{
-        "max_health", "weapon", "optional_limit"};
-    int max_health{100};
-    WeaponSettings weapon{};
-    std::optional<int> optional_limit{3};
 };
 } // namespace codegen_compile_fixture
 namespace ioj::s7 {
@@ -104,15 +90,3 @@ struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
 template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>;
 } // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::ActorSettings> {
-    static constexpr std::string_view tag{"actor"};
-    static constexpr std::array<std::string_view, 3> field_names{
-        "max-health", "weapon", "optional-limit"};
-};
-} // namespace ioj::s7
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif

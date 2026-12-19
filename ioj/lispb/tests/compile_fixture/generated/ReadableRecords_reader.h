@@ -30,27 +30,4 @@ struct TypeReader<codegen_compile_fixture::BoundedInteger>
         }
     }
 };
-template <>
-struct TypeReader<codegen_compile_fixture::ReadableChild>
-    : RecordReader<codegen_compile_fixture::ReadableChild> {
-    template <std::size_t I>
-    static void checks(auto&& check) {
-        if constexpr (I == 1U) {
-            check(ioj::s7::constraints::nonnegative);
-        }
-    }
-};
-template <>
-struct TypeReader<codegen_compile_fixture::ReadableRecord>
-    : RecordReader<codegen_compile_fixture::ReadableRecord> {
-    template <std::size_t I>
-    static void checks(auto&& check) {
-        if constexpr (I == 5U) {
-            check(ioj::s7::constraints::positive,
-                  ioj::s7::constraints::finite,
-                  ioj::s7::constraints::minimum(0.5),
-                  ioj::s7::constraints::maximum(5));
-        }
-    }
-};
 } // namespace ioj::s7
