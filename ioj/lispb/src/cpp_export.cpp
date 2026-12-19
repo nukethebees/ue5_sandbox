@@ -43,6 +43,29 @@ auto module_include_path(std::string_view const header) -> std::string {
 namespace {
 using K = LanguageKeyword;
 
+auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types, CppTypeId type)
+    -> bool {
+    if (id.kind() == K::external_type) {
+        return true;
+    }
+
+    auto const name{types.spelling(type)};
+    auto const fixed{fixed_width_integer(name)};
+    auto const integer{fixed ? fixed->type : types.integer_type(type)};
+    if (integer.is_valid()) {
+        return id.kind() == K::integer_scalar &&
+               graph.bit_width(id) <= bit_count(integer.width()) &&
+               integer.is_signed() == (graph.integer_scalars.signedness[id.index()] != 0);
+    }
+
+    if (name == "float" || name == "double") {
+        auto const format{name == "float" ? K::ieee754_binary32 : K::ieee754_binary64};
+        return id.kind() == K::floating_point && graph.float_formats[id.index()] == format;
+    }
+
+    return name != "bool" && name != "char" && name != "void";
+}
+
 auto can_forward_declare(TypeId type) -> bool {
     auto const kind{type.kind()};
     return kind == K::table || kind == K::tagged_union || kind == K::integer_scalar ||
@@ -168,16 +191,13 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             includes.push_back(mapping.header);
         }
 
-        if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {
-            if (graph.bit_width(id) > bit_count(integer->type.width()) ||
-                integer->type.is_signed() != (graph.integer_scalars.signedness[id.index()] != 0)) {
-                return diagnostics
-                    .add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(mapping.span,
-                                                                                       name);
-            }
+        auto const type{types.intern(name, includes)};
+        if (!compatible_scalar(graph, id, types, type)) {
+            return diagnostics.add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
+                mapping.span, name);
         }
 
-        representations[graph.index(id)] = {types.intern(name, includes), {}};
+        representations[graph.index(id)] = {type, {}};
     }
 
     auto const header_count{requests.headers.size()};

@@ -79,7 +79,7 @@ class RecordLowering : public CppIRBuilder {
             std::optional<Syntax> default_syntax{};
 
             if (initializer.kind != InitializerKind::absent) {
-                default_syntax = lower_initializer(ctx, initializer, type);
+                default_syntax = lower_initializer(ctx, initializer);
             }
 
             members.add(instance_member(type, records.member_name[member], default_syntax));

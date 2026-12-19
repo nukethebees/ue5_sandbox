@@ -6,7 +6,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/fixed_width_integer_types.h>
 #include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
@@ -22,12 +21,10 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <limits>
 #include <map>
 #include <set>
 #include <span>
@@ -185,63 +182,7 @@ class Validator {
         return {};
     }
 
-    auto validate_initializer(cpp::CppTypes& types,
-                              SchemaInitializer initializer,
-                              TypeExpression reference,
-                              std::string const& context) -> DiagnosticId {
-        if (initializer.kind == InitializerKind::target) {
-            return {};
-        }
-
-        auto const type{types.unqualified_type(output.lower_type(graph_, types, reference))};
-        auto const integer{types.integer_type(type)};
-        auto const& values{semantic_.initializers};
-        auto const kind{initializer.kind};
-
-        if (type == types.std.bool_) {
-            if (kind != InitializerKind::boolean) {
-                return diagnostics_.add<DiagnosticKind::requires_a_boolean_initializer>({},
-                                                                                        context);
-            }
-        } else if (integer.is_valid()) {
-            if (kind != InitializerKind::integer) {
-                return diagnostics_.add<DiagnosticKind::requires_an_integer_initializer>({},
-                                                                                         context);
-            }
-
-            auto const number{values.integers[initializer.index]};
-            auto const bits{static_cast<std::uint32_t>(bit_count(integer.width()))};
-            auto const fits{packed_integer_fits(number, bits, integer.is_signed())};
-            if (!fits) {
-                return diagnostics_.add<DiagnosticKind::integer_initializer_is_out_of_range>(
-                    {}, context);
-            }
-        } else if (type == types.std.f32 || type == types.std.f64) {
-            if (kind != InitializerKind::float64 && kind != InitializerKind::float32 &&
-                kind != InitializerKind::integer) {
-                return diagnostics_.add<DiagnosticKind::requires_a_numeric_initializer>({},
-                                                                                        context);
-            }
-
-            if (kind == InitializerKind::float64 && type == types.std.f32 &&
-                std::abs(values.float64_values[initializer.index]) >
-                    std::numeric_limits<float>::max()) {
-                return diagnostics_.add<DiagnosticKind::initializer_exceeds_float_range>({},
-                                                                                         context);
-            }
-        }
-
-        if (kind == InitializerKind::integer) {
-            auto const number{values.integers[initializer.index]};
-            if (number.negative && !packed_integer_as_signed(number)) {
-                return diagnostics_.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
-            }
-        }
-
-        return {};
-    }
-
-    auto validate_record(lispb::TypeId const& record, cpp::CppTypes& types) -> DiagnosticId {
+    auto validate_record(lispb::TypeId const& record) -> DiagnosticId {
         using Result = DiagnosticId;
 
         assert(record.kind() == LanguageKeyword::record);
@@ -285,10 +226,12 @@ class Validator {
             }
 
             auto const initializer{records.member_initializer[member]};
-            if (initializer.kind != InitializerKind::absent &&
-                initializer.kind != InitializerKind::type_default) {
-                RETURN_IF_ERROR(
-                    validate_initializer(types, initializer, records.member_type[member], ctx));
+            if (initializer.kind == InitializerKind::integer &&
+                records.member_type[member].type.kind() == LanguageKeyword::external_type) {
+                auto const number{semantic_.initializers.integers[initializer.index]};
+                if (number.negative && !packed_integer_as_signed(number)) {
+                    return diagnostics_.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
+                }
             }
 
             if (initializer.kind == InitializerKind::target &&
@@ -371,9 +314,7 @@ class Validator {
     }
 
     auto validate_output(cpp::ResolvedHeader const& module,
-
-                         std::map<std::string, TypeId>& generated_names,
-                         cpp::CppTypes& types) -> DiagnosticId {
+                         std::map<std::string, TypeId>& generated_names) -> DiagnosticId {
         using Result = DiagnosticId;
 
         std::vector<lispb::TypeId> schemas;
@@ -423,7 +364,7 @@ class Validator {
                         break;
                     case LanguageKeyword::record: {
 
-                        RETURN_IF_ERROR(validate_record(value, types));
+                        RETURN_IF_ERROR(validate_record(value));
 
                         break;
                     }
@@ -467,7 +408,7 @@ class Validator {
             if (!output_paths.insert(output_path_key(std::filesystem::path{path})).second) {
                 return diagnostics_.add<DiagnosticKind::duplicate_generated_output_path>({}, path);
             }
-            RETURN_IF_ERROR(validate_output(header, generated_names, types));
+            RETURN_IF_ERROR(validate_output(header, generated_names));
         }
         return {};
     }

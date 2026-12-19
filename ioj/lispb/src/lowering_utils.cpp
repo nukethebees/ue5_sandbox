@@ -3,8 +3,6 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/indices.h>
 #include <lispb/packed_integer_value.h>
@@ -12,7 +10,7 @@
 #include <lispb/strings.h>
 
 #include <cstddef>
-#include <string>
+#include <limits>
 #include <utility>
 
 namespace lispb::cpp::detail {
@@ -29,8 +27,7 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     return result;
 }
 
-auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
-    -> Syntax {
+auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer) -> Syntax {
     auto& ir{ctx.ir};
     auto const& values{ctx.semantic.initializers};
     auto const index{initializer.index};
@@ -54,9 +51,6 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
         case InitializerKind::float32:
             return ir.literal(values.float32_values[index]);
         case InitializerKind::float64:
-            if (ir.types.unqualified_type(destination) == ir.types.std.f32) {
-                return ir.literal(static_cast<float>(values.float64_values[index]));
-            }
 
             return ir.literal(values.float64_values[index]);
         case InitializerKind::boolean:
