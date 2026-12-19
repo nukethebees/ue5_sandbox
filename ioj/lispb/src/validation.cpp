@@ -286,6 +286,9 @@ class Validator {
                                                        is_valid(soas.nested(member))));
 
                 if (soas.column_equivalent_member[member].value) {
+                    RETURN_IF_ERROR(
+                        require_identifier(snake_case(view(soas.column_equivalent_member[member])),
+                                           "equivalent member"));
                     ++mapped_members;
                     if (!is_valid(equivalent)) {
                         return diagnostics_.add<
@@ -329,8 +332,9 @@ class Validator {
         return {};
     }
 
-    auto validate_output(cpp::ResolvedHeader const& module, std::set<std::string>& generated_names)
-        -> DiagnosticId {
+    auto validate_output(cpp::ResolvedHeader const& module,
+                         std::set<std::string>& generated_names,
+                         std::set<std::string>& overloads) -> DiagnosticId {
         using Result = DiagnosticId;
 
         std::vector<lispb::TypeId> schemas;
@@ -338,6 +342,17 @@ class Validator {
         auto const& settings{module.file};
         auto const namespace_name{settings.namespace_name};
         auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
+
+        auto reserve_function = [&](std::string const& name) -> DiagnosticId {
+            auto const qualified{prefix + name};
+            if (generated_names.contains(qualified)) {
+                return diagnostics_.add<DiagnosticKind::GeneratedCppNameCollisionInModule>(
+                    {}, text(settings.header), name);
+            }
+
+            overloads.insert(qualified);
+            return {};
+        };
 
         for (auto const declaration : module.declarations) {
             auto const name{graph_.name(declaration)};
@@ -348,11 +363,18 @@ class Validator {
 
             if (declaration.kind() == LanguageKeyword::Enum) {
                 auto const& enums{graph_.enums};
+                for (auto helper : enums.helpers[declaration.index()]) {
+                    if (helper == LanguageKeyword::CycleNext ||
+                        helper == LanguageKeyword::CyclePrevious ||
+                        is_schema_enum_helper_string_conversion(helper)) {
+                        RETURN_IF_ERROR(reserve_function(snake_case(to_serialized_string(helper))));
+                    }
+                }
+
                 std::set<std::string> enumerators;
                 for (auto item : enums.values(declaration)) {
                     for (auto group : enums.enumerator_groups[item]) {
-                        RETURN_IF_ERROR(
-                            require_identifier("is_" + snake_case(view(group)), "enum group"));
+                        RETURN_IF_ERROR(reserve_function("is_" + snake_case(view(group))));
                     }
                     auto const enumerator{pascal_case(view(enums.enumerator_name[item]))};
                     RETURN_IF_ERROR(require_identifier(enumerator, "enumerator name"));
@@ -367,7 +389,7 @@ class Validator {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
                 auto const inserted{generated_names.insert(qualified_name).second};
-                if (!inserted) {
+                if (!inserted || overloads.contains(qualified_name)) {
                     return diagnostics_.add<DiagnosticKind::GeneratedCppNameCollisionInModule>(
                         {}, text(settings.header), text(generated_name));
                 }
@@ -428,6 +450,7 @@ class Validator {
 
         std::set<std::string> output_paths;
         std::set<std::string> generated_names;
+        std::set<std::string> overloads;
         RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, std::move(requests), types));
 
         for (auto const& header : output.headers) {
@@ -437,7 +460,7 @@ class Validator {
             if (!output_paths.insert(output_path_key(std::filesystem::path{path})).second) {
                 return diagnostics_.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path);
             }
-            RETURN_IF_ERROR(validate_output(header, generated_names));
+            RETURN_IF_ERROR(validate_output(header, generated_names, overloads));
         }
         return {};
     }
