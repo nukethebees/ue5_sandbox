@@ -2,7 +2,6 @@
 #include "enum_group_predicates.h"
 #include "lowering.h"
 #include "lowering_context.h"
-#include "lowering_utils.h"
 #include "string_enum_parser.h"
 
 #include <lispb/cpp/binary_operator.h>
@@ -18,6 +17,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/declaration_indices.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>

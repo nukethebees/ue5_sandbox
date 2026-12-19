@@ -785,15 +785,15 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         }
 
         if (id.kind() != ValueKind::integer) {
-            return diagnostics.add<DiagnosticKind::expected_a_numeric_bound>(
-                forms.token_span(tokens, *operand));
+            return err<Result>(diagnostics.add<DiagnosticKind::expected_a_numeric_bound>(
+                forms.token_span(tokens, *operand)));
         }
 
         auto const integer{evaluator.integer(id)};
         if (integer.negative && !packed_integer_as_signed(integer)) {
-            return diagnostics
-                .add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
-                    forms.token_span(tokens, *operand));
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
+                    forms.token_span(tokens, *operand)));
         }
 
         return ok<Result>(S7Bound{.kind = BoundKind::integer, .integer = integer});
