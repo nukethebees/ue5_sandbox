@@ -19,30 +19,21 @@
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 namespace codegen_compile_fixture {
-struct ReaderHealth;
-namespace detail {
-using ReaderHealthBase = ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct ReaderHealth : detail::ReaderHealthBase {
+struct ReaderHealth : ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
-    // Storage
-    using Base = detail::ReaderHealthBase;
+    using Base = ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std::uint8_t, 8>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
-    // value
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{100}}};
     constexpr ReaderHealth() noexcept = default;
     constexpr explicit ReaderHealth(value_type const value) noexcept
-        : Base{value} {
+        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
     [[nodiscard]] constexpr auto operator<=>(ReaderHealth const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
@@ -50,6 +41,9 @@ struct ReaderHealth : detail::ReaderHealthBase {
     constexpr void set_value(value_type const value) noexcept {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
 static_assert(ioj::valid_packed_value_layout<ReaderHealth>());

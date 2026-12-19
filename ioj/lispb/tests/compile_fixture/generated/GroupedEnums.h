@@ -76,16 +76,10 @@ inline constexpr MinMax<codegen_compile_fixture::groups::Action>
         codegen_compile_fixture::groups::Action::Observe};
 } // namespace ioj
 namespace codegen_compile_fixture::groups {
-struct ActionHandle;
-namespace detail {
-using ActionHandleBase = ioj::PackedValueBase<ActionHandle, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct ActionHandle : detail::ActionHandleBase {
+struct ActionHandle : ioj::PackedValueBase<ActionHandle, ioj::PackedStorage<std::uint8_t, 3>{}> {
   public:
-    // Storage
-    using Base = detail::ActionHandleBase;
+    using Base = ioj::PackedValueBase<ActionHandle, ioj::PackedStorage<std::uint8_t, 3>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    // kind
     static constexpr ioj::PackedField<storage_type, Action, 0, 3> kind_layout{};
     constexpr ActionHandle() noexcept = default;
     constexpr explicit ActionHandle(Action const kind_value) noexcept
@@ -96,15 +90,15 @@ struct ActionHandle : detail::ActionHandleBase {
     [[nodiscard]] static constexpr bool is_valid_kind(Action const value) noexcept {
         return value <= kind_layout.range.max;
     }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
-    }
     [[nodiscard]] constexpr Action kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     constexpr void set_kind(Action const value) noexcept {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
 static_assert(ioj::valid_packed_value_layout<ActionHandle>());

@@ -9,17 +9,10 @@
 #include <compare>
 #include <cstdint>
 namespace codegen_compile_fixture {
-struct RegisteredInt;
-namespace detail {
-using RegisteredIntBase =
-    ioj::PackedValueBase<RegisteredInt, ioj::PackedStorage<std::uint16_t, 9>{0}>;
-} // namespace detail
-struct RegisteredInt : detail::RegisteredIntBase {
+struct RegisteredInt : ioj::PackedValueBase<RegisteredInt, ioj::PackedStorage<std::uint16_t, 9>{}> {
   public:
-    // Storage
-    using Base = detail::RegisteredIntBase;
+    using Base = ioj::PackedValueBase<RegisteredInt, ioj::PackedStorage<std::uint16_t, 9>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
-    // value
     using value_type = std::int16_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{-100}, value_type{100}}};
@@ -35,9 +28,6 @@ struct RegisteredInt : detail::RegisteredIntBase {
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value >= value_layout.range.min && value <= value_layout.range.max;
     }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
-    }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
@@ -45,24 +35,21 @@ struct RegisteredInt : detail::RegisteredIntBase {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
     }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
+    }
 };
 static_assert(ioj::valid_packed_value_layout<RegisteredInt>());
-struct StandardInt;
-namespace detail {
-using StandardIntBase = ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct StandardInt : detail::StandardIntBase {
+struct StandardInt : ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
-    // Storage
-    using Base = detail::StandardIntBase;
+    using Base = ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint8_t, 8>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
-    // value
     using value_type = std::int8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{-100}, value_type{100}}};
     constexpr StandardInt() noexcept = default;
     constexpr explicit StandardInt(value_type const value) noexcept
-        : Base{static_cast<storage_type>(value)} {
+        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
     [[nodiscard]] constexpr auto operator<=>(StandardInt const& other) const noexcept {
@@ -72,9 +59,6 @@ struct StandardInt : detail::StandardIntBase {
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value >= value_layout.range.min && value <= value_layout.range.max;
     }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
-    }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
@@ -82,18 +66,15 @@ struct StandardInt : detail::StandardIntBase {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
     }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
+    }
 };
 static_assert(ioj::valid_packed_value_layout<StandardInt>());
-struct DamageCode;
-namespace detail {
-using DamageCodeBase = ioj::PackedValueBase<DamageCode, ioj::PackedStorage<std::uint8_t, 4>{0}>;
-} // namespace detail
-struct DamageCode : detail::DamageCodeBase {
+struct DamageCode : ioj::PackedValueBase<DamageCode, ioj::PackedStorage<std::uint8_t, 4>{}> {
   public:
-    // Storage
-    using Base = detail::DamageCodeBase;
+    using Base = ioj::PackedValueBase<DamageCode, ioj::PackedStorage<std::uint8_t, 4>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
-    // value
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{10}}};
@@ -107,9 +88,6 @@ struct DamageCode : detail::DamageCodeBase {
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.range.max;
     }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
-    }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
@@ -117,18 +95,15 @@ struct DamageCode : detail::DamageCodeBase {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
     }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
+    }
 };
 static_assert(ioj::valid_packed_value_layout<DamageCode>());
-struct DamageReason;
-namespace detail {
-using DamageReasonBase = ioj::PackedValueBase<DamageReason, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct DamageReason : detail::DamageReasonBase {
+struct DamageReason : ioj::PackedValueBase<DamageReason, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
-    // Storage
-    using Base = detail::DamageReasonBase;
+    using Base = ioj::PackedValueBase<DamageReason, ioj::PackedStorage<std::uint8_t, 8>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
-    // value
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{10}}};
@@ -137,15 +112,12 @@ struct DamageReason : detail::DamageReasonBase {
     static constexpr value_type invalid{value_type{255}};
     constexpr DamageReason() noexcept = default;
     constexpr explicit DamageReason(value_type const value) noexcept
-        : Base{value} {
+        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
     [[nodiscard]] constexpr auto operator<=>(DamageReason const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.range.max || value == invalid;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
@@ -154,18 +126,15 @@ struct DamageReason : detail::DamageReasonBase {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
     }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
+    }
 };
 static_assert(ioj::valid_packed_value_layout<DamageReason>());
-struct Health;
-namespace detail {
-using HealthBase = ioj::PackedValueBase<Health, ioj::PackedStorage<std::uint16_t, 10>{0}>;
-} // namespace detail
-struct Health : detail::HealthBase {
+struct Health : ioj::PackedValueBase<Health, ioj::PackedStorage<std::uint16_t, 10>{}> {
   public:
-    // Storage
-    using Base = detail::HealthBase;
+    using Base = ioj::PackedValueBase<Health, ioj::PackedStorage<std::uint16_t, 10>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
-    // value
     using value_type = std::uint16_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{1000}}};
@@ -178,15 +147,15 @@ struct Health : detail::HealthBase {
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.range.max;
     }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
-    }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
 static_assert(ioj::valid_packed_value_layout<Health>());

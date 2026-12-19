@@ -95,7 +95,6 @@ enum class EMissingNames : EMissingNamesUnderlying {
     Unnamed = 0,
     Empty = 1,
     Escaped = 2,
-    Count = 3,
 };
 using ioj::to_display_string;
 using ioj::to_serialized_string;
@@ -159,17 +158,16 @@ struct EnumTraits<codegen_compile_fixture::EMissingNames> {
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Name>{PackedStrings{
-    "Unnamed\000Empty\000Escaped\000Count", std::array<std::uint8_t, 5>{0, 8, 14, 22, 28}}};
+inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Name>{
+    PackedStrings{"Unnamed\000Empty\000Escaped", std::array<std::uint8_t, 4>{0, 8, 14, 22}}};
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Display>{PackedStrings{
-    "Unnamed\000Empty\000quote\"\\line\n\000Count", std::array<std::uint8_t, 5>{0, 8, 14, 27, 33}}};
+    "Unnamed\000Empty\000quote\"\\line\n", std::array<std::uint8_t, 4>{0, 8, 14, 27}}};
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Serialized>{
-    PackedStrings{"unnamed\000empty\0002digits\000<invalid EMissingNames>",
-                  std::array<std::uint8_t, 5>{0, 8, 14, 22, 46}}};
+    PackedStrings{"unnamed\000empty\0002digits", std::array<std::uint8_t, 4>{0, 8, 14, 22}}};
 } // namespace ioj

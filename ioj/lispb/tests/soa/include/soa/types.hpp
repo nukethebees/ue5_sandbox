@@ -15,7 +15,6 @@
 #include "soa/aligned64.h"
 #include "soa/odd_bytes.h"
 
-#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -229,7 +228,7 @@ struct MixedRecord {
     MixedRows* rows;
 };
 struct Envelope {
-    std::array<Pair, 3> pairs;
+    Pair pair;
     Node node;
     Aligned32 aligned;
 };

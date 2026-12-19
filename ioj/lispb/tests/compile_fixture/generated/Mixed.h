@@ -62,7 +62,7 @@ struct Event {
     EventPayload payload;
 };
 struct NamespaceLookup {
-    std::array<Position, 2> local;
+    Position local;
     ApiPair parent;
 };
 struct HiddenLookup {
