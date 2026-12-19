@@ -43,7 +43,7 @@ TEST(LevelEvents, ConsumesIndependentStreamsInFifoOrder) {
 }
 
 struct EventConditions {
-    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, {}, scratch}); }
+    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, scratch}); }
 
     ConditionManager conditions;
     Timers timers;

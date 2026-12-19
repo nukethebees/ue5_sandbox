@@ -21,10 +21,8 @@ TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
     std::array<EntityId, ids.size()> sorted;
     Vectors3f locations;
     locations.set_num(ids.size());
-    gather_motion(owners.entity_tables,
-                  owners.player,
-                  group_entity_ids(ids, sorted, order),
-                  locations.view().resolve());
+    gather_motion(
+        owners.entity_tables, group_entity_ids(ids, sorted, order), locations.view().resolve());
     EXPECT_TRUE(
         std::ranges::equal(locations.const_view().xs(), std::array{1.f, 0.f, 2.f, 1.f, 0.f}));
 }

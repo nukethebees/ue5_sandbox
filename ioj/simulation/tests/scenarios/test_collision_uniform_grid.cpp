@@ -105,7 +105,6 @@ auto run_traces(TraceFixture const& fixture,
     TraceHits hits;
     hits.set_num(count);
     fixture.queries.trace_closest_lines(nullptr,
-                                        {},
                                         trace_starts.const_view().resolve(),
                                         trace_ends.const_view().resolve(),
                                         hits.view());

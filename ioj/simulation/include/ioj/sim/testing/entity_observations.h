@@ -16,11 +16,12 @@ struct EntityObservation {
     Health health{};
 };
 
-inline auto observe_entity(EntityTables const& tables, EntityId id)
+inline auto observe_entity(LevelSim const& simulation, EntityId id)
     -> std::optional<EntityObservation> {
     if (!is_entity_identity_offset(id)) {
         return {};
     }
+    auto const& tables{simulation.entity_tables()};
     auto const type{id.entity_type()};
     auto const row{tables.rows(type)[id.index()]};
     if (row == EntityTables::missing_row) {
@@ -34,27 +35,6 @@ inline auto observe_entity(EntityTables const& tables, EntityId id)
         result.velocity = tables.motion(type).velocities()[row];
     }
     return result;
-}
-
-inline auto observe_entity(LevelSim const& simulation, EntityId const id)
-    -> std::optional<EntityObservation> {
-    if (!id.is_valid()) {
-        return {};
-    }
-    if (id.entity_type() == EntityType::PlayerShip) {
-        auto const* player{simulation.player_ship_simulation()};
-        if (!player || player->unique_entity_id != id ||
-            !player->is_alive(simulation.entity_tables())) {
-            return {};
-        }
-        auto const& state{player->physical_state()};
-        auto const index{team_agent_index(id)};
-        return EntityObservation{Vector3f{state.transform.location},
-                                 Vector3f{state.velocity},
-                                 simulation.entity_tables().teams()[index],
-                                 simulation.entity_tables().healths()[index]};
-    }
-    return observe_entity(simulation.entity_tables(), id);
 }
 
 inline auto observe_live_entity(LevelSim const& source, EntityId const id)

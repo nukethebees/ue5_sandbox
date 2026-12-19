@@ -207,15 +207,15 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = fire_input});
 
-    auto const& player{*simulation.player_ship_simulation()};
+    auto const locations{simulation.entity_tables().locations(EntityType::PlayerShip)};
 
-    EXPECT_DOUBLE_EQ(player.physical_state().transform.location.y(), 0.0);
+    EXPECT_DOUBLE_EQ(locations[0].y(), 0.0);
     EXPECT_EQ(simulation.lasers().num_instances(), 0);
 
     simulation.start();
     simulation.advance(clk_period);
 
-    EXPECT_NEAR(player.physical_state().transform.location.y(), 100.0, 0.001);
+    EXPECT_NEAR(locations[0].y(), 100.0, 0.001);
 
     EXPECT_EQ(simulation.read_access().lasers().instances().num(), 0);
     simulation.advance(clk_period);
@@ -246,7 +246,7 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
     simulation.advance(clk_period);
 
     auto const* const player{simulation.player_ship_simulation()};
-    EXPECT_NEAR(player->physical_state().transform.location.y(), 100.0, 0.001);
+    EXPECT_NEAR(observe_entity(simulation, player->unique_entity_id)->location.y(), 100.0, 0.001);
     EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 75);
 }
 

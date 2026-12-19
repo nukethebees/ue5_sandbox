@@ -23,7 +23,7 @@ struct Samples {
         conditions.append(payloads, nodes, {{}, std::span{&timer, 1}}, handles);
         return handles;
     }
-    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, {}, scratch}); }
+    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, scratch}); }
 
     ConditionManager conditions;
     Timers timers;

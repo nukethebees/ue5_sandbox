@@ -130,7 +130,7 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     simulation.start();
     simulation.advance(0.5);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 15);
-    EXPECT_GT(player->physical_state().transform.location.x(), 1200.0);
+    EXPECT_GT(observe_entity(simulation, player->unique_entity_id)->location.x(), 1200.0);
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
 }
 

@@ -21,7 +21,7 @@ TEST(DamageQueue, GroupsMixedOwnerEvents) {
     FrameMemoryResource frame_memory{4096};
     {
         FrameScratchScope scratch_scope{frame_memory};
-        queue.prepare(owners.entity_tables, {}, &frame_memory);
+        queue.prepare(owners.entity_tables, &frame_memory);
     }
 
     auto const turret_events{queue.events_for(EntityType::Turret).events};

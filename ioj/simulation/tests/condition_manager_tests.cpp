@@ -47,7 +47,7 @@ TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
             ConditionManager expressions;
             std::array<ExprHandle, nodes.size()> handles;
             expressions.append(payloads, nodes, {{}, timer_handles}, handles);
-            expressions.evaluate({ledger, timers, no_entities, tables, {}, scratch});
+            expressions.evaluate({ledger, timers, no_entities, tables, scratch});
             EXPECT_FALSE(expressions.result(handles[0]));
             EXPECT_EQ(expressions.result(handles[1]), !a);
             EXPECT_EQ(expressions.result(handles[2]), a);
@@ -78,7 +78,7 @@ TEST(Expressions, LatchObservationsAndCompositesUseTheSameCycleSample) {
 
     expressions.add_latch({handles[0], handles[0]});
     expressions.add_latch({handles[2], handles[0]});
-    ExprEvaluationContext const inputs{ledger, timers, {}, tables, {}, scratch};
+    ExprEvaluationContext const inputs{ledger, timers, {}, tables, scratch};
     for (int cycle{}; cycle < 3; ++cycle) {
         expressions.commit_latches();
         expressions.evaluate(inputs);
@@ -111,13 +111,13 @@ TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
     timers.start(second, 20);
 
     timers.tick(10);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, scratch});
     EXPECT_EQ(expressions.result(handles[2]), true);
     EXPECT_EQ(expressions.result(handles[4]), false);
     EXPECT_EQ(expressions.result(handles[0]), false);
 
     timers.tick(10);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, scratch});
     EXPECT_EQ(expressions.result(handles[0]), true);
 }
 
@@ -132,7 +132,7 @@ TEST(Expressions, StoppedTimersAndStartAreVisibleOnNextEvaluation) {
     auto const zero{expressions.add_timer_elapsed(first)};
     auto const delayed{expressions.add_timer_elapsed(second)};
     timers.tick(100);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, scratch});
     EXPECT_EQ(expressions.result(zero), false);
     EXPECT_EQ(expressions.result(delayed), false);
 
@@ -141,14 +141,14 @@ TEST(Expressions, StoppedTimersAndStartAreVisibleOnNextEvaluation) {
     EXPECT_EQ(expressions.result(zero), false);
     timers.tick(1);
     EXPECT_EQ(expressions.result(zero), false);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, scratch});
     EXPECT_EQ(expressions.result(zero), true);
     EXPECT_EQ(expressions.result(delayed), false);
     timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, scratch});
     EXPECT_EQ(expressions.result(delayed), false);
     timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, scratch});
     EXPECT_EQ(expressions.result(delayed), true);
 }
 
