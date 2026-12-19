@@ -289,12 +289,6 @@
 
   (diagnostic diagnostic_string_string tagged_union_payload_has_no_fixed_width_encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")
-  (diagnostic diagnostic_string_string owning_type_name_collides_with_generated_cpp_member
-    "Owning type name collides with generated C++ member: {}: {}")
-  (diagnostic diagnostic_string_string projected_scalar_cpp_name_collision
-    "Projected scalar C++ name collision: {}: {}")
-  (diagnostic diagnostic_string_string flattened_packed_factory_name_collision
-    "Flattened packed factory name collision: {}: {}")
   (diagnostic diagnostic_string_string module_does_not_define "module '{}' does not define '{}'")
   (diagnostic diagnostic_string_string cannot_launch_clang_format
     "Cannot launch clang-format: {} ({})")
@@ -338,8 +332,6 @@
     "{} unknown accessor enumerator {}")
   (diagnostic diagnostic_string_string duplicate_enum_accessor_key
     "{} duplicate enum-accessor key {}")
-  (diagnostic diagnostic_string_string enum_accessor_conflicts_with
-    "{} enum-accessor conflicts with {}")
   (diagnostic diagnostic_string_string has_duplicate_code "{} has duplicate code: {}")
   (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
     "Generated C++ name collision in module '{}': {}")
@@ -356,8 +348,6 @@
   (diagnostic diagnostic_string_string implicit_enumerator_overflow
     "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
 
-  (diagnostic diagnostic_string_string_string flattened_packed_cpp_name_collision_at
-    "Flattened packed C++ name collision at '{}': {}: {}")
   (diagnostic diagnostic_string_string_string record_has_constructor_argument
     "Record '{}' has {} constructor argument '{}'")
   (diagnostic diagnostic_string_string_string missing_s7_default
