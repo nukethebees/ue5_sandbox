@@ -24,7 +24,7 @@ lispb --compile generated -- records.lispb common-scalars.lispb
 lispb --check generated -- records.lispb common-scalars.lispb
 ```
 
-Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars UInt32)`. This includes declarations created by macros.
+Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars u-int32)`. This includes declarations created by macros.
 
 Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 
@@ -40,8 +40,8 @@ Immutable `(define name expression)` bindings allow forward references. Imported
 ### Values and quotation
 
 ```lisp
-(record Foo
-  (member capacity UInt32 :default (* 1024 64)))
+(record foo
+  (member capacity u-int32 :default (* 1024 64)))
 ```
 
 The default capacity is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
@@ -60,13 +60,22 @@ Quote returns its operand as syntax. Quasiquote preserves a template and evaluat
 
 Record member defaults accept numbers, booleans and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. The evaluator supports strings, but a string cannot initialize a record member.
 
-Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
+Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb-gensym-` atom prefix for these identifiers.
 
 ## Records and tables
 
-Schema identifiers preserve case. Both `Max-Speed` and `Max_Speed` name the C++ field
-`Max_Speed` and the Scheme keyword `:Max-Speed`. Declaring both in one record is a
-duplicate. Literal strings and native C++ expressions keep their original text.
+Use lowercase kebab-case for logical names, including bindings and macro parameters.
+Names match `[a-z][a-z0-9]*(-[a-z0-9]+)*`. Imports and references use the exact spelling.
+
+| Logical name | C++ | Scheme |
+| --- | --- | --- |
+| Type `screen-resolution` | `ScreenResolution` | `screen-resolution` |
+| Member `screen-width` | `screen_width` | `:screen-width` |
+| Enumerator `fire-secondary` | `FireSecondary` | Serialized spelling or `fire-secondary` |
+
+C++ uses PascalCase for types and enumerators and snake_case for members, columns and table namespaces.
+`to_string` returns the C++ enumerator name. `to_display_string` uses that name unless a display label is supplied.
+Explicit serialized names, C++ namespaces, mappings and raw fragments preserve their spelling.
 
 | Declaration | Representation |
 | --- | --- |
@@ -78,43 +87,43 @@ duplicate. Literal strings and native C++ expressions keep their original text.
 Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. A `map` supplies a native spelling and optional include for a logical declaration. Only a `header` owns a definition for the dependency walk. Leave a type unexported to use it only in the schema. See [common scalars](../../lispb/schema/common-scalars.lispb) for shared numeric types.
 
 ```lisp
-(integer-scalar UInt8 :bit-width 8)
-(floating-point Float32 :format ieee754-binary32)
-(integer-scalar GridCellCount :bit-width 32)
-(record Point (member x Float32) (member y Float32))
+(integer-scalar u-int8 :bit-width 8)
+(floating-point float32 :format ieee754-binary32)
+(integer-scalar grid-cell-count :bit-width 32)
+(record point (member x float32) (member y float32))
 
 (export-cpp
-  (map UInt8 "std::uint8_t" :header "cstdint")
-  (map Float32 "float")
-  (map Point "math::Point" :header "math/point.h")
-  (header "include/game/grid.h" (namespace game GridCellCount)))
+  (map u-int8 "std::uint8_t" :header "cstdint")
+  (map float32 "float")
+  (map point "math::Point" :header "math/point.h")
+  (header "include/game/grid.h" (namespace game grid-cell-count)))
 ```
 
 Floating-point declarations support `ieee754-binary32` and `ieee754-binary64`. Analysis rounds numeric member initializers to the declared precision, converts integers directly and preserves signed floating-point zero. A value outside the destination range is an error even without an export. Neither format provides a packed width.
 
 Recognized C++ scalar mappings must match the logical category. Integer storage must match signedness and cover the declared width, including named codes. Map binary32 to `float` and binary64 to `double`. LispB trusts project type names and aliases. The C++ compiler checks their compatibility.
 
-Where a type is expected, a bare name such as `Point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
+Where a type is expected, a bare name such as `point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
 
 Group maps, headers and posts in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header accepts optional `:prelude` and `:epilogue` text. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
 
-Use `(post Type #cpp{...}cpp#)` to append opaque C++ text after the generated members of a record or packed value. Posts keep their encounter order and the current access level. A post does not export the type or infer dependencies. Request the header separately and supply any extra includes in its prelude.
+Use `(post type #cpp{...}cpp#)` to append opaque C++ text after the generated members of a record or packed value. Posts keep their encounter order and the current access level. A post does not export the type or infer dependencies. Request the header separately and supply any extra includes in its prelude.
 
 ```lisp
-(record Label)
+(record label)
 (export-cpp
-  (header "include/game/label.h" :prelude ("#include <string_view>") Label)
-  (post Label #cpp{static constexpr std::string_view text() { return "Ready"; }}cpp#))
+  (header "include/game/label.h" :prelude ("#include <string_view>") label)
+  (post label #cpp{static constexpr std::string_view text() { return "Ready"; }}cpp#))
 ```
 
 ```lisp
-(import ioj-vectors Vectors3f)
+(import ioj-vectors vectors3f)
 
-(table LineTraces
-  (column starts Vectors3f)
-  (column ends Vectors3f))
+(table line-traces
+  (column starts vectors3f)
+  (column ends vectors3f))
 
-(export-cpp (header "include/game/traces.h" (namespace game LineTraces)))
+(export-cpp (header "include/game/traces.h" (namespace game line-traces)))
 ```
 
 An unqualified table value contributes its columns recursively. Other column types store one element per row. Use `traces.starts().xs()` to access the first nested column.
@@ -126,11 +135,11 @@ Each table header contains its owner, resolved column views, layout and compact 
 Every ordinary record has one constructor, even without an export. All parameters are required. Every omitted member needs an explicit initializer.
 
 ```lisp
-(import common-scalars Int32)
+(import common-scalars int32)
 
-(record Point
-  (member x Int32)
-  (member y Int32)
+(record point
+  (member x int32)
+  (member y int32)
   (member visible bool :default true)
   (constructor y x))
 ```
@@ -152,23 +161,22 @@ Use `:default 'default` to request the type's default explicitly. For `bool` thi
 Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules and can name imported types. Each S7 type needs a C++ header owner.
 
 ```lisp
-(import common-scalars Int32)
+(import common-scalars int32)
 
-(record Example
-  (member id Int32)
-  (member count Int32 :default 5)
+(record example
+  (member id int32)
+  (member count int32 :default 5)
   (constructor 'all))
 
-(export-s7 (Example (field count :nonnegative true)))
-(export-cpp (header "include/game/example.h" (namespace game Example)))
+(export-s7 (example (field count :nonnegative true)))
+(export-cpp (header "include/game/example.h" (namespace game example)))
 ```
 
 `(example :count 5 :id 7)` produces `#(:example 7 5)`. Named calls require every member exactly once in any order, including members with native defaults. The vector stores each member in declaration order. The logical constructor must take every member in that order when generating a Scheme function.
 
 | Export syntax | Meaning |
 | --- | --- |
-| `(export-s7 Example)` | Use the hyphenated lowercase type name as the tag and function name. |
-| `:tag "item"` | Override the tag and function name. |
+| `(export-s7 example)` | Use the logical type name as the tag and function name. |
 | `:form 'named` | Require keyword arguments (the default). |
 | `:form 'positional` | Require arguments in declaration order. |
 | `:reader-includes ("game/id_reader.h")` | Supply dependencies for custom readers. |
@@ -183,11 +191,11 @@ Request the shared Scheme module once with `(export-s7 :constructors "LevelScrip
 ## Enum-indexed arrays
 
 ```lisp
-(enum-array FlightBindings :index FlightMapping :value PhysicalKey)
-(export-s7 FlightBindings)
+(enum-array flight-bindings :index flight-mapping :value physical-key)
+(export-s7 flight-bindings)
 ```
 
-The index enum must declare `:enum-array true` and have contiguous codes starting at zero. C++ export emits an `EnumArray<PhysicalKey, FlightMapping>` alias. S7 export uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. The only array option is `:tag`. [Flight bindings](../../lispb/schema/player-input.lispb)
+The index enum must declare `:enum-array true` and have contiguous codes starting at zero. C++ export emits an `EnumArray<PhysicalKey, FlightMapping>` alias. S7 export uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. [Flight bindings](../../lispb/schema/player-input.lispb)
 
 ## Packed values
 
@@ -195,13 +203,13 @@ Packed records place members in declaration order, starting at the least signifi
 
 Each member occupies its type’s logical width, even when its standalone C++ storage is wider. The record width is the sum of those widths. Packed records require at least one member. A default-constructed record starts with its `:invalid-value` when supplied and zero otherwise. Records containing unions require explicit construction unless they declare an invalid value. [Entity IDs](../../lispb/schema/ioj-entity-id.lispb)
 
-A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give each case a unique nonnegative code, implicit or explicit, and an optional payload.
+A packed `tagged-union` requires exactly one `(tag name ...)` declaration. Give each case a unique nonnegative code, implicit or explicit, and an optional payload.
 
 ```lisp
-(tagged-union Command
-  (tag CommandKind)
-  (case Move Position)
-  (case Stop))
+(tagged-union command
+  (tag command-kind)
+  (case move position)
+  (case stop))
 ```
 
 `Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The payload begins immediately after the discriminator. Each case uses its resolved enum code and the union reserves space for the largest payload. Only the active payload participates in validation. Enclosing packed records use this logical width.
@@ -210,7 +218,7 @@ A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give 
 
 Enums preserve declaration order. An omitted `:value` starts at zero or follows the previous code by one. Generated C++ spells out every resolved code. Select optional generated operations with `:helpers`.
 
-Use `(member move bool :enum-accessor (DigitalAction Move))` in a packed record to generate `get(DigitalAction)` and `set(DigitalAction, bool)`. These runtime switches call the named accessors. One record can map a subset of one enum. Each numeric code must be unique and callers must supply a mapped key.
+Use `(member move bool :enum-accessor (digital-action move))` in a packed record to generate `get(DigitalAction)` and `set(DigitalAction, bool)`. These runtime switches call the named accessors. One record can map a subset of one enum. Each numeric code must be unique and callers must supply a mapped key.
 
 ## C++ integer storage
 

@@ -41,13 +41,13 @@ flowchart LR
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own registered types, names, declaration ranges, record members, ordered constructor member IDs and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
+| Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
 | Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
-| S7 export | Bind after logical resolution. Store type IDs, optional tag overrides, flags, reader includes and field ranges in parallel columns. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
+| S7 export | Bind after logical resolution. Use type and member names directly for tags and fields. Store type IDs, flags, reader includes and field ranges in parallel columns. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
 | C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Unexported declarations remain logical only. Validate names, required representations, nested table ownership, packed widths and invalid storage values. |
-| Lowering | Resolve emitted types, collect same-header forward declarations and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
+| Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted types, collect same-header forward declarations and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
 | Header assembly | Prepend forward declarations and use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |

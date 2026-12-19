@@ -50,7 +50,7 @@ The public [constructor module](Libraries/constructors.scm) supplies defaults fo
 | `minefield` | `:position`, `:shape`, `:count` | Zero half-extents and radius |
 | `video-settings` | All except `:resolution` | Absent resolution |
 
-Strict constructors require all arguments. LispB [generates them](Libraries/generated-constructors.scm) for exported records. The public module defines the rest and registers the logic tags. The native reader checks the complete record, including values supplied by the public module.
+Strict constructors require all arguments. LispB [generates them](Libraries/generated-constructors.scm) for exported records. Each generated constructor and its tag use the LispB type name. The public module defines the rest and registers the logic tags. The native reader checks the complete record, including values supplied by the public module.
 
 `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Import `record-ref` and `record-set!` from `Libraries/records.scm`. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
 
@@ -61,7 +61,7 @@ Place a **Fighter Proxy** to set its position, heading, and team. Export actors 
 Add individual mines and fields to a level with `:mines` and `:minefields`. Each field distributes stationary mines evenly inside a sphere or world-axis-aligned box. The full collision boxes must fit. The editor rejects excess counts and the game caps them with a warning.
 
 ```scheme
-:mines (list (mine :position #(10000 0 0)))
+:mines (list (mine-placement :position #(10000 0 0)))
 :minefields (list
   (minefield :position #(50000 0 0) :shape 'sphere :radius 20000 :count 100)
   (minefield :position #(100000 0 0) :shape 'box

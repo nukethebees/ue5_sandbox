@@ -18,7 +18,7 @@
 | `:collision-grid` | `OverlapResponseConfig` | |
 | `:hud` | `HudSettings` | |
 | `:presentation` | `Presentation` | |
-| `:starfield` | `Settings` | |
+| `:starfield` | `StarfieldSettings` | |
 
 ## `application`
 
@@ -30,7 +30,7 @@
 | `:frame-log-footer` | `bool` | |
 | `:observer` | `ObserverSettings` | |
 
-## `user-settings`
+## `game-settings-state`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -38,7 +38,7 @@
 | `:audio` | `AudioSettings` | |
 | `:controls` | `ControlsSettings` | |
 
-## `spark-range`
+## `spark-range-endpoints`
 
 Both endpoints must be finite and satisfy `0 ≤ min ≤ max`.
 
@@ -47,7 +47,7 @@ Both endpoints must be finite and satisfy `0 ≤ min ≤ max`.
 | `:min` | `Float32` | |
 | `:max` | `Float32` | |
 
-## `attack-distance-band`
+## `attack-distance-band-value`
 
 The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio ≤ 1`.
 
@@ -74,7 +74,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:turret` | `MeshBounds` | |
 | `:missile` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
-| `:fighter-launch-points` | list of `launch-point` records with finite position and direction vectors | |
+| `:fighter-launch-points` | list of `fighter-launch-point` records with finite position and direction vectors | |
 | `:fighter-fire-point-distance` | `Float32` | |
 | `:player-body` | `AttachmentTransform` | |
 | `:player-left-socket` | `AttachmentTransform` | |
@@ -127,7 +127,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:laser-mode` | `ShipLaserMode` | `'single` `'double` `'hyper` |
 | `:laser-trigger-mode` | `ShipTriggerMode` | `'single` `'burst3` `'full-auto` |
 
-## `laser-projectiles`
+## `laser-sim-config`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:lifetime` | positive finite `Float32` | |
 | `:fire-cooldown` | nonnegative finite `Float32` | |
 
-## `capital-ships`
+## `capital-ship-sim-config`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -161,7 +161,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | --- | --- | --- |
 | `:max-live-auto-spawned-fighters` | nonnegative `Int32` | |
 | `:fire-dot-product-threshold` | `Float32` in [−1, 1] | |
-| `:attack-distance-band` | `attack-distance-band` | |
+| `:attack-distance-band` | `attack-distance-band-value` | |
 | `:speed` | `Float32` | |
 | `:turn-speed-unitless` | `Float32` | |
 | `:avoidance-clear-update-frequency` | positive finite `Float32` | |
@@ -188,7 +188,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:max-health` | positive `Int32` health | |
 
-## `collision-grid`
+## `overlap-response-config`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -222,7 +222,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:capital-ships` | `CapitalPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
 
-## `starfield`
+## `starfield-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:resolution` | `(resolution width height)` with positive integers, or `:none` | |
+| `:resolution` | `(screen-resolution width height)` with positive integers, or `:none` | |
 | `:window-mode` | `GameWindowMode` | `'windowed` `'borderless` `'fullscreen` |
 | `:vsync` | `bool` | |
 | `:bloom` | `bool` | |
@@ -367,7 +367,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:maximum-thickness-pixels` | `Float32` | |
 | `:maximum-length-pixels` | `Float32` | |
 
-## `player-ship-presentation`
+## `player-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -397,20 +397,20 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:min-cull-distance` | `Float32` | |
 | `:max-cull-distance` | `Float32` | |
 
-## `turrets-presentation`
+## `turret-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:death-explosion` | `ExplosionEffect` | |
 | `:debug-status-text-offset` | `#(x y z)` of `Float32` | |
 
-## `fighters-presentation`
+## `fighter-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:death-explosion` | `ExplosionEffect` | |
 
-## `capital-ships-presentation`
+## `capital-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -435,14 +435,14 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:maximum-inset-height-ratio` | `Float32` | |
 | `:soft-target` | `SoftTarget` | |
 
-## `generation`
+## `generation-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:star-count` | `Int32` | |
 | `:random-seed` | `Int32` | |
 
-## `star`
+## `star-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -452,21 +452,21 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:colour-variation-strength` | `Float32` | |
 | `:parallax-strength` | `Float32` | |
 
-## `galactic-band`
+## `galactic-band-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:strength` | `Float32` | |
 | `:width-degrees` | `Float32` | |
 
-## `stellar-cluster`
+## `stellar-cluster-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:strength` | `Float32` | |
 | `:width-degrees` | `Float32` | |
 
-## `dust-lane`
+## `dust-lane-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -474,7 +474,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:width-degrees` | `Float32` | |
 | `:irregularity` | `Float32` | |
 
-## `bright-star`
+## `bright-star-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -483,35 +483,35 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:brightness-multiplier` | `Float32` | |
 | `:shape-strength` | `Float32` | |
 
-## `twinkle`
+## `twinkle-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:strength` | `Float32` | |
 | `:speed` | `Float32` | |
 
-## `galactic-haze`
+## `galactic-haze-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:strength` | `Float32` | |
 | `:width-degrees` | `Float32` | |
 
-## `galactic-core`
+## `galactic-core-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:strength` | `Float32` | |
 | `:width-degrees` | `Float32` | |
 
-## `nebular-knot`
+## `nebular-knot-settings`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:strength` | `Float32` | |
 | `:size-degrees` | `Float32` | |
 
-## `space-dust`
+## `space-dust-tuning`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
@@ -535,9 +535,9 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:count` | `Int32` | |
-| `:speed` | `spark-range` | |
-| `:lifetime` | `spark-range` | |
-| `:size` | `spark-range` | |
+| `:speed` | `spark-range-endpoints` | |
+| `:lifetime` | `spark-range-endpoints` | |
+| `:size` | `spark-range-endpoints` | |
 | `:intensity` | `Float32` | |
 | `:spread-angle-degrees` | `Float32` | |
 | `:streak-time` | `Float32` | |
