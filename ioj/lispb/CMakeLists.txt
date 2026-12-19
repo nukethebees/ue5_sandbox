@@ -78,7 +78,6 @@ lispb_unity_group(driver
   src/documentation.cpp
 )
 lispb_unity_group(publication
-  src/compilation.cpp
   src/format_generated.cpp
   src/output.cpp
 )

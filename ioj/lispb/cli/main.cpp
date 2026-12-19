@@ -1,4 +1,5 @@
 
+#include <lispb/compilation.h>
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -86,7 +87,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
     RETURN_IF_ERROR(compiled);
 
     if (action == "--check") {
-        auto outdated{compare_artifacts(diagnostics, *compiled, publication)};
+        auto outdated{compare_artifacts(diagnostics, compiled->artifacts, publication)};
         RETURN_IF_ERROR(outdated);
 
         for (auto const& artifact : *outdated) {
@@ -96,7 +97,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
         return ok<Result>(outdated->empty() ? 0 : 1);
     }
 
-    RETURN_IF_ERROR(publish(diagnostics, *compiled, publication));
+    RETURN_IF_ERROR(publish(diagnostics, compiled->artifacts, publication));
     return ok<Result>(0);
 }
 }

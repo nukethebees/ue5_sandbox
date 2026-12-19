@@ -1,6 +1,5 @@
 #pragma once
 
-#include <lispb/generated_file.h>
 #include <lispb/indices.h>
 
 #include <filesystem>
@@ -11,8 +10,6 @@ namespace lispb {
 struct Compilation;
 class SemanticModel;
 class TypeGraph;
-
-void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFile> rendered);
 
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,

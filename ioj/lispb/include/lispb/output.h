@@ -1,27 +1,28 @@
 #pragma once
 
-#include <lispb/artifact_id.h>
 #include <lispb/error_or.h>
+#include <lispb/text_artifact.h>
 
+#include <cstddef>
 #include <filesystem>
+#include <span>
 #include <vector>
 
 namespace lispb {
-struct Compilation;
 struct PublicationOptions;
 
 struct OutdatedArtifact {
-    ArtifactId id;
+    std::size_t index;
     std::filesystem::path relative;
 };
 
 [[nodiscard]] auto compare_artifacts(Diagnostics& diagnostics,
-                                     Compilation const& compilation,
+                                     std::span<TextArtifact const> artifacts,
                                      PublicationOptions const& options)
     -> ErrorOr<std::vector<OutdatedArtifact>>;
 
 auto publish(Diagnostics& diagnostics,
-             Compilation const& compilation,
+             std::span<TextArtifact const> artifacts,
              PublicationOptions const& options) -> DiagnosticId;
 
 } // namespace lispb

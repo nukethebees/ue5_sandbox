@@ -4,7 +4,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -105,12 +104,6 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
 
 } // namespace
 
-void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFile> rendered) {
-    for (auto& file : rendered) {
-        compilation.add_text(std::move(file.path), std::move(file.content));
-    }
-}
-
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            TypeGraph const& graph,
@@ -121,7 +114,8 @@ auto generate_constructors(Diagnostics& diagnostics,
     if (path.value) {
         auto constructors{cpp::scheme_constructors(diagnostics, graph, semantic)};
         RETURN_IF_ERROR(constructors);
-        compilation.add_text(diagnostics.strings().view(path), std::move(*constructors));
+        compilation.artifacts.push_back(
+            {diagnostics.strings().view(path), std::move(*constructors)});
     }
 
     return {};
@@ -137,8 +131,8 @@ auto generate_documentation(Diagnostics& diagnostics,
     if (!path.empty()) {
         auto records{documentation_roots(diagnostics, graph, roots)};
         RETURN_IF_ERROR(records);
-        compilation.add_text(path,
-                             scheme_reference(diagnostics.strings(), graph, std::move(*records)));
+        compilation.artifacts.push_back(
+            {path, scheme_reference(diagnostics.strings(), graph, std::move(*records))});
     }
 
     return {};

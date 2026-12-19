@@ -1,7 +1,7 @@
 #pragma once
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
-#include <lispb/generated_file.h>
+#include <lispb/text_artifact.h>
 
 #include <filesystem>
 #include <span>
@@ -34,13 +34,13 @@ struct ModuleRenderer {
     Diagnostics& diagnostics;
     CppIR const& ir;
 
-    auto render_files(std::span<CppFileId const> files) -> ErrorOr<std::vector<GeneratedFile>>;
+    auto render_files(std::span<CppFileId const> files) -> ErrorOr<std::vector<TextArtifact>>;
 };
 
 struct FileFormatter {
     Diagnostics& diagnostics;
     std::filesystem::path const& project_root;
 
-    auto format_files(std::span<GeneratedFile> files) -> DiagnosticId;
+    auto format_files(std::span<TextArtifact> files) -> DiagnosticId;
 };
 }

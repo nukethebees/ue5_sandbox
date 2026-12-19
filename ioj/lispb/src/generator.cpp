@@ -14,7 +14,6 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/generated_file.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
@@ -25,6 +24,7 @@
 #include <lispb/schema_initializer.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
+#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <cstddef>
@@ -264,10 +264,10 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
 }
 
 auto ModuleRenderer::render_files(std::span<CppFileId const> files)
-    -> ErrorOr<std::vector<GeneratedFile>> {
-    using Result = ErrorOr<std::vector<GeneratedFile>>;
+    -> ErrorOr<std::vector<TextArtifact>> {
+    using Result = ErrorOr<std::vector<TextArtifact>>;
 
-    std::vector<GeneratedFile> result;
+    std::vector<TextArtifact> result;
     std::set<std::string> paths;
     result.reserve(files.size());
     CppRenderer renderer{ir, diagnostics};
@@ -288,7 +288,7 @@ auto ModuleRenderer::render_files(std::span<CppFileId const> files)
     return ok<Result>(std::move(result));
 }
 
-auto FileFormatter::format_files(std::span<GeneratedFile> files) -> DiagnosticId {
+auto FileFormatter::format_files(std::span<TextArtifact> files) -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::vector<detail::FormatInput> inputs;

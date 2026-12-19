@@ -122,15 +122,13 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     auto const headers{lowerer.lower_modules(std::move(*output))};
     RETURN_IF_ERROR(headers);
 
-    cpp::ModuleRenderer renderer{diagnostics_, ir};
-    auto rendered{renderer.render_files(*headers)};
-    RETURN_IF_ERROR(rendered);
-
     Compilation compilation;
-    cpp::FileFormatter formatter{diagnostics_, path_base};
-    RETURN_IF_ERROR(formatter.format_files(*rendered));
+    cpp::ModuleRenderer renderer{diagnostics_, ir};
+    ASSIGN_OR_RETURN(compilation.artifacts, renderer.render_files(*headers));
 
-    collect_cpp_artifacts(compilation, *rendered);
+    cpp::FileFormatter formatter{diagnostics_, path_base};
+    RETURN_IF_ERROR(formatter.format_files(compilation.artifacts));
+
     RETURN_IF_ERROR(
         generate_constructors(diagnostics_, compilation, graph, semantic, constructors_path));
     RETURN_IF_ERROR(generate_documentation(
