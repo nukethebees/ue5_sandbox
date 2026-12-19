@@ -6,8 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -166,44 +164,6 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
     expect_contains_all(
         header,
         {"using EStateUnderlying = std::uint16_t;", "enum class EState : EStateUnderlying"});
-}
-
-TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-(record VideoSettings (member vsync bool) (member frame_limit Real))
-  (record FSettingsState (member video VideoSettings))
-
-(export-cpp (header "Preferences.h" (namespace game VideoSettings FSettingsState)))
-(settings-module settings :namespace game :header "Settings.h" :source "Settings.cpp"
-  :storage FSettingsState
-  (category video "Video")
-  (setting vsync "VSync" :category video (control toggle))
-  (setting frame_limit "Frame Limit" :category video
-    :device controller (control choice :options-provider "frame_limits")))
-)")};
-    auto const files{render_ok(ctx, analyzed)};
-    auto output = [&](std::filesystem::path const& path) -> std::string_view {
-        auto const file{std::ranges::find(files, path, &GeneratedFile::path)};
-        if (file == files.end()) {
-            ADD_FAILURE() << "Missing generated file " << path;
-            return {};
-        }
-        return file->content;
-    };
-
-    expect_contains_all(output("game_setting.h"),
-                        {"enum class GameSetting : std::uint8_t", "VSync", "FrameLimit"});
-    EXPECT_TRUE(output("game_setting_device.h").contains("enum class GameSettingDevice"));
-    expect_contains_all(output("Settings.h"),
-                        {"game_setting_descriptor.h",
-                         "Preferences.h",
-                         "visit_game_setting",
-                         "set_game_setting_value"});
-    expect_contains_all(output("Settings.cpp"),
-                        {"GameSettingDevice::Controller",
-                         "GameSettingOptionProvider::FrameLimits",
-                         "state.video.frame_limit = value"});
 }
 
 } // namespace

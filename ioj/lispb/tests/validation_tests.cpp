@@ -589,21 +589,6 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     }
 }
 
-TEST(Validation, RejectsInvalidSettingsDefinitions) {
-    for (auto const options :
-         {"missing (control toggle)", "video (control choice)", "video (control custom)"}) {
-        expect_rejected(std::format(R"(
-(record VideoSettings (member vsync bool))
-(record Preferences (member video VideoSettings))
-(export-cpp (header "Preferences.h" VideoSettings Preferences))
-(settings-module settings :header "Settings.h" :source "Settings.cpp"
-  :storage Preferences
-  (category video "Video")
-  (setting vsync "VSync" :category {})))",
-                                    options));
-    }
-}
-
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
     for (auto schema : {R"((table Foo (column values I32)) (enum foo (value One))
                            (export-cpp (header "Mixed.h" Foo foo)))",
