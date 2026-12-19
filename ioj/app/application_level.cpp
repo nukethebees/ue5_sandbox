@@ -130,7 +130,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                 phase_ = PresentationPhase::Presenting;
                 level.previous_frame = std::chrono::steady_clock::now();
                 if (run_mode_ != RunMode::Benchmark &&
-                    settings_.application().flags.start_levels_paused()) {
+                    settings_.application().start_levels_paused) {
                     auto const context{level.control_context()};
                     if (context == levels::ControlContext::Player ||
                         context == levels::ControlContext::Observer) {

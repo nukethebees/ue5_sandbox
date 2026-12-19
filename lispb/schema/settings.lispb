@@ -41,28 +41,24 @@
   (member speed_step settings_positive_float :default 5000f32)
   (constructor 'all)
   (projections (s7 :tag "observer")))
-(packed-record ApplicationFlags
-  (member unlock_all_levels bool)
-  (member start_levels_paused bool)
-  (member print_save_data bool)
-  (member frame_log_footer bool))
 (record ApplicationSettings
   :comparison equality
-  (member flags ApplicationFlags :inline-members true :default #cpp{}cpp#)
+  (member unlock_all_levels bool :default false)
+  (member start_levels_paused bool :default false)
+  (member print_save_data bool :default false)
+  (member frame_log_footer bool :default false)
   (member observer ObserverSettings :default #cpp{}cpp#)
   (constructor 'all)
   (projections (s7 :tag "application")))
 
-(packed-record VideoSettingsBitOptions
-  (member vsync bool)
-  (member bloom bool)
-  (member motion_blur bool))
 (record VideoSettings
   :comparison equality
   :generate-member-names true
   (member resolution int_point :default 'default)
   (member window_mode GameWindowMode :default #cpp{}cpp#)
-  (member bit_options VideoSettingsBitOptions :inline-members true :default #cpp{}cpp#)
+  (member vsync bool :default false)
+  (member bloom bool :default false)
+  (member motion_blur bool :default false)
   (member frame_rate_limit Float32 :default 0f32 :finite true :minimum 0)
   (member resolution_scale Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
   (member overall_quality GameGraphicsPreset :default #cpp{}cpp# (s7 :exclude true))
@@ -89,17 +85,15 @@
   (member sfx_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
   (member ui_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
 
-(packed-record ControlSettingsBitOptions
-  (member invert_mouse_pitch bool)
-  (member invert_mouse_yaw bool)
-  (member invert_gamepad_pitch bool)
-  (member invert_gamepad_yaw bool))
 (s7-settings-record ControlsSettings
   (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
   (member mouse_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
   (member gamepad_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
   (member gamepad_turn_dead_zone Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
-  (member bit_options ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
+  (member invert_mouse_pitch bool :default false)
+  (member invert_mouse_yaw bool :default false)
+  (member invert_gamepad_pitch bool :default false)
+  (member invert_gamepad_yaw bool :default false)
   (member bindings FlightBindings :default #cpp{}cpp#))
 
 (s7-settings-record GameSettingsState
@@ -118,12 +112,45 @@
     (namespace ioj GameAntiAliasingMethod))
   (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj ScreenResolution))
   (header "ioj/levels/include/ioj/settings/application_settings.h"
-    (namespace ioj ObserverSettings ApplicationFlags ApplicationSettings))
+    :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj ObserverSettings ApplicationSettings))
   (header "ioj/levels/include/ioj/settings/video_settings.h"
-    (namespace ioj VideoSettingsBitOptions VideoSettings))
+    :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj VideoSettings))
   (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj AudioSettings))
   (header "ioj/levels/include/ioj/settings/controls_settings.h"
-    (namespace ioj ControlSettingsBitOptions ControlsSettings))
+    :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj ControlsSettings))
   (header "ioj/levels/include/ioj/settings/game_settings_state.h"
     :prelude ("#include <ioj/settings/audio_settings.h>"
       "#include <ioj/settings/controls_settings.h>" "#include <ioj/settings/video_settings.h>")

@@ -502,25 +502,25 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameWindow
 auto set_game_setting_value(GameSettingsState& state, GameSetting id, bool value) -> bool {
     switch (id) {
         case GameSetting::VSync:
-            state.video.bit_options.set_vsync(value);
+            state.video.vsync = value;
             return true;
         case GameSetting::Bloom:
-            state.video.bit_options.set_bloom(value);
+            state.video.bloom = value;
             return true;
         case GameSetting::MotionBlur:
-            state.video.bit_options.set_motion_blur(value);
+            state.video.motion_blur = value;
             return true;
         case GameSetting::InvertMousePitch:
-            state.controls.bit_options.set_invert_mouse_pitch(value);
+            state.controls.invert_mouse_pitch = value;
             return true;
         case GameSetting::InvertMouseYaw:
-            state.controls.bit_options.set_invert_mouse_yaw(value);
+            state.controls.invert_mouse_yaw = value;
             return true;
         case GameSetting::InvertGamepadPitch:
-            state.controls.bit_options.set_invert_gamepad_pitch(value);
+            state.controls.invert_gamepad_pitch = value;
             return true;
         case GameSetting::InvertGamepadYaw:
-            state.controls.bit_options.set_invert_gamepad_yaw(value);
+            state.controls.invert_gamepad_yaw = value;
             return true;
         default:
             return false;

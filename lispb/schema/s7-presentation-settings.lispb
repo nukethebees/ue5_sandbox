@@ -45,10 +45,9 @@
   (value Mine)
   (value Missile))
 
-(packed-record SpaceDustVisibility (member enabled bool))
 (s7-settings-record SpaceDustTuning
   (:tag "space-dust" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-  (member visibility SpaceDustVisibility :inline-members true :default true)
+  (member enabled bool :default true)
   (member particle_count Int32 :default 96 :minimum 0 :maximum 2048)
   (member random_seed UInt32 :default 1337)
   (member volume_dimensions ioj_vector_3f :default #cpp{16000.f, 12000.f, 8000.f}cpp# :finite true)
@@ -152,7 +151,6 @@
   (finite-float maximum_inset_height_ratio 0.4f32)
   (member soft_target SoftTarget :default #cpp{}cpp#))
 
-(packed-record DebugVisibility (packed-flags fighter_debug_locations turret_debug_entities))
 (s7-settings-record Presentation
   (:tag "presentation")
   (member team_colours TeamColours :default #cpp{}cpp#)
@@ -163,7 +161,8 @@
   (member mine_explosion ExplosionEffect :default #cpp{5000.f, 1.f}cpp#)
   (member missile_explosion ExplosionEffect :default #cpp{3000.f, 0.8f}cpp#)
   (member laser_projectiles LaserPresentation :default #cpp{}cpp#)
-  (member debug_visibility DebugVisibility :inline-members true :default #cpp{}cpp#)
+  (member fighter_debug_locations bool :default false)
+  (member turret_debug_entities bool :default false)
   (member turrets TurretPresentation :default #cpp{}cpp#)
   (member fighters FighterPresentation :default #cpp{}cpp#)
   (member capital_ships CapitalPresentation :default #cpp{}cpp#)
@@ -179,7 +178,18 @@
   (header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
     (namespace ioj ExplosionStyleIndex ExplosionStyle))
   (header "ioj/levels/include/ioj/settings/space_dust.h"
-    (namespace ioj SpaceDustVisibility SpaceDustTuning))
+    :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj SpaceDustTuning))
   (header "ioj/levels/include/ioj/settings/presentation_styles.h"
     (namespace ioj::settings TeamColours AimingCursor CollisionVisualization))
   (header "ioj/levels/include/ioj/settings/explosion_effect.h"
@@ -198,6 +208,17 @@
   (header "ioj/levels/include/ioj/settings/entity_overlay.h"
     (namespace ioj::settings EntityOverlay))
   (header "ioj/levels/include/ioj/settings/presentation.h"
-    (namespace ioj::settings DebugVisibility Presentation))
+    :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj::settings Presentation))
   (header "ioj/presentation/include/ioj/presentation/hud_changes.h"
     (namespace ioj::presentation HudChanges)))

@@ -377,7 +377,7 @@ void Application::publish_catalog() {
     }
 
     auto rows{bridge::make_catalog_rows(
-        *loaded, profiles_.active_records(), settings_.application().flags.unlock_all_levels())};
+        *loaded, profiles_.active_records(), settings_.application().unlock_all_levels)};
     auto const count{static_cast<std::size_t>(
         std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked))};
     if (count > LevelIndex::invalid) {

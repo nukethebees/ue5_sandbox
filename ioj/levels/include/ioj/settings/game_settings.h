@@ -27,8 +27,7 @@ auto visit_game_setting(GameSetting id,
         case GameSetting::WindowMode:
             return operation(state.video.window_mode, other_states.video.window_mode...);
         case GameSetting::VSync:
-            return operation(state.video.bit_options.vsync(),
-                             other_states.video.bit_options.vsync()...);
+            return operation(state.video.vsync, other_states.video.vsync...);
         case GameSetting::FrameRateLimit:
             return operation(state.video.frame_rate_limit, other_states.video.frame_rate_limit...);
         case GameSetting::ResolutionScale:
@@ -60,11 +59,9 @@ auto visit_game_setting(GameSetting id,
         case GameSetting::ShadingQuality:
             return operation(state.video.shading_quality, other_states.video.shading_quality...);
         case GameSetting::Bloom:
-            return operation(state.video.bit_options.bloom(),
-                             other_states.video.bit_options.bloom()...);
+            return operation(state.video.bloom, other_states.video.bloom...);
         case GameSetting::MotionBlur:
-            return operation(state.video.bit_options.motion_blur(),
-                             other_states.video.bit_options.motion_blur()...);
+            return operation(state.video.motion_blur, other_states.video.motion_blur...);
         case GameSetting::MasterVolume:
             return operation(state.audio.master_volume, other_states.audio.master_volume...);
         case GameSetting::MusicVolume:
@@ -83,17 +80,17 @@ auto visit_game_setting(GameSetting id,
             return operation(state.controls.gamepad_turn_dead_zone,
                              other_states.controls.gamepad_turn_dead_zone...);
         case GameSetting::InvertMousePitch:
-            return operation(state.controls.bit_options.invert_mouse_pitch(),
-                             other_states.controls.bit_options.invert_mouse_pitch()...);
+            return operation(state.controls.invert_mouse_pitch,
+                             other_states.controls.invert_mouse_pitch...);
         case GameSetting::InvertMouseYaw:
-            return operation(state.controls.bit_options.invert_mouse_yaw(),
-                             other_states.controls.bit_options.invert_mouse_yaw()...);
+            return operation(state.controls.invert_mouse_yaw,
+                             other_states.controls.invert_mouse_yaw...);
         case GameSetting::InvertGamepadPitch:
-            return operation(state.controls.bit_options.invert_gamepad_pitch(),
-                             other_states.controls.bit_options.invert_gamepad_pitch()...);
+            return operation(state.controls.invert_gamepad_pitch,
+                             other_states.controls.invert_gamepad_pitch...);
         case GameSetting::InvertGamepadYaw:
-            return operation(state.controls.bit_options.invert_gamepad_yaw(),
-                             other_states.controls.bit_options.invert_gamepad_yaw()...);
+            return operation(state.controls.invert_gamepad_yaw,
+                             other_states.controls.invert_gamepad_yaw...);
     }
     assert((false));
     std::unreachable();

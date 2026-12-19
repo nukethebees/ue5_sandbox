@@ -194,7 +194,7 @@ auto run_game(CliArgs args,
     }
 
     timings.mark("Configure display");
-    if (args.command != CliCommand::Benchmark && settings.application().flags.print_save_data()) {
+    if (args.command != CliCommand::Benchmark && settings.application().print_save_data) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
                      profile_manager->profile_ids().size(),
@@ -203,7 +203,7 @@ auto run_game(CliArgs args,
 
     auto arguments{
         engine_arguments(project_directory, settings.launch_display_mode(), args.user_directory)};
-    if (settings.application().flags.frame_log_footer()) {
+    if (settings.application().frame_log_footer) {
         arguments += L" -IojFrameLogFooter";
     }
     if (args.command == CliCommand::Benchmark) {

@@ -358,7 +358,7 @@ FPrimitiveSceneProxy* USpaceDustComponent::CreateSceneProxy() {
         this,
         material_,
         make_render_parameters(settings_, translation_phase_, world_velocity_),
-        settings_.visibility.enabled() ? settings_.particle_count : 0};
+        settings_.enabled ? settings_.particle_count : 0};
 }
 
 FBoxSphereBounds USpaceDustComponent::CalcBounds(FTransform const& local_to_world) const {
@@ -375,7 +375,7 @@ void USpaceDustComponent::SendRenderDynamicData_Concurrent() {
 
     auto* const scene_proxy{static_cast<FSpaceDustSceneProxy*>(SceneProxy)};
     auto const parameters{make_render_parameters(settings_, translation_phase_, world_velocity_)};
-    auto const particle_count{settings_.visibility.enabled() ? settings_.particle_count : 0};
+    auto const particle_count{settings_.enabled ? settings_.particle_count : 0};
     ENQUEUE_RENDER_COMMAND(UpdateSpaceDustParameters)
     ([scene_proxy, parameters, particle_count](FRHICommandListImmediate& rhi_command_list) {
         scene_proxy->set_parameters_render_thread(parameters, particle_count);

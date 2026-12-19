@@ -27,9 +27,8 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
             player_resources.GetValue(), config.presentation.player_ship, *frame.player);
     }
     capital_ship_fighters.enable_ship_location_debug_drawing =
-        config.presentation.debug_visibility.fighter_debug_locations();
-    turrets.draw_debug_entity_info_enabled =
-        config.presentation.debug_visibility.turret_debug_entities();
+        config.presentation.fighter_debug_locations;
+    turrets.draw_debug_entity_info_enabled = config.presentation.turret_debug_entities;
     lasers.set_actor_config(&config.laser_projectiles);
     capital_ships.set_actor_config(&config.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
