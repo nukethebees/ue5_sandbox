@@ -14,5 +14,5 @@ Omit `:logic` for an empty rule set. Import the macro and the operations you use
 
 - `initially` dispatches setup before the first tick. Timers count simulation time and pause with the level.
 - `on` fires once, on its first true sample. A latch captures once and publishes the value next tick.
-- `spawn` queues a declared spawn group for Preparation. Other effects run at tick end in queue order. The first terminal effect sets the result.
+- `spawn` queues a declared spawn group for Preparation. Other effects run at tick end.
 - Use `win-race` for competing objectives. Success wins a same-tick tie. [Logic helpers](../Libraries/logic.scm) · [Playable example](../defend_capital/defend_capital.scm)

@@ -244,6 +244,8 @@ Health and team values remain available after retirement.
 
 ## Fixed tick
 
+> **Invariant:** Within a simulation tick, events are logically concurrent and their processing order is unspecified.
+
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
@@ -264,7 +266,6 @@ flowchart TD
 * Tick zero may complete the level.
 * Dispatch tick-end events before adding time (even paused) and after each tick.
 * Observe queued pause for one advance before resume.
-* First terminal event fixes the result at the completed tick.
 * One presentation frame may follow multiple fixed ticks.
 
 ## Missiles and mines
@@ -287,7 +288,7 @@ flowchart TD
     Blast --> Effect
 ```
 
-The hit that depletes health receives kill credit. Same-tick hit order is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
+When multiple hits kill an entity in the same tick, which hit receives kill credit is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
 
 Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target. A missile can pass through an object between successive overlap checks.
 
