@@ -303,6 +303,8 @@
     "Failed while writing generated file: {} ({})")
   (diagnostic diagnostic_string_string record_has_ambiguous_field
     "Record '{}' has ambiguous field '{}'")
+  (diagnostic diagnostic_string_string excluded_constructor_member
+    "Record '{}' excludes constructor member '{}' from S7")
   (diagnostic diagnostic_string_string unknown_constructor_member
     "Record '{}' has unknown constructor member '{}'")
   (diagnostic diagnostic_string_string omitted_member_requires_initializer
@@ -342,7 +344,7 @@
     "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
 
   (diagnostic diagnostic_string_string_string missing_s7_default
-    "Record '{}' field '{}' has no S7 default for '{}'")
+    "Record '{}' field '{}' cannot construct an S7 default for '{}'")
 
   (diagnostic diagnostic_string_string_uint64
     enum_array_enum_value_must_have_the_zero_based_contiguous

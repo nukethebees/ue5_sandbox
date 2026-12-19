@@ -29,9 +29,11 @@ auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
     return key;
 }
 
-auto needs_construction(Records const& records, std::uint32_t member) -> bool {
-    return !records.member_s7[member].flags.exclude() &&
-           records.member_initializer[member].kind == InitializerKind::absent;
+auto reader_needs_construction(Records const& records, TypeId record) -> bool {
+    return std::ranges::any_of(records.constructor_members[record.index()], [&](auto member) {
+        return !records.member_s7[member].flags.exclude() &&
+               records.member_initializer[member].kind == InitializerKind::absent;
+    });
 }
 
 auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {

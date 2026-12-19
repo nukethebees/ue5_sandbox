@@ -1,4 +1,4 @@
-(import "Libraries/records.scm" ioj-constructor ioj-logic-record)
+(import "Libraries/records.scm" ioj-register-record ioj-logic-record)
 
 (export logic
         all-of any-of not-of xor-of
@@ -53,7 +53,7 @@
   (logic-add 0 'expression (apply vector tag arguments)))
 
 (for-each
-  (lambda (tag) (ioj-constructor tag #(:children) #t))
+  (lambda (tag) (ioj-register-record tag #(:children)))
   '(:all-of :any-of :not-of :xor-of))
 
 (define (logic-composite tag children)

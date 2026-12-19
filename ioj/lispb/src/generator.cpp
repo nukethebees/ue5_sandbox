@@ -26,6 +26,7 @@
 #include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -68,9 +69,8 @@ auto scheme_expression(Strings const& strings,
     switch (value.kind) {
         case InitializerKind::absent:
         case InitializerKind::type_default:
-            std::unreachable();
         case InitializerKind::target:
-            return std::string{strings.view(payloads.texts[value.index])};
+            std::unreachable();
         case InitializerKind::integer:
             return lispb::to_string(payloads.integers[value.index]);
         case InitializerKind::float32:
@@ -91,7 +91,7 @@ auto scheme_expression(Strings const& strings,
             }
 
             expression += '"';
-            return expression;
+            return std::format("(deep-copy {})", expression);
         }
     }
 
@@ -113,7 +113,10 @@ auto scheme_constructors(Diagnostics& diagnostics,
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
     std::map<std::string, TypeId> tags;
     std::set<std::string> functions{"ioj-constructor",
+                                    "ioj-register-record",
                                     "ioj-logic-record",
+                                    "vector",
+                                    "vector-ref",
                                     "copy-with",
                                     "record-ref",
                                     "record-set!",
@@ -155,58 +158,97 @@ auto scheme_constructors(Diagnostics& diagnostics,
     std::string exports;
     std::string source;
 
+    auto const& records{graph.records};
+    auto const field_key{[&](std::uint32_t member) {
+        return scheme_field_name(diagnostics.strings(), records.member_name[member]);
+    }};
+    auto const append_key{[](std::string& keys, std::string const& key) {
+        std::format_to(std::back_inserter(keys), "{}:{}", keys.empty() ? "" : " ", key);
+    }};
+
     for (auto const& [tag, type] : tags) {
-        std::string fields;
-        std::string defaults;
-        bool has_defaults{};
         auto const& projection{*projection_of(type)};
-
-        if (type.kind() == LanguageKeyword::enum_array) {
+        std::string fields;
+        auto const array{type.kind() == LanguageKeyword::enum_array};
+        if (array) {
             for (auto value : graph.enums.values(graph.enum_arrays.index_type.type(type.index()))) {
-                auto const name{graph.enums.spelling(value)};
-                std::format_to(
-                    std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
+                append_key(fields, text(graph.enums.spelling(value)));
             }
         } else {
-            auto const& records{graph.records};
             for (auto const member : records.members(type)) {
-                if (records.member_s7[member].flags.exclude()) {
-                    continue;
+                if (!records.member_s7[member].flags.exclude()) {
+                    append_key(fields, field_key(member));
                 }
-
-                auto const name{records.member_name[member]};
-                auto const key{scheme_field_name(diagnostics.strings(), name)};
-                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-
-                auto const value{scheme_default(graph, member)};
-                if (required_field(projection, name, value)) {
-                    defaults += " #f";
-                    continue;
-                }
-
-                has_defaults = true;
-                auto const expression{
-                    scheme_expression(diagnostics.strings(), semantic.initializers, value)};
-                std::format_to(std::back_inserter(defaults), " (lambda () {})", expression);
             }
         }
 
-        auto const constructor{
-            std::format("(ioj-constructor :{} #({}) {}{})",
-                        tag,
-                        fields,
-                        projection.positional ? "#t" : "#f",
-                        has_defaults ? std::format(" (vector{})", defaults) : "")};
-        if (projection.constructor) {
-            exports += " " + tag;
-            source += std::format("(define {} {})\n", tag, constructor);
-        } else {
-            source += constructor + "\n";
+        source += std::format("(ioj-register-record :{} #({}))\n", tag, fields);
+        if (!projection.constructor) {
+            continue;
         }
+
+        std::string arguments;
+        std::string build{"#f"};
+        if (array) {
+            arguments = fields;
+        } else {
+            auto const parameters{records.constructor_members[type.index()]};
+            for (auto const member : parameters) {
+                if (records.member_s7[member].flags.exclude()) {
+                    return err<Result>(diagnostics.add<DiagnosticKind::excluded_constructor_member>(
+                        {}, text(graph.name(type)), text(records.member_name[member])));
+                }
+                append_key(arguments, field_key(member));
+            }
+
+            if (arguments != fields) {
+                build = std::format("(lambda ($args) (vector :{}", tag);
+                for (auto const member : records.members(type)) {
+                    if (records.member_s7[member].flags.exclude()) {
+                        continue;
+                    }
+
+                    auto const it{std::ranges::find(parameters, member)};
+                    if (it != parameters.end()) {
+                        build += std::format(" (vector-ref $args {})", it - parameters.begin() + 1);
+                        continue;
+                    }
+
+                    auto const value{records.member_initializer[member]};
+                    auto const nested{records.member_type.type(member)};
+                    if (value.kind == InitializerKind::type_default) {
+                        auto const& target{records.s7_projection[nested.index()]};
+                        if (target && target->constructor) {
+                            build += std::format(" ({})", text(target->tag));
+                            continue;
+                        }
+                    } else if (value.kind != InitializerKind::target) {
+                        build += " " + scheme_expression(
+                                           diagnostics.strings(), semantic.initializers, value);
+                        continue;
+                    }
+
+                    return err<Result>(diagnostics.add<DiagnosticKind::missing_s7_default>(
+                        {},
+                        text(graph.name(type)),
+                        text(records.member_name[member]),
+                        text(graph.name(nested))));
+                }
+                build += "))";
+            }
+        }
+
+        exports += " " + tag;
+        source += std::format("(define {} (ioj-constructor :{} #({}) {} {}))\n",
+                              tag,
+                              tag,
+                              arguments,
+                              projection.positional ? "#t" : "#f",
+                              build);
     }
 
     return ok<Result>(";; Generated by LispB. Do not edit.\n"
-                      "(import \"Libraries/records.scm\" ioj-constructor ioj-logic-record)\n\n"
+                      "(import \"Libraries/records.scm\" ioj-register-record ioj-constructor)\n\n"
                       "(export" +
                       exports + ")\n\n" + source);
 }

@@ -1,4 +1,4 @@
-(export record-ref record-set! copy-with ioj-constructor ioj-logic-record colour)
+(export record-ref record-set! copy-with ioj-register-record ioj-constructor ioj-logic-record colour)
 
 (define ioj-record-types (make-hash-table))
 (define (ioj-field-slot tag keys key)
@@ -21,30 +21,32 @@
     (let ((slot (ioj-record-slot node field)))
       (if (null? tail) (vector-set! node slot (deep-copy next))
           (loop (vector-ref node slot) next (car tail) (cdr tail))))))
-(define (ioj-constructor tag keys positional . initial)
-  (let* ((n (length keys)) (size (+ n 1)) (unset (gensym))
-         (defaults (and (pair? initial) (car initial))))
-    (hash-table-set! ioj-record-types tag keys)
-    (if positional
-        (lambda arguments
-          (unless (= n (length arguments)) (error 'record-error "~S expects ~D arguments" tag n))
-          (let ((result (make-vector size)))
-            (vector-set! result 0 tag)
-            (do ((args arguments (cdr args)) (i 1 (+ i 1))) ((null? args) result)
-              (vector-set! result i (deep-copy (car args))))))
-        (lambda arguments
-          (let ((result (make-vector size unset)))
-            (vector-set! result 0 tag)
-            (do ((args arguments (cddr args))) ((null? args))
-              (let* ((key (car args)) (slot (ioj-field-slot tag keys key)))
-                (unless (pair? (cdr args)) (error 'record-error "Missing value for ~S" key))
-                (unless (eq? (vector-ref result slot) unset) (error 'record-error "Duplicate member ~S" key))
-                (vector-set! result slot (deep-copy (cadr args)))))
-            (do ((i 0 (+ i 1))) ((= i n) result)
-              (when (eq? (vector-ref result (+ i 1)) unset)
-                (let ((default (and defaults (vector-ref defaults i))))
-                  (unless default (error 'record-error "~S requires ~S" tag (vector-ref keys i)))
-                  (vector-set! result (+ i 1) (deep-copy (default)))))))))))
+(define (ioj-register-record tag keys)
+  (hash-table-set! ioj-record-types tag keys))
+
+(define (ioj-constructor tag keys positional build)
+  (let* ((n (length keys)) (size (+ n 1)) (unset (gensym)))
+    (lambda arguments
+      (let ((result (make-vector size unset)))
+        (vector-set! result 0 tag)
+        (if positional
+            (begin
+              (unless (= n (length arguments))
+                (error 'record-error "~S expects ~D arguments" tag n))
+              (do ((args arguments (cdr args)) (i 1 (+ i 1))) ((null? args))
+                (vector-set! result i (deep-copy (car args)))))
+            (begin
+              (do ((args arguments (cddr args))) ((null? args))
+                (let* ((key (car args)) (slot (ioj-field-slot tag keys key)))
+                  (unless (pair? (cdr args)) (error 'record-error "Missing value for ~S" key))
+                  (unless (eq? (vector-ref result slot) unset)
+                    (error 'record-error "Duplicate member ~S" key))
+                  (vector-set! result slot (deep-copy (cadr args)))))
+              (do ((i 1 (+ i 1))) ((= i size))
+                (when (eq? (vector-ref result i) unset)
+                  (error 'record-error "~S requires ~S" tag (vector-ref keys (- i 1)))))))
+        (if build (build result) result)))))
+
 (define-macro (copy-with source . nodes)
   (let ((result (gensym)))
     (define (branch? form) (and (pair? form) (keyword? (car form))))
@@ -64,6 +66,9 @@
     (list 'let (list (list result (list deep-copy source)))
           (cons 'begin (append (lower nodes ()) (list result))))))
 
-(define ioj-logic-record
-  (ioj-constructor :logic #(:expressions :latches :timer-count :spawn-groups :initial-effects :rules) #t))
-(define colour (ioj-constructor :colour #(:hex) #t))
+(define logic-fields #(:expressions :latches :timer-count :spawn-groups :initial-effects :rules))
+(ioj-register-record :logic logic-fields)
+(define ioj-logic-record (ioj-constructor :logic logic-fields #t #f))
+
+(ioj-register-record :colour #(:hex))
+(define colour (ioj-constructor :colour #(:hex) #t #f))

@@ -654,7 +654,9 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
                             is_schema_member_declarations)};
     RETURN_IF_ERROR(fields);
 
-    std::optional<bool> exclude;
+    bool has_s7{};
+    bool exclude{};
+    bool allow_none{};
 
     for (auto const declaration : fields->declarations()) {
         if (!projected) {
@@ -662,7 +664,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
                 forms.token_span(tokens, declaration.form));
         }
 
-        if (exclude) {
+        if (has_s7) {
             return diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
                 forms.token_span(tokens, declaration.form));
         }
@@ -670,11 +672,9 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         auto options_result{
             read_fields(declaration.form, P::s7, 0, is_schema_member_s7_properties)};
         RETURN_IF_ERROR(options_result);
-        auto const options{std::move(*options_result)};
-
-        auto required_result{options.required(diagnostics, P::exclude)};
-        RETURN_IF_ERROR(required_result);
-        ASSIGN_OR_RETURN(exclude, evaluator.boolean(*required_result, "exclude"));
+        has_s7 = true;
+        ASSIGN_OR_RETURN(exclude, boolean_or(*options_result, P::exclude));
+        ASSIGN_OR_RETURN(allow_none, boolean_or(*options_result, P::allow_none));
     }
 
     auto& records{graph.records};
@@ -722,7 +722,8 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     }
 
     auto& s7{records.member_s7[member]};
-    s7.flags.set_exclude(exclude.value_or(false));
+    s7.flags.set_exclude(exclude);
+    s7.flags.set_allow_none(allow_none);
 
     auto boolean_or_result2{boolean_or(*fields, P::nonzero)};
     RETURN_IF_ERROR(boolean_or_result2);

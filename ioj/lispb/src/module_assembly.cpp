@@ -40,15 +40,13 @@ auto generates_reader(LoweringContext const& ctx, HeaderId header) -> bool {
             continue;
         }
 
-        for (auto const member : records.members(type)) {
-            if (needs_construction(records, member)) {
-                return true;
-            }
+        if (reader_needs_construction(records, type)) {
+            return true;
+        }
 
+        for (auto const member : records.members(type)) {
             auto const& options{records.member_s7[member]};
-            if (!options.flags.exclude() &&
-                (options.needs_check() ||
-                 allows_none(ctx.ir.strings, ctx.semantic, scheme_default(ctx.graph, member)))) {
+            if (!options.flags.exclude() && (options.needs_check() || options.flags.allow_none())) {
                 return true;
             }
         }

@@ -47,11 +47,8 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
         NodeListBuilder checks;
-        bool construct{};
 
         for (auto const member : records.members(record)) {
-            construct |= needs_construction(records, member);
-
             auto const& options{records.member_s7[member]};
             if (options.flags.exclude()) {
                 names.push_back(string_literal(""));
@@ -59,7 +56,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
 
             auto const ordinal{names.size()};
-            if (allows_none(ctx.ir.strings, ctx.semantic, scheme_default(ctx.graph, member))) {
+            if (options.flags.allow_none()) {
                 absent.push_back(literal(ordinal));
             }
 
@@ -95,7 +92,7 @@ class RecordReaderLowering : public CppIRBuilder {
             declarations.add(field_checks(std::move(body)));
         }
 
-        if (construct) {
+        if (reader_needs_construction(records, record)) {
             declarations.add(construction(records, record));
         }
 

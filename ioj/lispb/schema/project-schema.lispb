@@ -131,6 +131,7 @@
     (cpp "cpp" ())
     (s7 "s7" (schema_projections_declarations schema_member_declarations))
     (exclude "exclude" (schema_member_s7_properties))
+    (allow_none "allow-none" (schema_member_s7_properties))
     (all "all" ())
     (constructor "constructor" (schema_s7_projection_properties schema_record_declarations))
     (positional "positional" (schema_s7_projection_properties))
