@@ -30,14 +30,6 @@ auto Strings::view(StringId const id) const -> std::string_view {
     return std::string_view{bytes_}.substr(slice.offset, slice.length);
 }
 
-auto Strings::byte_size() const -> std::size_t {
-    return bytes_.size();
-}
-
-auto Strings::slice_count() const -> std::size_t {
-    return slices_.size();
-}
-
 auto Strings::slice_record(StringId const id) const -> StringSlice {
     assert(id.value < slices_.size());
     return slices_[id.value];

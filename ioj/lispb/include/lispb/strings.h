@@ -23,9 +23,6 @@ class Strings {
     // Reacquire views after interning text that grows the character buffer.
     [[nodiscard]] auto view(StringId id) const -> std::string_view;
 
-    [[nodiscard]] auto byte_size() const -> std::size_t;
-    [[nodiscard]] auto slice_count() const -> std::size_t;
-
   private:
     [[nodiscard]] auto slice_record(StringId id) const -> StringSlice;
     [[nodiscard]] auto append_text(std::string_view text) -> StringSlice;
