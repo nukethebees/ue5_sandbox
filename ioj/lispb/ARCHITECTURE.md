@@ -37,12 +37,12 @@ flowchart LR
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own registered types, names, declaration ranges, resolved arguments and logical widths. |
+| Type graph | Own registered types, names, declaration ranges, record members, authored constructor selections and logical widths. |
 | Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Traverse declared members and payloads to check dependencies and generated names. |
-| Lowering | Build typed IR from the completed export, type graph and semantic model. Append matching raw posts in encounter order to records and packed values. |
+| Lowering | Build typed IR from the completed export, type graph and semantic model. Resolve reader includes when assembling a reader header. Append matching raw posts in encounter order to records and packed values. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
 
@@ -144,8 +144,12 @@ flowchart LR
     Widths --> Fields
     Fields --> IR["C++ IR"]
     Domains["Integer ranges and enum codes"] --> Fields
-    Members --> Keys["Resolve constructor arguments and inline boolean fields"]
-    Keys --> Readers["Readers, constructors and documentation"]
+    Members --> Projected["Visit each member or its inline packed fields in declaration order"]
+    Projected --> Reference["Scheme reference"]
+    Projected --> Readers["Reader metadata, construction and checks"] --> IR
+    Projected --> Constructors["Validate and emit Scheme constructors"]
+    Types --> Selection["Authored constructor mode and field names"] --> Constructors
+    Payloads["SemanticModel initializer payloads"] --> Constructors & Readers
     Defaults["Representable C++ initializers"] --> IR
     Types --> Columns["Direct table columns"]
     Columns --> Walk["Visit plain nested tables in declaration order"]
