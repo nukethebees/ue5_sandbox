@@ -5,13 +5,13 @@
 
 #include "ioj/constrained_numbers.h"
 #include "ioj/constrained_vectors.h"
-#include "ioj/expr_kind.h"
 #include "ioj/kill_count.h"
 #include "ioj/levels/identifiers.h"
 #include "ioj/levels/logic_indices.h"
 #include "ioj/levels/team.h"
 #include "ioj/points.h"
 #include "ioj/s7/record_schema.h"
+#include <ioj/expr_kind.h>
 
 #include <array>
 #include <string_view>
@@ -21,52 +21,52 @@ namespace ioj::levels {
 struct EntityDestroyedExpr {
     bool operator==(EntityDestroyedExpr const&) const = default;
 
-    static constexpr ExprKind type() { return ExprKind::EntityDestroyed; }
+    ioj::levels::EntityId entity{};
 
-    EntityId entity{};
+    static constexpr ExprKind type() { return ExprKind::EntityDestroyed; }
 };
 
 struct EntityReachedPositionExpr {
     bool operator==(EntityReachedPositionExpr const&) const = default;
 
-    static constexpr ExprKind type() { return ExprKind::EntityReachedPosition; }
-
-    EntityId entity{};
+    ioj::levels::EntityId entity{};
     ioj::FiniteVector<float, 3> position{};
     ioj::NonNegativeFinite<double> radius{};
+
+    static constexpr ExprKind type() { return ExprKind::EntityReachedPosition; }
 };
 
 struct EntityKillsReachedExpr {
     bool operator==(EntityKillsReachedExpr const&) const = default;
 
-    static constexpr ExprKind type() { return ExprKind::EntityKillsReached; }
-
     std::vector<ioj::levels::EntityId> entities{};
-    KillCount kills{};
+    ioj::KillCount kills{};
+
+    static constexpr ExprKind type() { return ExprKind::EntityKillsReached; }
 };
 
 struct TimerElapsedExpr {
     bool operator==(TimerElapsedExpr const&) const = default;
 
-    static constexpr ExprKind type() { return ExprKind::TimerElapsed; }
+    ioj::levels::TimerIndex timer{};
 
-    TimerIndex timer{};
+    static constexpr ExprKind type() { return ExprKind::TimerElapsed; }
 };
 
 struct LatchedTrueExpr {
     bool operator==(LatchedTrueExpr const&) const = default;
 
-    static constexpr ExprKind type() { return ExprKind::LatchedTrue; }
+    ioj::levels::LatchIndex latch{};
 
-    LatchIndex latch{};
+    static constexpr ExprKind type() { return ExprKind::LatchedTrue; }
 };
 
 struct LatchedFalseExpr {
     bool operator==(LatchedFalseExpr const&) const = default;
 
-    static constexpr ExprKind type() { return ExprKind::LatchedFalse; }
+    ioj::levels::LatchIndex latch{};
 
-    LatchIndex latch{};
+    static constexpr ExprKind type() { return ExprKind::LatchedFalse; }
 };
 
 struct ChangePointsEffect {

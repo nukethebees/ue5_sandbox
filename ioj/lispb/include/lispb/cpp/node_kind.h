@@ -38,9 +38,8 @@ enum class NodeKind : NodeKindUnderlying {
     enum_ = 23,
     struct_ = 24,
     namespace_ = 25,
-    line_directive = 26,
-    for_stmt = 27,
-    declaration_macro = 28,
+    for_stmt = 26,
+    declaration_macro = 27,
 };
 
 } // namespace lispb::cpp

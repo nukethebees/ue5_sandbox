@@ -30,10 +30,6 @@ struct TickCount : detail::TickCountBase {
         : Base{value} {}
 
     [[nodiscard]] constexpr auto operator<=>(TickCount const&) const noexcept = default;
-    constexpr auto operator--() noexcept -> TickCount& {
-        set_value(packed::subtract<value_type>(value(), 1));
-        return *this;
-    }
 
     [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
         return true;
@@ -44,6 +40,11 @@ struct TickCount : detail::TickCountBase {
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
+    }
+
+    constexpr auto operator--() noexcept -> TickCount& {
+        set_value(packed::subtract<value_type>(value(), 1));
+        return *this;
     }
 };
 
