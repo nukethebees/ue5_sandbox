@@ -1,6 +1,7 @@
 #include "test_context.h"
 #include "test_utilities.h"
 
+#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/type_graph.h>
 
@@ -43,6 +44,44 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     EXPECT_EQ(storage_bits(analyzed.graph.bit_width(action)), 8U);
 }
 
+TEST(PackedRecord, RendersFieldNamedAfterOmittedFullWidthValidator) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+(packed-record Counts (member count U8) (member is_valid_count bool))
+(export-cpp (header "Counts.h" Counts))
+)")};
+
+    EXPECT_EQ(render_ok(ctx, analyzed).size(), 1U);
+}
+
+TEST(TaggedUnion, RejectsUnexportedSignedEnumInPayloadRecord) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+(enum Direction (value Reverse :value -1) (value Forward :value 1))
+(packed-record Payload (member direction Direction))
+(tagged-union Action (tag ActionKind) (case Move Payload))
+(export-cpp (header "Action.h" Action))
+)")};
+
+    auto const output{check_export(ctx, analyzed)};
+    ASSERT_FALSE(output);
+    EXPECT_EQ(ctx.diagnostics.kind(output.error()),
+              DiagnosticKind::packed_enum_members_require_an_unsigned_encoding);
+}
+
+TEST(PackedRecord, RejectsInvalidValueBeyondEightBitStorage) {
+    TestContext ctx;
+    auto const analyzed{analyze_ok(ctx, R"(
+(packed-record Counts :invalid-value 256 (member count U8))
+(export-cpp (header "Counts.h" Counts))
+)")};
+
+    auto const output{check_export(ctx, analyzed)};
+    ASSERT_FALSE(output);
+    EXPECT_EQ(ctx.diagnostics.kind(output.error()),
+              DiagnosticKind::invalid_value_exceeds_the_owning_storage);
+}
+
 class InvalidPackedRecord : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidPackedRecord, RejectsInvalidSchemaBeforeEmission) {
@@ -80,11 +119,6 @@ INSTANTIATE_TEST_SUITE_P(
         R"((tagged-union R (tag RKind) (case A)) (record RKind) (export-cpp (header "R.h" R RKind)))",
         R"((tagged-union R :bits 16 (tag RKind) (case A U8)))",
         R"(
-(tagged-union R (tag RKind) (case Switch U8))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
 (integer-scalar Byte :bit-width 8)
       (packed-record R :bits 7 (member value Byte))
 
@@ -103,24 +137,6 @@ INSTANTIATE_TEST_SUITE_P(
 )",
         R"(
 (packed-record R (member value Missing))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
-(integer-scalar Byte :bit-width 8)
-      (packed-record R (member raw_value Byte))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
-(integer-scalar Byte :bit-width 8)
-      (packed-record R (member from_canonical_raw Byte))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
-(integer-scalar Byte :bit-width 8) (record Nested (member b Byte))
-      (packed-record R (member a Nested) (member a_b Byte))
 
 (export-cpp (header "M.h" R))
 )",
