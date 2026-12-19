@@ -4,6 +4,7 @@
 #include <ioj/is_any.h>
 
 #include <lispb/cpp/binary_operator.h>
+#include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/environment_guard.h>
@@ -118,11 +119,11 @@ CppRenderer::CppRenderer(CppIR const& ir, Diagnostics& diagnostics)
     : ir_{ir}
     , diagnostics_{diagnostics} {}
 
-auto CppRenderer::render(CppFileId file) -> ErrorOr<std::string> {
+auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     state_.clear();
-    auto const file_nodes{ir_.files.nodes(file)};
+    auto const& file_nodes{file.nodes};
     std::vector<StringId> dependencies;
 
     for (auto const node : file_nodes) {

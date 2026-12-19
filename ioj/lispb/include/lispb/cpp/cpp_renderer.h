@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 
+#include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/integer_type.h>
@@ -29,7 +30,7 @@ class CppIR;
 class CppRenderer {
   public:
     CppRenderer(CppIR const& ir, Diagnostics& diagnostics);
-    auto render(CppFileId file) -> ErrorOr<std::string>;
+    auto render(CppFileDefinition const& file) -> ErrorOr<std::string>;
 
   private:
     enum class IntegerEmission : std::uint8_t { preserve_type, initializer, conversion };

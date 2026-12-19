@@ -3,7 +3,6 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/cpp_file_definition.h>
-#include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/node_list_builder.h>
@@ -67,7 +66,8 @@ class ModuleAssembler : public CppIRBuilder {
 
     auto assemble_module(LoweringContext& ctx,
                          FileOptions const& settings,
-                         std::span<DeclarationEmission> emissions) -> std::vector<CppFileId> {
+                         std::span<DeclarationEmission> emissions)
+        -> std::vector<CppFileDefinition> {
         NodeListBuilder header;
         header.add(include_dependencies());
 
@@ -115,7 +115,8 @@ class ModuleAssembler : public CppIRBuilder {
             header.add(raw_lines(settings.epilogue_lines));
         }
 
-        std::vector<CppFileId> files{add_file({.path = settings.header, .nodes = header.build()})};
+        std::vector<CppFileDefinition> files;
+        files.push_back({.path = settings.header, .nodes = header.build()});
 
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
@@ -129,7 +130,7 @@ class ModuleAssembler : public CppIRBuilder {
 
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
             auto const reader_path{record_reader_header_path(ctx.text(settings.header))};
-            files.push_back(add_file({.path = store_text(reader_path), .nodes = reader.build()}));
+            files.push_back({.path = store_text(reader_path), .nodes = reader.build()});
         }
 
         return files;
@@ -181,7 +182,7 @@ class ModuleAssembler : public CppIRBuilder {
 
 auto assemble_module(LoweringContext& ctx,
                      FileOptions const& settings,
-                     std::span<DeclarationEmission> emissions) -> std::vector<CppFileId> {
+                     std::span<DeclarationEmission> emissions) -> std::vector<CppFileDefinition> {
     return ModuleAssembler{ctx.ir}.assemble_module(ctx, settings, emissions);
 }
 

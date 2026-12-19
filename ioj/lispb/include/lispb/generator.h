@@ -1,5 +1,5 @@
 #pragma once
-#include <lispb/cpp/indices.h>
+#include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
 #include <lispb/text_artifact.h>
 
@@ -27,14 +27,15 @@ struct ModuleLowerer {
     TypeGraph const& graph;
     SemanticModel const& semantic;
 
-    auto lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileId>>;
+    auto lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileDefinition>>;
 };
 
 struct ModuleRenderer {
     Diagnostics& diagnostics;
     CppIR const& ir;
 
-    auto render_files(std::span<CppFileId const> files) -> ErrorOr<std::vector<TextArtifact>>;
+    auto render_files(std::span<CppFileDefinition const> files)
+        -> ErrorOr<std::vector<TextArtifact>>;
 };
 
 struct FileFormatter {

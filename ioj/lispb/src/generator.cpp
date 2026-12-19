@@ -7,10 +7,9 @@
 #include "lowering.h"
 #include "lowering_context.h"
 
-#include <lispb/cpp/cpp_files.h>
+#include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_renderer.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -213,10 +212,10 @@ auto scheme_constructors(Diagnostics& diagnostics,
                       exports + ")\n\n" + source);
 }
 
-auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileId>> {
-    using Result = ErrorOr<std::vector<CppFileId>>;
+auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileDefinition>> {
+    using Result = ErrorOr<std::vector<CppFileDefinition>>;
     ModuleLowering emitter{ir};
-    std::vector<CppFileId> result;
+    std::vector<CppFileDefinition> result;
     detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output)};
     for (auto const& header : ctx.output.headers) {
         ++ctx.header.value;
@@ -257,13 +256,15 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
             }
         }
 
-        result.append_range(detail::assemble_module(ctx, header.file, emissions));
+        for (auto& file : detail::assemble_module(ctx, header.file, emissions)) {
+            result.push_back(std::move(file));
+        }
     }
 
     return ok<Result>(std::move(result));
 }
 
-auto ModuleRenderer::render_files(std::span<CppFileId const> files)
+auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     -> ErrorOr<std::vector<TextArtifact>> {
     using Result = ErrorOr<std::vector<TextArtifact>>;
 
@@ -272,9 +273,8 @@ auto ModuleRenderer::render_files(std::span<CppFileId const> files)
     result.reserve(files.size());
     CppRenderer renderer{ir, diagnostics};
 
-    for (auto const file : files) {
-        auto const row{ir.files.index(file)};
-        auto path{std::filesystem::path{ir.strings.view(ir.files.path[row])}.lexically_normal()};
+    for (auto const& file : files) {
+        auto path{std::filesystem::path{ir.strings.view(file.path)}.lexically_normal()};
         if (!paths.insert(output_path_key(path)).second) {
             return err<Result>(diagnostics.add<DiagnosticKind::duplicate_generated_output_path>(
                 {}, path.string()));
