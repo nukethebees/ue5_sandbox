@@ -63,7 +63,7 @@ TEST(TaggedUnion, RejectsUnexportedSignedEnumInPayloadRecord) {
 (export-cpp (header "Action.h" Action))
 )")};
 
-    auto const output{check_export(ctx, analyzed)};
+    auto const output{lower_graph(ctx, analyzed)};
     ASSERT_FALSE(output);
     EXPECT_EQ(ctx.diagnostics.kind(output.error()),
               DiagnosticKind::packed_enum_members_require_an_unsigned_encoding);

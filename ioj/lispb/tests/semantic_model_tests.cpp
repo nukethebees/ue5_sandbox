@@ -81,7 +81,10 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
 
 (export-cpp (header "Values.h" Kind Value))
 )")};
-    EXPECT_FALSE(cpp::check_export(ctx, analyzed));
+    auto const output{cpp::lower_graph(ctx, analyzed)};
+    ASSERT_FALSE(output);
+    EXPECT_EQ(ctx.diagnostics.kind(output.error()),
+              DiagnosticKind::packed_enum_members_require_an_unsigned_encoding);
 }
 
 TEST(SemanticTypeGraph, RejectsDuplicateDeclaredIdentities) {
