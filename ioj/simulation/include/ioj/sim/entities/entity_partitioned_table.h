@@ -75,11 +75,13 @@ class EntityPartitionedTable {
     Columns columns_;
 };
 
-using EntityIdTable = EntityPartitionedTable<EntityIdColumns, [](EntityType) { return true; }>;
+inline constexpr auto all_entity_types{[](EntityType) { return true; }};
+inline constexpr auto stationary_location_types{[](EntityType type) { return !is_moving(type); }};
+
+using EntityIdTable = EntityPartitionedTable<EntityIdColumns, all_entity_types>;
 using MotionTable = EntityPartitionedTable<MotionColumns, is_moving>;
 using StationaryLocationsTable =
-    EntityPartitionedTable<StationaryLocationsColumns,
-                           [](EntityType type) { return !is_moving(type); }>;
+    EntityPartitionedTable<StationaryLocationsColumns, stationary_location_types>;
 using TurningOrientationsTable = EntityPartitionedTable<TurningOrientationsColumns, is_turning>;
 using FixedOrientationsTable =
     EntityPartitionedTable<FixedOrientationsColumns, is_fixed_orientation>;
