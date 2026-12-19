@@ -103,7 +103,7 @@ class IojWorkflowTests(unittest.TestCase):
             generated = self.run_cmake("--build", str(build), "--target", "check-generated-ioj-soa-fixture",
                                        "--", "-t", "commands")
             self.assertRegex(generated.replace("\\", "/"),
-                             r'lispb\.exe"?\s+"?[^"\n]*/lispb/project\.lispb"?\s+--check ioj-soa-fixture\b')
+                             r'lispb\.exe"?\s+--check ioj/lispb/tests/soa --\s')
 
     presets = json.loads((PRESET_DIRECTORY / "ioj.json").read_text(encoding="utf-8"))
     unreal_presets = json.loads(

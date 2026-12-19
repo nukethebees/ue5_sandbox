@@ -18,10 +18,9 @@ class ModuleTests(unittest.TestCase):
     def write(self, name, contents):
         (self.root / name).write_text(contents, encoding="utf-8")
 
-    def invoke(self, action, *sources, owner="test", output=".", other=None, error=None, status=0):
-        options = ["--other-root", other] if other else []
+    def invoke(self, action, *sources, error=None, status=0):
         result = subprocess.run(
-            [EXECUTABLE, action, owner, output, *options, "--", *sources],
+            [EXECUTABLE, action, ".", "--", *sources],
             cwd=self.root, capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 2 if error else status, result.stderr)
@@ -133,30 +132,6 @@ class ModuleTests(unittest.TestCase):
                 self.write("entry", f"(import left Value) {conflict}")
                 self.invoke("--compile", "entry", "left", "right", error="duplicate binding 'Value'")
 
-    def test_direct_imports_and_exclusive_output_ownership(self):
-        sources = ["entry", "left", "shared"]
-        self.write("shared", '(record Value) (export-cpp (header "Shared.h" Value))')
-        for name in ["entry", "left"]:
-            self.write(name, "(import shared Value)")
-        self.invoke("--compile", *sources)
-        self.invoke("--check", "left", "shared", owner="left", error="claimed")
-        self.invoke("--compile", "left", "shared", owner="left", error="claimed")
-        self.invoke("--check", *sources)
-
-        self.write("entry", '(record Own) (export-cpp (header "Own.h" Own))')
-        self.invoke("--compile", "entry")
-        self.assertFalse((self.root / "Shared.h").exists())
-        self.invoke("--compile", "left", "shared", owner="left")
-        self.invoke("--check", "entry")
-
-        self.write("entry", '(record Other) (export-cpp (header "Shared.h" Other))')
-        self.invoke("--compile", "entry", error="claimed")
-        self.assertIn("struct Value", (self.root / "Shared.h").read_text())
-        self.assertTrue((self.root / "Own.h").is_file())
-        self.write("left", "")
-        self.invoke("--compile", "left", owner="left")
-        self.assertFalse((self.root / "Shared.h").exists())
-
     def test_evaluated_bounds_and_widths_match_literal_layout(self):
         def compile_values(low, high, width):
             self.write("values", f"""
@@ -182,21 +157,6 @@ class ModuleTests(unittest.TestCase):
             with self.subTest(purpose=purpose):
                 self.write("values", form)
                 self.invoke("--compile", "values", error=f"{purpose} must be in the range 1..64")
-
-    def test_overlapping_output_roots(self):
-        outer = '(record A) (export-cpp (header "subdir/Value.h" A))'
-        self.write("a", outer)
-        self.write("b", '(record B) (export-cpp (header "Value.h" B))')
-        self.invoke("--compile", "a", other="subdir")
-        self.invoke("--compile", "b", owner="inner", output="subdir", other=".", error="claimed")
-        self.assertIn("struct A", (self.root / "subdir/Value.h").read_text())
-
-        self.write("a", "")
-        self.invoke("--compile", "a", other="subdir")
-        self.invoke("--compile", "b", owner="inner", output="subdir", other=".")
-        self.write("a", outer)
-        self.invoke("--compile", "a", other="subdir", error="claimed")
-        self.assertIn("struct B", (self.root / "subdir/Value.h").read_text())
 
     def test_bad_imports_and_definitions(self):
         self.write("entry", "")

@@ -154,7 +154,7 @@ fn repository_root_policy_handles_changed_files_and_extension_case() {
 }
 
 #[test]
-fn format_files_runs_lispb_after_clang_and_excludes_manifest_outputs() {
+fn format_files_runs_lispb_after_clang() {
     let repo = fixture();
     fs::write(
         repo.path().join(".code-format.json"),
@@ -164,12 +164,6 @@ fn format_files_runs_lispb_after_clang_and_excludes_manifest_outputs() {
     let source = repo.path().join("src/embedded.cpp");
     fs::write(&source, "auto   value=R\"lispb(( x ))lispb\";\n").unwrap();
     fs::write(repo.path().join("src/input.lispb"), "( x )\n").unwrap();
-    fs::write(
-        repo.path().join("src/.lispb-outputs"),
-        "lispb-outputs-v3\nowned.cpp\tleft\n",
-    )
-    .unwrap();
-    write(&repo, "src/owned.cpp");
 
     // Record the bytes received by the second stage, including clang's changes.
     git(
@@ -189,9 +183,4 @@ fn format_files_runs_lispb_after_clang_and_excludes_manifest_outputs() {
     let received = fs::read_to_string(repo.path().join("seen.txt")).unwrap();
     assert!(received.contains("auto value = R\"lispb("), "{received}");
     assert!(received.contains("( x )\n"));
-    assert!(
-        fs::read_to_string(repo.path().join("src/owned.cpp"))
-            .unwrap()
-            .contains("int  foo")
-    );
 }

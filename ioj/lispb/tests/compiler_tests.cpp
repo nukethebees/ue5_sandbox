@@ -145,8 +145,8 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
 
     Compiler compiler;
     std::filesystem::path const sources[]{"mixed.lispb", "macros.lispb"};
-    PublicationOptions publication{
-        .path_base = files.path({}), .output_root = files.path("generated"), .entry = "mixed"};
+    PublicationOptions publication{.path_base = files.path({}),
+                                   .output_root = files.path("generated")};
     auto const compiled{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(compiled.artifacts.size(), 2u);
     ASSERT_EQ(publish(compiler.diagnostics(), compiled, publication).value, 0u);
@@ -155,15 +155,14 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
 
     auto output{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(output.artifacts.size(), 2u);
-    EXPECT_EQ(compare_artifacts(compiler.diagnostics(), output, publication).value().status,
-              ArtifactStatus::current);
+    EXPECT_TRUE(compare_artifacts(compiler.diagnostics(), output, publication).value().empty());
 
     publication.output_root = files.path("collision");
     output.add_text("Values.h", {});
     auto failure{publish(compiler.diagnostics(), output, publication)};
     ASSERT_NE(failure.value, 0U);
     EXPECT_EQ(compiler.diagnostics().kind(failure),
-              DiagnosticKind::duplicate_or_reserved_generated_output_path);
+              DiagnosticKind::duplicate_generated_output_path);
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Other.h")));
 }
