@@ -506,8 +506,8 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     }
 
     assert(max_entity_count <= collision::EntityCellData::max_capacity);
-    storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
-    auto const output{storage.rebuild_entity_data.view().resolve()};
+    storage.entity_cell_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
+    auto const output{storage.entity_cell_data.view().resolve()};
     collision::EntityAabbRow output_row{};
 
     for (auto const type : types) {
@@ -540,7 +540,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         }
     }
 
-    storage.rebuild_entity_data.set_num(output_row);
+    storage.entity_cell_data.set_num(output_row);
     finish_entity_grid();
 }
 
@@ -554,7 +554,7 @@ void SpatialQueryManager::begin_entity_grid() {
     }
 
     storage.non_empty_cell_indices.clear();
-    storage.rebuild_entity_data.reset();
+    storage.entity_cell_data.reset();
 }
 
 void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View const& output,
@@ -629,17 +629,17 @@ void SpatialQueryManager::finish_entity_grid() {
     {
         SANDBOX_PROFILE_SCOPE("scatter entities");
 
-        auto const rebuild_entity_data{storage.rebuild_entity_data.const_view()};
-        auto const entity_count{rebuild_entity_data.num()};
+        auto const entity_cell_data{storage.entity_cell_data.const_view()};
+        auto const entity_count{entity_cell_data.num()};
 
         auto const output{storage.aabbs.view()};
-        auto const min_points{rebuild_entity_data.min_points().resolve()};
-        auto const max_points{rebuild_entity_data.max_points().resolve()};
-        auto const min_cells{rebuild_entity_data.min_cells().resolve()};
-        auto const max_cells{rebuild_entity_data.max_cells().resolve()};
+        auto const min_points{entity_cell_data.min_points().resolve()};
+        auto const max_points{entity_cell_data.max_points().resolve()};
+        auto const min_cells{entity_cell_data.min_cells().resolve()};
+        auto const max_cells{entity_cell_data.max_cells().resolve()};
         auto const output_min_points{output.min_points().resolve()};
         auto const output_max_points{output.max_points().resolve()};
-        auto const entity_ids{rebuild_entity_data.entity_ids()};
+        auto const entity_ids{entity_cell_data.entity_ids()};
 
         // Fill from each cell's end in reverse to preserve entity order and restore start offsets.
         for (auto remaining{entity_count}; remaining > 0; --remaining) {
@@ -787,7 +787,7 @@ void SpatialQueryManager::detect_overlaps(FrameArray<collision::OverlapEntryCoun
 
 auto SpatialQueryManager::entity_collision_bounds() const
     -> collision::EntityCellData::CompactConstView {
-    return entity_storage_.rebuild_entity_data.const_view();
+    return entity_storage_.entity_cell_data.const_view();
 }
 
 auto SpatialQueryManager::static_collision_bounds() const
