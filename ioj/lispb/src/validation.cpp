@@ -27,9 +27,6 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/setting_categories.h>
-#include <lispb/setting_controls.h>
-#include <lispb/settings.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soa_mask_dimensions.h>
 #include <lispb/soas.h>
@@ -912,142 +909,6 @@ class Validator {
         return {};
     }
 
-    auto validate_settings_module(cpp::SettingsRequest const& module, cpp::CppTypes& types)
-        -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& settings{semantic_.settings};
-        auto const& controls{semantic_.setting_controls};
-        auto const storage{module.storage};
-        if (!output.owner(storage).value) {
-            return diagnostics_.add<
-                DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
-                module.span);
-        }
-        auto const& categories{semantic_.setting_categories};
-
-        auto const ctx{std::format("Settings module '{}'", text(module.file.name))};
-        if (!module.file.source.value) {
-            return diagnostics_.add<DiagnosticKind::must_have_a_source_output>({}, ctx);
-        }
-
-        RETURN_IF_ERROR(check_specifier(module.export_specifier));
-        if (module.categories.empty()) {
-            return diagnostics_.add<DiagnosticKind::must_have_categories>({}, ctx);
-        }
-
-        if (module.settings.empty()) {
-            return diagnostics_.add<DiagnosticKind::must_have_settings>({}, ctx);
-        }
-
-        std::set<std::string> category_names;
-
-        for (auto const category : module.categories) {
-
-            RETURN_IF_ERROR(require_value(text(categories.label[category]),
-                                          std::format("{} category label", ctx)));
-
-            RETURN_IF_ERROR(require_identifier(view(categories.name[category]), ctx));
-            if (!category_names.insert(text(categories.name[category])).second) {
-                return diagnostics_.add<DiagnosticKind::has_duplicate_category>(
-                    {}, ctx, text(categories.name[category]));
-            }
-        }
-
-        std::set<std::string> setting_names;
-
-        for (auto const setting : module.settings) {
-            auto const control{settings.control[setting]};
-            auto const setting_context{
-                std::format("{} setting '{}'", ctx, text(settings.name[setting]))};
-
-            RETURN_IF_ERROR(require_identifier(view(settings.name[setting]), setting_context));
-            for (auto name : {controls.options_provider[control],
-                              controls.availability_provider[control],
-                              controls.custom_row[control]}) {
-                if (name) {
-                    RETURN_IF_ERROR(require_identifier(view(*name), setting_context));
-                }
-            }
-
-            if (!setting_names.insert(text(settings.name[setting])).second) {
-                return diagnostics_.add<DiagnosticKind::has_duplicate_setting>(
-                    {}, ctx, text(settings.name[setting]));
-            }
-
-            RETURN_IF_ERROR(
-                require_value(text(settings.label[setting]), setting_context + " label"));
-
-            if (settings.tooltip[setting].has_value()) {
-                RETURN_IF_ERROR(
-                    require_value(*settings.tooltip[setting], setting_context + " tooltip"));
-            }
-
-            if (!category_names.contains(text(settings.category[setting]))) {
-                return diagnostics_.add<DiagnosticKind::has_unknown_category>(
-                    {}, setting_context, text(settings.category[setting]));
-            }
-
-            auto const has_range{controls.minimum[control].has_value() ||
-                                 controls.maximum[control].has_value() ||
-                                 controls.step[control].has_value()};
-            if (is_schema_setting_control_range(controls.kind[control])) {
-                if (!controls.minimum[control].has_value() ||
-                    !controls.maximum[control].has_value() || !controls.step[control].has_value()) {
-                    return diagnostics_.add<DiagnosticKind::range_requires_min_max_and_step>(
-                        {}, setting_context);
-                }
-
-                if (*controls.minimum[control] >= *controls.maximum[control] ||
-                    *controls.step[control] <= 0.0) {
-                    return diagnostics_.add<DiagnosticKind::has_an_invalid_range>({},
-                                                                                  setting_context);
-                }
-            } else if (has_range) {
-                return diagnostics_.add<DiagnosticKind::non_range_control_has_range_values>(
-                    {}, setting_context);
-            }
-
-            if (controls.kind[control] == lispb::LanguageKeyword::choice &&
-                !controls.options_provider[control].has_value()) {
-                return diagnostics_.add<DiagnosticKind::choice_requires_an_options_provider>(
-                    {}, setting_context);
-            }
-
-            if (controls.kind[control] == lispb::LanguageKeyword::custom) {
-                if (!controls.custom_row[control].has_value()) {
-                    return diagnostics_.add<DiagnosticKind::custom_control_requires_custom_row>(
-                        {}, setting_context);
-                }
-
-            } else if (controls.custom_row[control].has_value()) {
-                return diagnostics_.add<DiagnosticKind::non_custom_control_has_custom_row>(
-                    {}, setting_context);
-            }
-
-            auto const type{std::string{types.spelling(output.lower_type(
-                types, semantic_.children.type[semantic_.setting(setting).member]))}};
-            if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
-                return diagnostics_.add<DiagnosticKind::toggle_value_type_must_be_bool>(
-                    {}, setting_context);
-            }
-
-            if (controls.kind[control] == lispb::LanguageKeyword::float_range && type != "float") {
-                return diagnostics_.add<DiagnosticKind::float_range_value_type_must_be_float>(
-                    {}, setting_context);
-            }
-
-            if (controls.kind[control] == lispb::LanguageKeyword::integer_range &&
-                type != "std::int32_t") {
-                return diagnostics_
-                    .add<DiagnosticKind::integer_range_value_type_must_be_std_int32_t>(
-                        {}, setting_context);
-            }
-        }
-
-        return {};
-    }
-
     auto validate_output(cpp::ResolvedHeader const& module,
 
                          std::map<std::string, TypeId>& generated_names,
@@ -1176,7 +1037,8 @@ class Validator {
         RETURN_IF_ERROR(
             output.resolve(diagnostics_, graph_, semantic_, std::move(requests), types));
 
-        auto validate_file = [&](cpp::FileOptions const& file) -> DiagnosticId {
+        for (auto const& header : output.headers) {
+            auto const& file{header.file};
             RETURN_IF_ERROR(validate_settings(file));
             for (auto path : {file.header, file.source}) {
                 if (path.value &&
@@ -1186,16 +1048,7 @@ class Validator {
                         {}, text(path));
                 }
             }
-            return {};
-        };
-
-        for (auto const& header : output.headers) {
-            RETURN_IF_ERROR(validate_file(header.file));
             RETURN_IF_ERROR(validate_output(header, generated_names, types));
-        }
-        for (auto const& module : output.settings) {
-            RETURN_IF_ERROR(validate_file(module.file));
-            RETURN_IF_ERROR(validate_settings_module(module, types));
         }
         return cpp::project_packed(diagnostics_, graph_, semantic_, output);
     }

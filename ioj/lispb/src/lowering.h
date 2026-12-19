@@ -28,7 +28,5 @@ auto lower_packed_value(LoweringContext& ctx, TypeId semantic_type) -> Declarati
 auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission>;
 auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
 auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission;
-auto lower_settings_module(LoweringContext& ctx, SettingsRequest const& module)
-    -> ErrorOr<std::vector<ModuleId>>;
 
 } // namespace lispb::cpp::detail

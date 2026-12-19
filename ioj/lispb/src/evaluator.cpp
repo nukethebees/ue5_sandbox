@@ -764,23 +764,4 @@ auto Evaluator::bounded_integer(FormId const form, std::string_view const purpos
                                                   : static_cast<std::int64_t>(n.magnitude)));
 }
 
-auto Evaluator::number(FormId const form, std::string_view const purpose) -> ErrorOr<double> {
-    using Result = ErrorOr<double>;
-
-    auto id_result{evaluate(form)};
-    RETURN_IF_ERROR(id_result);
-    auto const id{*id_result};
-    if (id.kind() == ValueKind::integer) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::expected_float_got_integer>(
-            forms_.span(tokens_, form), purpose, integer(id)));
-    }
-
-    if (!is_float(id)) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::requires_a_float_got>(
-            forms_.span(tokens_, form), purpose, spelling(id)));
-    }
-
-    return ok<Result>(float_as_double(id));
-}
-
 }

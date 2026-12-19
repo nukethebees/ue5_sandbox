@@ -13,12 +13,10 @@
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
-#include <lispb/record_fields.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/settings.h>
 #include <lispb/soa_columns.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -45,14 +43,12 @@ namespace lispb {
 
 auto SchemaAnalyzer::finalize() -> DiagnosticId {
     using Result = DiagnosticId;
-    semantic.settings_.resize(semantic.settings.name.size());
 
     RETURN_IF_ERROR(check_cycles(Edges::tables));
     for (auto type : graph.types()) {
         RETURN_IF_ERROR(resolve_definition(type));
     }
 
-    RETURN_IF_ERROR(resolve_settings());
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
     ASSIGN_OR_RETURN(
         graph.bit_layouts_,
@@ -180,47 +176,6 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
         default:
             return {};
     }
-}
-
-auto SchemaAnalyzer::resolve_settings() -> DiagnosticId {
-    auto const& settings{semantic.settings};
-    auto const& fields{graph.records.fields};
-    for (auto const& module : requests.settings) {
-        auto const state{module.storage};
-        if (state.kind() != LanguageKeyword::record) {
-            return diagnostics.add<
-                DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
-                module.span);
-        }
-
-        for (auto setting : module.settings) {
-            auto const group{fields[state].find(settings.category[setting])};
-            if (!group || group->storage.value) {
-                return diagnostics
-                    .add<DiagnosticKind::setting_category_has_no_matching_state_record_member>(
-                        settings.span[setting]);
-            }
-
-            auto const category{semantic.children.type.type(group->member)};
-            if (category.kind() != LanguageKeyword::record) {
-                return diagnostics.add<
-                    DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
-                    settings.span[setting]);
-            }
-
-            auto const field{fields[category].find(settings.name[setting])};
-            if (!field) {
-                return diagnostics.add<DiagnosticKind::setting_has_no_matching_state_record_member>(
-                    settings.span[setting]);
-            }
-
-            auto const owner{field->storage.value ? semantic.children.type.type(field->storage)
-                                                  : category};
-            semantic.settings_[setting] = {*field, owner};
-        }
-    }
-
-    return {};
 }
 
 auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {

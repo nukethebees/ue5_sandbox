@@ -3,6 +3,7 @@
 
 #include <lispb/bit_layout.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
 #include <lispb/index.h>
 #include <lispb/indexed_column.h>
@@ -70,7 +71,6 @@ struct CppExport {
 
     std::map<TypeId, Representation> representations;
     IndexedColumn<ResolvedHeader, OneBasedIndex<HeaderId>> headers;
-    std::vector<SettingsRequest> settings;
     std::map<TypeId, PackedProjection> packed;
     std::map<TypeId, std::vector<ResolvedGroup>> groups;
     std::map<TypeId, std::vector<ReaderInclude>> reader_includes;

@@ -300,13 +300,6 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<Modul
         result.append_range(detail::assemble_module(ctx, header.file, emissions));
     }
 
-    ctx.header = {};
-    for (auto const& settings : ctx.output.settings) {
-        auto lowered{detail::lower_settings_module(ctx, settings)};
-        RETURN_IF_ERROR(lowered);
-        result.append_range(std::move(*lowered));
-    }
-
     return ok<Result>(std::move(result));
 }
 

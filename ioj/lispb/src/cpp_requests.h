@@ -1,5 +1,4 @@
 #pragma once
-#include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
 #include <lispb/source_span.h>
@@ -32,18 +31,8 @@ struct HeaderRequest {
     std::vector<TypeId> declarations;
 };
 
-struct SettingsRequest {
-    FileOptions file;
-    SourceSpan span;
-    TypeId storage;
-    StringId export_specifier;
-    std::vector<SettingCategoryId> categories;
-    std::vector<SettingId> settings;
-};
-
 struct Requests {
     std::map<TypeId, Mapping> mappings;
     std::vector<HeaderRequest> headers;
-    std::vector<SettingsRequest> settings;
 };
 }

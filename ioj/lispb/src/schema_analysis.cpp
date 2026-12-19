@@ -625,21 +625,12 @@ auto SchemaAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<
     return name;
 }
 
-auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
-    -> ErrorOr<cpp::FileOptions> {
+auto SchemaAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions> {
     using Result = ErrorOr<cpp::FileOptions>;
 
     cpp::FileOptions file_options;
-
-    if (header) {
-        ASSIGN_OR_RETURN(file_options.header, text_id(fields.positional(0), "header path"));
-        file_options.name = file_options.header;
-    } else {
-        ASSIGN_OR_RETURN(file_options.name, symbol(fields.positional(0), "module name"));
-        auto path{fields.required(diagnostics, P::header)};
-        RETURN_IF_ERROR(path);
-        ASSIGN_OR_RETURN(file_options.header, text_id(*path, "header path"));
-    }
+    ASSIGN_OR_RETURN(file_options.header, text_id(fields.positional(0), "header path"));
+    file_options.name = file_options.header;
 
     if (auto source{fields.optional(P::source)}) {
         ASSIGN_OR_RETURN(file_options.source, text_id(*source, "source"));
@@ -649,9 +640,6 @@ auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
         }
     }
 
-    if (auto scope{fields.optional(P::namespace_)}) {
-        ASSIGN_OR_RETURN(file_options.namespace_name, analyze_namespace(*scope, file_options.name));
-    }
     ASSIGN_OR_RETURN(file_options.prelude_lines, cpp_lines_or(fields, P::prelude));
     ASSIGN_OR_RETURN(file_options.epilogue_lines, cpp_lines_or(fields, P::epilogue));
     return ok<Result>(std::move(file_options));
@@ -935,98 +923,6 @@ auto SchemaAnalyzer::analyze_facade(TypeId record_id, FormId const form) -> Diag
     records.reference_target[record_id] = reference_target;
 
     return {};
-}
-
-auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingControlId> {
-    using Result = ErrorOr<SettingControlId>;
-
-    auto fields{read_fields(form, LanguageKeyword::control, 1, is_schema_control_properties)};
-    RETURN_IF_ERROR(fields);
-
-    auto keyword_result{
-        keyword(fields->positional(0), "setting control kind", is_schema_setting_control)};
-    RETURN_IF_ERROR(keyword_result);
-    auto const kind{*keyword_result};
-    auto optional_number = [&](LanguageKeyword const key) -> ErrorOr<std::optional<double>> {
-        using Result = ErrorOr<std::optional<double>>;
-
-        auto const value{fields->optional(key)};
-        if (!value) {
-            return ok<Result>(std::nullopt);
-        }
-
-        auto const name{to_serialized_string(key)};
-        if (kind == LanguageKeyword::integer_range) {
-            auto bounded_integer_result{evaluator.bounded_integer(*value, name)};
-            RETURN_IF_ERROR(bounded_integer_result);
-
-            return ok<Result>(*bounded_integer_result);
-        }
-
-        auto number_result{evaluator.number(*value, name)};
-        RETURN_IF_ERROR(number_result);
-
-        return ok<Result>(*number_result);
-    };
-
-    auto& records{semantic.setting_controls};
-    auto const record_id{records.append()};
-
-    records.kind[record_id] = kind;
-    ASSIGN_OR_RETURN(records.options_provider[record_id],
-                     optional_string(*fields, P::options_provider, &SchemaAnalyzer::symbol));
-    ASSIGN_OR_RETURN(records.availability_provider[record_id],
-                     optional_string(*fields, P::availability_provider, &SchemaAnalyzer::symbol));
-
-    ASSIGN_OR_RETURN(records.minimum[record_id], optional_number(P::min));
-    ASSIGN_OR_RETURN(records.maximum[record_id], optional_number(P::max));
-    ASSIGN_OR_RETURN(records.step[record_id], optional_number(P::step));
-    ASSIGN_OR_RETURN(records.custom_row[record_id],
-                     optional_string(*fields, P::custom_row, &SchemaAnalyzer::symbol));
-
-    return ok<Result>(record_id);
-}
-
-auto SchemaAnalyzer::analyze_setting(FormId form) -> ErrorOr<SettingId> {
-    using Result = ErrorOr<SettingId>;
-
-    auto fields{read_fields(form,
-                            LanguageKeyword::setting,
-                            2,
-                            is_schema_setting_properties,
-                            is_schema_setting_declarations)};
-    RETURN_IF_ERROR(fields);
-
-    if (fields->declarations().size() != 1) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::setting_requires_exactly_one_control_declaration>(
-                forms.token_span(tokens, form)));
-    }
-
-    auto& records{semantic.settings};
-    auto const record_id{records.append()};
-
-    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "setting name"));
-    ASSIGN_OR_RETURN(
-        records.label[record_id],
-        forms.text_id(diagnostics, sources, tokens, fields->positional(1), "setting label"));
-    ASSIGN_OR_RETURN(records.tooltip[record_id], optional_string(*fields, P::tooltip));
-
-    auto required_result{fields->required(diagnostics, P::category)};
-    RETURN_IF_ERROR(required_result);
-    ASSIGN_OR_RETURN(records.category[record_id], symbol(*required_result, "setting category"));
-    records.span[record_id] = forms.token_span(tokens, form);
-
-    if (auto const device{fields->optional(P::device)}) {
-        ASSIGN_OR_RETURN(records.device[record_id],
-                         keyword(*device, "setting device", is_schema_setting_device));
-    } else {
-        records.device[record_id] = LanguageKeyword::shared;
-    }
-
-    ASSIGN_OR_RETURN(records.control[record_id],
-                     analyze_control(fields->declarations().front().form));
-    return ok<Result>(record_id);
 }
 
 static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
@@ -1614,75 +1510,6 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
     return {};
 }
 
-static auto analyze_items(Fields const& fields, auto analyze) -> DiagnosticId {
-    DiagnosticId first{};
-
-    for (auto declaration : fields.declarations()) {
-        if (auto failure{analyze(declaration)}; failure.value && !first.value) {
-            first = failure;
-        }
-    }
-
-    return first;
-}
-
-auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<cpp::SettingsRequest> {
-    using Result = ErrorOr<cpp::SettingsRequest>;
-
-    auto const [form, head]{item};
-    auto fields_result2{read_fields(form,
-                                    head,
-                                    1,
-                                    is_schema_settings_module_properties,
-                                    is_schema_settings_module_declarations)};
-    RETURN_IF_ERROR(fields_result2);
-    auto const fields{std::move(*fields_result2)};
-
-    auto storage_form{fields.required(diagnostics, P::storage)};
-    RETURN_IF_ERROR(storage_form);
-
-    auto storage{analyze_type_expression(*storage_form)};
-    RETURN_IF_ERROR(storage);
-
-    std::vector<SettingCategoryId> categories;
-    std::vector<SettingId> settings;
-    RETURN_IF_ERROR(analyze_items(fields, [&](ClassifiedForm item) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const [declaration, kind]{item};
-        if (kind == P::category) {
-            auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
-            RETURN_IF_ERROR(category_result);
-            auto const category{std::move(*category_result)};
-
-            {
-                auto& records{semantic.setting_categories};
-                auto const record_id{records.append()};
-                ASSIGN_OR_RETURN(records.name[record_id],
-                                 symbol(category.positional(0), "category name"));
-                ASSIGN_OR_RETURN(
-                    records.label[record_id],
-                    forms.text_id(
-                        diagnostics, sources, tokens, category.positional(1), "category label"));
-                categories.push_back(record_id);
-            }
-        } else {
-            ASSIGN_OR_RETURN(settings.emplace_back(), analyze_setting(declaration));
-        }
-
-        return {};
-    }));
-
-    cpp::SettingsRequest request;
-    ASSIGN_OR_RETURN(request.file, analyze_module_settings(fields));
-    request.span = forms.token_span(tokens, form);
-    request.storage = storage->type;
-    ASSIGN_OR_RETURN(request.export_specifier, analyze_export_specifier(fields));
-    request.categories = std::move(categories);
-    request.settings = std::move(settings);
-    return ok<Result>(std::move(request));
-}
-
 auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
@@ -1762,7 +1589,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
     auto fields{
         read_fields(form, P::header, 1, is_cpp_header_properties, is_cpp_header_declarations)};
     RETURN_IF_ERROR(fields);
-    auto settings{analyze_module_settings(*fields, true)};
+    auto settings{analyze_header_options(*fields)};
     RETURN_IF_ERROR(settings);
 
     auto names{fields->references()};
@@ -1831,12 +1658,6 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
         }
     }
 
-    for (auto const& [source, item] : outputs) {
-        if (item.keyword == P::settings_module) {
-            file = source;
-            ASSIGN_OR_RETURN(requests.settings.emplace_back(), analyze_settings_module(item));
-        }
-    }
     RETURN_IF_ERROR(finalize());
 
     for (auto const& [source, item] : outputs) {

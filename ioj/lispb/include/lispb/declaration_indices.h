@@ -9,9 +9,6 @@ struct Functions;
 struct PackedNamedCodes;
 struct Parameters;
 struct ChildOccurrences;
-struct SettingCategories;
-struct SettingControls;
-struct Settings;
 struct SoaMaskDimensions;
 struct SoaColumns;
 
@@ -20,9 +17,6 @@ using FunctionId = Index<Functions>;
 using PackedNamedCodeId = Index<PackedNamedCodes>;
 using ParameterId = Index<Parameters>;
 using ResolvedChildId = Index<ChildOccurrences>;
-using SettingCategoryId = Index<SettingCategories>;
-using SettingControlId = Index<SettingControls>;
-using SettingId = Index<Settings>;
 using SoaMaskDimensionId = Index<SoaMaskDimensions>;
 using SoaColumnId = Index<SoaColumns>;
 

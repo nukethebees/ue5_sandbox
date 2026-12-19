@@ -45,10 +45,6 @@ target_sources(lispb
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
     src/schema_analysis.cpp
-    src/setting_categories.cpp
-    src/setting_controls.cpp
-    src/settings.cpp
-    src/settings_lowering.cpp
     src/soa_api.cpp
     src/soa_body.cpp
     src/soa_lowering.cpp

@@ -86,7 +86,6 @@ struct SchemaAnalyzer {
     auto validate_tagged_union(TypeId owner) -> DiagnosticId;
     auto enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>>;
     auto resolve_definition(TypeId type) -> DiagnosticId;
-    auto resolve_settings() -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
     auto resolve_table(TypeId type, auto follow) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
@@ -96,7 +95,6 @@ struct SchemaAnalyzer {
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_external(FormId form, TypeId id) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;
-    auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<cpp::SettingsRequest>;
 
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
@@ -141,8 +139,7 @@ struct SchemaAnalyzer {
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId>;
-    auto analyze_module_settings(Fields const& fields, bool header = false)
-        -> ErrorOr<cpp::FileOptions>;
+    auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;
     auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
 
     auto analyze_enum_array(TypeId id, FormId form) -> DiagnosticId;
@@ -162,9 +159,6 @@ struct SchemaAnalyzer {
         -> ErrorOr<LanguageKeyword>;
     auto analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword>;
     auto analyze_facade(TypeId id, FormId form) -> DiagnosticId;
-
-    auto analyze_control(FormId form) -> ErrorOr<SettingControlId>;
-    auto analyze_setting(FormId form) -> ErrorOr<SettingId>;
 
     auto analyze_record_member(FormId form, bool packed, bool projected)
         -> ErrorOr<ResolvedChildId>;

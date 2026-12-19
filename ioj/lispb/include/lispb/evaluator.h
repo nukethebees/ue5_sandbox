@@ -93,7 +93,6 @@ class Evaluator {
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer(FormId form, std::string_view purpose) -> ErrorOr<int>;
-    auto number(FormId form, std::string_view purpose) -> ErrorOr<double>;
     auto spelling(ValueId id) const -> std::string;
 
   private:
