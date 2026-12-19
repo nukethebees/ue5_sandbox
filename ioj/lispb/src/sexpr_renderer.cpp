@@ -69,21 +69,22 @@ void SExprRenderer::append_values(std::string& output,
 void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) const {
     switch (value.kind()) {
         case ExprKind::atom:
-            output += ir_.text(output_detail::TextId{value.index()});
+            output += ir_.text(value.index());
             break;
         case ExprKind::string:
-            append_string(output, ir_.text(output_detail::TextId{value.index()}));
+            append_string(output, ir_.text(value.index()));
             break;
         case ExprKind::quote:
             output += '\'';
             append(output, ir_.quotes_[value.index()], depth);
             break;
         case ExprKind::list: {
-            auto const id{output_detail::ListId{value.index()}};
+            auto const index{value.index()};
+            auto const range{ir_.list_rows_[index]};
+            auto const rows{std::span{ir_.rows_}.subspan(range.offset, range.count)};
+
             output += '(';
-            append_values(output, ir_.children(ir_.lists_.header[id.value]), depth);
-            auto const rows{std::span{ir_.rows_}.subspan(ir_.lists_.rows[id.value].offset,
-                                                         ir_.lists_.rows[id.value].count)};
+            append_values(output, ir_.children(ir_.list_headers_[index]), depth);
 
             for (auto const row : rows) {
                 output += '\n';

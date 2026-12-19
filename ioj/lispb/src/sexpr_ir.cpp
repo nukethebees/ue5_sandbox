@@ -5,6 +5,7 @@
 #include <lispb/form_builder.h>
 
 #include <cassert>
+#include <cstdint>
 
 namespace lispb {
 
@@ -38,21 +39,23 @@ auto SExprIR::form(std::string_view head, std::initializer_list<Expr> positional
 }
 
 auto SExprIR::handle(ExprKind kind, std::size_t index) -> Expr {
-    assert(index < 0x01000000U);
-    return Expr{(static_cast<std::uint32_t>(kind) << 24) | static_cast<std::uint32_t>(index)};
+    assert(index <= Expr::index_mask);
+    return Expr{(static_cast<std::uint32_t>(kind) << Expr::kind_shift) |
+                static_cast<std::uint32_t>(index)};
 }
 
 auto SExprIR::text_expr(ExprKind kind, std::string_view value) -> Expr {
-    auto const id{TextId{static_cast<std::uint32_t>(texts_.begin.size())}};
-    texts_.begin.push_back(static_cast<std::uint32_t>(texts_.bytes.size()));
-    texts_.size.push_back(static_cast<std::uint32_t>(value.size()));
-    texts_.bytes.append(value);
+    auto const result{handle(kind, text_ranges_.size())};
+    text_ranges_.push_back(
+        {static_cast<std::uint32_t>(text_bytes_.size()), static_cast<std::uint32_t>(value.size())});
+    text_bytes_.append(value);
 
-    return handle(kind, id.value);
+    return result;
 }
 
-auto SExprIR::text(TextId id) const -> std::string_view {
-    return std::string_view{texts_.bytes}.substr(texts_.begin[id.value], texts_.size[id.value]);
+auto SExprIR::text(std::size_t index) const -> std::string_view {
+    auto const range{text_ranges_[index]};
+    return std::string_view{text_bytes_}.substr(range.offset, range.count);
 }
 
 auto SExprIR::save_children(std::span<Expr const> values) -> ioj::IndexSpan {
@@ -70,7 +73,7 @@ auto SExprIR::children(ioj::IndexSpan range) const -> std::span<Expr const> {
 auto SExprIR::save_list(std::span<Expr const> header,
                         std::span<Expr const> values,
                         std::span<ioj::IndexSpan const> rows) -> Expr {
-    auto const id{ListId{static_cast<std::uint32_t>(lists_.header.size())}};
+    auto const result{handle(ExprKind::list, list_headers_.size())};
     auto const saved_header{save_children(header)};
     auto const saved_values{save_children(values)};
     ioj::IndexSpan const saved_rows{static_cast<std::uint32_t>(rows_.size()),
@@ -80,9 +83,9 @@ auto SExprIR::save_list(std::span<Expr const> header,
         rows_.push_back({saved_values.offset + row.offset, row.count});
     }
 
-    lists_.header.push_back(saved_header);
-    lists_.rows.push_back(saved_rows);
+    list_headers_.push_back(saved_header);
+    list_rows_.push_back(saved_rows);
 
-    return handle(ExprKind::list, id.value);
+    return result;
 }
 }
