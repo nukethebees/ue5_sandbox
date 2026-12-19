@@ -251,7 +251,7 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
     for (std::size_t index{1}; index < children.size(); ++index) {
         auto const literal{forms.child(original, index)};
         ASSERT_EQ(tokens.kind(forms.token(children[index])), tokens.kind(forms.token(literal)));
-        EXPECT_NE(forms.span(tokens, literal).expansion.value, 0u);
+        EXPECT_NE(forms.span(tokens, literal).expansion, ExpansionId{});
         EXPECT_EQ(tokens.scalar_spelling(forms.token(children[index])),
                   tokens.scalar_spelling(forms.token(literal)));
     }
@@ -436,7 +436,7 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
         return {};
     };
     auto const id{check()};
-    ASSERT_NE(id.value, 0U);
+    ASSERT_NE(id, DiagnosticId{});
     EXPECT_EQ(fixture.diagnostics.message(id), test.message);
     EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(id)).path, "fixture.lispb");
     if (test.message.starts_with("unknown property")) {

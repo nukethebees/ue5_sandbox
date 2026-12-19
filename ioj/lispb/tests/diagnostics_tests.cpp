@@ -16,7 +16,7 @@ namespace lispb {
 namespace {
 using Kind = DiagnosticKind;
 static_assert(!FailureId::valid({}));
-static_assert(FailureId::valid(DiagnosticId{1}));
+static_assert(FailureId::valid(DiagnosticId{0}));
 template <Kind kind>
 concept Recordable = requires(Diagnostics& diagnostics) { diagnostics.add<kind>({}); };
 static_assert(!Recordable<Kind::success>);
@@ -81,7 +81,7 @@ TEST(Diagnostics, ReadsInterleavedRepeatedArgumentsInInsertionOrder) {
     auto const f{std::numeric_limits<float>::max()};
     auto const d{std::numeric_limits<double>::lowest()};
     auto first{diagnostics.add<Kind::unknown_property>({}, "count")};
-    EXPECT_EQ(first.get().value, 1u);
+    EXPECT_EQ(first.get(), DiagnosticId{0});
     diagnostics.add<Kind::integer_multiplication_overflow>({}, max, std::uint64_t{2});
     diagnostics.add<Kind::integer_division_by_zero>({}, large);
     diagnostics.add<Kind::float32_division_by_zero>({}, f, 0.f);
@@ -107,7 +107,7 @@ TEST(Diagnostics, ReadsInterleavedRepeatedArgumentsInInsertionOrder) {
     reader.finish();
     diagnostics.clear();
     auto fresh{diagnostics.add<Kind::unknown_property>({}, "fresh")};
-    EXPECT_EQ(fresh.get().value, 1u);
+    EXPECT_EQ(fresh.get(), DiagnosticId{0});
     EXPECT_EQ(diagnostics.message(fresh), "unknown property ':fresh'");
 }
 TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {

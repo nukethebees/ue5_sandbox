@@ -2,7 +2,6 @@
 #include "test_utilities.h"
 #include <ioj/expected.h>
 
-#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/semantic_model.h>
 #include <lispb/signed_magnitude.h>
@@ -347,10 +346,9 @@ TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
     auto const limits{find_test_type(ctx.strings, graph, "Limits").value()};
     auto const speed{find_test_type(ctx.strings, graph, "Max_Speed").value()};
 
-    auto const range{graph.records.member_ranges[limits]};
+    auto const range{graph.records.member_ranges[limits.index()]};
     ASSERT_EQ(range.count, 1U);
-    auto const member{RecordMemberId{range.offset + 1}};
-    EXPECT_EQ(graph.records.member_type.type(member), speed);
+    EXPECT_EQ(graph.records.member_type.type(range.offset), speed);
 }
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {

@@ -2,6 +2,7 @@
 
 #include <lispb/compilation.h>
 #include <lispb/compiler.h>
+#include <lispb/indices.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/strings.h>
@@ -54,7 +55,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
 
 (export-cpp (header "Values.h" Unsaved))
 )")};
-    ASSERT_EQ(overlay.value, 0u);
+    ASSERT_EQ(overlay, DiagnosticId{});
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
 
     files.write("values.lispb", R"(
@@ -69,7 +70,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
 
 (export-cpp (header "Values.h" Replacement))
 )")};
-    ASSERT_EQ(replacement.value, 0u);
+    ASSERT_EQ(replacement, DiagnosticId{});
     EXPECT_TRUE(compile_text().contains("struct Replacement"));
 
     EXPECT_FALSE(std::filesystem::exists(files.path("Values.h")));
@@ -150,7 +151,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
                                    .output_root = files.path("generated")};
     auto const compiled{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(compiled.artifacts.size(), 2u);
-    ASSERT_EQ(publish(compiler.diagnostics(), compiled.artifacts, publication).value, 0u);
+    ASSERT_EQ(publish(compiler.diagnostics(), compiled.artifacts, publication), DiagnosticId{});
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
     EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
 
@@ -162,7 +163,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     publication.output_root = files.path("collision");
     output.artifacts.push_back({"Values.h", {}});
     auto failure{publish(compiler.diagnostics(), output.artifacts, publication)};
-    ASSERT_NE(failure.value, 0U);
+    ASSERT_NE(failure, DiagnosticId{});
     EXPECT_EQ(compiler.diagnostics().kind(failure),
               DiagnosticKind::duplicate_generated_output_path);
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));

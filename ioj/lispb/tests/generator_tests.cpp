@@ -68,7 +68,7 @@ TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
     TextArtifact const files[]{{"Generated/Missing.h", "content\n"}};
 
     EXPECT_FALSE(check_files(output_diagnostics_, files, directory_).value().empty());
-    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
+    ASSERT_EQ(publish_files(output_diagnostics_, files, directory_, directory_), DiagnosticId{});
     ASSERT_TRUE(std::filesystem::remove(directory_ / "Generated/Missing.h"));
     EXPECT_FALSE(check_files(output_diagnostics_, files, directory_).value().empty());
 }
@@ -98,7 +98,7 @@ TEST_F(OutputTest, PreservesDestinationWhenAtomicReplacementFails) {
     std::filesystem::create_directories(directory_ / "Generated/Value.h");
 
     TextArtifact const files[]{{"Generated/Value.h", "replacement\n"}};
-    EXPECT_NE(publish_files(output_diagnostics_, files, directory_, directory_).value, 0u);
+    EXPECT_NE(publish_files(output_diagnostics_, files, directory_, directory_), DiagnosticId{});
     EXPECT_TRUE(std::filesystem::is_directory(directory_ / "Generated/Value.h"));
     EXPECT_FALSE(std::filesystem::exists(directory_ / "Generated/Value.h.lispb.tmp"));
 }
@@ -116,7 +116,7 @@ TEST_F(OutputTest, RejectsOutputThroughDirectorySymlinks) {
     }
 
     TextArtifact const files[]{{"linked/Escape.h", "content\n"}};
-    EXPECT_NE(publish_files(output_diagnostics_, files, output_root, output_root).value, 0u);
+    EXPECT_NE(publish_files(output_diagnostics_, files, output_root, output_root), DiagnosticId{});
     EXPECT_FALSE(std::filesystem::exists(outside / "Escape.h"));
 }
 
@@ -126,7 +126,7 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
     auto const output_root{base / "output"};
 
     TextArtifact const files[]{{project_root / "Generated/Value.h", "content\n"}};
-    ASSERT_FALSE(publish_files(output_diagnostics_, files, project_root, output_root).value);
+    ASSERT_EQ(publish_files(output_diagnostics_, files, project_root, output_root), DiagnosticId{});
     EXPECT_TRUE(std::filesystem::exists(output_root / "Generated/Value.h"));
 }
 
@@ -151,8 +151,8 @@ TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
     std::vector<TextArtifact> const original{{"Generated/Value.h", "struct Value{int number;};\n"}};
     auto files{original};
     FileFormatter formatter{output_diagnostics_, directory_};
-    ASSERT_FALSE(formatter.format_files(files).value);
-    ASSERT_FALSE(publish_files(output_diagnostics_, files, directory_, directory_).value);
+    ASSERT_EQ(formatter.format_files(files), DiagnosticId{});
+    ASSERT_EQ(publish_files(output_diagnostics_, files, directory_, directory_), DiagnosticId{});
     auto const destination{directory_ / "Generated/Value.h"};
     auto read = [&] {
         std::ifstream input{destination, std::ios::binary};
@@ -173,7 +173,7 @@ TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
         std::ofstream style{directory_ / ".clang-format"};
         style << "InvalidFormatterOption: true\n";
     }
-    EXPECT_NE(formatter.format_files(files).value, 0u);
+    EXPECT_NE(formatter.format_files(files), DiagnosticId{});
     EXPECT_EQ(read(), original.front().content);
 }
 
