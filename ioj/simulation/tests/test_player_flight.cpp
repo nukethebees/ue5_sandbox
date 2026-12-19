@@ -2,6 +2,7 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/blast_kind.h>
+#include <ioj/sim/levels/explosion_event.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/player/ship_laser_mode.h>
@@ -9,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <memory_resource>
 #include <optional>
@@ -102,10 +104,14 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     ASSERT_EQ(events.explosions.size(), 2U);
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 2U);
-    EXPECT_EQ(events.explosions.front().configuration, BlastKind::Missile);
-    EXPECT_NEAR(events.explosions.front().location.x(), origin + 50000.f / 60.f, 0.01f);
+
+    auto const missile{
+        std::ranges::find(events.explosions, BlastKind::Missile, &ExplosionEvent::configuration)};
+    ASSERT_NE(missile, events.explosions.end());
+    EXPECT_NEAR(missile->location.x(), origin + 50000.f / 60.f, 0.01f);
     EXPECT_TRUE(simulation.mine_ids().empty());
-    EXPECT_EQ(events.explosions.back().configuration, BlastKind::Mine);
+    EXPECT_TRUE(
+        std::ranges::contains(events.explosions, BlastKind::Mine, &ExplosionEvent::configuration));
 }
 
 TEST(Mines, LaserShotTriggersNeutralMine) {

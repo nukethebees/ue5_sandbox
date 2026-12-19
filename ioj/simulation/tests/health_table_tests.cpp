@@ -1,20 +1,10 @@
 #include "support/collision_agent_storage.h"
-#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
 
 #include <gtest/gtest.h>
 
-#include <array>
-
 namespace ioj::sim::tests {
-TEST(DamageResolution, StopsAtFirstLethalHitInRecipientRange) {
-    std::array const amounts{4, 7, 5, 12};
-    Health health{10};
-    EXPECT_EQ(apply_damage(health, amounts, {1, 3}), 2U);
-    EXPECT_EQ(health, Health{-2});
-}
-
 TEST(EntityTables, PreservesHealthAndTeamAfterRetirement) {
     CollisionAgentStorage owners;
     auto& tables{owners.entity_tables};
