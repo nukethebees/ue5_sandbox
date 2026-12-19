@@ -12,6 +12,7 @@
 #include <lispb/records.h>
 #include <lispb/s7_field_options.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -47,12 +48,17 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
         NodeListBuilder checks;
+        bool needs_construction{};
 
         for (auto const member : records.members(record)) {
             auto const& options{records.member_s7[member]};
             if (options.flags.exclude()) {
                 names.push_back(string_literal(""));
                 continue;
+            }
+
+            if (records.member_initializer[member].kind == InitializerKind::absent) {
+                needs_construction = true;
             }
 
             auto const ordinal{names.size()};
@@ -92,7 +98,7 @@ class RecordReaderLowering : public CppIRBuilder {
             declarations.add(field_checks(std::move(body)));
         }
 
-        if (reader_needs_construction(records, record)) {
+        if (needs_construction) {
             declarations.add(construction(records, record));
         }
 

@@ -9,9 +9,9 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/record_fields.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
@@ -40,13 +40,11 @@ auto generates_reader(LoweringContext const& ctx, HeaderId header) -> bool {
             continue;
         }
 
-        if (reader_needs_construction(records, type)) {
-            return true;
-        }
-
         for (auto const member : records.members(type)) {
             auto const& options{records.member_s7[member]};
-            if (!options.flags.exclude() && (options.needs_check() || options.flags.allow_none())) {
+            if (!options.flags.exclude() &&
+                (options.needs_check() || options.flags.allow_none() ||
+                 records.member_initializer[member].kind == InitializerKind::absent)) {
                 return true;
             }
         }
