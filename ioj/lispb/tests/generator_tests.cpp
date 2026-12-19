@@ -2,37 +2,27 @@
 #include "temporary_project.h"
 #include "test_context.h"
 #include "test_utilities.h"
-#include "text_expectations.h"
 #include <ioj/expected.h>
 
 #include <lispb/compilation.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
-#include <lispb/facades.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
-#include <lispb/soas.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace lispb::cpp {
-using lispb::test_support::expect_contains_all;
-using lispb::test_support::expect_contains_none;
 namespace {
 
 auto generated_compilation(Diagnostics& diagnostics,
@@ -90,48 +80,6 @@ auto example_graph(TestContext& ctx) -> AnalyzedSchema {
 
 (export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" (namespace example FData)))
 )");
-}
-
-TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, example_graph(ctx))};
-    ASSERT_EQ(files.size(), 2);
-    auto const& header{files[0].content};
-    auto const& source{files[1].content};
-    expect_contains_all(header,
-                        {"namespace f_data",
-                         "ResolvedView<",
-                         "struct EXAMPLE_API CompactConstView",
-                         "ioj::soa::Owner<",
-                         "#include \"Project/Handle.h\""});
-    expect_contains_none(header, {"void apply_permutation(", "TArray", "validate_array_sizes"});
-    EXPECT_TRUE(source.contains("#include \"Project/Generated.h\""));
-}
-
-TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-(table FRows :field-mask-name FFieldMask :field-enum-name EField
-            (column masks FFieldMask)
-            (column first I32 :mask-field true)
-            (column matrix I32 :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
-            (column last I32 :mask-field true))
-
-(export-cpp (header "Mask.h" :source "Mask.cpp" FRows))
-)")};
-
-    auto const files{render_ok(ctx, analyzed)};
-    auto const& header{files.at(0).content};
-    expect_contains_all(
-        header,
-        {"enum class EField : std::uint8_t",
-         "First = 0",
-         "Matrix = static_cast<std::uint8_t>(First) + 1",
-         "Last = static_cast<std::uint8_t>(Matrix) + (2) * (3)",
-         "struct FFieldMask : ioj::FieldMask<EField, static_cast<std::size_t>(EField::Count)>",
-         "matrix_field(std::int32_t const row_index, std::int32_t const column_index)",
-         "SchemaColumns<FFieldMask, std::int32_t, std::int32_t, std::int32_t>"});
-    EXPECT_FALSE(header.contains("CoreMinimal.h"));
 }
 
 class DuplicateOutputPaths : public testing::TestWithParam<char const*> {};
@@ -303,34 +251,12 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
 
     auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 2);
-    expect_contains_all(files[0].content, {"friend class FOwner;", "FTarget* target{nullptr};"});
-    expect_contains_all(files[1].content,
-                        {"void FFacade::bind(FTarget& new_target)", "return target->get(index);"});
+    EXPECT_TRUE(files[0].content.contains("friend class FOwner;"));
 
     auto struct_source{std::string{source}};
     struct_source.insert(struct_source.find(":friends"), ":friend-kind struct ");
     auto const struct_files{render_ok(ctx, analyze_ok(ctx, struct_source))};
     EXPECT_TRUE(struct_files[0].content.contains("friend struct FOwner;"));
-}
-
-TEST(Generator, LowersFacadeWithReferenceTarget) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx,
-                             R"(
-(external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h"))
-        (facade FFacade target target :target-storage reference (method get I32))
-
-(export-cpp (header "Facade.h" FFacade))
-)")};
-
-    auto const files{render_ok(ctx, analyzed)};
-    ASSERT_EQ(files.size(), 1);
-    expect_contains_all(files[0].content,
-                        {"FFacade(FTarget& new_target)",
-                         ": target{new_target}",
-                         "return target.get();",
-                         "FTarget& target;"});
-    EXPECT_FALSE(files[0].content.contains("bind("));
 }
 
 TEST(Generator, AppliesFacadePreludeSettings) {

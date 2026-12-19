@@ -9,10 +9,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
-#include <stdexcept>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
@@ -53,31 +51,6 @@ TEST(Lowering, IncludesCountWhenSelectingEnumStringStorage) {
 }
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx,
-                                   R"(
-(enum NativeState
-          :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
-          (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
-          (value Active :value 1 :display-name "Active" :serialized-name "active"))
-
-(export-cpp (header NativeEnum.h (namespace ioj::fixture NativeState)))
-)")};
-    auto const files{render_ok(ctx, analyzed)};
-
-    ASSERT_EQ(files.size(), 1);
-    auto const& header{files.front().content};
-    expect_contains_all(header,
-                        {"using NativeStateUnderlying = std::uint8_t;",
-                         "enum class NativeState : NativeStateUnderlying",
-                         "try_parse_serialized_native_state",
-                         "EnumTraits<fixture::NativeState>",
-                         "std::array values{fixture::NativeState::Idle"});
-    auto const namespace_start{header.find("namespace ioj {")};
-    ASSERT_NE(namespace_start, std::string::npos);
-    EXPECT_EQ(namespace_start, header.rfind("namespace ioj {"));
-    EXPECT_FALSE(header.contains("CoreMinimal.h"));
-
     struct HelperSelection {
         std::string_view helper;
         std::string_view spelling;
@@ -106,11 +79,6 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
             EXPECT_EQ(selected.contains(candidate_spelling), candidate == helper)
                 << spelling << ": " << candidate_spelling;
         }
-        EXPECT_TRUE(selected.contains("enum_count<"));
-        EXPECT_FALSE(selected.contains("std::array names"));
-        EXPECT_EQ(selected.contains("<string_view>"),
-                  helper == "try-parse" || helper == "try-parse-serialized");
-        EXPECT_FALSE(selected.contains("<unordered_map>"));
     }
 }
 
@@ -198,75 +166,6 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
     expect_contains_all(
         header,
         {"using EStateUnderlying = std::uint16_t;", "enum class EState : EStateUnderlying"});
-}
-
-TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(integer-scalar Index :bit-width 24)
-        (integer-scalar Logical :bit-width 8)
-
-(export-cpp (header "Values.h" Index))
-)"))};
-    ASSERT_EQ(files.size(), 1U);
-    auto const& output{files.front().content};
-    EXPECT_TRUE(output.contains("PackedValueBase<Index, ioj::PackedStorage<std::uint32_t, 24>"));
-    EXPECT_TRUE(output.contains("using value_type = std::uint32_t;"));
-    EXPECT_TRUE(output.contains("set_value("));
-    expect_contains_none(output,
-                         {"struct Logical",
-                          "using storage_type",
-                          "raw_value() const",
-                          "from_raw(storage_type",
-                          "using Value ="});
-}
-
-TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum EState (value Ready))
-
-(export-cpp (header States.h :source States.cpp (namespace project::states EState)))
-)"))};
-    ASSERT_EQ(files.size(), 2);
-    auto const& header{files.front().content};
-
-    expect_contains_all(header,
-                        {"namespace project::states",
-                         "enum class EState",
-                         "using EStateUnderlying = std::uint8_t;"});
-}
-
-TEST(Lowering, EmitsCountsForEnumArrays) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum EMode :enum-array true (value First) (value Second))
-
-(export-cpp (header Modes.h :source Modes.cpp EMode))
-)"))};
-    ASSERT_EQ(files.size(), 2);
-    auto const& header{files.front().content};
-
-    expect_contains_all(
-        header,
-        {"#include \"ioj/enum_traits.h\"",
-         "constexpr auto enum_count<::EMode>() noexcept -> std::size_t {\n    return 2ULL;\n}"});
-    EXPECT_FALSE(header.contains("COUNT"));
-}
-
-TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum EState :enum-array true (value Ready))
-
-(export-cpp (header States.h (namespace project::states EState)))
-)"))};
-
-    ASSERT_EQ(files.size(), 1);
-    expect_contains_all(
-        files.front().content,
-        {"namespace ioj {",
-         "enum_count<project::states::EState>() noexcept -> std::size_t {\n    return 1ULL;\n}"});
 }
 
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {

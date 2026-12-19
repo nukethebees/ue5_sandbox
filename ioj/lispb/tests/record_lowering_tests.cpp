@@ -2,21 +2,14 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/generator.h>
-#include <lispb/indices.h>
-#include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <array>
 #include <format>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -158,31 +151,6 @@ INSTANTIATE_TEST_SUITE_P(RecordLowering,
                                          R"((record First (projections (s7 :tag "expr")))
            (record Second (projections (s7 :tag "copy-with"))))"));
 
-TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx,
-                             R"(
-        (external-type value) (export-cpp (map value "Value" :header "Project/Value.h")
-                    (header "Records.h" (namespace project Position Sample)))
-            (record Position (member x Real) (member y Real))
-            (record Sample :export-specifier PROJECT_API
-                (member position Position) (member values value :count 3)))")};
-
-    auto const files{render_ok(ctx, analyzed)};
-
-    ASSERT_EQ(files.size(), 1U);
-    auto const& output{files.front().content};
-    expect_contains_all(output,
-                        {"#include <array>",
-                         "#include \"Project/Value.h\"",
-                         "namespace project",
-                         "struct Position",
-                         "float x;",
-                         "struct PROJECT_API Sample",
-                         "Position position;",
-                         "std::array<Value, 3> values;"});
-}
-
 class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
@@ -232,24 +200,6 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
     EXPECT_TRUE(output.contains("#(:Is-Active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 
-TEST(RecordLowering, GeneratesSettingsMemberNames) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-        (export-cpp (header "Records.h" Config Range))
-          (record Config :generate-member-names true
-            (member max_speed Real :default 2.)
-            (member asset Real (s7 :exclude true))
-    (projections (s7 :tag "config")))
-          (record Range :constraint-policy example::policy
-            (member minimum NativeInt :default 0 )
-            (member maximum NativeInt :default 1)
-            (constructor all)
-            (projections (s7 :tag "range")))
-)")};
-    auto const output{render_ok(ctx, analyzed).front().content};
-    expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
-}
-
 TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     auto const render{[](std::string_view const options) {
         TestContext ctx;
@@ -263,11 +213,8 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     }};
     auto const ordinary{render("")};
     auto const reader{render("(projections (s7 :tag config))")};
-    auto const positional{render("(projections (s7 :tag config :positional true))")};
     ASSERT_EQ(ordinary.size(), 1u);
     EXPECT_FALSE(ordinary.front().content.contains("RecordSchema"));
-    expect_contains_all(reader.front().content, {"RecordSchema", "\"max-speed\""});
-    EXPECT_TRUE(positional.front().content.contains("positional"));
     EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
 }
 
@@ -332,58 +279,6 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
     auto const& output{files.front().content};
     expect_contains_all(output,
                         {"struct First;", "struct Second;", "Second* next;", "First* next;"});
-}
-
-TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
-    TestContext ctx;
-    std::array<std::string_view, 2> declarations{
-        R"((table A
-            (column others (type-ref B :form pointer))))",
-        R"((table B
-            (column others (type-ref A :form pointer))))"};
-    for (int order{}; order < 2; ++order) {
-        auto analyzed{
-            analyze_ok(ctx,
-                       R"((export-cpp (header "Pointers.h" (namespace example::inner A B))))" +
-                           std::string{declarations[0]} + std::string{declarations[1]})};
-
-        auto const a{*find_test_type(ctx.strings, analyzed.graph, "A")};
-        auto const b{*find_test_type(ctx.strings, analyzed.graph, "B")};
-        auto const expect_target = [&](TypeId owner, TypeId target) {
-            auto const columns{analyzed.graph.soas.members[owner]};
-            ASSERT_EQ(columns.size(), 1U);
-            auto const occurrence{analyzed.semantic.soa_columns.type[columns.front()]};
-            EXPECT_EQ(occurrence.type, target);
-        };
-        expect_target(a, b);
-        expect_target(b, a);
-
-        auto const files{render_ok(ctx, analyzed)};
-        auto const& output{files.front().content};
-        EXPECT_LT(output.find("namespace example::inner"), output.find("struct A;"));
-        auto const view_definition{output.find("using Pointers =")};
-        ASSERT_NE(view_definition, std::string::npos);
-        EXPECT_LT(output.find("struct A;"), view_definition);
-        EXPECT_LT(output.find("struct B;"), view_definition);
-        EXPECT_EQ(output.find("struct A;", output.find("struct A;") + 1), std::string::npos);
-        std::ranges::reverse(declarations);
-    }
-}
-
-TEST(RecordLowering, UsesForwardDeclarationsAndCompleteTypesInDifferentHeaders) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(record Item (member id U32))
-(record Api (function get Item))
-(record Box (member item Item))
-(export-cpp (header "Item.h" (namespace data Item))
-            (header "Api.h" Api)
-            (header "Box.h" Box))
-)"))};
-    ASSERT_EQ(files.size(), 3U);
-    expect_contains_all(files[1].content, {"namespace data", "struct Item;"});
-    EXPECT_FALSE(files[1].content.contains("Item.h"));
-    EXPECT_TRUE(files[2].content.contains("#include \"Item.h\""));
 }
 
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {

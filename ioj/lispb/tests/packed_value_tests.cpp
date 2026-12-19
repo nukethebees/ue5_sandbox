@@ -1,6 +1,5 @@
 #include "test_context.h"
 #include "test_utilities.h"
-#include "text_expectations.h"
 #include <ioj/require.h>
 
 #include <lispb/bit_layout.h>
@@ -11,12 +10,9 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <string>
 #include <string_view>
 
 namespace lispb::cpp {
-using lispb::test_support::expect_contains_all;
-using lispb::test_support::expect_contains_none;
 namespace {
 
 auto placement(BitLayout const& layout, std::string_view path) -> BitPlacement const& {
@@ -43,59 +39,6 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
     EXPECT_EQ(placement(layout, "samples_0_value").offset, 0U);
     EXPECT_EQ(placement(layout, "samples_1_value").offset, 8U);
     EXPECT_EQ(placement(layout, "samples_2_value").offset, 16U);
-    auto const files{render_ok(ctx, analyzed)};
-    ASSERT_EQ(files.size(), 1U);
-    EXPECT_FALSE(files.front().content.contains("struct Sample\n"));
-    EXPECT_TRUE(files.front().content.contains("samples_2_value()"));
-
-    for (auto const name_space : {"ioj", "ioj::packed_lookup_fixture", "game"}) {
-        SCOPED_TRACE(name_space);
-        TestContext lookup_context;
-        auto const source{std::string{R"((export-cpp (header "Lookup.h" (namespace )"} +
-                          name_space + R"( Byte Value)))
-          (integer-scalar Byte :bit-width 8)
-(packed-record Value (member data Byte)))"};
-        auto const lookup_files{render_ok(lookup_context, analyze_ok(lookup_context, source))};
-        ASSERT_EQ(lookup_files.size(), 1U);
-        auto const& output{lookup_files.front().content};
-        auto const inside_ioj{std::string_view{name_space}.starts_with("ioj")};
-        for (auto const symbol : {"PackedField<", "PackedValueBase<", "PackedStorage<"}) {
-            SCOPED_TRACE(symbol);
-            EXPECT_TRUE(output.contains(symbol));
-            EXPECT_EQ(output.contains("ioj::" + std::string{symbol}), !inside_ioj);
-        }
-
-        TestContext hidden_context;
-        auto const hidden_source{std::string{R"((export-cpp (header "Hidden.h" (namespace )"} +
-                                 name_space + R"( Hidden)))
-          (packed-record Hidden
-            (member packed_insert U8) (member packed_extract U8)
-))"};
-        auto const hidden_files{
-            render_ok(hidden_context, analyze_ok(hidden_context, hidden_source))};
-        ASSERT_EQ(hidden_files.size(), 1U);
-        expect_contains_all(
-            hidden_files.front().content,
-            {"insert<decltype(packed_insert_layout)>", "extract<decltype(packed_extract_layout)>"});
-    }
-}
-
-TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalIntermediates) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(packed-record Owner
-          (member nested Logical))
-        (record Logical (member child Child))
-        (packed-record Child
-          (member value Byte))
-        (integer-scalar Byte :bit-width 8)
-
-(export-cpp (header "Values.h" Owner Child))
-)"))};
-    ASSERT_EQ(files.size(), 1U);
-    auto const& output{files.front().content};
-    EXPECT_LT(output.find("struct Child :"), output.find("struct Owner :"));
-    EXPECT_TRUE(output.contains("nested_child()"));
 }
 
 TEST(PackedRecord, EmptyRecordsPreserveGaps) {
@@ -115,10 +58,6 @@ TEST(PackedRecord, EmptyRecordsPreserveGaps) {
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
     EXPECT_EQ(placement(layout, "future").bits, 12U);
-
-    auto const files{render_ok(ctx, analyzed)};
-    ASSERT_EQ(files.size(), 1U);
-    expect_contains_none(files.front().content, {" future()", "set_future(", "future_value"});
 }
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {

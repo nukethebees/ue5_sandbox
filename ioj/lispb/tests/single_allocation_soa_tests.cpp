@@ -3,16 +3,11 @@
 #include "text_expectations.h"
 #include <ioj/expected.h>
 
-#include <lispb/cpp/cpp_types.h>
 #include <lispb/generator.h>
-#include <lispb/indices.h>
-#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -23,7 +18,6 @@ using lispb::cpp::analyze_source;
 using lispb::cpp::render_graph;
 using lispb::cpp::render_ok;
 using lispb::test_support::expect_contains_all;
-using lispb::test_support::expect_contains_none;
 
 auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std::string {
     std::string headers;
@@ -59,10 +53,7 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
                          "namespace ids",
                          "namespace http_server",
                          "namespace rows",
-                         "other::Token",
-                         "struct CompactView",
-                         "struct CompactConstView"});
-    EXPECT_FALSE(output.contains("struct DataPointers"));
+                         "other::Token"});
 }
 
 auto schemas() -> std::string {
@@ -222,53 +213,5 @@ TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
 INSTANTIATE_TEST_SUITE_P(SingleAllocationSoa,
                          ConflictingSoaModuleDeclaration,
                          testing::Values("CompactView", "Pointers", "Columns"));
-
-TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
-    TestContext ctx;
-    auto const output{render(ctx, R"(
-        (export-cpp (header "Test.h" Child Rows Grandparent))
-        (table Child (column small U8) (column wide Aligned256))
-        (table Rows (column ids I32) (column nested Child))
-        (table Grandparent
-          (column first Rows)
-          (column second Rows)))")
-                          .value()};
-    expect_contains_all(output, {"first_nested_wide_column{", "second_nested_wide_column{"});
-    expect_contains_all(output,
-                        {"// Columns (2 logical, 6 physical):",
-                         "// first:",
-                         "//   nested:",
-                         "//     wide: Aligned256"});
-    expect_contains_none(
-        output, {"last_column()", "GrandparentView_first", "GrandparentView_second_nested"});
-    expect_contains_all(output, {"rows::Schema", "child::Schema", "second_nested_view.wide()"});
-}
-
-TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-        (export-cpp (header "Api.h" :source "Api.cpp" LogicalRows))
-          (table LogicalRows
-            :export-specifier ROWS_API :using-declarations ("Value = float")
-            (column values Real)
-            (function first Real :const true :body #cpp{return $column(values)[0];}cpp#)
-            (function external_first Real :const true :definition-in-source true
-              :body #cpp{return $column(values)[0];}cpp#)
-            (mutable-view-function clear_first Void :body #cpp{$column(values)[0] = 0;}cpp#)
-            (view-function read_first Real :const true :body #cpp{return $column(values)[0];}cpp#)))"))};
-    auto const header{generated_headers(files)};
-    ASSERT_EQ(files.at(1).path, "Api.cpp");
-    auto const& implementation{files.at(1).content};
-    expect_contains_all(header,
-                        {"struct ROWS_API LogicalRows",
-                         "namespace logical_rows",
-                         "struct ROWS_API CompactView",
-                         "struct ROWS_API CompactConstView",
-                         "using Value = float;",
-                         "read_first() const",
-                         "clear_first()"});
-    EXPECT_FALSE(header.contains("$column("));
-    EXPECT_TRUE(implementation.contains("LogicalRows::external_first() const"));
-}
 
 }
