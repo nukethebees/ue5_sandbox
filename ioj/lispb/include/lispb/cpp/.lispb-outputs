@@ -1,9 +1,0 @@
-lispb-outputs-v3
-binary_operator.h	compiler-ir
-expr_kind.h	compiler-ir
-function_flags.h	compiler-ir
-integer_type.h	compiler-ir
-node_kind.h	compiler-ir
-symbol_binding_flags.h	compiler-ir
-unary_operator.h	compiler-ir
-variable_flags.h	compiler-ir
