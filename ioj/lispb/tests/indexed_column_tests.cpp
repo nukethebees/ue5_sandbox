@@ -25,7 +25,7 @@ concept CanIndex = requires(Column& column, Id id) { column[id]; };
 
 static_assert(CanIndex<MemberColumn, ResolvedChildId>);
 static_assert(CanIndex<MemberColumn, std::size_t>);
-static_assert(!CanIndex<MemberColumn, ParameterId>);
+static_assert(!CanIndex<MemberColumn, EnumeratorId>);
 static_assert(!CanIndex<MemberColumn, TypeId>);
 static_assert(!CanIndex<MemberColumn, SoaColumnId>);
 static_assert(std::ranges::contiguous_range<MemberColumn>);
@@ -56,8 +56,8 @@ TEST(TypeExpressions, KeepsConstFlagsIndependentAcrossByteBoundaries) {
             EXPECT_EQ(expressions[id(row)].is_const != 0, row == 0 || row == 15 || row == 16);
         }
     };
-    check(TypeExpressions<OneBasedIndex<ParameterId>>{},
-          [](std::uint32_t row) { return ParameterId{row + 1}; });
+    check(TypeExpressions<OneBasedIndex<ResolvedChildId>>{},
+          [](std::uint32_t row) { return ResolvedChildId{row + 1}; });
     check(TypeExpressions<TaggedIndex<TypeId, LanguageKeyword::record>>{},
           [](std::uint32_t row) { return TypeId{LanguageKeyword::record, row}; });
 }
