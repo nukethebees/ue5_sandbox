@@ -69,7 +69,6 @@ void CppTypes::initialise_standard_types() {
         .is_const_v = library("std::is_const_v", "type_traits"),
         .is_constructible_v = library("std::is_constructible_v", "type_traits"),
         .is_trivially_copyable_v = library("std::is_trivially_copyable_v", "type_traits"),
-        .forward = library("std::forward", "utility"),
         .move = library("std::move", "utility"),
         .to_underlying = library("std::to_underlying", "utility"),
         .unreachable = library("std::unreachable", "utility"),

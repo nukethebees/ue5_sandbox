@@ -19,7 +19,6 @@ enum class SyntaxKind : std::uint8_t {
     designated_initializer,
     authored_fragment,
     macro_invocation,
-    pack_expansion,
     capture,
     reference_capture,
 };

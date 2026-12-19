@@ -72,7 +72,6 @@ struct StandardTypes {
     CppTypeId is_trivially_copyable_v;
 
     // Functions and values use the same scope-aware symbol references as types.
-    CppTypeId forward;
     CppTypeId move;
     CppTypeId to_underlying;
     CppTypeId unreachable;

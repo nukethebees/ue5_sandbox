@@ -22,7 +22,6 @@
 #include <lispb/cpp/expr_stmts.h>
 #include <lispb/cpp/for_stmts.h>
 #include <lispb/cpp/forward_declarations.h>
-#include <lispb/cpp/friend_declarations.h>
 #include <lispb/cpp/function_bodies.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_flags.h>
@@ -207,9 +206,6 @@ class CppIR {
                              lispb::LanguageKeyword kind = lispb::LanguageKeyword::struct_,
                              TemplateId declaration = {},
                              StringId export_specifier = {}) -> NodeId;
-    auto friend_declaration(std::span<StringId const> names,
-                            lispb::LanguageKeyword kind = lispb::LanguageKeyword::class_,
-                            TemplateId declaration = {}) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
 
@@ -478,7 +474,6 @@ class CppIR {
         return this_member_call(member, std::span<Syntax const>{arguments});
     }
 
-    auto pack_expansion(Syntax pattern) -> Syntax;
     auto capture(std::string_view name, bool by_reference = false) -> Syntax;
     auto unary(UnaryOperator operation, Expr operand) -> Expr;
     auto address_of(Syntax symbol) -> Expr;
@@ -574,7 +569,6 @@ class CppIR {
 
     ioj::EnumArray<std::vector<CppTypeId>, ExprKind> expression_types_;
     std::vector<Syntax> symbol_references_;
-    std::vector<Syntax> pack_patterns_;
     std::vector<StringId> authored_fragments_;
     std::vector<CppTypeId> scope_name_owners_;
     std::vector<StringId> scope_name_members_;
@@ -603,7 +597,6 @@ class CppIR {
     ir::AccessSpecifiers access_specifier_nodes_;
     ir::Includes include_nodes_;
     ir::ForwardDeclarations forward_declaration_nodes_;
-    ir::FriendDeclarations friend_declaration_nodes_;
     ir::UsingDeclarations using_declaration_nodes_;
     ir::InstanceMembers instance_members_;
     ir::ConstexprMembers constexpr_members_;

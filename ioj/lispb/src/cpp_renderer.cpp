@@ -2485,31 +2485,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
             output += ';';
             break;
-        case NodeKind::friend_declaration: {
-            RETURN_IF_ERROR(template_prefix(ir_.friend_declaration_nodes_.template_declaration[i]));
-
-            write_prefix("friend ");
-            auto const& declarations{ir_.friend_declaration_nodes_};
-            auto const range{declarations.names[i]};
-            auto const end{range.end()};
-
-            for (auto index{range.offset}; index < end; ++index) {
-                if (index != range.offset) {
-                    output += ", ";
-                }
-
-                auto const name{declarations.members[index]};
-                if (!ir_.strings.view(name).contains("::")) {
-                    output += to_serialized_string(declarations.kind[i]);
-                    output += ' ';
-                }
-
-                text(name);
-            }
-
-            output += ';';
-            break;
-        }
         case NodeKind::using_declaration:
             if (ir_.using_declaration_nodes_.name[i].value == 0) {
                 auto const imported{ir_.using_declaration_nodes_.type[i]};
@@ -2783,11 +2758,6 @@ auto CppRenderer::append_expr(std::string& output,
             RETURN_IF_ERROR(append_arguments(output, ctx, ir_.call_exprs_.arguments[index]));
 
             output += ')';
-            break;
-        case SyntaxKind::pack_expansion:
-            RETURN_IF_ERROR(append_expr(output, ir_.pack_patterns_[index], ctx, 1));
-
-            output += "...";
             break;
         case SyntaxKind::capture:
         case SyntaxKind::reference_capture:

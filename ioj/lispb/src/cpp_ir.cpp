@@ -301,18 +301,6 @@ auto CppIR::forward_declaration(Syntax name,
     return ir_detail::node(NodeKind::forward_declaration, index);
 }
 
-auto CppIR::friend_declaration(std::span<StringId const> names,
-                               lispb::LanguageKeyword kind,
-                               TemplateId declaration) -> NodeId {
-    auto const index{friend_declaration_nodes_.names.size()};
-    friend_declaration_nodes_.names.push_back(
-        ir::save_range(friend_declaration_nodes_.members, names));
-    friend_declaration_nodes_.kind.push_back(kind);
-    friend_declaration_nodes_.template_declaration.push_back(declaration);
-
-    return ir_detail::node(NodeKind::friend_declaration, index);
-}
-
 auto CppIR::using_declaration(StringId name, CppTypeId type, TemplateId declaration) -> NodeId {
     auto const index{using_declaration_nodes_.name.size()};
     using_declaration_nodes_.name.push_back(name);
@@ -1171,9 +1159,6 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
             collect_dependencies(forward_declaration_nodes_.name[i], result);
             collect_dependencies(forward_declaration_nodes_.template_declaration[i], result);
             break;
-        case NodeKind::friend_declaration:
-            collect_dependencies(friend_declaration_nodes_.template_declaration[i], result);
-            break;
         case NodeKind::using_declaration:
             collect_dependencies(using_declaration_nodes_.template_declaration[i], result);
             type(using_declaration_nodes_.type[i]);
@@ -1497,9 +1482,6 @@ void CppIR::collect_dependencies(Syntax syntax, std::vector<TypeDependencyId>& r
                 collect_dependencies(argument, result);
             }
             break;
-        case SyntaxKind::pack_expansion:
-            collect_dependencies(pack_patterns_[index], result);
-            break;
         case SyntaxKind::capture:
         case SyntaxKind::reference_capture:
             break;
@@ -1544,13 +1526,6 @@ auto CppIR::macro_statement(Syntax name, std::span<Syntax const> arguments) -> N
     declaration_macros_.push_back(macro_invocation(name, arguments));
 
     return ir_detail::node(NodeKind::declaration_macro, index);
-}
-
-auto CppIR::pack_expansion(Syntax pattern) -> Syntax {
-    auto const index{static_cast<std::uint32_t>(pack_patterns_.size())};
-    pack_patterns_.push_back(pattern);
-
-    return {SyntaxKind::pack_expansion, index};
 }
 
 auto CppIR::capture(std::string_view name, bool by_reference) -> Syntax {

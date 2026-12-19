@@ -82,7 +82,6 @@
   (value include)
   (value include_dependencies)
   (value forward_declaration)
-  (value friend_declaration)
   (value using_declaration)
   (value instance_member)
   (value constexpr_member)

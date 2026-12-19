@@ -256,12 +256,6 @@ class CppIRBuilder {
         return ir_.forward_declaration(name, kind, declaration, export_specifier);
     }
 
-    NodeId friend_declaration(std::span<StringId const> names,
-                              LanguageKeyword kind = lispb::LanguageKeyword::class_,
-                              TemplateId declaration = {}) {
-        return ir_.friend_declaration(names, kind, declaration);
-    }
-
     NodeId using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) {
         return ir_.using_declaration(name, type, declaration);
     }
@@ -536,8 +530,6 @@ class CppIRBuilder {
     Expr this_member_call(StringId member, std::initializer_list<Syntax> arguments) {
         return ir_.this_member_call(member, arguments);
     }
-
-    Syntax pack_expansion(Syntax pattern) { return ir_.pack_expansion(pattern); }
 
     Expr unary(UnaryOperator operation, Expr operand) { return ir_.unary(operation, operand); }
 
