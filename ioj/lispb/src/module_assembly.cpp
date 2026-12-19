@@ -4,7 +4,6 @@
 #include "record_reader_lowering.h"
 
 #include <lispb/cpp/cpp_file_definition.h>
-#include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/include_style.h>
@@ -48,7 +47,6 @@ class ModuleAssembler : public CppIRBuilder {
             header.add(raw_lines(settings.prelude_lines), 2);
         }
 
-        bool format_generated{};
         auto header_declarations{node_list()};
         auto header_sections{node_list()};
         auto header_global{node_list()};
@@ -107,8 +105,6 @@ class ModuleAssembler : public CppIRBuilder {
                 header_global.append(std::move(emission.header_global));
                 has_header_global = true;
             }
-
-            format_generated = format_generated || emission.format_generated;
         }
 
         flush_header_declarations();
@@ -119,12 +115,7 @@ class ModuleAssembler : public CppIRBuilder {
             header.add(raw_lines(settings.epilogue_lines), 2);
         }
 
-        CppFileFlags file_flags;
-        file_flags.set_clang_format_off(!format_generated);
-        file_flags.set_format_generated(format_generated);
-        auto const header_file{
-            add_file({.path = settings.header, .nodes = header.build(), .flags = file_flags})};
-        std::vector<CppFileId> files{header_file};
+        std::vector<CppFileId> files{add_file({.path = settings.header, .nodes = header.build()})};
 
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
@@ -139,10 +130,7 @@ class ModuleAssembler : public CppIRBuilder {
             reader.new_lines(2);
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
             auto const reader_path{record_reader_header_path(ctx.text(settings.header))};
-            auto const file{add_file({.path = store_text(reader_path),
-                                      .nodes = reader.build(),
-                                      .flags = CppFileDefinition::formatted_header})};
-            files.push_back(file);
+            files.push_back(add_file({.path = store_text(reader_path), .nodes = reader.build()}));
         }
 
         return files;

@@ -8,10 +8,6 @@
 
 namespace lispb::cpp::detail {
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
 struct DeclarationEmission {
     Nodes header_prefix;
     Nodes header;
@@ -19,10 +15,6 @@ struct DeclarationEmission {
     Nodes header_global;
     Nodes reader_declarations;
     std::vector<StringId> reader_includes;
-    bool format_generated{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 }

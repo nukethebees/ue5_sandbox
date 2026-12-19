@@ -12,11 +12,7 @@ namespace lispb::cpp {
 auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     auto const result{CppFileId{static_cast<std::uint32_t>(path.size() + 1)}};
     path.push_back(definition.path);
-    source.push_back(definition.source);
-    flags.push_back(definition.flags);
     nodes_.push_back(save_nodes(definition.nodes));
-    prologue_.push_back(save_text(definition.prologue));
-    epilogue_.push_back(save_text(definition.epilogue));
 
     return result;
 }
@@ -30,28 +26,12 @@ auto CppFiles::nodes(CppFileId file) const -> std::span<NodeId const> {
     return ir::range_values(node_references_, nodes_[index(file)]);
 }
 
-auto CppFiles::prologue(CppFileId file) const -> std::span<StringId const> {
-    return text(prologue_[index(file)]);
-}
-
-auto CppFiles::epilogue(CppFileId file) const -> std::span<StringId const> {
-    return text(epilogue_[index(file)]);
-}
-
 void CppFiles::set_nodes(CppFileId file, std::span<NodeId const> nodes) {
     nodes_[index(file)] = save_nodes(nodes);
 }
 
 auto CppFiles::save_nodes(std::span<NodeId const> nodes) -> ioj::IndexSpan {
     return ir::save_range(node_references_, nodes);
-}
-
-auto CppFiles::save_text(std::span<StringId const> text) -> ioj::IndexSpan {
-    return ir::save_range(text_references_, text);
-}
-
-auto CppFiles::text(ioj::IndexSpan range) const -> std::span<StringId const> {
-    return ir::range_values(text_references_, range);
 }
 
 }

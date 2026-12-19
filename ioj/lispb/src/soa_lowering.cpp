@@ -69,7 +69,7 @@ class SoaLowering : public CppIRBuilder {
         describe_columns(ctx, schema, header, "");
         header.add(emit_container(ctx, schema));
 
-        return DeclarationEmission{.header = header.build(), .format_generated = true};
+        return DeclarationEmission{.header = header.build()};
     }
 
   private:

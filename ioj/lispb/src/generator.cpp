@@ -10,7 +10,6 @@
 
 #include <lispb/compilation.h>
 #include <lispb/complete_dependencies.h>
-#include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_renderer.h>
@@ -305,8 +304,7 @@ auto ModuleRenderer::render_files(std::span<CppFileId const> files)
         ir.merge_adjacent_namespaces(file);
         auto render_result{renderer.render(file)};
         RETURN_IF_ERROR(render_result);
-        result.push_back(
-            {std::move(path), std::move(*render_result), ir.files.flags[row].format_generated()});
+        result.push_back({std::move(path), std::move(*render_result)});
     }
 
     return ok<Result>(std::move(result));
@@ -316,22 +314,19 @@ auto FileFormatter::format_files(std::span<GeneratedFile> files) -> DiagnosticId
     using Result = DiagnosticId;
 
     std::vector<detail::FormatInput> inputs;
-    std::vector<GeneratedFile*> selected;
+    inputs.reserve(files.size());
 
-    for (auto& file : files) {
-        if (file.format_generated) {
-            inputs.push_back({file.content, project_root / file.path});
-            selected.push_back(&file);
-        }
+    for (auto const& file : files) {
+        inputs.push_back({file.content, project_root / file.path});
     }
 
     auto formatted_result{detail::format_generated(diagnostics, inputs)};
     RETURN_IF_ERROR(formatted_result);
     auto formatted{std::move(*formatted_result)};
-    auto const count{selected.size()};
+    auto const count{files.size()};
 
     for (std::size_t index{}; index < count; ++index) {
-        selected[index]->content = std::move(formatted[index]);
+        files[index].content = std::move(formatted[index]);
     }
 
     return {};

@@ -109,12 +109,6 @@
 
 (packed-record FunctionFlags :bits 8 (packed-flags is_constexpr is_nodiscard))
 
-(packed-record CppFileFlags
-  :bits 8
-  (member pragma_once bool :default 1)
-  (member clang_format_off bool :default 0)
-  (member format_generated bool :default 0))
-
 (packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr))
 
 (packed-record SymbolBindingFlags :bits 8 (packed-flags ambiguous overloaded))
@@ -126,6 +120,5 @@
   (header "node_kind.h" (namespace lispb::cpp NodeKind))
   (header "integer_type.h" (namespace lispb::cpp IntegerWidth IntegerType))
   (header "function_flags.h" (namespace lispb::cpp FunctionFlags))
-  (header "cpp_file_flags.h" (namespace lispb::cpp CppFileFlags))
   (header "variable_flags.h" (namespace lispb::cpp VariableFlags))
   (header "symbol_binding_flags.h" (namespace lispb::cpp SymbolBindingFlags)))
