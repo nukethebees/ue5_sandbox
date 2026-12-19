@@ -92,23 +92,9 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const row{Enums::Indexing::offset(tag)};
     auto const metadata{domains.metadata.view().resolve()};
 
-    auto const cases{unions.cases[owner]};
     if (!metadata.unique_codes()[row] || metadata.minimum_value()[row].negative) {
         return diagnostics
             .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({}, name);
-    }
-
-    auto const values{domains.values[tag]};
-    auto const count{values.size()};
-    auto const count_value{metadata.count_value()[row]};
-
-    for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-        auto const value{values[ordinal]};
-        auto const live{value != count_value && !domains.enumerator_sentinel[value]};
-        if (live != (ordinal < cases.size())) {
-            return diagnostics.add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
-                {}, name, str(domains.enumerator_name[value]));
-        }
     }
 
     return {};
@@ -328,7 +314,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             auto& rows{records};
             rows.comparison.push_back(lispb::LanguageKeyword::none);
             detail::append_defaults(rows.packed,
-                                    rows.bits,
                                     rows.invalid_value,
                                     rows.generate_member_names,
                                     rows.readers,

@@ -82,16 +82,16 @@
   (value bits_32 :value 5)
   (value bits_64 :value 6))
 (packed-record IntegerType
-  :bits integer-type-bits
+
   :invalid-value 0xff
   (member width IntegerWidth)
   (member is_signed bool))
 
-(packed-record FunctionFlags :bits 8 (packed-flags is_constexpr is_nodiscard))
+(packed-record FunctionFlags (packed-flags is_constexpr is_nodiscard))
 
-(packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr))
+(packed-record VariableFlags (packed-flags is_inline is_constexpr))
 
-(packed-record SymbolBindingFlags :bits 8 (packed-flags overloaded))
+(packed-record SymbolBindingFlags (packed-flags overloaded))
 
 (export-cpp
   (header "expr_kind.h" (namespace lispb::cpp ExprKind))

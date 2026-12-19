@@ -455,7 +455,7 @@ class EnumLowering : public CppIRBuilder {
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
         auto const& enums{ctx.graph.enums};
-        auto const values{enums.non_count_values(schema)};
+        auto const values{enums.values[schema]};
         auto const& names{enums.enumerator_name};
         std::vector<SwitchCaseId> cases;
         auto const count{values.size()};
@@ -483,7 +483,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
         auto const& enums{ctx.graph.enums};
-        auto const members{enums.non_count_values(schema)};
+        auto const members{enums.values[schema]};
         NodeListBuilder result;
 
         if (std::ranges::contains(enums.helpers[schema], lispb::LanguageKeyword::traits)) {

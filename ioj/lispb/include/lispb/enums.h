@@ -24,12 +24,6 @@ struct Enums {
 
     [[nodiscard]] auto append_enumerator() -> EnumeratorId;
 
-    auto non_count_values(TypeId id) const -> std::span<EnumeratorId const> {
-        auto const all{values[id]};
-        auto const row{Indexing::offset(id)};
-        return metadata.count_value()[row].value ? all.first(all.size() - 1) : all;
-    }
-
     EnumMetadata metadata;
     EnumGroups groups;
 
@@ -40,7 +34,6 @@ struct Enums {
     EnumeratorColumn<SignedMagnitude> enumerator_code;
     EnumeratorColumn<std::optional<StringId>> enumerator_display_name;
     EnumeratorColumn<std::optional<StringId>> enumerator_serialized_name;
-    EnumeratorColumn<std::uint8_t> enumerator_sentinel;
     ListColumn<StringId, EnumeratorIndexing> enumerator_groups;
 
     std::vector<EnumeratorId> group_ordered_values;

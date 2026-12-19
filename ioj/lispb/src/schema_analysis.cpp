@@ -508,7 +508,6 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner,
     ASSIGN_OR_RETURN(enums.enumerator_display_name[id], optional_string(value, P::display_name));
     ASSIGN_OR_RETURN(enums.enumerator_serialized_name[id],
                      optional_string(value, P::serialized_name));
-    ASSIGN_OR_RETURN(enums.enumerator_sentinel[id], boolean_or(value, P::sentinel));
 
     auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
@@ -581,8 +580,6 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     enums.values.set(record_id, values);
     auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
-    auto count{optional_string(*fields, P::count, &SchemaAnalyzer::symbol)};
-    RETURN_IF_ERROR(count);
 
     std::optional<std::uint8_t> requested_width;
     if (auto value{fields->optional(P::bit_width)}) {
@@ -596,7 +593,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     RETURN_IF_ERROR(helpers_result);
     enums.helpers.set(record_id, *helpers_result);
 
-    return resolve_enum(record_id, requested_width, *count, *groups);
+    return resolve_enum(record_id, requested_width, *groups);
 }
 
 static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
@@ -634,14 +631,17 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     -> ErrorOr<ResolvedChildId> {
     using Result = ErrorOr<ResolvedChildId>;
 
-    auto fields{read_fields(form,
-                            LanguageKeyword::member,
-                            2,
-                            is_schema_record_member_properties,
-                            is_schema_member_declarations)};
+    auto fields{read_fields(
+        form,
+        LanguageKeyword::member,
+        2,
+        packed
+            ? +[](LanguageKeyword
+                      key) { return key != P::default_ && is_schema_record_member_properties(key); }
+            : is_schema_record_member_properties,
+        is_schema_member_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto const count{fields->optional(P::count)};
     std::optional<bool> exclude;
 
     for (auto const declaration : fields->declarations()) {
@@ -672,13 +672,6 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
     records.type.set(record_id, *type_result);
-    if (count) {
-        ASSIGN_OR_RETURN(records.count[record_id], unsigned_integer(*count, "record member count"));
-        if (records.count[record_id] == 0) {
-            return err<Result>(diagnostics.add<DiagnosticKind::count_must_be_greater_than_zero>(
-                forms.token_span(tokens, *count), "record member"));
-        }
-    }
 
     if (auto const key{fields->optional(P::enum_accessor)}) {
         if (!forms.is_list(tokens, *key) || forms.children(*key).size() != 2) {
@@ -699,12 +692,7 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         ASSIGN_OR_RETURN(accessor_keys[record_id], symbol(parts[1], "accessor enumerator"));
     }
 
-    if (packed) {
-        if (auto const value{fields->optional(P::default_)}) {
-            ASSIGN_OR_RETURN(records.packed_default[record_id],
-                             evaluator.integer(*value, "member default"));
-        }
-    } else {
+    if (!packed) {
         auto value{analyze_initializer(*fields, P::member)};
         RETURN_IF_ERROR(value);
         if (*value) {
@@ -852,10 +840,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
 
     records.members.set(record_id, members);
 
-    if (auto const bits{fields->optional(P::bits)}) {
-        ASSIGN_OR_RETURN(records.bits[record_id], width(*bits, "record bits"));
-    }
-
     if (auto const invalid{fields->optional(P::invalid_value)}) {
         ASSIGN_OR_RETURN(records.invalid_value[record_id],
                          unsigned_integer(*invalid, "invalid value"));
@@ -975,7 +959,6 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
     }
 
     std::vector<NamedCode> named_codes;
-    std::vector<PackedIntegerValue> sentinels;
 
     if (maximum_value < minimum_value) {
         return diagnostics.add<DiagnosticKind::minimum_exceeds_maximum>(span, ctx);
@@ -1020,10 +1003,6 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
                                                                                       code_context);
         }
 
-        if (value < minimum_value || value > maximum_value) {
-            sentinels.push_back(value);
-        }
-
         required_minimum = std::min(required_minimum, value);
         required_maximum = std::max(required_maximum, value);
     }
@@ -1042,17 +1021,16 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
 
     auto const effective{bit_width.value_or(BitWidth::make(*minimum_bits))};
     auto const range{integer_range(effective.get(), signedness)};
-    std::ranges::sort(sentinels);
     auto start{minimum_value};
     auto end{maximum_value};
 
-    for (auto value : sentinels) {
+    for (auto value : code_values) {
         if (consecutive(end, value)) {
             end = value;
         }
     }
 
-    for (auto value : sentinels | std::views::reverse) {
+    for (auto value : code_values | std::views::reverse) {
         if (consecutive(value, start)) {
             start = value;
         }
@@ -1065,7 +1043,6 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
     domains.signedness.push_back(signedness);
     domains.named_codes.emplace_back();
     domains.named_codes.set(type, named_codes);
-    domains.sentinels.push_back(std::move(sentinels));
     domains.covers_encoding.push_back(range.min == start && range.max == end);
 
     return {};

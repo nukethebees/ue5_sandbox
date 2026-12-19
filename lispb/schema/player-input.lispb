@@ -98,7 +98,7 @@
 (enum FlightAxis :helpers (traits) (value None) (value Pitch) (value Yaw))
 
 (packed-record DigitalActions
-  :bits 32
+
   (action-bits
     (pause Pause)
     (boost Boost)
@@ -352,7 +352,7 @@
   (projections (s7 :tag "flight-bindings")))
 
 (packed-record Modifiers
-  :bits 16
+
   (packed-flags left_shift right_shift left_control right_control left_alt right_alt left_command
     right_command caps_lock))
 

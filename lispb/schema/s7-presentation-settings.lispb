@@ -45,7 +45,7 @@
   (value Mine)
   (value Missile))
 
-(packed-record SpaceDustVisibility :bits 1 (member enabled bool))
+(packed-record SpaceDustVisibility (member enabled bool))
 (s7-settings-record SpaceDustTuning
   (:tag "space-dust" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
   (member visibility SpaceDustVisibility :inline-members true :default true)
@@ -152,7 +152,7 @@
   (finite-float maximum_inset_height_ratio 0.4f32)
   (member soft_target SoftTarget :default #cpp{}cpp#))
 
-(packed-record DebugVisibility :bits 2 (packed-flags fighter_debug_locations turret_debug_entities))
+(packed-record DebugVisibility (packed-flags fighter_debug_locations turret_debug_entities))
 (s7-settings-record Presentation
   (:tag "presentation")
   (member team_colours TeamColours :default #cpp{}cpp#)
@@ -169,7 +169,7 @@
   (member capital_ships CapitalPresentation :default #cpp{}cpp#)
   (member entity_overlay EntityOverlay :default #cpp{}cpp#))
 
-(packed-record HudChanges :bits 3 (packed-flags entity_counts player_status player_flight))
+(packed-record HudChanges (packed-flags entity_counts player_status player_flight))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"

@@ -27,7 +27,6 @@ struct IntegerScalars {
     Column<PackedIntegerValue> maximum_value;
     Column<BitWidth> bit_width;
     ListColumn<NamedCode, Indexing> named_codes;
-    Column<std::vector<PackedIntegerValue>> sentinels;
     Column<std::uint8_t> covers_encoding;
 };
 

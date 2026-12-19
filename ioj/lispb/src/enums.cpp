@@ -12,7 +12,6 @@ auto Enums::append_enumerator() -> EnumeratorId {
                                    enumerator_code,
                                    enumerator_display_name,
                                    enumerator_serialized_name,
-                                   enumerator_sentinel,
                                    enumerator_groups);
 
     return EnumeratorId{index + 1};

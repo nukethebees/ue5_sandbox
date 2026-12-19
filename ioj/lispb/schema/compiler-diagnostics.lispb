@@ -177,20 +177,6 @@
     "Packed enum members require an unsigned encoding: {}")
   (diagnostic diagnostic_string tagged_union_discriminator_and_payload_exceed_the_encoding
     "Tagged union discriminator and payload exceed the encoding: {}")
-  (diagnostic diagnostic_string declared_width_cannot_truncate_child_encodings
-    "Declared width cannot truncate child encodings: {}")
-  (diagnostic diagnostic_string packed_defaults_require_a_scalar_occurrence
-    "Packed defaults require a scalar occurrence: {}")
-  (diagnostic diagnostic_string packed_default_does_not_fit_its_encoding
-    "Packed default does not fit its encoding: {}")
-  (diagnostic diagnostic_string packed_defaults_produce_the_invalid_representation
-    "Packed defaults produce the invalid representation: {}")
-  (diagnostic diagnostic_string packed_default_does_not_fit_its_scalar_encoding
-    "Packed default does not fit its scalar encoding: {}")
-  (diagnostic diagnostic_string packed_default_is_outside_its_scalar_domain
-    "Packed default is outside its scalar domain: {}")
-  (diagnostic diagnostic_string packed_default_is_not_a_live_enum_code
-    "Packed default is not a live enum code: {}")
   (diagnostic diagnostic_string unknown_documentation_root "Unknown documentation root: {}")
   (diagnostic diagnostic_string unknown_top_level_lispb_declaration
     "unknown top-level LispB declaration '{}'")
@@ -250,14 +236,7 @@
   (diagnostic diagnostic_string aliases_with_the_same_numeric_value_must_have_identical_groups
     "{} aliases with the same numeric value must have identical groups")
   (diagnostic diagnostic_string is_unknown "{} is unknown")
-  (diagnostic diagnostic_string has_no_non_count_members "{} has no non-count members")
   (diagnostic diagnostic_string has_a_gap_in_its_numeric_values "{} has a gap in its numeric values")
-  (diagnostic diagnostic_string count_must_be_the_final_enum_value
-    "{} count must be the final enum value")
-  (diagnostic diagnostic_string count_must_follow_at_least_one_value
-    "{} count must follow at least one value")
-  (diagnostic diagnostic_string enum_array_count_sentinel
-    "Enum-array enum '{}' must use its generated count instead of a count sentinel")
   (diagnostic diagnostic_string index_must_be_an_enum_with_enum_array_true
     "{} index must be an enum with :enum-array true")
   (diagnostic diagnostic_string cannot_contain_another_enum_array
@@ -270,7 +249,6 @@
     "{} enum-accessor requires a declared enum")
   (diagnostic diagnostic_string packed_member_bounds_belong_to_its_scalar_definition
     "{} packed member bounds belong to its scalar definition")
-  (diagnostic diagnostic_string count_must_be_greater_than_zero "{} count must be greater than zero")
   (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
     "Tagged union '{}' needs unique nonnegative numeric tag codes")
   (diagnostic diagnostic_string minimum_exceeds_maximum "{} minimum exceeds maximum")
@@ -365,8 +343,6 @@
   (diagnostic diagnostic_string_string contains_duplicate_name "{} contains duplicate name: {}")
   (diagnostic diagnostic_string_string value_requires_a_serialized_name
     "{} value '{}' requires a serialized name")
-  (diagnostic diagnostic_string_string count_does_not_name_an_enum_value
-    "{} count '{}' does not name an enum value")
   (diagnostic diagnostic_string_string packed_s7_member_must_be_a_single_boolean
     "{} packed S7 member '{}' must be a single boolean")
   (diagnostic diagnostic_string_string unknown_accessor_enumerator
@@ -375,8 +351,6 @@
     "{} duplicate enum-accessor key {}")
   (diagnostic diagnostic_string_string enum_accessor_conflicts_with
     "{} enum-accessor conflicts with {}")
-  (diagnostic diagnostic_string_string tagged_union_must_have_one_case_per_live_tag
-    "Tagged union '{}' must have one case per live tag: {}")
   (diagnostic diagnostic_string_string has_duplicate_code "{} has duplicate code: {}")
   (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
     "Generated C++ name collision in module '{}': {}")

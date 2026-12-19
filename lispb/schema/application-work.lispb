@@ -10,7 +10,6 @@
 
 (define invalid-level-index 0xffff)
 (define level-index-bits 16)
-(define generation-bits 16)
 
 (define application-work-bits 32)
 (define loop-control-bits 3)
@@ -45,7 +44,7 @@
   :bit-width level-index-bits
   (code invalid :value invalid-level-index))
 (packed-record LevelHandle
-  :bits (+ level-index-bits generation-bits)
+
   (member index LevelIndex)
   (member generation UInt16))
 (integer-scalar LaunchRequestIndex :bit-width work-payload-bits)

@@ -9,7 +9,7 @@
   (value boolean)
   (value string)
   (value syntax))
-(packed-record ValueId :bits 64 (member index UInt32) (member kind ValueKind))
+(packed-record ValueId (member index UInt32) (member kind ValueKind))
 
 (enum TokenKind
   (value symbol)
@@ -25,7 +25,7 @@
   (value prefix)
   (value end))
 
-(packed-record WordSpelling :bits 8 (packed-flags macro_name generated_name))
+(packed-record WordSpelling (packed-flags macro_name generated_name))
 
 (defmacro keyword-values
   (&rest entries)
@@ -78,12 +78,10 @@
     (equality "equality" (schema_comparison))
     (three_way "three-way" (schema_comparison))
     (bit_width "bit-width" (schema_enum_properties schema_integer_scalar_properties))
-    (bits "bits" (schema_record_properties))
     (case_ "case" (schema_tagged_union_declarations))
     (enum_accessor "enum-accessor" (schema_record_member_properties))
     (comparison "comparison" (schema_record_properties))
     (const_ "const" (schema_type_ref_properties))
-    (count "count" (schema_enum_properties schema_record_member_properties))
     (default_ "default" (schema_record_member_properties schema_type_s7_properties))
     (description "description" (schema_enum_properties))
     (display_name "display-name" (schema_enumerator_properties))
@@ -109,7 +107,6 @@
     (prelude "prelude" (cpp_header_properties))
     (epilogue "epilogue" (cpp_header_properties))
     (s7_constructors "s7-constructors" (reserved_macro_name declaration_form))
-    (sentinel "sentinel" (schema_enumerator_properties))
     (serialized_name "serialized-name" (schema_enumerator_properties))
     (rvalue_reference "rvalue-reference" (type_form))
     (tag "tag"

@@ -20,7 +20,6 @@
 
 (table EnumMetadata
   (column description optional_string_id)
-  (column count_value enumerator_id)
   (column width UInt8)
   (column minimum_value signed_magnitude)
   (column contiguous optional_enum_code_range)

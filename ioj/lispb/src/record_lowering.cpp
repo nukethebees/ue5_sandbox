@@ -1,5 +1,4 @@
 #include "declaration_emission.h"
-#include "enum_accessor_lowering.h"
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
@@ -75,20 +74,9 @@ class RecordLowering : public CppIRBuilder {
             members.add(add_function(comparison));
         }
 
-        std::vector<CppTypeId> types;
-        auto const fields{records.members[record_id]};
-        types.reserve(fields.size());
-
-        for (auto member : fields) {
-            types.push_back(lower_member_type(ctx, member));
-        }
-
-        members.append(lower_enum_accessors(ctx, record_id, types));
-        std::size_t position{};
-
-        for (auto member : fields) {
+        for (auto member : records.members[record_id]) {
             auto const initializer{record_members.initializer[member]};
-            auto const type{types[position++]};
+            auto const type{ctx.resolve(record_members.type[member])};
             std::optional<Syntax> default_syntax{};
 
             if (initializer.kind != InitializerKind::absent) {

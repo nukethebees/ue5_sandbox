@@ -28,19 +28,6 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     return result;
 }
 
-auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
-    auto const& members{ctx.semantic.children};
-    auto const element{ctx.resolve(members.type[member])};
-    auto const count{members.count[member]};
-    if (!count) {
-        return element;
-    }
-
-    auto& types{ctx.ir.types};
-    return types.template_type(types.standard_types().array,
-                               {element, types.intern(std::to_string(*count))});
-}
-
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax {
     auto& ir{ctx.ir};

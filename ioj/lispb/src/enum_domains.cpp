@@ -25,14 +25,12 @@ namespace lispb {
 
 auto SchemaAnalyzer::resolve_enum(TypeId id,
                                   std::optional<std::uint8_t> requested_width,
-                                  std::optional<StringId> count_name,
                                   std::span<StringId const> contiguous_groups) -> DiagnosticId {
     auto& enums{graph.enums};
     auto const values{enums.values[id]};
     auto const row{Enums::Indexing::offset(id)};
     auto const metadata{enums.metadata.view().resolve()};
     auto const enum_array{metadata.enum_array()[row]};
-    auto& count_value{metadata.count_value()[row]};
 
     auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
@@ -48,19 +46,11 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
     }
 
-    if (enum_array && count_name) {
-        return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
-    }
-
     std::vector<StringId> group_names;
 
     for (auto const value : values) {
         auto const key{enums.enumerator_name[value]};
         auto const code{enums.enumerator_code[value]};
-        auto const is_count{count_name && key == *count_name};
-        if (is_count) {
-            count_value = value;
-        }
 
         if (std::ranges::contains(values.first(ordinal), key, [&](EnumeratorId prior) {
                 return enums.enumerator_name[prior];
@@ -92,7 +82,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                     {}, ctx + " serialized names", diagnostics.strings().view(*label));
             }
-        } else if (serialized && !is_count) {
+        } else if (serialized) {
             return diagnostics.add<DiagnosticKind::value_requires_a_serialized_name>(
                 {}, ctx, spelling);
         }
@@ -128,21 +118,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     auto const unique_codes{aliases.size() == count};
     metadata.unique_codes()[row] = unique_codes;
 
-    if (count_name) {
-        if (!count_value.value) {
-            return diagnostics.add<DiagnosticKind::count_does_not_name_an_enum_value>(
-                {}, ctx, diagnostics.strings().view(*count_name));
-        }
-
-        if (values.back() != count_value) {
-            return diagnostics.add<DiagnosticKind::count_must_be_the_final_enum_value>({}, ctx);
-        }
-
-        if (count == 1) {
-            return diagnostics.add<DiagnosticKind::count_must_follow_at_least_one_value>({}, ctx);
-        }
-    }
-
     auto const minimum{aliases.begin()->first};
     auto const maximum{aliases.rbegin()->first};
     auto const required{minimum_packed_integer_bits(minimum, maximum, minimum.negative)};
@@ -161,14 +136,13 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     auto const first_group{enums.groups.num()};
     assert(group_names.size() <= UINT32_MAX - first_group);
 
-    auto const non_count_values{enums.non_count_values(id)};
     auto& ordered_values{enums.group_ordered_values};
     auto& distinct_values{enums.group_distinct_values};
 
     for (auto const group : group_names) {
         auto const ordered_offset{ordered_values.size()};
 
-        for (auto const value : non_count_values) {
+        for (auto const value : values) {
             if (std::ranges::contains(enums.enumerator_groups[value], group)) {
                 ordered_values.push_back(value);
             }
@@ -218,16 +192,9 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx + " contiguous groups", diagnostics.strings().view(key));
         }
 
-        if (groups.ordered()[g].is_empty()) {
-            return diagnostics.add<DiagnosticKind::has_no_non_count_members>({}, context);
-        }
-
         auto const distinct{groups.distinct()[g]};
         auto const members{std::span{distinct_values}.subspan(distinct.offset, distinct.count)};
         for (auto value : members) {
-            if (value == count_value) {
-                continue;
-            }
 
             if (!range) {
                 range = ioj::MinMax<EnumeratorId>{value, value};
@@ -265,13 +232,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     if (has_string_lookup && !unique_codes) {
         return diagnostics.add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>(
             {}, name);
-    }
-
-    if (count_value.value) {
-        auto last{aliases.find(enums.enumerator_code[values.back()])};
-        if (last->second == count_value) {
-            aliases.erase(last);
-        }
     }
 
     auto const& [lo, first]{*aliases.begin()};

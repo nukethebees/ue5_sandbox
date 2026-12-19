@@ -135,7 +135,6 @@ struct SchemaAnalyzer {
                       std::vector<EnumeratorId> values = {}) -> DiagnosticId;
     auto resolve_enum(TypeId id,
                       std::optional<std::uint8_t> requested_width,
-                      std::optional<StringId> count_name,
                       std::span<StringId const> contiguous_groups) -> DiagnosticId;
     auto analyze_enumerator(TypeId owner, Fields const& value, std::span<EnumeratorId const> prior)
         -> ErrorOr<EnumeratorId>;

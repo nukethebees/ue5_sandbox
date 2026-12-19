@@ -27,7 +27,6 @@ auto enum_strings_specialization(LoweringContext& ctx,
 
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax;
-auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId;
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;
 
 }
