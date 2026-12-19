@@ -4,6 +4,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
+#include <lispb/record_fields.h>
 #include <lispb/records.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -176,7 +177,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = strings.intern(std::format("{}::{}", text(scope), text(name)));
             }
             representations[id] = {types.intern(text(name)), group};
-            if (id.kind() == K::record && graph.records.readers[id].needs_reader()) {
+            if (id.kind() == K::record && needs_reader(graph.records, id)) {
                 reader_modules.insert(group);
             }
         }

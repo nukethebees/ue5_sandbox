@@ -335,7 +335,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             detail::append_defaults(rows.packed,
                                     rows.invalid_value,
                                     rows.generate_member_names,
-                                    rows.readers,
                                     rows.accessor_enum,
                                     rows.argument_ranges,
                                     rows.s7_projection,

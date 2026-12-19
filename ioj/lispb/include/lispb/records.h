@@ -38,7 +38,6 @@ struct Records {
     }
 
     Column<std::uint8_t> generate_member_names;
-    Column<ReaderRequirements> readers;
     Column<TypeId> accessor_enum;
     Column<ioj::IndexSpan> argument_ranges;
     std::vector<RecordArgument> argument_values;

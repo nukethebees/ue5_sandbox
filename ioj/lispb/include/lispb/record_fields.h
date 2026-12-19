@@ -1,14 +1,12 @@
 #pragma once
 
 #include <lispb/declaration_indices.h>
-#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 
 #include <cstdint>
 #include <string>
-#include <vector>
 
 namespace lispb {
 
@@ -28,12 +26,8 @@ struct RecordArgument : RecordFieldPath {
 
 auto scheme_field_name(Strings const& strings, StringId name) -> std::string;
 
-struct ReaderRequirements {
-    std::vector<std::size_t> checked;
-    std::uint8_t projected{};
-    std::uint8_t construct{};
-    std::uint8_t allows_none{};
-    auto needs_reader() const -> bool { return construct || allows_none || !checked.empty(); }
-};
+struct Records;
+auto needs_construction(Records const& records, RecordArgument const& argument) -> bool;
+auto needs_reader(Records const& records, TypeId record) -> bool;
 
 }

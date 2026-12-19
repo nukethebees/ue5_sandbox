@@ -51,9 +51,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         auto const value_type{named_type(ctx.spelling(record), NameOrigin::global)};
 
-        auto const& resolved{ctx.graph.records};
-        auto const fields{resolved.arguments(record)};
-        auto const& requirements{resolved.readers[record]};
+        auto const fields{records.arguments(record)};
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
 
@@ -63,17 +61,28 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
+        std::vector<std::size_t> checked;
+        bool projected{};
+        bool construct{};
 
         for (auto const& path : fields) {
+            if (path.kind == ArgumentKind::excluded) {
+                names.push_back(string_literal(""));
+                continue;
+            }
+
+            projected |= path.storage.value != 0;
+            construct |= needs_construction(records, path);
             if (path.allows_none) {
                 absent.push_back(literal(names.size()));
             }
 
-            auto const key{
-                path.kind == ArgumentKind::excluded
-                    ? std::string{}
-                    : scheme_field_name(ctx.ir.strings, records.member_name[path.member])};
-            names.push_back(string_literal(key));
+            if (records.member_s7[path.member].needs_check()) {
+                checked.push_back(names.size());
+            }
+
+            names.push_back(string_literal(
+                scheme_field_name(ctx.ir.strings, records.member_name[path.member])));
         }
 
         schema.add(array_member("field_names", std_types().string_view, names));
@@ -83,7 +92,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         std::vector<CppTypeId> bases;
-        if (requirements.projected) {
+        if (projected) {
             bases.push_back(projection(ctx, value_type, fields));
         }
 
@@ -103,23 +112,23 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         NodeListBuilder declarations;
-        if (requirements.allows_none) {
+        if (!absent.empty()) {
             declarations.add(array_member("allows_none", std_types().size_t, absent));
         }
 
-        if (!requirements.checked.empty()) {
+        if (!checked.empty()) {
             emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));
-            declarations.add(field_checks(ctx, fields, requirements.checked));
+            declarations.add(field_checks(ctx, fields, checked));
         }
 
-        if (requirements.construct) {
+        if (construct) {
             declarations.add(construction(ctx, fields));
         }
 
         auto children{declarations.build()};
         auto const s7_namespace{store_text("ioj::s7")};
 
-        if (!requirements.needs_reader()) {
+        if (!construct && absent.empty() && checked.empty()) {
             emission.header_global.push_back(namespace_node(s7_namespace, {metadata}));
             return;
         }

@@ -26,6 +26,19 @@ auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
     return key;
 }
 
+auto needs_construction(Records const& records, RecordArgument const& argument) -> bool {
+    return argument.kind != ArgumentKind::excluded && !argument.storage.value &&
+           records.member_initializer[argument.member].kind == InitializerKind::absent;
+}
+
+auto needs_reader(Records const& records, TypeId record) -> bool {
+    return std::ranges::any_of(records.arguments(record), [&](RecordArgument const& argument) {
+        return argument.kind != ArgumentKind::excluded &&
+               (needs_construction(records, argument) || argument.allows_none ||
+                records.member_s7[argument.member].needs_check());
+    });
+}
+
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
@@ -119,7 +132,6 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
                                               std::span<RecordFieldPath const> fields)
     -> DiagnosticId {
     auto& records{graph.records};
-    auto& reader{records.readers[record]};
     auto const constructor{constructor_forms[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{declaration_name(record)};
@@ -218,22 +230,6 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
         argument.allows_none =
             value.kind == InitializerKind::target &&
             diagnostics.strings().view(semantic.initializers.texts[value.index]) == ":none";
-
-        auto const requires_construction{!path.storage.value &&
-                                         records.member_initializer[member].kind ==
-                                             InitializerKind::absent};
-        reader.projected |= path.storage.value != 0;
-        reader.construct |= requires_construction;
-        reader.allows_none |= argument.allows_none;
-
-        auto const& rule{records.member_s7[member]};
-        auto const checked{rule.flags.nonzero() || rule.flags.positive() ||
-                           rule.flags.nonnegative() || rule.flags.finite() ||
-                           rule.flags.nonempty() || rule.minimum.kind != BoundKind::absent ||
-                           rule.maximum.kind != BoundKind::absent};
-        if (checked) {
-            reader.checked.push_back(position);
-        }
     }
 
     records.argument_ranges[record] = declaration_range(start, result.size());
