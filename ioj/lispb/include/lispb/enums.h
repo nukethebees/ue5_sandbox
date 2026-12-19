@@ -27,7 +27,9 @@ struct Enums {
     EnumMetadata metadata;
     EnumGroups groups;
 
-    ListColumn<EnumeratorId, Indexing> values;
+    auto values(TypeId id) const { return declaration_ids<EnumeratorId>(value_ranges[id]); }
+
+    IndexedColumn<ioj::IndexSpan, Indexing> value_ranges;
     ListColumn<LanguageKeyword, Indexing> helpers;
 
     EnumeratorColumn<StringId> enumerator_name;

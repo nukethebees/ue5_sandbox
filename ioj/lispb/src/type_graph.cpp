@@ -102,7 +102,7 @@ auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::
     using Result = ErrorOr<std::vector<StringId>>;
 
     auto const& enums{graph.enums};
-    auto const values{enums.values[enumeration]};
+    auto const values{enums.values(enumeration)};
 
     std::vector<StringId> names;
     names.reserve(values.size());
@@ -365,7 +365,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             external_defaults.emplace_back();
             break;
         case LanguageKeyword::enum_:
-            detail::append_defaults(enums.values, enums.helpers);
+            detail::append_defaults(enums.value_ranges, enums.helpers);
             break;
         case LanguageKeyword::enum_array: {
             auto& rows{enum_arrays};

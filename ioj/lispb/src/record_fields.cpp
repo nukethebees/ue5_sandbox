@@ -65,7 +65,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             }
 
             auto const& enums{graph.enums};
-            auto const values{enums.values[type]};
+            auto const values{enums.values(type)};
             auto const it{std::ranges::find(
                 values, key, [&](EnumeratorId id) { return enums.enumerator_name[id]; })};
             auto const name{diagnostics.strings().view(key)};

@@ -542,7 +542,7 @@ class Validator {
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
                 auto const& enums{graph_.enums};
-                for (auto item : enums.values[declaration]) {
+                for (auto item : enums.values(declaration)) {
                     for (auto group : enums.enumerator_groups[item]) {
                         RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
                     }

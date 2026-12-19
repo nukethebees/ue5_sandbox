@@ -130,15 +130,12 @@ struct SchemaAnalyzer {
     auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
 
     auto analyze_enum_array(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_enum(TypeId id,
-                      FormId form,
-                      LanguageKeyword head,
-                      std::vector<EnumeratorId> values = {}) -> DiagnosticId;
+    auto analyze_enum(TypeId id, FormId form, LanguageKeyword head, std::size_t start)
+        -> DiagnosticId;
     auto resolve_enum(TypeId id,
                       std::optional<std::uint8_t> requested_width,
                       std::span<StringId const> contiguous_groups) -> DiagnosticId;
-    auto analyze_enumerator(TypeId owner, Fields const& value, std::span<EnumeratorId const> prior)
-        -> ErrorOr<EnumeratorId>;
+    auto analyze_enumerator(TypeId owner, Fields const& value, std::size_t start) -> DiagnosticId;
 
     auto analyze_record_member(TypeId owner, FormId form, bool packed, bool projected)
         -> ErrorOr<ResolvedChildId>;

@@ -477,27 +477,25 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
     return {};
 }
 
-auto SchemaAnalyzer::analyze_enumerator(TypeId owner,
-                                        Fields const& value,
-                                        std::span<EnumeratorId const> prior)
-    -> ErrorOr<EnumeratorId> {
-    using Result = ErrorOr<EnumeratorId>;
+auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::size_t start)
+    -> DiagnosticId {
+    using Result = DiagnosticId;
 
     auto& enums{graph.enums};
     auto const id{enums.append_enumerator()};
     ASSIGN_OR_RETURN(enums.enumerator_name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::value)}) {
         ASSIGN_OR_RETURN(enums.enumerator_code[id], evaluator.integer(*operand, "enum value"));
-    } else if (!prior.empty()) {
-        auto const previous{enums.enumerator_code[prior.back()]};
+    } else if (id.value - 1 > start) {
+        auto const previous{enums.enumerator_code[EnumeratorId{id.value - 1}]};
         if (previous.negative) {
             enums.enumerator_code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
             auto const kind{owner.kind() == P::tagged_union ? "Tagged union" : "Enum"};
-            return err<Result>(diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
+            return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
                 forms.token_span(tokens, value.positional(0)),
                 std::format("{} '{}'", kind, declaration_name(owner)),
-                enums.enumerator_name[id]));
+                enums.enumerator_name[id]);
         } else {
             enums.enumerator_code[id] = SignedMagnitude{previous.magnitude + 1};
         }
@@ -511,7 +509,7 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner,
     RETURN_IF_ERROR(identifier_list_or_result);
     enums.enumerator_groups.set(id, *identifier_list_or_result);
 
-    return ok<Result>(id);
+    return {};
 }
 
 auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> DiagnosticId {
@@ -543,10 +541,8 @@ auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagnos
     return {};
 }
 
-auto SchemaAnalyzer::analyze_enum(TypeId record_id,
-                                  FormId const form,
-                                  P head,
-                                  std::vector<EnumeratorId> values) -> DiagnosticId {
+auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, std::size_t start)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(form,
@@ -566,7 +562,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     for (auto const [declaration, keyword] : fields->declarations()) {
         auto value{read_fields(declaration, keyword, 1, is_schema_enumerator_properties)};
         RETURN_IF_ERROR(value);
-        ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(record_id, *value, values));
+        RETURN_IF_ERROR(analyze_enumerator(record_id, *value, start));
     }
 
     auto& description{enums.metadata.description()[row]};
@@ -579,7 +575,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         }
     }
 
-    enums.values.set(record_id, values);
+    enums.value_ranges[record_id] = declaration_range(start, enums.enumerator_name.size());
     auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
 
@@ -873,7 +869,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
 
     std::optional<FormId> tag_form;
     std::vector<ResolvedChildId> cases;
-    std::vector<EnumeratorId> values;
+    auto const start{graph.enums.enumerator_name.size()};
 
     for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::tag) {
@@ -896,10 +892,9 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
         RETURN_IF_ERROR(alternative_result);
         auto const alternative{std::move(*alternative_result)};
 
-        auto value_result{analyze_enumerator(id, alternative, values)};
-        RETURN_IF_ERROR(value_result);
-        auto const value{*value_result};
-        values.push_back(value);
+        RETURN_IF_ERROR(analyze_enumerator(id, alternative, start));
+        auto const value{
+            EnumeratorId{static_cast<std::uint32_t>(graph.enums.enumerator_name.size())}};
 
         auto& children{semantic.children};
         auto const child{children.append()};
@@ -925,7 +920,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
     }
 
     auto const tag{semantic.children.type.type(unions.tag[id])};
-    RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, std::move(values)));
+    RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, start));
     unions.cases.set(id, cases);
 
     return {};
@@ -1079,7 +1074,7 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
         default:
             std::unreachable();
         case LanguageKeyword::enum_:
-            return analyze_enum(type, form, kind);
+            return analyze_enum(type, form, kind, graph.enums.enumerator_name.size());
         case LanguageKeyword::enum_array:
             return analyze_enum_array(type, form);
         case LanguageKeyword::integer_scalar:

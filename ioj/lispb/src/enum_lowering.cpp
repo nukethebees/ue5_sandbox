@@ -161,7 +161,7 @@ class EnumLowering : public CppIRBuilder {
 
         std::vector<EnumeratorId> dense;
         if (std::ranges::any_of(helpers, is_schema_enum_helper_string_conversion)) {
-            auto const values{enums.values[schema]};
+            auto const values{enums.values(schema)};
             auto const count{values.size()};
             auto const& codes{enums.enumerator_code};
             if (std::ranges::all_of(values, [&](EnumeratorId id) {
@@ -204,7 +204,7 @@ class EnumLowering : public CppIRBuilder {
                              std::span<EnumeratorId const> dense) -> ErrorOr<NodeId> {
 
         auto const& enums{ctx.graph.enums};
-        auto const values{dense.empty() ? enums.values[schema] : dense};
+        auto const values{enums.values(schema)};
 
         auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified, NameOrigin::global)};
@@ -221,7 +221,9 @@ class EnumLowering : public CppIRBuilder {
         std::vector<std::string> names;
         names.reserve(values.size());
 
-        for (auto const value : values) {
+        auto const count{values.size()};
+        for (std::size_t i{}; i < count; ++i) {
+            auto const value{dense.empty() ? values[i] : dense[i]};
             auto const value_name{ctx.text(enums.enumerator_name[value])};
             names.push_back(
                 category == "Serialized"
@@ -238,7 +240,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumeratorDefinition> {
         auto const& enums{ctx.graph.enums};
-        auto const members{enums.values[schema]};
+        auto const members{enums.values(schema)};
         std::vector<EnumeratorDefinition> values;
         values.reserve(members.size());
 
@@ -432,7 +434,7 @@ class EnumLowering : public CppIRBuilder {
         std::vector<StringEnumEntry> entries;
         bool indexed{true};
 
-        for (auto const value : enums.values[schema]) {
+        for (auto const value : enums.values(schema)) {
             auto const code{enums.enumerator_code[value]};
             auto const value_name{ctx.text(enums.enumerator_name[value])};
             auto const serialized{enums.enumerator_serialized_name[value]};
@@ -455,7 +457,7 @@ class EnumLowering : public CppIRBuilder {
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
         auto const& enums{ctx.graph.enums};
-        auto const values{enums.values[schema]};
+        auto const values{enums.values(schema)};
         auto const& names{enums.enumerator_name};
         std::vector<SwitchCaseId> cases;
         auto const count{values.size()};
@@ -483,7 +485,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
         auto const& enums{ctx.graph.enums};
-        auto const members{enums.values[schema]};
+        auto const members{enums.values(schema)};
         NodeListBuilder result;
 
         if (std::ranges::contains(enums.helpers[schema], lispb::LanguageKeyword::traits)) {

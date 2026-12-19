@@ -27,7 +27,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                                   std::optional<std::uint8_t> requested_width,
                                   std::span<StringId const> contiguous_groups) -> DiagnosticId {
     auto& enums{graph.enums};
-    auto const values{enums.values[id]};
+    auto const values{enums.values(id)};
     auto const row{Enums::Indexing::offset(id)};
     auto const metadata{enums.metadata.view().resolve()};
     auto const enum_array{metadata.enum_array()[row]};
@@ -52,9 +52,9 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         auto const key{enums.enumerator_name[value]};
         auto const code{enums.enumerator_code[value]};
 
-        if (std::ranges::contains(values.first(ordinal), key, [&](EnumeratorId prior) {
-                return enums.enumerator_name[prior];
-            })) {
+        if (std::ranges::contains(
+                std::span{enums.enumerator_name}.subspan(enums.value_ranges[id].offset, ordinal),
+                key)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx, diagnostics.strings().view(key));
         }

@@ -500,7 +500,7 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const enumerators{domains.values[enumeration]};
+                auto const enumerators{domains.values(enumeration)};
                 std::vector<Predicate> checks;
                 for (auto const id : enumerators) {
                     auto const enumerator{context_.text(domains.enumerator_name[id])};
@@ -612,7 +612,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const name{path(prefix, tag)};
         field(enumeration, name, offset, guard, false, false);
         offset += graph_.bit_width(enumeration);
-        auto const values{graph_.enums.values[enumeration]};
+        auto const values{graph_.enums.values(enumeration)};
         std::size_t ordinal{};
         std::vector<Predicate> cases;
         for (auto member : graph_.tagged_unions.cases[logical]) {
@@ -776,7 +776,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const member{route.front()};
                 auto const index{
                     static_cast<std::size_t>(std::ranges::find(cases, member) - cases.begin())};
-                auto const code{tag_code(child(tag), graph_.enums.values[child(tag)][index])};
+                auto const code{tag_code(child(tag), graph_.enums.values(child(tag))[index])};
                 encoded.push_back(pack(path(prefix, tag) + "_layout", code));
                 auto const target{child(member)};
                 auto const name{path(prefix, member)};
