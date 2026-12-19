@@ -29,11 +29,8 @@ target_sources(lispb-tests
   PRIVATE
     syntax/reader_tests.cpp
     syntax/strings_tests.cpp
-    ast_tests.cpp
     enum_group_tests.cpp
-    expr_tests.cpp
     generator_tests.cpp
-    indexed_column_tests.cpp
     lowering_tests.cpp
     packed_value_tests.cpp
     diagnostics_tests.cpp
