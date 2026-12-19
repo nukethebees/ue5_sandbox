@@ -43,9 +43,9 @@ TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx,
                                    std::format(R"(
-(record First) (record Duplicate)
-(export-cpp (header "include/Project/Generated.h" First)
-            (header {} Duplicate)))",
+(record first) (record duplicate)
+(export-cpp (header "include/Project/Generated.h" first)
+            (header {} duplicate)))",
                                                GetParam()))};
 
     EXPECT_FALSE(lower_graph(ctx, analyzed));
@@ -133,9 +133,9 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
 TEST(Generator, AppliesHeaderPreludeSettings) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
-(record Value)
+(record value)
 
-(export-cpp (header "Value.h" :prelude ("class Forward;") Value))
+(export-cpp (header "Value.h" :prelude ("class Forward;") value))
 )")};
 
     auto const files{render_ok(ctx, analyzed)};

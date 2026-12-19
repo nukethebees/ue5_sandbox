@@ -18,9 +18,9 @@ namespace {
 TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
     test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("values.lispb", R"(
-(record Before)
+(record before)
 
-(export-cpp (header "Values.h" Before))
+(export-cpp (header "Values.h" before))
 )");
 
     Compiler compiler;
@@ -34,9 +34,9 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
     ASSERT_NE(before_name, StringId{});
 
     files.write("values.lispb", R"(
-(record After)
+(record after)
 
-(export-cpp (header "Values.h" After))
+(export-cpp (header "Values.h" after))
 )");
     auto const compile_text = [&] {
         auto compiled{compiler.compile(sources, base).value()};
@@ -50,24 +50,24 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
 
     auto const path{files.path("values.lispb")};
     auto const overlay{compiler.sources().overlay(compiler.diagnostics(), path, R"(
-(record Unsaved)
+(record unsaved)
 
-(export-cpp (header "Values.h" Unsaved))
+(export-cpp (header "Values.h" unsaved))
 )")};
     ASSERT_EQ(overlay, DiagnosticId{});
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
 
     files.write("values.lispb", R"(
-(record Saved)
+(record saved)
 
-(export-cpp (header "Values.h" Saved))
+(export-cpp (header "Values.h" saved))
 )");
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
 
     auto const replacement{compiler.sources().overlay(compiler.diagnostics(), path, R"(
-(record Replacement)
+(record replacement)
 
-(export-cpp (header "Values.h" Replacement))
+(export-cpp (header "Values.h" replacement))
 )")};
     ASSERT_EQ(replacement, DiagnosticId{});
     EXPECT_TRUE(compile_text().contains("struct Replacement"));
@@ -89,7 +89,7 @@ TEST(Compiler, ClearsDiagnosticsOnRetry) {
     auto syntax{compiler.compile(sources, base)};
     ASSERT_FALSE(syntax);
     EXPECT_EQ(diagnostics.size(), 1u);
-    EXPECT_EQ(diagnostics.kind(syntax.error()), DiagnosticKind::expected_expression);
+    EXPECT_EQ(diagnostics.kind(syntax.error()), DiagnosticKind::ExpectedExpression);
     files.write("first.lispb", "");
     EXPECT_TRUE(compiler.compile(sources, base));
     EXPECT_EQ(diagnostics.size(), 0u);
@@ -123,8 +123,8 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     files.write("macros.lispb", "(defmacro keep (value) value)");
     files.write("mixed.lispb", R"(
         (import macros keep)
-(keep (record Value)) (keep (export-cpp (header "Values.h" Value)))
-(keep (record Other)) (keep (export-cpp (header "Other.h" Other)))
+(keep (record value)) (keep (export-cpp (header "Values.h" value)))
+(keep (record other)) (keep (export-cpp (header "Other.h" other)))
     )");
 
     Compiler compiler;
@@ -146,8 +146,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     output.artifacts.push_back({"Values.h", {}});
     auto failure{publish(compiler.diagnostics(), output.artifacts, publication)};
     ASSERT_NE(failure, DiagnosticId{});
-    EXPECT_EQ(compiler.diagnostics().kind(failure),
-              DiagnosticKind::duplicate_generated_output_path);
+    EXPECT_EQ(compiler.diagnostics().kind(failure), DiagnosticKind::DuplicateGeneratedOutputPath);
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Other.h")));
 }

@@ -15,18 +15,18 @@ namespace {
 TEST(SemanticTypeGraph, RejectsOpaqueEnumInitializer) {
     TestContext invalid;
     EXPECT_FALSE(
-        lispb::cpp::analyze_source(invalid, R"((enum State (value First :value EXTERNAL)))"));
+        lispb::cpp::analyze_source(invalid, R"((enum state (value first :value external)))"));
 }
 
 TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(
-(record Example
-    (member plain Real)
-    (member fixed (type-ref Real :const true))
-    (member ptr (type-ref Real :form pointer))
-    (member ref (type-ref Real :form reference)))
-(export-cpp (header "Example.h" Example))
+(record example
+    (member plain real)
+    (member fixed (type-ref real :const true))
+    (member ptr (type-ref real :form pointer))
+    (member ref (type-ref real :form reference)))
+(export-cpp (header "Example.h" example))
 )")};
     auto const files{cpp::render_ok(ctx, analyzed)};
     test_support::expect_contains_all(
@@ -37,15 +37,15 @@ TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
     for (auto const source : {
              R"(
-(record Record (member self Record))
+(record record (member self record))
 
-(export-cpp (header "Records.h" Record))
+(export-cpp (header "Records.h" record))
 )",
              R"(
-(record First (member second Second))
-              (record Second (member first First))
+(record first (member second second))
+              (record second (member first first))
 
-(export-cpp (header "Records.h" First Second))
+(export-cpp (header "Records.h" first second))
 )",
          }) {
         SCOPED_TRACE(source);
@@ -57,41 +57,41 @@ TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
 TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
     TestContext ctx;
     EXPECT_TRUE(lispb::cpp::analyze_source(ctx, R"(
-(record Node
-            (member next (type-ref Node :form pointer)))
+(record node
+            (member next (type-ref node :form pointer)))
 
-(export-cpp (header "Records.h" Node))
+(export-cpp (header "Records.h" node))
 )"));
 }
 
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(
-(enum Kind :bit-width 8 (value First :value -1) (value Second))
-        (packed-record Value (member kind Kind))
+(enum kind :bit-width 8 (value first :value -1) (value second))
+        (packed-record value (member kind kind))
 
-(export-cpp (header "Values.h" Kind Value))
+(export-cpp (header "Values.h" kind value))
 )")};
     auto const output{cpp::lower_graph(ctx, analyzed)};
     ASSERT_FALSE(output);
     EXPECT_EQ(ctx.diagnostics.kind(output.error()),
-              DiagnosticKind::packed_enum_members_require_an_unsigned_encoding);
+              DiagnosticKind::PackedEnumMembersRequireAnUnsignedEncoding);
 }
 
 TEST(SemanticTypeGraph, RejectsDuplicateDeclaredIdentities) {
     TestContext ctx;
     auto const analyzed{
-        cpp::analyze_source(ctx, R"((enum Run-Mode (value Value)) (enum Run_Mode (value Value)))")};
+        cpp::analyze_source(ctx, R"((enum run-mode (value value)) (enum run-mode (value value)))")};
     ASSERT_FALSE(analyzed);
-    EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::duplicate_binding);
+    EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::DuplicateBinding);
 }
 TEST(SemanticTypeGraph, RejectsInvalidTypeReferences) {
-    for (auto source : {"(record Mode (member value missing))",
-                        "(record Mode (member value @U32))",
-                        "(define size 4) (record Mode (member value size))",
-                        R"((record Mode (member value "U32")))",
-                        "(table Values (column items ExternalValue))",
-                        R"((export-cpp (map Missing "Native")))"}) {
+    for (auto source : {"(record mode (member value missing))",
+                        "(record mode (member value @u32))",
+                        "(define size 4) (record mode (member value size))",
+                        R"((record mode (member value "U32")))",
+                        "(table values (column items external-value))",
+                        R"((export-cpp (map missing "Native")))"}) {
         TestContext ctx;
         EXPECT_FALSE(cpp::analyze_source(ctx, source)) << source;
     }

@@ -24,12 +24,12 @@ void expect_in_order(std::string_view output, std::initializer_list<std::string_
 TEST(Lowering, OrdersTypedFieldsInFlattenedRecordsAndUnionPayloads) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum Mode (value Idle) (value Active))
-(packed-record Details (member mode Mode))
-(packed-record Payload (member count U8))
-(tagged-union Action (tag Kind) (case Move Payload) (case Stop))
-(packed-record Packet (member details Details) (member action Action))
-(export-cpp (header "Packet.h" Packet Action Payload Mode))
+(enum mode (value idle) (value active))
+(packed-record details (member mode mode))
+(packed-record payload (member count u8))
+(tagged-union action (tag kind) (case move payload) (case stop))
+(packed-record packet (member details details) (member action action))
+(export-cpp (header "Packet.h" packet action payload mode))
 )"))};
 
     auto const& output{files.front().content};
@@ -41,9 +41,9 @@ TEST(Lowering, OrdersTypedFieldsInFlattenedRecordsAndUnionPayloads) {
 TEST(Lowering, EncodedFieldDoesNotRequireTheStandaloneScalarDefinition) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(integer-scalar Index :bit-width 5)
-(packed-record Handle (member index Index))
-(export-cpp (header "Handle.h" Handle Index))
+(integer-scalar index :bit-width 5)
+(packed-record handle (member index index))
+(export-cpp (header "Handle.h" handle index))
 )"))};
 
     expect_in_order(files.front().content, {"struct Handle", "struct Index"});
@@ -55,8 +55,8 @@ TEST(Lowering, OrdersByValueMembersIndependentlyOfPointerRequestOrder) {
         TestContext ctx;
         auto const analyzed{analyze_ok(ctx,
                                        std::format(R"(
-(record A (member next (type-ref B :form pointer)) (member prev (type-ref B :form pointer)))
-(record B (member value A))
+(record a (member next (type-ref b :form pointer)) (member prev (type-ref b :form pointer)))
+(record b (member value a))
 (export-cpp (header "Records.h" {}))
 )",
                                                    order))};
@@ -70,14 +70,14 @@ TEST(Lowering, OrdersByValueMembersIndependentlyOfPointerRequestOrder) {
 
 TEST(Lowering, ReportsQualifiedRecordTableCyclesWithinAndAcrossHeaders) {
     for (auto headers :
-         {R"((header "All.h" (namespace data Item Rows)))",
-          R"((header "Item.h" (namespace data Item)) (header "Rows.h" (namespace data Rows)))"}) {
+         {R"((header "All.h" (namespace data item rows)))",
+          R"((header "Item.h" (namespace data item)) (header "Rows.h" (namespace data rows)))"}) {
         SCOPED_TRACE(headers);
         TestContext ctx;
         auto const analyzed{analyze_ok(ctx,
                                        std::format(R"(
-(record Item (member rows Rows))
-(table Rows (column items Item))
+(record item (member rows rows))
+(table rows (column items item))
 (export-cpp {})
 )",
                                                    headers))};
@@ -85,7 +85,7 @@ TEST(Lowering, ReportsQualifiedRecordTableCyclesWithinAndAcrossHeaders) {
         auto const output{lower_graph(ctx, analyzed)};
         ASSERT_FALSE(output);
         EXPECT_EQ(ctx.diagnostics.kind(output.error()),
-                  DiagnosticKind::cpp_complete_definition_dependency_cycle);
+                  DiagnosticKind::CppCompleteDefinitionDependencyCycle);
         EXPECT_TRUE(ctx.diagnostics.message(output.error())
                         .contains("data::Item -> data::Rows -> data::Item"));
     }
@@ -94,13 +94,13 @@ TEST(Lowering, ReportsQualifiedRecordTableCyclesWithinAndAcrossHeaders) {
 TEST(Lowering, OrdersNestedSchemasAndEquivalentValuesAndIncludesTheChildHeader) {
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(record Point (member x Real))
-(table Points :equivalent-type Point (column xs Real))
-(table Groups (column points Points))
-(table Layers (column groups Groups))
+(record point (member x real))
+(table points :equivalent-type point (column xs real))
+(table groups (column points points))
+(table layers (column groups groups))
 (export-cpp
-  (header "Layers.h" Layers)
-  (header "include/data/Groups.h" (namespace data Groups Points Point)))
+  (header "Layers.h" layers)
+  (header "include/data/Groups.h" (namespace data groups points point)))
 )"))};
 
     ASSERT_EQ(files.size(), 2U);
@@ -113,14 +113,14 @@ TEST(Lowering, OrdersNestedSchemasAndEquivalentValuesAndIncludesTheChildHeader) 
 TEST(Lowering, RequiresAnOwnerForNestedSchemas) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-(table Points (column xs Real))
-(table Groups (column points Points))
-(export-cpp (header "Groups.h" Groups))
+(table points (column xs real))
+(table groups (column points points))
+(export-cpp (header "Groups.h" groups))
 )")};
 
     auto const output{check_export(ctx, analyzed)};
     ASSERT_FALSE(output);
-    EXPECT_EQ(ctx.diagnostics.kind(output.error()), DiagnosticKind::missing_cpp_owner);
+    EXPECT_EQ(ctx.diagnostics.kind(output.error()), DiagnosticKind::MissingCppOwner);
 }
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
@@ -140,10 +140,10 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     for (auto const& [helper, spelling] : selections) {
         TestContext selected_ctx;
         auto const source{std::format(R"(
-(enum State :enum-array true :helpers ({})
-              (value Idle :value 0 :serialized-name "idle"))
+(enum state :enum-array true :helpers ({})
+              (value idle :value 0 :serialized-name "idle"))
 
-(export-cpp (header Selected.h State))
+(export-cpp (header selected.h state))
 )",
                                       helper)};
         auto const selected{
@@ -161,10 +161,10 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
         TestContext ctx;
         auto const analyzed{analyze_ok(ctx,
                                        std::format(R"(
-(enum State :helpers (to-string {})
-              (value Ready))
+(enum state :helpers (to-string {})
+              (value ready))
 
-(export-cpp (header States.h (namespace example State)))
+(export-cpp (header states.h (namespace example state)))
 )",
                                                    enabled ? "formatter" : ""))};
         auto const output{render_ok(ctx, analyzed).front().content};
@@ -177,10 +177,10 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
     TestContext ctx;
     auto const analyzed{analyze_source(ctx, R"(
-(enum State :helpers (formatter)
-          (value Ready))
+(enum state :helpers (formatter)
+          (value ready))
 
-(export-cpp (header States.h State))
+(export-cpp (header states.h state))
 )")};
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.message(analyzed.error()),

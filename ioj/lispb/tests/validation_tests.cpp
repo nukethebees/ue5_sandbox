@@ -39,7 +39,7 @@ void expect_invalid_export(std::string_view source) {
     auto const graph{analyze_ok(ctx, source)};
     auto const result{check_export(ctx, graph)};
     ASSERT_FALSE(result);
-    EXPECT_NE(ctx.diagnostics.kind(result.error()), DiagnosticKind::success);
+    EXPECT_NE(ctx.diagnostics.kind(result.error()), DiagnosticKind::Success);
 }
 
 TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
@@ -48,16 +48,16 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
         auto const parsed{analyze_source(
             ctx,
             std::format(
-                R"((enum Choice :bit-width {} (value First)) (export-cpp (header "Widths.h" Choice)))",
+                R"((enum choice :bit-width {} (value first)) (export-cpp (header "Widths.h" choice)))",
                 width))};
         ASSERT_FALSE(parsed);
-        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::must_be_in_the_range_got);
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::MustBeInTheRangeGot);
     }
     for (auto width : {1, 64}) {
         TestContext ctx;
         auto const analyzed{analyze_ok(
-            ctx, std::format(R"((integer-scalar Index :signed false :bit-width {}))", width))};
-        auto const scalar{find_test_type(ctx.strings, analyzed.graph, "Index").value()};
+            ctx, std::format(R"((integer-scalar index :signed false :bit-width {}))", width))};
+        auto const scalar{find_test_type(ctx.strings, analyzed.graph, "index").value()};
         EXPECT_EQ(analyzed.graph.bit_width(scalar), width);
     }
 }
@@ -65,10 +65,10 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
 TEST(Validation, ResolvesLogicalConstructorsWithoutExports) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (record Inferred (member x I32) (member y bool :default true) (member z I32))
-      (record Ordered (member x I32) (member y I32) (constructor y x))
-      (record AllFields (member x bool :default false) (member y I32) (constructor 'all))
-      (record Empty (member x bool :default true) (constructor)))")};
+      (record inferred (member x i32) (member y bool :default true) (member z i32))
+      (record ordered (member x i32) (member y i32) (constructor y x))
+      (record all-fields (member x bool :default false) (member y i32) (constructor 'all))
+      (record empty (member x bool :default true) (constructor)))")};
     auto const& graph{analyzed.graph};
     auto const parameters = [&](std::string_view name) {
         auto const type{find_test_type(ctx.strings, graph, name).value()};
@@ -79,21 +79,21 @@ TEST(Validation, ResolvesLogicalConstructorsWithoutExports) {
         return result;
     };
 
-    EXPECT_EQ(parameters("Inferred"), "xz");
-    EXPECT_EQ(parameters("Ordered"), "yx");
-    EXPECT_EQ(parameters("AllFields"), "xy");
-    EXPECT_EQ(parameters("Empty"), "");
+    EXPECT_EQ(parameters("inferred"), "xz");
+    EXPECT_EQ(parameters("ordered"), "yx");
+    EXPECT_EQ(parameters("all-fields"), "xy");
+    EXPECT_EQ(parameters("empty"), "");
 }
 
 TEST(Validation, PropagatesOrdinaryDefaultsAndAcceptsExplicitSentinels) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (integer-scalar Count :minimum 3 :maximum 10 (code missing :value 0))
-      (record Outer (member inner Inner :default 'default))
-      (record Inner (member count Count :default 'default)
-                    (member sentinel Count :default 0)
+      (integer-scalar count :minimum 3 :maximum 10 (code missing :value 0))
+      (record outer (member inner inner :default 'default))
+      (record inner (member count count :default 'default)
+                    (member sentinel count :default 0)
                     (member active bool :default 'default))
-      (export-cpp (map Count "unsigned") (header "Values.h" Outer Inner)))")};
+      (export-cpp (map count "unsigned") (header "Values.h" outer inner)))")};
     auto const output{render_ok(ctx, analyzed).front().content};
     EXPECT_TRUE(output.contains("count{3}"));
     EXPECT_TRUE(output.contains("sentinel{0}"));
@@ -102,24 +102,24 @@ TEST(Validation, PropagatesOrdinaryDefaultsAndAcceptsExplicitSentinels) {
 
     TestContext invalid;
     auto const result{analyze_source(invalid, R"(
-      (record Outer (member inner Inner :default 'default))
-      (record Inner (member x bool :default false) (constructor x)))")};
+      (record outer (member inner inner :default 'default))
+      (record inner (member x bool :default false) (constructor x)))")};
     ASSERT_FALSE(result);
-    EXPECT_EQ(invalid.diagnostics.kind(result.error()), DiagnosticKind::unsupported_type_default);
+    EXPECT_EQ(invalid.diagnostics.kind(result.error()), DiagnosticKind::UnsupportedTypeDefault);
 }
 
 TEST(Validation, ResolvesFloatingDefaultsBeforeExportAtDeclaredPrecision) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (record Values
-        (member small Single :default 'default)
-        (member wide Wide :default 'default)
-        (member rounded Single :default 0x4000004000000001)
-        (member negative Wide :default -9223372036854775809)
-        (member narrow_zero Single :default -0.0)
-        (member wide_zero Wide :default -0f32))
-      (floating-point Single :format ieee754-binary32)
-      (floating-point Wide :format ieee754-binary64))")};
+      (record values
+        (member small single :default 'default)
+        (member wide wide :default 'default)
+        (member rounded single :default 0x4000004000000001)
+        (member negative wide :default -9223372036854775809)
+        (member narrow-zero single :default -0.0)
+        (member wide-zero wide :default -0f32))
+      (floating-point single :format ieee754-binary32)
+      (floating-point wide :format ieee754-binary64))")};
     auto const& graph{analyzed.graph};
     auto const& values{analyzed.semantic.initializers};
     auto const& members{graph.records.member_initializer};
@@ -140,52 +140,51 @@ TEST(Validation, ResolvesFloatingDefaultsBeforeExportAtDeclaredPrecision) {
 TEST(Validation, RejectsUnsupportedFormatsAndOverflowWithoutExports) {
     TestContext ctx;
     auto const result{analyze_source(ctx, R"(
-        (record Values (member value Single :default -1e39))
-        (floating-point Single :format ieee754-binary32))")};
+        (record values (member value single :default -1e39))
+        (floating-point single :format ieee754-binary32))")};
     ASSERT_FALSE(result);
-    EXPECT_EQ(ctx.diagnostics.kind(result.error()),
-              DiagnosticKind::initializer_exceeds_float_range);
+    EXPECT_EQ(ctx.diagnostics.kind(result.error()), DiagnosticKind::InitializerExceedsFloatRange);
 
     TestContext half;
-    EXPECT_FALSE(analyze_source(half, "(floating-point Half :format ieee754-binary16)"));
+    EXPECT_FALSE(analyze_source(half, "(floating-point half :format ieee754-binary16)"));
 }
 
 TEST(Validation, ChecksKnownScalarRepresentationsEvenWithoutMembers) {
     for (
         auto source : {
-            R"((integer-scalar Index :signed true :minimum 0 :maximum 5 (code missing :value 2147483648))
-           (export-cpp (map Index "int")))",
-            R"((integer-scalar Index :bit-width 16) (export-cpp (map Index "signed int")))",
-            R"((integer-scalar Index :bit-width 16) (export-cpp (map Index "uint8")))",
-            R"((integer-scalar Index :bit-width 8) (export-cpp (map Index "float")))",
-            R"((integer-scalar Index :bit-width 1) (export-cpp (map Index "bool")))",
-            R"((floating-point F :format ieee754-binary32) (export-cpp (map F "int")))",
-            R"((floating-point F :format ieee754-binary32) (export-cpp (map F "double")))",
-            R"((floating-point F :format ieee754-binary64) (export-cpp (map F "float")))"}) {
+            R"((integer-scalar index :signed true :minimum 0 :maximum 5 (code missing :value 2147483648))
+           (export-cpp (map index "int")))",
+            R"((integer-scalar index :bit-width 16) (export-cpp (map index "signed int")))",
+            R"((integer-scalar index :bit-width 16) (export-cpp (map index "uint8")))",
+            R"((integer-scalar index :bit-width 8) (export-cpp (map index "float")))",
+            R"((integer-scalar index :bit-width 1) (export-cpp (map index "bool")))",
+            R"((floating-point f :format ieee754-binary32) (export-cpp (map f "int")))",
+            R"((floating-point f :format ieee754-binary32) (export-cpp (map f "double")))",
+            R"((floating-point f :format ieee754-binary64) (export-cpp (map f "float")))"}) {
         SCOPED_TRACE(source);
         TestContext ctx;
         auto const analyzed{analyze_ok(ctx, source)};
         auto const output{check_export(ctx, analyzed)};
         ASSERT_FALSE(output);
         EXPECT_EQ(ctx.diagnostics.kind(output.error()),
-                  DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type);
+                  DiagnosticKind::ConflictingScalarDescriptionsForCppType);
     }
 
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (integer-scalar Index :bit-width 16)
-      (floating-point F :format ieee754-binary32)
-      (export-cpp (map Index "project::Index") (map F "Scalar")))")};
+      (integer-scalar index :bit-width 16)
+      (floating-point f :format ieee754-binary32)
+      (export-cpp (map index "project::Index") (map f "Scalar")))")};
     EXPECT_TRUE(check_export(ctx, analyzed));
 }
 
 TEST(Validation, LowersSignedMinimumAndNormalizesLargerMagnitudesForFloats) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (integer-scalar Wide :signed true :bit-width 64)
-      (record Values (member minimum Wide :default -9223372036854775808)
-                     (member number Double :default -9223372036854775809))
-      (export-cpp (map Wide "std::int64_t") (header "Values.h" Values)))")};
+      (integer-scalar wide :signed true :bit-width 64)
+      (record values (member minimum wide :default -9223372036854775808)
+                     (member number double :default -9223372036854775809))
+      (export-cpp (map wide "std::int64_t") (header "Values.h" values)))")};
     auto const output{render_ok(ctx, analyzed).front().content};
     EXPECT_TRUE(output.contains("(-9223372036854775807"));
     EXPECT_TRUE(output.contains(" - 1)"));
@@ -194,8 +193,8 @@ TEST(Validation, LowersSignedMinimumAndNormalizesLargerMagnitudesForFloats) {
 TEST(Validation, EnumStringTablesRequireUniqueCodes) {
     TestContext ctx;
     auto render = [&](std::string_view values) {
-        auto const source{std::format("(export-cpp (header \"Test.h\" State)) "
-                                      "(enum State :helpers (to-string) {})",
+        auto const source{std::format("(export-cpp (header \"Test.h\" state)) "
+                                      "(enum state :helpers (to-string) {})",
                                       values)};
         auto parsed{analyze_source(ctx, source)};
         if (!parsed) {
@@ -203,14 +202,14 @@ TEST(Validation, EnumStringTablesRequireUniqueCodes) {
         }
         return render_graph(ctx, *parsed);
     };
-    EXPECT_TRUE(render("(value First :value -1) (value Second :value 2)"));
-    EXPECT_TRUE(render("(value First :value 3) (value Second :value 7)"));
+    EXPECT_TRUE(render("(value first :value -1) (value second :value 2)"));
+    EXPECT_TRUE(render("(value first :value 3) (value second :value 7)"));
 
-    auto const failure_result{render("(value First :value 0) (value Second :value 0)")};
+    auto const failure_result{render("(value first :value 0) (value second :value 0)")};
     ASSERT_FALSE(failure_result);
     auto const message{ctx.diagnostics.message(failure_result.error())};
     EXPECT_NE(message.find("require unique codes"), std::string_view::npos);
-    EXPECT_FALSE(render("(value First :value \"external_code\")"));
+    EXPECT_FALSE(render("(value first :value \"external_code\")"));
 }
 
 void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
@@ -227,14 +226,14 @@ void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
 
 TEST(Validation, RejectsInvalidEnumDefinitions) {
     using K = DiagnosticKind;
-    expect_invalid_schema("(enum Mode)", K::must_have_values);
-    expect_invalid_schema("(enum Mode :signed false (value Idle))", K::unknown_property);
+    expect_invalid_schema("(enum mode)", K::MustHaveValues);
+    expect_invalid_schema("(enum mode :signed false (value idle))", K::UnknownProperty);
     expect_invalid_schema(
-        "(enum Mode (value Low :value -1) (value High :value 9223372036854775808))",
-        K::enum_domain_overflow);
-    expect_invalid_schema("(enum Mode (value Value) (value Value))", K::contains_duplicate_name);
-    expect_invalid_schema(R"((enum Mode (value bad.name)) (export-cpp (header "Mode.h" Mode)))",
-                          K::must_be_a_cpp_identifier);
+        "(enum mode (value low :value -1) (value high :value 9223372036854775808))",
+        K::EnumDomainOverflow);
+    expect_invalid_schema("(enum mode (value value) (value value))", K::ContainsDuplicateName);
+    expect_invalid_schema(R"((enum mode (value bad.name)) (export-cpp (header "Mode.h" mode)))",
+                          K::MustBeACppIdentifier);
 }
 
 struct EnumValueCase {
@@ -253,14 +252,14 @@ using EnumDomainValidation = testing::TestWithParam<EnumDomainCase>;
 
 TEST_P(EnumDomainValidation, InfersStorageFromCodesAndWidth) {
     auto const& test_case{GetParam()};
-    std::string source{"(enum EMode"};
+    std::string source{"(enum e-mode"};
     if (test_case.bit_width) {
         source += std::format(" :bit-width {}", *test_case.bit_width);
     }
     for (auto const& [name, initializer] : test_case.values) {
         source += std::format(" (value {} :value {})", name, to_string(initializer));
     }
-    source += R"() (export-cpp (header "Enums.h" EMode)))";
+    source += R"() (export-cpp (header "Enums.h" e-mode)))";
 
     if (test_case.expected_type.empty()) {
         expect_rejected(source);
@@ -299,13 +298,13 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     };
     for (auto test :
          {Case{":minimum 0 :maximum 7 :bit-width 3 (code Invalid :value 8)",
-               K::bit_width_is_smaller_than_the_required_bits},
-          Case{":minimum -1 :maximum 10", K::unsigned_domain_contains_a_negative_value},
-          Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::has_duplicate_code},
-          Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::has_duplicate_code_value}}) {
+               K::BitWidthIsSmallerThanTheRequiredBits},
+          Case{":minimum -1 :maximum 10", K::UnsignedDomainContainsANegativeValue},
+          Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::HasDuplicateCode},
+          Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::HasDuplicateCodeValue}}) {
         TestContext ctx;
         auto parsed{
-            analyze_source(ctx, std::format("(integer-scalar Index :signed false {})", test.body))};
+            analyze_source(ctx, std::format("(integer-scalar index :signed false {})", test.body))};
         ASSERT_FALSE(parsed) << test.body;
         EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), test.kind) << test.body;
     }
@@ -314,40 +313,40 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     TestContext ctx;
     EXPECT_TRUE(check_export(ctx, analyze_ok(ctx, R"(
-        (integer-scalar Index :bit-width 24)
-        (integer-scalar Delta :bit-width 16 :signed true)
-        (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
+        (integer-scalar index :bit-width 24)
+        (integer-scalar delta :bit-width 16 :signed true)
+        (integer-scalar health :bit-width 8 :minimum 0 :maximum 100)
     )")));
 }
 
 TEST(Validation, ValidatesEnumModuleConfiguration) {
     TestContext ctx;
     auto const graph{analyze_ok(ctx, R"(
-(enum EMode (value Value))
-(export-cpp (header "Enums.h" (namespace project EMode))))")};
+(enum e-mode (value value))
+(export-cpp (header "Enums.h" (namespace project e-mode))))")};
     EXPECT_TRUE(lower_graph(ctx, graph));
     expect_invalid_export(R"(
-(enum EMode (value Value))
-(export-cpp (header "Enums.h" (namespace project:: EMode))))");
+(enum e-mode (value value))
+(export-cpp (header "Enums.h" (namespace project:: e-mode))))");
 }
 
 TEST(Validation, RejectsInvalidEnumHelpers) {
     using K = DiagnosticKind;
-    expect_invalid_schema("(enum Mode :helpers (traits traits) (value Idle))",
-                          K::has_an_invalid_or_duplicate_helper);
-    expect_invalid_schema("(enum Mode :helpers (unknown) (value Idle))", K::unknown_keyword);
+    expect_invalid_schema("(enum mode :helpers (traits traits) (value idle))",
+                          K::HasAnInvalidOrDuplicateHelper);
+    expect_invalid_schema("(enum mode :helpers (unknown) (value idle))", K::UnknownKeyword);
     for (auto helper : {"to-serialized-string", "try-parse-serialized"}) {
-        expect_invalid_schema(std::format("(enum Mode :helpers ({}) (value Idle))", helper),
-                              K::value_requires_a_serialized_name);
+        expect_invalid_schema(std::format("(enum mode :helpers ({}) (value idle))", helper),
+                              K::ValueRequiresASerializedName);
     }
 }
 
 TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
-    for (auto const value : {"(value Other)", "(value Other :serialized-name \"idle\")"}) {
+    for (auto const value : {"(value other)", "(value other :serialized-name \"idle\")"}) {
         TestContext ctx;
-        auto const source{std::format(R"((export-cpp (header "Test.h" Mode))
-            (enum Mode :helpers (try-parse-serialized)
-              (value Idle :serialized-name "idle") {}))",
+        auto const source{std::format(R"((export-cpp (header "Test.h" mode))
+            (enum mode :helpers (try-parse-serialized)
+              (value idle :serialized-name "idle") {}))",
                                       value)};
         auto const parsed{analyze_source(ctx, source)};
         EXPECT_FALSE(parsed && render_graph(ctx, *parsed));
@@ -355,11 +354,11 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
 }
 
 TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
-    for (auto const index : {"I32", "Key"}) {
+    for (auto const index : {"i32", "key"}) {
         TestContext ctx;
-        auto const source{std::format(R"((export-cpp (header "Test.h" Key Values))
-            (enum Key (value Idle))
-            (enum-array Values :index {} :value I32))",
+        auto const source{std::format(R"((export-cpp (header "Test.h" key values))
+            (enum key (value idle))
+            (enum-array values :index {} :value i32))",
                                       index)};
         expect_rejected(source);
     }
@@ -367,53 +366,53 @@ TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
 
 TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     for (auto const values :
-         {"(value First :value 0)", "(value First :value 0x0) (value Second :value 1)"}) {
+         {"(value first :value 0)", "(value first :value 0x0) (value second :value 1)"}) {
         TestContext ctx;
         auto const graph{analyze_ok(ctx,
                                     std::format(R"(
-(enum EMode :enum-array true {})
-(export-cpp (header "Enums.h" EMode)))",
+(enum e-mode :enum-array true {})
+(export-cpp (header "Enums.h" e-mode)))",
                                                 values))};
         EXPECT_TRUE(lower_graph(ctx, graph));
     }
 
     for (auto const options :
-         {":enum-array true (value First :value 0) (value Second :value 2)",
-          ":enum-array true (value First :value 0) (value Second :value 0)",
-          ":enum-array true (value First :value 0) (value Second :value -1)"}) {
+         {":enum-array true (value first :value 0) (value second :value 2)",
+          ":enum-array true (value first :value 0) (value second :value 0)",
+          ":enum-array true (value first :value 0) (value second :value -1)"}) {
         expect_rejected(
-            std::format(R"((enum EMode {}) (export-cpp (header "Enums.h" EMode)))", options));
+            std::format(R"((enum e-mode {}) (export-cpp (header "Enums.h" e-mode)))", options));
     }
 }
 
 TEST(Validation, RejectsImplicitEnumOverflowDuringAnalysis) {
     TestContext ctx;
     auto const graph{analyze_source(
-        ctx, "(enum Mode (value Last :value 18446744073709551615) (value Overflow))")};
+        ctx, "(enum mode (value last :value 18446744073709551615) (value overflow))")};
     ASSERT_FALSE(graph);
-    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::implicit_enumerator_overflow);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::ImplicitEnumeratorOverflow);
 }
 
 TEST(Validation, RequiresOneExplicitTag) {
     using K = DiagnosticKind;
-    expect_invalid_schema("(tagged-union R (case A))", K::expected_form);
-    expect_invalid_schema("(tagged-union R (tag Kind) (tag Other) (case A))",
-                          K::tagged_union_has_more_than_one_tag);
-    expect_invalid_schema("(tagged-union R (tag Kind :signed true) (case A))", K::unknown_property);
+    expect_invalid_schema("(tagged-union r (case a))", K::ExpectedForm);
+    expect_invalid_schema("(tagged-union r (tag kind) (tag other) (case a))",
+                          K::TaggedUnionHasMoreThanOneTag);
+    expect_invalid_schema("(tagged-union r (tag kind :signed true) (case a))", K::UnknownProperty);
 }
 
 TEST(Validation, RejectsEmptyNamespace) {
     expect_rejected(
-        R"((table FData (column values I32)) (export-cpp (header "Soa.h" (namespace "" FData))))");
+        R"((table f-data (column values i32)) (export-cpp (header "Soa.h" (namespace "" f-data))))");
 }
 
 TEST(Validation, RejectsInvalidExports) {
     for (auto source :
-         {R"((record Value (member x I32)) (export-cpp (map Value "FValue" :header "")))",
-          R"((record Value) (export-cpp (header "" Value)))",
-          R"((export-cpp (header "A.h" Missing)))",
-          R"((record Value) (export-cpp (header "A.h" Value) (header "B.h" Value)))",
-          R"((integer-scalar Value :bit-width 16) (export-cpp (map Value "std::uint8_t")))"}) {
+         {R"((record value (member x i32)) (export-cpp (map value "FValue" :header "")))",
+          R"((record value) (export-cpp (header "" value)))",
+          R"((export-cpp (header "A.h" missing)))",
+          R"((record value) (export-cpp (header "A.h" value) (header "B.h" value)))",
+          R"((integer-scalar value :bit-width 16) (export-cpp (map value "std::uint8_t")))"}) {
         TestContext ctx;
         auto parsed{analyze_source(ctx, source)};
         EXPECT_FALSE(parsed && lower_graph(ctx, *parsed)) << source;
@@ -422,10 +421,10 @@ TEST(Validation, RejectsInvalidExports) {
 
 TEST(Validation, RejectsDuplicateSoaMembers) {
     TestContext ctx;
-    auto const graph{analyze_source(ctx, R"((table FData (column values I32) (column values Real))
-(export-cpp (header "Soa.h" FData)))")};
+    auto const graph{analyze_source(ctx, R"((table f-data (column values i32) (column values real))
+(export-cpp (header "Soa.h" f-data)))")};
     ASSERT_FALSE(graph);
-    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::contains_duplicate_name);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::ContainsDuplicateName);
 }
 
 struct InvalidSchemaTextCase {
@@ -437,11 +436,11 @@ using InvalidSoaMemberName = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     TestContext ctx;
-    auto const graph{analyze_ok(
+    auto const graph{analyze_source(
         ctx,
-        std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} I32)))",
+        std::format(R"((export-cpp (header "Soa.h" f-data)) (table f-data (column {} i32)))",
                     GetParam().value))};
-    EXPECT_FALSE(lower_graph(ctx, graph));
+    EXPECT_FALSE(graph && lower_graph(ctx, *graph));
 }
 
 INSTANTIATE_TEST_SUITE_P(Validation,
@@ -451,19 +450,19 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                                          InvalidSchemaTextCase{"ReservedPrefix", "_Reserved"},
                                          InvalidSchemaTextCase{"Num", "num"},
                                          InvalidSchemaTextCase{"Reset", "reset"},
-                                         InvalidSchemaTextCase{"CopyElement", "copy_element"}),
+                                         InvalidSchemaTextCase{"CopyElement", "copy-element"}),
                          [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) {
                              return info.param.name;
                          });
 
-TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
+TEST(Validation, ResolvesExactHyphenatedMemberType) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (integer-scalar Max_Speed :bit-width 32)
-      (record Limits (member speed Max-Speed)))")};
+      (integer-scalar max-speed :bit-width 32)
+      (record limits (member speed max-speed)))")};
     auto const& graph{analyzed.graph};
-    auto const limits{find_test_type(ctx.strings, graph, "Limits").value()};
-    auto const speed{find_test_type(ctx.strings, graph, "Max_Speed").value()};
+    auto const limits{find_test_type(ctx.strings, graph, "limits").value()};
+    auto const speed{find_test_type(ctx.strings, graph, "max-speed").value()};
 
     auto const range{graph.records.member_ranges[limits.index()]};
     ASSERT_EQ(range.count, 1U);
@@ -472,28 +471,28 @@ TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
     TestContext ctx;
-    EXPECT_FALSE(analyze_source(ctx, "(table Data (column items missing))"));
+    EXPECT_FALSE(analyze_source(ctx, "(table data (column items missing))"));
 }
 
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     TestContext ctx;
     auto const graph{analyze_ok(ctx, R"(
-      (export-cpp (header "Soa.h" FData F_Data))
-        (table FData (column values I32))
-        (table F_Data (column values I32)))")};
+      (export-cpp (header "Soa.h" item2 item-2))
+        (table item2 (column values i32))
+        (table item-2 (column values i32)))")};
     EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 TEST(Validation, RejectsReservedSoaNamespaceNames) {
     expect_invalid_export(
-        R"((table Class (column values I32)) (export-cpp (header "Soa.h" Class)))");
+        R"((table class (column values i32)) (export-cpp (header "Soa.h" class)))");
 }
 
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
-    for (auto schema : {R"((table Foo (column values I32)) (enum foo (value One))
-                           (export-cpp (header "Mixed.h" Foo foo)))",
-                        R"((table Foo (column values I32)) (record foo (member value I32))
-                           (export-cpp (header "Mixed.h" Foo foo)))"}) {
+    for (auto schema : {R"((table item2 (column values i32)) (enum item-2 (value one))
+                           (export-cpp (header "Mixed.h" item2 item-2)))",
+                        R"((table item2 (column values i32)) (record item-2 (member value i32))
+                           (export-cpp (header "Mixed.h" item2 item-2)))"}) {
         TestContext ctx;
         auto const graph{analyze_ok(ctx, schema)};
         EXPECT_FALSE(lower_graph(ctx, graph));
@@ -501,8 +500,8 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
 
     TestContext ctx;
     EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
-        (enum State (value One)) (record Snapshot (member value I32))
-        (export-cpp (header "Mixed.h" State Snapshot))
+        (enum state (value one)) (record snapshot (member value i32))
+        (export-cpp (header "Mixed.h" state snapshot))
     )")));
 }
 
@@ -511,7 +510,7 @@ using IncompleteEquivalentType = testing::TestWithParam<InvalidSchemaTextCase>;
 TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {
     TestContext ctx;
     auto graph{
-        analyze_ok(ctx, std::format("(export-cpp (header \"Test.h\" Rows)) {}", GetParam().value))};
+        analyze_ok(ctx, std::format("(export-cpp (header \"Test.h\" rows)) {}", GetParam().value))};
     EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
@@ -519,15 +518,15 @@ INSTANTIATE_TEST_SUITE_P(
     Validation,
     IncompleteEquivalentType,
     testing::Values(
-        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs Real :equivalent-member x))"},
+        InvalidSchemaTextCase{"MissingType", "(table rows (column xs real :equivalent-member x))"},
         InvalidSchemaTextCase{"MissingMember",
-                              "(record Pair (member x Real) (member y Real)) (export-cpp (map Pair "
-                              "\"Pair\")) (table Rows :equivalent-type Pair (column xs Real "
+                              "(record pair (member x real) (member y real)) (export-cpp (map pair "
+                              "\"Pair\")) (table rows :equivalent-type pair (column xs real "
                               ":equivalent-accessor true))"},
         InvalidSchemaTextCase{"UnmappedMember",
-                              "(record Pair (member x Real) (member y Real)) (export-cpp (map Pair "
-                              "\"Pair\")) (table Rows :equivalent-type Pair (column xs Real "
-                              ":equivalent-member x) (column ys Real))"}),
+                              "(record pair (member x real) (member y real)) (export-cpp (map pair "
+                              "\"Pair\")) (table rows :equivalent-type pair (column xs real "
+                              ":equivalent-member x) (column ys real))"}),
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace

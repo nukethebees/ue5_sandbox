@@ -19,11 +19,11 @@ static_assert(!FailureId::valid({}));
 static_assert(FailureId::valid(DiagnosticId{0}));
 template <Kind kind>
 concept Recordable = requires(Diagnostics& diagnostics) { diagnostics.add<kind>({}); };
-static_assert(!Recordable<Kind::success>);
+static_assert(!Recordable<Kind::Success>);
 TEST(Diagnostics, PropagatesOneEvaluationAcrossBothResultKinds) {
     Strings strings;
     Diagnostics diagnostics{strings};
-    auto const failure{diagnostics.add<Kind::unknown_property>({}, "bad")};
+    auto const failure{diagnostics.add<Kind::UnknownProperty>({}, "bad")};
     int calls{};
     auto status = [&](auto read) -> DiagnosticId {
         using Result = DiagnosticId;
@@ -80,33 +80,33 @@ TEST(Diagnostics, ReadsInterleavedRepeatedArgumentsInInsertionOrder) {
     auto const large{SignedMagnitude::from_parts(true, max)};
     auto const f{std::numeric_limits<float>::max()};
     auto const d{std::numeric_limits<double>::lowest()};
-    auto first{diagnostics.add<Kind::unknown_property>({}, "count")};
+    auto first{diagnostics.add<Kind::UnknownProperty>({}, "count")};
     EXPECT_EQ(first.get(), DiagnosticId{0});
-    diagnostics.add<Kind::integer_multiplication_overflow>({}, max, std::uint64_t{2});
-    diagnostics.add<Kind::integer_division_by_zero>({}, large);
-    diagnostics.add<Kind::float32_division_by_zero>({}, f, 0.f);
-    diagnostics.add<Kind::float64_division_by_zero>({}, d, 0.);
-    diagnostics.add<Kind::unknown_property>({}, "width");
+    diagnostics.add<Kind::IntegerMultiplicationOverflow>({}, max, std::uint64_t{2});
+    diagnostics.add<Kind::IntegerDivisionByZero>({}, large);
+    diagnostics.add<Kind::Float32DivisionByZero>({}, f, 0.f);
+    diagnostics.add<Kind::Float64DivisionByZero>({}, d, 0.);
+    diagnostics.add<Kind::UnknownProperty>({}, "width");
     DiagnosticReader reader{diagnostics};
-    reader.read<Kind::unknown_property>([&](StringId id) { EXPECT_EQ(strings.view(id), "count"); });
-    reader.read<Kind::integer_multiplication_overflow>([&](auto a, auto b) {
+    reader.read<Kind::UnknownProperty>([&](StringId id) { EXPECT_EQ(strings.view(id), "count"); });
+    reader.read<Kind::IntegerMultiplicationOverflow>([&](auto a, auto b) {
         EXPECT_EQ(a, max);
         EXPECT_EQ(b, 2u);
     });
-    reader.read<Kind::integer_division_by_zero>(
+    reader.read<Kind::IntegerDivisionByZero>(
         [&](SignedMagnitude value) { EXPECT_EQ(value, large); });
-    reader.read<Kind::float32_division_by_zero>([&](float a, float b) {
+    reader.read<Kind::Float32DivisionByZero>([&](float a, float b) {
         EXPECT_EQ(a, f);
         EXPECT_EQ(b, 0.f);
     });
-    reader.read<Kind::float64_division_by_zero>([&](double a, double b) {
+    reader.read<Kind::Float64DivisionByZero>([&](double a, double b) {
         EXPECT_EQ(a, d);
         EXPECT_EQ(b, 0.);
     });
-    reader.read<Kind::unknown_property>([&](StringId id) { EXPECT_EQ(strings.view(id), "width"); });
+    reader.read<Kind::UnknownProperty>([&](StringId id) { EXPECT_EQ(strings.view(id), "width"); });
     reader.finish();
     diagnostics.clear();
-    auto fresh{diagnostics.add<Kind::unknown_property>({}, "fresh")};
+    auto fresh{diagnostics.add<Kind::UnknownProperty>({}, "fresh")};
     EXPECT_EQ(fresh.get(), DiagnosticId{0});
     EXPECT_EQ(diagnostics.message(fresh), "unknown property ':fresh'");
 }
@@ -114,10 +114,10 @@ TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {
     Strings strings;
     Sources sources{strings};
     Diagnostics diagnostics{strings};
-    auto cause{diagnostics.add<Kind::cannot_open_lispb_source>({}, "file", "missing")};
-    auto context{diagnostics.add_context<Kind::cannot_load_module>({}, cause, "data")};
-    diagnostics.add_context<Kind::cannot_load_module>({}, context, "entry");
-    diagnostics.add<Kind::expected_expression>({});
+    auto cause{diagnostics.add<Kind::CannotOpenLispbSource>({}, "file", "missing")};
+    auto context{diagnostics.add_context<Kind::CannotLoadModule>({}, cause, "data")};
+    diagnostics.add_context<Kind::CannotLoadModule>({}, context, "entry");
+    diagnostics.add<Kind::ExpectedExpression>({});
     auto messages{diagnostics.render(sources, MacroExpansions{})};
     ASSERT_EQ(messages.size(), 4u);
     EXPECT_TRUE(messages[0].contains("entry"));

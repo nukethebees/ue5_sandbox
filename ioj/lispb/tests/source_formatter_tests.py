@@ -20,7 +20,7 @@ class FormatterTests(unittest.TestCase):
 
     def test_bad_configuration_preserves_input(self):
         source = self.root / "sample.lispb"
-        original = b"(record   Foo)"
+        original = b"(record   foo)"
         source.write_bytes(original)
         (self.root / ".lispb-format").write_text("(format :line-length 0)")
         error = self.fmt(source, status=2).stderr
@@ -32,12 +32,12 @@ class FormatterTests(unittest.TestCase):
         directory = self.root / "sub"
         directory.mkdir()
         source = directory / "input.lispb"
-        source.write_bytes(b'(record   Foo :value (item   x) :other 0x001)\n\n\n(short   expr); keep\n')
+        source.write_bytes(b'(record   foo :value (item   x) :other 0x001)\n\n\n(short   expr); keep\n')
         (self.root / ".lispb-format").write_text("(format :line-length 0x18 :indent-width 0b11)")
         (directory / ".lispb-format").write_text("(invalid)")
         self.fmt(source)
         self.assertEqual(source.read_bytes(),
-                         b'(record Foo\n   :value (item x)\n   :other 0x001)\n\n(short expr) ; keep\n')
+                         b'(record foo\n   :value (item x)\n   :other 0x001)\n\n(short expr) ; keep\n')
         timestamp = source.stat().st_mtime_ns
         self.fmt(source)
         self.assertEqual(source.stat().st_mtime_ns, timestamp)

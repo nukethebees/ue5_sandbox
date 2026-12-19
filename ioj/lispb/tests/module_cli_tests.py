@@ -35,7 +35,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_exact_stems_and_independent_outputs(self):
         self.write("packed-flags.lispb", "(define size 4)")
-        self.write("independent.lispb", '(record Other) (export-cpp (header "Other.h" Other))')
+        self.write("independent.lispb", '(record other) (export-cpp (header "Other.h" other))')
         self.write("user.lispb", "(import packed-flags size)")
         sources = ["user.lispb", "packed-flags.lispb", "independent.lispb"]
         self.invoke("--compile", *sources)
@@ -52,7 +52,7 @@ class ModuleTests(unittest.TestCase):
             self.invoke("--compile", "a.lispb", path, error="duplicate module 'a'")
 
     def test_check_reports_stale_output_without_rewriting_it(self):
-        self.write("values", '(record Value) (export-cpp (header "Value.h" Value))')
+        self.write("values", '(record value) (export-cpp (header "Value.h" value))')
         self.invoke("--compile", "values")
         header = self.root / "Value.h"
         modified = header.read_bytes() + b"// modified\n"
@@ -63,34 +63,34 @@ class ModuleTests(unittest.TestCase):
 
     def test_selective_imports_and_lexical_macro_scope(self):
         self.write("records", """
-            (record Player)
-            (integer-scalar Byte :bit-width 8)
+            (record player)
+            (integer-scalar byte :bit-width 8)
             (define max-players (increment base))
             (defmacro increment (x) `(+ ,x 1))
             (define base 3)
-            (define template '(record Example))
+            (define template '(record example))
             (defmacro publish () template)
-            (defmacro helper () '(record Private))
+            (defmacro helper () '(record private))
             (defmacro records (caller) `(splice (helper) ,caller))
-            (export-cpp (map Byte "std::uint8_t" :header "cstdint")
-                        (header "Player.h" (namespace player Player)))
+            (export-cpp (map byte "std::uint8_t" :header "cstdint")
+                        (header "Player.h" (namespace player player)))
         """)
         self.write("foo", "(import records max-players template)")
         self.invoke("--compile", "foo", "records")
         self.assertTrue((self.root / "Player.h").is_file())
         self.assertFalse((self.root / "Example.h").exists())
         self.write("foo", """
-            (import records publish records max-players Byte)
+            (import records publish records max-players byte)
             (define template 12)
-            (defmacro helper () '(record Caller))
+            (defmacro helper () '(record caller))
             (records (helper))
             (publish)
-            (defmacro number () `(record Counts (member data Byte :default ,max-players)))
+            (defmacro number () `(record counts (member data byte :default ,max-players)))
             (number)
-            (record Player)
-            (export-cpp (header "Example.h" Example)
-                        (header "Mix.h" Private Caller)
-                        (header "Counts.h" (namespace game Counts Player)))
+            (record player)
+            (export-cpp (header "Example.h" example)
+                        (header "Mix.h" private caller)
+                        (header "Counts.h" (namespace game counts player)))
         """)
         self.invoke("--compile", "foo", "records")
         self.assertTrue((self.root / "Example.h").is_file())
@@ -104,9 +104,9 @@ class ModuleTests(unittest.TestCase):
 
     def test_mutual_imports_with_macro_generated_declarations(self):
         self.write("user", """
-            (import model Value)
-            (defmacro declare () '(splice (record Extra) (record Value)))
-            (export-cpp (header "Value.h" Value))
+            (import model value)
+            (defmacro declare () '(splice (record extra) (record value)))
+            (export-cpp (header "Value.h" value))
         """)
         self.write("model", "(import user declare) (declare)")
         self.invoke("--compile", "user", "model")
@@ -114,23 +114,23 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--check", "model", "user")
 
     def test_rejects_unused_transitive_import(self):
-        self.write("provider", "(record Value)")
-        self.write("middle", "(import provider Value)")
-        self.write("entry", "(import middle Value)")
+        self.write("provider", "(record value)")
+        self.write("middle", "(import provider value)")
+        self.write("entry", "(import middle value)")
         self.invoke("--compile", "entry", "middle", "provider",
-                    error="module 'middle' does not define 'Value'")
+                    error="module 'middle' does not define 'value'")
 
     def test_repeated_and_conflicting_imports(self):
-        self.write("left", "(record Value)")
-        self.write("right", "(record Value)")
-        self.write("entry", "(import left Value) (import left Value)")
+        self.write("left", "(record value)")
+        self.write("right", "(record value)")
+        self.write("entry", "(import left value) (import left value)")
         self.invoke("--compile", "entry", "left", "right")
 
-        for conflict in ["(import right Value)", "(record Value)",
-                         "(defmacro declare () '(record Value)) (declare)"]:
+        for conflict in ["(import right value)", "(record value)",
+                         "(defmacro declare () '(record value)) (declare)"]:
             with self.subTest(conflict=conflict):
                 self.write("entry", f"(import left Value) {conflict}")
-                self.invoke("--compile", "entry", "left", "right", error="duplicate binding 'Value'")
+                self.invoke("--compile", "entry", "left", "right", error="duplicate binding 'value'")
 
     def test_evaluated_bounds_and_widths_match_literal_layout(self):
         def compile_values(low, high, width):
@@ -150,7 +150,7 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(compile_values("-2", "3", "(+ 2 2)"), literal)
 
     def test_computed_widths_enforce_range(self):
-        self.write("values", "(integer-scalar I :signed false :bit-width (+ 64 1))")
+        self.write("values", "(integer-scalar i :signed false :bit-width (+ 64 1))")
         self.invoke("--compile", "values", error="integer scalar bit width must be in the range 1..64")
 
     def test_bad_imports_and_definitions(self):
@@ -161,7 +161,7 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "a", error="Unknown Lispb module: b")
         self.write("a", "(define x y) (define y x)")
         self.invoke("--compile", "a", error="cyclic definition")
-        self.write("a", '(record A) (record B) (export-cpp (header "A.h" A) (header "A.h" B))')
+        self.write("a", '(record a) (record b) (export-cpp (header "A.h" a) (header "A.h" b))')
         self.invoke("--compile", "a", error="uplicate")
         self.assertFalse((self.root / "A.h").exists())
 

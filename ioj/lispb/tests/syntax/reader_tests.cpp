@@ -61,20 +61,20 @@ TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
     auto const roots{fixture.read("tokens", "import record :header -0xFF 5f32 1.5 true").value()};
-    EXPECT_EQ(tokens.keyword(forms.token(roots[0])), LanguageKeyword::import_names);
-    EXPECT_EQ(tokens.kind(forms.token(roots[1])), TokenKind::symbol);
-    EXPECT_EQ(tokens.keyword(forms.token(roots[1])), LanguageKeyword::record);
-    EXPECT_EQ(tokens.kind(forms.token(roots[2])), TokenKind::attribute);
-    ASSERT_EQ(tokens.kind(forms.token(roots[3])), TokenKind::integer);
+    EXPECT_EQ(tokens.keyword(forms.token(roots[0])), LanguageKeyword::ImportNames);
+    EXPECT_EQ(tokens.kind(forms.token(roots[1])), TokenKind::Symbol);
+    EXPECT_EQ(tokens.keyword(forms.token(roots[1])), LanguageKeyword::Record);
+    EXPECT_EQ(tokens.kind(forms.token(roots[2])), TokenKind::Attribute);
+    ASSERT_EQ(tokens.kind(forms.token(roots[3])), TokenKind::Integer);
     EXPECT_EQ(tokens.literal_integer(forms.token(roots[3])),
               SignedMagnitude::from_parts(true, 255));
     EXPECT_EQ(tokens.text(fixture.strings, forms.token(roots[3])), "-0xFF");
     EXPECT_EQ(forms.span(tokens, roots[3]).end_offset - forms.span(tokens, roots[3]).offset, 5u);
-    ASSERT_EQ(tokens.kind(forms.token(roots[4])), TokenKind::float32);
+    ASSERT_EQ(tokens.kind(forms.token(roots[4])), TokenKind::Float32);
     EXPECT_EQ(tokens.literal_float32(forms.token(roots[4])), 5.f);
-    ASSERT_EQ(tokens.kind(forms.token(roots[5])), TokenKind::float64);
+    ASSERT_EQ(tokens.kind(forms.token(roots[5])), TokenKind::Float64);
     EXPECT_EQ(tokens.literal_float64(forms.token(roots[5])), 1.5);
-    EXPECT_EQ(tokens.kind(forms.token(roots[6])), TokenKind::boolean);
+    EXPECT_EQ(tokens.kind(forms.token(roots[6])), TokenKind::Boolean);
 }
 
 TEST(Lexer, ReadsSignedIntegersInEachRadix) {
@@ -101,7 +101,7 @@ TEST(Lexer, ReadsSignedIntegersInEachRadix) {
           Case{"18446744073709551615", maximum},
           Case{"-0xFFFFFFFFFFFFFFFF", SignedMagnitude::from_parts(true, maximum)}}) {
         auto const token{forms.token(fixture.read(test.spelling, test.spelling).value().front())};
-        ASSERT_EQ(tokens.kind(token), TokenKind::integer) << test.spelling;
+        ASSERT_EQ(tokens.kind(token), TokenKind::Integer) << test.spelling;
         EXPECT_EQ(tokens.literal_integer(token), test.value) << test.spelling;
         EXPECT_EQ(tokens.text(fixture.strings, token), test.spelling);
     }
@@ -126,7 +126,7 @@ TEST(Lexer, ReadsDecimalAndScientificFloat32Literals) {
                              Case{"1e-45f32", std::numeric_limits<float>::denorm_min()},
                              Case{"-0f32", -0.f}}) {
         auto const token{forms.token(fixture.read(test.spelling, test.spelling).value().front())};
-        ASSERT_EQ(tokens.kind(token), TokenKind::float32) << test.spelling;
+        ASSERT_EQ(tokens.kind(token), TokenKind::Float32) << test.spelling;
         auto const value{tokens.literal_float32(token)};
         EXPECT_EQ(value, test.value) << test.spelling;
         EXPECT_EQ(std::signbit(value), std::signbit(test.value)) << test.spelling;
@@ -154,7 +154,7 @@ TEST(Lexer, ReadsDecimalAndScientificFloat64Literals) {
                              Case{"-0e0", -0.},
                              Case{"-0f64", -0.}}) {
         auto const token{forms.token(fixture.read(test.spelling, test.spelling).value().front())};
-        ASSERT_EQ(tokens.kind(token), TokenKind::float64) << test.spelling;
+        ASSERT_EQ(tokens.kind(token), TokenKind::Float64) << test.spelling;
         auto const value{tokens.literal_float64(token)};
         EXPECT_EQ(value, test.value) << test.spelling;
         EXPECT_EQ(std::signbit(value), std::signbit(test.value)) << test.spelling;
@@ -205,9 +205,9 @@ TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     auto const roots{fixture.read("scalars", R"(false (let ((text "true")) text))").value()};
     auto const boolean{evaluator.evaluate(roots[0]).value()};
     auto const string{evaluator.evaluate(roots[1]).value()};
-    ASSERT_EQ(boolean.kind(), ValueKind::boolean);
+    ASSERT_EQ(boolean.kind(), ValueKind::Boolean);
     EXPECT_FALSE(evaluator.boolean(boolean));
-    ASSERT_EQ(string.kind(), ValueKind::string);
+    ASSERT_EQ(string.kind(), ValueKind::String);
     EXPECT_EQ(fixture.strings.view(evaluator.string(string)), "true");
 }
 
@@ -221,8 +221,8 @@ TEST(SemanticEvaluation, FloatLiteralsRoundAtTheirOwnPrecisionAfterEachOperation
                          .value()};
     auto const float32_sum{evaluator.evaluate(roots[0]).value()};
     auto const float64_sum{evaluator.evaluate(roots[1]).value()};
-    ASSERT_EQ(float32_sum.kind(), ValueKind::float32);
-    ASSERT_EQ(float64_sum.kind(), ValueKind::float64);
+    ASSERT_EQ(float32_sum.kind(), ValueKind::Float32);
+    ASSERT_EQ(float64_sum.kind(), ValueKind::Float64);
     EXPECT_EQ(evaluator.float32(float32_sum), 16777216.f);
     EXPECT_EQ(evaluator.float64(float64_sum), 16777218.0);
     EXPECT_EQ(evaluator.integer(evaluator.evaluate(roots[2]).value()), SignedMagnitude{262});
@@ -278,7 +278,7 @@ TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     auto templ = fixture.read("template", "`(/ input ,(* 2 4))").value().front();
     auto expanded = evaluator.quoted(evaluator.evaluate(templ).value());
     auto const literal{fixture.forms.child(expanded, 2)};
-    ASSERT_EQ(fixture.tokens.kind(fixture.forms.token(literal)), TokenKind::integer);
+    ASSERT_EQ(fixture.tokens.kind(fixture.forms.token(literal)), TokenKind::Integer);
     EXPECT_EQ(fixture.tokens.literal_integer(fixture.forms.token(literal)), SignedMagnitude{8});
     EXPECT_EQ(evaluator.integer(evaluator.evaluate(literal).value()), SignedMagnitude{8});
     EXPECT_EQ(fixture.forms.head(fixture.strings,
@@ -372,12 +372,12 @@ TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
         EXPECT_EQ(span.offset, 5u);
         EXPECT_EQ(span.end_offset, 14u);
         ASSERT_EQ(fixture.diagnostics.kind(failed.error()),
-                  DiagnosticKind::incompatible_float64_operand);
+                  DiagnosticKind::IncompatibleFloat64Operand);
         DiagnosticReader reader{fixture.diagnostics};
-        reader.read<DiagnosticKind::incompatible_float64_operand>(
+        reader.read<DiagnosticKind::IncompatibleFloat64Operand>(
             [](double operand, LanguageKeyword operation) {
                 EXPECT_EQ(operand, 4.0);
-                EXPECT_EQ(operation, LanguageKeyword::add);
+                EXPECT_EQ(operation, LanguageKeyword::Add);
             });
         reader.finish();
         EXPECT_TRUE(fixture.diagnostics.message(failed.error()).contains("4.0"));
@@ -392,17 +392,17 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
                              fixture.sources,
                              fixture.tokens,
                              fixture.forms,
-                             {form, LanguageKeyword::integer_scalar},
+                             {form, LanguageKeyword::IntegerScalar},
                              0,
                              is_schema_integer_scalar_properties)
                     .value()};
 
     auto evaluator{fixture.make_evaluator()};
-    auto const minimum{fields.required(fixture.diagnostics, LanguageKeyword::minimum).value()};
+    auto const minimum{fields.required(fixture.diagnostics, LanguageKeyword::Minimum).value()};
     EXPECT_EQ(evaluator.bounded_integer(minimum, "minimum").value(), 2);
-    EXPECT_EQ(fields.optional(lispb::LanguageKeyword::maximum),
+    EXPECT_EQ(fields.optional(lispb::LanguageKeyword::Maximum),
               std::optional{fixture.forms.child(form, 4)});
-    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::bit_width));
+    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::BitWidth));
 }
 
 struct PropertyDiagnosticCase {
@@ -423,13 +423,13 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
                                  fixture.sources,
                                  fixture.tokens,
                                  fixture.forms,
-                                 {form, LanguageKeyword::integer_scalar},
+                                 {form, LanguageKeyword::IntegerScalar},
                                  0,
                                  is_schema_integer_scalar_properties)};
         if (!fields) {
             return fields.error();
         }
-        auto minimum{fields->required(fixture.diagnostics, LanguageKeyword::minimum)};
+        auto minimum{fields->required(fixture.diagnostics, LanguageKeyword::Minimum)};
         if (!minimum) {
             return minimum.error();
         }
@@ -440,9 +440,9 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     EXPECT_EQ(fixture.diagnostics.message(id), test.message);
     EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(id)).path, "fixture.lispb");
     if (test.message.starts_with("unknown property")) {
-        ASSERT_EQ(fixture.diagnostics.kind(id), DiagnosticKind::unknown_property);
+        ASSERT_EQ(fixture.diagnostics.kind(id), DiagnosticKind::UnknownProperty);
         DiagnosticReader reader{fixture.diagnostics};
-        reader.read<DiagnosticKind::unknown_property>(
+        reader.read<DiagnosticKind::UnknownProperty>(
             [&](StringId name) { EXPECT_TRUE(test.message.contains(fixture.strings.view(name))); });
         reader.finish();
     }
@@ -492,7 +492,7 @@ TEST(SexprReader, ReadsEscapedStrings) {
     ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
     auto const child{fixture.forms.child(roots[0], 1)};
     auto const token{fixture.forms.token(child)};
-    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::string);
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::String);
     EXPECT_EQ(fixture.tokens.text(fixture.strings, token), "line\n\"quoted\"");
     EXPECT_EQ(fixture.forms.span(fixture.tokens, child).end_offset, 25);
 }
@@ -509,7 +509,7 @@ TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
     ASSERT_EQ(roots.size(), 1);
     ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
     auto const token{fixture.forms.token(fixture.forms.children(roots[0])[1])};
-    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::raw_literal);
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::RawLiteral);
     EXPECT_EQ(fixture.tokens.tag(fixture.strings, token), "cpp");
     EXPECT_EQ(fixture.tokens.text(fixture.strings, token),
               "if (ready) {\n"
@@ -524,7 +524,7 @@ TEST(SexprReader, PreservesRawLiteralWhitespaceAndSupportsGenericTags) {
     auto const roots{fixture.read("fixture.lispb", "#hlsl{\r\n  return Value;\r\n}hlsl#").value()};
 
     ASSERT_EQ(roots.size(), 1);
-    EXPECT_EQ(fixture.tokens.kind(fixture.forms.token(roots[0])), TokenKind::raw_literal);
+    EXPECT_EQ(fixture.tokens.kind(fixture.forms.token(roots[0])), TokenKind::RawLiteral);
     EXPECT_EQ(fixture.tokens.tag(fixture.strings, fixture.forms.token(roots[0])), "hlsl");
     EXPECT_EQ(fixture.tokens.text(fixture.strings, fixture.forms.token(roots[0])),
               "\r\n  return Value;\r\n");
@@ -541,7 +541,7 @@ TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {
 
     ASSERT_GE(range.count, 3);
     auto const token{TokenId{range.offset + 1}};
-    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::left_parenthesis);
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::LeftParenthesis);
     EXPECT_EQ(fixture.sources.location(fixture.tokens.span(token)).line, 3);
     EXPECT_EQ(fixture.sources.location(fixture.tokens.span(token)).column, 1);
 }
@@ -553,10 +553,10 @@ TEST(SexprReader, RawLiteralEndsAtFirstExactClosingDelimiter) {
     ASSERT_GE(range.count, 3);
     auto const raw{TokenId{range.offset}};
     auto const atom{TokenId{range.offset + 1}};
-    EXPECT_EQ(fixture.tokens.kind(raw), TokenKind::raw_literal);
+    EXPECT_EQ(fixture.tokens.kind(raw), TokenKind::RawLiteral);
     EXPECT_EQ(fixture.tokens.text(fixture.strings, raw), "before");
     EXPECT_EQ(fixture.tokens.span(raw).end_offset, 16);
-    EXPECT_EQ(fixture.tokens.kind(atom), TokenKind::symbol);
+    EXPECT_EQ(fixture.tokens.kind(atom), TokenKind::Symbol);
     EXPECT_EQ(fixture.tokens.text(fixture.strings, atom), "after");
 }
 
@@ -577,7 +577,7 @@ TEST(SexprReader, DoesNotRecognizeCPlusPlusAsARawTag) {
 
     ASSERT_GE(range.count, 2);
     auto const token{TokenId{range.offset}};
-    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::symbol);
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::Symbol);
     EXPECT_EQ(fixture.tokens.text(fixture.strings, token), "#c++{value}c++#");
 }
 

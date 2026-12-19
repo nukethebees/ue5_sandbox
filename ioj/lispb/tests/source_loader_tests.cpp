@@ -36,16 +36,16 @@ class SourceLoaderTest : public testing::Test {
 TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () `,(+ 16777216f32 1e0f32))
-      (record Values
-          (member decimal_count I32 :default 010)
-          (member binary_count I32 :default -0b1010)
-          (member direct Real :default 16777217f32)
-          (member evaluated Real :default (+ 16777216f32 1e0f32))
-          (member generated Real :default (rounded))
-          (member wide Double :default 16777217f64)
-          (member exponential Double :default +1e3))
+      (record values
+          (member decimal-count i32 :default 010)
+          (member binary-count i32 :default -0b1010)
+          (member direct real :default 16777217f32)
+          (member evaluated real :default (+ 16777216f32 1e0f32))
+          (member generated real :default (rounded))
+          (member wide double :default 16777217f64)
+          (member exponential double :default +1e3))
 
-(export-cpp (header "Records.h" Values))
+(export-cpp (header "Records.h" values))
 )");
     auto const analyzed{files_.load_ok()};
 
@@ -69,7 +69,7 @@ class SourceLoaderInvalidRecord : public testing::TestWithParam<InvalidSourceCas
 
 TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
     TestContext ctx;
-    auto const source{std::string{R"((export-cpp (header "Test.h" Value)))"} + GetParam().source};
+    auto const source{std::string{R"((export-cpp (header "Test.h" value)))"} + GetParam().source};
     auto const parsed{analyze_source(ctx, source)};
     EXPECT_FALSE(parsed && lower_graph(ctx, *parsed));
 }
@@ -79,14 +79,14 @@ INSTANTIATE_TEST_SUITE_P(
     SourceLoaderInvalidRecord,
     testing::Values(
         InvalidSourceCase{"StatementInitializer",
-                          R"((record Value (member x I32 :default #cpp{0; int injected}cpp#)))"},
-        InvalidSourceCase{"QuotedInteger", R"((record Value (member x I32 :default "7")))"},
+                          R"((record value (member x i32 :default #cpp{0; int injected}cpp#)))"},
+        InvalidSourceCase{"QuotedInteger", R"((record value (member x i32 :default "7")))"},
         InvalidSourceCase{"IntegerOverflow",
-                          R"((record Value (member x I32 :default 2147483648)))"},
+                          R"((record value (member x i32 :default 2147483648)))"},
         InvalidSourceCase{"ReversedMixedBounds",
-                          R"((record Value (member x Double))
-            (export-s7 (Value (field x :minimum 9007199254740993 :maximum 9007199254740992.0))))"},
-        InvalidSourceCase{"WrongRawTag", R"((record Value (member x I32 :default #s7{1}s7#)))"}),
+                          R"((record value (member x double))
+            (export-s7 (value (field x :minimum 9007199254740993 :maximum 9007199254740992.0))))"},
+        InvalidSourceCase{"WrongRawTag", R"((record value (member x i32 :default #s7{1}s7#)))"}),
     [](auto const& info) { return info.param.name; });
 
 class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSourceCase> {};
@@ -99,12 +99,12 @@ TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
 
 TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) {
     files_.write_root(R"(
-(enum f_data
-    (value One))
-  (table FData
-    (column items I32))
+(enum item2
+    (value one))
+  (table item-2
+    (column items i32))
 
-(export-cpp (header "Mixed.h" f_data FData))
+(export-cpp (header "Mixed.h" item2 item-2))
 )");
 
     EXPECT_FALSE(check_export(files_.ctx, files_.load_ok()));
@@ -112,12 +112,12 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
 
 TEST_F(SourceLoaderTest, PreservesMappedIntegerSpellings) {
     files_.write_root(R"(
-(integer-scalar engine_integer :signed true :bit-width 32) (export-cpp (map engine_integer "int32" :header "EngineInteger.h")) (record Values
-          (member signed_value I32)
-          (member unsigned_value U16)
-          (member engine_value engine_integer))
+(integer-scalar engine-integer :signed true :bit-width 32) (export-cpp (map engine-integer "int32" :header "EngineInteger.h")) (record values
+          (member signed-value i32)
+          (member unsigned-value u16)
+          (member engine-value engine-integer))
 
-(export-cpp (header "Values.h" Values))
+(export-cpp (header "Values.h" values))
 )");
     auto const output{render_ok(files_.ctx, files_.load_ok()).front().content};
     expect_contains_all(output,
@@ -132,30 +132,30 @@ INSTANTIATE_TEST_SUITE_P(PackedRecords,
                          SourceLoaderInvalidDeclaration,
                          testing::Values(InvalidSourceCase{
                              "NegativeInvalidValue",
-                             "(packed-record Value :invalid-value -1 (member value "
-                             "U8))"}),
+                             "(packed-record value :invalid-value -1 (member value "
+                             "u8))"}),
                          [](auto const& info) { return info.param.name; });
 
 INSTANTIATE_TEST_SUITE_P(
     EnumOptions,
     SourceLoaderInvalidDeclaration,
-    testing::Values(InvalidSourceCase{"EnumBackingType", "(enum State std::uint8_t (value Idle))"},
+    testing::Values(InvalidSourceCase{"EnumBackingType", "(enum state std::uint8_t (value idle))"},
                     InvalidSourceCase{"NonListHelpers",
-                                      R"((enum State :helpers traits (value Idle :value 0)))"}),
+                                      R"((enum state :helpers traits (value idle :value 0)))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, RejectsOpaqueInitializers) {
     files_.write_root(R"schema(
-(enum State
-    (value Invalid :value "static_cast<uint8>(1)"))
+(enum state
+    (value invalid :value "static_cast<uint8>(1)"))
 
-(export-cpp (header "Enums.h" State))
+(export-cpp (header "Enums.h" state))
 )schema");
     EXPECT_FALSE(files_.load());
 }
 
 TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {
-    files_.write_root("(export-cpp (header #cpp{Generated.h}cpp# Foo))");
+    files_.write_root("(export-cpp (header #cpp{Generated.h}cpp# foo))");
 
     EXPECT_FALSE(files_.load());
 }

@@ -1,49 +1,50 @@
-(import common-scalars UInt32 Float32 Int32 UInt8)
-(import soa-types aligned256 aligned32 aligned64 odd_bytes)
-(import sandbox-types ioj_vector_3f)
+(import common-scalars u-int32 float32 int32 u-int8)
+(import soa-types aligned256 aligned32 aligned64 odd-bytes)
+(import sandbox-types ioj-vector-3f)
 
-(table Counts (column count UInt32))
-(record Pair (member x Float32) (member y Float32))
-(record Node (member next (type-ref Node :form pointer)) (member weight Float32))
-(record First (member other (type-ref Second :form pointer)))
-(record Second (member other (type-ref First :form pointer)))
+(table counts (column count u-int32))
+(record pair (member x float32) (member y float32))
+(record node (member next (type-ref node :form pointer)) (member weight float32))
+(record first (member other (type-ref second :form pointer)))
+(record second (member other (type-ref first :form pointer)))
 
-(table PointerB (column others (type-ref PointerA :form pointer)))
-(table PointerA (column others (type-ref PointerB :form pointer)))
-(record MixedRecord (member rows (type-ref MixedRows :form pointer)))
-(table MixedRows (column records (type-ref MixedRecord :form pointer)))
-(record Envelope (member pair Pair) (member node Node) (member aligned aligned32))
-(table PairRows (column pairs Pair) (column pointers (type-ref Node :form pointer)))
-(table Vectors (column xs Float32) (column ys Float32) (column zs Float32))
-(table OddPairs (column first odd_bytes) (column second odd_bytes))
-(table VectorGroups (column starts Vectors) (column ends Vectors))
-(table SingleRows (column values Int32) (column positions Vectors) (column velocities Vectors))
-(table SingleAlignmentRows
-  (column bytes UInt8)
-  (column odd OddPairs)
+(table pointer-b (column others (type-ref pointer-a :form pointer)))
+(table pointer-a (column others (type-ref pointer-b :form pointer)))
+(record mixed-record (member rows (type-ref mixed-rows :form pointer)))
+(table mixed-rows (column records (type-ref mixed-record :form pointer)))
+(record envelope (member pair pair) (member node node) (member aligned aligned32))
+(table pair-rows (column pairs pair) (column pointers (type-ref node :form pointer)))
+(table vectors (column xs float32) (column ys float32) (column zs float32))
+(table odd-pairs (column first odd-bytes) (column second odd-bytes))
+(table vector-groups (column starts vectors) (column ends vectors))
+(table single-rows (column values int32) (column positions vectors) (column velocities vectors))
+(table single-alignment-rows
+  (column bytes u-int8)
+  (column odd odd-pairs)
   (column aligned32 aligned32)
-  (column nested VectorGroups)
+  (column nested vector-groups)
   (column aligned64 aligned64)
   (column aligned256 aligned256))
-(record ApiPair :comparison equality (member x Float32) (member y Float32))
-(table ApiCoordinates
-  :equivalent-type ApiPair
-  (column xs Float32 :equivalent-member x)
-  (column ys Float32 :equivalent-member y))
-(table ApiOwner (column values Float32) (column positions ApiCoordinates))
-(table EquivalentOwner
-  :equivalent-type ApiPair
-  (column xs Float32 :equivalent-member x)
-  (column ys Float32 :equivalent-member y))
-(record ApiReference (member owner (type-ref ApiOwner :form pointer)))
-(table AccessorOwner
-  :equivalent-type ioj_vector_3f
-  (column horizontal Float32 :equivalent-member x :equivalent-accessor true)
-  (column vertical Float32 :equivalent-member y :equivalent-accessor true)
-  (column depth Float32 :equivalent-member z :equivalent-accessor true))
+(record api-pair :comparison equality (member x float32) (member y float32))
+(table api-coordinates
+  :equivalent-type api-pair
+  (column xs float32 :equivalent-member x)
+  (column ys float32 :equivalent-member y))
+(table api-owner (column values float32) (column positions api-coordinates))
+(table equivalent-owner
+  :equivalent-type api-pair
+  (column xs float32 :equivalent-member x)
+  (column ys float32 :equivalent-member y))
+(record api-reference (member owner (type-ref api-owner :form pointer)))
+(table accessor-owner
+  :equivalent-type ioj-vector-3f
+  (column horizontal float32 :equivalent-member x :equivalent-accessor true)
+  (column vertical float32 :equivalent-member y :equivalent-accessor true)
+  (column depth float32 :equivalent-member z :equivalent-accessor true))
 
 (export-cpp
   (header "include/soa/types.hpp"
-    (namespace ioj::soa_fixture Counts Pair Node First Second PointerB PointerA MixedRecord
-      MixedRows Envelope PairRows Vectors OddPairs VectorGroups SingleRows SingleAlignmentRows
-      ApiPair ApiCoordinates ApiOwner EquivalentOwner ApiReference AccessorOwner)))
+    (namespace ioj::soa_fixture counts pair node first second pointer-b pointer-a mixed-record
+      mixed-rows envelope pair-rows vectors odd-pairs vector-groups single-rows
+      single-alignment-rows api-pair api-coordinates api-owner equivalent-owner api-reference
+      accessor-owner)))
