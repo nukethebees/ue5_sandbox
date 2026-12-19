@@ -291,14 +291,7 @@ auto ModuleRenderer::render_files(std::span<CppFileId const> files)
 auto FileFormatter::format_files(std::span<TextArtifact> files) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    std::vector<detail::FormatInput> inputs;
-    inputs.reserve(files.size());
-
-    for (auto const& file : files) {
-        inputs.push_back({file.content, project_root / file.path});
-    }
-
-    auto formatted_result{detail::format_generated(diagnostics, inputs)};
+    auto formatted_result{detail::format_generated(diagnostics, files, project_root)};
     RETURN_IF_ERROR(formatted_result);
     auto formatted{std::move(*formatted_result)};
     auto const count{files.size()};

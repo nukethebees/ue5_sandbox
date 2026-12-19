@@ -4,6 +4,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/text_artifact.h>
 
 #include <algorithm>
 #include <atomic>
@@ -230,7 +231,9 @@ auto run_formatter(Diagnostics& diagnostics,
 
 }
 
-auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> files)
+auto format_generated(Diagnostics& diagnostics,
+                      std::span<TextArtifact const> files,
+                      std::filesystem::path const& project_root)
     -> ErrorOr<std::vector<std::string>> {
     using Result = ErrorOr<std::vector<std::string>>;
 
@@ -246,7 +249,8 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
 
     for (std::size_t index{}; index < file_count; ++index) {
         auto const& file{files[index]};
-        auto style_result{style_path(diagnostics, file.destination)};
+        auto const destination{project_root / file.path};
+        auto style_result{style_path(diagnostics, destination)};
         RETURN_IF_ERROR(style_result);
         auto const style{std::move(*style_result)};
 
@@ -258,12 +262,11 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         }
 
         // Preserve the basename so clang-format recognizes the source's matching header.
-        auto& temporary{
-            temporaries.emplace_back(std::make_unique<FormatTemporary>(file.destination))};
+        auto& temporary{temporaries.emplace_back(std::make_unique<FormatTemporary>(destination))};
         RETURN_IF_ERROR(temporary->create(diagnostics));
 
         std::ofstream output{temporary->path(), std::ios::binary};
-        auto const content{file.content};
+        auto const& content{file.content};
         output.write(content.data(), static_cast<std::streamsize>(content.size()));
         output.close();
         if (!output) {

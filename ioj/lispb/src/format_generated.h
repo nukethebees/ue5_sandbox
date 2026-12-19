@@ -1,21 +1,18 @@
 #pragma once
 
 #include <lispb/error_or.h>
+#include <lispb/text_artifact.h>
 
 #include <filesystem>
 #include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace lispb::cpp::detail {
 
-struct FormatInput {
-    std::string_view content;
-    std::filesystem::path destination;
-};
-
-auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> files)
+auto format_generated(Diagnostics& diagnostics,
+                      std::span<TextArtifact const> files,
+                      std::filesystem::path const& project_root)
     -> ErrorOr<std::vector<std::string>>;
 
 }
