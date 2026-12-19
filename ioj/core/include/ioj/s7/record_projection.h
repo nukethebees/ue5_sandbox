@@ -25,18 +25,9 @@ struct DirectField {
     static constexpr auto& get(auto& record) { return record.*Member; }
 };
 
-template <auto Getter, auto Setter, auto Storage = nullptr>
+template <auto Getter, auto Setter, auto Storage>
 struct PackedFieldAccess {
-    static constexpr auto get(auto const& record) { return (storage(record).*Getter)(); }
-    static constexpr void set(auto& record, bool value) { (storage(record).*Setter)(value); }
-
-  private:
-    static constexpr auto& storage(auto& record) {
-        if constexpr (Storage == nullptr) {
-            return record;
-        } else {
-            return record.*Storage;
-        }
-    }
+    static constexpr auto get(auto const& record) { return ((record.*Storage).*Getter)(); }
+    static constexpr void set(auto& record, bool value) { ((record.*Storage).*Setter)(value); }
 };
 }

@@ -53,7 +53,6 @@ void CppTypes::initialise_standard_types() {
         .array = library("std::array", "array"),
         .optional = library("std::optional", "optional"),
         .numeric_limits = library("std::numeric_limits", "limits"),
-        .same_as = library("std::same_as", "concepts"),
         .to_underlying = library("std::to_underlying", "utility"),
         .unreachable = library("std::unreachable", "utility"),
         .nullopt = library("std::nullopt", "optional"),

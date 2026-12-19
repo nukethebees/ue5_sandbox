@@ -24,21 +24,22 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
 
-    auto& result{graph.records.fields[record]};
+    std::set<StringId> direct;
+    std::set<SignedMagnitude> keys;
+    std::vector<RecordFieldPath> fields;
+    std::set<StringId> names;
     std::optional<StringId> duplicate;
     auto append = [&](RecordFieldPath path) {
         auto const name{children.name[path.member]};
-        if (!result.by_name.emplace(name, result.ordered.size()).second) {
+        if (!names.insert(name).second) {
             duplicate = name;
         }
 
-        result.ordered.push_back(path);
+        fields.push_back(path);
     };
 
-    std::map<TypeId, std::set<SignedMagnitude>> keys;
-
     for (auto const member : records.members[record]) {
-        if (!result.direct.insert(children.name[member]).second) {
+        if (!direct.insert(children.name[member]).second) {
             return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
                 {}, record_name, diagnostics.strings().view(children.name[member]));
         }
@@ -53,12 +54,11 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             }
         }
 
-        if (auto const occurrence{children.enum_accessor[member]}; is_valid(occurrence.type)) {
-            auto const key{accessor_keys.at(member)};
+        if (auto const key{children.accessor_key[member]}; key.value) {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
                                        diagnostics.strings().view(children.name[member]))};
-            auto const type{occurrence.type};
+            auto const type{records.accessor_enum[record]};
             if (type.kind() != LanguageKeyword::enum_) {
                 return diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
                                                                                                ctx);
@@ -74,12 +74,9 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             }
 
             auto const enumerator{*it};
-            if (!keys[type].insert(enums.enumerator_code[enumerator]).second) {
+            if (!keys.insert(enums.enumerator_code[enumerator]).second) {
                 return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);
             }
-
-            auto& group{result.accessors[type]};
-            group.fields.push_back({member, enumerator, result.direct.size() - 1});
         }
 
         if (children.member_visibility[member] == lispb::MemberVisibility::named) {
@@ -88,7 +85,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
 
         auto const nested{ref.type};
-        if (records.packed[record] || children.count[member] || !ref.plain() ||
+        if (records.packed[record] || !ref.plain() ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
             return diagnostics.add<
                 DiagnosticKind::record_field_inline_members_requires_a_single_packed_record_value>(
@@ -105,55 +102,55 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             {}, record_name, diagnostics.strings().view(*duplicate));
     }
 
-    return records.s7_projection[record] ? resolve_record_arguments(record) : DiagnosticId{};
+    return records.s7_projection[record] ? resolve_record_arguments(record, fields)
+                                         : DiagnosticId{};
 }
 
-auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
+auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
+                                              std::span<RecordFieldPath const> fields)
+    -> DiagnosticId {
     auto& records{graph.records};
-    auto const& fields{records.fields[record]};
     auto& reader{records.readers[record]};
     auto const& members{semantic.children};
     auto const& policy{constructors[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{diagnostics.strings().view(graph.name(record))};
 
-    std::vector<bool> selected(fields.ordered.size());
+    std::vector<bool> selected(fields.size());
 
     for (auto const& [argument, span] : policy.arguments) {
-        auto const found{fields.by_name.find(argument)};
-        auto const unknown{found == fields.by_name.end()};
-        if (unknown || members.s7[fields.ordered[found->second].member].flags.exclude()) {
+        auto const found{std::ranges::find(
+            fields, argument, [&](RecordFieldPath path) { return members.name[path.member]; })};
+        auto const unknown{found == fields.end()};
+        if (unknown || members.s7[found->member].flags.exclude()) {
             return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
                 span, name, unknown ? "unknown" : "excluded", diagnostics.strings().view(argument));
         }
 
-        if (selected[found->second]) {
+        auto const index{static_cast<std::size_t>(found - fields.begin())};
+        if (selected[index]) {
             return diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span);
         }
 
-        selected[found->second] = true;
+        selected[index] = true;
     }
 
     auto& result{records.arguments[record]};
-    reader.projected = records.packed[record];
-    auto const count{fields.ordered.size()};
+    auto const count{fields.size()};
 
     for (std::size_t position{}; position < count; ++position) {
-        auto const path{fields.ordered[position]};
+        auto const path{fields[position]};
         auto const member{path.member};
         if (members.s7[member].flags.exclude()) {
-            if (!records.packed[record] && !path.storage.value) {
-                // Direct fields retain their aggregate index even without a serialized slot.
-                result.push_back({path, {}, ArgumentKind::excluded, {}});
-            }
+            // Direct fields retain their aggregate index even without a serialized slot.
+            result.push_back({path, {}, ArgumentKind::excluded, {}});
             continue;
         }
 
         auto const field{members.name[member]};
-        if (records.packed[record] || path.storage.value) {
+        if (path.storage.value) {
             auto const occurrence{members.type[member]};
-            if (members.count[member] || !occurrence.plain() ||
-                occurrence.type != TypeId::boolean()) {
+            if (!occurrence.plain() || occurrence.type != TypeId::boolean()) {
                 return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
                     {}, std::format("Record '{}'", name), diagnostics.strings().view(field));
             }
@@ -201,7 +198,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
                           std::move(key)});
 
         auto& argument{result.back()};
-        argument.direct = !path.storage.value && !records.packed[record];
+        argument.direct = !path.storage.value;
         argument.allows_none =
             value.kind == InitializerKind::target &&
             diagnostics.strings().view(semantic.initializers.texts[value.index]) == ":none";

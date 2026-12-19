@@ -7,35 +7,15 @@
 #include <lispb/schema_initializer.h>
 
 #include <cstdint>
-#include <map>
-#include <set>
 #include <string>
 #include <vector>
 
 namespace lispb {
-class TypeGraph;
 
 struct RecordFieldPath {
     // Empty for a direct field. Otherwise the leaf is accessed through this packed member.
     ResolvedChildId storage;
     ResolvedChildId member;
-};
-
-struct Accessor {
-    ResolvedChildId member;
-    EnumeratorId enumerator;
-    std::size_t position;
-};
-
-struct AccessorGroup {
-    std::vector<Accessor> fields;
-};
-
-struct RecordFields {
-    std::set<StringId> direct;
-    std::vector<RecordFieldPath> ordered;
-    std::map<StringId, std::size_t> by_name;
-    std::map<TypeId, AccessorGroup> accessors;
 };
 
 enum class ArgumentKind : std::uint8_t { excluded, required, optional };

@@ -285,8 +285,6 @@ class CppIRBuilder {
         return ir_.name(value, dependencies);
     }
 
-    Expr reference(Syntax symbol, CppTypeId type) { return ir_.reference(symbol, type); }
-
     Syntax member_name(Expr object, std::string_view member) {
         return ir_.member_name(object, member);
     }
@@ -375,8 +373,6 @@ class CppIRBuilder {
     CppTypeId template_type(CppTypeId primary, std::initializer_list<Syntax> arguments) {
         return ir_.template_type(primary, arguments);
     }
-
-    Expr parenthesized(Expr expr) { return ir_.parenthesized(expr); }
 
     Syntax template_id(Syntax callee, std::span<Syntax const> arguments) {
         return ir_.template_id(callee, arguments);

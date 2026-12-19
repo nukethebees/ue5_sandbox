@@ -240,9 +240,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     RETURN_IF_ERROR(bind(children.type[child],
                                          label,
                                          graph.records.packed[owner] ? Use::encoded : Use::member));
-                    if (auto const key{children.enum_accessor[child]}; is_valid(key.type)) {
-                        RETURN_IF_ERROR(bind(key, label + " enum accessor"));
-                    }
+                }
+                if (auto const key{graph.records.accessor_enum[owner]}; is_valid(key)) {
+                    RETURN_IF_ERROR(bind(TypeExpression{key}, "enum accessor"));
                 }
                 break;
             case K::table: {

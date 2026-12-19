@@ -551,7 +551,11 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
                                   std::vector<EnumeratorId> values) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto fields{read_fields(form, head, 1, is_schema_enum_properties, is_schema_enum_declarations)};
+    auto fields{read_fields(form,
+                            head,
+                            1,
+                            is_schema_enum_properties,
+                            head == P::tag ? nullptr : is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
 
     auto& enums{graph.enums};
@@ -627,8 +631,10 @@ static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
              : compare_integer_to_float(maximum.integer, minimum.float64) < 0;
 }
 
-auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool projected)
-    -> ErrorOr<ResolvedChildId> {
+auto SchemaAnalyzer::analyze_record_member(TypeId owner,
+                                           FormId const form,
+                                           bool packed,
+                                           bool projected) -> ErrorOr<ResolvedChildId> {
     using Result = ErrorOr<ResolvedChildId>;
 
     auto fields{read_fields(
@@ -688,8 +694,14 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
 
         auto enum_accessor_result{analyze_type_expression(parts[0])};
         RETURN_IF_ERROR(enum_accessor_result);
-        records.enum_accessor.set(record_id, *enum_accessor_result);
-        ASSIGN_OR_RETURN(accessor_keys[record_id], symbol(parts[1], "accessor enumerator"));
+        auto& enumeration{graph.records.accessor_enum[owner]};
+        if (!packed || !type_result->plain() || type_result->type != TypeId::boolean() ||
+            (is_valid(enumeration) && enumeration != enum_accessor_result->type)) {
+            return err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
+                forms.token_span(tokens, *key), "enum-accessor"));
+        }
+        enumeration = enum_accessor_result->type;
+        ASSIGN_OR_RETURN(records.accessor_key[record_id], symbol(parts[1], "accessor enumerator"));
     }
 
     if (!packed) {
@@ -803,12 +815,17 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     records.packed[record_id] = packed;
     auto const projected{records.s7_projection[record_id].has_value()};
 
+    if (packed && projected) {
+        return diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
+            forms.token_span(tokens, form), "projections");
+    }
+
     members.reserve(fields->declarations().size());
 
     for (auto const [declaration, nested_head] : fields->declarations()) {
         if (nested_head == LanguageKeyword::member) {
             ASSIGN_OR_RETURN(members.emplace_back(),
-                             analyze_record_member(declaration, packed, projected));
+                             analyze_record_member(record_id, declaration, packed, projected));
         } else if (nested_head == P::constructor) {
             if (!projected) {
                 return diagnostics.add<DiagnosticKind::constructor_requires_an_s7_projection>(

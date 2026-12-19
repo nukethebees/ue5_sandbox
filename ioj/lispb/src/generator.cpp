@@ -6,7 +6,6 @@
 #include "format_generated.h"
 #include "lowering.h"
 #include "lowering_context.h"
-#include "record_reader_lowering.h"
 
 #include <lispb/compilation.h>
 #include <lispb/complete_dependencies.h>
@@ -246,9 +245,6 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
                     }
 
                     emissions.push_back(detail::lower_packed_value(ctx, value));
-                    if (graph.records.s7_projection[value]) {
-                        detail::lower_record_reader(ctx, value, emissions.back());
-                    }
                     break;
                 }
                 case LanguageKeyword::table:

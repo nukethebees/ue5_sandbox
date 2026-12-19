@@ -197,10 +197,6 @@
     "Generated output path escapes the output root: {}")
   (diagnostic diagnostic_string generated_output_file_must_not_be_a_symbolic_link
     "Generated output file must not be a symbolic link: {}")
-  (diagnostic diagnostic_string enum_accessor_cannot_independently_set_packed_discriminator
-    "enum-accessor cannot independently set packed discriminator: {}")
-  (diagnostic diagnostic_string enum_accessor_needs_an_addressable_packed_member
-    "enum-accessor needs an addressable packed member: {}")
   (diagnostic diagnostic_string duplicate_module "duplicate module '{}'")
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
   (diagnostic diagnostic_string record_positional_constructor_must_require_every_field

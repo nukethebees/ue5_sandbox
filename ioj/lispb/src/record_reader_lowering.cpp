@@ -158,17 +158,12 @@ class RecordReaderLowering : public CppIRBuilder {
                 continue;
             }
 
-            auto const owner{storage.value ? ctx.resolve(members.type[storage]) : value_type};
-            std::vector<Syntax> access{
-                address_of(scope_member(owner, field)),
-                address_of(scope_member(owner, "set_" + ctx.text(field))),
-            };
-
-            if (storage.value) {
-                access.push_back(address_of(scope_member(value_type, members.name[storage])));
-            }
-
-            descriptors.push_back(template_type(descriptor("PackedFieldAccess"), access));
+            auto const owner{ctx.resolve(members.type[storage])};
+            descriptors.push_back(
+                template_type(descriptor("PackedFieldAccess"),
+                              {address_of(scope_member(owner, field)),
+                               address_of(scope_member(owner, "set_" + ctx.text(field))),
+                               address_of(scope_member(value_type, members.name[storage]))}));
         }
 
         return template_type(descriptor("RecordProjection"), descriptors);

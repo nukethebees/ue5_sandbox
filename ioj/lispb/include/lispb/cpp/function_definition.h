@@ -28,7 +28,6 @@ struct FunctionDefinition {
     FunctionReceiver receiver{FunctionReceiver::unqualified};
     FunctionFlags flags{};
     TemplateId template_declaration{};
-    Expr requires_clause{};
 };
 
 }

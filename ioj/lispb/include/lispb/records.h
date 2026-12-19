@@ -22,7 +22,7 @@ struct Records {
 
     Column<std::uint8_t> generate_member_names;
     Column<ReaderRequirements> readers;
-    Column<RecordFields> fields;
+    Column<TypeId> accessor_enum;
     Column<std::vector<RecordArgument>> arguments;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;

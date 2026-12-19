@@ -255,38 +255,6 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
         }
     }
 
-    for (auto const type : graph.types()) {
-        if (type.kind() != LanguageKeyword::record || !output.owner(type).value) {
-            continue;
-        }
-
-        auto const& fields{graph.records.fields[type]};
-        if (output.packed.contains(type)) {
-            auto const& layout{graph.bit_layout(type)};
-
-            for (auto& [key, accessors] : fields.accessors) {
-                for (auto& accessor : accessors.fields) {
-                    auto const range{layout.members.at(accessor.member)};
-
-                    for (auto const& placement : layout.elements(range)) {
-                        if (placement.flags.discriminator()) {
-                            return diagnostics.add<
-                                DiagnosticKind::
-                                    enum_accessor_cannot_independently_set_packed_discriminator>(
-                                {}, placement.path);
-                        }
-
-                        if (!output.addressable(placement)) {
-                            return diagnostics.add<
-                                DiagnosticKind::enum_accessor_needs_an_addressable_packed_member>(
-                                {}, placement.path);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     return {};
 }
 

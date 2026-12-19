@@ -27,7 +27,6 @@ struct Functions {
     std::vector<FunctionReceiver> receiver;
     std::vector<FunctionFlags> flags;
     std::vector<TemplateId> template_declaration;
-    std::vector<Expr> requires_clause;
 };
 
 } // namespace lispb::cpp::ir

@@ -66,12 +66,12 @@ struct SchemaAnalyzer {
     };
 
     std::map<TypeId, RecordConstructor> constructors;
-    std::map<ResolvedChildId, StringId> accessor_keys;
     std::vector<TypeId> aggregate_order;
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
-    auto resolve_record_arguments(TypeId record) -> DiagnosticId;
+    auto resolve_record_arguments(TypeId record, std::span<RecordFieldPath const> fields)
+        -> DiagnosticId;
     auto finalize() -> DiagnosticId;
     auto str(StringId id) const -> std::string;
     auto declaration_name(TypeId id) const -> std::string;
@@ -139,7 +139,7 @@ struct SchemaAnalyzer {
     auto analyze_enumerator(TypeId owner, Fields const& value, std::span<EnumeratorId const> prior)
         -> ErrorOr<EnumeratorId>;
 
-    auto analyze_record_member(FormId form, bool packed, bool projected)
+    auto analyze_record_member(TypeId owner, FormId form, bool packed, bool projected)
         -> ErrorOr<ResolvedChildId>;
     auto analyze_record(TypeId id, FormId form, LanguageKeyword kind) -> DiagnosticId;
     auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;

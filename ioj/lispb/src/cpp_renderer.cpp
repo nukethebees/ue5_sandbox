@@ -1557,11 +1557,6 @@ auto CppRenderer::signature(std::uint32_t index,
         output += " noexcept";
     }
 
-    if (auto const clause{function.requires_clause}) {
-        output += " requires ";
-        RETURN_IF_ERROR(append_expr(output, clause, ctx));
-    }
-
     if (implementation.kind == FunctionImplementationKind::body) {
         auto const initializers{implementation.initializers};
         auto const count{initializers.size()};

@@ -309,7 +309,6 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     functions_.receiver.push_back(definition.receiver);
     functions_.flags.push_back(definition.flags);
     functions_.template_declaration.push_back(definition.template_declaration);
-    functions_.requires_clause.push_back(definition.requires_clause);
 
     functions_.parameters.push_back(
         ir::save_range(parameter_references_, std::span{definition.parameters}));
@@ -333,7 +332,6 @@ auto CppIR::get_view(FunctionId function) const -> FunctionView {
         .receiver = functions_.receiver[index],
         .flags = functions_.flags[index],
         .template_declaration = functions_.template_declaration[index],
-        .requires_clause = functions_.requires_clause[index],
     };
 }
 
@@ -773,10 +771,6 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
         case NodeKind::function: {
             collect_dependencies(functions_.name[i], result);
             collect_dependencies(functions_.template_declaration[i], result);
-
-            if (auto const clause{functions_.requires_clause[i]}) {
-                collect_dependencies(clause, result);
-            }
 
             if (functions_.return_type[i].value != 0) {
                 type(functions_.return_type[i]);

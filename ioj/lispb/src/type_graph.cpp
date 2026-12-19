@@ -317,7 +317,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.invalid_value,
                                     rows.generate_member_names,
                                     rows.readers,
-                                    rows.fields,
+                                    rows.accessor_enum,
                                     rows.arguments,
                                     rows.s7_projection,
                                     rows.members);

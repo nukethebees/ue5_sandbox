@@ -252,9 +252,7 @@ class Validator {
         return {};
     }
 
-    auto validate_record(lispb::TypeId const& record,
-                         cpp::CppTypes& types,
-                         RecordFields const& fields) -> DiagnosticId {
+    auto validate_record(lispb::TypeId const& record, cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& records{graph_.records};
@@ -309,7 +307,9 @@ class Validator {
         }
 
         auto const used = [&](std::string_view name) {
-            return fields.direct.contains(strings_.find(name));
+            return std::ranges::contains(records.members[record],
+                                         strings_.find(name),
+                                         [&](ResolvedChildId id) { return members.name[id]; });
         };
 
         if (records.generate_member_names[record] && used("member_names")) {
@@ -318,7 +318,7 @@ class Validator {
                     {}, "member_names");
         }
 
-        if (!fields.accessors.empty()) {
+        if (is_valid(records.accessor_enum[record])) {
             for (auto name : {"get", "set"}) {
                 if (view(graph_.name(record)) == name || used(name)) {
                     return diagnostics_.add<DiagnosticKind::enum_accessor_conflicts_with>(
@@ -465,8 +465,7 @@ class Validator {
                         break;
                     case LanguageKeyword::record: {
 
-                        RETURN_IF_ERROR(
-                            validate_record(value, types, graph_.records.fields[value]));
+                        RETURN_IF_ERROR(validate_record(value, types));
 
                         break;
                     }

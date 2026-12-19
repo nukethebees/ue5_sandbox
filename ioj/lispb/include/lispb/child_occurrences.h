@@ -22,7 +22,7 @@ struct ChildOccurrences {
     Column<MemberVisibility> member_visibility;
     Column<StringId> name;
     TypeExpressions<Indexing> type;
-    TypeExpressions<Indexing> enum_accessor;
+    Column<StringId> accessor_key;
     Column<SchemaInitializer> initializer;
     Column<S7FieldOptions> s7;
 };
