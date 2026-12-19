@@ -4,7 +4,7 @@
 #include "schema_sources.h"
 #include "test_context.h"
 
-#include <lispb/cpp/indices.h>
+#include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
 #include <lispb/generator.h>
 #include <lispb/schema_indices.h>
@@ -22,7 +22,7 @@ namespace lispb::cpp {
 auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<AnalyzedSchema>;
 auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<CppExport>;
 auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<CppFileId>>;
+    -> ErrorOr<std::vector<CppFileDefinition>>;
 auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
     -> std::optional<TypeId>;
 

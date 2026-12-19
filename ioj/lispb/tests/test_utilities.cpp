@@ -3,7 +3,7 @@
 #include "schema_sources.h"
 #include "test_context.h"
 
-#include <lispb/cpp/indices.h>
+#include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/generator.h>
@@ -26,8 +26,8 @@ auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<C
 }
 
 auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<CppFileId>> {
-    using Result = ErrorOr<std::vector<CppFileId>>;
+    -> ErrorOr<std::vector<CppFileDefinition>> {
+    using Result = ErrorOr<std::vector<CppFileDefinition>>;
     auto output{check_export(ctx, analyzed)};
     RETURN_IF_ERROR(output);
     ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, analyzed.graph, analyzed.semantic};
