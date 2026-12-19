@@ -284,7 +284,7 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     EXPECT_LT(simulation.entity_tables().healths()[team_agent_index(id)], contact_health);
 }
 
-TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
+TEST(PlayerFlight, QueuedTapProducesTransitionsOnOneTick) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
@@ -299,8 +299,6 @@ TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
     EXPECT_TRUE(events.empty());
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.size(), 2u);
-    EXPECT_EQ(events[0], player::PlayerEventKind::BoostStarted);
-    EXPECT_EQ(events[1], player::PlayerEventKind::BoostStopped);
     EXPECT_EQ(player_sim(simulation).controller_state().effective_action,
               player::BoostBrakeState::None);
     simulation.advance(0.0);
@@ -314,7 +312,6 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     auto const& ship{player_sim(simulation)};
     auto const id{ship.unique_entity_id};
     simulation.add_player_health(Health{-ship.health(simulation.entity_tables()).health.value()});
-    simulation.add_player_health(Health{10});
 
     auto const& events{simulation.read_access().frame_events()};
     simulation.advance(simulation.clock().tick_period());

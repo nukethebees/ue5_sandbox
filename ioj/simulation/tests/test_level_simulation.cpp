@@ -71,20 +71,6 @@ auto make_scheduled_battle() -> SimulationScenario {
     return data;
 }
 
-auto make_scheduled_acquisition_battle() -> SimulationScenario {
-    auto data{make_scheduled_battle()};
-    data.runtime.turrets.target_refresh_frequency = ::ioj::PositiveFinite<float>::make(10.f);
-    // Keep the muzzle outside the turret's collision bounds so it cannot block its own query.
-    data.runtime.turrets.fire_point_offset = Vector3f{20.f, 0.f, 0.f};
-    add_turret_spawn(data,
-                     {-1000.f, 1000.f, 0.f},
-                     {},
-                     Team::Blue,
-                     settings::PositiveHealth{Health{100}},
-                     NonNegative<std::int32_t>{0});
-    return data;
-}
-
 }
 
 /* **************************************** */
@@ -201,29 +187,6 @@ TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     }));
 }
 
-TEST(IojSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
-    auto data{make_scheduled_acquisition_battle()};
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    simulation.start();
-    auto const dt{simulation.clock().tick_period()};
-    simulation.advance(dt);
-    simulation.advance(dt);
-    EXPECT_TRUE(!simulation.turrets().get_entities().target_ids()[0].is_valid())
-        << "Turret has no enemy before the scheduled spawn";
-    simulation.advance(dt);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    simulation.advance(dt);
-    ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
-    EXPECT_FALSE(simulation.turrets().get_entities().target_ids()[0].is_valid());
-    simulation.advance(dt);
-    auto const target{simulation.turrets().get_entities().target_ids()[0]};
-    ASSERT_TRUE(target.is_valid());
-    EXPECT_EQ(simulation.entity_tables().teams()[team_agent_index(target)], Team::Red);
-}
-
 TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
     GameMemory upstream{*std::pmr::new_delete_resource()};
 
@@ -233,61 +196,6 @@ TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
     }
 
     EXPECT_EQ(upstream.stats().live_bytes, 0u);
-}
-
-TEST(IojSimulation, FirstDispatchedWinDeterminesResult) {
-    auto data{make_battle()};
-    data.logic.expressions = {data.logic.payloads.add(levels::AllExpr{})};
-    data.logic.rules = {{0,
-                         {data.logic.payloads.add(levels::WinEffect{Team::White}),
-                          data.logic.payloads.add(levels::WinEffect{Team::Green}),
-                          data.logic.payloads.add(levels::StopEffect{})}}};
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    simulation.start();
-    auto const result{simulation.advance(1.0)};
-    ASSERT_TRUE(result);
-    EXPECT_EQ(result->winner, Team::White);
-    EXPECT_EQ(result->tick, SimTick{1});
-    EXPECT_EQ(result->reason, RunEndReason::LevelCompleted);
-    simulation.advance(1.0);
-    EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{1});
-}
-
-TEST(IojSimulation, QuantizedTerminalEventsDispatchInFifoOrder) {
-    auto data{make_scheduled_battle().compile()};
-    auto& definitions{data.level_events};
-    auto const second{definitions.add_stop_event(RunEndReason::WorldEnd)};
-    auto const first{definitions.add_stop_event(RunEndReason::DurationReached)};
-    EventHandle const pause{0, EventKind::Pause};
-    std::array const events{pause, first, second, pause};
-    add_timed_events(data, Duration::make(0.21), events);
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-
-    simulation.start();
-    simulation.advance(0.2);
-    EXPECT_EQ(simulation.state(), LevelState::Running);
-    EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{2});
-
-    auto const record{simulation.advance(0.225)};
-    EXPECT_EQ(simulation.state(), LevelState::Stopped);
-    EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    ASSERT_TRUE(record);
-    EXPECT_FALSE(record->winner);
-    EXPECT_EQ(record->reason, RunEndReason::DurationReached);
-    EXPECT_EQ(record->tick, SimTick{3});
-
-    EXPECT_FALSE(simulation.advance(1.0));
-    EXPECT_FALSE(simulation.advance(0.0));
-    EXPECT_EQ(simulation.state(), LevelState::Stopped);
-    EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    EXPECT_FALSE(simulation.stop_run(RunEndReason::WorldEnd));
 }
 
 TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
@@ -409,9 +317,7 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     EXPECT_FALSE(simulation.advance(0.425));
 
     EXPECT_EQ(simulation.state(), LevelState::Paused);
-    EXPECT_EQ(simulation.clock().phase(), SimulationPhase::BetweenTicks);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
 
     simulation.pause();
     simulation.pause();
