@@ -67,12 +67,6 @@ struct TypeReader<codegen_compile_fixture::ReadableRecord>
                   constraints::minimum(0.5),
                   constraints::maximum(5ULL));
         }
-        if constexpr (I == 6ULL) {
-            check(constraints::nonzero);
-        }
-        if constexpr (I == 7ULL) {
-            check(constraints::nonempty);
-        }
     }
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
