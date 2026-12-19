@@ -10,10 +10,10 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/enums.h>
 #include <lispb/fixed_width_integer_types.h>
+#include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
@@ -553,9 +553,6 @@ class PackedEmitter : public CppIRBuilder {
             auto const minimum{scalars.minimum_value[scalar]};
             auto const maximum{scalars.maximum_value[scalar]};
 
-            auto const& codes{context_.semantic.packed_named_codes};
-            auto const named_codes{scalars.named_codes[scalar]};
-
             if (scalars.covers_encoding[scalar]) {
                 return {};
             }
@@ -573,10 +570,9 @@ class PackedEmitter : public CppIRBuilder {
 
             std::vector<Predicate> alternatives{all(bounds)};
 
-            for (auto const id : named_codes) {
-                auto const code{codes.value[id]};
-                if (code < minimum || code > maximum) {
-                    auto const name{qualify(context_.text(codes.name[id]))};
+            for (auto const& code : scalars.named_codes[scalar]) {
+                if (code.value < minimum || code.value > maximum) {
+                    auto const name{qualify(context_.text(code.name))};
                     alternatives.push_back(binary(BinaryOperator::equal, expression, named(name)));
                 }
             }
@@ -736,14 +732,13 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         auto const& scalars{graph_.integer_scalars};
-        auto const& codes{context_.semantic.packed_named_codes};
         auto const decoded{access_type(placement)};
 
-        for (auto const code : scalars.named_codes[placement.type]) {
+        for (auto const& code : scalars.named_codes[placement.type]) {
             constant(metadata,
-                     (scalar_owner() ? "" : accessor + "_") + context_.text(codes.name[code]),
+                     (scalar_owner() ? "" : accessor + "_") + context_.text(code.name),
                      decoded,
-                     cast(decoded, integer(codes.value[code])));
+                     cast(decoded, integer(code.value)));
         }
     }
 

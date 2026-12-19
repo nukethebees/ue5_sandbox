@@ -35,7 +35,6 @@ target_sources(lispb
     src/lowering_utils.cpp
     src/module_assembly.cpp
     src/packed_integer_value.cpp
-    src/packed_named_codes.cpp
     src/packed_projection.cpp
     src/packed_value_lowering.cpp
     src/record_fields.cpp

@@ -10,6 +10,7 @@
 #include <lispb/fields.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
+#include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
@@ -1199,9 +1200,8 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
         ASSIGN_OR_RETURN(maximum_value, evaluator.integer(*upper, "integer maximum"));
     }
 
-    std::vector<PackedNamedCodeId> named_codes;
+    std::vector<NamedCode> named_codes;
     std::vector<PackedIntegerValue> sentinels;
-    auto& codes{semantic.packed_named_codes};
 
     if (maximum_value < minimum_value) {
         return diagnostics.add<DiagnosticKind::minimum_exceeds_maximum>(span, ctx);
@@ -1221,16 +1221,15 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
         auto item{read_fields(child.form, P::code, 1, is_schema_integer_code_properties)};
         RETURN_IF_ERROR(item);
 
-        auto const code{codes.append()};
-        ASSIGN_OR_RETURN(codes.name[code], symbol(item->positional(0), "integer code name"));
+        NamedCode code{};
+        ASSIGN_OR_RETURN(code.name, symbol(item->positional(0), "integer code name"));
 
         auto operand{item->required(diagnostics, P::value)};
         RETURN_IF_ERROR(operand);
-        ASSIGN_OR_RETURN(codes.value[code], evaluator.integer(*operand, "integer code value"));
+        ASSIGN_OR_RETURN(code.value, evaluator.integer(*operand, "integer code value"));
         named_codes.push_back(code);
 
-        auto const name{codes.name[code]};
-        auto const value{codes.value[code]};
+        auto const [name, value]{code};
         auto const code_context{std::format("{} code '{}'", ctx, sources.strings().view(name))};
 
         if (!code_names.insert(name).second) {

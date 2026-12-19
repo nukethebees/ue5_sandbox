@@ -3,6 +3,7 @@
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
+#include <lispb/integer_scalars.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
@@ -62,7 +63,6 @@ static void inputs(CppExport const& output_types,
 
 static auto validate_names(Diagnostics& diagnostics,
                            TypeGraph const& graph,
-                           SemanticModel const& semantic,
                            CppExport const& output,
                            BitLayout const& result,
                            TypeId const type) -> DiagnosticId {
@@ -101,9 +101,8 @@ static auto validate_names(Diagnostics& diagnostics,
     }
 
     if (root_kind == LanguageKeyword::integer_scalar) {
-        for (auto const code : graph.integer_scalars.named_codes[type]) {
-            auto const name{
-                std::string{diagnostics.strings().view(semantic.packed_named_codes.name[code])}};
+        for (auto const& code : graph.integer_scalars.named_codes[type]) {
+            auto const name{std::string{diagnostics.strings().view(code.name)}};
             if (!names.insert(name).second) {
                 return diagnostics.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
                     {}, name, diagnostics.strings().view(graph.name(type)));
@@ -163,11 +162,9 @@ static auto validate_names(Diagnostics& diagnostics,
         }
 
         if (value.type.kind() == LanguageKeyword::integer_scalar) {
-            for (auto const code : graph.integer_scalars.named_codes[value.type]) {
-                auto const name{std::format("{}_{}",
-                                            accessor,
-                                            std::string{diagnostics.strings().view(
-                                                semantic.packed_named_codes.name[code])})};
+            for (auto const& code : graph.integer_scalars.named_codes[value.type]) {
+                auto const name{
+                    std::format("{}_{}", accessor, diagnostics.strings().view(code.name))};
                 RETURN_IF_ERROR(add_name(name));
             }
         }
@@ -252,7 +249,7 @@ auto project_packed(Diagnostics& diagnostics,
         };
         factories(factories, {}, true);
         factories(factories, {}, false);
-        RETURN_IF_ERROR(validate_names(diagnostics, graph, semantic, output, layout, type));
+        RETURN_IF_ERROR(validate_names(diagnostics, graph, output, layout, type));
         if (projection.factories.empty()) {
             BitFactory constructor;
             inputs(output, layout, {}, {}, constructor.inputs);

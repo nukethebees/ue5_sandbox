@@ -18,7 +18,6 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/packed_named_codes.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
@@ -889,9 +888,8 @@ class Validator {
                         break;
                     case LanguageKeyword::integer_scalar: {
                         auto const domain{value};
-                        for (auto code : graph_.integer_scalars.named_codes[domain]) {
-                            RETURN_IF_ERROR(require_identifier(
-                                view(semantic_.packed_named_codes.name[code]), "integer code"));
+                        for (auto const& code : graph_.integer_scalars.named_codes[domain]) {
+                            RETURN_IF_ERROR(require_identifier(view(code.name), "integer code"));
                         }
                         break;
                     }
