@@ -9,8 +9,8 @@ flowchart LR
     Evaluation --> Registration["Bind declarations and register type IDs"]
     Registration --> Imports["Check imported names against completed bindings"]
     Imports --> Types["Resolve every declaration"]
-    Types --> Order["Aggregate dependency order"]
-    Order --> Graph["TypeGraph with packed layouts"]
+    Types --> Order["Check aggregate cycles and compute widths"]
+    Order --> Graph["TypeGraph with logical widths"]
     Types --> Semantic["SemanticModel"]
     Types --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
@@ -36,11 +36,11 @@ flowchart LR
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |
+| Type graph | Own type registration, names, declarations, resolved tables and logical widths indexed by `TypeId`. |
 | Semantic model | Own initializer values and declarations indexed by their individual IDs. Both models use logical IDs for relationships. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
-| Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
-| C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
+| Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
+| C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Traverse declared members and payloads to check dependencies and generated names. |
 | Lowering | Build typed IR from the completed export, type graph and semantic model. Append matching raw posts in encounter order to records and packed values. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
@@ -134,13 +134,13 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ```mermaid
 flowchart LR
-    Domains["Integer and enum domains"] --> Cases["Ordered cases with enumerator IDs and codes"]
-    Cases --> Layout["Placements and guards"]
-    Fields["Direct members and visible field paths"] --> Accessors["Accessor groups by enum ID"]
-    Layout --> Bind["C++ visibility, accessors and factory inputs"]
-    Accessors --> Bind
-    Bind --> IR["C++ IR"]
-    Fields --> Keys["Constructor positions, defaults and reader flags"]
+    Types["Record members and union cases"] --> Widths["Logical widths by type ID"]
+    Types --> Export
+    Types --> Fields["Walk members with offsets, prefixes and active cases"]
+    Widths --> Fields
+    Fields --> IR["C++ IR"]
+    Domains["Integer ranges and enum codes"] --> Fields
+    Types --> Keys["Resolve constructor arguments and inline boolean fields"]
     Keys --> Readers["Readers, constructors and documentation"]
     Defaults["Representable C++ initializers"] --> IR
     Columns["Column paths"] --> Views["Owner and view operations"] --> IR

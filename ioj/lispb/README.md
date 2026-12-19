@@ -43,10 +43,10 @@ Immutable `(define name expression)` bindings allow forward references. Imported
 
 ```lisp
 (record Foo
-  (member buffer UInt8 :count (* 1024 64)))
+  (member capacity UInt32 :default (* 1024 64)))
 ```
 
-The array count is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
+The default capacity is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
 
 #### Numeric literals
 
@@ -141,7 +141,7 @@ Each table header contains its owner, resolved column views, layout and compact 
 | `:default #cpp{...}cpp#` | Authored C++, including `#cpp{}cpp#` for `{}` | Required |
 | `(s7 :exclude true)` | Unchanged | Omitted |
 
-Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/sandbox-types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
+Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/sandbox-types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`.
 
 Use `:inline-members true` on a packed options member to expose its fields by name in the parent’s Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
 
@@ -166,7 +166,7 @@ The index enum must declare `:enum-array true` and have contiguous codes startin
 
 Packed records place members in declaration order, starting at the least significant bit.
 
-Each member takes its type's encoded width multiplied by its element count. A nested type uses its logical width even when its standalone C++ storage is wider. Use `:bits` on the enclosing type for additional space. An empty `(packed-record Padding2 :bits 2)` without a projection can occupy a gap between members. [Entity IDs](../../lispb/schema/ioj-entity-id.lispb)
+Each member occupies its type’s logical width, even when its standalone C++ storage is wider. The record width is the sum of those widths. Packed records require at least one member. A default-constructed record starts with its `:invalid-value` when supplied and zero otherwise. Records containing unions require explicit construction unless they declare an invalid value. [Entity IDs](../../lispb/schema/ioj-entity-id.lispb)
 
 A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give each case a unique nonnegative code, implicit or explicit, and an optional payload.
 
@@ -177,19 +177,17 @@ A packed `tagged-union` requires exactly one `(tag Name ...)` declaration. Give 
   (case Stop))
 ```
 
-`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The encoding uses the discriminator width plus the largest payload width. Enclosing packed records use this logical width.
+`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The payload begins immediately after the discriminator. Each case uses its resolved enum code and the union reserves space for the largest payload. Only the active payload participates in validation. Enclosing packed records use this logical width.
 
 ## Enum-keyed record members
 
 Enums preserve declaration order. An omitted `:value` starts at zero or follows the previous code by one. Generated C++ spells out every resolved code. Select optional generated operations with `:helpers`.
 
-Use `:enum-accessor (Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field's existing read and write operations.
-
-A record may map keys from several enums and may use a subset of each enum. Keys must be unique within the record, including aliases for the same enum value. When all mapped members for an enum have the same access type, use `get(key)` and `set(key, value)` with a mapped runtime key.
+Use `(member move bool :enum-accessor (DigitalAction Move))` in a packed record to generate `get(DigitalAction)` and `set(DigitalAction, bool)`. These runtime switches call the named accessors. One record can map a subset of one enum. Each numeric code must be unique and callers must supply a mapped key.
 
 ## C++ integer storage
 
-The generator selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use signed storage exactly when a code is negative. The minimum width includes all codes, including sentinels and count values. Use `:bit-width` to reserve additional encoding space. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
+The generator selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use signed storage exactly when a code is negative. The minimum width includes all declared codes. Use `:bit-width` to reserve additional encoding space. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
 
 ## Enum helpers
 
