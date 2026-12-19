@@ -16,7 +16,7 @@ struct ReaderDependency {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::ReaderDependency> {
-    static constexpr std::string_view tag{"dependent"};
+    static constexpr std::string_view tag{"reader-dependency"};
     static constexpr std::array<std::string_view, 1> field_names{"child"};
 };
 } // namespace ioj::s7

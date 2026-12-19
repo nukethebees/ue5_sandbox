@@ -95,14 +95,14 @@ inline constexpr auto enum_strings<codegen_compile_fixture::ReaderEnum, Serializ
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::EmptyReadable> {
-    static constexpr std::string_view tag{"empty"};
+    static constexpr std::string_view tag{"empty-readable"};
     static constexpr std::array<std::string_view, 0> field_names{};
 };
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::EmptyPositional> {
-    static constexpr std::string_view tag{"empty-position"};
+    static constexpr std::string_view tag{"empty-positional"};
     static constexpr std::array<std::string_view, 0> field_names{};
     static constexpr bool positional{true};
 };
@@ -110,7 +110,7 @@ struct RecordSchema<codegen_compile_fixture::EmptyPositional> {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::PositionalChild> {
-    static constexpr std::string_view tag{"position"};
+    static constexpr std::string_view tag{"positional-child"};
     static constexpr std::array<std::string_view, 2> field_names{"id", "count"};
     static constexpr bool positional{true};
 };
@@ -120,7 +120,7 @@ struct TypeReader<codegen_compile_fixture::PositionalChild>;
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::BoundedInteger> {
-    static constexpr std::string_view tag{"integer"};
+    static constexpr std::string_view tag{"bounded-integer"};
     static constexpr std::array<std::string_view, 1> field_names{"value"};
 };
 template <>

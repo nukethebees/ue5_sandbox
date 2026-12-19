@@ -24,7 +24,7 @@ using ioj::to_display_string;
 using ioj::to_serialized_string;
 using ioj::to_string;
 [[nodiscard]] constexpr std::optional<EPlainFixture>
-    try_parse_serialized_plain_fixture(std::string_view const value) noexcept {
+    try_parse_serialized_e_plain_fixture(std::string_view const value) noexcept {
     std::array<std::string_view, 2> constexpr names{"first", "readable_name"};
     return ioj::try_parse_enum<EPlainFixture>(value, names);
 }
@@ -45,7 +45,7 @@ enum class ENameOnlyFixture : ENameOnlyFixtureUnderlying {
 };
 using ioj::to_string;
 [[nodiscard]] constexpr std::optional<ENameOnlyFixture>
-    try_parse_serialized_name_only_fixture(std::string_view const value) noexcept {
+    try_parse_serialized_e_name_only_fixture(std::string_view const value) noexcept {
     std::array<std::string_view, 2> constexpr names{"first", "second"};
     return ioj::try_parse_enum<ENameOnlyFixture>(value, names);
 }
@@ -68,7 +68,7 @@ enum class EReorderedFixture : EReorderedFixtureUnderlying {
 using ioj::to_serialized_string;
 using ioj::to_string;
 [[nodiscard]] constexpr std::optional<EReorderedFixture>
-    try_parse_serialized_reordered_fixture(std::string_view const value) noexcept {
+    try_parse_serialized_e_reordered_fixture(std::string_view const value) noexcept {
     if (value == "later") {
         return EReorderedFixture::Later;
     }

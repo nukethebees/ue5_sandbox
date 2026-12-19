@@ -67,7 +67,7 @@ struct WeaponSettings {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::ScalarSettings> {
-    static constexpr std::string_view tag{"scalar"};
+    static constexpr std::string_view tag{"scalar-settings"};
     static constexpr std::array<std::string_view, 1> field_names{"health"};
 };
 template <>
@@ -83,7 +83,7 @@ struct RecordSchema<codegen_compile_fixture::EmptySettings> {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
-    static constexpr std::string_view tag{"weapon"};
+    static constexpr std::string_view tag{"weapon-settings"};
     static constexpr std::array<std::string_view, 3> field_names{
         "damage", "turn-rate", "asset-distance"};
 };

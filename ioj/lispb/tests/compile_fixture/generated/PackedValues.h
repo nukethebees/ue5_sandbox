@@ -60,7 +60,7 @@ struct FighterState : ioj::PackedValueBase<FighterState, ioj::PackedStorage<std:
         insert<decltype(entity_index_layout)>(value);
     }
     [[nodiscard]] static constexpr bool is_valid_state(PackedState const value) noexcept {
-        return value == PackedState::Zero || value == PackedState::AB || value == PackedState::Max;
+        return value == PackedState::Zero || value == PackedState::Ab || value == PackedState::Max;
     }
     [[nodiscard]] constexpr PackedState state() const noexcept {
         return extract<decltype(state_layout)>();

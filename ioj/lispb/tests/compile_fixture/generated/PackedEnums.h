@@ -13,7 +13,7 @@ using PackedStateUnderlying = std::uint8_t;
 // Logical bit width: 8.
 enum class PackedState : PackedStateUnderlying {
     Zero = 0,
-    AB = 171,
+    Ab = 171,
     Max = 255,
 };
 } // namespace codegen_compile_fixture
