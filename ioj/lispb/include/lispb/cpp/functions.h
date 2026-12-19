@@ -1,7 +1,6 @@
 #pragma once
 #include <ioj/index_span.h>
 
-#include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_flags.h>
 #include <lispb/cpp/function_implementation_id.h>
@@ -29,7 +28,6 @@ struct Functions {
     std::vector<FunctionFlags> flags;
     std::vector<TemplateId> template_declaration;
     std::vector<Expr> requires_clause;
-    std::vector<FunctionBodyLayout> body_layout;
 };
 
 } // namespace lispb::cpp::ir

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_flags.h>
 #include <lispb/cpp/function_implementation.h>
@@ -33,7 +32,6 @@ struct FunctionDefinition {
     FunctionFlags flags{};
     TemplateId template_declaration{};
     Expr requires_clause{};
-    FunctionBodyLayout body_layout{FunctionBodyLayout::expanded};
 };
 
 }

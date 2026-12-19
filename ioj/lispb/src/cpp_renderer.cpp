@@ -10,7 +10,6 @@
 #include <lispb/cpp/environment_guard.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_kind.h>
-#include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
@@ -2343,18 +2342,10 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             ASSIGN_OR_RETURN(body_context.return_destination,
                              destination_type(function.return_type, function_environment));
 
-            if (function.body_layout == FunctionBodyLayout::compact) {
-                body_context.indent_level = 0;
-                output += " { ";
-                RETURN_IF_ERROR(append_nodes(output, body, body_context, 1));
+            output += " {\n";
+            RETURN_IF_ERROR(append_nodes(output, body, body_context.indent(), 1));
 
-                output += " }";
-            } else {
-                output += " {\n";
-                RETURN_IF_ERROR(append_nodes(output, body, body_context.indent(), 1));
-
-                close("}");
-            }
+            close("}");
             break;
         }
         case NodeKind::enum_: {

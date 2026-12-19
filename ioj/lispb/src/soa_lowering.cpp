@@ -9,7 +9,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/expr.h>
-#include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
@@ -309,8 +308,7 @@ class SoaLowering : public CppIRBuilder {
                 .parameters = {parameter(
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},
                 .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {return_stmt(access)}},
-                .body_layout = FunctionBodyLayout::compact};
+                                   .body = {return_stmt(access)}}};
             children.add(add_function(accessor)).new_lines(1);
             ++index;
         }
@@ -519,8 +517,7 @@ class SoaLowering : public CppIRBuilder {
                              mask_index_expression(ctx, member))))}},
                 .exception_kind = FunctionExceptionKind::noexcept_,
                 .receiver = FunctionReceiver::static_,
-                .flags = FunctionDefinition::nodiscard_constexpr,
-                .body_layout = FunctionBodyLayout::compact};
+                .flags = FunctionDefinition::nodiscard_constexpr};
             children.new_lines(1).add(add_function(function));
         }
 

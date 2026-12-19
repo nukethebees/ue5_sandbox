@@ -404,7 +404,6 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     functions_.flags.push_back(definition.flags);
     functions_.template_declaration.push_back(definition.template_declaration);
     functions_.requires_clause.push_back(definition.requires_clause);
-    functions_.body_layout.push_back(definition.body_layout);
 
     functions_.parameters.push_back(
         ir::save_range(parameter_references_, std::span{definition.parameters}));
@@ -436,7 +435,6 @@ auto CppIR::get_view(FunctionId function) const -> FunctionView {
         .flags = functions_.flags[index],
         .template_declaration = functions_.template_declaration[index],
         .requires_clause = functions_.requires_clause[index],
-        .body_layout = functions_.body_layout[index],
     };
 }
 

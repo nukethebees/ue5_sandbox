@@ -19,7 +19,6 @@ struct FunctionView {
     FunctionFlags flags{};
     TemplateId template_declaration{};
     Expr requires_clause{};
-    FunctionBodyLayout body_layout{FunctionBodyLayout::expanded};
 };
 
 }
