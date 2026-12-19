@@ -6,6 +6,7 @@
 #include "lispb/cpp/cpp_ir.h"
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/enumerator_definition.h>
+#include <lispb/cpp/switches.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
@@ -131,15 +132,7 @@ class CppIRBuilder {
         return ir_.if_stmt(condition, then_block, is_constexpr);
     }
 
-    SwitchCaseId switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced = true) {
-        return ir_.switch_case(label, body, braced);
-    }
-
-    NodeId switch_stmt(Expr condition, std::span<SwitchCaseId const> cases) {
-        return ir_.switch_stmt(condition, cases);
-    }
-
-    NodeId switch_stmt(Expr condition, std::initializer_list<SwitchCaseId> cases) {
+    NodeId switch_stmt(Expr condition, std::span<SwitchCase const> cases) {
         return ir_.switch_stmt(condition, cases);
     }
 

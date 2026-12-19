@@ -6,6 +6,7 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/switches.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/enums.h>
@@ -359,7 +360,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     void enum_accessor(CppTypeId enumeration, bool setter) {
-        std::vector<SwitchCaseId> cases;
+        std::vector<SwitchCase> cases;
         for (auto member : graph_.records.members(type_)) {
             auto const key{graph_.records.member_accessor_key[member]};
             if (!key.value) {
@@ -367,17 +368,17 @@ class PackedEmitter : public CppIRBuilder {
             }
             auto const field{soa_namespace_name(context_.text(graph_.records.member_name[member]))};
             auto const access{setter ? invoke("set_" + field, {named("value")}) : invoke(field)};
-            cases.push_back(switch_case(
-                scope_member(enumeration, key), save_nodes({return_stmt(access)}), false));
+            cases.push_back(
+                {scope_member(enumeration, key), save_nodes({return_stmt(access)}), false});
         }
 
         cases.push_back(
-            switch_case({},
-                        save_nodes({assertion(binary(BinaryOperator::logical_and,
-                                                     literal(false),
-                                                     string_literal("Unmapped enum accessor key"))),
-                                    expr_stmt(call(std_types().unreachable))}),
-                        false));
+            {Expr{},
+             save_nodes({assertion(binary(BinaryOperator::logical_and,
+                                          literal(false),
+                                          string_literal("Unmapped enum accessor key"))),
+                         expr_stmt(call(std_types().unreachable))}),
+             false});
         std::vector<FunctionParameterId> parameters{parameter(enumeration, "key")};
         if (setter) {
             parameters.push_back(parameter(std_types().bool_, "value"));

@@ -1693,26 +1693,25 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             close("}");
             break;
         case NodeKind::switch_stmt: {
+            auto const& switches{ir_.switch_stmt_nodes_};
             output += "switch (";
-            RETURN_IF_ERROR(expr(ir_.switch_stmt_nodes_.condition[i]));
-
+            RETURN_IF_ERROR(expr(switches.conditions[i]));
             output += ") {";
-            auto const range{ir_.switch_stmt_nodes_.cases[i]};
 
-            for (auto const case_id : ir::range_values(ir_.case_references_, range)) {
+            auto const range{switches.case_ranges[i]};
+            auto const end{range.end()};
+            for (auto row{range.offset}; row < end; ++row) {
                 output += '\n';
-                if (auto const label{ir_.cases_.label[case_id.value]}) {
+                if (auto const label{switches.case_labels[row]}) {
                     output += "case ";
-                    RETURN_IF_ERROR(expr(*label));
-
+                    RETURN_IF_ERROR(expr(label));
                 } else {
                     output += "default";
                 }
 
-                auto const row{case_id.value};
-                auto const braced{ir_.cases_.braced[row]};
+                auto const braced{(switches.case_braced[row / 8] >> (row % 8)) & 1u};
                 output += braced ? ": {\n" : ":\n";
-                RETURN_IF_ERROR(scoped_nodes(ir_.cases_.body[row]));
+                RETURN_IF_ERROR(scoped_nodes(switches.case_bodies[row]));
 
                 if (braced) {
                     close("}");

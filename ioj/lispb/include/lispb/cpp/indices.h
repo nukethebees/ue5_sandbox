@@ -11,7 +11,6 @@ namespace ir {
 struct Functions;
 struct Parameters;
 struct MemberInitializers;
-struct SwitchCases;
 }
 
 // Zero denotes an absent type; live IDs are one-based indices into their owning CppTypes store.
@@ -20,6 +19,5 @@ using ExternalDeclarationId = Index<ExternalDeclarationTag>;
 using FunctionId = Index<ir::Functions>;
 using FunctionParameterId = Index<ir::Parameters>;
 using MemberInitializerId = Index<ir::MemberInitializers>;
-using SwitchCaseId = Index<ir::SwitchCases>;
 
 } // namespace lispb::cpp

@@ -13,6 +13,7 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
 #include <lispb/cpp/range_storage.h>
+#include <lispb/cpp/switches.h>
 #include <lispb/cpp/template_kind.h>
 #include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
@@ -108,20 +109,28 @@ auto CppIR::if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr
     return ir_detail::node(NodeKind::if_stmt, index);
 }
 
-auto CppIR::switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced)
-    -> SwitchCaseId {
-    SwitchCaseId const result{static_cast<std::uint32_t>(cases_.label.size())};
-    cases_.label.push_back(label);
-    cases_.body.push_back(body);
-    cases_.braced.push_back(braced);
+auto CppIR::switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> NodeId {
+    auto& switches{switch_stmt_nodes_};
+    ioj::IndexSpan const range{static_cast<std::uint32_t>(switches.case_labels.size()),
+                               static_cast<std::uint32_t>(cases.size())};
 
-    return result;
-}
+    for (auto const& entry : cases) {
+        auto const bit{switches.case_labels.size() % 8};
+        if (bit == 0) {
+            switches.case_braced.emplace_back();
+        }
 
-auto CppIR::switch_stmt(Expr condition, std::span<SwitchCaseId const> cases) -> NodeId {
-    auto const index{switch_stmt_nodes_.condition.size()};
-    switch_stmt_nodes_.condition.push_back(condition);
-    switch_stmt_nodes_.cases.push_back(ir::save_range(case_references_, cases));
+        if (entry.braced) {
+            switches.case_braced.back() |= static_cast<ir::BracedX8>(1u << bit);
+        }
+
+        switches.case_labels.push_back(entry.label);
+        switches.case_bodies.push_back(entry.body);
+    }
+
+    auto const index{switches.conditions.size()};
+    switches.conditions.push_back(condition);
+    switches.case_ranges.push_back(range);
 
     return ir_detail::node(NodeKind::switch_stmt, index);
 }
@@ -724,12 +733,13 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             collect_dependencies(if_stmt_nodes_.condition[i], result);
             break;
         case NodeKind::switch_stmt: {
-            collect_dependencies(switch_stmt_nodes_.condition[i], result);
-            auto const range{switch_stmt_nodes_.cases[i]};
+            auto const& switches{switch_stmt_nodes_};
+            collect_dependencies(switches.conditions[i], result);
+            auto const range{switches.case_ranges[i]};
 
-            for (auto const case_id : ir::range_values(case_references_, range)) {
-                if (auto const label{cases_.label[case_id.value]}) {
-                    collect_dependencies(*label, result);
+            for (auto const label : ir::range_values(switches.case_labels, range)) {
+                if (label) {
+                    collect_dependencies(label, result);
                 }
             }
             break;

@@ -16,6 +16,7 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
+#include <lispb/cpp/switches.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
@@ -32,7 +33,6 @@
 #include <cstdint>
 #include <format>
 #include <limits>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -351,17 +351,16 @@ class EnumLowering : public CppIRBuilder {
                 [&](auto id) { return unsigned_storage && code(id).magnitude == 0; })};
 
             if (predicates.size() > 4) {
-                std::vector<SwitchCaseId> cases;
+                std::vector<SwitchCase> cases;
 
                 for (auto const id : members) {
                     auto const body_block{id == members.back()
                                               ? save_nodes({return_stmt(literal(true))})
                                               : save_nodes({})};
-                    cases.push_back(switch_case(member(id), body_block, false));
+                    cases.push_back({member(id), body_block, false});
                 }
 
-                cases.push_back(
-                    switch_case(std::nullopt, save_nodes({return_stmt(literal(false))}), false));
+                cases.push_back({Expr{}, save_nodes({return_stmt(literal(false))}), false});
                 body = {switch_stmt(named("value"), cases)};
             } else {
                 auto predicate{predicates.front()};
@@ -449,18 +448,18 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.graph.enums};
         auto const values{enums.values(schema)};
         auto const& names{enums.enumerator_name};
-        std::vector<SwitchCaseId> cases;
+        std::vector<SwitchCase> cases;
         auto const count{values.size()};
         auto const step{helper == lispb::LanguageKeyword::cycle_next ? 1u : count - 1};
 
         for (std::size_t index{}; index < count; ++index) {
-            cases.push_back(switch_case(scope_member(enum_type, names[values[index]]),
-                                        save_nodes({return_stmt(scope_member(
-                                            enum_type, names[values[(index + step) % count]]))})));
+            cases.push_back({scope_member(enum_type, names[values[index]]),
+                             save_nodes({return_stmt(scope_member(
+                                 enum_type, names[values[(index + step) % count]]))})});
         }
 
-        cases.push_back(switch_case(
-            std::nullopt, save_nodes({assertion(literal(false)), return_stmt(named("value"))})));
+        cases.push_back(
+            {Expr{}, save_nodes({assertion(literal(false)), return_stmt(named("value"))})});
         FunctionDefinition const function{
             .name = name(helper == lispb::LanguageKeyword::cycle_next ? "cycle_next"
                                                                       : "cycle_previous"),

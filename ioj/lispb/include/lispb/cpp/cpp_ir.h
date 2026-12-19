@@ -42,7 +42,6 @@
 #include <lispb/cpp/returns.h>
 #include <lispb/cpp/static_assertions.h>
 #include <lispb/cpp/subscripts.h>
-#include <lispb/cpp/switch_cases.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/cpp/template_id.h>
 #include <lispb/cpp/template_id_exprs.h>
@@ -106,12 +105,7 @@ class CppIR {
     }
 
     auto if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr = false) -> NodeId;
-    auto switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced = true)
-        -> SwitchCaseId;
-    auto switch_stmt(Expr condition, std::span<SwitchCaseId const> cases) -> NodeId;
-    auto switch_stmt(Expr condition, std::initializer_list<SwitchCaseId> cases) -> NodeId {
-        return switch_stmt(condition, std::span<SwitchCaseId const>{cases});
-    }
+    auto switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> NodeId;
 
     // Annotate the following declaration without introducing bindings into its scope.
     auto macro_invocation(Syntax name, std::span<Syntax const> arguments = {}) -> Syntax;
@@ -367,7 +361,6 @@ class CppIR {
     std::unordered_map<std::uint32_t, std::vector<StringId>> scope_bindings_;
     std::vector<FunctionParameterId> parameter_references_;
     std::vector<MemberInitializerId> initializer_references_;
-    std::vector<SwitchCaseId> case_references_;
     std::vector<NodeId> children_;
     std::vector<Syntax> arguments_;
 
@@ -418,7 +411,6 @@ class CppIR {
 
     ir::Parameters parameters_;
     ir::MemberInitializers initializers_;
-    ir::SwitchCases cases_;
     ir::Functions functions_;
 };
 
@@ -445,11 +437,11 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
             visit_range(if_stmt_nodes_.then_children[i]);
             break;
         case NodeKind::switch_stmt: {
-            auto const range{switch_stmt_nodes_.cases[i]};
+            auto const range{switch_stmt_nodes_.case_ranges[i]};
             auto const end{range.end()};
 
-            for (auto c{range.offset}; c < end; ++c) {
-                visit_range(cases_.body[case_references_[c].value]);
+            for (auto row{range.offset}; row < end; ++row) {
+                visit_range(switch_stmt_nodes_.case_bodies[row]);
             }
             break;
         }
