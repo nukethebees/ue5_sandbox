@@ -87,6 +87,16 @@ auto check_complete(Diagnostics& diagnostics,
 }
 }
 
+auto storage_bits(std::uint32_t bits) -> std::uint32_t {
+    return bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
+}
+
+auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
+    return owner(type).value &&
+           (type.kind() == K::tagged_union || type.kind() == K::integer_scalar ||
+            (type.kind() == K::record && graph.records.packed[type]));
+}
+
 auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
     -> CppTypeId {
     auto const rep{representation(expression.type)};
@@ -167,10 +177,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = strings.intern(std::format("{}::{}", text(scope), text(name)));
             }
             representations[id] = {types.intern(text(name)), group};
-            if (id.kind() == K::tagged_union || id.kind() == K::integer_scalar ||
-                (id.kind() == K::record && graph.records.packed[id])) {
-                packed.try_emplace(id);
-            }
             if (id.kind() == K::record && graph.records.readers[id].needs_reader()) {
                 reader_modules.insert(group);
             }
@@ -270,14 +276,30 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 break;
         }
 
-        if (packed.contains(owner)) {
-            for (auto const& p : graph.bit_layout(owner).placements) {
-                if (this->owner(p.type).value &&
-                    (p.type.kind() == K::enum_ || boundary(p) ||
-                     (p.type.kind() == K::record && packed.contains(p.type)))) {
-                    complete.emplace_back(row, p.type);
+        if (packed_owner(graph, owner)) {
+            auto visit = [&](auto&& self, TypeId type, bool payload) -> void {
+                auto const typed{packed_owner(graph, type)};
+                if (type != owner && this->owner(type).value &&
+                    (type.kind() == K::enum_ || (typed && type.kind() != K::integer_scalar))) {
+                    complete.emplace_back(row, type);
+                    if (typed && (payload || type.kind() == K::tagged_union)) {
+                        return;
+                    }
                 }
-            }
+                if (type.kind() == K::record) {
+                    for (auto member : graph.records.members[type]) {
+                        self(self, children.type.type(member), false);
+                    }
+                } else if (type.kind() == K::tagged_union) {
+                    self(self, children.type.type(graph.tagged_unions.tag[type]), false);
+                    for (auto member : graph.tagged_unions.cases[type]) {
+                        if (auto const target{children.type.type(member)}; is_valid(target)) {
+                            self(self, target, true);
+                        }
+                    }
+                }
+            };
+            visit(visit, owner, false);
         }
     }
 

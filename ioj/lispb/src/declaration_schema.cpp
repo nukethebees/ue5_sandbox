@@ -78,27 +78,15 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
     auto text = [&](auto id) { return std::string{strings.view(id)}; };
     auto const id{graph.name(declaration)};
     auto const name{text(id)};
-    auto const packed_names = [&]() -> std::vector<StringId> {
-        return {
-            id,
-            strings.intern(std::format("detail::{}Base", name)),
-            strings.intern(std::format("detail::{}_default_raw_value", soa_namespace_name(name)))};
-    };
 
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
             return {id, strings.intern(name + "Underlying")};
         case LanguageKeyword::enum_array:
-            return {id};
         case LanguageKeyword::record:
-            if (graph.records.packed[declaration]) {
-                return packed_names();
-            }
-
-            return {id};
         case LanguageKeyword::tagged_union:
         case LanguageKeyword::integer_scalar:
-            return packed_names();
+            return {id};
         case LanguageKeyword::table:
             return soa_generated_cpp_names(strings, graph, declaration);
         default:

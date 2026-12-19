@@ -252,6 +252,132 @@ class Validator {
         return {};
     }
 
+    auto validate_packed(TypeId owner) -> DiagnosticId {
+        using Result = DiagnosticId;
+        using K = LanguageKeyword;
+        auto const bits{graph_.bit_width(owner)};
+        auto const name{text(graph_.name(owner))};
+        if (!bits || bits > 64) {
+            return diagnostics_
+                .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>({},
+                                                                                             name);
+        }
+        std::set<std::string> names{"Base",
+                                    "extract",
+                                    "insert",
+                                    "storage",
+                                    "storage_type",
+                                    "packed_integer_tag",
+                                    "raw_value",
+                                    "from_raw",
+                                    "from_canonical_raw",
+                                    "is_valid",
+                                    "value_"};
+        if (owner.kind() == K::record) {
+            if (auto const invalid{graph_.records.invalid_value[owner]}) {
+                if (*invalid > integer_mask(cpp::storage_bits(bits))) {
+                    return diagnostics_
+                        .add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>({}, name);
+                }
+                names.insert("invalid_value");
+            }
+            if (is_valid(graph_.records.accessor_enum[owner])) {
+                names.insert({"get", "set"});
+            }
+        } else if (owner.kind() == K::integer_scalar) {
+            names.insert({"value_type", "value_layout", "value", "set_value", "is_valid_value"});
+        }
+
+        if (!names.insert(name).second) {
+            return diagnostics_
+                .add<DiagnosticKind::owning_type_name_collides_with_generated_cpp_member>(
+                    {}, name, name);
+        }
+        if (owner.kind() == K::integer_scalar) {
+            for (auto const& code : graph_.integer_scalars.named_codes[owner]) {
+                if (!names.insert(text(code.name)).second) {
+                    return diagnostics_.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
+                        {}, text(code.name), name);
+                }
+            }
+            return {};
+        }
+
+        auto const& children{semantic_.children};
+        auto visit = [&](auto&& self,
+                         TypeId type,
+                         std::string const& prefix,
+                         bool writable) -> DiagnosticId {
+            auto field = [&](ResolvedChildId id, bool mutable_field, bool payload) -> DiagnosticId {
+                auto const path{prefix + soa_namespace_name(view(children.name[id]))};
+                auto const target{children.type.type(id)};
+                auto const kind{target.kind()};
+                auto const typed{output.packed_owner(graph_, target)};
+                if (payload && (kind != K::tagged_union || typed) &&
+                    !names.insert("make_" + path).second) {
+                    return diagnostics_
+                        .add<DiagnosticKind::flattened_packed_factory_name_collision>(
+                            {}, path, name);
+                }
+                if (!is_valid(target)) {
+                    return {};
+                }
+                if (kind == K::enum_ &&
+                    graph_.enums.metadata.minimum_value()[Enums::Indexing::offset(target)]
+                        .negative) {
+                    return diagnostics_
+                        .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
+                            {}, text(graph_.name(target)));
+                }
+                auto add = [&](std::string const& symbol) -> DiagnosticId {
+                    if (!names.insert(symbol).second) {
+                        return diagnostics_
+                            .add<DiagnosticKind::flattened_packed_cpp_name_collision_at>(
+                                {}, path, symbol, name);
+                    }
+                    return {};
+                };
+                RETURN_IF_ERROR(add(path + "_layout"));
+                if (typed || (kind != K::record && kind != K::tagged_union)) {
+                    RETURN_IF_ERROR(add(path));
+                    if (mutable_field) {
+                        RETURN_IF_ERROR(add("set_" + path));
+                    }
+                }
+                if (kind == K::integer_scalar || kind == K::enum_) {
+                    RETURN_IF_ERROR(add("is_valid_" + path));
+                }
+                if (kind == K::integer_scalar) {
+                    for (auto const& code : graph_.integer_scalars.named_codes[target]) {
+                        RETURN_IF_ERROR(add(path + "_" + text(code.name)));
+                    }
+                }
+                if (typed && (payload || kind == K::tagged_union)) {
+                    return {};
+                }
+                if (kind == K::record && graph_.records.invalid_value[target]) {
+                    RETURN_IF_ERROR(add(path + "_invalid_value"));
+                }
+                if (kind == K::record || kind == K::tagged_union) {
+                    return self(self, target, path + "_", mutable_field);
+                }
+                return {};
+            };
+            if (type.kind() == K::record) {
+                for (auto member : graph_.records.members[type]) {
+                    RETURN_IF_ERROR(field(member, writable, false));
+                }
+            } else {
+                RETURN_IF_ERROR(field(graph_.tagged_unions.tag[type], false, false));
+                for (auto member : graph_.tagged_unions.cases[type]) {
+                    RETURN_IF_ERROR(field(member, false, true));
+                }
+            }
+            return {};
+        };
+        return visit(visit, owner, "", true);
+    }
+
     auto validate_record(lispb::TypeId const& record, cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -408,6 +534,10 @@ class Validator {
         auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
 
         for (auto const declaration : module.order) {
+            if (output.packed_owner(graph_, declaration)) {
+                RETURN_IF_ERROR(validate_packed(declaration));
+            }
+
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
@@ -424,32 +554,13 @@ class Validator {
             for (auto const generated_name : generated_cpp_names(strings_, graph_, declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
-                auto const helper{declaration.kind() != LanguageKeyword::table &&
-                                  relative_name.starts_with("detail::")};
-                auto namespace_collision{packed_helper_namespaces_.contains(qualified_name) &&
-                                         declaration.kind() != LanguageKeyword::table};
-
-                if (helper) {
-                    auto const scope{prefix + "detail"};
-                    auto const existing_scope{generated_names.find(scope)};
-                    namespace_collision = namespace_collision ||
-                                          (existing_scope != generated_names.end() &&
-                                           existing_scope->second.kind() != LanguageKeyword::table);
-                    packed_helper_namespaces_.insert(scope);
-                    packed_helper_names_.insert(qualified_name);
-                }
-
                 auto const [existing,
                             inserted]{generated_names.emplace(qualified_name, declaration)};
                 // Preserve ordinary cross-module ambiguity handling while reserving SoA scopes.
                 auto const soa_collision{!inserted &&
                                          (declaration.kind() == LanguageKeyword::table ||
                                           existing->second.kind() == LanguageKeyword::table)};
-                auto const helper_collision{!inserted &&
-                                            packed_helper_names_.contains(qualified_name) &&
-                                            graph_.name(existing->second) != name};
-                if (!local_generated_names.insert(generated_name).second || soa_collision ||
-                    helper_collision || namespace_collision) {
+                if (!local_generated_names.insert(generated_name).second || soa_collision) {
                     return diagnostics_.add<DiagnosticKind::generated_cpp_name_collision_in_module>(
                         {}, text(settings.header), text(generated_name));
                 }
@@ -522,7 +633,7 @@ class Validator {
             }
             RETURN_IF_ERROR(validate_output(header, generated_names, types));
         }
-        return cpp::project_packed(diagnostics_, graph_, output);
+        return {};
     }
 
   private:
@@ -530,9 +641,6 @@ class Validator {
     TypeGraph const& graph_;
     SemanticModel const& semantic_;
     lispb::Strings& strings_;
-
-    std::set<std::string> packed_helper_names_;
-    std::set<std::string> packed_helper_namespaces_;
 };
 
 } // namespace
