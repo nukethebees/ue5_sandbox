@@ -1,6 +1,7 @@
 #include "cpp_export.h"
 
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/records.h>
@@ -151,11 +152,11 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         header.include_path = strings.intern(module_include_path(text(header.file.header)));
         auto const scope{header.file.namespace_name};
         for (auto id : header.declarations) {
-            auto name{graph.name(id)};
+            auto name{pascal_case(text(graph.name(id)))};
             if (scope.value) {
-                name = strings.intern(std::format("{}::{}", text(scope), text(name)));
+                name = std::format("{}::{}", text(scope), name);
             }
-            representations[graph.index(id)] = {types.intern(text(name)), group};
+            representations[graph.index(id)] = {types.intern(name), group};
         }
     }
 

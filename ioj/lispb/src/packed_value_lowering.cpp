@@ -6,6 +6,7 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/identifiers.h>
 #include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/declaration_schema.h>
@@ -25,6 +26,7 @@
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -44,7 +46,7 @@ class PackedEmitter : public CppIRBuilder {
         , context_{ctx}
         , graph_{ctx.graph}
         , type_{type}
-        , name_{ctx.text(graph_.name(type))} {}
+        , name_{pascal_case(ctx.text(graph_.name(type)))} {}
 
     auto emit() -> ErrorOr<Nodes> {
         using Result = ErrorOr<Nodes>;
@@ -75,6 +77,10 @@ class PackedEmitter : public CppIRBuilder {
                      member_access(named("storage"), "default_raw_value"));
         }
 
+        if (scalar_owner()) {
+            reserve_name("value_type");
+        }
+
         Predicate validity;
         ASSIGN_OR_RETURN(validity,
                          scalar_owner() ? field(type_, "value", 0, {}, true, false)
@@ -86,6 +92,10 @@ class PackedEmitter : public CppIRBuilder {
                                                FunctionReceiver::const_,
                                                {},
                                                {return_stmt(*all({base_valid, validity}))}));
+        }
+
+        if (!validity) {
+            reserve_name("is_valid");
         }
 
         if (type_.kind() == K::record) {
@@ -102,6 +112,12 @@ class PackedEmitter : public CppIRBuilder {
             constructor("", selection);
         }
         comparison(!scalar_owner() || !graph_.integer_scalars.signedness[row]);
+
+        if (!collision_.empty()) {
+            return err<Result>(
+                context_.diagnostics.add<DiagnosticKind::collides_with_generated_api>(
+                    {}, name_, collision_));
+        }
 
         Nodes members{access()};
         members.append_range(metadata_);
@@ -136,10 +152,10 @@ class PackedEmitter : public CppIRBuilder {
 
     auto scalar_owner() const -> bool { return type_.kind() == K::integer_scalar; }
     auto path(std::string const& prefix, std::uint32_t id) const -> std::string {
-        return prefix + soa_namespace_name(context_.text(graph_.records.member_name[id]));
+        return prefix + snake_case(context_.text(graph_.records.member_name[id]));
     }
     auto case_path(std::string const& prefix, std::uint32_t value) const -> std::string {
-        return prefix + soa_namespace_name(context_.text(graph_.enums.enumerator_name[value]));
+        return prefix + snake_case(context_.text(graph_.enums.enumerator_name[value]));
     }
     auto record_invalid(TypeId logical) const -> std::optional<std::uint64_t> {
         return logical.kind() == K::record ? graph_.records.invalid_value[logical.index()]
@@ -274,7 +290,14 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
 
+    void reserve_name(std::string const& name) {
+        if (is_reserved_identifier(name) || !names_.insert(name).second) {
+            collision_ = name;
+        }
+    }
+
     void constant(std::string const& name, CppTypeId target, Syntax initializer) {
+        reserve_name(name);
         metadata_.push_back(constexpr_member(target, text(name), initializer));
     }
 
@@ -337,6 +360,7 @@ class PackedEmitter : public CppIRBuilder {
                        FunctionReceiver receiver,
                        std::span<FunctionParameterId const> parameters,
                        Nodes const& body) -> NodeId {
+        reserve_name(name);
         FunctionFlags flags;
         flags.set_is_constexpr(true);
         flags.set_is_nodiscard(result != std_types().void_);
@@ -376,10 +400,11 @@ class PackedEmitter : public CppIRBuilder {
             if (!key.value) {
                 continue;
             }
-            auto const field{soa_namespace_name(context_.text(graph_.records.member_name[member]))};
+            auto const field{snake_case(context_.text(graph_.records.member_name[member]))};
             auto const access{setter ? invoke("set_" + field, {named("value")}) : invoke(field)};
-            cases.push_back(
-                {scope_member(enumeration, key), save_nodes({return_stmt(access)}), false});
+            cases.push_back({scope_member(enumeration, pascal_case(context_.text(key))),
+                             save_nodes({return_stmt(access)}),
+                             false});
         }
 
         cases.push_back(
@@ -484,7 +509,7 @@ class PackedEmitter : public CppIRBuilder {
 
             for (auto const& code : scalars.named_codes[row]) {
                 if (code.value < minimum || code.value > maximum) {
-                    auto const name{qualify(context_.text(code.name))};
+                    auto const name{qualify(snake_case(context_.text(code.name)))};
                     alternatives.push_back(binary(BinaryOperator::equal, expression, named(name)));
                 }
             }
@@ -514,7 +539,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const enumerators{domains.values(enumeration)};
                 std::vector<Predicate> checks;
                 for (auto const id : enumerators) {
-                    auto const enumerator{context_.text(domains.enumerator_name[id])};
+                    auto const enumerator{pascal_case(context_.text(domains.enumerator_name[id]))};
                     auto const projected{context_.output.representation(graph_, scalar).type !=
                                          CppTypeId{}};
                     auto const enumerator_value{
@@ -560,8 +585,9 @@ class PackedEmitter : public CppIRBuilder {
         auto const layout{name + "_layout"};
         if (logical.kind() == K::integer_scalar) {
             for (auto const& code : graph_.integer_scalars.named_codes[row]) {
-                constant(
-                    prefix + context_.text(code.name), decoded, cast(decoded, integer(code.value)));
+                constant(prefix + snake_case(context_.text(code.name)),
+                         decoded,
+                         cast(decoded, integer(code.value)));
             }
         }
         auto const checked{needs_check(logical)};
@@ -601,7 +627,8 @@ class PackedEmitter : public CppIRBuilder {
 
     auto tag_code(TypeId tag, std::uint32_t id) -> Expr {
         if (context_.output.representation(graph_, tag).type != CppTypeId{}) {
-            return scope_member(value_type(tag), graph_.enums.enumerator_name[id]);
+            return scope_member(value_type(tag),
+                                pascal_case(context_.text(graph_.enums.enumerator_name[id])));
         }
         return cast(value_type(tag), integer(graph_.enums.enumerator_code[id]));
     }
@@ -861,6 +888,15 @@ class PackedEmitter : public CppIRBuilder {
     TypeGraph const& graph_;
     TypeId type_;
     std::string name_;
+    std::set<std::string> names_{"packed_integer_tag",
+                                 "storage_type",
+                                 "storage",
+                                 "raw_value",
+                                 "from_raw",
+                                 "from_canonical_raw",
+                                 "extract",
+                                 "insert"};
+    std::string collision_;
     Nodes metadata_;
     Nodes constructors_;
     Nodes operators_;

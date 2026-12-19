@@ -9,6 +9,7 @@
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -54,7 +55,7 @@ class SoaApiLowering : public CppIRBuilder {
             std::vector<Syntax> args;
 
             for (auto member : soas.members(schema)) {
-                auto const name{ctx.text(soas.column_name[member])};
+                auto const name{snake_case(ctx.text(soas.column_name[member]))};
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
 
@@ -101,7 +102,8 @@ class SoaApiLowering : public CppIRBuilder {
 
             auto expand = [&](auto&& self, TypeId table, auto receiver) -> void {
                 for (auto member : soas.members(table)) {
-                    auto value{member_access(receiver, soas.column_equivalent_member[member])};
+                    auto value{member_access(
+                        receiver, snake_case(ctx.text(soas.column_equivalent_member[member])))};
                     if (soas.column_equivalent_accessor[member]) {
                         value = call(value);
                     }

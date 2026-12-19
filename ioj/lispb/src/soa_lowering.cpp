@@ -38,7 +38,7 @@ class SoaLowering : public CppIRBuilder {
         NodeListBuilder header;
 
         auto const& soas{ctx.graph.soas};
-        auto const namespace_name{store_text(soa_namespace_name(ctx.text(ctx.graph.name(schema))))};
+        auto const namespace_name{store_text(snake_case(ctx.text(ctx.graph.name(schema))))};
         NodeListBuilder views;
         NodeListBuilder declarations;
 
@@ -65,7 +65,7 @@ class SoaLowering : public CppIRBuilder {
         auto const scope{
             ctx.output.headers[ctx.output.owner(ctx.graph, schema).value].file.namespace_name};
         return (scope.value ? ctx.text(scope) + "::" : "") +
-               soa_namespace_name(ctx.text(ctx.graph.name(schema)));
+               snake_case(ctx.text(ctx.graph.name(schema)));
     }
 
     void describe_columns(LoweringContext& ctx,
@@ -78,7 +78,7 @@ class SoaLowering : public CppIRBuilder {
         };
 
         for (auto member : soas.members(schema)) {
-            auto label{indent + ctx.text(soas.column_name[member]) + ":"};
+            auto label{indent + snake_case(ctx.text(soas.column_name[member])) + ":"};
             auto const child{soas.nested(member)};
             if (!is_valid(child)) {
                 result.add(
@@ -153,7 +153,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_container(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const owner_name{ctx.graph.name(schema)};
+        auto const owner_name{pascal_case(ctx.text(ctx.graph.name(schema)))};
         auto const scope{schema_namespace(ctx, schema)};
 
         NodeListBuilder children;
@@ -161,7 +161,7 @@ class SoaLowering : public CppIRBuilder {
             named_type("ioj::soa::Owner", NameOrigin::global, {store_text("ioj/soa/storage.h")}),
             {named_type(scope + "::CompactView", NameOrigin::global),
              named_type(scope + "::CompactConstView", NameOrigin::global)})};
-        auto const base{soa_row_operations(ctx, SoaReceiver::owner, ctx.text(owner_name), owner)};
+        auto const base{soa_row_operations(ctx, SoaReceiver::owner, owner_name, owner)};
         children.add(using_import(named_type("implementation_type::implementation_type")));
 
         auto const created_record{add_record(
@@ -213,7 +213,7 @@ class SoaLowering : public CppIRBuilder {
         auto emit =
             [&](auto&& self, TypeId table, std::string const& prefix, auto receiver) -> void {
             for (auto member : soas.members(table)) {
-                auto const name{ctx.text(soas.column_name[member])};
+                auto const name{snake_case(ctx.text(soas.column_name[member]))};
                 auto const path{prefix + name};
                 auto const access{member_call(receiver, name)};
                 if (auto const child{soas.nested(member)}; is_valid(child)) {
@@ -259,7 +259,7 @@ class SoaLowering : public CppIRBuilder {
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
             FunctionDefinition const accessor{
-                .name = this->name(soas.column_name[member]),
+                .name = this->name(snake_case(ctx.text(soas.column_name[member]))),
                 .return_type = intern_type("auto"),
                 .parameters = {parameter(
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},

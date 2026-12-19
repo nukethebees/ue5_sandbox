@@ -12,6 +12,7 @@
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -75,16 +76,16 @@ class ModuleLowering : public CppIRBuilder {
         auto const alias{template_type(
             named_type("ioj::EnumArray", NameOrigin::global, {store_text("ioj/enum_array.h")}),
             {value, index})};
-        return {.header = {using_declaration(ctx.graph.name(array), alias)}};
+        return {.header = {using_declaration(
+                    store_text(pascal_case(ctx.text(ctx.graph.name(array)))), alias)}};
     }
 
-    auto generated_forward_declarations(HeaderId header,
-                                        TypeGraph const& graph,
-                                        CppExport const& output) -> detail::DeclarationEmission {
+    auto generated_forward_declarations(detail::LoweringContext& ctx)
+        -> detail::DeclarationEmission {
         NodeListBuilder decls;
 
-        for (auto node : output.headers[header.value].forwards) {
-            decls.add(forward_declaration(name(graph.name(node))));
+        for (auto node : ctx.output.headers[ctx.header.value].forwards) {
+            decls.add(forward_declaration(name(pascal_case(ctx.text(ctx.graph.name(node))))));
         }
 
         return {.header = decls.build()};
@@ -163,8 +164,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     std::vector<CppFileDefinition> result;
     for (std::uint32_t row{}; row < header_count; ++row) {
         ctx.header = HeaderId{row};
-        emissions[row].front() =
-            emitter.generated_forward_declarations(ctx.header, graph, ctx.output);
+        emissions[row].front() = emitter.generated_forward_declarations(ctx);
         for (auto& file :
              detail::assemble_module(ctx, headers[row].file, emissions[row], exports)) {
             result.push_back(std::move(file));

@@ -9,6 +9,7 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
@@ -38,14 +39,15 @@ class RecordLowering : public CppIRBuilder {
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.graph.records};
         auto const row{record_id.index()};
-        auto const name{ctx.text(ctx.graph.name(record_id))};
+        auto const name{pascal_case(ctx.text(ctx.graph.name(record_id)))};
         NodeListBuilder members;
 
         if (records.generate_member_names[row]) {
             std::vector<Syntax> names;
 
             for (auto const field : records.members(record_id)) {
-                names.push_back(string_literal(records.member_name[field]));
+                names.push_back(
+                    string_literal(store_text(snake_case(ctx.text(records.member_name[field])))));
             }
 
             auto const array_type{template_type(
@@ -75,7 +77,10 @@ class RecordLowering : public CppIRBuilder {
                 default_syntax = lower_initializer(ctx.ir, ctx.semantic.initializers, initializer);
             }
 
-            members.add(instance_member(type, records.member_name[member], default_syntax));
+            members.add(
+                instance_member(type,
+                                store_text(snake_case(ctx.text(records.member_name[member]))),
+                                default_syntax));
         }
 
         members.append(lower_posts(ctx, record_id));
