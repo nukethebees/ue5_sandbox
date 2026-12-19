@@ -168,7 +168,6 @@ set(sandbox_code
   ${schema}/ioj-simulation-model.lispb
   ${schema}/expression-types.lispb
   ${schema}/level-inputs.lispb
-  ${schema}/profile-saves.lispb
   ${schema}/expression-handles.lispb
   ${schema}/packed-index-handle.lispb
   ${schema}/latch-types.lispb
