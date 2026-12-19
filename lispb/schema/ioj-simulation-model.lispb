@@ -1,3 +1,4 @@
+(import index-span IndexSpan)
 (import ioj-entity-type EntityType)
 (import ioj-levels Team)
 (import ioj-simulation-enums BoostBrakeState)
@@ -138,11 +139,6 @@
   :comparison equality
   (member team Team :default #cpp{Team::White}cpp#)
   (member type EntityType :default #cpp{EntityType::Turret}cpp#))
-
-(record IndexSpan
-  :comparison three-way
-  (member offset UInt32 :default 0)
-  (member count UInt32 :default 0))
 
 (record NavigationCounters
   (member separating_fighter_count Int32 :default 0)

@@ -1,18 +1,16 @@
+(import index-span IndexSpan)
 (import packed-flags packed-flags)
-(external-type string_id)
-(external-type index_span)
+
+(integer-scalar string_id :bit-width 32)
 
 (packed-record S7ExportFlags (packed-flags positional registration_only))
 (packed-record S7FieldFlags (packed-flags positive nonnegative finite allow_none))
 
-(table CompilationFiles
-  (column names string_id)
-  (column tokens index_span)
-  (column roots index_span))
+(table CompilationFiles (column names string_id) (column tokens IndexSpan) (column roots IndexSpan))
 
 (export-cpp
   (map string_id "lispb::StringId" :header "lispb/indices.h")
-  (map index_span "ioj::IndexSpan" :header "ioj/index_span.h")
+  (map IndexSpan "ioj::IndexSpan" :header "ioj/index_span.h")
   (header "compilation_files.h" (namespace lispb CompilationFiles))
   (header "s7_export_flags.h" (namespace lispb S7ExportFlags))
   (header "s7_field_flags.h" (namespace lispb S7FieldFlags)))

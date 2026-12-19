@@ -1,0 +1,6 @@
+(import common-scalars UInt32)
+
+(record IndexSpan
+  :comparison three-way
+  (member offset UInt32 :default 0)
+  (member count UInt32 :default 0))
