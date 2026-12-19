@@ -26,6 +26,29 @@ auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
     return key;
 }
 
+auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaInitializer {
+    auto const& records{graph.records};
+    auto const value{records.member_initializer[field]};
+    if (value.kind == InitializerKind::target) {
+        return {};
+    }
+
+    if (value.kind == InitializerKind::type_default) {
+        auto const ref{records.member_type[field]};
+        if (ref.type.kind() == LanguageKeyword::external_type && ref.plain()) {
+            return graph.external_defaults[ref.type];
+        }
+    }
+
+    return value;
+}
+
+auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaInitializer value)
+    -> bool {
+    return value.kind == InitializerKind::target &&
+           strings.view(semantic.initializers.texts[value.index]) == ":none";
+}
+
 auto needs_construction(Records const& records, RecordArgument const& argument) -> bool {
     return argument.kind != ArgumentKind::excluded && !argument.storage.value &&
            records.member_initializer[argument.member].kind == InitializerKind::absent;
@@ -191,24 +214,15 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
             }
         }
 
-        auto value{records.member_initializer[member]};
-        if (value.kind == InitializerKind::target) {
-            value = {};
-        } else if (value.kind == InitializerKind::type_default) {
-            auto const reference{records.member_type[member]};
-            auto const target{reference.type};
-            if (target.kind() == LanguageKeyword::external_type && reference.plain()) {
-                value = graph.external_defaults[target];
-            }
-
-            if (value.kind == InitializerKind::type_default ||
-                value.kind == InitializerKind::absent) {
-                return diagnostics.add<DiagnosticKind::missing_s7_default>(
-                    {},
-                    name,
-                    diagnostics.strings().view(field),
-                    diagnostics.strings().view(graph.name(target)));
-            }
+        auto const value{scheme_default(graph, member)};
+        if (records.member_initializer[member].kind == InitializerKind::type_default &&
+            (value.kind == InitializerKind::type_default ||
+             value.kind == InitializerKind::absent)) {
+            return diagnostics.add<DiagnosticKind::missing_s7_default>(
+                {},
+                name,
+                diagnostics.strings().view(field),
+                diagnostics.strings().view(graph.name(records.member_type.type(member))));
         }
 
         auto const required{!constructor.value ? positional || value.kind == InitializerKind::absent
@@ -226,10 +240,7 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
 
         result.push_back({path, value, required ? ArgumentKind::required : ArgumentKind::optional});
 
-        auto& argument{result.back()};
-        argument.allows_none =
-            value.kind == InitializerKind::target &&
-            diagnostics.strings().view(semantic.initializers.texts[value.index]) == ":none";
+        result.back().allows_none = allows_none(diagnostics.strings(), semantic, value);
     }
 
     records.argument_ranges[record] = declaration_range(start, result.size());

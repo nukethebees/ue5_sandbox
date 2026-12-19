@@ -32,6 +32,14 @@ struct Records {
 
     auto members(TypeId id) const { return declaration_ids<RecordMemberId>(member_ranges[id]); }
 
+    auto fields(RecordMemberId member) const {
+        if (member_visibility[member] == MemberVisibility::inline_members) {
+            return members(member_type.type(member));
+        }
+
+        return declaration_ids<RecordMemberId>({MemberIndexing::offset(member), 1});
+    }
+
     auto arguments(TypeId id) const -> std::span<RecordArgument const> {
         auto const range{argument_ranges[id]};
         return std::span{argument_values}.subspan(range.offset, range.count);

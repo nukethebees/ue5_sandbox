@@ -26,6 +26,12 @@ struct RecordArgument : RecordFieldPath {
 
 auto scheme_field_name(Strings const& strings, StringId name) -> std::string;
 
+class SemanticModel;
+class TypeGraph;
+auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaInitializer;
+auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaInitializer value)
+    -> bool;
+
 struct Records;
 auto needs_construction(Records const& records, RecordArgument const& argument) -> bool;
 auto needs_reader(Records const& records, TypeId record) -> bool;

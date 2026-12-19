@@ -66,38 +66,37 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
         result += strings.view(graph.records.s7_projection[type]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
-        for (auto const& path : graph.records.arguments(type)) {
-            auto const member{path.member};
-            if (path.kind == ArgumentKind::excluded) {
-                continue;
-            }
-
-            auto const key{scheme_field_name(strings, graph.records.member_name[path.member])};
-
-            auto const member_type{graph.records.member_type.type(member)};
-
-            result += graph.records.s7_projection[type]->positional ? "| `" : "| `:";
-            result += key + "` | `";
-            result += strings.view(graph.name(member_type));
-            result += "` |";
-
-            auto const enumeration{member_type};
-            if (enumeration.kind() == lispb::LanguageKeyword::record &&
-                graph.records.s7_projection[enumeration] &&
-                std::find(records.begin(), records.end(), member_type) == records.end()) {
-                records.push_back(member_type);
-            }
-
-            if (enumeration.kind() == lispb::LanguageKeyword::enum_) {
-                auto const& enums{graph.enums};
-                for (auto const value : enums.values(enumeration)) {
-                    result += " `'";
-                    result += strings.view(enums.spelling(value));
-                    result += '`';
+        for (auto const member : graph.records.members(type)) {
+            for (auto const field : graph.records.fields(member)) {
+                if (graph.records.member_s7[field].flags.exclude()) {
+                    continue;
                 }
-            }
 
-            result += " |\n";
+                auto const key{scheme_field_name(strings, graph.records.member_name[field])};
+                auto const member_type{graph.records.member_type.type(field)};
+
+                result += graph.records.s7_projection[type]->positional ? "| `" : "| `:";
+                result += key + "` | `";
+                result += strings.view(graph.name(member_type));
+                result += "` |";
+
+                if (member_type.kind() == LanguageKeyword::record &&
+                    graph.records.s7_projection[member_type] &&
+                    !std::ranges::contains(records, member_type)) {
+                    records.push_back(member_type);
+                }
+
+                if (member_type.kind() == LanguageKeyword::enum_) {
+                    auto const& enums{graph.enums};
+                    for (auto const value : enums.values(member_type)) {
+                        result += " `'";
+                        result += strings.view(enums.spelling(value));
+                        result += '`';
+                    }
+                }
+
+                result += " |\n";
+            }
         }
     }
 
