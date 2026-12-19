@@ -106,11 +106,11 @@ TEST_F(ExprTest, SharesIntegerEmissionAcrossWidthsAndConversions) {
 }
 
 TEST_F(ExprTest, UsesEnumUnderlyingTypeForStructuredInitializers) {
-    auto const values{ir_.enumeration(
-        ir_.store_text("Value"),
-        types_.std.u8,
-        {ir_.enumerator(ir_.store_text("First"), ir_.literal(std::uint64_t{7})),
-         ir_.enumerator(ir_.store_text("Second"), ir_.authored_fragment("1 << 3"))})};
+    auto const values{
+        ir_.enumeration(ir_.store_text("Value"),
+                        types_.std.u8,
+                        {{ir_.store_text("First"), ir_.literal(std::uint64_t{7})},
+                         {ir_.store_text("Second"), ir_.authored_fragment("1 << 3")}})};
     expect_rendered(values,
                     "enum class Value : std::uint8_t {\n"
                     "    First = 7,\n"

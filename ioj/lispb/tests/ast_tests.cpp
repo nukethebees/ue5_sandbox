@@ -454,8 +454,8 @@ TEST_F(AstTest, RendersEnumsAndExportedFreeFunctions) {
         ir_.enumeration(ir_.strings.intern("EMode"),
                         types_.intern("uint8", {types_.dependency("uint8", "CoreMinimal.h")}),
                         {
-                            ir_.enumerator(ir_.strings.intern("First"), ir_.literal(1)),
-                            ir_.enumerator(ir_.strings.intern("Second")),
+                            {ir_.strings.intern("First"), ir_.literal(1)},
+                            {ir_.strings.intern("Second")},
                         },
                         ir_.strings.intern("PROJECT_API"))};
 
@@ -477,6 +477,45 @@ TEST_F(AstTest, RendersEnumsAndExportedFreeFunctions) {
                     "auto to_string_view() -> FStringView {\n\n}");
     expect_rendered(ir_.namespace_node(ir_.strings.intern(""), {ir_.raw("int value;")}),
                     "namespace {\nint value;\n} // namespace");
+}
+
+TEST_F(AstTest, KeepsEnumValuesAndInitializerDependenciesIndependent) {
+    auto const mode_base{types_.dependency("mode_base", "Mode.h")};
+    auto const state_base{types_.dependency("state_base", "State.h")};
+    auto const mode{
+        ir_.enumeration(ir_.store_text("Mode"),
+                        types_.std.int_,
+                        {
+                            {ir_.store_text("Manual"), ir_.name("mode_base", {mode_base})},
+                            {ir_.store_text("Automatic")},
+                        })};
+    auto const state{
+        ir_.enumeration(ir_.store_text("State"),
+                        types_.std.int_,
+                        {
+                            {ir_.store_text("Idle")},
+                            {ir_.store_text("Running"), ir_.name("state_base", {state_base})},
+                            {ir_.store_text("Paused")},
+                        })};
+
+    expect_rendered(mode,
+                    "enum class Mode : int {\n"
+                    "    Manual = mode_base,\n"
+                    "    Automatic,\n"
+                    "};");
+    expect_rendered(state,
+                    "enum class State : int {\n"
+                    "    Idle,\n"
+                    "    Running = state_base,\n"
+                    "    Paused,\n"
+                    "};");
+
+    std::vector<TypeDependencyId> mode_dependencies;
+    std::vector<TypeDependencyId> state_dependencies;
+    ir_.collect_dependencies(mode, mode_dependencies);
+    ir_.collect_dependencies(state, state_dependencies);
+    EXPECT_EQ(mode_dependencies, std::vector{mode_base});
+    EXPECT_EQ(state_dependencies, std::vector{state_base});
 }
 
 struct NamespaceCase {
