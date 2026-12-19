@@ -33,7 +33,6 @@ auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaIn
     -> bool;
 
 struct Records;
-auto needs_construction(Records const& records, RecordArgument const& argument) -> bool;
-auto needs_reader(Records const& records, TypeId record) -> bool;
+auto needs_construction(Records const& records, RecordMemberId member) -> bool;
 
 }

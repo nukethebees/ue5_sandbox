@@ -4,7 +4,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
-#include <lispb/record_fields.h>
 #include <lispb/records.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -13,6 +12,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
+#include <set>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -163,7 +163,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         representations[id] = {types.intern(name, includes), {}};
     }
 
-    std::set<HeaderId> reader_modules;
     headers.reserve(requests.headers.size());
     for (auto& request : requests.headers) {
         auto& header{headers.emplace_back()};
@@ -177,9 +176,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = strings.intern(std::format("{}::{}", text(scope), text(name)));
             }
             representations[id] = {types.intern(text(name)), group};
-            if (id.kind() == K::record && needs_reader(graph.records, id)) {
-                reader_modules.insert(group);
-            }
         }
     }
 
@@ -308,40 +304,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     auto const required{
         lispb::detail::dependency_ranges(graph.slot_count(), std::move(complete), false)};
     RETURN_IF_ERROR(check_complete(diagnostics, graph, *this, types, required));
-    auto const& projections{graph.records.s7_projection};
-    for (auto root : graph.types()) {
-        if (root.kind() != LanguageKeyword::record || !projections[root]) {
-            continue;
-        }
 
-        auto& includes{reader_includes[root]};
-        auto const owner{this->owner(root)};
-        std::vector<TypeId> pending{root};
-
-        for (std::size_t i{}; i < pending.size(); ++i) {
-            auto const type{pending[i]};
-            auto const provider{this->owner(type)};
-            if (provider != owner && reader_modules.contains(provider)) {
-                includes.push_back(
-                    {headers[provider].include_path, ReaderInclude::Kind::generated});
-                continue;
-            }
-
-            auto const& projection{*projections[type]};
-
-            for (auto header : projection.reader_includes) {
-                includes.push_back({header, ReaderInclude::Kind::custom});
-            }
-
-            for (auto dependency : dependencies.of(graph.index(type))) {
-                auto const target{dependency};
-                if (target.kind() == LanguageKeyword::record && this->owner(dependency) != owner &&
-                    projections[target] && !std::ranges::contains(pending, dependency)) {
-                    pending.push_back(dependency);
-                }
-            }
-        }
-    }
     HeaderId group;
     for (auto const& request : requests.headers) {
         ++group.value;

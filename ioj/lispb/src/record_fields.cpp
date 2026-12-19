@@ -49,17 +49,10 @@ auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaIn
            strings.view(semantic.initializers.texts[value.index]) == ":none";
 }
 
-auto needs_construction(Records const& records, RecordArgument const& argument) -> bool {
-    return argument.kind != ArgumentKind::excluded && !argument.storage.value &&
-           records.member_initializer[argument.member].kind == InitializerKind::absent;
-}
-
-auto needs_reader(Records const& records, TypeId record) -> bool {
-    return std::ranges::any_of(records.arguments(record), [&](RecordArgument const& argument) {
-        return argument.kind != ArgumentKind::excluded &&
-               (needs_construction(records, argument) || argument.allows_none ||
-                records.member_s7[argument.member].needs_check());
-    });
+auto needs_construction(Records const& records, RecordMemberId member) -> bool {
+    return records.member_visibility[member] == MemberVisibility::named &&
+           !records.member_s7[member].flags.exclude() &&
+           records.member_initializer[member].kind == InitializerKind::absent;
 }
 
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {

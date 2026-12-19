@@ -8,7 +8,6 @@
 #include <lispb/type_expressions.h>
 
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -18,11 +17,6 @@ class TypeGraph;
 
 namespace lispb::cpp {
 class CppTypes;
-
-struct ReaderInclude {
-    StringId header;
-    enum class Kind : std::uint8_t { custom, generated } kind;
-};
 
 struct ResolvedHeader {
     FileOptions file;
@@ -40,7 +34,6 @@ struct CppExport {
 
     std::map<TypeId, Representation> representations;
     IndexedColumn<ResolvedHeader, OneBasedIndex<HeaderId>> headers;
-    std::map<TypeId, std::vector<ReaderInclude>> reader_includes;
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
 
