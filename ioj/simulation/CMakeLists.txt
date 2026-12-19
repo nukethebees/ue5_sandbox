@@ -7,7 +7,6 @@ set(simulation_sources
   src/entities/entity_tables.cpp
   src/damage_queue.cpp
   src/batch_operations.cpp
-  src/collision/collision_grid_static_storage.cpp
   src/collision/collision_grid.cpp
   src/deterministic_bias.cpp
   src/combat_statistics.cpp

@@ -6,11 +6,12 @@
 #include <ioj/sim/collision/cell_coord_bounds.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/collision_grid_entity_storage.h>
-#include <ioj/sim/collision/collision_grid_static_storage.h>
+#include <ioj/sim/collision/collision_scalar_types.h>
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/entity_cell_data.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
@@ -22,6 +23,7 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
+#include <vector>
 
 namespace ioj::sim {
 struct EntityTables;
@@ -131,6 +133,8 @@ struct SpatialQueryManager {
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
+    using AabbIndex = std::uint16_t;
+
     /* **************************************** */
     // Tracing
     /* **************************************** */
@@ -155,6 +159,13 @@ struct SpatialQueryManager {
     auto cell_entities(collision::CellCoord cell_coord) const -> std::span<EntityId const>;
 
     /* **************************************** */
+    // Static grid
+    /* **************************************** */
+    void rebuild_static_grid(collision::WorldAABBs bounds, std::pmr::memory_resource& scratch);
+    [[nodiscard]] auto static_aabb_indices_for_cell(collision::CellIndex cell_index) const noexcept
+        -> std::span<AabbIndex const>;
+
+    /* **************************************** */
     // Entity grid and overlaps
     /* **************************************** */
     void begin_entity_grid();
@@ -174,7 +185,9 @@ struct SpatialQueryManager {
     /* **************************************** */
     collision::ValidCollisionGridSpec const spec_;
     collision::CollisionGridEntityStorage entity_storage_;
-    collision::CollisionGridStaticStorage static_storage_;
+    collision::WorldAABBs static_aabbs_;
+    std::pmr::vector<std::uint32_t> static_cell_offsets_;
+    std::pmr::vector<AabbIndex> static_aabb_indices_;
     collision::EntityAABBs entity_aabbs_;
     EntityTypeRadii entity_radii_{};
 };
