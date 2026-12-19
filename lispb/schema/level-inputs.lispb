@@ -1,5 +1,4 @@
 (import ioj-levels Team EntityArchetype)
-(import expression-types ExprKind)
 (import common-scalars Float32 UInt32)
 (import sandbox-types
   catalog_paths
@@ -37,37 +36,25 @@
     ,@body
     (projections (s7 :positional true :constructor false ,@options))))
 
-(defmacro expression-kind
-  (statement)
-  `(function type ExprKind :static true :constexpr true :body (,statement)))
-
 (logic-payload EntityDestroyedExpr
   (:tag "entity-destroyed")
-  (member entity input_entity_id :default #cpp{}cpp#)
-  (expression-kind "return ExprKind::EntityDestroyed;"))
+  (member entity input_entity_id :default #cpp{}cpp#))
 (logic-payload EntityReachedPositionExpr
   (:tag "entity-reached-position")
   (member entity input_entity_id :default #cpp{}cpp#)
   (member position finite_position :default #cpp{}cpp#)
-  (member radius nonnegative_double :default #cpp{}cpp#)
-  (expression-kind "return ExprKind::EntityReachedPosition;"))
+  (member radius nonnegative_double :default #cpp{}cpp#))
 (logic-payload EntityKillsReachedExpr
   (:tag "entity-kills-reached")
   (member entities ioj_entity_ids :default #cpp{}cpp#)
-  (member kills kill_count :default #cpp{}cpp#)
-  (expression-kind "return ExprKind::EntityKillsReached;"))
+  (member kills kill_count :default #cpp{}cpp#))
 (logic-payload TimerElapsedExpr
   (:tag "timer-elapsed")
-  (member timer timer_index :default #cpp{}cpp#)
-  (expression-kind "return ExprKind::TimerElapsed;"))
-(logic-payload LatchedTrueExpr
-  (:tag "latched-true")
-  (member latch latch_index :default #cpp{}cpp#)
-  (expression-kind "return ExprKind::LatchedTrue;"))
+  (member timer timer_index :default #cpp{}cpp#))
+(logic-payload LatchedTrueExpr (:tag "latched-true") (member latch latch_index :default #cpp{}cpp#))
 (logic-payload LatchedFalseExpr
   (:tag "latched-false")
-  (member latch latch_index :default #cpp{}cpp#)
-  (expression-kind "return ExprKind::LatchedFalse;"))
+  (member latch latch_index :default #cpp{}cpp#))
 (logic-payload ChangePointsEffect
   (:tag "change-points")
   (member team Team :default #cpp{}cpp#)
@@ -145,8 +132,19 @@
   (projections (s7 :tag "catalog")))
 
 (export-cpp
+  (post EntityDestroyedExpr
+    #cpp{static constexpr ExprKind type() { return ExprKind::EntityDestroyed; }}cpp#)
+  (post EntityReachedPositionExpr
+    #cpp{static constexpr ExprKind type() { return ExprKind::EntityReachedPosition; }}cpp#)
+  (post EntityKillsReachedExpr
+    #cpp{static constexpr ExprKind type() { return ExprKind::EntityKillsReached; }}cpp#)
+  (post TimerElapsedExpr
+    #cpp{static constexpr ExprKind type() { return ExprKind::TimerElapsed; }}cpp#)
+  (post LatchedTrueExpr #cpp{static constexpr ExprKind type() { return ExprKind::LatchedTrue; }}cpp#)
+  (post LatchedFalseExpr
+    #cpp{static constexpr ExprKind type() { return ExprKind::LatchedFalse; }}cpp#)
   (header "ioj/levels/include/ioj/levels/logic_payloads.h"
-    :prelude ("#include <vector>")
+    :prelude ("#include <ioj/expr_kind.h>" "#include <vector>")
     (namespace ioj::levels EntityDestroyedExpr EntityReachedPositionExpr EntityKillsReachedExpr
       TimerElapsedExpr LatchedTrueExpr LatchedFalseExpr ChangePointsEffect WinEffect StopEffect
       SpawnEffect StartTimerEffect))

@@ -145,25 +145,7 @@
 (record IndexSpan
   :comparison three-way
   (member offset UInt32 :default 0)
-  (member count UInt32 :default 0)
-  (function is_empty bool
-    :const true
-    :noexcept true
-    :constexpr true
-    :nodiscard true
-    :body ("return count == 0;"))
-  (function start UInt32
-    :const true
-    :noexcept true
-    :constexpr true
-    :nodiscard true
-    :body ("return offset;"))
-  (function end UInt32
-    :const true
-    :noexcept true
-    :constexpr true
-    :nodiscard true
-    :body ("return offset + count;")))
+  (member count UInt32 :default 0))
 
 (record NavigationCounters
   (member separating_fighter_count Int32 :default 0)
@@ -224,6 +206,12 @@
   (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
     (namespace ioj::sim::player PlayerPresentationState))
   (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace ioj::sim LaserSource))
+  (post IndexSpan
+    #cpp{[[nodiscard]] constexpr auto is_empty() const noexcept -> bool { return count == 0; }}cpp#)
+  (post IndexSpan
+    #cpp{[[nodiscard]] constexpr auto start() const noexcept -> std::uint32_t { return offset; }}cpp#)
+  (post IndexSpan
+    #cpp{[[nodiscard]] constexpr auto end() const noexcept -> std::uint32_t { return offset + count; }}cpp#)
   (header "ioj/core/include/ioj/index_span.h" (namespace ioj IndexSpan))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
     (namespace ioj::sim::fighters NavigationCounters))
