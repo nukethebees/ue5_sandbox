@@ -24,7 +24,8 @@
 (define (ioj-register-record tag keys)
   (hash-table-set! ioj-record-types tag keys))
 
-(define (ioj-constructor tag keys positional build)
+(define (ioj-constructor tag keys positional)
+  (ioj-register-record tag keys)
   (let* ((n (length keys)) (size (+ n 1)) (unset (gensym)))
     (lambda arguments
       (let ((result (make-vector size unset)))
@@ -45,7 +46,7 @@
               (do ((i 1 (+ i 1))) ((= i size))
                 (when (eq? (vector-ref result i) unset)
                   (error 'record-error "~S requires ~S" tag (vector-ref keys (- i 1)))))))
-        (if build (build result) result)))))
+        result))))
 
 (define-macro (copy-with source . nodes)
   (let ((result (gensym)))
@@ -67,8 +68,6 @@
           (cons 'begin (append (lower nodes ()) (list result))))))
 
 (define logic-fields #(:expressions :latches :timer-count :spawn-groups :initial-effects :rules))
-(ioj-register-record :logic logic-fields)
-(define ioj-logic-record (ioj-constructor :logic logic-fields #t #f))
+(define ioj-logic-record (ioj-constructor :logic logic-fields #t))
 
-(ioj-register-record :colour #(:hex))
-(define colour (ioj-constructor :colour #(:hex) #t #f))
+(define colour (ioj-constructor :colour #(:hex) #t))

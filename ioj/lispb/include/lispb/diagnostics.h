@@ -25,7 +25,6 @@ struct Signature {};
     X(diagnostic_string_double, StringId, double)                                              \
     X(diagnostic_string, StringId)                                                             \
     X(diagnostic_string_string, StringId, StringId)                                            \
-    X(diagnostic_string_string_string, StringId, StringId, StringId)                           \
     X(diagnostic_no_arguments)                                                                 \
     X(diagnostic_string_int32_int32_int32, StringId, std::int32_t, std::int32_t, std::int32_t) \
     X(diagnostic_string_uint64, StringId, std::uint64_t)                                       \

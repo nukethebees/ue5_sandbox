@@ -175,6 +175,8 @@
   (diagnostic diagnostic_string duplicate_s7_field_name "Duplicate S7 field name: {}")
   (diagnostic diagnostic_string no_clang_format_found_for_generated_file
     "No .clang-format found for generated file: {}")
+  (diagnostic diagnostic_string unsupported_s7_constructor
+    "Record '{}' S7 constructor must take every visible member in declaration order")
   (diagnostic diagnostic_string invalid_s7_constructor_tag "Invalid S7 constructor tag '{}'")
   (diagnostic diagnostic_string duplicate_s7_record_tag "Duplicate S7 record tag '{}'")
   (diagnostic diagnostic_string duplicate_s7_record_function "Duplicate S7 record function '{}'")
@@ -303,8 +305,6 @@
     "Failed while writing generated file: {} ({})")
   (diagnostic diagnostic_string_string record_has_ambiguous_field
     "Record '{}' has ambiguous field '{}'")
-  (diagnostic diagnostic_string_string excluded_constructor_member
-    "Record '{}' excludes constructor member '{}' from S7")
   (diagnostic diagnostic_string_string unknown_constructor_member
     "Record '{}' has unknown constructor member '{}'")
   (diagnostic diagnostic_string_string omitted_member_requires_initializer
@@ -342,9 +342,6 @@
   (diagnostic diagnostic_string_string cannot_read_file "Cannot read file: {} ({})")
   (diagnostic diagnostic_string_string implicit_enumerator_overflow
     "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
-
-  (diagnostic diagnostic_string_string_string missing_s7_default
-    "Record '{}' field '{}' cannot construct an S7 default for '{}'")
 
   (diagnostic diagnostic_string_string_uint64
     enum_array_enum_value_must_have_the_zero_based_contiguous

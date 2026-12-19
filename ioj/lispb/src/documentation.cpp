@@ -9,7 +9,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -106,12 +105,11 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            TypeGraph const& graph,
-                           SemanticModel const& semantic,
                            StringId path) -> DiagnosticId {
     using Result = DiagnosticId;
 
     if (path.value) {
-        auto constructors{cpp::scheme_constructors(diagnostics, graph, semantic)};
+        auto constructors{cpp::scheme_constructors(diagnostics, graph)};
         RETURN_IF_ERROR(constructors);
         compilation.artifacts.push_back(
             {diagnostics.strings().view(path), std::move(*constructors)});

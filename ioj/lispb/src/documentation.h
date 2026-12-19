@@ -8,13 +8,11 @@
 
 namespace lispb {
 struct Compilation;
-class SemanticModel;
 class TypeGraph;
 
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            TypeGraph const& graph,
-                           SemanticModel const& semantic,
                            StringId path) -> DiagnosticId;
 
 auto generate_documentation(Diagnostics& diagnostics,

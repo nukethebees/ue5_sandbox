@@ -15,13 +15,10 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/packed_integer_value.h>
 #include <lispb/path_utils.h>
 #include <lispb/record_fields.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
@@ -36,6 +33,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -63,46 +61,9 @@ class ModuleLowering : public CppIRBuilder {
     }
 };
 
-auto scheme_expression(Strings const& strings,
-                       InitializerValues const& payloads,
-                       SchemaInitializer value) -> std::string {
-    switch (value.kind) {
-        case InitializerKind::absent:
-        case InitializerKind::type_default:
-        case InitializerKind::target:
-            std::unreachable();
-        case InitializerKind::integer:
-            return lispb::to_string(payloads.integers[value.index]);
-        case InitializerKind::float32:
-            return std::format("{:.17e}",
-                               static_cast<double>(payloads.float32_values[value.index]));
-        case InitializerKind::float64:
-            return std::format("{:.17e}", payloads.float64_values[value.index]);
-        case InitializerKind::boolean:
-            return value.index != 0 ? "#t" : "#f";
-        case InitializerKind::string: {
-            std::string expression{"\""};
-            for (auto const c : strings.view(payloads.texts[value.index])) {
-                if (c == '"' || c == '\\') {
-                    expression += '\\';
-                }
-
-                expression += c;
-            }
-
-            expression += '"';
-            return std::format("(deep-copy {})", expression);
-        }
-    }
-
-    std::unreachable();
-}
-
 } // namespace
 
-auto scheme_constructors(Diagnostics& diagnostics,
-                         TypeGraph const& graph,
-                         SemanticModel const& semantic) -> ErrorOr<std::string> {
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     auto const projection_of{[&](TypeId id) -> auto const& {
@@ -112,17 +73,17 @@ auto scheme_constructors(Diagnostics& diagnostics,
     }};
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
     std::map<std::string, TypeId> tags;
-    std::set<std::string> functions{"ioj-constructor",
-                                    "ioj-register-record",
-                                    "ioj-logic-record",
-                                    "vector",
-                                    "vector-ref",
-                                    "copy-with",
-                                    "record-ref",
-                                    "record-set!",
-                                    "deep-copy",
-                                    "import",
-                                    "export"};
+    constexpr std::string_view reserved[]{"ioj-constructor",
+                                          "ioj-register-record",
+                                          "ioj-logic-record",
+                                          "vector",
+                                          "vector-ref",
+                                          "copy-with",
+                                          "record-ref",
+                                          "record-set!",
+                                          "deep-copy",
+                                          "import",
+                                          "export"};
 
     for (auto const type : graph.types()) {
 
@@ -147,11 +108,9 @@ auto scheme_constructors(Diagnostics& diagnostics,
             return err<Result>(diagnostics.add<DiagnosticKind::duplicate_s7_record_tag>({}, tag));
         }
 
-        if (projection.constructor) {
-            if (!functions.insert(tag).second) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::duplicate_s7_record_function>({}, tag));
-            }
+        if (projection.constructor && std::ranges::contains(reserved, tag)) {
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::duplicate_s7_record_function>({}, tag));
         }
     }
 
@@ -159,92 +118,53 @@ auto scheme_constructors(Diagnostics& diagnostics,
     std::string source;
 
     auto const& records{graph.records};
-    auto const field_key{[&](std::uint32_t member) {
-        return scheme_field_name(diagnostics.strings(), records.member_name[member]);
-    }};
-    auto const append_key{[](std::string& keys, std::string const& key) {
-        std::format_to(std::back_inserter(keys), "{}:{}", keys.empty() ? "" : " ", key);
-    }};
 
     for (auto const& [tag, type] : tags) {
         auto const& projection{*projection_of(type)};
         std::string fields;
-        auto const array{type.kind() == LanguageKeyword::enum_array};
-        if (array) {
+        auto const append_key = [&](std::string const& key) {
+            std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+        };
+
+        if (type.kind() == LanguageKeyword::enum_array) {
             for (auto value : graph.enums.values(graph.enum_arrays.index_type.type(type.index()))) {
-                append_key(fields, text(graph.enums.spelling(value)));
+                append_key(text(graph.enums.spelling(value)));
             }
-        } else {
-            for (auto const member : records.members(type)) {
-                if (!records.member_s7[member].flags.exclude()) {
-                    append_key(fields, field_key(member));
-                }
-            }
-        }
-
-        source += std::format("(ioj-register-record :{} #({}))\n", tag, fields);
-        if (!projection.constructor) {
-            continue;
-        }
-
-        std::string arguments;
-        std::string build{"#f"};
-        if (array) {
-            arguments = fields;
         } else {
             auto const parameters{records.constructor_members[type.index()]};
-            for (auto const member : parameters) {
+            std::size_t visible{};
+            bool matches{true};
+            for (auto const member : records.members(type)) {
                 if (records.member_s7[member].flags.exclude()) {
-                    return err<Result>(diagnostics.add<DiagnosticKind::excluded_constructor_member>(
-                        {}, text(graph.name(type)), text(records.member_name[member])));
+                    continue;
                 }
-                append_key(arguments, field_key(member));
+
+                if (projection.constructor &&
+                    (visible >= parameters.size() || parameters[visible] != member)) {
+                    matches = false;
+                    break;
+                }
+
+                append_key(scheme_field_name(diagnostics.strings(), records.member_name[member]));
+                ++visible;
             }
 
-            if (arguments != fields) {
-                build = std::format("(lambda ($args) (vector :{}", tag);
-                for (auto const member : records.members(type)) {
-                    if (records.member_s7[member].flags.exclude()) {
-                        continue;
-                    }
-
-                    auto const it{std::ranges::find(parameters, member)};
-                    if (it != parameters.end()) {
-                        build += std::format(" (vector-ref $args {})", it - parameters.begin() + 1);
-                        continue;
-                    }
-
-                    auto const value{records.member_initializer[member]};
-                    auto const nested{records.member_type.type(member)};
-                    if (value.kind == InitializerKind::type_default) {
-                        auto const& target{records.s7_projection[nested.index()]};
-                        if (target && target->constructor) {
-                            build += std::format(" ({})", text(target->tag));
-                            continue;
-                        }
-                    } else if (value.kind != InitializerKind::target) {
-                        build += " " + scheme_expression(
-                                           diagnostics.strings(), semantic.initializers, value);
-                        continue;
-                    }
-
-                    return err<Result>(diagnostics.add<DiagnosticKind::missing_s7_default>(
-                        {},
-                        text(graph.name(type)),
-                        text(records.member_name[member]),
-                        text(graph.name(nested))));
-                }
-                build += "))";
+            if (projection.constructor && (!matches || visible != parameters.size())) {
+                return err<Result>(diagnostics.add<DiagnosticKind::unsupported_s7_constructor>(
+                    {}, text(graph.name(type))));
             }
         }
 
-        exports += " " + tag;
-        source += std::format("(define {} (ioj-constructor :{} #({}) {} {}))\n",
-                              tag,
-                              tag,
-                              arguments,
-                              projection.positional ? "#t" : "#f",
-                              build);
+        if (projection.constructor) {
+            exports += " " + tag;
+            source += std::format("(define {} (ioj-constructor :{} #({}) {}))\n",
+                                  tag,
+                                  tag,
+                                  fields,
+                                  projection.positional ? "#t" : "#f");
+        } else {
+            source += std::format("(ioj-register-record :{} #({}))\n", tag, fields);
+        }
     }
 
     return ok<Result>(";; Generated by LispB. Do not edit.\n"

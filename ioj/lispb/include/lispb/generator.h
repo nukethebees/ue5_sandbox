@@ -17,9 +17,7 @@ namespace lispb::cpp {
 class CppIR;
 struct CppExport;
 
-auto scheme_constructors(Diagnostics& diagnostics,
-                         TypeGraph const& graph,
-                         SemanticModel const& semantic) -> ErrorOr<std::string>;
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string>;
 
 struct ModuleLowerer {
     Diagnostics& diagnostics;

@@ -132,8 +132,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::FileFormatter formatter{diagnostics_, path_base};
     RETURN_IF_ERROR(formatter.format_files(compilation.artifacts));
 
-    RETURN_IF_ERROR(
-        generate_constructors(diagnostics_, compilation, graph, semantic, constructors_path));
+    RETURN_IF_ERROR(generate_constructors(diagnostics_, compilation, graph, constructors_path));
     RETURN_IF_ERROR(generate_documentation(
         diagnostics_, compilation, graph, documentation_path, documentation_roots));
 
