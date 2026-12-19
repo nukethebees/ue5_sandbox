@@ -14,15 +14,9 @@ struct TypeReader<codegen_compile_fixture::PositionalChild>
     : RecordReader<codegen_compile_fixture::PositionalChild> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 1ULL) {
-            check(constraints::nonnegative);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::nonnegative);
         }
-    }
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.name = take.template operator()<0ULL>(),
-                              .count = take.template operator()<1ULL>()};
-        });
     }
 };
 template <>
@@ -30,14 +24,10 @@ struct TypeReader<codegen_compile_fixture::BoundedInteger>
     : RecordReader<codegen_compile_fixture::BoundedInteger> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::minimum((-9223372036854775807LL - 1)),
-                  constraints::maximum(9223372036854775806ULL));
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::minimum((-9223372036854775807LL - 1)),
+                  ioj::s7::constraints::maximum(9223372036854775806ULL));
         }
-    }
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(
-            ctx, [](auto take) { return value_type{.value = take.template operator()<0ULL>()}; });
     }
 };
 template <>
@@ -45,15 +35,9 @@ struct TypeReader<codegen_compile_fixture::ReadableChild>
     : RecordReader<codegen_compile_fixture::ReadableChild> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 1ULL) {
-            check(constraints::nonnegative);
+        if constexpr (I == 1U) {
+            check(ioj::s7::constraints::nonnegative);
         }
-    }
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.name = take.template operator()<0ULL>(),
-                              .count = take.template operator()<1ULL>()};
-        });
     }
 };
 template <>
@@ -61,25 +45,12 @@ struct TypeReader<codegen_compile_fixture::ReadableRecord>
     : RecordReader<codegen_compile_fixture::ReadableRecord> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 5ULL) {
-            check(constraints::positive,
-                  constraints::finite,
-                  constraints::minimum(0.5),
-                  constraints::maximum(5ULL));
+        if constexpr (I == 5U) {
+            check(ioj::s7::constraints::positive,
+                  ioj::s7::constraints::finite,
+                  ioj::s7::constraints::minimum(0.5),
+                  ioj::s7::constraints::maximum(5));
         }
-    }
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.child = take.template operator()<0ULL>(),
-                              .values = take.template operator()<1ULL>(),
-                              .points = take.template operator()<2ULL>(),
-                              .enabled = take.template operator()<3ULL>(),
-                              .maybe = take.template operator()<4ULL>(),
-                              .scale = take.template operator()<5ULL>(),
-                              .offset = take.template operator()<6ULL>(),
-                              .title = take.template operator()<7ULL>(),
-                              .mode = take.template operator()<8ULL>()};
-        });
     }
 };
 } // namespace ioj::s7

@@ -19,6 +19,4 @@ struct RecordSchema<codegen_compile_fixture::ReaderDependency> {
     static constexpr std::string_view tag{"dependent"};
     static constexpr std::array<std::string_view, 1> field_names{"child"};
 };
-template <>
-struct TypeReader<codegen_compile_fixture::ReaderDependency>;
 } // namespace ioj::s7

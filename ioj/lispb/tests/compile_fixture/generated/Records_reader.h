@@ -14,13 +14,9 @@ struct TypeReader<codegen_compile_fixture::ScalarSettings>
     : RecordReader<codegen_compile_fixture::ScalarSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::minimum(10ULL), constraints::maximum(90ULL));
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::minimum(10), ioj::s7::constraints::maximum(90));
         }
-    }
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(
-            ctx, [](auto take) { return value_type{.health = take.template operator()<0ULL>()}; });
     }
 };
 template <>
@@ -28,8 +24,8 @@ struct TypeReader<codegen_compile_fixture::WeaponSettings>
     : RecordReader<codegen_compile_fixture::WeaponSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
-            check(constraints::nonnegative);
+        if constexpr (I == 0U) {
+            check(ioj::s7::constraints::nonnegative);
         }
     }
 };

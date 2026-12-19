@@ -98,7 +98,8 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
     static constexpr std::string_view tag{"weapon"};
-    static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-rate", ""};
+    static constexpr std::array<std::string_view, 3> field_names{
+        "damage", "turn-rate", "asset-distance"};
 };
 template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>;
