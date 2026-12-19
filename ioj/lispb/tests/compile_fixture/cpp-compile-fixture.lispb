@@ -318,6 +318,8 @@
   (member token Position :default #cpp{}cpp#)
   (member mixed NativeInt :default 0))
 
+(enum Kind (value Data))
+
 (integer-scalar EntityIndex :bit-width 24)
 (integer-scalar EntityKind :bit-width 8)
 (integer-scalar LocationIndex :bit-width 32)
