@@ -80,57 +80,11 @@ struct Node {
     Node* next;
     float weight;
 };
-struct Second {
-    First* other;
-};
 struct First {
     Second* other;
 };
-namespace pointer_a {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<PointerB*>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto others(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t others_column{0ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.others());
-    }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace pointer_a
-// Columns (1 logical, 1 physical):
-// others: ioj::soa_fixture::PointerB*
-struct PointerA
-    : soa_storage_detail::OwnerRowOperations<
-          PointerA,
-          soa::Owner<pointer_a::CompactView, pointer_a::CompactConstView>> {
-    using implementation_type::implementation_type;
+struct Second {
+    First* other;
 };
 namespace pointer_b {
 struct Schema;
@@ -178,6 +132,55 @@ struct PointerB
           soa::Owner<pointer_b::CompactView, pointer_b::CompactConstView>> {
     using implementation_type::implementation_type;
 };
+namespace pointer_a {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+using soa_storage_detail::ColumnReceiver;
+using Columns = soa_storage_detail::SchemaColumns<PointerB*>;
+using Pointers = Columns::pointers;
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto others(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+};
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t others_column{0ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.others());
+    }
+};
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+} // namespace pointer_a
+// Columns (1 logical, 1 physical):
+// others: ioj::soa_fixture::PointerB*
+struct PointerA
+    : soa_storage_detail::OwnerRowOperations<
+          PointerA,
+          soa::Owner<pointer_a::CompactView, pointer_a::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+struct MixedRecord {
+    MixedRows* rows;
+};
 namespace mixed_rows {
 struct Schema;
 struct View;
@@ -223,9 +226,6 @@ struct MixedRows
           MixedRows,
           soa::Owner<mixed_rows::CompactView, mixed_rows::CompactConstView>> {
     using implementation_type::implementation_type;
-};
-struct MixedRecord {
-    MixedRows* rows;
 };
 struct Envelope {
     Pair pair;
