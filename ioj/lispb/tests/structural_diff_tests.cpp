@@ -1,4 +1,5 @@
 #include <ioj/aggregate_fields.h>
+#include <ioj/settings/attack_distance_band.h>
 #include <ioj/structural_diff.h>
 #include <ioj/testing/structural_diff.h>
 
@@ -77,10 +78,11 @@ TEST(StructuralDiff, ReportsDeepRecordsSequencesAndPresenceWithoutLosingSiblingP
 }
 
 TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
-    RangeSettings expected;
-    RangeSettings actual{.range = *Range::try_make({1, 9})};
+    using ioj::settings::AttackDistanceBand;
+    auto const expected{AttackDistanceBand::try_make({0.f, 0.5f, 1.f})};
+    auto const actual{AttackDistanceBand::try_make({0.25f, 0.5f, 0.75f})};
     DiffReport result;
-    result.diff("range", std::optional{expected}, std::optional{actual});
+    result.diff("band", expected, actual);
     result.diff("array", std::array{1, 2}, std::array{1, 3});
     result.diff("bits", std::vector<bool>{true}, std::vector<bool>{false});
     int const first[]{1, 2};
@@ -88,8 +90,8 @@ TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
     result.diff("span", std::span<int const>{first}, std::span<int const>{second});
     result.diff("text", std::string{"ab"}, std::string{"ac"});
     EXPECT_EQ(result.differences,
-              (std::vector<ioj::Difference>{{"range.range.minimum", "0", "1"},
-                                            {"range.range.maximum", "10", "9"},
+              (std::vector<ioj::Difference>{{"band.minimum_ratio", "0", "0.25"},
+                                            {"band.maximum_ratio", "1", "0.75"},
                                             {"array[1]", "2", "3"},
                                             {"bits[0]", "true", "false"},
                                             {"span.size", "2", "3"},

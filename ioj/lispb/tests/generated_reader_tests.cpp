@@ -34,17 +34,6 @@ TEST(GeneratedS7Reader, OwningScalarChecksDomainBeforeConstructionAndFieldConstr
     EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar 91)"));
 }
 
-TEST(GeneratedS7Reader, ReadsCompleteConstrainedRecords) {
-    auto result{read_source<RangeSettings>("#(:ranges #(:range 20 30) #f)")};
-    ASSERT_TRUE(result);
-    EXPECT_PRED_FORMAT2(structurally_equal, (RangeValue{20, 30}), result->range.ref());
-    EXPECT_FALSE(result->enabled);
-    auto invalid{read_source<RangeSettings>("#(:ranges #(:range 30 20) #f)")};
-    ASSERT_FALSE(invalid);
-    EXPECT_EQ(invalid.error().front().node_path, "record.range");
-    EXPECT_EQ(invalid.error().front().message, "Expected minimum <= maximum");
-}
-
 auto read_record_source(std::string_view const source) -> ReadResult<ReadableRecord> {
     return read_source<ReadableRecord>(source);
 }

@@ -3,11 +3,8 @@
 
 #pragma once
 
-#include "ioj/constrained_value.h"
 #include "ioj/packed_value.h"
 #include "ioj/s7/record_schema.h"
-
-#include <compile_fixture/range_policy.hpp>
 
 #include <array>
 #include <cassert>
@@ -59,18 +56,6 @@ static_assert(ioj::valid_packed_value_layout<ReaderHealth>());
 struct ScalarSettings {
     ReaderHealth health;
 };
-struct RangeValue {
-    static constexpr std::array<std::string_view, 2> member_names{"minimum", "maximum"};
-    bool operator==(RangeValue const&) const = default;
-    int minimum{0};
-    int maximum{10};
-};
-using Range = ioj::ConstrainedValue<RangeValue, range_policy>;
-struct RangeSettings {
-    static constexpr std::array<std::string_view, 2> member_names{"range", "enabled"};
-    Range range{};
-    bool enabled{true};
-};
 struct ApiPair {
     static constexpr std::array<std::string_view, 2> member_names{"x", "y"};
     float x;
@@ -107,20 +92,6 @@ struct RecordSchema<codegen_compile_fixture::ScalarSettings> {
 };
 template <>
 struct TypeReader<codegen_compile_fixture::ScalarSettings>;
-} // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::RangeValue> {
-    static constexpr std::string_view tag{"range"};
-    static constexpr std::array<std::string_view, 2> field_names{"minimum", "maximum"};
-};
-} // namespace ioj::s7
-namespace ioj::s7 {
-template <>
-struct RecordSchema<codegen_compile_fixture::RangeSettings> {
-    static constexpr std::string_view tag{"ranges"};
-    static constexpr std::array<std::string_view, 2> field_names{"range", "enabled"};
-};
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>

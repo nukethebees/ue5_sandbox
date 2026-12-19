@@ -110,19 +110,6 @@
 (record ScalarSettings
   (member health ReaderHealth :minimum 10 :maximum 90)
   (projections (s7 :tag "scalar")))
-(record Range
-  :generate-member-names true
-  :constraint-policy codegen_compile_fixture::range_policy
-  :comparison equality
-  (member minimum NativeInt :default 0)
-  (member maximum NativeInt :default 10)
-  (constructor all)
-  (projections (s7 :tag "range")))
-(record RangeSettings
-  :generate-member-names true
-  (member range Range :default #cpp{}cpp#)
-  (member enabled bool :default true)
-  (projections (s7 :tag "ranges")))
 (record ApiPair :generate-member-names true (member x Float32) (member y Float32))
 (record FormerVisitorNames
   :generate-member-names true
@@ -349,8 +336,6 @@
   (header "ReaderDependency.h" (namespace codegen_compile_fixture ReaderDependency))
   (header "Records.h"
     :prelude #cpp{
-#include <compile_fixture/range_policy.hpp>
-
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"
@@ -362,8 +347,8 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-    (namespace codegen_compile_fixture ReaderHealth ScalarSettings Range RangeSettings ApiPair
-      FormerVisitorNames EmptySettings WeaponSettings ActorSettings))
+    (namespace codegen_compile_fixture ReaderHealth ScalarSettings ApiPair FormerVisitorNames
+      EmptySettings WeaponSettings ActorSettings))
   (header "NestedSettings.h" (namespace codegen_compile_fixture SettingsTarget))
   (header "PlainEnums.h"
     (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture

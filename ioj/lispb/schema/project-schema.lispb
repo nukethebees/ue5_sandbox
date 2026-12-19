@@ -83,7 +83,6 @@
     (enum_accessor "enum-accessor" (schema_record_member_properties))
     (comparison "comparison" (schema_record_properties))
     (const_ "const" (schema_type_ref_properties))
-    (constraint_policy "constraint-policy" (schema_record_properties))
     (count "count" (schema_enum_properties schema_record_member_properties))
     (default_ "default" (schema_record_member_properties schema_type_s7_properties))
     (description "description" (schema_enum_properties))

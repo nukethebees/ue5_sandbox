@@ -187,11 +187,9 @@ TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SettingsBindingsAndConstrainedNames,
+    MemberNameCollisions,
     InvalidRecordDeclaration,
-    testing::Values(R"((record Config :constraint-policy example::policy) (record ConfigValue)
-    (export-cpp (header "Records.h" Config ConfigValue)))",
-                    R"((record Config :generate-member-names true (member member_names NativeInt))
+    testing::Values(R"((record Config :generate-member-names true (member member_names NativeInt))
     (export-cpp (header "Records.h" Config)))",
                     R"((record member_names :generate-member-names true)
     (export-cpp (header "Records.h" member_names)))"));

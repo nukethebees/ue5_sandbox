@@ -262,26 +262,18 @@ class Validator {
 
         auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
 
-        if (records.packed[record] &&
-            (records.generate_member_names[record] || records.constraint_policy[record])) {
+        if (records.packed[record] && records.generate_member_names[record]) {
             return diagnostics_
-                .add<DiagnosticKind::
-                         packed_record_does_not_support_native_record_member_names_constraints>({});
+                .add<DiagnosticKind::packed_record_does_not_support_native_record_member_names>({});
         }
 
         if (records.generate_member_names[record]) {
-            auto const record_name{text(graph_.name(record)) +
-                                   (records.constraint_policy[record] ? "Value" : "")};
+            auto const record_name{text(graph_.name(record))};
             if (record_name == "member_names") {
                 return diagnostics_
                     .add<DiagnosticKind::generated_member_names_conflicts_with_record_name>(
                         {}, record_name);
             }
-        }
-
-        if (records.constraint_policy[record]) {
-            RETURN_IF_ERROR(require_qualified_identifier(*records.constraint_policy[record],
-                                                         "Record constraint policy"));
         }
 
         for (auto const member : records.members[record]) {
@@ -345,10 +337,6 @@ class Validator {
 
         if (records.packed[record]) {
             names.insert(strings_.intern("Base"));
-        }
-
-        if (records.constraint_policy[record]) {
-            names.insert(strings_.intern(text(graph_.name(record)) + "Value"));
         }
 
         for (auto const& group : groups) {

@@ -882,8 +882,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     }
 
     records.comparison[record_id] = comparison;
-    ASSIGN_OR_RETURN(records.constraint_policy[record_id],
-                     optional_string(*fields, P::constraint_policy, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.generate_member_names[record_id],
                      boolean_or(*fields, P::generate_member_names));
 

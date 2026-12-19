@@ -26,7 +26,6 @@ struct Records {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;
     Column<ReaderRequirements> readers;
     Column<RecordFields> fields;

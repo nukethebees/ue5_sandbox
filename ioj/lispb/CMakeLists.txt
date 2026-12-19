@@ -161,7 +161,7 @@ set(compiler_language
 )
 set(sandbox_code
   .
-  --reference LevelScripts/Settings/REFERENCE.md settings application user-settings spark-range --
+  --reference LevelScripts/Settings/REFERENCE.md settings application user-settings spark-range attack-distance-band --
   ${schema}/common-scalars.lispb
   ${schema}/ioj-entity-type.lispb
   ${schema}/ioj-entity-id.lispb

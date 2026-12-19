@@ -45,6 +45,14 @@
 | `:min` | `Float32` | |
 | `:max` | `Float32` | |
 
+## `attack-distance-band`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:minimum-ratio` | `Float32` | |
+| `:desired-ratio` | `Float32` | |
+| `:maximum-ratio` | `Float32` | |
+
 ## `entity-definitions`
 
 | Member | Type | Enum values |
@@ -318,14 +326,6 @@
 | --- | --- | --- |
 | `:damage` | `Int32` | |
 | `:radius` | `settings_positive_float` | |
-
-## `attack-distance-band`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:minimum-ratio` | `Float32` | |
-| `:desired-ratio` | `Float32` | |
-| `:maximum-ratio` | `Float32` | |
 
 ## `team-colours`
 

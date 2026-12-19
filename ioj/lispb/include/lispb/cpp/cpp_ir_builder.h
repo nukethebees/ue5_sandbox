@@ -49,8 +49,6 @@ class CppIRBuilder {
         return ir_.types.named(spelling, origin, dependencies);
     }
 
-    CppTypeId reference_type(CppTypeId type) { return ir_.types.reference(type); }
-
     CppTypeId compose_type(std::span<CppTypePart const> parts) { return ir_.types.compose(parts); }
 
     CppTypeId compose_type(std::initializer_list<CppTypePart> parts) {

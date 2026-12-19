@@ -59,9 +59,10 @@
   (member min ioj_vector_3f :default #cpp{}cpp#)
   (member max ioj_vector_3f :default #cpp{}cpp#))
 
-(record AttackDistanceBand
+(external-type AttackDistanceBand)
+
+(record AttackDistanceBandValue
   :generate-member-names true
-  :constraint-policy ioj::settings::attack_distance_band_policy
   :comparison equality
   (member minimum_ratio Float32 :default 0.4f32)
   (member desired_ratio Float32 :default 0.5f32)
@@ -173,6 +174,8 @@
 (enum PlayerEventKind (value BoostStarted) (value BoostStopped))
 
 (export-cpp
+  (map AttackDistanceBand "ioj::settings::AttackDistanceBand"
+    :header "ioj/settings/attack_distance_band.h")
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim LevelState))
   (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
     (namespace ioj::sim SimulationPhase))
@@ -184,9 +187,8 @@
   (header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
     (namespace ioj::sim::collision CollisionGridSpec))
   (header "ioj/levels/include/ioj/world_aabb.h" (namespace ioj WorldAABB))
-  (header "ioj/levels/include/ioj/settings/attack_distance_band.h"
-    :prelude ("#include <ioj/settings/attack_distance_band_policy.h>")
-    (namespace ioj::settings AttackDistanceBand))
+  (header "ioj/levels/include/ioj/settings/attack_distance_band_value.h"
+    (namespace ioj::settings AttackDistanceBandValue))
   (header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
     (namespace ioj::sim LaserWeaponSimConfig))
   (header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"

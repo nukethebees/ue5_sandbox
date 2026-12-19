@@ -49,9 +49,7 @@ class RecordReaderLowering : public CppIRBuilder {
     void lower(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
         auto const& records{ctx.graph.records};
 
-        auto const value_type{
-            named_type(ctx.spelling(record) + (records.constraint_policy[record] ? "Value" : ""),
-                       NameOrigin::global)};
+        auto const value_type{named_type(ctx.spelling(record), NameOrigin::global)};
 
         auto const& resolved{ctx.graph.records};
         auto const& fields{resolved.arguments[record]};

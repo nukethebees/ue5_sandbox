@@ -89,9 +89,8 @@
   (diagnostic diagnostic_no_arguments lispb_format_requires_one_format_form
     ".lispb-format requires one format form")
   (diagnostic diagnostic_no_arguments expected_a_positive_integer "expected a positive integer")
-  (diagnostic diagnostic_no_arguments
-    packed_record_does_not_support_native_record_member_names_constraints
-    "Packed record does not support native record member names or constraints")
+  (diagnostic diagnostic_no_arguments packed_record_does_not_support_native_record_member_names
+    "Packed record does not support native record member names")
   (diagnostic diagnostic_no_arguments record_initializer_must_be_a_brace_initializer_expression_list
     "Record initializer must be a brace initializer expression list")
   (diagnostic diagnostic_no_arguments soa_equivalent_member_mapping_requires_an_equivalent_type

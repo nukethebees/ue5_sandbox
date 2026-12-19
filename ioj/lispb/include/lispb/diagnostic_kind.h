@@ -58,7 +58,7 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     type_s7_requires_default = 42,
     lispb_format_requires_one_format_form = 43,
     expected_a_positive_integer = 44,
-    packed_record_does_not_support_native_record_member_names_constraints = 45,
+    packed_record_does_not_support_native_record_member_names = 45,
     record_initializer_must_be_a_brace_initializer_expression_list = 46,
     soa_equivalent_member_mapping_requires_an_equivalent_type = 47,
     soa_equivalent_accessor_requires_a_member_mapping = 48,
@@ -360,7 +360,7 @@ inline constexpr std::array<DiagnosticKind, 79ULL> diagnostic_kind_diagnostic_no
     DiagnosticKind::type_s7_requires_default,
     DiagnosticKind::lispb_format_requires_one_format_form,
     DiagnosticKind::expected_a_positive_integer,
-    DiagnosticKind::packed_record_does_not_support_native_record_member_names_constraints,
+    DiagnosticKind::packed_record_does_not_support_native_record_member_names,
     DiagnosticKind::record_initializer_must_be_a_brace_initializer_expression_list,
     DiagnosticKind::soa_equivalent_member_mapping_requires_an_equivalent_type,
     DiagnosticKind::soa_equivalent_accessor_requires_a_member_mapping,
@@ -657,17 +657,16 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
     "union has more than one tag\000tagged union requires at least one case\000integer scalar "
     "requires :bit-width or both :minimum and :maximum\000only one type s7 form is "
     "permitted\000type s7 requires :default\000.lispb-format requires one format form\000expected "
-    "a positive integer\000Packed record does not support native record member names or "
-    "constraints\000Record initializer must be a brace initializer expression list\000SOA "
-    "equivalent member mapping requires an equivalent type\000SOA equivalent accessor requires a "
-    "member mapping\000SOA equivalent member mappings must cover every column\000An unnamed "
-    "closure type must be named through its owning declaration\000C++ environment ID capacity "
-    "exceeded\000C++ external declaration ID capacity exceeded\000expected a numeric "
-    "literal\000recursive macro expansion or expansion limit exceeded\000unknown evaluation "
-    "form\000splice requires a sibling expansion context\000gensym expects no "
-    "arguments\000expected (let ((name value) ...) body)\000expected (name value) in "
-    "let\000duplicate let binding\000quotation requires one operand\000unquote outside "
-    "quasiquote\000unquote-splicing requires a quasiquoted list\000floating result out of "
+    "a positive integer\000Packed record does not support native record member names\000Record "
+    "initializer must be a brace initializer expression list\000SOA equivalent member mapping "
+    "requires an equivalent type\000SOA equivalent accessor requires a member mapping\000SOA "
+    "equivalent member mappings must cover every column\000An unnamed closure type must be named "
+    "through its owning declaration\000C++ environment ID capacity exceeded\000C++ external "
+    "declaration ID capacity exceeded\000expected a numeric literal\000recursive macro expansion "
+    "or expansion limit exceeded\000unknown evaluation form\000splice requires a sibling expansion "
+    "context\000gensym expects no arguments\000expected (let ((name value) ...) body)\000expected "
+    "(name value) in let\000duplicate let binding\000quotation requires one operand\000unquote "
+    "outside quasiquote\000unquote-splicing requires a quasiquoted list\000floating result out of "
     "range\000expected (for/list (pattern sequence) body)\000expected (pattern sequence) in "
     "for/list\000expected a distinct binding name in for/list\000for/list requires list "
     "syntax\000unquote-splicing requires one operand\000unquote-splicing requires list "
@@ -760,18 +759,18 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
         0,    8,    34,   60,   91,   117,  148,  175,  194,  226,  266,  306,  342,  395,  420,
         451,  485,  528,  569,  604,  641,  689,  738,  777,  813,  859,  895,  932,  974,  996,
         1029, 1054, 1104, 1137, 1168, 1206, 1235, 1266, 1299, 1334, 1374, 1439, 1474, 1500, 1539,
-        1567, 1640, 1703, 1761, 1811, 1866, 1935, 1972, 2018, 2045, 2099, 2123, 2167, 2195, 2234,
-        2263, 2285, 2316, 2343, 2388, 2417, 2461, 2501, 2546, 2576, 2614, 2652, 2694, 2738, 2786,
-        2810, 2839, 2868, 2899, 2928, 2952, 2978, 3002, 3054, 3129, 3164, 3201, 3242, 3270, 3295,
-        3374, 3397, 3431, 3461, 3485, 3535, 3599, 3644, 3697, 3760, 3811, 3859, 3904, 3959, 4011,
-        4059, 4102, 4133, 4174, 4219, 4246, 4274, 4320, 4352, 4381, 4415, 4451, 4504, 4554, 4608,
-        4672, 4725, 4777, 4799, 4817, 4877, 4905, 4938, 4962, 4992, 5027, 5049, 5086, 5136, 5157,
-        5194, 5228, 5263, 5302, 5336, 5371, 5409, 5459, 5479, 5512, 5562, 5628, 5642, 5670, 5705,
-        5743, 5783, 5861, 5908, 5945, 5999, 6053, 6095, 6151, 6186, 6247, 6274, 6319, 6356, 6408,
-        6437, 6500, 6542, 6594, 6617, 6640, 6660, 6684, 6713, 6732, 6764, 6789, 6812, 6847, 6875,
-        6894, 6919, 6941, 7035, 7065, 7095, 7134, 7165, 7197, 7255, 7315, 7359, 7407, 7440, 7476,
-        7527, 7582, 7630, 7676, 7727, 7773, 7812, 7849, 7894, 7994, 8031, 8078, 8121, 8158, 8178,
-        8199, 8250, 8285, 8317, 8362, 8404, 8435, 8476, 8518, 8568, 8618, 8652, 8686, 8721, 8775,
-        8801, 8849, 8879, 8895, 8943, 8977, 9006, 9039, 9067, 9096, 9122, 9208, 9260, 9305, 9355,
-        9431, 9519, 9572, 9615, 9647, 9685, 9703}}};
+        1567, 1625, 1688, 1746, 1796, 1851, 1920, 1957, 2003, 2030, 2084, 2108, 2152, 2180, 2219,
+        2248, 2270, 2301, 2328, 2373, 2402, 2446, 2486, 2531, 2561, 2599, 2637, 2679, 2723, 2771,
+        2795, 2824, 2853, 2884, 2913, 2937, 2963, 2987, 3039, 3114, 3149, 3186, 3227, 3255, 3280,
+        3359, 3382, 3416, 3446, 3470, 3520, 3584, 3629, 3682, 3745, 3796, 3844, 3889, 3944, 3996,
+        4044, 4087, 4118, 4159, 4204, 4231, 4259, 4305, 4337, 4366, 4400, 4436, 4489, 4539, 4593,
+        4657, 4710, 4762, 4784, 4802, 4862, 4890, 4923, 4947, 4977, 5012, 5034, 5071, 5121, 5142,
+        5179, 5213, 5248, 5287, 5321, 5356, 5394, 5444, 5464, 5497, 5547, 5613, 5627, 5655, 5690,
+        5728, 5768, 5846, 5893, 5930, 5984, 6038, 6080, 6136, 6171, 6232, 6259, 6304, 6341, 6393,
+        6422, 6485, 6527, 6579, 6602, 6625, 6645, 6669, 6698, 6717, 6749, 6774, 6797, 6832, 6860,
+        6879, 6904, 6926, 7020, 7050, 7080, 7119, 7150, 7182, 7240, 7300, 7344, 7392, 7425, 7461,
+        7512, 7567, 7615, 7661, 7712, 7758, 7797, 7834, 7879, 7979, 8016, 8063, 8106, 8143, 8163,
+        8184, 8235, 8270, 8302, 8347, 8389, 8420, 8461, 8503, 8553, 8603, 8637, 8671, 8706, 8760,
+        8786, 8834, 8864, 8880, 8928, 8962, 8991, 9024, 9052, 9081, 9107, 9193, 9245, 9290, 9340,
+        9416, 9504, 9557, 9600, 9632, 9670, 9688}}};
 } // namespace ioj

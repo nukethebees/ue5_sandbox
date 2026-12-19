@@ -112,10 +112,6 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
         case LanguageKeyword::enum_array:
             return {id};
         case LanguageKeyword::record:
-            if (graph.records.constraint_policy[declaration]) {
-                return {id, strings.intern(name + "Value")};
-            }
-
             if (graph.records.packed[declaration]) {
                 return packed_names();
             }
