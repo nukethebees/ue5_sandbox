@@ -324,9 +324,7 @@ class Validator {
                 if (!is_valid(target)) {
                     return {};
                 }
-                if (kind == K::enum_ &&
-                    graph_.enums.metadata.minimum_value()[Enums::Indexing::offset(target)]
-                        .negative) {
+                if (kind == K::enum_ && graph_.enums.signedness[target]) {
                     return diagnostics_
                         .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
                             {}, text(graph_.name(target)));

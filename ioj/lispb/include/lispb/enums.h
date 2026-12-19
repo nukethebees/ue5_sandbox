@@ -1,7 +1,8 @@
 #pragma once
 
+#include <ioj/min_max.h>
+
 #include <lispb/declaration_indices.h>
-#include <lispb/enum_tables.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -26,11 +27,16 @@ struct Enums {
 
     auto distinct_members(TypeId id, StringId group) const -> std::vector<EnumeratorId>;
 
-    EnumMetadata metadata;
-
     auto values(TypeId id) const { return declaration_ids<EnumeratorId>(value_ranges[id]); }
 
-    IndexedColumn<ioj::IndexSpan, Indexing> value_ranges;
+    template <typename T>
+    using Column = IndexedColumn<T, Indexing>;
+
+    Column<ioj::IndexSpan> value_ranges;
+    Column<std::optional<StringId>> description;
+    Column<std::uint8_t> enum_array;
+    Column<std::uint8_t> signedness;
+    Column<std::optional<ioj::MinMax<std::uint64_t>>> contiguous;
     ListColumn<LanguageKeyword, Indexing> helpers;
 
     EnumeratorColumn<StringId> enumerator_name;

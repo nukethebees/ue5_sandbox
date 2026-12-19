@@ -545,10 +545,13 @@ auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagnos
     return {};
 }
 
-auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, std::size_t start)
-    -> DiagnosticId {
+auto SchemaAnalyzer::analyze_enum(TypeId record_id,
+                                  FormId const form,
+                                  TypeId owner,
+                                  std::size_t start) -> DiagnosticId {
     using Result = DiagnosticId;
 
+    auto const head{owner.kind() == P::tagged_union ? P::tag : P::enum_};
     auto fields{read_fields(form,
                             head,
                             1,
@@ -557,7 +560,6 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, s
     RETURN_IF_ERROR(fields);
 
     auto& enums{graph.enums};
-    auto const row{Enums::Indexing::offset(record_id)};
     if (head == P::tag) {
         ASSIGN_OR_RETURN(graph.names_[graph.index(record_id)],
                          symbol(fields->positional(0), "enum name"));
@@ -569,7 +571,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, s
         RETURN_IF_ERROR(analyze_enumerator(record_id, *value, start));
     }
 
-    auto& description{enums.metadata.description()[row]};
+    auto& description{enums.description[record_id]};
     ASSIGN_OR_RETURN(description, optional_string(*fields, P::description));
     if (description) {
         auto const text{sources.strings().view(*description)};
@@ -591,12 +593,12 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, s
         requested_width = bits->get();
     }
 
-    ASSIGN_OR_RETURN(enums.metadata.enum_array()[row], boolean_or(*fields, P::enum_array));
+    ASSIGN_OR_RETURN(enums.enum_array[record_id], boolean_or(*fields, P::enum_array));
     auto helpers_result{keywords(*fields, P::helpers, is_schema_enum_helper)};
     RETURN_IF_ERROR(helpers_result);
     enums.helpers.set(record_id, *helpers_result);
 
-    return resolve_enum(record_id, requested_width);
+    return resolve_enum(record_id, owner, requested_width);
 }
 
 static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
@@ -932,7 +934,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
     }
 
     auto const tag{unions.tags[id]};
-    RETURN_IF_ERROR(analyze_enum(tag, *tag_form, P::tag, start));
+    RETURN_IF_ERROR(analyze_enum(tag, *tag_form, id, start));
     unions.case_ranges[id] = declaration_range(case_start, unions.case_types.size());
 
     return {};
@@ -1054,7 +1056,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
     }
 
     auto& domains{graph.integer_scalars};
-    domains.bit_width.push_back(effective);
+    graph.bit_widths_[graph.index(type)] = effective.get();
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
@@ -1086,7 +1088,7 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
         default:
             std::unreachable();
         case LanguageKeyword::enum_:
-            return analyze_enum(type, form, kind, graph.enums.enumerator_name.size());
+            return analyze_enum(type, form, type, graph.enums.enumerator_name.size());
         case LanguageKeyword::enum_array:
             return analyze_enum_array(type, form);
         case LanguageKeyword::integer_scalar:

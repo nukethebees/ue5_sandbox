@@ -153,8 +153,7 @@ class EnumLowering : public CppIRBuilder {
         emission.header = decls.build();
         emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
 
-        if (enums.metadata.enum_array()[Enums::Indexing::offset(schema)] ||
-            std::ranges::contains(helpers, LanguageKeyword::traits)) {
+        if (enums.enum_array[schema] || std::ranges::contains(helpers, LanguageKeyword::traits)) {
             emission.header_global = {
                 namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
         }
@@ -255,23 +254,23 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
-        auto const& metadata{ctx.graph.enums.metadata};
-        auto const row{Enums::Indexing::offset(schema)};
-        return std_types().integer(metadata.width()[row], metadata.minimum_value()[row].negative);
+        return std_types().integer(ctx.graph.bit_width(schema),
+                                   ctx.graph.enums.signedness[schema] != 0);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
-        auto const width{ctx.graph.enums.metadata.width()[Enums::Indexing::offset(schema)]};
+        auto const width{ctx.graph.bit_width(schema)};
         return line_comment(std::format("Logical bit width: {}.", width));
     }
 
     auto enum_range_declaration(LoweringContext& ctx,
                                 TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
-        auto const& metadata{ctx.graph.enums.metadata};
-        auto const row{Enums::Indexing::offset(schema)};
-        auto const first{metadata.first()[row]};
-        auto const last{metadata.last()[row]};
+        auto const& enums{ctx.graph.enums};
+        auto const values{enums.values(schema)};
+        auto code = [&](EnumeratorId id) { return enums.enumerator_code[id]; };
+        auto const first{std::ranges::min(values, {}, code)};
+        auto const last{std::ranges::max(values, {}, code)};
 
         auto const range_type{template_type(
             named_type("ioj::MinMax", NameOrigin::global, {store_text("ioj/min_max.h")}),
@@ -294,7 +293,6 @@ class EnumLowering : public CppIRBuilder {
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
         auto const& enums{ctx.graph.enums};
-        auto const row{Enums::Indexing::offset(schema)};
         auto const values{enums.values(schema)};
         std::vector<StringId> groups;
         for (auto value : values) {
@@ -306,7 +304,7 @@ class EnumLowering : public CppIRBuilder {
         }
 
         NodeListBuilder result;
-        auto const unsigned_storage{!enums.metadata.minimum_value()[row].negative};
+        auto const unsigned_storage{!enums.signedness[schema]};
 
         auto code = [&](EnumeratorId id) { return enums.enumerator_code[id]; };
         auto member = [&](EnumeratorId id) {
@@ -398,7 +396,7 @@ class EnumLowering : public CppIRBuilder {
         decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)));
         decls.add(enum_bit_width_comment(ctx, schema));
 
-        if (auto const description{enums.metadata.description()[Enums::Indexing::offset(schema)]}) {
+        if (auto const description{enums.description[schema]}) {
             decls.add(line_comment(ctx.text(*description)));
         }
 
@@ -504,7 +502,7 @@ class EnumLowering : public CppIRBuilder {
             result.add(traits);
         }
 
-        if (enums.metadata.enum_array()[Enums::Indexing::offset(schema)]) {
+        if (enums.enum_array[schema]) {
             result.add(enum_count_specialization(enum_type, members.size()));
         }
 

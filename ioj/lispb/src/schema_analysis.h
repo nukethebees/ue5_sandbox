@@ -76,7 +76,6 @@ struct SchemaAnalyzer {
     auto str(StringId id) const -> std::string;
     auto declaration_name(TypeId id) const -> std::string;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
-    auto validate_tagged_union(TypeId owner) -> DiagnosticId;
     auto enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>>;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
@@ -130,9 +129,9 @@ struct SchemaAnalyzer {
     auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
 
     auto analyze_enum_array(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_enum(TypeId id, FormId form, LanguageKeyword head, std::size_t start)
+    auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
+    auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
-    auto resolve_enum(TypeId id, std::optional<std::uint8_t> requested_width) -> DiagnosticId;
     auto analyze_enumerator(TypeId owner, Fields const& value, std::size_t start) -> DiagnosticId;
 
     auto analyze_record_member(TypeId owner, FormId form, bool packed, bool projected)

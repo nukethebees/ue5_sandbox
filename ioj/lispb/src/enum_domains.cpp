@@ -18,13 +18,12 @@
 
 namespace lispb {
 
-auto SchemaAnalyzer::resolve_enum(TypeId id, std::optional<std::uint8_t> requested_width)
-    -> DiagnosticId {
+auto SchemaAnalyzer::resolve_enum(TypeId id,
+                                  TypeId owner,
+                                  std::optional<std::uint8_t> requested_width) -> DiagnosticId {
     auto& enums{graph.enums};
     auto const values{enums.values(id)};
-    auto const row{Enums::Indexing::offset(id)};
-    auto const metadata{enums.metadata.view().resolve()};
-    auto const enum_array{metadata.enum_array()[row]};
+    auto const enum_array{enums.enum_array[id]};
 
     auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
@@ -38,9 +37,9 @@ auto SchemaAnalyzer::resolve_enum(TypeId id, std::optional<std::uint8_t> request
         return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
     }
 
-    auto first{values.front()};
-    auto last{first};
     auto const& codes{enums.enumerator_code};
+    auto minimum{codes[values.front()]};
+    auto maximum{minimum};
     std::size_t distinct_count{};
 
     for (auto const value : values) {
@@ -107,19 +106,12 @@ auto SchemaAnalyzer::resolve_enum(TypeId id, std::optional<std::uint8_t> request
                 {}, ctx);
         }
 
-        if (code < codes[first]) {
-            first = value;
-        }
-        if (code > codes[last]) {
-            last = value;
-        }
+        minimum = std::min(minimum, code);
+        maximum = std::max(maximum, code);
         ++ordinal;
     }
 
     auto const unique_codes{distinct_count == values.size()};
-    metadata.unique_codes()[row] = unique_codes;
-    auto const minimum{codes[first]};
-    auto const maximum{codes[last]};
     auto const required{minimum_packed_integer_bits(minimum, maximum, minimum.negative)};
     if (!required) {
         return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
@@ -130,8 +122,8 @@ auto SchemaAnalyzer::resolve_enum(TypeId id, std::optional<std::uint8_t> request
             {}, name, *required, *requested_width);
     }
 
-    metadata.minimum_value()[row] = minimum;
-    metadata.width()[row] = requested_width.value_or(*required);
+    enums.signedness[id] = minimum.negative;
+    graph.bit_widths_[graph.index(id)] = requested_width.value_or(*required);
 
     auto const requests{enums.contiguous_groups[id]};
     std::size_t index{};
@@ -182,12 +174,14 @@ auto SchemaAnalyzer::resolve_enum(TypeId id, std::optional<std::uint8_t> request
             {}, name);
     }
 
-    metadata.first()[row] = first;
-    metadata.last()[row] = last;
+    if (owner.kind() == LanguageKeyword::tagged_union && (!unique_codes || minimum.negative)) {
+        return diagnostics
+            .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>(
+                {}, declaration_name(owner));
+    }
 
     if (!minimum.negative && maximum.magnitude - minimum.magnitude == distinct_count - 1) {
-        metadata.contiguous()[row] =
-            ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude};
+        enums.contiguous[id] = ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude};
     }
 
     return {};

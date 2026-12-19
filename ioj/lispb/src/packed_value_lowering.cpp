@@ -282,8 +282,7 @@ class PackedEmitter : public CppIRBuilder {
             maximum = graph_.integer_scalars.maximum_value[logical];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.representation(logical).type.value) {
-                if (auto const range{
-                        graph_.enums.metadata.contiguous()[Enums::Indexing::offset(logical)]}) {
+                if (auto const range{graph_.enums.contiguous[logical]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
                 }
@@ -484,8 +483,7 @@ class PackedEmitter : public CppIRBuilder {
             case LanguageKeyword::enum_: {
                 auto const& domains{graph_.enums};
                 auto const enumeration{scalar};
-                if (auto const range{
-                        domains.metadata.contiguous()[Enums::Indexing::offset(enumeration)]}) {
+                if (auto const range{domains.contiguous[enumeration]}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
                         checks.push_back(binary(
@@ -535,7 +533,7 @@ class PackedEmitter : public CppIRBuilder {
             }
             return !graph_.integer_scalars.covers_encoding[logical];
         }
-        auto const range{graph_.enums.metadata.contiguous()[Enums::Indexing::offset(logical)]};
+        auto const range{graph_.enums.contiguous[logical]};
         return !range || range->min != 0 || range->max != integer_mask(bits);
     }
 

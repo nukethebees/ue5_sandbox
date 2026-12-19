@@ -1,13 +1,6 @@
 (import packed-flags packed-flags)
-(import common-scalars UInt8)
-(import compiler-types
-  string_id
-  index_span
-  optional_string_id
-  enumerator_id
-  signed_magnitude
-  optional_enum_code_range
-  optional_enumerator_range)
+(external-type string_id)
+(external-type index_span)
 
 (packed-record S7FieldFlags (packed-flags exclude nonzero positive nonnegative finite nonempty))
 
@@ -16,26 +9,8 @@
   (column tokens index_span)
   (column roots index_span))
 
-(table EnumMetadata
-  (column description optional_string_id)
-  (column width UInt8)
-  (column minimum_value signed_magnitude)
-  (column contiguous optional_enum_code_range)
-  (column first enumerator_id)
-  (column last enumerator_id)
-  (column unique_codes UInt8)
-  (column groups index_span)
-  (column enum_array UInt8))
-
-(table EnumGroups
-  (column names string_id)
-  (column ordered index_span)
-  (column distinct index_span)
-  (column ranges optional_enumerator_range))
-
 (export-cpp
+  (map string_id "lispb::StringId" :header "lispb/indices.h")
+  (map index_span "ioj::IndexSpan" :header "ioj/index_span.h")
   (header "compilation_files.h" (namespace lispb CompilationFiles))
-  (header "enum_tables.h"
-    :prelude ("#include <optional>")
-    (namespace lispb EnumMetadata EnumGroups))
   (header "s7_field_flags.h" (namespace lispb S7FieldFlags)))

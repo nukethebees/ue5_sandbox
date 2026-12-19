@@ -65,8 +65,8 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const index{arrays.index_type[array]};
     auto const source{index.type};
-    if (source.kind() != LanguageKeyword::enum_ ||
-        !graph.enums.metadata.enum_array()[Enums::Indexing::offset(source)] || !index.plain()) {
+    if (source.kind() != LanguageKeyword::enum_ || !graph.enums.enum_array[source] ||
+        !index.plain()) {
         return diagnostics.add<DiagnosticKind::index_must_be_an_enum_with_enum_array_true>({},
                                                                                            context);
     }
@@ -74,23 +74,6 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     auto const value{arrays.value_type[array]};
     if (value.type.kind() == LanguageKeyword::enum_array) {
         return diagnostics.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
-    }
-
-    return {};
-}
-
-auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
-    auto const& unions{graph.tagged_unions};
-    auto const name{str(graph.name(owner))};
-
-    auto const tag{unions.tags[owner]};
-    auto const& domains{graph.enums};
-    auto const row{Enums::Indexing::offset(tag)};
-    auto const metadata{domains.metadata.view().resolve()};
-
-    if (!metadata.unique_codes()[row] || metadata.minimum_value()[row].negative) {
-        return diagnostics
-            .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({}, name);
     }
 
     return {};
@@ -141,8 +124,6 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
         }
         case LanguageKeyword::table:
             return resolve_table(type);
-        case LanguageKeyword::tagged_union:
-            return validate_tagged_union(type);
         case LanguageKeyword::record:
             return resolve_record(type);
         default:
@@ -242,12 +223,6 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     switch (type.kind()) {
         case LanguageKeyword::bool_:
             width = 1;
-            break;
-        case LanguageKeyword::integer_scalar:
-            width = graph.integer_scalars.bit_width[type].get();
-            break;
-        case LanguageKeyword::enum_:
-            width = graph.enums.metadata.width()[Enums::Indexing::offset(type)];
             break;
         case LanguageKeyword::record: {
             for (auto member : graph.records.members(type)) {
@@ -349,7 +324,13 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             external_defaults.emplace_back();
             break;
         case LanguageKeyword::enum_:
-            detail::append_defaults(enums.value_ranges, enums.helpers, enums.contiguous_groups);
+            detail::append_defaults(enums.value_ranges,
+                                    enums.description,
+                                    enums.enum_array,
+                                    enums.signedness,
+                                    enums.contiguous,
+                                    enums.helpers,
+                                    enums.contiguous_groups);
             break;
         case LanguageKeyword::enum_array: {
             auto& rows{enum_arrays};
@@ -392,8 +373,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
 }
 
 void TypeGraph::finish_registration() {
-    enums.metadata.set_num(bases_[std::to_underlying(LanguageKeyword::enum_)]);
-
     std::uint32_t offset{};
     for (auto& base : bases_) {
         auto const count{base};

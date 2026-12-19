@@ -143,8 +143,6 @@ set(compiler_ir
 set(compiler_tables
   ${compiler_output} --
   ${schema}/packed-flags.lispb
-  ${compiler_schema}/compiler-types.lispb
-  ${schema}/common-scalars.lispb
   ${compiler_schema}/compiler-schema.lispb
 )
 set(compiler_language

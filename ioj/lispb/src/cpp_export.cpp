@@ -151,7 +151,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {
-            if (graph.integer_scalars.bit_width[id].get() > bit_count(integer->type.width()) ||
+            if (graph.bit_width(id) > bit_count(integer->type.width()) ||
                 integer->type.is_signed() != (graph.integer_scalars.signedness[id] != 0)) {
                 return diagnostics
                     .add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(mapping.span,
