@@ -79,11 +79,9 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 }
 
 auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
-    using Result = DiagnosticId;
     switch (type.kind()) {
-        case LanguageKeyword::enum_array: {
+        case LanguageKeyword::enum_array:
             return validate_enum_array(type);
-        }
         case LanguageKeyword::table:
             return resolve_table(type);
         case LanguageKeyword::record:
