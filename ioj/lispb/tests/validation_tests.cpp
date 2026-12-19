@@ -317,39 +317,6 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::contains_duplicate_name);
 }
 
-TEST(Validation, RejectsIncompleteSoaFieldMaskDeclarations) {
-    for (auto const option : {":field-mask-name FFieldMask", ":field-enum-name EField"}) {
-        expect_invalid_export(std::format(R"((table FData {}
-    (column masks FFieldMask) (column values I32 :mask-field true))
-(export-cpp (header "Soa.h" FData)))",
-                                          option));
-    }
-}
-
-TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
-    for (auto const members : {"(column masks U8) (column values I32 :mask-field true)",
-                               "(column masks FFieldMask) (column values I32)"}) {
-        expect_invalid_export(
-            std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField {})
-(export-cpp (header "Soa.h" FData)))",
-                        members));
-    }
-    expect_invalid_export(R"((table FData (column values I32 :mask-field true))
-(export-cpp (header "Soa.h" FData)))");
-}
-
-TEST(Validation, RejectsInvalidSoaMaskDimensions) {
-    auto check = [](std::string_view dimensions, DiagnosticKind kind) {
-        expect_invalid_schema(
-            std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField
-(column masks FFieldMask) (column values I32 :mask-field true :mask-dimensions {})) (export-cpp (header "Mask.h" FData)))",
-                        dimensions),
-            kind);
-    };
-    check(R"(((field-index "4") (field_index "2")))",
-          DiagnosticKind::soa_mask_field_has_duplicate_dimension_names);
-    check(R"(((field.index "4")))", DiagnosticKind::must_be_a_cpp_identifier);
-}
 struct InvalidSchemaTextCase {
     char const* name;
     std::string_view value;

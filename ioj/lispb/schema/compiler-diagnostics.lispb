@@ -49,11 +49,6 @@
     "expected a scalar initializer or #s7 expression")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
     "expected a scalar initializer or #cpp expression")
-  (diagnostic diagnostic_no_arguments mask_dimensions_must_be_a_list
-    "mask-dimensions must be a list")
-  (diagnostic diagnostic_no_arguments
-    mask_dimension_must_contain_an_index_name_and_extent_expression
-    "mask dimension must contain an index name and extent expression")
   (diagnostic diagnostic_no_arguments only_one_projections_form_is_permitted
     "only one projections form is permitted")
   (diagnostic diagnostic_no_arguments only_one_s7_projection_is_permitted
@@ -291,15 +286,7 @@
     "{} is negative in an unsigned domain")
   (diagnostic diagnostic_string domain_does_not_fit_the_supported_1_64_bit_range
     "{} domain does not fit the supported 1-64-bit range")
-  (diagnostic diagnostic_string soa_must_specify_both_field_mask_name_and_field_enum
-    "SOA '{}' must specify both field-mask-name and field-enum-name")
   (diagnostic diagnostic_string table_must_have_columns "Table '{}' must have columns")
-  (diagnostic diagnostic_string soa_field_mask_storage_must_be_a_leaf_column
-    "SOA '{}' field-mask storage must be a leaf column")
-  (diagnostic diagnostic_string soa_must_have_exactly_one_array_member_of_its_field
-    "SOA '{}' must have exactly one array member of its field-mask type")
-  (diagnostic diagnostic_string soa_generated_field_mask_must_contain_at_least_one_field
-    "SOA '{}' generated field mask must contain at least one field")
   (diagnostic diagnostic_string single_allocation_leaf_would_generate_reserved_identifiers
     "Single-allocation leaf would generate reserved identifiers: {}")
   (diagnostic diagnostic_string member_collides_with_compact_view_api
@@ -403,14 +390,6 @@
   (diagnostic diagnostic_string_string tagged_union_must_have_one_case_per_live_tag
     "Tagged union '{}' must have one case per live tag: {}")
   (diagnostic diagnostic_string_string has_duplicate_code "{} has duplicate code: {}")
-  (diagnostic diagnostic_string_string table_column_has_mask_dimensions_but_is_not_a_mask
-    "Table '{}' column '{}' has mask dimensions but is not a mask field")
-  (diagnostic diagnostic_string_string table_column_is_a_mask_field_without_a_generated_field
-    "Table '{}' column '{}' is a mask field without a generated field mask")
-  (diagnostic diagnostic_string_string soa_mask_field_must_be_a_leaf_column
-    "SOA '{}' mask field '{}' must be a leaf column")
-  (diagnostic diagnostic_string_string soa_mask_field_has_duplicate_dimension_names
-    "SOA '{}' mask field '{}' has duplicate dimension names")
   (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
     "Generated C++ name collision in module '{}': {}")
   (diagnostic diagnostic_string_string must_be_an_integer_got "{} must be an integer, got {}")

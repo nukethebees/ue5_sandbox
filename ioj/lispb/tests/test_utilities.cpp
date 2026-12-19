@@ -47,7 +47,6 @@ auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<Analyz
 (integer-scalar I8 :bit-width 8 :signed true)
 (integer-scalar U16 :bit-width 16)
 (external-type Aligned256)
-(external-type FFieldMask)
 (export-cpp
   (map NativeInt "int")
   (map Real "float")
@@ -59,8 +58,7 @@ auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<Analyz
   (map U8 "std::uint8_t" :header "cstdint")
   (map I8 "std::int8_t" :header "cstdint")
   (map U16 "std::uint16_t" :header "cstdint")
-  (map Aligned256 "Aligned256")
-  (map FFieldMask "FFieldMask"))
+  (map Aligned256 "Aligned256"))
 )";
     auto const file{ctx.sources.add("test.lispb", std::string{test_types} + std::string{source})};
     return analyze_module_source(ctx, file);

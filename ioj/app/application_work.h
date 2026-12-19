@@ -15,6 +15,40 @@
 #include <cstdint>
 #include <utility>
 namespace ioj {
+struct PlayerResets;
+namespace detail {
+using PlayerResetsBase = PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 2>{0}>;
+} // namespace detail
+struct PlayerResets : detail::PlayerResetsBase {
+  public:
+    // Storage
+    using Base = detail::PlayerResetsBase;
+    using packed_integer_tag = packed::IntegerTag;
+    // preferences
+    static constexpr PackedField<storage_type, bool, 0, 1> preferences_layout{};
+    // profiles
+    static constexpr PackedField<storage_type, bool, 1, 1> profiles_layout{};
+    constexpr PlayerResets() noexcept = default;
+    constexpr explicit PlayerResets(bool const preferences_value,
+                                    bool const profiles_value) noexcept
+        : Base{static_cast<storage_type>(
+              packed_pack<decltype(preferences_layout)>(preferences_value) |
+              packed_pack<decltype(profiles_layout)>(profiles_value))} {}
+    [[nodiscard]] constexpr auto operator<=>(PlayerResets const&) const noexcept = default;
+    [[nodiscard]] constexpr bool preferences() const noexcept {
+        return extract<decltype(preferences_layout)>();
+    }
+    constexpr void set_preferences(bool const value) noexcept {
+        insert<decltype(preferences_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool profiles() const noexcept {
+        return extract<decltype(profiles_layout)>();
+    }
+    constexpr void set_profiles(bool const value) noexcept {
+        insert<decltype(profiles_layout)>(value);
+    }
+};
+static_assert(valid_packed_value_layout<PlayerResets>());
 using ApplicationErrorUnderlying = std::uint8_t;
 // Logical bit width: 5.
 enum class ApplicationError : ApplicationErrorUnderlying {

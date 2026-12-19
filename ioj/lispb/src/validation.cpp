@@ -381,8 +381,7 @@ class Validator {
         return {};
     }
 
-    auto validate_soa(std::span<lispb::TypeId const> schemas, cpp::CppTypes& types)
-        -> DiagnosticId {
+    auto validate_soa(std::span<lispb::TypeId const> schemas) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& soas{graph_.soas};
@@ -393,19 +392,7 @@ class Validator {
             auto const ctx{std::format("SOA '{}'", schema_name)};
             RETURN_IF_ERROR(
                 require_identifier(soa_namespace_name(schema_name), ctx + " namespace"));
-
-            if (soas.field_mask_name[schema].has_value() !=
-                soas.field_enum_name[schema].has_value()) {
-                return diagnostics_
-                    .add<DiagnosticKind::soa_must_specify_both_field_mask_name_and_field_enum>(
-                        {}, schema_name);
-            }
-
             RETURN_IF_ERROR(check_specifier(soas.export_specifier[schema]));
-            if (soas.field_mask_name[schema]) {
-                RETURN_IF_ERROR(require_identifier(view(*soas.field_mask_name[schema]), ctx));
-                RETURN_IF_ERROR(require_identifier(view(*soas.field_enum_name[schema]), ctx));
-            }
 
             if (soas.members[schema].empty()) {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
@@ -419,7 +406,6 @@ class Validator {
             }
 
             auto mapped_members{std::size_t{}};
-            int mask_storage_member_count{};
 
             for (auto const member : soas.members[schema]) {
                 if (soas.column_equivalent_member[member]) {
@@ -446,24 +432,6 @@ class Validator {
                 RETURN_IF_ERROR(reject_generated_name_collision(
                     text(soas.column_name[member]),
                     std::format("Table '{}' column name", schema_name)));
-
-                if (soas.field_mask_name[schema].has_value() &&
-                    types.spelling(output.lower_type(types, soas.column_type[member])) ==
-                        view(*soas.field_mask_name[schema])) {
-                    ++mask_storage_member_count;
-                    if (is_valid(soas.nested(member))) {
-                        return diagnostics_
-                            .add<DiagnosticKind::soa_field_mask_storage_must_be_a_leaf_column>(
-                                {}, schema_name);
-                    }
-                }
-
-                if (!soas.column_mask_dimensions[member].empty() &&
-                    !soas.column_mask_field[member]) {
-                    return diagnostics_
-                        .add<DiagnosticKind::table_column_has_mask_dimensions_but_is_not_a_mask>(
-                            {}, schema_name, text(soas.column_name[member]));
-                }
             }
 
             for (auto const& column : soas.columns[schema]) {
@@ -473,50 +441,6 @@ class Validator {
                         DiagnosticKind::single_allocation_leaf_would_generate_reserved_identifiers>(
                         {}, name);
                 }
-            }
-
-            for (auto member : soas.mask_members[schema]) {
-                if (!soas.field_mask_name[schema].has_value()) {
-                    return diagnostics_.add<
-                        DiagnosticKind::table_column_is_a_mask_field_without_a_generated_field>(
-                        {}, schema_name, text(soas.column_name[member]));
-                }
-
-                if (is_valid(soas.nested(member))) {
-                    return diagnostics_.add<DiagnosticKind::soa_mask_field_must_be_a_leaf_column>(
-                        {}, schema_name, text(soas.column_name[member]));
-                }
-
-                std::vector<StringId> dimension_names;
-
-                for (auto const dimension : soas.column_mask_dimensions[member]) {
-                    auto const index_name{dimension.index_name};
-
-                    RETURN_IF_ERROR(
-                        require_value(text(dimension.extent),
-                                      std::format("SOA '{}' mask dimension extent", schema_name)));
-
-                    RETURN_IF_ERROR(require_identifier(view(index_name), ctx));
-                    if (std::ranges::contains(dimension_names, index_name)) {
-                        return diagnostics_
-                            .add<DiagnosticKind::soa_mask_field_has_duplicate_dimension_names>(
-                                {}, schema_name, text(soas.column_name[member]));
-                    }
-
-                    dimension_names.push_back(index_name);
-                }
-            }
-
-            if (soas.field_mask_name[schema].has_value() && mask_storage_member_count != 1) {
-                return diagnostics_
-                    .add<DiagnosticKind::soa_must_have_exactly_one_array_member_of_its_field>(
-                        {}, schema_name);
-            }
-
-            if (soas.field_mask_name[schema].has_value() && soas.mask_members[schema].empty()) {
-                return diagnostics_
-                    .add<DiagnosticKind::soa_generated_field_mask_must_contain_at_least_one_field>(
-                        {}, schema_name);
             }
 
             if (mapped_members != 0 && mapped_members != soas.direct[schema].size()) {
@@ -637,7 +561,7 @@ class Validator {
         }
 
         if (!schemas.empty()) {
-            RETURN_IF_ERROR(validate_soa(schemas, types));
+            RETURN_IF_ERROR(validate_soa(schemas));
         }
 
         return {};

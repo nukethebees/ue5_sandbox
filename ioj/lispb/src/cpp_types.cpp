@@ -54,7 +54,6 @@ void CppTypes::initialise_standard_types() {
         .optional = library("std::optional", "optional"),
         .numeric_limits = library("std::numeric_limits", "limits"),
         .same_as = library("std::same_as", "concepts"),
-        .is_trivially_copyable_v = library("std::is_trivially_copyable_v", "type_traits"),
         .to_underlying = library("std::to_underlying", "utility"),
         .unreachable = library("std::unreachable", "utility"),
         .nullopt = library("std::nullopt", "optional"),

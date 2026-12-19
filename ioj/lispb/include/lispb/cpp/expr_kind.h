@@ -33,11 +33,9 @@ enum class ExprKind : ExprKindUnderlying {
     lambda = 18,
     unary = 19,
     static_cast_ = 20,
-    sizeof_type = 21,
-    initializer_list = 22,
-    raw = 23,
-    parenthesized = 24,
-    symbol_reference = 25,
+    initializer_list = 21,
+    parenthesized = 22,
+    symbol_reference = 23,
 };
 } // namespace lispb::cpp
 namespace ioj {
@@ -48,6 +46,6 @@ inline constexpr MinMax<lispb::cpp::ExprKind> enum_range<lispb::cpp::ExprKind>{
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::cpp::ExprKind>() noexcept {
-    return 26ULL;
+    return 24ULL;
 }
 } // namespace ioj

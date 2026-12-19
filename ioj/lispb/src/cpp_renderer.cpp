@@ -104,10 +104,7 @@ auto binary_precedence(BinaryOperator operation) -> int {
         case BinaryOperator::three_way:
             return 7;
         case BinaryOperator::subtract:
-        case BinaryOperator::add:
             return 9;
-        case BinaryOperator::multiply:
-            return 10;
     }
 
     std::unreachable();
@@ -750,11 +747,8 @@ auto CppRenderer::value_destination(Expr value) -> ErrorOr<TypeDestination> {
 /* **************************************** */
 auto CppRenderer::expr_precedence(Expr expr) -> int {
     switch (expr.kind()) {
-        case ExprKind::raw:
-            return 0;
         case ExprKind::binary:
             return expr_detail::binary_precedence(ir_.binary_exprs_.operation[expr.index()]);
-        case ExprKind::sizeof_type:
         case ExprKind::unary:
             return 11;
         default:
@@ -1263,9 +1257,6 @@ auto CppRenderer::append_expr(std::string& output,
             append_escaped_cpp_string(output, ir_.strings.view(ir_.string_literal_exprs_[index]));
             output += '"';
             break;
-        case ExprKind::raw:
-            output += ir_.strings.view(ir_.raw_exprs_.text[index]);
-            break;
         case ExprKind::call: {
             RETURN_IF_ERROR(append_expr(output, ir_.call_exprs_.callee[index], ctx, 12));
 
@@ -1356,12 +1347,6 @@ auto CppRenderer::append_expr(std::string& output,
             output += ')';
             break;
         }
-        case ExprKind::sizeof_type:
-            output += "sizeof(";
-            RETURN_IF_ERROR(append_type(output, ir_.sizeof_exprs_.type[index], ctx));
-
-            output += ')';
-            break;
         case ExprKind::initializer_list:
             if (auto const type{ir_.initializer_exprs_.type[index]}) {
                 RETURN_IF_ERROR(append_type(output, *type, ctx));

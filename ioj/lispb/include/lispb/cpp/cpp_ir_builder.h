@@ -325,8 +325,6 @@ class CppIRBuilder {
 
     Expr string_literal(StringId value) { return ir_.string_literal(value); }
 
-    Expr raw_expr(CppTypeId type, StringId value) { return ir_.raw_expr(type, value); }
-
     Expr call(Syntax callee, std::span<Syntax const> arguments = {}) {
         return ir_.call(callee, arguments);
     }
@@ -397,8 +395,6 @@ class CppIRBuilder {
     Expr static_cast_expr(CppTypeId type, Expr operand) {
         return ir_.static_cast_expr(type, operand);
     }
-
-    Expr sizeof_type(CppTypeId type) { return ir_.sizeof_type(type); }
 
     Syntax init_list(std::span<Syntax const> elements) { return ir_.init_list(elements); }
 

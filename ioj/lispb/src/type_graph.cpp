@@ -252,10 +252,6 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
                 {}, std::format("Table '{}' columns", str(graph.name(type))), str(name));
         }
 
-        if (soas.column_mask_field[member]) {
-            soas.mask_members[type].push_back(member);
-        }
-
         mapped &= soas.column_equivalent_member[member].has_value();
         auto const child{soas.nested(member)};
         RETURN_IF_ERROR(append({str(name), {member}}));
@@ -358,11 +354,8 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.export_specifier,
                                     rows.equivalent_type,
                                     rows.equivalent_constructor,
-                                    rows.field_mask_name,
-                                    rows.field_enum_name,
                                     rows.direct,
                                     rows.columns,
-                                    rows.mask_members,
                                     rows.mapped);
             break;
         }

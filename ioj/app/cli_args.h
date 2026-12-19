@@ -1,7 +1,7 @@
 #pragma once
 
+#include "app/application_work.h"
 #include "app/run_mode.h"
-#include <ioj/field_mask.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
@@ -17,8 +17,6 @@
 
 namespace ioj {
 enum class CliCommand : std::uint8_t { MainMenu, Play, Observe, Benchmark, Reset };
-
-enum class PlayerReset : std::uint8_t { Preferences, Profiles };
 
 struct PlayArgs {
     std::filesystem::path level;
@@ -44,7 +42,7 @@ struct CliArgs {
     std::filesystem::path startup_trace;
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
-    FieldMask<PlayerReset, 2> resets;
+    PlayerResets resets{};
     RunMode run_mode{RunMode::Play};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

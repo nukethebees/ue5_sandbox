@@ -1,4 +1,3 @@
-#include "FieldMasks.h"
 #include "Mixed.h"
 #include "PackedEnums.h"
 #include "PackedLookup.h"
@@ -139,72 +138,6 @@ TEST(GeneratedMixedModule, ResolvesForwardPhysicalDependenciesAcrossDeclarationK
     auto const& position{event.payload.data.payload.position};
     EXPECT_EQ(position.x, 3.0f);
     EXPECT_EQ(position.y, 4.0f);
-}
-
-template <typename Mask, typename Value>
-concept CanSetMask = requires(Mask& mask, Value const& value) { mask.set(value); };
-
-TEST(GeneratedFieldMask, Operations) {
-    static_assert(CanSetMask<FFieldMask8, FFieldMask8>);
-    static_assert(!CanSetMask<FFieldMask8, FFieldMask9>);
-    static_assert(!CanSetMask<FFieldMask8, EField9>);
-    static_assert(!CanSetMask<FFieldMask8 const, FFieldMask8>);
-    static_assert(!CanSetMask<FFieldMask8 const, EField8>);
-    static_assert(std::is_standard_layout_v<FFieldMask8>);
-    static_assert(!std::is_convertible_v<std::uint8_t, FFieldMask8>);
-    constexpr FFieldMask8 raw{std::uint8_t{0x80}};
-    static_assert(raw.has(FFieldMask8::values_field(7)));
-    static_assert(FFieldMask8::field_count == 8);
-    static_assert(sizeof(FFieldMask8) == sizeof(std::uint8_t));
-    static_assert(FFieldMask9::field_count == 9);
-    static_assert(sizeof(FFieldMask9) == sizeof(std::uint16_t));
-    static_assert(sizeof(FFieldMask16) == sizeof(std::uint16_t));
-    static_assert(sizeof(FFieldMask17) == sizeof(std::uint32_t));
-    static_assert(sizeof(FFieldMask32) == sizeof(std::uint32_t));
-    static_assert(sizeof(FFieldMask33) == sizeof(std::uint64_t));
-
-    constexpr auto last_value{FFieldMask8::values_field(7)};
-    static_assert(FFieldMask8::index(last_value) == 7);
-
-    FFieldMask8 mask;
-    EXPECT_TRUE(mask.is_empty());
-    mask.set(last_value);
-    EXPECT_TRUE(mask.has(last_value) && mask.value() == std::uint8_t{0x80});
-    mask.clear(last_value);
-    EXPECT_TRUE(mask.is_empty());
-
-    FFieldMask9 wide;
-    wide.set(EField9::Tail);
-    EXPECT_TRUE(wide.has(EField9::Tail) && wide.value() == std::uint16_t{0x100});
-    FFieldMask9 merged;
-    merged.set(wide);
-    EXPECT_TRUE(merged.has(EField9::Tail));
-
-    FFieldMask16 mask16;
-    auto const high16{FFieldMask16::values_field(15)};
-    mask16.set(high16);
-    EXPECT_EQ(mask16.value(), std::uint16_t{0x8000});
-    EXPECT_EQ(FFieldMask16::index(high16), 15);
-
-    FFieldMask17 mask17;
-    auto const high17{FFieldMask17::values_field(16)};
-    mask17.set(high17);
-    EXPECT_EQ(mask17.value(), std::uint32_t{0x10000});
-    EXPECT_EQ(FFieldMask17::index(high17), 16);
-
-    FFieldMask32 mask32;
-    auto const high32{FFieldMask32::values_field(31)};
-    mask32.set(high32);
-    EXPECT_EQ(mask32.value(), std::uint32_t{0x80000000});
-    EXPECT_EQ(FFieldMask32::index(high32), 31);
-
-    FFieldMask33 mask33;
-    auto const high33{FFieldMask33::values_field(32)};
-    mask33.set(high33);
-    EXPECT_EQ(mask33.value(), std::uint64_t{0x100000000});
-    EXPECT_EQ(FFieldMask33::index(high33), 32);
-    mask33.clear(high33);
-    EXPECT_TRUE(mask33.is_empty());
 }
 
 TEST(GeneratedPackedValue, HasStorageLayoutProperties) {

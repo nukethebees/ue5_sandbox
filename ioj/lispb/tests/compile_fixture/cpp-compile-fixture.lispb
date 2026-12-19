@@ -150,38 +150,6 @@
   (member external_value NativeInt :default 0)
   (projections (s7 :tag "settings")))
 
-(table FMaskRows8
-  :field-mask-name FFieldMask8
-  :field-enum-name EField8
-  (column masks FFieldMask8)
-  (column values Int32 :mask-field true :mask-dimensions ((value_index "8"))))
-(table FMaskRows9
-  :field-mask-name FFieldMask9
-  :field-enum-name EField9
-  (column masks FFieldMask9)
-  (column values Int32 :mask-field true :mask-dimensions ((value_index "8")))
-  (column tail Int32 :mask-field true))
-(table FMaskRows16
-  :field-mask-name FFieldMask16
-  :field-enum-name EField16
-  (column masks FFieldMask16)
-  (column values Int32 :mask-field true :mask-dimensions ((value_index "16"))))
-(table FMaskRows17
-  :field-mask-name FFieldMask17
-  :field-enum-name EField17
-  (column masks FFieldMask17)
-  (column values Int32 :mask-field true :mask-dimensions ((value_index "17"))))
-(table FMaskRows32
-  :field-mask-name FFieldMask32
-  :field-enum-name EField32
-  (column masks FFieldMask32)
-  (column values Int32 :mask-field true :mask-dimensions ((value_index "32"))))
-(table FMaskRows33
-  :field-mask-name FFieldMask33
-  :field-enum-name EField33
-  (column masks FFieldMask33)
-  (column values Int32 :mask-field true :mask-dimensions ((value_index "33"))))
-
 (enum EPlainFixture
   :enum-array true
   :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
@@ -356,20 +324,7 @@
 (packed-record CountedValue (member state CountedState))
 (packed-record PackedLookup (member packed_insert LookupByte) (member packed_extract LookupByte))
 
-(external-type FFieldMask8)
-(external-type FFieldMask9)
-(external-type FFieldMask16)
-(external-type FFieldMask17)
-(external-type FFieldMask32)
-(external-type FFieldMask33)
-
 (export-cpp
-  (map FFieldMask8 "FFieldMask8")
-  (map FFieldMask9 "FFieldMask9")
-  (map FFieldMask16 "FFieldMask16")
-  (map FFieldMask17 "FFieldMask17")
-  (map FFieldMask32 "FFieldMask32")
-  (map FFieldMask33 "FFieldMask33")
   (header "GroupedEnums.h"
     :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
     :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
@@ -410,9 +365,6 @@
     (namespace codegen_compile_fixture ReaderHealth ScalarSettings Range RangeSettings ApiPair
       FormerVisitorNames EmptySettings WeaponSettings ActorSettings))
   (header "NestedSettings.h" (namespace codegen_compile_fixture SettingsTarget))
-  (header "FieldMasks.h"
-    (namespace codegen_compile_fixture FMaskRows8 FMaskRows9 FMaskRows16 FMaskRows17 FMaskRows32
-      FMaskRows33))
   (header "PlainEnums.h"
     (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture
       EMissingNames))

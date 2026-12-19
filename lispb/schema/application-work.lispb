@@ -16,6 +16,8 @@
 (define loop-control-bits 3)
 (define work-payload-bits (- application-work-bits loop-control-bits))
 
+(packed-record PlayerResets (member preferences bool) (member profiles bool))
+
 (enum ApplicationError
   :helpers (to-string)
   (value LocateFiles)
@@ -63,5 +65,5 @@
   (header "ioj/levels/include/ioj/menu/menu_destination.h"
     (namespace ioj SettingsPromptResult MenuDestination))
   (header "ioj/app/application_work.h"
-    (namespace ioj ApplicationError LevelIndex LevelHandle LaunchRequestIndex ErrorHandle
-      ApplicationWork)))
+    (namespace ioj PlayerResets ApplicationError LevelIndex LevelHandle LaunchRequestIndex
+      ErrorHandle ApplicationWork)))

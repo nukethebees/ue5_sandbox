@@ -38,12 +38,12 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
-auto reset_player_data(FieldMask<PlayerReset, 2> targets,
+auto reset_player_data(PlayerResets targets,
                        std::filesystem::path const& settings_path,
                        std::filesystem::path const& save_directory,
                        ApplicationErrors& errors) -> ApplicationResult {
     std::error_code error;
-    if (targets.has(PlayerReset::Preferences)) {
+    if (targets.preferences()) {
         std::filesystem::remove(settings_path, error);
         if (error) {
             return std::unexpected{errors.add(ApplicationError::LoadSettings,
@@ -53,7 +53,7 @@ auto reset_player_data(FieldMask<PlayerReset, 2> targets,
         }
     }
 
-    if (targets.has(PlayerReset::Profiles)) {
+    if (targets.profiles()) {
         std::filesystem::remove_all(save_directory, error);
         if (error) {
             return std::unexpected{errors.add(ApplicationError::OpenProfiles,

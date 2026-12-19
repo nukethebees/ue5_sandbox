@@ -380,32 +380,6 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
     auto fields{read_fields(form, LanguageKeyword::column, 2, is_schema_soa_member_properties)};
     RETURN_IF_ERROR(fields);
 
-    std::vector<MaskDimension> mask_dimensions;
-    if (auto const dimensions{fields->optional(P::mask_dimensions)}) {
-        if (!forms.is_list(tokens, *dimensions)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::mask_dimensions_must_be_a_list>(
-                forms.token_span(tokens, *dimensions)));
-        }
-
-        for (auto const& dimension : forms.children(*dimensions)) {
-            if (!forms.is_list(tokens, dimension) || forms.children(dimension).size() != 2) {
-                return err<Result>(
-                    diagnostics
-                        .add<DiagnosticKind::
-                                 mask_dimension_must_contain_an_index_name_and_extent_expression>(
-                            forms.token_span(tokens, dimension)));
-            }
-
-            auto const parts{forms.children(dimension)};
-            MaskDimension value{};
-            ASSIGN_OR_RETURN(value.index_name, symbol(parts[0], "mask dimension index name"));
-            ASSIGN_OR_RETURN(
-                value.extent,
-                forms.text_id(diagnostics, sources, tokens, parts[1], "mask dimension extent"));
-            mask_dimensions.push_back(value);
-        }
-    }
-
     auto& soas{graph.soas};
     auto const column{soas.append_column()};
 
@@ -418,9 +392,6 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
                      optional_string(*fields, P::equivalent_member, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
                      boolean_or(*fields, P::equivalent_accessor));
-
-    ASSIGN_OR_RETURN(soas.column_mask_field[column], boolean_or(*fields, P::mask_field));
-    soas.column_mask_dimensions.set(column, mask_dimensions);
 
     return ok<Result>(column);
 }
@@ -450,11 +421,6 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     records.equivalent_type.set(record_id, *equivalent_type_result);
     ASSIGN_OR_RETURN(records.equivalent_constructor[record_id],
                      optional_string(*fields, P::equivalent_constructor));
-
-    ASSIGN_OR_RETURN(records.field_mask_name[record_id],
-                     optional_string(*fields, P::field_mask_name, &SchemaAnalyzer::symbol));
-    ASSIGN_OR_RETURN(records.field_enum_name[record_id],
-                     optional_string(*fields, P::field_enum_name, &SchemaAnalyzer::symbol));
 
     return {};
 }

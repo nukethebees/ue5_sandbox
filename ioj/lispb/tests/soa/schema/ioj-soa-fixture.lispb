@@ -31,10 +31,7 @@
   (column ys Float32 :equivalent-member y))
 (table ApiOwner
   :export-specifier IOJ_SOA_FIXTURE_API
-  :field-mask-name ApiMask
-  :field-enum-name ApiField
-  (column values Float32 :mask-field true)
-  (column masks ApiMask)
+  (column values Float32)
   (column positions ApiCoordinates))
 (table EquivalentOwner
   :equivalent-type ApiPair
@@ -47,10 +44,7 @@
   (column vertical Float32 :equivalent-member y :equivalent-accessor true)
   (column depth Float32 :equivalent-member z :equivalent-accessor true))
 
-(external-type ApiMask)
-
 (export-cpp
-  (map ApiMask "ApiMask")
   (header "include/soa/types.hpp"
     :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
     (namespace ioj::soa_fixture Counts Pair Node First Second PointerB PointerA MixedRecord

@@ -7,8 +7,6 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/enumerator_definition.h>
-#include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
@@ -24,8 +22,6 @@
 
 #include <cstddef>
 #include <format>
-#include <initializer_list>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,8 +36,6 @@ class SoaLowering : public CppIRBuilder {
 
     auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         NodeListBuilder header;
-        auto const masks{field_mask_nodes(ctx, schema)};
-        header.append(masks);
 
         auto const& soas{ctx.graph.soas};
         auto const namespace_name{store_text(soa_namespace_name(ctx.text(ctx.graph.name(schema))))};
@@ -357,133 +351,6 @@ class SoaLowering : public CppIRBuilder {
                                                   NameOrigin::global)),
                         {type_reference(named_type(name))})};
         return {static_assertion(call(validation))};
-    }
-
-    auto mask_field_width(LoweringContext& ctx, SoaColumnId member) -> Expr {
-        auto const dimensions{ctx.graph.soas.column_mask_dimensions[member]};
-        if (dimensions.empty()) {
-            return literal(1);
-        }
-
-        Expr result;
-
-        for (auto const dimension : dimensions) {
-            auto const extent{parenthesized(raw_expr(std_types().size_t, dimension.extent))};
-            result = result ? binary(BinaryOperator::multiply, result, extent) : extent;
-        }
-
-        return result;
-    }
-
-    auto mask_index_expression(LoweringContext& ctx, SoaColumnId member) -> Expr {
-        auto const dimensions{ctx.graph.soas.column_mask_dimensions[member]};
-        auto const count{dimensions.size()};
-        Expr result;
-
-        for (std::size_t index{}; index < count; ++index) {
-            auto term{named(dimensions[index].index_name)};
-
-            for (auto extent_index{index + 1}; extent_index < count; ++extent_index) {
-                term = binary(BinaryOperator::multiply,
-                              term,
-                              raw_expr(std_types().size_t, dimensions[extent_index].extent));
-            }
-
-            result = index == 0 ? term : binary(BinaryOperator::add, result, term);
-        }
-
-        return result;
-    }
-
-    auto field_mask_nodes(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto const& soas{ctx.graph.soas};
-        auto const& selected{soas.mask_members[schema]};
-        if (selected.empty()) {
-            return {};
-        }
-
-        auto const mask_name{*soas.field_mask_name[schema]};
-        auto const enum_name{ctx.text(*soas.field_enum_name[schema])};
-        auto const uint8_type{std_types().u8};
-        auto const int32_type{std_types().i32};
-        auto const enum_type{intern_type(enum_name)};
-
-        std::vector<EnumeratorDefinition> values;
-        std::optional<Expr> previous;
-        Expr previous_width;
-        auto next_value = [&] {
-            return previous ? binary(BinaryOperator::add,
-                                     static_cast_expr(uint8_type, *previous),
-                                     previous_width)
-                            : literal(0);
-        };
-
-        for (auto const member : selected) {
-            auto const name{title_case_identifier(ctx.text(soas.column_name[member]))};
-            values.push_back({store_text(name), next_value()});
-            previous = reference(this->name(name), enum_type);
-            previous_width = mask_field_width(ctx, member);
-        }
-
-        values.push_back({store_text("Count"), next_value()});
-
-        auto const field_count{
-            static_cast_expr(std_types().size_t, scope_member(enum_type, "Count"))};
-        auto const base{template_type(
-            named_type("ioj::FieldMask", NameOrigin::global, {store_text("ioj/field_mask.h")}),
-            {type_reference(enum_type), field_count})};
-        NodeListBuilder children;
-        children.add(using_declaration(store_text("Base"), base))
-            .add(using_import(named_type("Base::Base")));
-
-        for (auto const member : selected) {
-            auto const dimensions{soas.column_mask_dimensions[member]};
-            if (dimensions.empty()) {
-                continue;
-            }
-
-            auto const name{ctx.text(soas.column_name[member])};
-            std::vector<FunctionParameterId> parameters;
-
-            for (auto const dimension : dimensions) {
-                parameters.push_back(
-                    parameter(decorate_type(std_types().i32, "", " const"), dimension.index_name));
-            }
-
-            FunctionDefinition const function{
-                .name = this->name(name + "_field"),
-                .return_type = enum_type,
-                .parameters = {parameters.begin(), parameters.end()},
-                .implementation =
-                    {.kind = FunctionImplementationKind::body,
-                     .body = {return_stmt(static_cast_expr(
-                         enum_type,
-                         binary(
-                             BinaryOperator::add,
-                             static_cast_expr(int32_type,
-                                              scope_member(enum_type, title_case_identifier(name))),
-                             mask_index_expression(ctx, member))))}},
-                .exception_kind = FunctionExceptionKind::noexcept_,
-                .receiver = FunctionReceiver::static_,
-                .flags = FunctionDefinition::nodiscard_constexpr};
-            children.add(add_function(function));
-        }
-
-        auto const mask{add_record(
-            {.name = this->name(mask_name), .children = children.build(), .bases = {base}})};
-
-        auto const mask_type{named_type(ctx.text(mask_name))};
-        NodeListBuilder result;
-        result.add(enumeration(*soas.field_enum_name[schema], uint8_type, values))
-            .add(mask)
-            .add(static_assertion(binary(BinaryOperator::equal,
-                                         sizeof_type(mask_type),
-                                         sizeof_type(nested_type(mask_type, "storage_type")))))
-            .add(static_assertion(reference(
-                type_reference(template_type(std_types().is_trivially_copyable_v, {mask_type})),
-                std_types().bool_)));
-
-        return result.build();
     }
 };
 

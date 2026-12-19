@@ -37,13 +37,11 @@
 #include <lispb/cpp/node_kind.h>
 #include <lispb/cpp/parameters.h>
 #include <lispb/cpp/parenthesized_exprs.h>
-#include <lispb/cpp/raw_exprs.h>
 #include <lispb/cpp/raw_lines.h>
 #include <lispb/cpp/raw_nodes.h>
 #include <lispb/cpp/record_definition.h>
 #include <lispb/cpp/records.h>
 #include <lispb/cpp/returns.h>
-#include <lispb/cpp/sizeof_exprs.h>
 #include <lispb/cpp/static_assertions.h>
 #include <lispb/cpp/subscripts.h>
 #include <lispb/cpp/switch_cases.h>
@@ -241,8 +239,6 @@ class CppIR {
     auto string_literal(std::string_view value) -> Expr;
     auto string_literal(StringId value) -> Expr;
 
-    auto raw_expr(CppTypeId type, StringId value) -> Expr;
-
     auto call(Syntax callee, std::span<Syntax const> arguments = {}) -> Expr;
     auto call(CppTypeId callee, std::span<Syntax const> arguments = {}) -> Expr {
         return call(type_reference(callee), arguments);
@@ -331,7 +327,6 @@ class CppIR {
     }
 
     auto static_cast_expr(CppTypeId type, Expr operand) -> Expr;
-    auto sizeof_type(CppTypeId type) -> Expr;
 
     auto init_list(std::span<Syntax const> elements) -> Syntax;
     auto init_list(std::span<Syntax const> elements, CppTypeId type) -> Expr;
@@ -431,10 +426,8 @@ class CppIR {
     ir::UnaryExprs unary_exprs_;
     ir::Casts cast_exprs_;
     ir::LambdaExprs lambda_exprs_;
-    ir::SizeofExprs sizeof_exprs_;
     ir::InitializerExprs initializer_exprs_;
     ir::DesignatedInitializers designated_initializers_;
-    ir::RawExprs raw_exprs_;
 
     ir::Parameters parameters_;
     ir::MemberInitializers initializers_;

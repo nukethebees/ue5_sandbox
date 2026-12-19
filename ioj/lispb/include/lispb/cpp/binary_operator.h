@@ -16,15 +16,13 @@ enum class BinaryOperator : BinaryOperatorUnderlying {
     equal = 0,
     greater_equal = 1,
     subtract = 2,
-    add = 3,
-    multiply = 4,
-    logical_or = 5,
-    logical_and = 6,
-    not_equal = 7,
-    less = 8,
-    bitwise_or = 9,
-    less_equal = 10,
-    three_way = 11,
+    logical_or = 3,
+    logical_and = 4,
+    not_equal = 5,
+    less = 6,
+    bitwise_or = 7,
+    less_equal = 8,
+    three_way = 9,
 };
 using ioj::to_serialized_string;
 } // namespace lispb::cpp
@@ -36,6 +34,6 @@ inline constexpr MinMax<lispb::cpp::BinaryOperator> enum_range<lispb::cpp::Binar
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<lispb::cpp::BinaryOperator, Serialized>{
-    PackedStrings{"==\000>=\000-\000+\000*\000||\000&&\000!=\000<\000|\000<=\000<=>",
-                  std::array<std::uint8_t, 13>{0, 3, 6, 8, 10, 12, 15, 18, 21, 23, 25, 28, 32}}};
+    PackedStrings{"==\000>=\000-\000||\000&&\000!=\000<\000|\000<=\000<=>",
+                  std::array<std::uint8_t, 11>{0, 3, 6, 8, 11, 14, 17, 19, 21, 24, 28}}};
 } // namespace ioj

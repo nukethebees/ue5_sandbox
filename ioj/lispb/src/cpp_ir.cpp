@@ -517,13 +517,6 @@ auto CppIR::string_literal(StringId value) -> Expr {
             types.std.char_, "", std::format(" const[{}]", strings.view(value).size() + 1)));
 }
 
-auto CppIR::raw_expr(CppTypeId type, StringId value) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::raw, raw_exprs_.text.size())};
-    raw_exprs_.text.push_back(value);
-
-    return finish_expression(result, type);
-}
-
 auto CppIR::call(Syntax callee, std::span<Syntax const> arguments) -> Expr {
     auto const result{expr_detail::handle(ExprKind::call, call_exprs_.callee.size())};
     call_exprs_.callee.push_back(callee);
@@ -605,13 +598,6 @@ auto CppIR::static_cast_expr(CppTypeId type, Expr operand) -> Expr {
     cast_exprs_.operand.push_back(operand);
 
     return finish_expression(result, type);
-}
-
-auto CppIR::sizeof_type(CppTypeId type) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::sizeof_type, sizeof_exprs_.type.size())};
-    sizeof_exprs_.type.push_back(type);
-
-    return finish_expression(result, types.std.size_t);
 }
 
 auto CppIR::init_list(std::span<Syntax const> elements) -> Syntax {
@@ -852,8 +838,6 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
         case ExprKind::parenthesized:
             collect_dependencies(parenthesized_exprs_.operand[index], result);
             break;
-        case ExprKind::raw:
-            break;
         case ExprKind::call:
             collect_dependencies(call_exprs_.callee[index], result);
 
@@ -888,9 +872,6 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
             for (auto const child : nodes(lambda_exprs_.body[index])) {
                 collect_dependencies(child, result);
             }
-            break;
-        case ExprKind::sizeof_type:
-            append(types.dependencies(sizeof_exprs_.type[index]));
             break;
         case ExprKind::initializer_list:
             if (auto const type{initializer_exprs_.type[index]}) {

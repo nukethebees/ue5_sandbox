@@ -51,7 +51,6 @@ struct StandardTypes {
     CppTypeId optional;
     CppTypeId numeric_limits;
     CppTypeId same_as;
-    CppTypeId is_trivially_copyable_v;
 
     // Functions and values use the same scope-aware symbol references as types.
     CppTypeId to_underlying;

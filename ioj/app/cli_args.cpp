@@ -123,10 +123,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                           ->fallthrough()
                           ->require_subcommand(1, 2)};
     reset->add_subcommand("preferences", "Delete personal preferences")->callback([&] {
-        args.resets.set(PlayerReset::Preferences);
+        args.resets.set_preferences(true);
     });
     reset->add_subcommand("profiles", "Delete saved profiles, backups, and profile selection")
-        ->callback([&] { args.resets.set(PlayerReset::Profiles); });
+        ->callback([&] { args.resets.set_profiles(true); });
     reset->callback([&] { args.command = CliCommand::Reset; });
 
     auto* const benchmark{simulation_benchmark::add_benchmark_command(app, args.benchmark)};

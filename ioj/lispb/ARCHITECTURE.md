@@ -145,7 +145,7 @@ flowchart LR
     Fields --> Keys["Constructor positions, defaults and reader flags"]
     Keys --> Readers["Readers, constructors and documentation"]
     Defaults["Representable C++ initializers"] --> IR
-    Columns["Column paths and ordered mask members"] --> Views["Owner and view operations"] --> IR
+    Columns["Column paths"] --> Views["Owner and view operations"] --> IR
     Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> IR
 ```
 

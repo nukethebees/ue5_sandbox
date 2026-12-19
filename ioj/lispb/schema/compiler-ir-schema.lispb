@@ -25,9 +25,7 @@
   (value lambda)
   (value unary)
   (value static_cast_)
-  (value sizeof_type)
   (value initializer_list)
-  (value raw)
   (value parenthesized)
   (value symbol_reference))
 
@@ -37,8 +35,6 @@
     (equal "==")
     (greater_equal ">=")
     (subtract "-")
-    (add "+")
-    (multiply "*")
     (logical_or "||")
     (logical_and "&&")
     (not_equal "!=")

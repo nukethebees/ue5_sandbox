@@ -372,12 +372,10 @@ TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
     static_assert(std::is_same_v<decltype(positions), api_coordinates::CompactView>);
     positions.xs()[0] = 6.0f;
     positions.ys()[0] = 3.0f;
-    view.masks()[0].set(ApiField::Values);
 
     EXPECT_EQ(owner.values()[0], 7.0f);
     EXPECT_EQ(owner.const_view().positions().xs()[0], 6.0f);
     EXPECT_EQ(positions[0].y, 3.0f);
-    EXPECT_TRUE(view.masks()[0].has(ApiField::Values));
 
     owner.reserve(owner.capacity() + 1);
     view = owner.view();
@@ -398,28 +396,23 @@ TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
 
 TEST(Soa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
     ApiOwner owner;
-    EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
-    EXPECT_EQ(owner.add(4.0f, ApiMask{}, ApiPair{5.0f, 6.0f}), 1U);
+    EXPECT_EQ(owner.add(1.0f, ApiPair{2.0f, 3.0f}), 0U);
+    EXPECT_EQ(owner.add(4.0f, ApiPair{5.0f, 6.0f}), 1U);
     EXPECT_EQ(owner.values()[0], 1.0f);
     EXPECT_EQ(owner.positions()[0], (ApiPair{2.0f, 3.0f}));
     EXPECT_EQ(owner.positions()[1], (ApiPair{5.0f, 6.0f}));
 
-    ApiMask mask{};
-    mask.set(ApiField::Values);
-    owner.set(0, 7.0f, mask, ApiPair{8.0f, 9.0f});
+    owner.set(0, 7.0f, ApiPair{8.0f, 9.0f});
     auto const view{owner.view()};
-    view.set(1, 10.0f, mask, ApiPair{11.0f, 12.0f});
+    view.set(1, 10.0f, ApiPair{11.0f, 12.0f});
     EXPECT_EQ(view.values()[0], 7.0f);
-    EXPECT_TRUE(view.masks()[0].has(ApiField::Values));
     EXPECT_EQ(view.positions()[0], (ApiPair{8.0f, 9.0f}));
     EXPECT_EQ(view.values()[1], 10.0f);
-    EXPECT_TRUE(view.masks()[1].has(ApiField::Values));
     EXPECT_EQ(view.positions()[1], (ApiPair{11.0f, 12.0f}));
 
     auto const resolved{view.resolve()};
-    resolved.set(1, 13.0f, ApiMask{}, ApiPair{14.0f, 15.0f});
+    resolved.set(1, 13.0f, ApiPair{14.0f, 15.0f});
     EXPECT_EQ(view.values()[1], 13.0f);
-    EXPECT_FALSE(view.masks()[1].has(ApiField::Values));
     EXPECT_EQ(view.positions()[1], (ApiPair{14.0f, 15.0f}));
 }
 
@@ -428,7 +421,7 @@ TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
     static_assert(std::is_trivially_copyable_v<api_owner::ConstView>);
     static_assert(std::is_standard_layout_v<api_owner::View>);
     static_assert(std::is_standard_layout_v<api_owner::ConstView>);
-    static_assert(sizeof(api_owner::View) == 5 * sizeof(void*));
+    static_assert(sizeof(api_owner::View) == 4 * sizeof(void*));
     static_assert(sizeof(api_owner::ConstView) == sizeof(api_owner::View));
     static_assert(std::is_convertible_v<api_owner::View, api_owner::ConstView>);
     static_assert(!std::is_convertible_v<api_owner::ConstView, api_owner::View>);
@@ -468,10 +461,9 @@ TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
 
 TEST(Soa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
     std::array values{3.0f, 5.0f};
-    std::array<ApiMask, 2> masks{};
     std::array xs{7.0f, 11.0f};
     std::array ys{13.0f, 17.0f};
-    api_owner::View source{std::span{values}, std::span{masks}, std::span{xs}, std::span{ys}};
+    api_owner::View source{std::span{values}, std::span{xs}, std::span{ys}};
     EXPECT_EQ(source.positions().xs().data(), xs.data());
     EXPECT_EQ(source.positions().ys().data(), ys.data());
     source.positions().xs()[1] += 1.0f;
@@ -485,20 +477,20 @@ TEST(Soa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
 
 TEST(Soa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
     ApiOwner owner;
-    EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
+    EXPECT_EQ(owner.add(1.0f, ApiPair{2.0f, 3.0f}), 0U);
     EXPECT_EQ(owner.values()[0], 1.0f);
     EXPECT_EQ(owner.positions()[0].y, 3.0f);
     owner.set_num(owner.capacity());
     auto const first{owner.num()};
-    EXPECT_EQ(owner.add(owner.values()[0], owner.masks()[0], owner.positions()[0]), first);
+    EXPECT_EQ(owner.add(owner.values()[0], owner.positions()[0]), first);
     EXPECT_EQ(owner.values()[first], 1.0f);
     EXPECT_EQ(owner.positions()[first], (ApiPair{2.0f, 3.0f}));
 
     auto rows{owner.view().resolve()};
-    rows.set(first, 4.0f, ApiMask{}, ApiPair{5.0f, 6.0f});
+    rows.set(first, 4.0f, ApiPair{5.0f, 6.0f});
     EXPECT_EQ(owner.values()[first], 4.0f);
     EXPECT_EQ(owner.positions()[first].y, 6.0f);
-    owner.view().set(first, 7.0f, ApiMask{}, ApiPair{8.0f, 9.0f});
+    owner.view().set(first, 7.0f, ApiPair{8.0f, 9.0f});
     EXPECT_EQ(owner.values()[first], 7.0f);
     EXPECT_EQ(owner.positions()[first].x, 8.0f);
     auto const positions{owner.positions()};
@@ -551,7 +543,6 @@ TEST(Soa, ResolvedSelfAppendPreservesAliasedColumnsAcrossGrowthAndAllocationFail
     rows.values()[1] = 5.0f;
     rows.positions().xs()[0] = 7.0f;
     rows.positions().ys()[1] = 11.0f;
-    rows.masks()[1].set(ApiField::Values);
     auto const source{rows.const_view(0, 2)};
     auto const first{owner.num()};
     auto const allocations{state.allocations};
@@ -568,7 +559,6 @@ TEST(Soa, ResolvedSelfAppendPreservesAliasedColumnsAcrossGrowthAndAllocationFail
     EXPECT_TRUE(std::ranges::equal(appended.values(), std::array{3.0f, 5.0f}));
     EXPECT_EQ(appended.positions()[0].x, 7.0f);
     EXPECT_EQ(appended.positions()[1].y, 11.0f);
-    EXPECT_TRUE(appended.masks()[1].has(ApiField::Values));
     EXPECT_EQ(state.allocations, allocations + 1);
 }
 
@@ -692,17 +682,14 @@ struct ApiSource {
         auto ys() const -> std::span<float const> { return y; }
     } position_columns;
     std::array<float, 2> value_columns{11.0f, 13.0f};
-    std::array<ApiMask, 2> mask_columns{};
     auto num() const -> std::uint32_t { return 2; }
     void validate() const {}
     auto values() const -> std::span<float const> { return value_columns; }
-    auto masks() const -> std::span<ApiMask const> { return mask_columns; }
     auto positions() const -> Positions const& { return position_columns; }
 };
 
 TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
     ApiSource source;
-    source.mask_columns[1].set(ApiField::Values);
     ApiOwner owner{};
     owner.append_from(source);
     EXPECT_EQ(owner.values()[0], 11.0f);
@@ -712,7 +699,6 @@ TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
     auto const first{owner.append_from(compact)};
     EXPECT_EQ(owner.const_view().values()[first + 1], 13.0f);
     EXPECT_EQ(owner.const_view().positions()[first + 1].y, 5.0f);
-    EXPECT_TRUE(owner.const_view().masks()[first + 1].has(ApiField::Values));
     EXPECT_EQ(owner.const_view().positions().xs()[0], 2.0f);
 }
 

@@ -19,7 +19,6 @@ namespace {
 
 auto soa_generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId schema)
     -> std::vector<StringId> {
-    auto const& soas{graph.soas};
     auto const scope{soa_namespace_name(strings.view(graph.name(schema)))};
     std::vector<StringId> result{strings.intern(scope)};
 
@@ -35,13 +34,6 @@ auto soa_generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId sc
     }
 
     result.push_back(graph.name(schema));
-    if (soas.field_mask_name[schema]) {
-        result.push_back(*soas.field_mask_name[schema]);
-    }
-
-    if (soas.field_enum_name[schema]) {
-        result.push_back(*soas.field_enum_name[schema]);
-    }
 
     return result;
 }

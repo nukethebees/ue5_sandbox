@@ -21,11 +21,6 @@ struct TableColumn {
     std::vector<SoaColumnId> path;
 };
 
-struct MaskDimension {
-    StringId index_name;
-    StringId extent;
-};
-
 struct Soas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::table>;
     using ColumnIndexing = OneBasedIndex<SoaColumnId>;
@@ -49,15 +44,12 @@ struct Soas {
     Column<StringId> export_specifier;
     TypeExpressions<Indexing> equivalent_type;
     Column<std::optional<StringId>> equivalent_constructor;
-    Column<std::optional<StringId>> field_mask_name;
-    Column<std::optional<StringId>> field_enum_name;
 
     /* **************************************** */
     // Resolved tables
     /* **************************************** */
     Column<std::map<StringId, SoaColumnId>> direct;
     Column<std::vector<TableColumn>> columns;
-    Column<std::vector<SoaColumnId>> mask_members;
     Column<std::uint8_t> mapped;
 
     /* **************************************** */
@@ -67,8 +59,6 @@ struct Soas {
     TypeExpressions<ColumnIndexing> column_type;
     MemberColumn<std::optional<StringId>> column_equivalent_member;
     MemberColumn<std::uint8_t> column_equivalent_accessor;
-    MemberColumn<std::uint8_t> column_mask_field;
-    ListColumn<MaskDimension, ColumnIndexing> column_mask_dimensions;
 };
 
 }

@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/field_mask.h"
 #include "ioj/math_types.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
@@ -20,7 +19,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <type_traits>
 #define IOJ_SOA_FIXTURE_API
 namespace ioj::soa_fixture {
 struct Node;
@@ -688,16 +686,6 @@ struct ApiCoordinates
           soa::Owner<api_coordinates::CompactView, api_coordinates::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-enum class ApiField : std::uint8_t {
-    Values = 0,
-    Count = static_cast<std::uint8_t>(Values) + 1,
-};
-struct ApiMask : FieldMask<ApiField, static_cast<std::size_t>(ApiField::Count)> {
-    using Base = ioj::FieldMask<ApiField, static_cast<std::size_t>(ApiField::Count)>;
-    using Base::Base;
-};
-static_assert(sizeof(ApiMask) == sizeof(ApiMask::storage_type));
-static_assert(std::is_trivially_copyable_v<ApiMask>);
 namespace api_owner {
 struct Schema;
 struct View;
@@ -705,14 +693,14 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::
-    SchemaColumns<float, ApiMask, soa_storage_detail::NestedColumn<api_coordinates::Schema>>;
+using Columns =
+    soa_storage_detail::SchemaColumns<float,
+                                      soa_storage_detail::NestedColumn<api_coordinates::Schema>>;
 using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto values(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto masks(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto positions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
@@ -723,13 +711,12 @@ struct View
 };
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t values_column{0ULL};
-    static constexpr std::size_t masks_column{1ULL};
-    static constexpr std::size_t positions_xs_column{2ULL};
-    static constexpr std::size_t positions_ys_column{3ULL};
+    static constexpr std::size_t positions_xs_column{1ULL};
+    static constexpr std::size_t positions_ys_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& positions_view{source.positions()};
-        return func(source.values(), source.masks(), positions_view.xs(), positions_view.ys());
+        return func(source.values(), positions_view.xs(), positions_view.ys());
     }
 };
 struct IOJ_SOA_FIXTURE_API CompactConstView
@@ -744,9 +731,8 @@ struct IOJ_SOA_FIXTURE_API CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace api_owner
-// Columns (3 logical, 4 physical):
+// Columns (2 logical, 3 physical):
 // values: float
-// masks: ApiMask
 // positions: ioj::soa_fixture::ApiPair (2 x float)
 struct IOJ_SOA_FIXTURE_API ApiOwner
     : soa_storage_detail::OwnerRowOperations<
