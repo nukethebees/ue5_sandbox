@@ -151,7 +151,6 @@ ioj/simulation/include/ioj/sim/collision/cell_coords.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/collision_scalar_types.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/entity_cell_data.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/query_result_types.h	sandbox-code
-ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h	sandbox-code
 ioj/simulation/include/ioj/sim/collision/trace_hits.h	sandbox-code
 ioj/simulation/include/ioj/sim/direct_damage_events.h	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_death_info.h	sandbox-code
