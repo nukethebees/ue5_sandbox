@@ -5,7 +5,7 @@
 (import ioj-levels Team)
 (import ioj-simulation-model LaserSource)
 (import ioj-vectors Quaternion4fs Vectors3f)
-(import sandbox-types ioj_health)
+(import health Health)
 (import sim-tick TickCount)
 
 (table FighterEntityData
@@ -90,7 +90,7 @@
 
 (table TeamTable (column values Team))
 
-(table HealthTable (column values ioj_health))
+(table HealthTable (column values Health))
 
 (table EntityIdColumns (column entity_ids EntityId))
 
@@ -105,7 +105,7 @@
 
 (table FixedOrientationsColumns (column orientations Quaternion4fs))
 
-(table TeamAgentDisplayRows (column healths ioj_health) (column teams Team))
+(table TeamAgentDisplayRows (column healths Health) (column teams Team))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"

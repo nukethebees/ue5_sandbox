@@ -1,9 +1,10 @@
+(import common-scalars UInt32)
 (import ioj-entity-life-state LifeState)
-(import sandbox-types ioj_vector_3f kill_count)
+(import sandbox-types ioj_vector_3f)
 (import sim-tick SimTick)
 
 (table EntityHistory
-  (column kills kill_count)
+  (column kills UInt32)
   (column life_state LifeState)
   (column death_ticks SimTick)
   (column death_locations ioj_vector_3f))

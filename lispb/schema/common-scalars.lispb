@@ -9,10 +9,7 @@
 (floating-point Float32 :format ieee754-binary32)
 (floating-point Float64 :format ieee754-binary64)
 
-(external-type NativeInt)
-
 (export-cpp
-  (map NativeInt "int")
   (map Int8 "std::int8_t" :header "cstdint")
   (map UInt8 "std::uint8_t" :header "cstdint")
   (map Int16 "std::int16_t" :header "cstdint")
