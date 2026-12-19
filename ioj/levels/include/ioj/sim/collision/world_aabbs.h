@@ -69,9 +69,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (2 logical, 6 physical):
 // min_points: Vector3f (3 x float)
 // max_points: Vector3f (3 x float)
-struct WorldAABBs
+struct WorldAabbs
     : soa_storage_detail::OwnerRowOperations<
-          WorldAABBs,
+          WorldAabbs,
           soa::Owner<world_aabbs::CompactView, world_aabbs::CompactConstView>> {
     using implementation_type::implementation_type;
 };

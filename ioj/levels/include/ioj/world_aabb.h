@@ -9,16 +9,16 @@
 #include <array>
 #include <string_view>
 namespace ioj {
-struct WorldAABB {
+struct WorldAabb {
     static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
-    bool operator==(WorldAABB const&) const = default;
+    bool operator==(WorldAabb const&) const = default;
     Vector3f min{};
     Vector3f max{};
 };
 } // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<WorldAABB> {
+struct RecordSchema<WorldAabb> {
     static constexpr std::string_view tag{"world-aabb"};
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
 };

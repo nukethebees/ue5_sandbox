@@ -14,18 +14,18 @@ namespace lispb {
 using ValueKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
 enum class ValueKind : ValueKindUnderlying {
-    integer = 0,
-    float32 = 1,
-    float64 = 2,
-    boolean = 3,
-    string = 4,
-    syntax = 5,
+    Integer = 0,
+    Float32 = 1,
+    Float64 = 2,
+    Boolean = 3,
+    String = 4,
+    Syntax = 5,
 };
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::ValueKind> enum_range<lispb::ValueKind>{lispb::ValueKind::integer,
-                                                                       lispb::ValueKind::syntax};
+inline constexpr MinMax<lispb::ValueKind> enum_range<lispb::ValueKind>{lispb::ValueKind::Integer,
+                                                                       lispb::ValueKind::Syntax};
 } // namespace ioj
 namespace lispb {
 struct ValueId : ioj::PackedValueBase<ValueId, ioj::PackedStorage<std::uint64_t, 35>{}> {

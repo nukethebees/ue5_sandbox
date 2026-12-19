@@ -13,23 +13,23 @@ namespace lispb::cpp {
 using BinaryOperatorUnderlying = std::uint8_t;
 // Logical bit width: 4.
 enum class BinaryOperator : BinaryOperatorUnderlying {
-    equal = 0,
-    greater_equal = 1,
-    subtract = 2,
-    logical_or = 3,
-    logical_and = 4,
-    not_equal = 5,
-    less = 6,
-    bitwise_or = 7,
-    less_equal = 8,
-    three_way = 9,
+    Equal = 0,
+    GreaterEqual = 1,
+    Subtract = 2,
+    LogicalOr = 3,
+    LogicalAnd = 4,
+    NotEqual = 5,
+    Less = 6,
+    BitwiseOr = 7,
+    LessEqual = 8,
+    ThreeWay = 9,
 };
 using ioj::to_serialized_string;
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::BinaryOperator> enum_range<lispb::cpp::BinaryOperator>{
-    lispb::cpp::BinaryOperator::equal, lispb::cpp::BinaryOperator::three_way};
+    lispb::cpp::BinaryOperator::Equal, lispb::cpp::BinaryOperator::ThreeWay};
 } // namespace ioj
 namespace ioj {
 template <>

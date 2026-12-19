@@ -60,7 +60,7 @@ enum class PhysicalKey : PhysicalKeyUnderlying {
     LeftBracket = 47,
     RightBracket = 48,
     Backslash = 49,
-    NonUSHash = 50,
+    NonUsHash = 50,
     Semicolon = 51,
     Apostrophe = 52,
     Tilde = 53,
@@ -110,7 +110,7 @@ enum class PhysicalKey : PhysicalKeyUnderlying {
     NumPadNine = 97,
     NumPadZero = 98,
     Decimal = 99,
-    NonUSBackslash = 100,
+    NonUsBackslash = 100,
     VolumeMute = 127,
     VolumeUp = 128,
     VolumeDown = 129,
@@ -131,7 +131,7 @@ enum class PhysicalKey : PhysicalKeyUnderlying {
     MouseY = 518,
     MouseScrollUp = 519,
     MouseScrollDown = 520,
-    Mouse2D = 521,
+    Mouse2d = 521,
     MouseWheelAxis = 522,
     GamepadFaceButtonBottom = 768,
     GamepadFaceButtonRight = 769,
@@ -211,7 +211,7 @@ inline constexpr std::array<PhysicalKey, 108ULL> physical_key_keyboard_key_value
     PhysicalKey::LeftBracket,
     PhysicalKey::RightBracket,
     PhysicalKey::Backslash,
-    PhysicalKey::NonUSHash,
+    PhysicalKey::NonUsHash,
     PhysicalKey::Semicolon,
     PhysicalKey::Apostrophe,
     PhysicalKey::Tilde,
@@ -261,7 +261,7 @@ inline constexpr std::array<PhysicalKey, 108ULL> physical_key_keyboard_key_value
     PhysicalKey::NumPadNine,
     PhysicalKey::NumPadZero,
     PhysicalKey::Decimal,
-    PhysicalKey::NonUSBackslash,
+    PhysicalKey::NonUsBackslash,
     PhysicalKey::VolumeMute,
     PhysicalKey::VolumeUp,
     PhysicalKey::VolumeDown,
@@ -274,7 +274,7 @@ inline constexpr std::array<PhysicalKey, 108ULL> physical_key_keyboard_key_value
     PhysicalKey::RightAlt,
     PhysicalKey::RightCommand};
 [[nodiscard]] constexpr bool is_keyboard_key(PhysicalKey const value) noexcept {
-    return (value >= PhysicalKey::A && value <= PhysicalKey::NonUSBackslash) ||
+    return (value >= PhysicalKey::A && value <= PhysicalKey::NonUsBackslash) ||
            (value >= PhysicalKey::VolumeMute && value <= PhysicalKey::VolumeDown) ||
            (value >= PhysicalKey::LeftControl && value <= PhysicalKey::RightCommand);
 }
@@ -325,7 +325,7 @@ inline constexpr std::array<PhysicalKey, 113ULL> physical_key_keyboard_mouse_but
     PhysicalKey::LeftBracket,
     PhysicalKey::RightBracket,
     PhysicalKey::Backslash,
-    PhysicalKey::NonUSHash,
+    PhysicalKey::NonUsHash,
     PhysicalKey::Semicolon,
     PhysicalKey::Apostrophe,
     PhysicalKey::Tilde,
@@ -375,7 +375,7 @@ inline constexpr std::array<PhysicalKey, 113ULL> physical_key_keyboard_mouse_but
     PhysicalKey::NumPadNine,
     PhysicalKey::NumPadZero,
     PhysicalKey::Decimal,
-    PhysicalKey::NonUSBackslash,
+    PhysicalKey::NonUsBackslash,
     PhysicalKey::VolumeMute,
     PhysicalKey::VolumeUp,
     PhysicalKey::VolumeDown,
@@ -393,7 +393,7 @@ inline constexpr std::array<PhysicalKey, 113ULL> physical_key_keyboard_mouse_but
     PhysicalKey::ThumbMouseButton,
     PhysicalKey::ThumbMouseButton2};
 [[nodiscard]] constexpr bool is_keyboard_mouse_button(PhysicalKey const value) noexcept {
-    return (value >= PhysicalKey::A && value <= PhysicalKey::NonUSBackslash) ||
+    return (value >= PhysicalKey::A && value <= PhysicalKey::NonUsBackslash) ||
            (value >= PhysicalKey::VolumeMute && value <= PhysicalKey::VolumeDown) ||
            (value >= PhysicalKey::LeftControl && value <= PhysicalKey::RightCommand) ||
            (value >= PhysicalKey::LeftMouseButton && value <= PhysicalKey::ThumbMouseButton2);
@@ -507,7 +507,7 @@ struct EnumTraits<PhysicalKey> {
                                        PhysicalKey::LeftBracket,
                                        PhysicalKey::RightBracket,
                                        PhysicalKey::Backslash,
-                                       PhysicalKey::NonUSHash,
+                                       PhysicalKey::NonUsHash,
                                        PhysicalKey::Semicolon,
                                        PhysicalKey::Apostrophe,
                                        PhysicalKey::Tilde,
@@ -557,7 +557,7 @@ struct EnumTraits<PhysicalKey> {
                                        PhysicalKey::NumPadNine,
                                        PhysicalKey::NumPadZero,
                                        PhysicalKey::Decimal,
-                                       PhysicalKey::NonUSBackslash,
+                                       PhysicalKey::NonUsBackslash,
                                        PhysicalKey::VolumeMute,
                                        PhysicalKey::VolumeUp,
                                        PhysicalKey::VolumeDown,
@@ -578,7 +578,7 @@ struct EnumTraits<PhysicalKey> {
                                        PhysicalKey::MouseY,
                                        PhysicalKey::MouseScrollUp,
                                        PhysicalKey::MouseScrollDown,
-                                       PhysicalKey::Mouse2D,
+                                       PhysicalKey::Mouse2d,
                                        PhysicalKey::MouseWheelAxis,
                                        PhysicalKey::GamepadFaceButtonBottom,
                                        PhysicalKey::GamepadFaceButtonRight,
@@ -662,7 +662,7 @@ inline constexpr auto enum_strings<PhysicalKey, Display>{SparseEnumStrings{
                PhysicalKey::LeftBracket,
                PhysicalKey::RightBracket,
                PhysicalKey::Backslash,
-               PhysicalKey::NonUSHash,
+               PhysicalKey::NonUsHash,
                PhysicalKey::Semicolon,
                PhysicalKey::Apostrophe,
                PhysicalKey::Tilde,
@@ -712,7 +712,7 @@ inline constexpr auto enum_strings<PhysicalKey, Display>{SparseEnumStrings{
                PhysicalKey::NumPadNine,
                PhysicalKey::NumPadZero,
                PhysicalKey::Decimal,
-               PhysicalKey::NonUSBackslash,
+               PhysicalKey::NonUsBackslash,
                PhysicalKey::VolumeMute,
                PhysicalKey::VolumeUp,
                PhysicalKey::VolumeDown,
@@ -733,7 +733,7 @@ inline constexpr auto enum_strings<PhysicalKey, Display>{SparseEnumStrings{
                PhysicalKey::MouseY,
                PhysicalKey::MouseScrollUp,
                PhysicalKey::MouseScrollDown,
-               PhysicalKey::Mouse2D,
+               PhysicalKey::Mouse2d,
                PhysicalKey::MouseWheelAxis,
                PhysicalKey::GamepadFaceButtonBottom,
                PhysicalKey::GamepadFaceButtonRight,
@@ -769,13 +769,13 @@ inline constexpr auto enum_strings<PhysicalKey, Display>{SparseEnumStrings{
         "Unbound\000A\000B\000C\000D\000E\000F\000G\000H\000I\000J\000K\000L\000M\000N\000O\000P"
         "\000Q\000R\000S\000T\000U\000V\000W\000X\000Y\000Z\000One\000Two\000Three\000Four\000Five"
         "\000Six\000Seven\000Eight\000Nine\000Zero\000Enter\000Escape\000BackSpace\000Tab\000SpaceB"
-        "ar\000Hyphen\000Equals\000LeftBracket\000RightBracket\000Backslash\000NonUSHash\000Semicol"
+        "ar\000Hyphen\000Equals\000LeftBracket\000RightBracket\000Backslash\000NonUsHash\000Semicol"
         "on\000Apostrophe\000Tilde\000Comma\000Period\000Slash\000CapsLock\000F1\000F2\000F3\000F4"
         "\000F5\000F6\000F7\000F8\000F9\000F10\000F11\000F12\000PrintScreen\000ScrollLock\000Pause"
         "\000Insert\000Home\000PageUp\000Delete\000End\000PageDown\000Right\000Left\000Down\000Up"
         "\000NumLock\000Divide\000Multiply\000Subtract\000Add\000NumPadEnter\000NumPadOne\000NumPad"
         "Two\000NumPadThree\000NumPadFour\000NumPadFive\000NumPadSix\000NumPadSeven\000NumPadEight"
-        "\000NumPadNine\000NumPadZero\000Decimal\000NonUSBackslash\000VolumeMute\000VolumeUp\000Vol"
+        "\000NumPadNine\000NumPadZero\000Decimal\000NonUsBackslash\000VolumeMute\000VolumeUp\000Vol"
         "umeDown\000LeftControl\000LeftShift\000LeftAlt\000LeftCommand\000RightControl\000RightShif"
         "t\000RightAlt\000RightCommand\000Left Mouse Button\000Right Mouse Button\000Middle Mouse "
         "Button\000Thumb Mouse Button\000Thumb Mouse Button2\000Mouse X\000Mouse Y\000Mouse Scroll "
@@ -853,7 +853,7 @@ inline constexpr auto enum_strings<PhysicalKey, Serialized>{SparseEnumStrings{
                PhysicalKey::LeftBracket,
                PhysicalKey::RightBracket,
                PhysicalKey::Backslash,
-               PhysicalKey::NonUSHash,
+               PhysicalKey::NonUsHash,
                PhysicalKey::Semicolon,
                PhysicalKey::Apostrophe,
                PhysicalKey::Tilde,
@@ -903,7 +903,7 @@ inline constexpr auto enum_strings<PhysicalKey, Serialized>{SparseEnumStrings{
                PhysicalKey::NumPadNine,
                PhysicalKey::NumPadZero,
                PhysicalKey::Decimal,
-               PhysicalKey::NonUSBackslash,
+               PhysicalKey::NonUsBackslash,
                PhysicalKey::VolumeMute,
                PhysicalKey::VolumeUp,
                PhysicalKey::VolumeDown,
@@ -924,7 +924,7 @@ inline constexpr auto enum_strings<PhysicalKey, Serialized>{SparseEnumStrings{
                PhysicalKey::MouseY,
                PhysicalKey::MouseScrollUp,
                PhysicalKey::MouseScrollDown,
-               PhysicalKey::Mouse2D,
+               PhysicalKey::Mouse2d,
                PhysicalKey::MouseWheelAxis,
                PhysicalKey::GamepadFaceButtonBottom,
                PhysicalKey::GamepadFaceButtonRight,

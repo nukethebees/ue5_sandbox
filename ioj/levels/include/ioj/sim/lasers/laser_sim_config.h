@@ -18,7 +18,7 @@ struct LaserSimConfig {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<sim::LaserSimConfig> {
-    static constexpr std::string_view tag{"laser-projectiles"};
+    static constexpr std::string_view tag{"laser-sim-config"};
     static constexpr std::array<std::string_view, 1> field_names{"n-preallocated-instances"};
 };
 } // namespace ioj::s7

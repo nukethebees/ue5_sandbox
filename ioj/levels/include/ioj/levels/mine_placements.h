@@ -66,7 +66,7 @@ struct formatter<::ioj::levels::MinefieldShape>
 namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::MinePlacement> {
-    static constexpr std::string_view tag{"mine"};
+    static constexpr std::string_view tag{"mine-placement"};
     static constexpr std::array<std::string_view, 1> field_names{"position"};
 };
 } // namespace ioj::s7

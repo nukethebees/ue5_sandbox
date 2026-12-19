@@ -19,7 +19,7 @@ struct CapitalShipSimConfig {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<sim::CapitalShipSimConfig> {
-    static constexpr std::string_view tag{"capital-ships"};
+    static constexpr std::string_view tag{"capital-ship-sim-config"};
     static constexpr std::array<std::string_view, 2> field_names{"spawn-delay", "max-health"};
 };
 template <>

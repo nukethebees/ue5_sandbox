@@ -12,35 +12,35 @@ namespace lispb::cpp {
 using ExprKindUnderlying = std::uint8_t;
 // Logical bit width: 5.
 enum class ExprKind : ExprKindUnderlying {
-    invalid = 0,
-    literal = 1,
-    boolean_literal = 2,
-    i8_literal = 3,
-    i16_literal = 4,
-    i32_literal = 5,
-    i64_literal = 6,
-    u8_literal = 7,
-    u16_literal = 8,
-    u32_literal = 9,
-    u64_literal = 10,
-    f32_literal = 11,
-    f64_literal = 12,
-    string_literal = 13,
-    call = 14,
-    member_access = 15,
-    subscript = 16,
-    binary = 17,
-    unary = 18,
-    static_cast_ = 19,
-    initializer_list = 20,
-    parenthesized = 21,
-    symbol_reference = 22,
+    Invalid = 0,
+    Literal = 1,
+    BooleanLiteral = 2,
+    I8Literal = 3,
+    I16Literal = 4,
+    I32Literal = 5,
+    I64Literal = 6,
+    U8Literal = 7,
+    U16Literal = 8,
+    U32Literal = 9,
+    U64Literal = 10,
+    F32Literal = 11,
+    F64Literal = 12,
+    StringLiteral = 13,
+    Call = 14,
+    MemberAccess = 15,
+    Subscript = 16,
+    Binary = 17,
+    Unary = 18,
+    StaticCast = 19,
+    InitializerList = 20,
+    Parenthesized = 21,
+    SymbolReference = 22,
 };
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::ExprKind> enum_range<lispb::cpp::ExprKind>{
-    lispb::cpp::ExprKind::invalid, lispb::cpp::ExprKind::symbol_reference};
+    lispb::cpp::ExprKind::Invalid, lispb::cpp::ExprKind::SymbolReference};
 } // namespace ioj
 namespace ioj {
 template <>

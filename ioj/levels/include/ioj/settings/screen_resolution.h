@@ -18,7 +18,7 @@ struct ScreenResolution {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<ScreenResolution> {
-    static constexpr std::string_view tag{"resolution"};
+    static constexpr std::string_view tag{"screen-resolution"};
     static constexpr std::array<std::string_view, 2> field_names{"width", "height"};
     static constexpr bool positional{true};
 };

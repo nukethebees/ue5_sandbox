@@ -18,7 +18,7 @@ struct FighterPresentation {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::FighterPresentation> {
-    static constexpr std::string_view tag{"fighters-presentation"};
+    static constexpr std::string_view tag{"fighter-presentation"};
     static constexpr std::array<std::string_view, 1> field_names{"death-explosion"};
 };
 } // namespace ioj::s7

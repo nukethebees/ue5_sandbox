@@ -51,7 +51,7 @@ struct SpaceDustTuning {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<SpaceDustTuning> {
-    static constexpr std::string_view tag{"space-dust"};
+    static constexpr std::string_view tag{"space-dust-tuning"};
     static constexpr std::array<std::string_view, 14> field_names{"enabled",
                                                                   "particle-count",
                                                                   "random-seed",

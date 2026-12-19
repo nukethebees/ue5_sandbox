@@ -25,7 +25,7 @@ struct GameSettingsState {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<GameSettingsState> {
-    static constexpr std::string_view tag{"user-settings"};
+    static constexpr std::string_view tag{"game-settings-state"};
     static constexpr std::array<std::string_view, 3> field_names{"video", "audio", "controls"};
 };
 } // namespace ioj::s7

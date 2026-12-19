@@ -24,7 +24,7 @@ struct PlayerPresentation {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::PlayerPresentation> {
-    static constexpr std::string_view tag{"player-ship-presentation"};
+    static constexpr std::string_view tag{"player-presentation"};
     static constexpr std::array<std::string_view, 4> field_names{
         "engine-colour", "space-dust", "death-explosion", "boost-effect-colour-intensity"};
 };

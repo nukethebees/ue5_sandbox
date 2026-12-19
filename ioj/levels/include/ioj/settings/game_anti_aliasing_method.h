@@ -14,25 +14,25 @@ using GameAntiAliasingMethodUnderlying = std::uint8_t;
 // Logical bit width: 3.
 enum class GameAntiAliasingMethod : GameAntiAliasingMethodUnderlying {
     Off = 0,
-    FXAA = 1,
-    TAA = 2,
-    TSR = 3,
-    SMAA = 4,
+    Fxaa = 1,
+    Taa = 2,
+    Tsr = 3,
+    Smaa = 4,
 };
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr MinMax<GameAntiAliasingMethod> enum_range<GameAntiAliasingMethod>{
-    GameAntiAliasingMethod::Off, GameAntiAliasingMethod::SMAA};
+    GameAntiAliasingMethod::Off, GameAntiAliasingMethod::Smaa};
 } // namespace ioj
 namespace ioj {
 template <>
 struct EnumTraits<GameAntiAliasingMethod> {
     static constexpr std::array values{GameAntiAliasingMethod::Off,
-                                       GameAntiAliasingMethod::FXAA,
-                                       GameAntiAliasingMethod::TAA,
-                                       GameAntiAliasingMethod::TSR,
-                                       GameAntiAliasingMethod::SMAA};
+                                       GameAntiAliasingMethod::Fxaa,
+                                       GameAntiAliasingMethod::Taa,
+                                       GameAntiAliasingMethod::Tsr,
+                                       GameAntiAliasingMethod::Smaa};
 };
 } // namespace ioj
 namespace ioj {

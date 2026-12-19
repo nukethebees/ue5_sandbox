@@ -80,7 +80,7 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
                value == PhysicalKey::SpaceBar || value == PhysicalKey::Hyphen ||
                value == PhysicalKey::Equals || value == PhysicalKey::LeftBracket ||
                value == PhysicalKey::RightBracket || value == PhysicalKey::Backslash ||
-               value == PhysicalKey::NonUSHash || value == PhysicalKey::Semicolon ||
+               value == PhysicalKey::NonUsHash || value == PhysicalKey::Semicolon ||
                value == PhysicalKey::Apostrophe || value == PhysicalKey::Tilde ||
                value == PhysicalKey::Comma || value == PhysicalKey::Period ||
                value == PhysicalKey::Slash || value == PhysicalKey::CapsLock ||
@@ -103,7 +103,7 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
                value == PhysicalKey::NumPadFive || value == PhysicalKey::NumPadSix ||
                value == PhysicalKey::NumPadSeven || value == PhysicalKey::NumPadEight ||
                value == PhysicalKey::NumPadNine || value == PhysicalKey::NumPadZero ||
-               value == PhysicalKey::Decimal || value == PhysicalKey::NonUSBackslash ||
+               value == PhysicalKey::Decimal || value == PhysicalKey::NonUsBackslash ||
                value == PhysicalKey::VolumeMute || value == PhysicalKey::VolumeUp ||
                value == PhysicalKey::VolumeDown || value == PhysicalKey::LeftControl ||
                value == PhysicalKey::LeftShift || value == PhysicalKey::LeftAlt ||
@@ -114,7 +114,7 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
                value == PhysicalKey::ThumbMouseButton || value == PhysicalKey::ThumbMouseButton2 ||
                value == PhysicalKey::MouseX || value == PhysicalKey::MouseY ||
                value == PhysicalKey::MouseScrollUp || value == PhysicalKey::MouseScrollDown ||
-               value == PhysicalKey::Mouse2D || value == PhysicalKey::MouseWheelAxis ||
+               value == PhysicalKey::Mouse2d || value == PhysicalKey::MouseWheelAxis ||
                value == PhysicalKey::GamepadFaceButtonBottom ||
                value == PhysicalKey::GamepadFaceButtonRight ||
                value == PhysicalKey::GamepadFaceButtonTop ||

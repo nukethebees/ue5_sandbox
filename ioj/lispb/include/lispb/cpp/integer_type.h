@@ -14,16 +14,16 @@ namespace lispb::cpp {
 using IntegerWidthUnderlying = std::uint8_t;
 // Logical bit width: 7.
 enum class IntegerWidth : IntegerWidthUnderlying {
-    bits_8 = 3,
-    bits_16 = 4,
-    bits_32 = 5,
-    bits_64 = 6,
+    Bits8 = 3,
+    Bits16 = 4,
+    Bits32 = 5,
+    Bits64 = 6,
 };
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::IntegerWidth> enum_range<lispb::cpp::IntegerWidth>{
-    lispb::cpp::IntegerWidth::bits_8, lispb::cpp::IntegerWidth::bits_64};
+    lispb::cpp::IntegerWidth::Bits8, lispb::cpp::IntegerWidth::Bits64};
 } // namespace ioj
 namespace lispb::cpp {
 struct IntegerType

@@ -13,15 +13,15 @@ namespace lispb::cpp {
 using UnaryOperatorUnderlying = std::uint8_t;
 // Logical bit width: 1.
 enum class UnaryOperator : UnaryOperatorUnderlying {
-    logical_not = 0,
-    negate = 1,
+    LogicalNot = 0,
+    Negate = 1,
 };
 using ioj::to_serialized_string;
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::UnaryOperator> enum_range<lispb::cpp::UnaryOperator>{
-    lispb::cpp::UnaryOperator::logical_not, lispb::cpp::UnaryOperator::negate};
+    lispb::cpp::UnaryOperator::LogicalNot, lispb::cpp::UnaryOperator::Negate};
 } // namespace ioj
 namespace ioj {
 template <>

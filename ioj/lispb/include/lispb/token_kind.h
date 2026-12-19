@@ -11,22 +11,22 @@ namespace lispb {
 using TokenKindUnderlying = std::uint8_t;
 // Logical bit width: 4.
 enum class TokenKind : TokenKindUnderlying {
-    symbol = 0,
-    boolean = 1,
-    integer = 2,
-    float32 = 3,
-    float64 = 4,
-    attribute = 5,
-    string = 6,
-    raw_literal = 7,
-    left_parenthesis = 8,
-    right_parenthesis = 9,
-    prefix = 10,
-    end = 11,
+    Symbol = 0,
+    Boolean = 1,
+    Integer = 2,
+    Float32 = 3,
+    Float64 = 4,
+    Attribute = 5,
+    String = 6,
+    RawLiteral = 7,
+    LeftParenthesis = 8,
+    RightParenthesis = 9,
+    Prefix = 10,
+    End = 11,
 };
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::TokenKind> enum_range<lispb::TokenKind>{lispb::TokenKind::symbol,
-                                                                       lispb::TokenKind::end};
+inline constexpr MinMax<lispb::TokenKind> enum_range<lispb::TokenKind>{lispb::TokenKind::Symbol,
+                                                                       lispb::TokenKind::End};
 } // namespace ioj

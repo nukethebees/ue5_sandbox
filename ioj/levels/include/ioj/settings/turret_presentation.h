@@ -21,7 +21,7 @@ struct TurretPresentation {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::TurretPresentation> {
-    static constexpr std::string_view tag{"turrets-presentation"};
+    static constexpr std::string_view tag{"turret-presentation"};
     static constexpr std::array<std::string_view, 2> field_names{"death-explosion",
                                                                  "debug-status-text-offset"};
 };

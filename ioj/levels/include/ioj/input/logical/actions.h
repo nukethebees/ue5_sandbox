@@ -61,29 +61,29 @@ inline constexpr MinMax<DigitalAction> enum_range<DigitalAction>{DigitalAction::
                                                                  DigitalAction::BenchmarkEnd};
 } // namespace ioj
 namespace ioj {
-using Axis1DActionUnderlying = std::uint8_t;
+using Axis1dActionUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class Axis1DAction : Axis1DActionUnderlying {
+enum class Axis1dAction : Axis1dActionUnderlying {
     Accelerate = 0,
 };
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr MinMax<Axis1DAction> enum_range<Axis1DAction>{Axis1DAction::Accelerate,
-                                                               Axis1DAction::Accelerate};
+inline constexpr MinMax<Axis1dAction> enum_range<Axis1dAction>{Axis1dAction::Accelerate,
+                                                               Axis1dAction::Accelerate};
 } // namespace ioj
 namespace ioj {
-using Axis2DActionUnderlying = std::uint8_t;
+using Axis2dActionUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class Axis2DAction : Axis2DActionUnderlying {
+enum class Axis2dAction : Axis2dActionUnderlying {
     FlightTurn = 0,
     ObserverLookDelta = 1,
 };
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr MinMax<Axis2DAction> enum_range<Axis2DAction>{Axis2DAction::FlightTurn,
-                                                               Axis2DAction::ObserverLookDelta};
+inline constexpr MinMax<Axis2dAction> enum_range<Axis2dAction>{Axis2dAction::FlightTurn,
+                                                               Axis2dAction::ObserverLookDelta};
 } // namespace ioj
 namespace ioj {
 using MenuInputModeUnderlying = std::uint8_t;
@@ -716,21 +716,21 @@ struct EnumTraits<DigitalAction> {
 } // namespace ioj
 namespace ioj {
 template <>
-struct EnumTraits<Axis1DAction> {
-    static constexpr std::array values{Axis1DAction::Accelerate};
+struct EnumTraits<Axis1dAction> {
+    static constexpr std::array values{Axis1dAction::Accelerate};
 };
 template <>
-[[nodiscard]] constexpr std::size_t enum_count<Axis1DAction>() noexcept {
+[[nodiscard]] constexpr std::size_t enum_count<Axis1dAction>() noexcept {
     return 1ULL;
 }
 } // namespace ioj
 namespace ioj {
 template <>
-struct EnumTraits<Axis2DAction> {
-    static constexpr std::array values{Axis2DAction::FlightTurn, Axis2DAction::ObserverLookDelta};
+struct EnumTraits<Axis2dAction> {
+    static constexpr std::array values{Axis2dAction::FlightTurn, Axis2dAction::ObserverLookDelta};
 };
 template <>
-[[nodiscard]] constexpr std::size_t enum_count<Axis2DAction>() noexcept {
+[[nodiscard]] constexpr std::size_t enum_count<Axis2dAction>() noexcept {
     return 2ULL;
 }
 } // namespace ioj

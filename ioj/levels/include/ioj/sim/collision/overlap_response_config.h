@@ -22,7 +22,7 @@ struct OverlapResponseConfig {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<sim::OverlapResponseConfig> {
-    static constexpr std::string_view tag{"collision-grid"};
+    static constexpr std::string_view tag{"overlap-response-config"};
     static constexpr std::array<std::string_view, 3> field_names{
         "damage-per-overlap-detection", "level-size", "cell-size"};
 };

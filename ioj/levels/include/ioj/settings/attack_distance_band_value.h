@@ -20,7 +20,7 @@ struct AttackDistanceBandValue {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::AttackDistanceBandValue> {
-    static constexpr std::string_view tag{"attack-distance-band"};
+    static constexpr std::string_view tag{"attack-distance-band-value"};
     static constexpr std::array<std::string_view, 3> field_names{
         "minimum-ratio", "desired-ratio", "maximum-ratio"};
 };

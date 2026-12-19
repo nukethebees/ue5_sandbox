@@ -18,7 +18,7 @@ struct SparkRangeEndpoints {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<presentation::SparkRangeEndpoints> {
-    static constexpr std::string_view tag{"spark-range"};
+    static constexpr std::string_view tag{"spark-range-endpoints"};
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
 };
 template <>

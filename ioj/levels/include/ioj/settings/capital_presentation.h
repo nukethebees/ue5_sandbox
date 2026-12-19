@@ -27,7 +27,7 @@ struct CapitalPresentation {
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::CapitalPresentation> {
-    static constexpr std::string_view tag{"capital-ships-presentation"};
+    static constexpr std::string_view tag{"capital-presentation"};
     static constexpr std::array<std::string_view, 5> field_names{"n-small-explosions",
                                                                  "time-between-explosions",
                                                                  "large-explosion-delay",
