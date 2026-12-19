@@ -8,7 +8,6 @@
 #include <lispb/cpp/calls.h>
 #include <lispb/cpp/casts.h>
 #include <lispb/cpp/constexpr_members.h>
-#include <lispb/cpp/designated_initializers.h>
 #include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/enums.h>
 #include <lispb/cpp/expr.h>
@@ -24,7 +23,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/initializer_exprs.h>
 #include <lispb/cpp/instance_members.h>
-#include <lispb/cpp/lambda_exprs.h>
 #include <lispb/cpp/line_comments.h>
 #include <lispb/cpp/literals.h>
 #include <lispb/cpp/member_exprs.h>
@@ -254,8 +252,6 @@ class CppIR {
                              std::span<Syntax const>{arguments});
     }
 
-    auto lambda(std::span<FunctionParameterId const> parameters, ioj::IndexSpan body) -> Expr;
-
     auto call(Syntax callee, std::initializer_list<Syntax> arguments) -> Expr {
         return call(callee, std::span<Syntax const>{arguments});
     }
@@ -309,8 +305,6 @@ class CppIR {
 
     auto init_list(std::span<Syntax const> elements) -> Syntax;
     auto init_list(std::span<Syntax const> elements, CppTypeId type) -> Expr;
-    // Use designated initializers only as initializer-list elements.
-    auto designated_initializer(StringId member, Syntax value) -> Syntax;
     auto init_list(std::initializer_list<Syntax> elements, CppTypeId type) -> Expr {
         return init_list(std::span<Syntax const>{elements}, type);
     }
@@ -401,9 +395,7 @@ class CppIR {
     ir::BinaryExprs binary_exprs_;
     ir::UnaryExprs unary_exprs_;
     ir::Casts cast_exprs_;
-    ir::LambdaExprs lambda_exprs_;
     ir::InitializerExprs initializer_exprs_;
-    ir::DesignatedInitializers designated_initializers_;
 
     ir::Parameters parameters_;
     ir::Functions functions_;

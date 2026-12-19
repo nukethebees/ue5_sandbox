@@ -378,17 +378,6 @@ auto CppIR::raw_lines(std::span<StringId const> lines) -> NodeId {
     return ir_detail::node(NodeKind::raw_lines, index);
 }
 
-auto CppIR::lambda(std::span<FunctionParameterId const> parameters, ioj::IndexSpan body) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::lambda, lambda_exprs_.body.size())};
-    lambda_exprs_.parameters.push_back(ir::save_range(parameter_references_, parameters));
-    lambda_exprs_.body.push_back(body);
-
-    std::vector<StringId> dependencies;
-    collect_dependencies(result, dependencies);
-
-    return finish_expression(result, types.closure_type(result, dependencies));
-}
-
 auto CppIR::name(std::string_view value, std::span<StringId const> dependencies) -> Syntax {
     return name(strings.intern(value), dependencies);
 }
@@ -604,17 +593,6 @@ auto CppIR::init_list(std::span<Syntax const> elements, CppTypeId type) -> Expr 
     return dependent_expression(result);
 }
 
-auto CppIR::designated_initializer(StringId member, Syntax value) -> Syntax {
-    assert(member.value != 0 && value);
-
-    auto const result{Syntax{SyntaxKind::designated_initializer,
-                             static_cast<std::uint32_t>(designated_initializers_.member.size())}};
-    designated_initializers_.member.push_back(member);
-    designated_initializers_.value.push_back(value);
-
-    return result;
-}
-
 auto CppIR::type_reference(CppTypeId type) -> Syntax {
     assert(type != CppTypeId{});
     return {SyntaxKind::type_reference, type.value};
@@ -640,10 +618,6 @@ auto CppIR::parenthesized(Expr expr) -> Expr {
     auto const result{
         expr_detail::handle(ExprKind::parenthesized, parenthesized_exprs_.operand.size())};
     parenthesized_exprs_.operand.push_back(expr);
-    auto const type{expression_type(expr)};
-    if (types.shapes_[type.value].form == CppTypeForm::closure) {
-        return finish_expression(result, type);
-    }
 
     return dependent_expression(result);
 }
@@ -841,16 +815,6 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
             append(types.dependencies(cast_exprs_.type[index]));
             collect_dependencies(cast_exprs_.operand[index], result);
             break;
-        case ExprKind::lambda:
-            for (auto const parameter :
-                 ir::range_values(parameter_references_, lambda_exprs_.parameters[index])) {
-                append(types.dependencies(parameters_.type[parameter.value]));
-            }
-
-            for (auto const child : nodes(lambda_exprs_.body[index])) {
-                collect_dependencies(child, result);
-            }
-            break;
         case ExprKind::initializer_list:
             if (auto const type{initializer_exprs_.type[index]}) {
                 append(types.dependencies(*type));
@@ -1010,9 +974,6 @@ void CppIR::collect_dependencies(Syntax syntax, std::vector<StringId>& result) c
             for (auto element : exprs(initializer_exprs_.elements[index])) {
                 collect_dependencies(element, result);
             }
-            break;
-        case SyntaxKind::designated_initializer:
-            collect_dependencies(designated_initializers_.value[index], result);
             break;
         case SyntaxKind::authored_fragment:
             break;

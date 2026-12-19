@@ -294,10 +294,6 @@ class CppIRBuilder {
         return ir_.call(callee, arguments);
     }
 
-    Expr lambda(std::initializer_list<FunctionParameterId> parameters, ioj::IndexSpan body) {
-        return ir_.lambda(parameters, body);
-    }
-
     Expr call(Syntax callee, std::initializer_list<Syntax> arguments) {
         return ir_.call(callee, arguments);
     }
@@ -361,10 +357,6 @@ class CppIRBuilder {
 
     Expr init_list(std::span<Syntax const> elements, CppTypeId type) {
         return ir_.init_list(elements, type);
-    }
-
-    Syntax designated_initializer(StringId member, Syntax value) {
-        return ir_.designated_initializer(member, value);
     }
 
     Syntax init_list(std::initializer_list<Syntax> elements) { return ir_.init_list(elements); }

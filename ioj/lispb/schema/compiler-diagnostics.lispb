@@ -79,8 +79,6 @@
     "SOA equivalent accessor requires a member mapping")
   (diagnostic diagnostic_no_arguments soa_equivalent_member_mappings_must_cover_every_column
     "SOA equivalent member mappings must cover every column")
-  (diagnostic diagnostic_no_arguments an_unnamed_closure_type_must_be_named_through_its_owning
-    "An unnamed closure type must be named through its owning declaration")
   (diagnostic diagnostic_no_arguments cpp_environment_id_capacity_exceeded
     "C++ environment ID capacity exceeded")
   (diagnostic diagnostic_no_arguments cpp_external_declaration_id_capacity_exceeded

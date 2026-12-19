@@ -197,10 +197,6 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
     assert(type.value < ir_.types.shapes_.size());
 
     auto const shape{ir_.types.shapes_[type.value]};
-    if (shape.form == CppTypeForm::closure) {
-        return diagnostics_
-            .add<DiagnosticKind::an_unnamed_closure_type_must_be_named_through_its_owning>({});
-    }
 
     if (shape.form == CppTypeForm::raw) {
         output += ir_.types.spelling(type);
@@ -1136,36 +1132,14 @@ auto CppRenderer::append_initializer_list(std::string& output,
             output += ", ";
         }
 
-        auto const element{values[member_index]};
         auto type{element_type};
-        auto value{element};
-
-        if (element.kind() == SyntaxKind::designated_initializer && !members.empty()) {
-            auto const name{ir_.designated_initializers_.member[element.index()]};
-            auto const member{std::ranges::find_if(members, [&](SymbolBinding candidate) {
-                return ir_.instance_members_.name[candidate.declaration.index()] == name;
-            })};
-
+        if (!positional_members_known) {
             type = {};
-            if (member != members.end()) {
-                ASSIGN_OR_RETURN(type, declaration_destination(*member));
-            }
-
-            value = ir_.designated_initializers_.value[element.index()];
-
-            output += '.';
-            output += ir_.strings.view(name);
-            output += " = ";
-        } else if (positional_members_known && member_index < members.size()) {
+        } else if (member_index < members.size()) {
             ASSIGN_OR_RETURN(type, declaration_destination(members[member_index]));
         }
 
-        if (!members.empty() && !positional_members_known &&
-            element.kind() != SyntaxKind::designated_initializer) {
-            type = {};
-        }
-
-        RETURN_IF_ERROR(append_initializer(output, value, type, ctx, 1));
+        RETURN_IF_ERROR(append_initializer(output, values[member_index], type, ctx, 1));
     }
     output += '}';
     return {};
@@ -1357,34 +1331,6 @@ auto CppRenderer::append_expr(std::string& output,
                 ctx));
 
             break;
-        case ExprKind::lambda: {
-            output += "[]";
-            auto guard_result{state_.environments.append(
-                diagnostics_, state_.current, EnvironmentKind::function)};
-            RETURN_IF_ERROR(guard_result);
-            EnvironmentGuard const guard{state_.current, *guard_result};
-
-            RETURN_IF_ERROR(append_parameters(
-                output,
-                ir::range_values(ir_.parameter_references_, ir_.lambda_exprs_.parameters[index]),
-                ctx));
-
-            auto const body{ir_.nodes(ir_.lambda_exprs_.body[index])};
-            ASSIGN_OR_RETURN(state_.current, block_environment(body));
-            output += " {";
-
-            if (!body.empty()) {
-                output += '\n';
-                auto body_context{ctx};
-                body_context.return_destination = {};
-                RETURN_IF_ERROR(append_nodes(output, body, body_context));
-
-                output += '\n';
-            }
-
-            output += '}';
-            break;
-        }
         case ExprKind::symbol_reference:
             RETURN_IF_ERROR(append_expr(output, ir_.symbol_references_[index], ctx));
 
@@ -2031,13 +1977,6 @@ auto CppRenderer::append_expr(std::string& output,
         case SyntaxKind::initializer_list:
             RETURN_IF_ERROR(
                 append_initializer_list(output, ir_.initializer_exprs_.elements[index], {}, ctx));
-
-            break;
-        case SyntaxKind::designated_initializer:
-            output += '.';
-            output += ir_.strings.view(ir_.designated_initializers_.member[index]);
-            output += " = ";
-            RETURN_IF_ERROR(append_expr(output, ir_.designated_initializers_.value[index], ctx));
 
             break;
         case SyntaxKind::authored_fragment:

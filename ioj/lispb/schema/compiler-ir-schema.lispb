@@ -22,7 +22,6 @@
   (value member_access)
   (value subscript)
   (value binary)
-  (value lambda)
   (value unary)
   (value static_cast_)
   (value initializer_list)

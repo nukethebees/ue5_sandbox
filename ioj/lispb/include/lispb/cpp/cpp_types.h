@@ -86,7 +86,6 @@ class CppTypes {
   private:
     friend CppIR, CppRenderer;
     auto decltype_type(Syntax operand, std::span<StringId const> dependencies) -> CppTypeId;
-    auto closure_type(Expr lambda, std::span<StringId const> dependencies) -> CppTypeId;
     auto template_type(Syntax expression, std::span<StringId const> dependencies) -> CppTypeId;
     void initialise_standard_types();
     auto compose(std::span<CppTypePart const> parts,

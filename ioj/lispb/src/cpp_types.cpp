@@ -249,10 +249,6 @@ auto CppTypes::decltype_type(Syntax const operand, std::span<StringId const> con
     return intern_shape("", dependencies, {.form = CppTypeForm::decltype_, .operand = operand});
 }
 
-auto CppTypes::closure_type(Expr lambda, std::span<StringId const> dependencies) -> CppTypeId {
-    return intern_shape("", dependencies, {.form = CppTypeForm::closure, .operand = lambda});
-}
-
 auto CppTypes::template_type(Syntax const expression, std::span<StringId const> const dependencies)
     -> CppTypeId {
     assert(expression.kind() == SyntaxKind::template_id);
