@@ -19,13 +19,11 @@
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -168,7 +166,7 @@ class EnumLowering : public CppIRBuilder {
         if (std::ranges::any_of(helpers, is_schema_enum_helper_string_conversion)) {
             auto const values{enums.values[schema]};
             auto const count{values.size()};
-            auto const& codes{ctx.semantic.enumerators.code};
+            auto const& codes{enums.enumerator_code};
             if (std::ranges::all_of(values, [&](EnumeratorId id) {
                     auto const code{codes[id]};
                     return !code.negative && code.magnitude < count;
@@ -209,7 +207,6 @@ class EnumLowering : public CppIRBuilder {
                              std::span<EnumeratorId const> dense) -> ErrorOr<NodeId> {
 
         auto const& enums{ctx.graph.enums};
-        auto const& enumerators{ctx.semantic.enumerators};
         auto const values{dense.empty() ? enums.values[schema] : dense};
 
         auto const qualified{ctx.spelling(schema)};
@@ -219,7 +216,7 @@ class EnumLowering : public CppIRBuilder {
 
         if (dense.empty()) {
             for (auto value : values) {
-                sparse_keys.push_back(scope_member(enum_type, enumerators.name[value]));
+                sparse_keys.push_back(scope_member(enum_type, enums.enumerator_name[value]));
             }
         }
 
@@ -228,12 +225,13 @@ class EnumLowering : public CppIRBuilder {
         names.reserve(values.size());
 
         for (auto const value : values) {
-            auto const value_name{ctx.text(enumerators.name[value])};
+            auto const value_name{ctx.text(enums.enumerator_name[value])};
             names.push_back(
-                category == "Serialized" ? ctx.optional_text(enumerators.serialized_name[value])
-                                               .value_or(std::format("<invalid {}>", name))
+                category == "Serialized"
+                    ? ctx.optional_text(enums.enumerator_serialized_name[value])
+                          .value_or(std::format("<invalid {}>", name))
                 : category == "Display"
-                    ? ctx.optional_text(enumerators.display_name[value]).value_or(value_name)
+                    ? ctx.optional_text(enums.enumerator_display_name[value]).value_or(value_name)
                     : value_name);
         }
 
@@ -242,16 +240,16 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumValueId> {
-        auto const& enumerators{ctx.semantic.enumerators};
-        auto const members{ctx.graph.enums.values[schema]};
+        auto const& enums{ctx.graph.enums};
+        auto const members{enums.values[schema]};
         std::vector<EnumValueId> values;
         values.reserve(members.size());
 
         for (auto const value : members) {
-            auto const code{enumerators.code[value]};
+            auto const code{enums.enumerator_code[value]};
             auto const initializer{code.negative ? literal(*packed_integer_as_signed(code))
                                                  : literal(code.magnitude)};
-            values.push_back(enumerator(enumerators.name[value], initializer));
+            values.push_back(enumerator(enums.enumerator_name[value], initializer));
         }
 
         return values;
@@ -281,7 +279,7 @@ class EnumLowering : public CppIRBuilder {
                 "ioj::MinMax", NameOrigin::global, {dependency("ioj::MinMax", "ioj/min_max.h")}),
             {enum_type})};
         auto enumerator_value = [&](EnumeratorId const value) {
-            return scope_member(enum_type, ctx.semantic.enumerators.name[value]);
+            return scope_member(enum_type, ctx.graph.enums.enumerator_name[value]);
         };
 
         auto const variable_id{
@@ -297,7 +295,6 @@ class EnumLowering : public CppIRBuilder {
                             TypeId const schema,
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
-        auto const& enumerators{ctx.semantic.enumerators};
         auto const& enums{ctx.graph.enums};
         auto const row{Enums::Indexing::offset(schema)};
         auto const chunk{enums.metadata.groups()[row]};
@@ -306,9 +303,9 @@ class EnumLowering : public CppIRBuilder {
         auto result{node_list()};
         auto const unsigned_storage{!enums.metadata.minimum_value()[row].negative};
 
-        auto code = [&](EnumeratorId id) { return enumerators.code[id]; };
+        auto code = [&](EnumeratorId id) { return enums.enumerator_code[id]; };
         auto member = [&](EnumeratorId id) {
-            return scope_member(enum_type, enumerators.name[id]);
+            return scope_member(enum_type, enums.enumerator_name[id]);
         };
 
         auto const group_count{groups.num()};
@@ -433,7 +430,6 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_parser(LoweringContext& ctx, TypeId const schema) -> Nodes {
         auto const& enums{ctx.graph.enums};
-        auto const& enumerators{ctx.semantic.enumerators};
         auto const name{ctx.text(ctx.graph.name(schema))};
         auto const snake_name{snake_case_type_name(name)};
         auto const helpers{enums.helpers[schema]};
@@ -447,9 +443,9 @@ class EnumLowering : public CppIRBuilder {
         bool indexed{true};
 
         for (auto const value : enums.values[schema]) {
-            auto const code{enumerators.code[value]};
-            auto const value_name{ctx.text(enumerators.name[value])};
-            auto const serialized{enumerators.serialized_name[value]};
+            auto const code{enums.enumerator_code[value]};
+            auto const value_name{ctx.text(enums.enumerator_name[value])};
+            auto const serialized{enums.enumerator_serialized_name[value]};
             if (!serialized) {
                 continue;
             }
@@ -469,8 +465,9 @@ class EnumLowering : public CppIRBuilder {
                     TypeId const schema,
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
-        auto const values{ctx.graph.enums.non_count_values(schema)};
-        auto const& names{ctx.semantic.enumerators.name};
+        auto const& enums{ctx.graph.enums};
+        auto const values{enums.non_count_values(schema)};
+        auto const& names{enums.enumerator_name};
         std::vector<SwitchCaseId> cases;
         auto const count{values.size()};
         auto const step{helper == lispb::LanguageKeyword::cycle_next ? 1u : count - 1};
@@ -506,7 +503,7 @@ class EnumLowering : public CppIRBuilder {
             values.reserve(members.size());
 
             for (auto const value : members) {
-                values.push_back(scope_member(enum_type, ctx.semantic.enumerators.name[value]));
+                values.push_back(scope_member(enum_type, enums.enumerator_name[value]));
             }
 
             auto const traits{add_record(

@@ -63,16 +63,17 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                                                                                                ctx);
             }
 
-            auto const values{graph.enums.values[type]};
+            auto const& enums{graph.enums};
+            auto const values{enums.values[type]};
             auto const it{std::ranges::find(
-                values, key, [&](EnumeratorId id) { return semantic.enumerators.name[id]; })};
+                values, key, [&](EnumeratorId id) { return enums.enumerator_name[id]; })};
             auto const name{diagnostics.strings().view(key)};
             if (it == values.end()) {
                 return diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name);
             }
 
             auto const enumerator{*it};
-            if (!keys[type].insert(semantic.enumerators.code[enumerator]).second) {
+            if (!keys[type].insert(enums.enumerator_code[enumerator]).second) {
                 return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);
             }
 

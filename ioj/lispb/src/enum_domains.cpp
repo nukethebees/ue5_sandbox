@@ -4,11 +4,9 @@
 
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -41,7 +39,6 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     std::map<SignedMagnitude, EnumeratorId> aliases;
 
     std::size_t ordinal{};
-    auto const& enumerators{semantic.enumerators};
     auto const helpers{enums.helpers[id]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
@@ -58,15 +55,15 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     std::vector<StringId> group_names;
 
     for (auto const value : values) {
-        auto const key{enumerators.name[value]};
-        auto const code{enumerators.code[value]};
+        auto const key{enums.enumerator_name[value]};
+        auto const code{enums.enumerator_code[value]};
         auto const is_count{count_name && key == *count_name};
         if (is_count) {
             count_value = value;
         }
 
         if (std::ranges::contains(values.first(ordinal), key, [&](EnumeratorId prior) {
-                return enumerators.name[prior];
+                return enums.enumerator_name[prior];
             })) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx, diagnostics.strings().view(key));
@@ -79,13 +76,13 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                     {}, name, spelling, ordinal);
         }
 
-        if (auto display{enumerators.display_name[value]};
+        if (auto display{enums.enumerator_display_name[value]};
             display && diagnostics.strings().view(*display).empty()) {
             return diagnostics.add<DiagnosticKind::must_not_be_empty>(
                 {}, std::format("{} value '{}' display name", ctx, spelling));
         }
 
-        if (auto label{enumerators.serialized_name[value]}) {
+        if (auto label{enums.enumerator_serialized_name[value]}) {
             if (diagnostics.strings().view(*label).empty()) {
                 return diagnostics.add<DiagnosticKind::must_not_be_empty>(
                     {}, std::format("{} value '{}' serialized name", ctx, spelling));
@@ -100,7 +97,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 {}, ctx, spelling);
         }
 
-        auto const groups{enumerators.groups[value]};
+        auto const groups{enums.enumerator_groups[value]};
         auto const group_count{groups.size()};
 
         for (std::size_t index{}; index < group_count; ++index) {
@@ -117,7 +114,8 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         }
 
         auto const [prior, inserted]{aliases.try_emplace(code, value)};
-        if (!inserted && !std::ranges::is_permutation(groups, enumerators.groups[prior->second])) {
+        if (!inserted &&
+            !std::ranges::is_permutation(groups, enums.enumerator_groups[prior->second])) {
             return diagnostics.add<
                 DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                 {}, ctx);
@@ -171,7 +169,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         auto const ordered_offset{ordered_values.size()};
 
         for (auto const value : non_count_values) {
-            if (std::ranges::contains(enumerators.groups[value], group)) {
+            if (std::ranges::contains(enums.enumerator_groups[value], group)) {
                 ordered_values.push_back(value);
             }
         }
@@ -181,7 +179,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
         for (auto const& entry : aliases) {
             auto const value{entry.second};
 
-            if (std::ranges::contains(enumerators.groups[value], group)) {
+            if (std::ranges::contains(enums.enumerator_groups[value], group)) {
                 distinct_values.push_back(value);
             }
         }
@@ -236,7 +234,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 continue;
             }
 
-            if (!consecutive(enumerators.code[range->max], enumerators.code[value])) {
+            if (!consecutive(enums.enumerator_code[range->max], enums.enumerator_code[value])) {
                 return diagnostics.add<DiagnosticKind::has_a_gap_in_its_numeric_values>({},
                                                                                         context);
             }
@@ -270,7 +268,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     }
 
     if (count_value.value) {
-        auto last{aliases.find(enumerators.code[values.back()])};
+        auto last{aliases.find(enums.enumerator_code[values.back()])};
         if (last->second == count_value) {
             aliases.erase(last);
         }

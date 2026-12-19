@@ -7,7 +7,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -50,10 +49,8 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
     }
 
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
-    ASSIGN_OR_RETURN(
-        graph.bit_layouts_,
-        resolve_bit_layouts(
-            diagnostics, graph, semantic.children, semantic.enumerators, aggregate_order));
+    ASSIGN_OR_RETURN(graph.bit_layouts_,
+                     resolve_bit_layouts(diagnostics, graph, semantic.children, aggregate_order));
     return {};
 }
 
@@ -108,10 +105,10 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
 
     for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
         auto const value{values[ordinal]};
-        auto const live{value != count_value && !semantic.enumerators.sentinel[value]};
+        auto const live{value != count_value && !domains.enumerator_sentinel[value]};
         if (live != (ordinal < cases.size())) {
             return diagnostics.add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
-                {}, name, str(semantic.enumerators.name[value]));
+                {}, name, str(domains.enumerator_name[value]));
         }
     }
 
@@ -121,15 +118,16 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
 auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
-    auto const values{graph.enums.values[enumeration]};
-    auto const& enumerators{semantic.enumerators};
+    auto const& enums{graph.enums};
+    auto const values{enums.values[enumeration]};
 
     std::vector<StringId> names;
     names.reserve(values.size());
     std::set<StringId> seen;
 
     for (auto const value : values) {
-        auto const name{enumerators.serialized_name[value].value_or(enumerators.name[value])};
+        auto const name{
+            enums.enumerator_serialized_name[value].value_or(enums.enumerator_name[value])};
         auto const key{diagnostics.strings().view(name)};
         if (key.empty() ||
             key.find_first_not_of(

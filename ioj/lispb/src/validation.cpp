@@ -9,7 +9,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
@@ -819,12 +818,13 @@ class Validator {
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
-                for (auto item : graph_.enums.values[declaration]) {
-                    for (auto group : semantic_.enumerators.groups[item]) {
+                auto const& enums{graph_.enums};
+                for (auto item : enums.values[declaration]) {
+                    for (auto group : enums.enumerator_groups[item]) {
                         RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
                     }
-                    RETURN_IF_ERROR(require_identifier(view(semantic_.enumerators.name[item]),
-                                                       "enumerator name"));
+                    RETURN_IF_ERROR(
+                        require_identifier(view(enums.enumerator_name[item]), "enumerator name"));
                 }
             }
 

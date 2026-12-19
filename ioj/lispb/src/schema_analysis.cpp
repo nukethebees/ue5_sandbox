@@ -680,33 +680,34 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner,
     -> ErrorOr<EnumeratorId> {
     using Result = ErrorOr<EnumeratorId>;
 
-    auto& records{semantic.enumerators};
-    auto const id{records.append()};
-    ASSIGN_OR_RETURN(records.name[id], symbol(value.positional(0), "enumerator name"));
+    auto& enums{graph.enums};
+    auto const id{enums.append_enumerator()};
+    ASSIGN_OR_RETURN(enums.enumerator_name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::value)}) {
-        ASSIGN_OR_RETURN(records.code[id], evaluator.integer(*operand, "enum value"));
+        ASSIGN_OR_RETURN(enums.enumerator_code[id], evaluator.integer(*operand, "enum value"));
     } else if (!prior.empty()) {
-        auto const previous{records.code[prior.back()]};
+        auto const previous{enums.enumerator_code[prior.back()]};
         if (previous.negative) {
-            records.code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
+            enums.enumerator_code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
             auto const kind{owner.kind() == P::tagged_union ? "Tagged union" : "Enum"};
             return err<Result>(diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
                 forms.token_span(tokens, value.positional(0)),
                 std::format("{} '{}'", kind, declaration_name(owner)),
-                records.name[id]));
+                enums.enumerator_name[id]));
         } else {
-            records.code[id] = SignedMagnitude{previous.magnitude + 1};
+            enums.enumerator_code[id] = SignedMagnitude{previous.magnitude + 1};
         }
     }
 
-    ASSIGN_OR_RETURN(records.display_name[id], optional_string(value, P::display_name));
-    ASSIGN_OR_RETURN(records.serialized_name[id], optional_string(value, P::serialized_name));
-    ASSIGN_OR_RETURN(records.sentinel[id], boolean_or(value, P::sentinel));
+    ASSIGN_OR_RETURN(enums.enumerator_display_name[id], optional_string(value, P::display_name));
+    ASSIGN_OR_RETURN(enums.enumerator_serialized_name[id],
+                     optional_string(value, P::serialized_name));
+    ASSIGN_OR_RETURN(enums.enumerator_sentinel[id], boolean_or(value, P::sentinel));
 
     auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    records.groups.set(id, *identifier_list_or_result);
+    enums.enumerator_groups.set(id, *identifier_list_or_result);
 
     return ok<Result>(id);
 }
@@ -1135,7 +1136,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
 
         auto& children{semantic.children};
         auto const child{children.append()};
-        children.name[child] = semantic.enumerators.name[value];
+        children.name[child] = graph.enums.enumerator_name[value];
 
         if (has_payload) {
             auto type_result{analyze_type_expression(alternative.positional(1))};

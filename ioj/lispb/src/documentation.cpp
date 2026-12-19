@@ -2,6 +2,7 @@
 
 #include <lispb/compilation.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
@@ -91,10 +92,11 @@ auto scheme_reference(Strings const& strings,
             }
 
             if (enumeration.kind() == lispb::LanguageKeyword::enum_) {
-                for (auto const value : graph.enums.values[enumeration]) {
+                auto const& enums{graph.enums};
+                for (auto const value : enums.values[enumeration]) {
                     result += " `'";
-                    result += strings.view(semantic.enumerators.serialized_name[value].value_or(
-                        semantic.enumerators.name[value]));
+                    result += strings.view(enums.enumerator_serialized_name[value].value_or(
+                        enums.enumerator_name[value]));
                     result += '`';
                 }
             }

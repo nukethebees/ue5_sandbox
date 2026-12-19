@@ -12,7 +12,6 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
-#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
@@ -608,13 +607,13 @@ class PackedEmitter : public CppIRBuilder {
                 auto const enumerators{domains.non_count_values(enumeration)};
                 std::vector<Predicate> checks;
                 for (auto const id : enumerators) {
-                    auto const enumerator{context_.text(context_.semantic.enumerators.name[id])};
+                    auto const enumerator{context_.text(domains.enumerator_name[id])};
                     auto const projected{context_.output.representation(scalar).type.value != 0};
                     auto const enumerator_value{
                         projected
                             ? scope_member(type(context_.spelling(scalar), NameOrigin::global),
                                            enumerator)
-                            : cast(decoded, integer(context_.semantic.enumerators.code[id]))};
+                            : cast(decoded, integer(domains.enumerator_code[id]))};
                     checks.push_back(binary(BinaryOperator::equal, expression, enumerator_value));
                 }
 
@@ -640,7 +639,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const row{Enums::Indexing::offset(logical)};
             auto const last{metadata.last()[row]};
             return !metadata.minimum_value()[row].negative &&
-                   context_.semantic.enumerators.code[last].magnitude <= integer_mask(bits);
+                   graph_.enums.enumerator_code[last].magnitude <= integer_mask(bits);
         }
 
         return false;
@@ -848,7 +847,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         return scope_member(type(context_.spelling(guard.enumeration), NameOrigin::global),
-                            context_.semantic.enumerators.name[guard.enumerator]);
+                            graph_.enums.enumerator_name[guard.enumerator]);
     }
 
     auto guard_check(BitGuard const& guard, Expr discriminator) -> Expr {

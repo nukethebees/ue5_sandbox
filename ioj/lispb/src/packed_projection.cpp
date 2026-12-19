@@ -232,7 +232,7 @@ auto project_packed(Diagnostics& diagnostics,
                 factory.name =
                     "make_" + (is_valid(parent) ? layout.placements[parent.value].path + "_" : "") +
                     soa_namespace_name(diagnostics.strings().view(
-                        semantic.enumerators.name[item.guard.enumerator]));
+                        graph.enums.enumerator_name[item.guard.enumerator]));
                 if (is_valid(parent)) {
                     factory.guards = layout.placements[parent.value].guards;
                 }

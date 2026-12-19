@@ -4,7 +4,7 @@
 
 namespace lispb {
 
-struct Enumerators;
+struct EnumeratorTag;
 struct Functions;
 struct PackedNamedCodes;
 struct Parameters;
@@ -12,7 +12,7 @@ struct ChildOccurrences;
 struct SoaMaskDimensions;
 struct SoaColumns;
 
-using EnumeratorId = Index<Enumerators>;
+using EnumeratorId = Index<EnumeratorTag>;
 using FunctionId = Index<Functions>;
 using PackedNamedCodeId = Index<PackedNamedCodes>;
 using ParameterId = Index<Parameters>;

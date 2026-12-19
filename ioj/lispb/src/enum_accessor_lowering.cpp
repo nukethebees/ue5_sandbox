@@ -4,6 +4,7 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/enums.h>
 #include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
@@ -178,7 +179,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                 auto const equal{
                     binary(BinaryOperator::equal,
                            named("Key"),
-                           scope_member(type, ctx.semantic.enumerators.name[field.enumerator]))};
+                           scope_member(type, ctx.graph.enums.enumerator_name[field.enumerator]))};
                 values = if_stmt(equal,
                                  access(ctx, layout, field, member_types[field.position], setter),
                                  block({values}),
@@ -216,7 +217,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         std::vector<SwitchCaseId> cases;
 
         for (auto const& field : group.fields) {
-            auto const key{scope_member(type, ctx.semantic.enumerators.name[field.enumerator])};
+            auto const key{scope_member(type, ctx.graph.enums.enumerator_name[field.enumerator])};
             auto const callee{
                 member_name(receiver(setter), setter ? "template set" : "template get")};
             auto const invoke{setter ? template_call(callee, {key}, {forwarded_value()})

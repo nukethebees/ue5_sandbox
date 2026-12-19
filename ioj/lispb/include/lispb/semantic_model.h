@@ -2,7 +2,6 @@
 
 #include <lispb/child_occurrences.h>
 #include <lispb/declaration_indices.h>
-#include <lispb/enumerators.h>
 #include <lispb/functions.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_named_codes.h>
@@ -18,7 +17,6 @@ class SemanticModel {
   public:
     InitializerValues initializers;
     ChildOccurrences children;
-    Enumerators enumerators;
     Functions functions;
     PackedNamedCodes packed_named_codes;
     Parameters parameters;

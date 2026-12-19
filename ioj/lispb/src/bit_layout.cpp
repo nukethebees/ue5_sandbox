@@ -7,7 +7,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
@@ -35,9 +34,8 @@ class BitLayoutResolver {
         , layouts_(graph.slot_count())
         , extents_(children_.name.size()) {}
 
-    auto resolve(Diagnostics& diagnostics,
-                 Enumerators const& enumerators,
-                 std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
+    auto resolve(Diagnostics& diagnostics, std::span<TypeId const> order)
+        -> ErrorOr<std::vector<BitLayout>> {
         using Result = ErrorOr<std::vector<BitLayout>>;
 
         for (auto type : order) {
@@ -45,15 +43,14 @@ class BitLayoutResolver {
         }
 
         for (auto type : graph_.types()) {
-            RETURN_IF_ERROR(build(diagnostics, enumerators, type));
+            RETURN_IF_ERROR(build(diagnostics, type));
         }
 
         return ok<Result>(std::move(layouts_));
     }
 
   private:
-    auto build(Diagnostics& diagnostics, Enumerators const& enumerators, TypeId type)
-        -> DiagnosticId {
+    auto build(Diagnostics& diagnostics, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto& result{layouts_[graph_.index(type)]};
@@ -73,7 +70,7 @@ class BitLayoutResolver {
             return {};
         }
 
-        flatten(diagnostics.strings(), enumerators, result, type, "", 0, {}, {});
+        flatten(diagnostics.strings(), result, type, "", 0, {}, {});
         if (!result.root.alternatives.empty()) {
             std::ranges::sort(
                 result.root.alternatives, {}, [](auto const& item) { return item.guard.value; });
@@ -83,8 +80,7 @@ class BitLayoutResolver {
             append(result, {.type = type, .path = "value", .bits = bits});
             result.default_raw_value = 0;
         } else {
-            ASSIGN_OR_RETURN(result.default_raw_value,
-                             default_value(diagnostics, enumerators, type, result));
+            ASSIGN_OR_RETURN(result.default_raw_value, default_value(diagnostics, type, result));
         }
 
         return {};
@@ -227,7 +223,6 @@ class BitLayoutResolver {
     }
 
     void flatten_tagged(Strings const& strings,
-                        Enumerators const& enumerators,
                         BitLayout& result,
                         TypeId type,
                         std::string const& prefix,
@@ -260,7 +255,7 @@ class BitLayoutResolver {
         std::size_t ordinal{};
         for (auto child : cases) {
             auto const enumerator{values[ordinal++]};
-            auto const code{enumerators.code[enumerator].magnitude};
+            auto const code{graph_.enums.enumerator_code[enumerator].magnitude};
             BitGuard const guard{tag_path, code, tag_type, enumerator};
             auto const path{member_path(child)};
             auto case_guards{guards};
@@ -286,7 +281,6 @@ class BitLayoutResolver {
             if (is_valid(payload)) {
 
                 flatten(strings,
-                        enumerators,
                         result,
                         child_type(child),
                         path,
@@ -303,7 +297,6 @@ class BitLayoutResolver {
     }
 
     void flatten(Strings const& strings,
-                 Enumerators const& enumerators,
                  BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
@@ -312,7 +305,7 @@ class BitLayoutResolver {
                  std::vector<BitGuard> const& guards) {
 
         if (type.kind() == LanguageKeyword::tagged_union) {
-            return flatten_tagged(strings, enumerators, result, type, prefix, base, parent, guards);
+            return flatten_tagged(strings, result, type, prefix, base, parent, guards);
         }
 
         std::uint32_t cursor{};
@@ -355,7 +348,6 @@ class BitLayoutResolver {
             auto const placement{result.placements[index.value]};
 
             flatten(strings,
-                    enumerators,
                     result,
                     placement.type,
                     placement.path,
@@ -365,10 +357,8 @@ class BitLayoutResolver {
         }
     }
 
-    auto default_value(Diagnostics& diagnostics,
-                       Enumerators const& enumerators,
-                       TypeId const type,
-                       BitLayout const& result) const -> ErrorOr<std::optional<std::uint64_t>> {
+    auto default_value(Diagnostics& diagnostics, TypeId const type, BitLayout const& result) const
+        -> ErrorOr<std::optional<std::uint64_t>> {
         using Result = ErrorOr<std::optional<std::uint64_t>>;
 
         if (!result.encoded_bits || *result.encoded_bits > 64) {
@@ -400,7 +390,7 @@ class BitLayoutResolver {
                         {}, placement.path));
             }
 
-            RETURN_IF_ERROR(validate_default(diagnostics, enumerators, placement, *value));
+            RETURN_IF_ERROR(validate_default(diagnostics, placement, *value));
 
             auto const encoded{
                 (value->negative ? std::uint64_t{} - value->magnitude : value->magnitude) &
@@ -474,7 +464,6 @@ class BitLayoutResolver {
     }
 
     auto validate_default(Diagnostics& diagnostics,
-                          Enumerators const& enumerators,
                           BitPlacement const& placement,
                           lispb::PackedIntegerValue const value) const -> DiagnosticId {
         auto const scalar{placement.type.kind() == LanguageKeyword::integer_scalar};
@@ -495,9 +484,10 @@ class BitLayoutResolver {
         }
 
         if (kind == LanguageKeyword::enum_) {
-            auto const values{graph_.enums.non_count_values(placement.type)};
+            auto const& enums{graph_.enums};
+            auto const values{enums.non_count_values(placement.type)};
             auto const live{std::ranges::any_of(values, [&](EnumeratorId id) {
-                return !enumerators.sentinel[id] && enumerators.code[id] == value;
+                return !enums.enumerator_sentinel[id] && enums.enumerator_code[id] == value;
             })};
             if (!live) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_not_a_live_enum_code>(
@@ -519,9 +509,8 @@ class BitLayoutResolver {
 auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          ChildOccurrences const& children,
-                         Enumerators const& enumerators,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
-    return BitLayoutResolver{graph, children}.resolve(diagnostics, enumerators, order);
+    return BitLayoutResolver{graph, children}.resolve(diagnostics, order);
 }
 
 }
