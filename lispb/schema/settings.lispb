@@ -62,7 +62,6 @@
   (member motion_blur bool :default false)
   (member frame_rate_limit Float32 :default 0f32 :finite true :minimum 0)
   (member resolution_scale Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
-  (member overall_quality GameGraphicsPreset :default #cpp{}cpp# (s7 :exclude true))
   (member view_distance_quality GameQualityLevel :default #cpp{}cpp#)
   (member aa_method GameAntiAliasingMethod :default #cpp{}cpp#)
   (member aa_quality GameQualityLevel :default #cpp{}cpp#)
@@ -73,9 +72,7 @@
   (member texture_quality GameQualityLevel :default #cpp{}cpp#)
   (member effects_quality GameQualityLevel :default #cpp{}cpp#)
   (member shading_quality GameQualityLevel :default #cpp{}cpp#)
-  (constructor resolution window_mode vsync bloom motion_blur frame_rate_limit resolution_scale
-    view_distance_quality aa_method aa_quality shadow_quality global_illumination_quality
-    reflections_quality post_processing_quality texture_quality effects_quality shading_quality)
+  (constructor 'all)
   (projections
     (s7 :tag "video-settings" :reader-includes ("ioj/settings/screen_resolution_reader.h"))))
 

@@ -17,6 +17,8 @@ namespace ioj {
 auto game_setting_category_descriptors() -> std::span<GameSettingCategoryDescriptor const>;
 auto game_setting_descriptors() -> std::span<GameSettingDescriptor const>;
 auto game_setting_descriptor(GameSetting id) -> GameSettingDescriptor const&;
+auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset;
+
 auto visit_game_setting(GameSetting id,
                         auto operation,
                         GameSettingsState const& state,
@@ -33,7 +35,7 @@ auto visit_game_setting(GameSetting id,
         case GameSetting::ResolutionScale:
             return operation(state.video.resolution_scale, other_states.video.resolution_scale...);
         case GameSetting::OverallQuality:
-            return operation(state.video.overall_quality, other_states.video.overall_quality...);
+            return operation(graphics_preset(state), graphics_preset(other_states)...);
         case GameSetting::ViewDistanceQuality:
             return operation(state.video.view_distance_quality,
                              other_states.video.view_distance_quality...);

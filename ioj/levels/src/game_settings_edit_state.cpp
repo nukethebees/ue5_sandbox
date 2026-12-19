@@ -2,7 +2,6 @@
 
 #include <ioj/enum_traits.h>
 #include <ioj/input/logical/flight_controls.h>
-#include <ioj/members.h>
 
 #include <algorithm>
 #include <array>
@@ -30,16 +29,6 @@ auto setting_values_equal(GameSetting setting,
         left,
         right);
 }
-}
-
-auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset {
-    auto const& video{state.video};
-    auto const quality{video.view_distance_quality};
-    if (!members_equal(quality, video)) {
-        return GameGraphicsPreset::Custom;
-    }
-
-    return static_cast<GameGraphicsPreset>(static_cast<std::uint8_t>(quality) + 1);
 }
 
 auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
@@ -75,16 +64,6 @@ auto frame_rate_choices() -> std::vector<GameSettingChoice<float>> {
     return result;
 }
 
-void GameSettingsEditState::apply_graphics_preset(GameGraphicsPreset preset) {
-    if (preset == GameGraphicsPreset::Custom) {
-        return;
-    }
-
-    auto const quality{static_cast<GameQualityLevel>(static_cast<std::uint8_t>(preset) - 1)};
-    pending_.video.overall_quality = preset;
-    assign_members(quality, pending_.video);
-}
-
 auto GameSettingsEditState::has_display_edits() const -> bool {
     return pending_.video.window_mode != applied_.video.window_mode ||
            pending_.video.resolution != applied_.video.resolution;
@@ -101,8 +80,6 @@ void GameSettingsEditState::set_running_display(WindowDisplaySettings display) {
 
 void GameSettingsEditState::begin(GameSettingsState applied, GameSettingsState defaults) {
     binding_edit_ = {};
-    applied.video.overall_quality = graphics_preset(applied);
-    defaults.video.overall_quality = graphics_preset(defaults);
     applied_ = applied;
     pending_ = applied_;
     defaults_ = defaults;

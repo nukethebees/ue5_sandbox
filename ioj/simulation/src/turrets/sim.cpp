@@ -39,8 +39,11 @@ namespace ioj::sim::turrets {
 // Configuration
 /* **************************************** */
 // Level initialisation
-void Sim::initialise(TurretSimConfig const& new_config, SimClock const& clock) {
+void Sim::initialise(TurretSimConfig const& new_config,
+                     Vector3f fire_point_offset,
+                     SimClock const& clock) {
     config_ = new_config;
+    fire_point_offset_ = fire_point_offset;
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::initialise");
     profiling::plot("Sandbox/TurretCount", 0);
@@ -91,7 +94,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
         auto const index{first_new_index + local_index};
         auto const location{vector_at(spawn_data_locations, local_index)};
-        set_vector(entities_fire_point_locations, index, location + config_.fire_point_offset);
+        set_vector(entities_fire_point_locations, index, location + fire_point_offset_);
         entities_laser_damages[index] = spawn_data_laser_damages[local_index];
         entities_target_refresh_countdowns_periods[index] = target_refresh_tick_period;
         entities_target_refresh_countdowns_remaining_ticks[index] =

@@ -48,7 +48,9 @@ struct LevelSimInitData {
     std::vector<settings::FighterLaunchPoint> fighter_launch_points;
     std::uint16_t column_launch_count{};
     FighterSimConfig fighters;
+    float fighter_fire_point_distance{};
     TurretSimConfig turrets;
+    Vector3f turret_fire_point_offset{};
 
     std::optional<player::PlayerSpawnData> player;
     LevelEntityRef player_entity_ref{};

@@ -11,8 +11,10 @@ class InitialisationInterface {
     InitialisationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void initialise(FighterSimConfig const& config, SimClock const& clock) {
-        simulation_.initialise(config, clock);
+    void initialise(FighterSimConfig const& config,
+                    float fire_point_distance,
+                    SimClock const& clock) {
+        simulation_.initialise(config, fire_point_distance, clock);
     }
 
     friend sim::LevelSim;

@@ -91,7 +91,6 @@
   :comparison equality
   :generate-member-names true
   (member max_live_auto_spawned_fighters settings_nonnegative_int :default 2000)
-  (member fire_point_distance Float32 :default 0f32 (s7 :exclude true))
   (member fire_dot_product_threshold settings_dot_product :default 0.95f32)
   (member attack_distance_band AttackDistanceBand :default #cpp{}cpp#)
   (finite-float speed 2000f32)
@@ -110,11 +109,7 @@
   (member health settings_positive_health :default #cpp{Health{50}}cpp#)
   (member attack_retry_cooldown settings_nonnegative_float :default 0.15f32)
   (finite-float los_check_buffer 100f32)
-  (constructor max_live_auto_spawned_fighters fire_dot_product_threshold attack_distance_band speed
-    turn_speed_unitless avoidance_clear_update_frequency avoidance_update_frequency
-    avoidance_active_update_frequency avoidance_immediate_update_frequency avoidance_lookahead_time
-    avoidance_clearance_buffer separation_radius separation_strength steering_memory_duration
-    dense_traffic_neighbour_threshold laser health attack_retry_cooldown los_check_buffer)
+  (constructor 'all)
   (projections (s7 :tag "fighters")))
 
 (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake))

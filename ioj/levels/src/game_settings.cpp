@@ -5,9 +5,11 @@
 #include "ioj/settings/game_quality_level.h"
 #include "ioj/settings/game_window_mode.h"
 #include "ioj/settings/screen_resolution.h"
+#include <ioj/members.h>
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace ioj {
@@ -561,11 +563,25 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting id, float valu
     }
 }
 
+auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset {
+    auto const& video{state.video};
+    auto const quality{video.view_distance_quality};
+    if (!members_equal(quality, video)) {
+        return GameGraphicsPreset::Custom;
+    }
+
+    return static_cast<GameGraphicsPreset>(static_cast<std::uint8_t>(quality) + 1);
+}
+
 auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameGraphicsPreset value)
     -> bool {
     switch (id) {
         case GameSetting::OverallQuality:
-            state.video.overall_quality = value;
+            if (value != GameGraphicsPreset::Custom) {
+                auto const quality{
+                    static_cast<GameQualityLevel>(static_cast<std::uint8_t>(value) - 1)};
+                assign_members(quality, state.video);
+            }
             return true;
         default:
             return false;

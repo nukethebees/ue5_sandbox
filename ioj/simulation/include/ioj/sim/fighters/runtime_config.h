@@ -14,9 +14,12 @@ struct SimClock;
 namespace ioj::sim::fighters {
 struct RuntimeConfig {
     RuntimeConfig() = default;
-    RuntimeConfig(FighterSimConfig const& new_settings, SimClock const& clock);
+    RuntimeConfig(FighterSimConfig const& new_settings,
+                  float new_fire_point_distance,
+                  SimClock const& clock);
 
     FighterSimConfig settings{};
+    float fire_point_distance{};
     NonNegative<std::int16_t> attack_retry_cooldown_ticks{};
     NonNegative<std::int16_t> fire_cooldown_ticks{};
     EnumArray<std::int16_t, NavigationRiskTier> navigation_tick_periods{};

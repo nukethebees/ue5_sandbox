@@ -11,8 +11,10 @@ class InitialisationInterface {
     InitialisationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void initialise(TurretSimConfig const& config, SimClock const& clock) {
-        simulation_.initialise(config, clock);
+    void initialise(TurretSimConfig const& config,
+                    Vector3f fire_point_offset,
+                    SimClock const& clock) {
+        simulation_.initialise(config, fire_point_offset, clock);
     }
 
     friend sim::LevelSim;

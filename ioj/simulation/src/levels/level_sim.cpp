@@ -148,8 +148,10 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
 
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(
         data.capital_ships.max_health);
-    fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
-    turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
+    fighters::InitialisationInterface{fighters_simulation_}.initialise(
+        data.fighters, data.fighter_fire_point_distance, clock_);
+    turrets::InitialisationInterface{turrets_simulation_}.initialise(
+        data.turrets, data.turret_fire_point_offset, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
     explosions_.initialise(data.mines.explosion, data.missiles.explosion);
     mines_.initialise(data.mine_positions, entity_ledger_, entity_tables_);

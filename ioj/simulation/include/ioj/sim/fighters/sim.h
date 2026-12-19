@@ -60,7 +60,9 @@ struct Sim {
     /* **************************************** */
     // Sim phases
     /* **************************************** */
-    void initialise(FighterSimConfig const& new_config, SimClock const& clock);
+    void initialise(FighterSimConfig const& new_config,
+                    float fire_point_distance,
+                    SimClock const& clock);
     void prepare_tick();
     void think(ThinkingInputs inputs);
     void plan_instructions(ThinkingInputs inputs);

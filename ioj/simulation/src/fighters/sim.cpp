@@ -76,13 +76,15 @@ static void publish_navigation_counters(NavigationCounters const& counters) {
 // Configuration
 /* **************************************** */
 // Level initialisation
-void Sim::initialise(FighterSimConfig const& new_config, SimClock const& clock) {
+void Sim::initialise(FighterSimConfig const& new_config,
+                     float fire_point_distance,
+                     SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::initialise");
-    config_ = RuntimeConfig{new_config, clock};
+    config_ = RuntimeConfig{new_config, fire_point_distance, clock};
     profiling::plot("Sandbox/FighterCount", 0);
     publish_navigation_counters({});
     attack_cleaner_ = 0;
-    assert(config_.settings.fire_point_distance >= 0.f);
+    assert(config_.fire_point_distance >= 0.f);
 }
 
 /* **************************************** */
@@ -404,9 +406,8 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
         auto const source{rows[id.index()]};
         auto const orientation{orientations[source]};
         auto const direction{rotate_vector(orientation, Vector3f{1.f, 0.f, 0.f})};
-        set_vector(laser_locations,
-                   row,
-                   locations[source] + direction * config_.settings.fire_point_distance);
+        set_vector(
+            laser_locations, row, locations[source] + direction * config_.fire_point_distance);
         laser_rotations.set(row, orientation);
         set_vector(laser_velocities, row, velocities[source]);
         laser_ids[row] = id;
@@ -980,9 +981,8 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
         auto const element{static_cast<std::size_t>(fighter_index)};
         auto const direction{aim(fighter_index)};
         auto const end_offset{los_check_buffer + target_radii[element]};
-        line_of_sight_starts.set(index,
-                                 predicted_location(fighter_index) +
-                                     direction * config_.settings.fire_point_distance);
+        line_of_sight_starts.set(
+            index, predicted_location(fighter_index) + direction * config_.fire_point_distance);
         line_of_sight_ends.set(index,
                                vector_at(target_locations, fighter_index) - direction * end_offset);
     }

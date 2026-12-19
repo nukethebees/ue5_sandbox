@@ -79,7 +79,7 @@ auto PlayerSettings::save_category(GameSettingCategory category,
                                    GameSettingsState const& original_settings) -> SettingsResult {
     auto next{saved_settings_};
     for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.category != category) {
+        if (descriptor.category != category || descriptor.id == GameSetting::OverallQuality) {
             continue;
         }
 

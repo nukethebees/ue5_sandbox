@@ -13,7 +13,6 @@
 #include <ioj/settings/audio_settings_reader.h>
 #include <ioj/settings/controls_settings_reader.h>
 #include <ioj/settings/entity_definitions_reader.h>
-#include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/video_settings_reader.h>
@@ -58,11 +57,8 @@ auto read_preferences(s7::S7Sources& sources,
                       std::filesystem::path const& path,
                       ScreenResolution desktop) {
     auto state{read_config<GameSettingsState>(sources, reader, path, "preferences")};
-    if (state) {
-        if (state->video.resolution == ScreenResolution{}) {
-            state->video.resolution = desktop;
-        }
-        state->video.overall_quality = graphics_preset(*state);
+    if (state && state->video.resolution == ScreenResolution{}) {
+        state->video.resolution = desktop;
     }
 
     return state;

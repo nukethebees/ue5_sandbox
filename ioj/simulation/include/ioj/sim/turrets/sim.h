@@ -51,7 +51,9 @@ struct Sim {
     /* **************************************** */
     // Sim phases
     /* **************************************** */
-    void initialise(TurretSimConfig const& new_config, SimClock const& clock);
+    void initialise(TurretSimConfig const& new_config,
+                    Vector3f fire_point_offset,
+                    SimClock const& clock);
     void prepare_tick();
     void think(ThinkingInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
@@ -90,6 +92,7 @@ struct Sim {
         ResolutionCommitInterface, SpawnInterface;
 
     TurretSimConfig config_{};
+    Vector3f fire_point_offset_{};
 
     EntityStorage entities_{};
     EntityRowLookup local_rows_;

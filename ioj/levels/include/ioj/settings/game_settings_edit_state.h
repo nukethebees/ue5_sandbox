@@ -18,7 +18,6 @@
 
 namespace ioj {
 
-auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset;
 auto game_setting_is_available(GameSettingAvailabilityProvider provider,
                                GameSettingsState const& state) -> bool;
 
@@ -77,15 +76,7 @@ class GameSettingsEditState {
             return false;
         }
 
-        if constexpr (std::same_as<T, GameGraphicsPreset>) {
-            apply_graphics_preset(*normalized);
-        } else {
-            set_game_setting_value(pending_, setting, *normalized);
-            if constexpr (std::same_as<T, GameQualityLevel>) {
-                pending_.video.overall_quality = graphics_preset(pending_);
-            }
-        }
-        return true;
+        return set_game_setting_value(pending_, setting, *normalized);
     }
     auto binding_conflicts(FlightMapping mapping, PhysicalKey key) const
         -> std::vector<FlightMapping>;
@@ -118,7 +109,6 @@ class GameSettingsEditState {
     auto is_dirty(GameSettingCategory category) const -> bool;
     auto is_at_defaults(GameSettingCategory category) const -> bool;
   private:
-    void apply_graphics_preset(GameGraphicsPreset preset);
     void propose_binding(PhysicalKey key);
 
     BindingEdit binding_edit_;

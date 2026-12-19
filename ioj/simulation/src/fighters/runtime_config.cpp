@@ -6,8 +6,11 @@
 #include <array>
 
 namespace ioj::sim::fighters {
-RuntimeConfig::RuntimeConfig(FighterSimConfig const& new_settings, SimClock const& clock)
+RuntimeConfig::RuntimeConfig(FighterSimConfig const& new_settings,
+                             float new_fire_point_distance,
+                             SimClock const& clock)
     : settings{new_settings}
+    , fire_point_distance{new_fire_point_distance}
     , attack_retry_cooldown_ticks{clock.duration_to_tick_period<std::int16_t>(
           Duration::make(settings.attack_retry_cooldown))}
     , fire_cooldown_ticks{clock.duration_to_tick_period<std::int16_t>(
