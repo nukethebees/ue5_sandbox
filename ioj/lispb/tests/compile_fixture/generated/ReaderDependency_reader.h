@@ -6,7 +6,6 @@
 #include "ioj/s7/record_reader.h"
 #include "ReadableRecords_reader.h"
 #include "ReaderDependency.h"
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::ReaderDependency>
@@ -16,5 +15,4 @@ struct TypeReader<codegen_compile_fixture::ReaderDependency>
             ctx, [](auto take) { return value_type{.child = take.template operator()<0ULL>()}; });
     }
 };
-
 } // namespace ioj::s7

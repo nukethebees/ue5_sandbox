@@ -12,129 +12,94 @@
 #include <cstdint>
 namespace ioj::packed_lookup_fixture {
 struct LookupByte;
-
 namespace detail {
 using LookupByteBase = PackedValueBase<LookupByte, PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct LookupByte : detail::LookupByteBase {
   public:
     // Storage
     using Base = detail::LookupByteBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr LookupByte() noexcept = default;
     constexpr explicit LookupByte(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(LookupByte const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<LookupByte>());
-
 struct CustomByte;
-
 namespace detail {
 using CustomByteBase = PackedValueBase<CustomByte, PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct CustomByte : detail::CustomByteBase {
   public:
     // Storage
     using Base = detail::CustomByteBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr CustomByte() noexcept = default;
     constexpr explicit CustomByte(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(CustomByte const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<CustomByte>());
-
 using CountedStateUnderlying = std::uint8_t;
-
 // Logical bit width: 8.
 enum class CountedState : CountedStateUnderlying {
     First = 0,
     Last = 1,
     Count = 2,
 };
-
 } // namespace ioj::packed_lookup_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<packed_lookup_fixture::CountedState>
-    enum_range<packed_lookup_fixture::CountedState>{
-        packed_lookup_fixture::CountedState::First,
-        packed_lookup_fixture::CountedState::Last,
-    };
+    enum_range<packed_lookup_fixture::CountedState>{packed_lookup_fixture::CountedState::First,
+                                                    packed_lookup_fixture::CountedState::Last};
 } // namespace ioj
-
 namespace ioj::packed_lookup_fixture {
 struct CountedValue;
-
 namespace detail {
 using CountedValueBase = PackedValueBase<CountedValue, PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct CountedValue : detail::CountedValueBase {
   public:
     // Storage
     using Base = detail::CountedValueBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // state
     static constexpr PackedField<storage_type, CountedState, 0, 8> state_layout{};
-
     constexpr CountedValue() noexcept = default;
     constexpr explicit CountedValue(CountedState const state_value) noexcept
         : Base{static_cast<storage_type>(state_value)} {
         assert((is_valid_state(state_value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(CountedValue const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_state(CountedState const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_state(CountedState const value) noexcept {
         return value <= state_layout.range.max;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
     }
-
-    [[nodiscard]] constexpr auto state() const noexcept -> CountedState {
+    [[nodiscard]] constexpr CountedState state() const noexcept {
         return extract<decltype(state_layout)>();
     }
     constexpr void set_state(CountedState const value) noexcept {
@@ -142,50 +107,39 @@ struct CountedValue : detail::CountedValueBase {
         insert<decltype(state_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<CountedValue>());
-
 struct PackedLookup;
-
 namespace detail {
 using PackedLookupBase = PackedValueBase<PackedLookup, PackedStorage<std::uint16_t, 16>{0}>;
 } // namespace detail
-
 struct PackedLookup : detail::PackedLookupBase {
   public:
     // Storage
     using Base = detail::PackedLookupBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // packed_insert
     static constexpr PackedField<storage_type, std::uint8_t, 0, 8> packed_insert_layout{};
-
     // packed_extract
     static constexpr PackedField<storage_type, std::uint8_t, 8, 8> packed_extract_layout{};
-
     constexpr PackedLookup() noexcept = default;
     constexpr explicit PackedLookup(std::uint8_t const packed_insert_value,
                                     std::uint8_t const packed_extract_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(packed_insert_layout)>(packed_insert_value) |
               packed_pack<decltype(packed_extract_layout)>(packed_extract_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(PackedLookup const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto packed_insert() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t packed_insert() const noexcept {
         return extract<decltype(packed_insert_layout)>();
     }
     constexpr void set_packed_insert(std::uint8_t const value) noexcept {
         insert<decltype(packed_insert_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto packed_extract() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t packed_extract() const noexcept {
         return extract<decltype(packed_extract_layout)>();
     }
     constexpr void set_packed_extract(std::uint8_t const value) noexcept {
         insert<decltype(packed_extract_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<PackedLookup>());
 } // namespace ioj::packed_lookup_fixture

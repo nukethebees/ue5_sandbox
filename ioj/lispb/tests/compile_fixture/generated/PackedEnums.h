@@ -10,88 +10,65 @@
 #include <cstdint>
 namespace codegen_compile_fixture {
 using PackedStateUnderlying = std::uint8_t;
-
 // Logical bit width: 8.
 enum class PackedState : PackedStateUnderlying {
     Zero = 0,
     AB = 171,
     Max = 255,
 };
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::PackedState>
-    enum_range<codegen_compile_fixture::PackedState>{
-        codegen_compile_fixture::PackedState::Zero,
-        codegen_compile_fixture::PackedState::Max,
-    };
+    enum_range<codegen_compile_fixture::PackedState>{codegen_compile_fixture::PackedState::Zero,
+                                                     codegen_compile_fixture::PackedState::Max};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 using OpaqueStateUnderlying = std::uint8_t;
-
 // Logical bit width: 7.
 enum class OpaqueState : OpaqueStateUnderlying {
     Zero = 0,
     Max = 127,
 };
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::OpaqueState>
-    enum_range<codegen_compile_fixture::OpaqueState>{
-        codegen_compile_fixture::OpaqueState::Zero,
-        codegen_compile_fixture::OpaqueState::Max,
-    };
+    enum_range<codegen_compile_fixture::OpaqueState>{codegen_compile_fixture::OpaqueState::Zero,
+                                                     codegen_compile_fixture::OpaqueState::Max};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 using TinyStateUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class TinyState : TinyStateUnderlying {
     Zero = 0,
     One = 1,
     Max = 3,
 };
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::TinyState>
-    enum_range<codegen_compile_fixture::TinyState>{
-        codegen_compile_fixture::TinyState::Zero,
-        codegen_compile_fixture::TinyState::Max,
-    };
+    enum_range<codegen_compile_fixture::TinyState>{codegen_compile_fixture::TinyState::Zero,
+                                                   codegen_compile_fixture::TinyState::Max};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 using DomainStateUnderlying = std::uint8_t;
-
 // Logical bit width: 8.
 enum class DomainState : DomainStateUnderlying {
     Zero = 0,
     One = 1,
 };
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::DomainState>
-    enum_range<codegen_compile_fixture::DomainState>{
-        codegen_compile_fixture::DomainState::Zero,
-        codegen_compile_fixture::DomainState::One,
-    };
-
+    enum_range<codegen_compile_fixture::DomainState>{codegen_compile_fixture::DomainState::Zero,
+                                                     codegen_compile_fixture::DomainState::One};
+} // namespace ioj
+namespace ioj {
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::DomainState>() noexcept
-    -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<codegen_compile_fixture::DomainState>() noexcept {
     return 2ULL;
 }
 } // namespace ioj

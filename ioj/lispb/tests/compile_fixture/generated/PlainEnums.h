@@ -15,77 +15,60 @@
 #include <string_view>
 namespace codegen_compile_fixture {
 using EPlainFixtureUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class EPlainFixture : EPlainFixtureUnderlying {
     First = 0,
     ReadableName = 1,
 };
-
 using ioj::to_display_string;
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_plain_fixture(std::string_view const value) noexcept
-    -> std::optional<EPlainFixture> {
+[[nodiscard]] constexpr std::optional<EPlainFixture>
+    try_parse_serialized_plain_fixture(std::string_view const value) noexcept {
     std::array<std::string_view, 2> constexpr names{"first", "readable_name"};
     return ioj::try_parse_enum<EPlainFixture>(value, names);
 }
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::EPlainFixture>
     enum_range<codegen_compile_fixture::EPlainFixture>{
         codegen_compile_fixture::EPlainFixture::First,
-        codegen_compile_fixture::EPlainFixture::ReadableName,
-    };
+        codegen_compile_fixture::EPlainFixture::ReadableName};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 using ENameOnlyFixtureUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class ENameOnlyFixture : ENameOnlyFixtureUnderlying {
     First = 0,
     Second = 1,
 };
-
 using ioj::to_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_name_only_fixture(std::string_view const value) noexcept
-    -> std::optional<ENameOnlyFixture> {
+[[nodiscard]] constexpr std::optional<ENameOnlyFixture>
+    try_parse_serialized_name_only_fixture(std::string_view const value) noexcept {
     std::array<std::string_view, 2> constexpr names{"first", "second"};
     return ioj::try_parse_enum<ENameOnlyFixture>(value, names);
 }
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::ENameOnlyFixture>
     enum_range<codegen_compile_fixture::ENameOnlyFixture>{
         codegen_compile_fixture::ENameOnlyFixture::First,
-        codegen_compile_fixture::ENameOnlyFixture::Second,
-    };
+        codegen_compile_fixture::ENameOnlyFixture::Second};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 using EReorderedFixtureUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class EReorderedFixture : EReorderedFixtureUnderlying {
     Later = 2,
     First = 0,
     Second = 1,
 };
-
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_reordered_fixture(std::string_view const value) noexcept
-    -> std::optional<EReorderedFixture> {
+[[nodiscard]] constexpr std::optional<EReorderedFixture>
+    try_parse_serialized_reordered_fixture(std::string_view const value) noexcept {
     if (value == "later") {
         return EReorderedFixture::Later;
     }
@@ -97,21 +80,16 @@ using ioj::to_string;
     }
     return std::nullopt;
 }
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::EReorderedFixture>
     enum_range<codegen_compile_fixture::EReorderedFixture>{
         codegen_compile_fixture::EReorderedFixture::First,
-        codegen_compile_fixture::EReorderedFixture::Later,
-    };
+        codegen_compile_fixture::EReorderedFixture::Later};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 using EMissingNamesUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class EMissingNames : EMissingNamesUnderlying {
     Unnamed = 0,
@@ -119,89 +97,79 @@ enum class EMissingNames : EMissingNamesUnderlying {
     Escaped = 2,
     Count = 3,
 };
-
 using ioj::to_display_string;
 using ioj::to_serialized_string;
 using ioj::to_string;
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::EMissingNames>
     enum_range<codegen_compile_fixture::EMissingNames>{
         codegen_compile_fixture::EMissingNames::Unnamed,
-        codegen_compile_fixture::EMissingNames::Escaped,
-    };
-
+        codegen_compile_fixture::EMissingNames::Escaped};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<codegen_compile_fixture::EPlainFixture> {
-    static constexpr std::array values{
-        codegen_compile_fixture::EPlainFixture::First,
-        codegen_compile_fixture::EPlainFixture::ReadableName,
-    };
+    static constexpr std::array values{codegen_compile_fixture::EPlainFixture::First,
+                                       codegen_compile_fixture::EPlainFixture::ReadableName};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::EPlainFixture>() noexcept
-    -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<codegen_compile_fixture::EPlainFixture>() noexcept {
     return 2ULL;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EPlainFixture, Name>{
     PackedStrings{"First\000ReadableName", std::array<std::uint8_t, 3>{0, 6, 19}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EPlainFixture, Display>{
     PackedStrings{"First\000Readable Name", std::array<std::uint8_t, 3>{0, 6, 20}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EPlainFixture, Serialized>{
     PackedStrings{"first\000readable_name", std::array<std::uint8_t, 3>{0, 6, 20}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::ENameOnlyFixture, Name>{
     PackedStrings{"First\000Second", std::array<std::uint8_t, 3>{0, 6, 13}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EReorderedFixture, Name>{
     PackedStrings{"First\000Second\000Later", std::array<std::uint8_t, 4>{0, 6, 13, 19}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EReorderedFixture, Serialized>{
     PackedStrings{"first\000second\000later", std::array<std::uint8_t, 4>{0, 6, 13, 19}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<codegen_compile_fixture::EMissingNames> {
-    static constexpr std::array values{
-        codegen_compile_fixture::EMissingNames::Unnamed,
-        codegen_compile_fixture::EMissingNames::Empty,
-        codegen_compile_fixture::EMissingNames::Escaped,
-    };
+    static constexpr std::array values{codegen_compile_fixture::EMissingNames::Unnamed,
+                                       codegen_compile_fixture::EMissingNames::Empty,
+                                       codegen_compile_fixture::EMissingNames::Escaped};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Name>{
-    PackedStrings{
-        "Unnamed\000Empty\000Escaped\000Count",
-        std::array<std::uint8_t, 5>{0, 8, 14, 22, 28},
-    },
-};
-
+inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Name>{PackedStrings{
+    "Unnamed\000Empty\000Escaped\000Count", std::array<std::uint8_t, 5>{0, 8, 14, 22, 28}}};
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Display>{
-    PackedStrings{
-        "Unnamed\000Empty\000quote\"\\line\n\000Count",
-        std::array<std::uint8_t, 5>{0, 8, 14, 27, 33},
-    },
-};
-
+inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Display>{PackedStrings{
+    "Unnamed\000Empty\000quote\"\\line\n\000Count", std::array<std::uint8_t, 5>{0, 8, 14, 27, 33}}};
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Serialized>{
-    PackedStrings{
-        "unnamed\000empty\0002digits\000<invalid EMissingNames>",
-        std::array<std::uint8_t, 5>{0, 8, 14, 22, 46},
-    },
-};
+    PackedStrings{"unnamed\000empty\0002digits\000<invalid EMissingNames>",
+                  std::array<std::uint8_t, 5>{0, 8, 14, 22, 46}}};
 } // namespace ioj

@@ -21,41 +21,33 @@
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
-
 namespace codegen_compile_fixture {
 struct ReaderHealth;
-
 namespace detail {
 using ReaderHealthBase = ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct ReaderHealth : detail::ReaderHealthBase {
   public:
     // Storage
     using Base = detail::ReaderHealthBase;
     using packed_integer_tag = ioj::packed::ScalarTag;
-
     // value
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{100}}};
-
     constexpr ReaderHealth() noexcept = default;
     constexpr explicit ReaderHealth(value_type const value) noexcept
         : Base{value} {
         assert((is_valid_value(value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(ReaderHealth const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.range.max;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
@@ -63,68 +55,45 @@ struct ReaderHealth : detail::ReaderHealthBase {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<ReaderHealth>());
-
 struct ScalarSettings {
     ReaderHealth health;
 };
-
 struct RangeValue {
     static constexpr std::array<std::string_view, 2> member_names{"minimum", "maximum"};
-
     bool operator==(RangeValue const&) const = default;
-
     int minimum{0};
     int maximum{10};
 };
-
 using Range = ioj::ConstrainedValue<RangeValue, range_policy>;
-
 struct RangeSettings {
     static constexpr std::array<std::string_view, 2> member_names{"range", "enabled"};
-
     Range range{};
     bool enabled{true};
 };
-
 struct ApiPair {
     static constexpr std::array<std::string_view, 2> member_names{"x", "y"};
-
     float x;
     float y;
 };
-
 struct FormerVisitorNames {
     static constexpr std::array<std::string_view, 2> member_names{"count", "field_name"};
-
     int count;
     int field_name;
 };
-
 struct EmptySettings {
     static constexpr std::array<std::string_view, 0> member_names{};
 };
-
 struct WeaponSettings {
     static constexpr std::array<std::string_view, 3> member_names{
-        "damage",
-        "turn_rate",
-        "asset_distance",
-    };
-
+        "damage", "turn_rate", "asset_distance"};
     int damage{5};
     float turn_rate{2.0f};
     float asset_distance{9.0f};
 };
-
 struct ActorSettings {
     static constexpr std::array<std::string_view, 3> member_names{
-        "max_health",
-        "weapon",
-        "optional_limit",
-    };
-
+        "max_health", "weapon", "optional_limit"};
     int max_health{100};
     WeaponSettings weapon{};
     std::optional<int> optional_limit{3};
@@ -134,53 +103,47 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::ScalarSettings> {
     static constexpr std::string_view tag{"scalar"};
-
     static constexpr std::array<std::string_view, 1> field_names{"health"};
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::ScalarSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::RangeValue> {
     static constexpr std::string_view tag{"range"};
-
     static constexpr std::array<std::string_view, 2> field_names{"minimum", "maximum"};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::RangeSettings> {
     static constexpr std::string_view tag{"ranges"};
-
     static constexpr std::array<std::string_view, 2> field_names{"range", "enabled"};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::EmptySettings> {
     static constexpr std::string_view tag{"empty-settings"};
-
     static constexpr std::array<std::string_view, 0> field_names{};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
     static constexpr std::string_view tag{"weapon"};
-
     static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-rate", ""};
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::ActorSettings> {
     static constexpr std::string_view tag{"actor"};
-
     static constexpr std::array<std::string_view, 3> field_names{
-        "max-health",
-        "weapon",
-        "optional-limit",
-    };
+        "max-health", "weapon", "optional-limit"};
 };
 } // namespace ioj::s7
 

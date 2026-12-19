@@ -15,13 +15,10 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-
 // NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.
-
 #include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::groups {
 using ActionUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class Action : ActionUnderlying {
     Kill = 0,
@@ -30,11 +27,10 @@ enum class Action : ActionUnderlying {
     Timer = 3,
     Observe = 4,
 };
-
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto try_parse_serialized_action(std::string_view const value) noexcept
-    -> std::optional<Action> {
+[[nodiscard]] constexpr std::optional<Action>
+    try_parse_serialized_action(std::string_view const value) noexcept {
     switch (value.size()) {
         case 4ULL: {
             if (value == "kill") {
@@ -65,62 +61,45 @@ using ioj::to_string;
         }
     }
 }
-
 inline constexpr std::array<Action, 3ULL> action_actionable_values{
-    Action::Kill,
-    Action::Move,
-    Action::Kills,
-};
-
+    Action::Kill, Action::Move, Action::Kills};
 inline constexpr ioj::EnumeratorRange<Action> action_actionable_range{Action::Kill, Action::Kills};
-
-[[nodiscard]] constexpr auto is_actionable(Action const value) noexcept -> bool {
+[[nodiscard]] constexpr bool is_actionable(Action const value) noexcept {
     return value <= Action::Kills;
 }
-
 } // namespace codegen_compile_fixture::groups
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Action>
     enum_range<codegen_compile_fixture::groups::Action>{
         codegen_compile_fixture::groups::Action::Kill,
-        codegen_compile_fixture::groups::Action::Observe,
-    };
+        codegen_compile_fixture::groups::Action::Observe};
 } // namespace ioj
-
 namespace codegen_compile_fixture::groups {
 struct ActionHandle;
-
 namespace detail {
 using ActionHandleBase = ioj::PackedValueBase<ActionHandle, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct ActionHandle : detail::ActionHandleBase {
   public:
     // Storage
     using Base = detail::ActionHandleBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // kind
     static constexpr ioj::PackedField<storage_type, Action, 0, 3> kind_layout{};
-
     constexpr ActionHandle() noexcept = default;
     constexpr explicit ActionHandle(Action const kind_value) noexcept
         : Base{ioj::packed_pack<decltype(kind_layout)>(kind_value)} {
         assert((is_valid_kind(kind_value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(ActionHandle const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_kind(Action const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_kind(Action const value) noexcept {
         return value <= kind_layout.range.max;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
-
-    [[nodiscard]] constexpr auto kind() const noexcept -> Action {
+    [[nodiscard]] constexpr Action kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     constexpr void set_kind(Action const value) noexcept {
@@ -128,11 +107,8 @@ struct ActionHandle : detail::ActionHandleBase {
         insert<decltype(kind_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<ActionHandle>());
-
 using OverlapUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class Overlap : OverlapUnderlying {
     One = 0,
@@ -142,8 +118,7 @@ enum class Overlap : OverlapUnderlying {
     Five = 4,
     Six = 5,
 };
-
-[[nodiscard]] constexpr auto cycle_next(Overlap const value) noexcept -> Overlap {
+[[nodiscard]] constexpr Overlap cycle_next(Overlap const value) noexcept {
     switch (value) {
         case Overlap::One: {
             return Overlap::Two;
@@ -169,52 +144,31 @@ enum class Overlap : OverlapUnderlying {
         }
     }
 }
-
 inline constexpr std::array<Overlap, 4ULL> overlap_a_values{
-    Overlap::One,
-    Overlap::Two,
-    Overlap::Three,
-    Overlap::Six,
-};
-
-[[nodiscard]] constexpr auto is_a(Overlap const value) noexcept -> bool {
+    Overlap::One, Overlap::Two, Overlap::Three, Overlap::Six};
+[[nodiscard]] constexpr bool is_a(Overlap const value) noexcept {
     return value <= Overlap::Three || value == Overlap::Six;
 }
-
 inline constexpr std::array<Overlap, 3ULL> overlap_b_values{
-    Overlap::One,
-    Overlap::Three,
-    Overlap::Four,
-};
-
-[[nodiscard]] constexpr auto is_b(Overlap const value) noexcept -> bool {
+    Overlap::One, Overlap::Three, Overlap::Four};
+[[nodiscard]] constexpr bool is_b(Overlap const value) noexcept {
     return value == Overlap::One || (value >= Overlap::Three && value <= Overlap::Four);
 }
-
 inline constexpr std::array<Overlap, 3ULL> overlap_c_values{
-    Overlap::Two,
-    Overlap::Three,
-    Overlap::Five,
-};
-
-[[nodiscard]] constexpr auto is_c(Overlap const value) noexcept -> bool {
+    Overlap::Two, Overlap::Three, Overlap::Five};
+[[nodiscard]] constexpr bool is_c(Overlap const value) noexcept {
     return (value >= Overlap::Two && value <= Overlap::Three) || value == Overlap::Five;
 }
-
 } // namespace codegen_compile_fixture::groups
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Overlap>
     enum_range<codegen_compile_fixture::groups::Overlap>{
         codegen_compile_fixture::groups::Overlap::One,
-        codegen_compile_fixture::groups::Overlap::Six,
-    };
+        codegen_compile_fixture::groups::Overlap::Six};
 } // namespace ioj
-
 namespace codegen_compile_fixture::groups {
 using SparseUnderlying = std::int8_t;
-
 // Logical bit width: 4.
 enum class Sparse : SparseUnderlying {
     Positive = 5,
@@ -223,32 +177,21 @@ enum class Sparse : SparseUnderlying {
     Other = 7,
     Alias = 5,
 };
-
 inline constexpr std::array<Sparse, 4ULL> sparse_selected_values{
-    Sparse::Positive,
-    Sparse::Negative,
-    Sparse::Next,
-    Sparse::Alias,
-};
-
-[[nodiscard]] constexpr auto is_selected(Sparse const value) noexcept -> bool {
+    Sparse::Positive, Sparse::Negative, Sparse::Next, Sparse::Alias};
+[[nodiscard]] constexpr bool is_selected(Sparse const value) noexcept {
     return (value >= Sparse::Negative && value <= Sparse::Next) || value == Sparse::Positive;
 }
-
 } // namespace codegen_compile_fixture::groups
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Sparse>
     enum_range<codegen_compile_fixture::groups::Sparse>{
         codegen_compile_fixture::groups::Sparse::Negative,
-        codegen_compile_fixture::groups::Sparse::Other,
-    };
+        codegen_compile_fixture::groups::Sparse::Other};
 } // namespace ioj
-
 namespace codegen_compile_fixture::groups {
 using SignedRangeUnderlying = std::int8_t;
-
 // Logical bit width: 5.
 enum class SignedRange : SignedRangeUnderlying {
     Zero = 0,
@@ -257,48 +200,29 @@ enum class SignedRange : SignedRangeUnderlying {
     Alias = -2,
     Only = 8,
 };
-
 inline constexpr std::array<SignedRange, 4ULL> signed_range_selected_values{
-    SignedRange::Zero,
-    SignedRange::Negative,
-    SignedRange::Middle,
-    SignedRange::Alias,
-};
-
+    SignedRange::Zero, SignedRange::Negative, SignedRange::Middle, SignedRange::Alias};
 inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_selected_range{
-    SignedRange::Negative,
-    SignedRange::Zero,
-};
-
-[[nodiscard]] constexpr auto is_selected(SignedRange const value) noexcept -> bool {
+    SignedRange::Negative, SignedRange::Zero};
+[[nodiscard]] constexpr bool is_selected(SignedRange const value) noexcept {
     return value >= SignedRange::Negative && value <= SignedRange::Zero;
 }
-
 inline constexpr std::array<SignedRange, 1ULL> signed_range_singleton_values{SignedRange::Only};
-
-inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_singleton_range{
-    SignedRange::Only,
-    SignedRange::Only,
-};
-
-[[nodiscard]] constexpr auto is_singleton(SignedRange const value) noexcept -> bool {
+inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_singleton_range{SignedRange::Only,
+                                                                                SignedRange::Only};
+[[nodiscard]] constexpr bool is_singleton(SignedRange const value) noexcept {
     return value == SignedRange::Only;
 }
-
 } // namespace codegen_compile_fixture::groups
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::SignedRange>
     enum_range<codegen_compile_fixture::groups::SignedRange>{
         codegen_compile_fixture::groups::SignedRange::Negative,
-        codegen_compile_fixture::groups::SignedRange::Only,
-    };
+        codegen_compile_fixture::groups::SignedRange::Only};
 } // namespace ioj
-
 namespace codegen_compile_fixture::groups {
 using FragmentedUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class Fragmented : FragmentedUnderlying {
     A = 0,
@@ -312,16 +236,9 @@ enum class Fragmented : FragmentedUnderlying {
     I = 8,
     J = 9,
 };
-
 inline constexpr std::array<Fragmented, 5ULL> fragmented_selected_values{
-    Fragmented::A,
-    Fragmented::C,
-    Fragmented::E,
-    Fragmented::G,
-    Fragmented::I,
-};
-
-[[nodiscard]] constexpr auto is_selected(Fragmented const value) noexcept -> bool {
+    Fragmented::A, Fragmented::C, Fragmented::E, Fragmented::G, Fragmented::I};
+[[nodiscard]] constexpr bool is_selected(Fragmented const value) noexcept {
     switch (value) {
         case Fragmented::A:
 
@@ -337,91 +254,72 @@ inline constexpr std::array<Fragmented, 5ULL> fragmented_selected_values{
             return false;
     }
 }
-
 } // namespace codegen_compile_fixture::groups
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Fragmented>
     enum_range<codegen_compile_fixture::groups::Fragmented>{
         codegen_compile_fixture::groups::Fragmented::A,
-        codegen_compile_fixture::groups::Fragmented::J,
-    };
+        codegen_compile_fixture::groups::Fragmented::J};
 } // namespace ioj
-
 namespace codegen_compile_fixture::groups {
 using SymbolicUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class Symbolic : SymbolicUnderlying {
     One = 2,
     Two = 4,
 };
-
 inline constexpr std::array<Symbolic, 1ULL> symbolic_selected_values{Symbolic::One};
-
-[[nodiscard]] constexpr auto is_selected(Symbolic const value) noexcept -> bool {
+[[nodiscard]] constexpr bool is_selected(Symbolic const value) noexcept {
     return value == Symbolic::One;
 }
-
 } // namespace codegen_compile_fixture::groups
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Symbolic>
     enum_range<codegen_compile_fixture::groups::Symbolic>{
         codegen_compile_fixture::groups::Symbolic::One,
-        codegen_compile_fixture::groups::Symbolic::Two,
-    };
-
+        codegen_compile_fixture::groups::Symbolic::Two};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Action> {
-    static constexpr std::array values{
-        codegen_compile_fixture::groups::Action::Kill,
-        codegen_compile_fixture::groups::Action::Move,
-        codegen_compile_fixture::groups::Action::Kills,
-        codegen_compile_fixture::groups::Action::Timer,
-        codegen_compile_fixture::groups::Action::Observe,
-    };
+    static constexpr std::array values{codegen_compile_fixture::groups::Action::Kill,
+                                       codegen_compile_fixture::groups::Action::Move,
+                                       codegen_compile_fixture::groups::Action::Kills,
+                                       codegen_compile_fixture::groups::Action::Timer,
+                                       codegen_compile_fixture::groups::Action::Observe};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::groups::Action>() noexcept
-    -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<codegen_compile_fixture::groups::Action>() noexcept {
     return 5ULL;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::groups::Action, Name>{
-    PackedStrings{
-        "Kill\000Move\000Kills\000Timer\000Observe",
-        std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30},
-    },
-};
-
+    PackedStrings{"Kill\000Move\000Kills\000Timer\000Observe",
+                  std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30}}};
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::groups::Action, Serialized>{
-    PackedStrings{
-        "kill\000move\000kills\000timer\000observe",
-        std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30},
-    },
-};
-
+    PackedStrings{"kill\000move\000kills\000timer\000observe",
+                  std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30}}};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Overlap> {
-    static constexpr std::array values{
-        codegen_compile_fixture::groups::Overlap::One,
-        codegen_compile_fixture::groups::Overlap::Two,
-        codegen_compile_fixture::groups::Overlap::Three,
-        codegen_compile_fixture::groups::Overlap::Four,
-        codegen_compile_fixture::groups::Overlap::Five,
-        codegen_compile_fixture::groups::Overlap::Six,
-    };
+    static constexpr std::array values{codegen_compile_fixture::groups::Overlap::One,
+                                       codegen_compile_fixture::groups::Overlap::Two,
+                                       codegen_compile_fixture::groups::Overlap::Three,
+                                       codegen_compile_fixture::groups::Overlap::Four,
+                                       codegen_compile_fixture::groups::Overlap::Five,
+                                       codegen_compile_fixture::groups::Overlap::Six};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::groups::Overlap>() noexcept
-    -> std::size_t {
+[[nodiscard]] constexpr std::size_t
+    enum_count<codegen_compile_fixture::groups::Overlap>() noexcept {
     return 6ULL;
 }
 } // namespace ioj

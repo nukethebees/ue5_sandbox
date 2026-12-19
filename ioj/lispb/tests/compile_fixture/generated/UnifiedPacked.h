@@ -12,39 +12,31 @@
 #include <utility>
 
 // NOLINTBEGIN(bugprone-branch-clone): packed union case fixtures.
-
 #include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::unified {
 struct EntityIndex;
-
 namespace detail {
 using EntityIndexBase = ioj::PackedValueBase<EntityIndex, ioj::PackedStorage<std::uint32_t, 24>{0}>;
 } // namespace detail
-
 struct EntityIndex : detail::EntityIndexBase {
   public:
     // Storage
     using Base = detail::EntityIndexBase;
     using packed_integer_tag = ioj::packed::ScalarTag;
-
     // value
     using value_type = std::uint32_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{};
-
     constexpr EntityIndex() noexcept = default;
     constexpr explicit EntityIndex(value_type const value) noexcept
         : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(EntityIndex const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return static_cast<storage_type>(value) <= value_layout.value_mask;
     }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
@@ -52,89 +44,66 @@ struct EntityIndex : detail::EntityIndexBase {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<EntityIndex>());
-
 struct SignedOffset;
-
 namespace detail {
 using SignedOffsetBase =
     ioj::PackedValueBase<SignedOffset, ioj::PackedStorage<std::uint16_t, 16>{0}>;
 } // namespace detail
-
 struct SignedOffset : detail::SignedOffsetBase {
   public:
     // Storage
     using Base = detail::SignedOffsetBase;
     using packed_integer_tag = ioj::packed::ScalarTag;
-
     // value
     using value_type = std::int16_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{};
-
     constexpr SignedOffset() noexcept = default;
     constexpr explicit SignedOffset(value_type const value) noexcept
         : Base{static_cast<storage_type>(value)} {}
-
     [[nodiscard]] constexpr auto operator<=>(SignedOffset const& other) const noexcept {
         return value() <=> other.value();
     }
     [[nodiscard]] constexpr bool operator==(SignedOffset const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<SignedOffset>());
-
 using OpcodeUnderlying = std::uint8_t;
-
 // Logical bit width: 6.
 enum class Opcode : OpcodeUnderlying {
     KillEntity = 0,
     MoveTo = 1,
     Jump = 2,
 };
-
 } // namespace codegen_compile_fixture::unified
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::Opcode>
     enum_range<codegen_compile_fixture::unified::Opcode>{
         codegen_compile_fixture::unified::Opcode::KillEntity,
-        codegen_compile_fixture::unified::Opcode::Jump,
-    };
+        codegen_compile_fixture::unified::Opcode::Jump};
 } // namespace ioj
-
 namespace codegen_compile_fixture::unified {
 struct EntityId;
-
 namespace detail {
 using EntityIdBase = ioj::PackedValueBase<EntityId, ioj::PackedStorage<std::uint32_t, 32>{0}>;
 } // namespace detail
-
 struct EntityId : detail::EntityIdBase {
   public:
     // Storage
     using Base = detail::EntityIdBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
-
     // entity_type
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 24, 8> entity_type_layout{};
-
     constexpr EntityId() noexcept = default;
     constexpr explicit EntityId(std::uint32_t const index_value,
                                 std::uint8_t const entity_type_value) noexcept
@@ -143,50 +112,39 @@ struct EntityId : detail::EntityIdBase {
               ioj::packed_pack<decltype(entity_type_layout)>(entity_type_value))} {
         assert((is_valid_index(index_value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(EntityId const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
         return static_cast<storage_type>(value) <= index_layout.value_mask;
     }
-
-    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+    [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto entity_type() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t entity_type() const noexcept {
         return extract<decltype(entity_type_layout)>();
     }
     constexpr void set_entity_type(std::uint8_t const value) noexcept {
         insert<decltype(entity_type_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<EntityId>());
-
 struct WideEntityId;
-
 namespace detail {
 using WideEntityIdBase =
     ioj::PackedValueBase<WideEntityId, ioj::PackedStorage<std::uint64_t, 33>{0}>;
 } // namespace detail
-
 struct WideEntityId : detail::WideEntityIdBase {
   public:
     // Storage
     using Base = detail::WideEntityIdBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
-
     // entity_type
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 24, 8> entity_type_layout{};
-
     constexpr WideEntityId() noexcept = default;
     constexpr explicit WideEntityId(std::uint32_t const index_value,
                                     std::uint8_t const entity_type_value) noexcept
@@ -195,56 +153,43 @@ struct WideEntityId : detail::WideEntityIdBase {
               ioj::packed_pack<decltype(entity_type_layout)>(entity_type_value))} {
         assert((is_valid_index(index_value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(WideEntityId const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
         return static_cast<storage_type>(value) <= index_layout.value_mask;
     }
-
-    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+    [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto entity_type() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t entity_type() const noexcept {
         return extract<decltype(entity_type_layout)>();
     }
     constexpr void set_entity_type(std::uint8_t const value) noexcept {
         insert<decltype(entity_type_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<WideEntityId>());
-
 struct NestedId;
-
 namespace detail {
 using NestedIdBase = ioj::PackedValueBase<NestedId, ioj::PackedStorage<std::uint64_t, 64>{0}>;
 } // namespace detail
-
 struct NestedId : detail::NestedIdBase {
   public:
     // Storage
     using Base = detail::NestedIdBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // prefix
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
-
     // target
     static constexpr ioj::PackedField<storage_type, storage_type, 8, 33> target_layout{};
-
     // target_index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 8, 24> target_index_layout{};
-
     // target_entity_type
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 32, 8>
         target_entity_type_layout{};
-
     constexpr NestedId() noexcept = default;
     constexpr explicit NestedId(std::uint8_t const prefix_value,
                                 WideEntityId const target_value) noexcept
@@ -254,22 +199,17 @@ struct NestedId : detail::NestedIdBase {
                                             static_cast<storage_type>(target_value.raw_value())))} {
         assert((target_value.is_valid()));
     }
-
     [[nodiscard]] constexpr auto operator<=>(NestedId const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_target_index(std::uint32_t const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_target_index(std::uint32_t const value) noexcept {
         return static_cast<storage_type>(value) <= target_index_layout.value_mask;
     }
-
-    [[nodiscard]] constexpr auto prefix() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t prefix() const noexcept {
         return extract<decltype(prefix_layout)>();
     }
     constexpr void set_prefix(std::uint8_t const value) noexcept {
         insert<decltype(prefix_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto target() const noexcept -> WideEntityId {
+    [[nodiscard]] constexpr WideEntityId target() const noexcept {
         return WideEntityId::from_raw(
             static_cast<WideEntityId::storage_type>(extract<decltype(target_layout)>()));
     }
@@ -277,92 +217,72 @@ struct NestedId : detail::NestedIdBase {
         assert((value.is_valid()));
         insert<decltype(target_layout)>(static_cast<storage_type>(value.raw_value()));
     }
-
-    [[nodiscard]] constexpr auto target_index() const noexcept -> std::uint32_t {
+    [[nodiscard]] constexpr std::uint32_t target_index() const noexcept {
         return extract<decltype(target_index_layout)>();
     }
     constexpr void set_target_index(std::uint32_t const value) noexcept {
         assert((is_valid_target_index(value)));
         insert<decltype(target_index_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto target_entity_type() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t target_entity_type() const noexcept {
         return extract<decltype(target_entity_type_layout)>();
     }
     constexpr void set_target_entity_type(std::uint8_t const value) noexcept {
         insert<decltype(target_entity_type_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<NestedId>());
-
 struct PaddedInvalid;
-
 namespace detail {
 inline constexpr std::uint16_t padded_invalid_default_raw_value{512ULL};
-
 using PaddedInvalidBase =
     ioj::PackedValueBase<PaddedInvalid,
                          ioj::PackedStorage<std::uint16_t, 9>{padded_invalid_default_raw_value}>;
 } // namespace detail
-
 struct PaddedInvalid : detail::PaddedInvalidBase {
   public:
     // Storage
     using Base = detail::PaddedInvalidBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-
     // data
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> data_layout{};
-
     constexpr PaddedInvalid() noexcept = default;
     constexpr explicit PaddedInvalid(std::uint8_t const data_value) noexcept
         : Base{ioj::packed_pack<decltype(data_layout)>(data_value)} {
         assert((value_ != invalid_value));
     }
-
     [[nodiscard]] constexpr auto operator<=>(PaddedInvalid const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto data() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t data() const noexcept {
         return extract<decltype(data_layout)>();
     }
     constexpr void set_data(std::uint8_t const value) noexcept {
         insert<decltype(data_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<PaddedInvalid>());
-
 struct EmbeddedPaddedInvalid;
-
 namespace detail {
 using EmbeddedPaddedInvalidBase =
     ioj::PackedValueBase<EmbeddedPaddedInvalid, ioj::PackedStorage<std::uint16_t, 9>{0}>;
 } // namespace detail
-
 struct EmbeddedPaddedInvalid : detail::EmbeddedPaddedInvalidBase {
   public:
     // Storage
     using Base = detail::EmbeddedPaddedInvalidBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // nested
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 9> nested_layout{};
-
     // nested_data
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> nested_data_layout{};
-
     constexpr EmbeddedPaddedInvalid() noexcept = default;
     constexpr explicit EmbeddedPaddedInvalid(PaddedInvalid const nested_value) noexcept
         : Base{ioj::packed_pack<decltype(nested_layout)>(
               static_cast<storage_type>(nested_value.raw_value()))} {
         assert((nested_value.is_valid()));
     }
-
     [[nodiscard]] constexpr auto operator<=>(EmbeddedPaddedInvalid const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto nested() const noexcept -> PaddedInvalid {
+    [[nodiscard]] constexpr PaddedInvalid nested() const noexcept {
         return PaddedInvalid::from_raw(
             static_cast<PaddedInvalid::storage_type>(extract<decltype(nested_layout)>()));
     }
@@ -370,19 +290,15 @@ struct EmbeddedPaddedInvalid : detail::EmbeddedPaddedInvalidBase {
         assert((value.is_valid()));
         insert<decltype(nested_layout)>(static_cast<storage_type>(value.raw_value()));
     }
-
-    [[nodiscard]] constexpr auto nested_data() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t nested_data() const noexcept {
         return extract<decltype(nested_data_layout)>();
     }
     constexpr void set_nested_data(std::uint8_t const value) noexcept {
         insert<decltype(nested_data_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<EmbeddedPaddedInvalid>());
-
 using SelectionKindUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class SelectionKind : SelectionKindUnderlying {
     None = 0,
@@ -392,68 +308,50 @@ enum class SelectionKind : SelectionKindUnderlying {
     Limited = 5,
     Sample = 6,
 };
-
 } // namespace codegen_compile_fixture::unified
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::SelectionKind>
     enum_range<codegen_compile_fixture::unified::SelectionKind>{
         codegen_compile_fixture::unified::SelectionKind::None,
-        codegen_compile_fixture::unified::SelectionKind::Sample,
-    };
+        codegen_compile_fixture::unified::SelectionKind::Sample};
 } // namespace ioj
-
 namespace codegen_compile_fixture::unified {
 struct Selection;
-
 namespace detail {
 using SelectionBase = ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint64_t, 35>{0}>;
 } // namespace detail
-
 struct Selection : detail::SelectionBase {
   public:
     // Storage
     using Base = detail::SelectionBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // kind
     static constexpr ioj::PackedField<storage_type, SelectionKind, 0, 3> kind_layout{};
-
     // first
     static constexpr ioj::PackedField<storage_type, storage_type, 3, 32> first_layout{};
-
     // second
     static constexpr ioj::PackedField<storage_type, storage_type, 3, 32> second_layout{};
-
     // offset
     static constexpr ioj::PackedField<storage_type, storage_type, 3, 16> offset_layout{};
-
     // limited
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> limited_layout{
         {std::uint8_t{0}, std::uint8_t{10}}};
-
     // sample
     static constexpr ioj::PackedField<storage_type, storage_type, 3, 8> sample_layout{};
-
     // sample_value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> sample_value_layout{};
-
     constexpr Selection() noexcept = delete;
-
     [[nodiscard]] constexpr auto operator<=>(Selection const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_kind(SelectionKind const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_kind(SelectionKind const value) noexcept {
         return value == SelectionKind::None || value == SelectionKind::First ||
                value == SelectionKind::Second || value == SelectionKind::Offset ||
                value == SelectionKind::Limited || value == SelectionKind::Sample;
     }
-    [[nodiscard]] static constexpr auto is_valid_limited(std::uint8_t const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_limited(std::uint8_t const value) noexcept {
         return value <= limited_layout.range.max;
     }
-    [[nodiscard]] static constexpr auto make_first(EntityId const first_value) noexcept
-        -> Selection {
+    [[nodiscard]] static constexpr Selection make_first(EntityId const first_value) noexcept {
         assert((first_value.is_valid()));
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::First) |
@@ -461,8 +359,7 @@ struct Selection : detail::SelectionBase {
                 static_cast<storage_type>(first_value.raw_value()))))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_second(EntityId const second_value) noexcept
-        -> Selection {
+    [[nodiscard]] static constexpr Selection make_second(EntityId const second_value) noexcept {
         assert((second_value.is_valid()));
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Second) |
@@ -470,8 +367,7 @@ struct Selection : detail::SelectionBase {
                 static_cast<storage_type>(second_value.raw_value()))))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_offset(SignedOffset const offset_value) noexcept
-        -> Selection {
+    [[nodiscard]] static constexpr Selection make_offset(SignedOffset const offset_value) noexcept {
         assert((offset_value.is_valid()));
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Offset) |
@@ -479,26 +375,26 @@ struct Selection : detail::SelectionBase {
                 static_cast<storage_type>(offset_value.raw_value()))))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_limited(std::uint8_t const limited_value) noexcept
-        -> Selection {
+    [[nodiscard]] static constexpr Selection
+        make_limited(std::uint8_t const limited_value) noexcept {
         assert((is_valid_limited(limited_value)));
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Limited) |
             ioj::packed_pack<decltype(limited_layout)>(limited_value)))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_sample(std::uint8_t const sample_value_value) noexcept
-        -> Selection {
+    [[nodiscard]] static constexpr Selection
+        make_sample(std::uint8_t const sample_value_value) noexcept {
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Sample) |
             ioj::packed_pack<decltype(sample_value_layout)>(sample_value_value)))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_none() noexcept -> Selection {
+    [[nodiscard]] static constexpr Selection make_none() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(SelectionKind::None))};
         return result;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         if (!Base::is_valid()) {
             return false;
         }
@@ -525,61 +421,48 @@ struct Selection : detail::SelectionBase {
                 return false;
         }
     }
-
-    [[nodiscard]] constexpr auto kind() const noexcept -> SelectionKind {
+    [[nodiscard]] constexpr SelectionKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
-
-    [[nodiscard]] constexpr auto first() const noexcept -> EntityId {
+    [[nodiscard]] constexpr EntityId first() const noexcept {
         assert((kind() == SelectionKind::First));
         return EntityId::from_raw(
             static_cast<EntityId::storage_type>(extract<decltype(first_layout)>()));
     }
-
-    [[nodiscard]] constexpr auto second() const noexcept -> EntityId {
+    [[nodiscard]] constexpr EntityId second() const noexcept {
         assert((kind() == SelectionKind::Second));
         return EntityId::from_raw(
             static_cast<EntityId::storage_type>(extract<decltype(second_layout)>()));
     }
-
-    [[nodiscard]] constexpr auto offset() const noexcept -> SignedOffset {
+    [[nodiscard]] constexpr SignedOffset offset() const noexcept {
         assert((kind() == SelectionKind::Offset));
         return SignedOffset::from_raw(
             static_cast<SignedOffset::storage_type>(extract<decltype(offset_layout)>()));
     }
-
-    [[nodiscard]] constexpr auto limited() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t limited() const noexcept {
         assert((kind() == SelectionKind::Limited));
         return extract<decltype(limited_layout)>();
     }
-
-    [[nodiscard]] constexpr auto sample_value() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t sample_value() const noexcept {
         assert((kind() == SelectionKind::Sample));
         return extract<decltype(sample_value_layout)>();
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<Selection>());
-
 struct TaggedEnvelope;
-
 namespace detail {
 using TaggedEnvelopeBase =
     ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{0}>;
 } // namespace detail
-
 struct TaggedEnvelope : detail::TaggedEnvelopeBase {
   public:
     // Storage
     using Base = detail::TaggedEnvelopeBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // prefix
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
-
     // selection
     static constexpr ioj::PackedField<storage_type, storage_type, 8, 35> selection_layout{};
-
     constexpr TaggedEnvelope() noexcept = delete;
     constexpr explicit TaggedEnvelope(std::uint8_t const prefix_value,
                                       Selection const selection_value) noexcept
@@ -589,23 +472,19 @@ struct TaggedEnvelope : detail::TaggedEnvelopeBase {
                   static_cast<storage_type>(selection_value.raw_value())))} {
         assert((selection_value.is_valid()));
     }
-
     [[nodiscard]] constexpr auto operator<=>(TaggedEnvelope const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && Selection::from_raw(static_cast<Selection::storage_type>(
                                                            extract<decltype(selection_layout)>()))
                                        .is_valid();
     }
-
-    [[nodiscard]] constexpr auto prefix() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t prefix() const noexcept {
         return extract<decltype(prefix_layout)>();
     }
     constexpr void set_prefix(std::uint8_t const value) noexcept {
         insert<decltype(prefix_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto selection() const noexcept -> Selection {
+    [[nodiscard]] constexpr Selection selection() const noexcept {
         return Selection::from_raw(
             static_cast<Selection::storage_type>(extract<decltype(selection_layout)>()));
     }
@@ -614,57 +493,43 @@ struct TaggedEnvelope : detail::TaggedEnvelopeBase {
         insert<decltype(selection_layout)>(static_cast<storage_type>(value.raw_value()));
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<TaggedEnvelope>());
-
 using NestedKindUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class NestedKind : NestedKindUnderlying {
     Empty = 0,
     Select = 1,
 };
-
 } // namespace codegen_compile_fixture::unified
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::NestedKind>
     enum_range<codegen_compile_fixture::unified::NestedKind>{
         codegen_compile_fixture::unified::NestedKind::Empty,
-        codegen_compile_fixture::unified::NestedKind::Select,
-    };
+        codegen_compile_fixture::unified::NestedKind::Select};
 } // namespace ioj
-
 namespace codegen_compile_fixture::unified {
 struct NestedSelection;
-
 namespace detail {
 using NestedSelectionBase =
     ioj::PackedValueBase<NestedSelection, ioj::PackedStorage<std::uint64_t, 36>{0}>;
 } // namespace detail
-
 struct NestedSelection : detail::NestedSelectionBase {
   public:
     // Storage
     using Base = detail::NestedSelectionBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // kind
     static constexpr ioj::PackedField<storage_type, NestedKind, 0, 1> kind_layout{};
-
     // select
     static constexpr ioj::PackedField<storage_type, storage_type, 1, 35> select_layout{};
-
     constexpr NestedSelection() noexcept = delete;
-
     [[nodiscard]] constexpr auto operator<=>(NestedSelection const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_kind(NestedKind const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_kind(NestedKind const value) noexcept {
         return std::to_underlying(value) <= kind_layout.value_mask;
     }
-    [[nodiscard]] static constexpr auto make_select(Selection const select_value) noexcept
-        -> NestedSelection {
+    [[nodiscard]] static constexpr NestedSelection
+        make_select(Selection const select_value) noexcept {
         assert((select_value.is_valid()));
         auto result{from_raw(
             static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Select) |
@@ -672,11 +537,11 @@ struct NestedSelection : detail::NestedSelectionBase {
                                           static_cast<storage_type>(select_value.raw_value()))))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_empty() noexcept -> NestedSelection {
+    [[nodiscard]] static constexpr NestedSelection make_empty() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Empty))};
         return result;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         if (!Base::is_valid()) {
             return false;
         }
@@ -691,71 +556,56 @@ struct NestedSelection : detail::NestedSelectionBase {
                 return false;
         }
     }
-
-    [[nodiscard]] constexpr auto kind() const noexcept -> NestedKind {
+    [[nodiscard]] constexpr NestedKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
-
-    [[nodiscard]] constexpr auto select() const noexcept -> Selection {
+    [[nodiscard]] constexpr Selection select() const noexcept {
         assert((kind() == NestedKind::Select));
         return Selection::from_raw(
             static_cast<Selection::storage_type>(extract<decltype(select_layout)>()));
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<NestedSelection>());
-
 using FlagKindUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class FlagKind : FlagKindUnderlying {
     Off = 2,
     On = 3,
 };
-
 } // namespace codegen_compile_fixture::unified
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::FlagKind>
     enum_range<codegen_compile_fixture::unified::FlagKind>{
         codegen_compile_fixture::unified::FlagKind::Off,
-        codegen_compile_fixture::unified::FlagKind::On,
-    };
+        codegen_compile_fixture::unified::FlagKind::On};
 } // namespace ioj
-
 namespace codegen_compile_fixture::unified {
 struct Flag;
-
 namespace detail {
 using FlagBase = ioj::PackedValueBase<Flag, ioj::PackedStorage<std::uint8_t, 2>{0}>;
 } // namespace detail
-
 struct Flag : detail::FlagBase {
   public:
     // Storage
     using Base = detail::FlagBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // kind
     static constexpr ioj::PackedField<storage_type, FlagKind, 0, 2> kind_layout{};
-
     constexpr Flag() noexcept = delete;
-
     [[nodiscard]] constexpr auto operator<=>(Flag const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_kind(FlagKind const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_kind(FlagKind const value) noexcept {
         return value >= kind_layout.range.min;
     }
-    [[nodiscard]] static constexpr auto make_off() noexcept -> Flag {
+    [[nodiscard]] static constexpr Flag make_off() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::Off))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_on() noexcept -> Flag {
+    [[nodiscard]] static constexpr Flag make_on() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::On))};
         return result;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         if (!Base::is_valid()) {
             return false;
         }
@@ -768,77 +618,58 @@ struct Flag : detail::FlagBase {
                 return false;
         }
     }
-
-    [[nodiscard]] constexpr auto kind() const noexcept -> FlagKind {
+    [[nodiscard]] constexpr FlagKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<Flag>());
-
 using ContainerKindUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class ContainerKind : ContainerKindUnderlying {
     Void = 0,
     Choice = 1,
 };
-
 } // namespace codegen_compile_fixture::unified
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::ContainerKind>
     enum_range<codegen_compile_fixture::unified::ContainerKind>{
         codegen_compile_fixture::unified::ContainerKind::Void,
-        codegen_compile_fixture::unified::ContainerKind::Choice,
-    };
+        codegen_compile_fixture::unified::ContainerKind::Choice};
 } // namespace ioj
-
 namespace codegen_compile_fixture::unified {
 struct LogicalContainer;
-
 namespace detail {
 using LogicalContainerBase =
     ioj::PackedValueBase<LogicalContainer, ioj::PackedStorage<std::uint16_t, 11>{0}>;
 } // namespace detail
-
 struct LogicalContainer : detail::LogicalContainerBase {
   public:
     // Storage
     using Base = detail::LogicalContainerBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // kind
     static constexpr ioj::PackedField<storage_type, ContainerKind, 0, 1> kind_layout{};
-
     // choice
     static constexpr ioj::PackedField<storage_type, storage_type, 1, 10> choice_layout{};
-
     // choice_kind
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 1, 2> choice_kind_layout{};
-
     // choice_number
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> choice_number_layout{
         {std::uint8_t{0}, std::uint8_t{10}}};
-
     constexpr LogicalContainer() noexcept = delete;
-
     [[nodiscard]] constexpr auto operator<=>(LogicalContainer const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_kind(ContainerKind const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_kind(ContainerKind const value) noexcept {
         return std::to_underlying(value) <= kind_layout.value_mask;
     }
-    [[nodiscard]] static constexpr auto is_valid_choice_kind(std::uint8_t const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_choice_kind(std::uint8_t const value) noexcept {
         return value == std::uint8_t{0} || value == std::uint8_t{2};
     }
-    [[nodiscard]] static constexpr auto is_valid_choice_number(std::uint8_t const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_choice_number(std::uint8_t const value) noexcept {
         return value <= choice_number_layout.range.max;
     }
-    [[nodiscard]] static constexpr auto
-        make_choice_number(std::uint8_t const choice_number_value) noexcept -> LogicalContainer {
+    [[nodiscard]] static constexpr LogicalContainer
+        make_choice_number(std::uint8_t const choice_number_value) noexcept {
         assert((is_valid_choice_number(choice_number_value)));
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Choice) |
@@ -846,17 +677,17 @@ struct LogicalContainer : detail::LogicalContainerBase {
             ioj::packed_pack<decltype(choice_number_layout)>(choice_number_value)))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_void() noexcept -> LogicalContainer {
+    [[nodiscard]] static constexpr LogicalContainer make_void() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Void))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_choice_absent() noexcept -> LogicalContainer {
+    [[nodiscard]] static constexpr LogicalContainer make_choice_absent() noexcept {
         auto result{from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Choice) |
             ioj::packed_pack<decltype(choice_kind_layout)>(std::uint8_t{0})))};
         return result;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         if (!Base::is_valid()) {
             return false;
         }
@@ -871,61 +702,45 @@ struct LogicalContainer : detail::LogicalContainerBase {
                 return false;
         }
     }
-
-    [[nodiscard]] constexpr auto kind() const noexcept -> ContainerKind {
+    [[nodiscard]] constexpr ContainerKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
-
-    [[nodiscard]] constexpr auto choice_kind() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t choice_kind() const noexcept {
         assert((kind() == ContainerKind::Choice));
         return extract<decltype(choice_kind_layout)>();
     }
-
-    [[nodiscard]] constexpr auto choice_number() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t choice_number() const noexcept {
         assert((kind() == ContainerKind::Choice));
         assert((choice_kind() == std::uint8_t{2}));
         return extract<decltype(choice_number_layout)>();
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<LogicalContainer>());
-
 struct Samples;
-
 namespace detail {
 using SamplesBase = ioj::PackedValueBase<Samples, ioj::PackedStorage<std::uint32_t, 32>{0}>;
 } // namespace detail
-
 struct Samples : detail::SamplesBase {
   public:
     // Storage
     using Base = detail::SamplesBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // samples_0
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 8> samples_0_layout{};
-
     // samples_1
     static constexpr ioj::PackedField<storage_type, storage_type, 8, 8> samples_1_layout{};
-
     // samples_2
     static constexpr ioj::PackedField<storage_type, storage_type, 16, 8> samples_2_layout{};
-
     // samples_3
     static constexpr ioj::PackedField<storage_type, storage_type, 24, 8> samples_3_layout{};
-
     // samples_0_value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> samples_0_value_layout{};
-
     // samples_1_value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 8, 8> samples_1_value_layout{};
-
     // samples_2_value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 16, 8> samples_2_value_layout{};
-
     // samples_3_value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 24, 8> samples_3_value_layout{};
-
     constexpr Samples() noexcept = default;
     constexpr explicit Samples(std::uint8_t const samples_0_value_value,
                                std::uint8_t const samples_1_value_value,
@@ -936,38 +751,32 @@ struct Samples : detail::SamplesBase {
               ioj::packed_pack<decltype(samples_1_value_layout)>(samples_1_value_value) |
               ioj::packed_pack<decltype(samples_2_value_layout)>(samples_2_value_value) |
               ioj::packed_pack<decltype(samples_3_value_layout)>(samples_3_value_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(Samples const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto samples_0_value() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t samples_0_value() const noexcept {
         return extract<decltype(samples_0_value_layout)>();
     }
     constexpr void set_samples_0_value(std::uint8_t const value) noexcept {
         insert<decltype(samples_0_value_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto samples_1_value() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t samples_1_value() const noexcept {
         return extract<decltype(samples_1_value_layout)>();
     }
     constexpr void set_samples_1_value(std::uint8_t const value) noexcept {
         insert<decltype(samples_1_value_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto samples_2_value() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t samples_2_value() const noexcept {
         return extract<decltype(samples_2_value_layout)>();
     }
     constexpr void set_samples_2_value(std::uint8_t const value) noexcept {
         insert<decltype(samples_2_value_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto samples_3_value() const noexcept -> std::uint8_t {
+    [[nodiscard]] constexpr std::uint8_t samples_3_value() const noexcept {
         return extract<decltype(samples_3_value_layout)>();
     }
     constexpr void set_samples_3_value(std::uint8_t const value) noexcept {
         insert<decltype(samples_3_value_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<Samples>());
 } // namespace codegen_compile_fixture::unified
 // NOLINTEND(bugprone-branch-clone)

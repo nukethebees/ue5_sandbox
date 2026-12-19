@@ -8,7 +8,6 @@
 #include "Records.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::ScalarSettings>
@@ -19,13 +18,11 @@ struct TypeReader<codegen_compile_fixture::ScalarSettings>
             check(constraints::minimum(10ULL), constraints::maximum(90ULL));
         }
     }
-
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(
             ctx, [](auto take) { return value_type{.health = take.template operator()<0ULL>()}; });
     }
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>
     : RecordReader<codegen_compile_fixture::WeaponSettings> {
@@ -36,5 +33,4 @@ struct TypeReader<codegen_compile_fixture::WeaponSettings>
         }
     }
 };
-
 } // namespace ioj::s7

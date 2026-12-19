@@ -14,51 +14,34 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-
 namespace codegen_compile_fixture {
-
 enum class EField8 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (8),
 };
 struct FFieldMask8 : ioj::FieldMask<EField8, static_cast<std::size_t>(EField8::Count)> {
     using Base = ioj::FieldMask<EField8, static_cast<std::size_t>(EField8::Count)>;
-
     using Base::Base;
-    [[nodiscard]] static constexpr auto values_field(std::int32_t const value_index) noexcept
-        -> EField8 {
+    [[nodiscard]] static constexpr EField8 values_field(std::int32_t const value_index) noexcept {
         return static_cast<EField8>(static_cast<std::int32_t>(EField8::Values) + value_index);
     }
 };
-
 static_assert(sizeof(FFieldMask8) == sizeof(FFieldMask8::storage_type));
-
 static_assert(std::is_trivially_copyable_v<FFieldMask8>);
-
 namespace f_mask_rows8 {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<FFieldMask8, std::int32_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -67,10 +50,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
@@ -79,10 +58,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.masks(), source.values());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -94,12 +69,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace f_mask_rows8
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // masks: FFieldMask8
 // values: std::int32_t
@@ -109,7 +79,6 @@ struct FMaskRows8
           ioj::soa::Owner<f_mask_rows8::CompactView, f_mask_rows8::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 enum class EField9 : std::uint8_t {
     Values = 0,
     Tail = static_cast<std::uint8_t>(Values) + (8),
@@ -117,43 +86,28 @@ enum class EField9 : std::uint8_t {
 };
 struct FFieldMask9 : ioj::FieldMask<EField9, static_cast<std::size_t>(EField9::Count)> {
     using Base = ioj::FieldMask<EField9, static_cast<std::size_t>(EField9::Count)>;
-
     using Base::Base;
-    [[nodiscard]] static constexpr auto values_field(std::int32_t const value_index) noexcept
-        -> EField9 {
+    [[nodiscard]] static constexpr EField9 values_field(std::int32_t const value_index) noexcept {
         return static_cast<EField9>(static_cast<std::int32_t>(EField9::Values) + value_index);
     }
 };
-
 static_assert(sizeof(FFieldMask9) == sizeof(FFieldMask9::storage_type));
-
 static_assert(std::is_trivially_copyable_v<FFieldMask9>);
-
 namespace f_mask_rows9 {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<FFieldMask9, std::int32_t, std::int32_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto tail(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -162,10 +116,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
@@ -175,10 +125,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.masks(), source.values(), source.tail());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -190,12 +136,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace f_mask_rows9
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 3 physical):
 // masks: FFieldMask9
 // values: std::int32_t
@@ -206,49 +147,33 @@ struct FMaskRows9
           ioj::soa::Owner<f_mask_rows9::CompactView, f_mask_rows9::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 enum class EField16 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (16),
 };
 struct FFieldMask16 : ioj::FieldMask<EField16, static_cast<std::size_t>(EField16::Count)> {
     using Base = ioj::FieldMask<EField16, static_cast<std::size_t>(EField16::Count)>;
-
     using Base::Base;
-    [[nodiscard]] static constexpr auto values_field(std::int32_t const value_index) noexcept
-        -> EField16 {
+    [[nodiscard]] static constexpr EField16 values_field(std::int32_t const value_index) noexcept {
         return static_cast<EField16>(static_cast<std::int32_t>(EField16::Values) + value_index);
     }
 };
-
 static_assert(sizeof(FFieldMask16) == sizeof(FFieldMask16::storage_type));
-
 static_assert(std::is_trivially_copyable_v<FFieldMask16>);
-
 namespace f_mask_rows16 {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<FFieldMask16, std::int32_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -257,10 +182,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
@@ -269,10 +190,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.masks(), source.values());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -284,12 +201,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace f_mask_rows16
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // masks: FFieldMask16
 // values: std::int32_t
@@ -299,49 +211,33 @@ struct FMaskRows16
           ioj::soa::Owner<f_mask_rows16::CompactView, f_mask_rows16::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 enum class EField17 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (17),
 };
 struct FFieldMask17 : ioj::FieldMask<EField17, static_cast<std::size_t>(EField17::Count)> {
     using Base = ioj::FieldMask<EField17, static_cast<std::size_t>(EField17::Count)>;
-
     using Base::Base;
-    [[nodiscard]] static constexpr auto values_field(std::int32_t const value_index) noexcept
-        -> EField17 {
+    [[nodiscard]] static constexpr EField17 values_field(std::int32_t const value_index) noexcept {
         return static_cast<EField17>(static_cast<std::int32_t>(EField17::Values) + value_index);
     }
 };
-
 static_assert(sizeof(FFieldMask17) == sizeof(FFieldMask17::storage_type));
-
 static_assert(std::is_trivially_copyable_v<FFieldMask17>);
-
 namespace f_mask_rows17 {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<FFieldMask17, std::int32_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -350,10 +246,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
@@ -362,10 +254,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.masks(), source.values());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -377,12 +265,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace f_mask_rows17
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // masks: FFieldMask17
 // values: std::int32_t
@@ -392,49 +275,33 @@ struct FMaskRows17
           ioj::soa::Owner<f_mask_rows17::CompactView, f_mask_rows17::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 enum class EField32 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (32),
 };
 struct FFieldMask32 : ioj::FieldMask<EField32, static_cast<std::size_t>(EField32::Count)> {
     using Base = ioj::FieldMask<EField32, static_cast<std::size_t>(EField32::Count)>;
-
     using Base::Base;
-    [[nodiscard]] static constexpr auto values_field(std::int32_t const value_index) noexcept
-        -> EField32 {
+    [[nodiscard]] static constexpr EField32 values_field(std::int32_t const value_index) noexcept {
         return static_cast<EField32>(static_cast<std::int32_t>(EField32::Values) + value_index);
     }
 };
-
 static_assert(sizeof(FFieldMask32) == sizeof(FFieldMask32::storage_type));
-
 static_assert(std::is_trivially_copyable_v<FFieldMask32>);
-
 namespace f_mask_rows32 {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<FFieldMask32, std::int32_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -443,10 +310,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
@@ -455,10 +318,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.masks(), source.values());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -470,12 +329,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace f_mask_rows32
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // masks: FFieldMask32
 // values: std::int32_t
@@ -485,49 +339,33 @@ struct FMaskRows32
           ioj::soa::Owner<f_mask_rows32::CompactView, f_mask_rows32::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 enum class EField33 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (33),
 };
 struct FFieldMask33 : ioj::FieldMask<EField33, static_cast<std::size_t>(EField33::Count)> {
     using Base = ioj::FieldMask<EField33, static_cast<std::size_t>(EField33::Count)>;
-
     using Base::Base;
-    [[nodiscard]] static constexpr auto values_field(std::int32_t const value_index) noexcept
-        -> EField33 {
+    [[nodiscard]] static constexpr EField33 values_field(std::int32_t const value_index) noexcept {
         return static_cast<EField33>(static_cast<std::int32_t>(EField33::Values) + value_index);
     }
 };
-
 static_assert(sizeof(FFieldMask33) == sizeof(FFieldMask33::storage_type));
-
 static_assert(std::is_trivially_copyable_v<FFieldMask33>);
-
 namespace f_mask_rows33 {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<FFieldMask33, std::int32_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -536,10 +374,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
@@ -548,10 +382,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.masks(), source.values());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -563,12 +393,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace f_mask_rows33
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // masks: FFieldMask33
 // values: std::int32_t

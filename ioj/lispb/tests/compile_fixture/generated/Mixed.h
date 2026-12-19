@@ -15,75 +15,56 @@
 namespace codegen_compile_fixture::mixed {
 struct CrossSettings {
     static constexpr std::array<std::string_view, 1> member_names{"actor"};
-
     ActorSettings actor{};
 };
-
 struct Uninitialized {
     int value;
 };
-
 struct ValueDefaults {
     bool operator==(ValueDefaults const&) const = default;
-
     int uninitialized;
     int zero{};
     int seven{7};
 };
-
 struct SpanValue {
     auto operator<=>(SpanValue const&) const = default;
-
     std::int32_t offset{0};
     std::int32_t count{0};
 };
-
 struct Position {
     float x;
     float y;
 };
-
 struct Payload {
     Position position;
 };
-
 struct Packet {
     Payload payload;
 };
-
 struct EventPayload {
     Packet data;
 };
-
 using KindUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class Kind : KindUnderlying {
     Data = 0,
 };
-
 } // namespace codegen_compile_fixture::mixed
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::mixed::Kind>
-    enum_range<codegen_compile_fixture::mixed::Kind>{
-        codegen_compile_fixture::mixed::Kind::Data,
-        codegen_compile_fixture::mixed::Kind::Data,
-    };
+    enum_range<codegen_compile_fixture::mixed::Kind>{codegen_compile_fixture::mixed::Kind::Data,
+                                                     codegen_compile_fixture::mixed::Kind::Data};
 } // namespace ioj
-
 namespace codegen_compile_fixture::mixed {
 struct Event {
     Kind tag;
     EventPayload payload;
 };
-
 struct NamespaceLookup {
     std::array<Position, 2> local;
     ApiPair parent;
 };
-
 struct HiddenLookup {
     int position{7};
     Position token{};
@@ -94,7 +75,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::mixed::CrossSettings> {
     static constexpr std::string_view tag{"cross"};
-
     static constexpr std::array<std::string_view, 1> field_names{"actor"};
 };
 } // namespace ioj::s7

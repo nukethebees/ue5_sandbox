@@ -27,7 +27,6 @@
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
-
 #include "ioj/enum_traits.h"
 namespace codegen_compile_fixture {
 struct KeyedFields {
@@ -59,7 +58,6 @@ struct KeyedFields {
             static_assert(false, "Unsupported enum accessor key");
         }
     }
-
     template <auto Key>
     constexpr void set(this auto& self, auto&& value) {
         if constexpr (std::same_as<decltype(Key), groups::Action>) {
@@ -88,7 +86,6 @@ struct KeyedFields {
             static_assert(false, "Unsupported enum accessor key");
         }
     }
-
     constexpr decltype(auto) get(this auto&& self, groups::Overlap key) {
         switch (key) {
             case groups::Overlap::Two:
@@ -98,7 +95,6 @@ struct KeyedFields {
                 std::unreachable();
         }
     }
-
     constexpr void set(this auto& self, groups::Overlap key, bool value) {
         switch (key) {
             case groups::Overlap::Two:
@@ -109,7 +105,6 @@ struct KeyedFields {
                 std::unreachable();
         }
     }
-
     constexpr decltype(auto) get(this auto&& self, groups::Sparse key) {
         switch (key) {
             case groups::Sparse::Negative:
@@ -121,7 +116,6 @@ struct KeyedFields {
                 std::unreachable();
         }
     }
-
     constexpr void set(this auto& self, groups::Sparse key, int value) {
         switch (key) {
             case groups::Sparse::Negative:
@@ -135,41 +129,31 @@ struct KeyedFields {
                 std::unreachable();
         }
     }
-
     int count;
     bool enabled;
     bool active;
     int total;
     float weight;
 };
-
 struct KeyedBits;
-
 namespace detail {
 using KeyedBitsBase = ioj::PackedValueBase<KeyedBits, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct KeyedBits : detail::KeyedBitsBase {
   public:
     // Storage
     using Base = detail::KeyedBitsBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // move
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> move_layout{};
-
     // gap
     static constexpr ioj::PackedField<storage_type, storage_type, 1, 2> gap_layout{};
-
     // kill
     static constexpr ioj::PackedField<storage_type, bool, 3, 1> kill_layout{};
-
     // pair_0
     static constexpr ioj::PackedField<storage_type, bool, 4, 1> pair_0_layout{};
-
     // pair_1
     static constexpr ioj::PackedField<storage_type, bool, 5, 1> pair_1_layout{};
-
     constexpr KeyedBits() noexcept = default;
     constexpr explicit KeyedBits(bool const move_value,
                                  bool const kill_value,
@@ -181,25 +165,16 @@ struct KeyedBits : detail::KeyedBitsBase {
                                          ioj::packed_pack<decltype(pair_1_layout)>(pair_1_value))} {
 
     }
-
     [[nodiscard]] constexpr auto operator<=>(KeyedBits const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto move() const noexcept -> bool {
-        return extract<decltype(move_layout)>();
-    }
+    [[nodiscard]] constexpr bool move() const noexcept { return extract<decltype(move_layout)>(); }
     constexpr void set_move(bool const value) noexcept { insert<decltype(move_layout)>(value); }
-
-    [[nodiscard]] constexpr auto kill() const noexcept -> bool {
-        return extract<decltype(kill_layout)>();
-    }
+    [[nodiscard]] constexpr bool kill() const noexcept { return extract<decltype(kill_layout)>(); }
     constexpr void set_kill(bool const value) noexcept { insert<decltype(kill_layout)>(value); }
-
-    [[nodiscard]] constexpr auto pair_0() const noexcept -> bool {
+    [[nodiscard]] constexpr bool pair_0() const noexcept {
         return extract<decltype(pair_0_layout)>();
     }
     constexpr void set_pair_0(bool const value) noexcept { insert<decltype(pair_0_layout)>(value); }
-
-    [[nodiscard]] constexpr auto pair_1() const noexcept -> bool {
+    [[nodiscard]] constexpr bool pair_1() const noexcept {
         return extract<decltype(pair_1_layout)>();
     }
     constexpr void set_pair_1(bool const value) noexcept { insert<decltype(pair_1_layout)>(value); }
@@ -223,7 +198,6 @@ struct KeyedBits : detail::KeyedBitsBase {
             static_assert(false, "Unsupported enum accessor key");
         }
     }
-
     template <auto Key>
     constexpr void set(this auto& self, auto&& value) {
         if constexpr (std::same_as<decltype(Key), groups::Action>) {
@@ -247,7 +221,6 @@ struct KeyedBits : detail::KeyedBitsBase {
             static_assert(false, "Unsupported enum accessor key");
         }
     }
-
     constexpr decltype(auto) get(this auto const& self, groups::Action key) {
         switch (key) {
             case groups::Action::Move:
@@ -259,7 +232,6 @@ struct KeyedBits : detail::KeyedBitsBase {
                 std::unreachable();
         }
     }
-
     constexpr void set(this auto& self, groups::Action key, bool value) {
         switch (key) {
             case groups::Action::Move:
@@ -273,7 +245,6 @@ struct KeyedBits : detail::KeyedBitsBase {
                 std::unreachable();
         }
     }
-
     constexpr decltype(auto) get(this auto const& self, groups::Sparse key) {
         switch (key) {
             case groups::Sparse::Positive:
@@ -283,7 +254,6 @@ struct KeyedBits : detail::KeyedBitsBase {
                 std::unreachable();
         }
     }
-
     constexpr void set(this auto& self, groups::Sparse key, std::array<bool, 2> value) {
         switch (key) {
             case groups::Sparse::Positive:
@@ -295,78 +265,48 @@ struct KeyedBits : detail::KeyedBitsBase {
         }
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<KeyedBits>());
-
 using ReaderEnumUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class ReaderEnum : ReaderEnumUnderlying {
     Mixed = 0,
 };
-
 using ioj::to_serialized_string;
-
 } // namespace codegen_compile_fixture
-
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::ReaderEnum>
-    enum_range<codegen_compile_fixture::ReaderEnum>{
-        codegen_compile_fixture::ReaderEnum::Mixed,
-        codegen_compile_fixture::ReaderEnum::Mixed,
-    };
+    enum_range<codegen_compile_fixture::ReaderEnum>{codegen_compile_fixture::ReaderEnum::Mixed,
+                                                    codegen_compile_fixture::ReaderEnum::Mixed};
 } // namespace ioj
-
 namespace codegen_compile_fixture {
 struct EmptyReadable {};
-
 struct EmptyPositional {};
-
 struct PositionalChild {
     static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
-
     ioj::NonEmptyString name;
     int count;
 };
-
 struct DefaultReadable {
     static constexpr std::array<std::string_view, 2> member_names{"count", "maybe"};
-
     int count{2};
     std::optional<int> maybe{7};
 };
-
 struct RecursiveReadable {
     static constexpr std::array<std::string_view, 1> member_names{"children"};
-
     std::vector<codegen_compile_fixture::RecursiveReadable> children{};
 };
-
 struct BoundedInteger {
     std::int64_t value;
 };
-
 struct ReadableChild {
     static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
-
     ioj::NonEmptyString name;
     int count{2};
 };
-
 struct ReadableRecord {
     static constexpr std::array<std::string_view, 9> member_names{
-        "child",
-        "values",
-        "points",
-        "enabled",
-        "maybe",
-        "scale",
-        "offset",
-        "title",
-        "mode",
-    };
-
+        "child", "values", "points", "enabled", "maybe", "scale", "offset", "title", "mode"};
     ReadableChild child;
     std::vector<codegen_compile_fixture::ReadableChild> values{};
     std::array<float, 3> points{};
@@ -383,92 +323,76 @@ template <>
 struct EnumTraits<codegen_compile_fixture::ReaderEnum> {
     static constexpr std::array values{codegen_compile_fixture::ReaderEnum::Mixed};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::ReaderEnum, Serialized>{
     PackedStrings{"MixedCase", std::array<std::uint8_t, 2>{0, 10}}};
 } // namespace ioj
-
 namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::EmptyReadable> {
     static constexpr std::string_view tag{"empty"};
-
     static constexpr std::array<std::string_view, 0> field_names{};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::EmptyPositional> {
     static constexpr std::string_view tag{"empty-position"};
-
     static constexpr std::array<std::string_view, 0> field_names{};
-
     static constexpr bool positional{true};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::PositionalChild> {
     static constexpr std::string_view tag{"position"};
-
     static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
-
     static constexpr bool positional{true};
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::PositionalChild>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::DefaultReadable> {
     static constexpr std::string_view tag{"default"};
-
     static constexpr std::array<std::string_view, 2> field_names{"count", "maybe"};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::RecursiveReadable> {
     static constexpr std::string_view tag{"recursive"};
-
     static constexpr std::array<std::string_view, 1> field_names{"children"};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::BoundedInteger> {
     static constexpr std::string_view tag{"integer"};
-
     static constexpr std::array<std::string_view, 1> field_names{"value"};
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::BoundedInteger>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::ReadableChild> {
     static constexpr std::string_view tag{"child"};
-
     static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableChild>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
     static constexpr std::string_view tag{"record"};
-
     static constexpr std::array<std::string_view, 9> field_names{
-        "child",
-        "values",
-        "points",
-        "enabled",
-        "maybe",
-        "scale",
-        "offset",
-        "title",
-        "mode",
-    };
+        "child", "values", "points", "enabled", "maybe", "scale", "offset", "title", "mode"};
 };
-
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableRecord>;
 } // namespace ioj::s7
