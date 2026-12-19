@@ -2,14 +2,15 @@
 
 #include "cpp_export.h"
 #include "declaration_emission.h"
-#include "enum_array_lowering.h"
 #include "format_generated.h"
 #include "lowering.h"
 #include "lowering_context.h"
+#include "s7_export.h"
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_renderer.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -44,6 +45,17 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     // Module emission
     /* **************************************** */
+    auto enum_array(detail::LoweringContext& ctx, TypeId array) -> detail::DeclarationEmission {
+        auto const& arrays{ctx.graph.enum_arrays};
+        auto const row{array.index()};
+        auto const index{ctx.resolve(arrays.index_type[row])};
+        auto const value{ctx.resolve(arrays.value_type[row])};
+        auto const alias{template_type(
+            named_type("ioj::EnumArray", NameOrigin::global, {store_text("ioj/enum_array.h")}),
+            {value, index})};
+        return {.header = {using_declaration(ctx.graph.name(array), alias)}};
+    }
+
     auto generated_forward_declarations(HeaderId header,
                                         TypeGraph const& graph,
                                         CppExport const& output) -> detail::DeclarationEmission {
@@ -59,8 +71,16 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileDefinition>> {
+auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
+    -> ErrorOr<std::vector<CppFileDefinition>> {
     using Result = ErrorOr<std::vector<CppFileDefinition>>;
+    for (auto const type : exports.types) {
+        if (output.owner(graph, type) == HeaderId{}) {
+            return err<Result>(diagnostics.add<DiagnosticKind::missing_cpp_owner>(
+                {}, diagnostics.strings().view(graph.name(type)), "S7 export"));
+        }
+    }
+
     ModuleLowering emitter{ir};
     std::vector<CppFileDefinition> result;
     detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output)};
@@ -92,7 +112,7 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
                     emissions.push_back(detail::lower_soa_declaration(ctx, value));
                     break;
                 case LanguageKeyword::enum_array:
-                    emissions.push_back(detail::lower_enum_array(ctx, value));
+                    emissions.push_back(emitter.enum_array(ctx, value));
                     break;
                 case LanguageKeyword::enum_: {
                     auto emission{detail::lower_enum(ctx, value)};
@@ -105,7 +125,7 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
             }
         }
 
-        for (auto& file : detail::assemble_module(ctx, header.file, emissions)) {
+        for (auto& file : detail::assemble_module(ctx, header.file, emissions, exports)) {
             result.push_back(std::move(file));
         }
     }

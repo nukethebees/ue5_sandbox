@@ -123,7 +123,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, graph, semantic};
-    auto const headers{lowerer.lower_modules(std::move(*output))};
+    auto const headers{lowerer.lower_modules(std::move(*output), exports)};
     RETURN_IF_ERROR(headers);
 
     Compilation compilation;

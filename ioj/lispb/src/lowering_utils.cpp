@@ -6,7 +6,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/indices.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 
 #include <cstddef>
@@ -27,9 +26,8 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     return result;
 }
 
-auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer) -> Syntax {
-    auto& ir{ctx.ir};
-    auto const& values{ctx.semantic.initializers};
+auto lower_initializer(CppIR& ir, InitializerValues const& values, SchemaInitializer initializer)
+    -> Syntax {
     auto const index{initializer.index};
 
     switch (initializer.kind) {

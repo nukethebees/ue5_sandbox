@@ -1,23 +1,25 @@
 #include "record_reader_lowering.h"
 
-#include "declaration_emission.h"
 #include "lowering_context.h"
+#include "lowering_utils.h"
+#include "s7_export.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/include_style.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/packed_integer_value.h>
-#include <lispb/record_fields.h>
+#include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/s7_field_options.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
-#include <array>
+#include <algorithm>
 #include <cstddef>
+#include <filesystem>
+#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -28,56 +30,78 @@ namespace lispb::cpp::detail {
 
 namespace {
 
+auto record_reader_header_path(std::string_view header) -> std::string {
+    auto const path{std::filesystem::path{header}};
+    return (path.parent_path() /
+            std::format("{}_reader{}", path.stem().string(), path.extension().string()))
+        .generic_string();
+}
+
 class RecordReaderLowering : public CppIRBuilder {
   public:
     explicit RecordReaderLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    void lower(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
+    auto lower(LoweringContext& ctx, S7Exports const& exports, NodeListBuilder& header)
+        -> std::optional<CppFileDefinition> {
+        auto const& module{ctx.output.headers[ctx.header.value]};
+        NodeListBuilder readers;
+        for (auto type : module.order) {
+            if (auto row{exports.find(type)}) {
+                lower_type(ctx, exports, *row, header, readers);
+            }
+        }
+
+        auto nodes{readers.build()};
+        if (nodes.empty()) {
+            return std::nullopt;
+        }
+        NodeListBuilder reader;
+        reader.add(include(module.include_path, IncludeStyle::quoted));
+        reader.add(include_dependencies());
+        for (auto dependency : reader_includes(ctx, exports)) {
+            reader.add(include(dependency, IncludeStyle::quoted));
+        }
+        reader.add(namespace_node(store_text("ioj::s7"), nodes));
+        auto const path{record_reader_header_path(ctx.text(module.file.header))};
+        return CppFileDefinition{.path = store_text(path), .nodes = reader.build()};
+    }
+
+  private:
+    void lower_type(LoweringContext& ctx,
+                    S7Exports const& exports,
+                    std::uint32_t row,
+                    NodeListBuilder& header,
+                    NodeListBuilder& readers) {
+        auto const type{exports.types[row]};
         auto const& records{ctx.graph.records};
-
-        auto const value_type{named_type(ctx.spelling(record), NameOrigin::global)};
-
-        auto const& s7{*records.s7_projection[record.index()]};
-        auto const positional{s7.positional != 0};
-
+        auto const value_type{named_type(ctx.spelling(type), NameOrigin::global)};
+        auto const tag{exports.tag(ctx.ir.strings, ctx.graph, row)};
         NodeListBuilder schema;
         schema.add(
-            constexpr_member(std_types().string_view, store_text("tag"), string_literal(s7.tag)));
+            constexpr_member(std_types().string_view, store_text("tag"), string_literal(tag)));
 
         std::vector<Syntax> names;
-        std::vector<Syntax> absent;
-        NodeListBuilder checks;
-        bool needs_construction{};
-
-        for (auto const member : records.members(record)) {
-            auto const& options{records.member_s7[member]};
-            if (options.flags.exclude()) {
-                names.push_back(string_literal(""));
-                continue;
+        std::vector<CppTypeId> bases;
+        if (type.kind() == LanguageKeyword::enum_array) {
+            auto const& indices{ctx.graph.enum_arrays.index_type};
+            auto const index{ctx.resolve(indices[type.index()])};
+            bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
+                                                     NameOrigin::global,
+                                                     {store_text("ioj/s7/record_projection.h")}),
+                                          {index}));
+            for (auto field : ctx.graph.enums.values(indices.type(type.index()))) {
+                names.push_back(string_literal(ctx.graph.enums.spelling(field)));
             }
-
-            if (records.member_initializer[member].kind == InitializerKind::absent) {
-                needs_construction = true;
+        } else {
+            for (auto member : records.members(type)) {
+                names.push_back(
+                    string_literal(scheme_field_name(ctx.ir.strings, records.member_name[member])));
             }
-
-            auto const ordinal{names.size()};
-            if (options.flags.allow_none()) {
-                absent.push_back(literal(ordinal));
-            }
-
-            if (options.needs_check()) {
-                auto const condition{binary(BinaryOperator::equal, named("I"), literal(ordinal))};
-                auto const check{call(named("check"), constraint_arguments(options))};
-                checks.add(if_stmt(condition, save_nodes({expr_stmt(check)}), true));
-            }
-
-            names.push_back(
-                string_literal(scheme_field_name(ctx.ir.strings, records.member_name[member])));
         }
 
         schema.add(array_member("field_names", std_types().string_view, names));
-        if (positional) {
+        if (exports.flags[row].positional()) {
             schema.add(
                 constexpr_member(std_types().bool_, store_text("positional"), literal(true)));
         }
@@ -85,9 +109,34 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const metadata{add_record({
             .name = template_id(name("RecordSchema"), {type_reference(value_type)}),
             .children = schema.build(),
+            .bases = std::move(bases),
             .template_declaration = template_specialization(),
             .dependencies = {store_text("ioj/s7/record_schema.h")},
         })};
+
+        auto const s7_namespace{store_text("ioj::s7")};
+        auto const rules{exports.fields(row)};
+        if (rules.empty()) {
+            header.add(namespace_node(s7_namespace, {metadata}));
+            return;
+        }
+
+        std::vector<Syntax> absent;
+        NodeListBuilder checks;
+        auto const start{records.member_ranges[type.index()].start()};
+        for (auto i : rules) {
+            auto const ordinal{exports.field_member[i] - start};
+            if (exports.field_flags[i].allow_none()) {
+                absent.push_back(literal(ordinal));
+            }
+
+            auto const constraints{constraint_arguments(ctx.ir, exports, i)};
+            if (!constraints.empty()) {
+                auto const condition{binary(BinaryOperator::equal, named("I"), literal(ordinal))};
+                auto const check{call(named("check"), constraints)};
+                checks.add(if_stmt(condition, save_nodes({expr_stmt(check)}), true));
+            }
+        }
 
         NodeListBuilder declarations;
         if (!absent.empty()) {
@@ -98,50 +147,25 @@ class RecordReaderLowering : public CppIRBuilder {
             declarations.add(field_checks(std::move(body)));
         }
 
-        if (needs_construction) {
-            declarations.add(construction(records, record));
-        }
-
-        auto children{declarations.build()};
-        auto const s7_namespace{store_text("ioj::s7")};
-
-        if (children.empty()) {
-            emission.header_global.push_back(namespace_node(s7_namespace, {metadata}));
-            return;
-        }
-
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
         auto const forward{forward_declaration(reader_name, template_specialization())};
-        emission.header_global.push_back(namespace_node(s7_namespace, {metadata, forward}));
+        header.add(namespace_node(s7_namespace, {metadata, forward}));
 
         auto const reader{add_record({
             .name = reader_name,
-            .children = std::move(children),
+            .children = declarations.build(),
             .bases = {template_type(named_type("ioj::s7::RecordReader", NameOrigin::global),
                                     {value_type})},
             .template_declaration = template_specialization(),
         })};
-        ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
-        emission.reader_declarations.push_back(reader);
+        readers.add(reader);
     }
 
-  private:
-    /* **************************************** */
-    // Construction helpers
-    /* **************************************** */
-    auto bound_literal(S7Bound const bound) -> Expr {
-        if (bound.kind == BoundKind::float64) {
-            return literal(bound.float64);
-        }
-
-        if (bound.integer.negative) {
-            return literal(packed_integer_as_signed(bound.integer));
-        }
-
-        return literal(bound.integer.magnitude);
-    }
-
-    auto constraint_arguments(S7FieldOptions const& options) -> std::vector<Syntax> {
+    auto constraint_arguments(CppIR& ir, S7Exports const& exports, std::uint32_t i)
+        -> std::vector<Syntax> {
+        auto const flags{exports.field_flags[i]};
+        auto const minimum{exports.field_minimum[i]};
+        auto const maximum{exports.field_maximum[i]};
         std::vector<Syntax> checks;
         auto reference = [&](std::string_view name) {
             return type_reference(named_type("ioj::s7::constraints::" + std::string{name},
@@ -151,24 +175,26 @@ class RecordReaderLowering : public CppIRBuilder {
 
         auto const constraint{[&](std::string_view check) { checks.push_back(reference(check)); }};
 
-        if (options.flags.positive()) {
+        if (flags.positive()) {
             constraint("positive");
         }
 
-        if (options.flags.nonnegative()) {
+        if (flags.nonnegative()) {
             constraint("nonnegative");
         }
 
-        if (options.flags.finite()) {
+        if (flags.finite()) {
             constraint("finite");
         }
 
-        if (options.minimum.kind != BoundKind::absent) {
-            checks.push_back(call(reference("minimum"), {bound_literal(options.minimum)}));
+        if (minimum.kind != InitializerKind::absent) {
+            checks.push_back(
+                call(reference("minimum"), {lower_initializer(ir, exports.bounds, minimum)}));
         }
 
-        if (options.maximum.kind != BoundKind::absent) {
-            checks.push_back(call(reference("maximum"), {bound_literal(options.maximum)}));
+        if (maximum.kind != InitializerKind::absent) {
+            checks.push_back(
+                call(reference("maximum"), {lower_initializer(ir, exports.bounds, maximum)}));
         }
 
         return checks;
@@ -193,43 +219,55 @@ class RecordReaderLowering : public CppIRBuilder {
         });
     }
 
-    auto construction(Records const& records, TypeId record) -> NodeId {
-        std::vector<Syntax> initializers;
-        auto const value_type{named_type("value_type")};
-        std::size_t const start{records.member_ranges[record.index()].start()};
-
-        for (auto const member : records.members(record)) {
-            if (!records.member_s7[member].flags.exclude()) {
-                initializers.push_back(designated_initializer(
-                    records.member_name[member],
-                    template_call(member_name(named("take"), "template operator()"),
-                                  {literal(member - start)})));
+    auto reader_includes(LoweringContext const& ctx, S7Exports const& exports)
+        -> std::vector<StringId> {
+        auto const& records{ctx.graph.records};
+        std::vector<StringId> includes{store_text("ioj/s7/record_reader.h")};
+        auto add = [&](StringId header) {
+            if (!std::ranges::contains(includes, header)) {
+                includes.push_back(header);
             }
+        };
+
+        std::vector<TypeId> seen;
+        auto visit = [&](auto&& self, TypeId type) -> void {
+            if (type.kind() != LanguageKeyword::record || std::ranges::contains(seen, type)) {
+                return;
+            }
+            auto const row{exports.find(type)};
+            if (!row) {
+                return;
+            }
+            seen.push_back(type);
+
+            auto const provider{ctx.output.owner(ctx.graph, type)};
+            if (provider != ctx.header && !exports.fields(*row).empty()) {
+                add(store_text(record_reader_header_path(
+                    ctx.text(ctx.output.headers[provider.value].include_path))));
+                return;
+            }
+
+            for (auto const header : exports.reader_includes[*row]) {
+                add(header);
+            }
+
+            for (auto const member : records.members(type)) {
+                self(self, records.member_type.type(member));
+            }
+        };
+
+        for (auto const type : ctx.output.headers[ctx.header.value].order) {
+            visit(visit, type);
         }
-
-        auto const factory{lambda({parameter("auto", initializers.empty() ? "" : "take")},
-                                  save_nodes({return_stmt(init_list(initializers, value_type))}))};
-        auto const construct{template_call(
-            type_reference(named_type("ioj::s7::construct_record", NameOrigin::global)),
-            {type_reference(value_type)},
-            {named("ctx"), factory})};
-
-        return add_function({
-            .name = name("construct"),
-            .return_type =
-                template_type(named_type("ioj::s7::ReadResult", NameOrigin::global), {value_type}),
-            .parameters = {parameter("DecodeContext", "ctx")},
-            .implementation = {.kind = FunctionImplementationKind::body,
-                               .body = {return_stmt(construct)}},
-            .receiver = FunctionReceiver::static_,
-        });
+        return includes;
     }
 };
 
 } // namespace
 
-void lower_record_reader(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
-    RecordReaderLowering{ctx.ir}.lower(ctx, record, emission);
+auto lower_s7(LoweringContext& ctx, S7Exports const& exports, NodeListBuilder& header)
+    -> std::optional<CppFileDefinition> {
+    return RecordReaderLowering{ctx.ir}.lower(ctx, exports, header);
 }
 
 } // namespace lispb::cpp::detail

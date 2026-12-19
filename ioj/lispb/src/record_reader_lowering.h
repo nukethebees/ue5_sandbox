@@ -1,10 +1,18 @@
 #pragma once
 
-#include <lispb/schema_indices.h>
+#include <lispb/cpp/cpp_file_definition.h>
 
-namespace lispb::cpp::detail {
-struct DeclarationEmission;
+#include <optional>
+
+namespace lispb {
+struct S7Exports;
+}
+namespace lispb::cpp {
+class NodeListBuilder;
+namespace detail {
 struct LoweringContext;
 
-void lower_record_reader(LoweringContext& ctx, TypeId record, DeclarationEmission& emission);
+auto lower_s7(LoweringContext& ctx, S7Exports const& exports, NodeListBuilder& header)
+    -> std::optional<CppFileDefinition>;
+}
 }

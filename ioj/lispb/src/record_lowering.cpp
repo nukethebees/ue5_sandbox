@@ -2,7 +2,6 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include "record_reader_lowering.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -14,6 +13,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -31,14 +31,7 @@ class RecordLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
-        auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
-        auto const& records{ctx.graph.records};
-
-        if (records.s7_projection[schema.index()]) {
-            lower_record_reader(ctx, schema, result);
-        }
-
-        return result;
+        return {.header = {record_node(ctx, schema)}};
     }
 
   private:
@@ -79,7 +72,7 @@ class RecordLowering : public CppIRBuilder {
             std::optional<Syntax> default_syntax{};
 
             if (initializer.kind != InitializerKind::absent) {
-                default_syntax = lower_initializer(ctx, initializer);
+                default_syntax = lower_initializer(ctx.ir, ctx.semantic.initializers, initializer);
             }
 
             members.add(instance_member(type, records.member_name[member], default_syntax));

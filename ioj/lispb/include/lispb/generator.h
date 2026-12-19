@@ -11,6 +11,7 @@
 namespace lispb {
 class SemanticModel;
 class TypeGraph;
+struct S7Exports;
 }
 
 namespace lispb::cpp {
@@ -23,7 +24,8 @@ struct ModuleLowerer {
     TypeGraph const& graph;
     SemanticModel const& semantic;
 
-    auto lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileDefinition>>;
+    auto lower_modules(CppExport output, S7Exports const& exports)
+        -> ErrorOr<std::vector<CppFileDefinition>>;
 };
 
 struct ModuleRenderer {

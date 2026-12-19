@@ -19,7 +19,6 @@ target_sources(lispb
     src/cpp_string.cpp
     src/declaration_schema.cpp
     src/enum_domains.cpp
-    src/enum_array_lowering.cpp
     src/enum_lowering.cpp
     src/enums.cpp
     src/format_expansion.cpp

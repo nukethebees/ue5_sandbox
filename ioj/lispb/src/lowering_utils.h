@@ -8,7 +8,8 @@
 
 namespace lispb::cpp::detail {
 
-auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer) -> Syntax;
+auto lower_initializer(CppIR& ir, InitializerValues const& values, SchemaInitializer initializer)
+    -> Syntax;
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;
 
 }
