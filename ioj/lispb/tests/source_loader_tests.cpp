@@ -129,69 +129,8 @@ INSTANTIATE_TEST_SUITE_P(
             "ReversedMixedBounds",
             R"((record Value (member x Double :minimum 9007199254740993 :maximum 9007199254740992.0)))"},
         InvalidSourceCase{"WrongRawTag",
-                          R"((record Value (member x NativeInt :default #s7{1}s7#)))"},
-        InvalidSourceCase{"MemberMethodNameCollision",
-                          R"((record Value (member x NativeInt) (function x NativeInt)))"},
-        InvalidSourceCase{"DuplicateMethod",
-                          R"((record Value (function read NativeInt) (function read NativeInt)))"}),
+                          R"((record Value (member x NativeInt :default #s7{1}s7#)))"}),
     [](auto const& info) { return info.param.name; });
-
-TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) {
-    for (auto const& schema : {
-             R"(
-(record A (function inspect Void
-                 (parameter value (type-ref B :const true :form reference) :default #cpp{{}}cpp#)))
-               (record B (function inspect Void
-                 (parameter value (type-ref A :const true :form reference) :default #cpp{{}}cpp#)))
-
-(export-cpp (header "Values.h" A B))
-)",
-             R"(
-(record A (function consume Void (parameter value B :default #cpp{{}}cpp#)))
-
-(export-cpp (header "First.h" (namespace first A)))
-               (record B (function consume Void (parameter value A :default #cpp{{}}cpp#)))
-
-(export-cpp (header "Second.h" (namespace second B)))
-)"}) {
-        files_.write_root(schema);
-        auto const failure_result{files_.check_cpp()};
-        ASSERT_FALSE(failure_result);
-        auto const message{files_.ctx.diagnostics.message(failure_result.error())};
-        EXPECT_TRUE(message.contains("complete-definition dependency cycle")) << message;
-    }
-}
-
-TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
-    files_.write_root(R"(
-(record A (function make B :body ("return {};")))
-      (record B (function make A :body ("return {};")))
-
-(export-cpp (header "Values.h" A B))
-)");
-    {
-        auto const failure_result{files_.check_cpp()};
-        ASSERT_FALSE(failure_result);
-        auto const message{files_.ctx.diagnostics.message(failure_result.error())};
-        EXPECT_TRUE(message.contains("complete-definition dependency cycle"));
-        EXPECT_TRUE(message.contains("A -> B -> A"));
-    }
-    files_.write_root(R"(
-(record A (function make B :body ("return {};")))
-
-(export-cpp (header "First.h" (namespace first A)))
-      (record B (member a A))
-
-(export-cpp (header "Second.h" (namespace second B)))
-)");
-    {
-        auto const failure_result{files_.check_cpp()};
-        ASSERT_FALSE(failure_result);
-        auto const message{files_.ctx.diagnostics.message(failure_result.error())};
-        EXPECT_TRUE(message.contains("complete-definition dependency cycle"));
-        EXPECT_TRUE(message.contains("first::A -> second::B -> first::A"));
-    }
-}
 
 class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSourceCase> {};
 
@@ -261,30 +200,6 @@ TEST_F(SourceLoaderTest, RejectsOpaqueInitializers) {
 (export-cpp (header "Enums.h" State))
 )schema");
     EXPECT_FALSE(files_.load());
-}
-
-TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
-    files_.write_root(R"(
-(table FData
-    (function empty Void :body #cpp{}cpp#))
-
-(export-cpp (header "Generated.h" FData))
-)");
-    files_.load_ok();
-
-    auto const file{files_.ctx.sources.add("test.lispb", R"(
-(export-cpp (header "Generated.h" FData))
-
-  (table FData
-    (function wrong bool :body #hlsl{return 0;}hlsl#))
-)")};
-    auto const failure_result{analyze_module_source(files_.ctx, file)};
-    ASSERT_FALSE(failure_result);
-    auto const message{files_.ctx.diagnostics.message(failure_result.error())};
-    EXPECT_TRUE(message.contains("body requires a #cpp raw literal; got #hlsl"));
-    auto const rendered{files_.ctx.diagnostics.render(files_.ctx.sources, files_.ctx.expansions)};
-    ASSERT_EQ(rendered.size(), 1u);
-    EXPECT_TRUE(rendered.front().contains("test.lispb:5:32"));
 }
 
 TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {

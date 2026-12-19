@@ -154,9 +154,9 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
           (value Idle :value 0)
           (value Maximum :value 4095))
 
-(export-cpp (header States.h :source States.cpp EState))
+(export-cpp (header States.h EState))
 )"))};
-    ASSERT_EQ(files.size(), 2);
+    ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
 
     EXPECT_TRUE(header.contains("#include <cstdint>"));

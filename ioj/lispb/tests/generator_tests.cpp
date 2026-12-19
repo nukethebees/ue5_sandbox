@@ -78,7 +78,7 @@ auto example_graph(TestContext& ctx) -> AnalyzedSchema {
             (column weights Real)
 (column more_handles handle))
 
-(export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" (namespace example FData)))
+(export-cpp (header "include/Project/Generated.h" (namespace example FData)))
 )");
 }
 
@@ -89,7 +89,7 @@ TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
     auto const analyzed{analyze_ok(ctx,
                                    std::format(R"(
 (record First) (record Duplicate)
-(export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" First)
+(export-cpp (header "include/Project/Generated.h" First)
             (header {} Duplicate)))",
                                                GetParam()))};
 

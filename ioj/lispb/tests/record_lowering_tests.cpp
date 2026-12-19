@@ -284,7 +284,7 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
     TestContext ctx;
     std::string source{
-        R"((export-cpp (header "Kinds.h" :source "Kinds.cpp" Uses Record Tag Packed Values Alias))
+        R"((export-cpp (header "Kinds.h" Uses Record Tag Packed Values Alias))
         (external-type External) (external-type Table) (export-cpp (map External "External") (map Table "Table"))
         (record Uses )"};
     for (auto const name : {"Record", "Packed", "Table", "Values", "Alias", "Tag", "External"}) {

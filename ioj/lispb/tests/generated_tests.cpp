@@ -6,7 +6,6 @@
 #include "PlainEnums.h"
 #include "Records.h"
 #include "ScalarValues.h"
-#include "SignatureDefinitions.h"
 #include "UnifiedPacked.h"
 #include <ioj/aggregate_fields.h>
 #include <ioj/enum_array.h>
@@ -24,7 +23,6 @@
 #include <limits>
 #include <type_traits>
 #include <unordered_set>
-#include <utility>
 
 template <>
 struct std::hash<ioj::packed_lookup_fixture::CustomByte> {
@@ -43,76 +41,17 @@ struct std::formatter<ioj::packed_lookup_fixture::CustomByte> : std::formatter<u
     }
 };
 
-namespace codegen_compile_fixture {
-
-auto first::A::make() -> second::B {
-    return {};
-}
-void first::A::accept(second::B value) {
-    (void)value;
-}
-auto first::A::pointer() -> second::B* {
-    return nullptr;
-}
-auto first::A::ref(second::B const& value) -> second::B const& {
-    return value;
-}
-auto first::A::move(second::B&& value) -> second::B&& {
-    return std::move(value);
-}
-auto first::A::payload() -> second::Payload {
-    return {};
-}
-auto second::B::make() -> first::A {
-    return {};
-}
-auto second::B::pointer() -> first::A* {
-    return nullptr;
-}
-auto second::B::ref(first::A const& value) -> first::A const& {
-    return value;
-}
-
-auto mixed::DefaultArguments::value(DefaultValue value) -> int {
-    return value.value;
-}
-auto mixed::DefaultArguments::reference(DefaultReference const& value) -> int {
-    return value.value;
-}
-auto mixed::DefaultArguments::pointer(DefaultPointer* value) -> bool {
-    return value == nullptr;
-}
-void mixed::DefaultArguments::cross(second::B value) {
-    (void)value;
-}
-
-auto mixed::MethodConsumer::make() -> mixed::MethodProvider {
-    return {};
-}
-auto mixed::MethodProvider::consumer() -> mixed::MethodConsumer {
-    return {};
-}
-
-auto mixed::ValueDefaults::valid() const noexcept -> bool {
-    return zero == 0 && seven == 7;
-}
-
-} // namespace codegen_compile_fixture
-
 namespace {
 
 using namespace codegen_compile_fixture;
 
-TEST(GeneratedRecords, PreserveAggregateDefaultsComparisonsAndMemberApi) {
+TEST(GeneratedRecords, PreserveAggregateDefaultsAndComparisons) {
     static_assert(std::is_aggregate_v<mixed::ValueDefaults>);
     static_assert(std::is_standard_layout_v<mixed::ValueDefaults>);
     static_assert(std::is_trivially_copyable_v<mixed::ValueDefaults>);
     constexpr mixed::SpanValue span{.offset = 4, .count = 3};
-    static_assert(span.end() == 7);
-    static_assert(noexcept(span.end()));
     static_assert(span > mixed::SpanValue{});
     mixed::ValueDefaults value{.uninitialized = 1};
-    EXPECT_TRUE(value.valid());
     EXPECT_EQ(value, (mixed::ValueDefaults{1, 0, 7}));
     static_assert(std::is_trivially_default_constructible_v<mixed::Uninitialized>);
     static_assert(!std::is_trivially_default_constructible_v<mixed::ValueDefaults>);
@@ -151,61 +90,9 @@ TEST(GeneratedRecords, NamespaceShorteningPreservesTypeLookup) {
     mixed::NamespaceLookup values{};
     static_assert(std::is_same_v<decltype(values.local), std::array<mixed::Position, 2>>);
     static_assert(std::is_same_v<decltype(values.parent), ApiPair>);
-    static_assert(std::is_same_v<decltype(values.sibling), second::B>);
     mixed::HiddenLookup hidden;
     static_assert(std::is_same_v<decltype(hidden.token), mixed::Position>);
     EXPECT_EQ(hidden.position, 7);
-    EXPECT_EQ(mixed::ParameterLookup::select(0, {.x = 3.f}).x, 3.f);
-}
-
-TEST(GeneratedRecords, MethodSignaturesCompileWithForwardAndCompleteDependencies) {
-    mixed::MethodConsumer consumer;
-    EXPECT_TRUE((std::is_same_v<decltype(consumer.make().consumer()), mixed::MethodConsumer>));
-    static_assert(std::is_same_v<decltype(consumer.mode()), mixed::Kind>);
-    static_assert(std::is_same_v<decltype(consumer.raw()), mixed::Payload>);
-    static_assert(std::is_same_v<decltype(consumer.count()), mixed::MethodCount const&>);
-    static_assert(std::is_same_v<decltype(consumer.ref()), mixed::MethodProvider const&>);
-    mixed::ValueFactory factory;
-    auto provider{factory.make()};
-    factory.accept({});
-    mixed::PointerFactory pointers;
-    EXPECT_EQ(pointers.pointer(), nullptr);
-    EXPECT_EQ(&pointers.ref(provider), &provider);
-    static_assert(
-        std::is_same_v<decltype(std::declval<mixed::CrossModuleReader>().make()), ApiPair>);
-    static_assert(
-        std::is_same_v<decltype(std::declval<mixed::CrossModuleReader>().pointer()), ApiPair*>);
-    static_assert(mixed::PointerFactory::empty_pointer() == nullptr);
-}
-
-TEST(GeneratedRecords, ParameterDefaultsConstructCompleteTypesAtDeclarationSite) {
-    mixed::DefaultArguments arguments;
-    EXPECT_EQ(arguments.value(), 7);
-    EXPECT_EQ(arguments.reference(), 9);
-    EXPECT_TRUE(arguments.pointer());
-    arguments.cross();
-}
-
-TEST(GeneratedRecords, CrossModuleSignaturesSupportOutOfLineDefinitions) {
-    first::A a;
-    second::B b;
-    static_assert(std::is_same_v<decltype(a.make()), second::B>);
-    static_assert(std::is_same_v<decltype(b.make()), first::A>);
-    static_assert(std::is_same_v<decltype(a.move(std::declval<second::B&&>())), second::B&&>);
-    a.accept(a.make());
-    b.make().accept(b);
-    EXPECT_EQ(a.pointer(), nullptr);
-    EXPECT_EQ(b.pointer(), nullptr);
-    EXPECT_EQ(&a.ref(b), &b);
-    EXPECT_EQ(&b.ref(a), &a);
-    auto&& moved{a.move(static_cast<second::B&&>(b))};
-    EXPECT_EQ(&moved, &b);
-    EXPECT_EQ(a.payload().value, 0);
-    CrossModuleFactory factory;
-    factory.accept(factory.make());
-    factory.make_second().make().accept(b);
-    static_assert(std::is_same_v<decltype(factory.count()), StandardInt>);
-    static_assert(std::is_same_v<decltype(factory.tag()), mixed::Kind>);
 }
 
 TEST(GeneratedScalar, UsesInferredStorageAndTypedValues) {

@@ -1,5 +1,4 @@
-(import signature-second B A)
-(import common-scalars NativeInt Float32 Int64 Int32 UInt8 UInt16 Void Auto)
+(import common-scalars NativeInt Float32 Int64 Int32 UInt8 UInt16)
 (import fixture-types
   fixture_optional_int
   reader_children
@@ -298,87 +297,26 @@
   :generate-member-names true
   (member actor ActorSettings :default #cpp{}cpp#)
   (projections (s7 :tag "cross")))
-(record DefaultArguments
-  (function value NativeInt (parameter value DefaultValue :default #cpp{{}}cpp#))
-  (function reference NativeInt
-    (parameter value (type-ref DefaultReference :const true :form reference) :default #cpp{{}}cpp#))
-  (function pointer bool
-    (parameter value (type-ref DefaultPointer :form pointer) :default #cpp{nullptr}cpp#))
-  (function cross Void (parameter value B :default #cpp{{}}cpp#)))
-(record DefaultValue (member value NativeInt :default 7))
-(record DefaultReference (member value NativeInt :default 9))
-(record DefaultPointer)
-(record MethodConsumer
-  (function make MethodProvider)
-  (function accept Void (parameter value MethodProvider))
-  (function ref Auto :trailing-return-type (type-ref MethodProvider :const true :form reference))
-  (function mode Kind)
-  (function raw Payload)
-  (function count (type-ref MethodCount :const true :form reference)))
-(record PointerFactory
-  (function empty_pointer
-    (type-ref Void :form pointer)
-    :static true
-    :constexpr true
-    :nodiscard true
-    :body ("return nullptr;"))
-  (function pointer (type-ref MethodProvider :form pointer) :body ("return nullptr;"))
-  (function ref
-    (type-ref MethodProvider :form reference)
-    (parameter value (type-ref MethodProvider :form reference))
-    :body ("return value;")))
-(record ValueFactory
-  (function make Auto :trailing-return-type MethodProvider :body ("return {};"))
-  (function accept Void (parameter value MethodArgument) :body ("(void)value;"))
-  (function self ValueFactory :body ("return *this;")))
-(record MethodProvider (function consumer MethodConsumer))
-(record MethodArgument)
-(integer-scalar MethodCount :minimum 0 :maximum 255 :bit-width 8)
-(record CrossModuleReader
-  (function make ApiPair)
-  (function accept Void (parameter value (type-ref ApiPair :const true :form reference)))
-  (function pointer Auto :trailing-return-type (type-ref ApiPair :form pointer)))
 (record Uninitialized (member value NativeInt))
 (record ValueDefaults
   :comparison equality
   (member uninitialized NativeInt)
   (member zero NativeInt :default #cpp{}cpp#)
-  (member seven NativeInt :default 7)
-  (function valid bool :const true :noexcept true :nodiscard true))
+  (member seven NativeInt :default 7))
 (record SpanValue
   :comparison three-way
   (member offset Int32 :default 0)
-  (member count Int32 :default 0)
-  (function end Int32
-    :const true
-    :noexcept true
-    :constexpr true
-    :nodiscard true
-    :body ("return offset + count;")))
+  (member count Int32 :default 0))
 (record Packet (member payload Payload))
 (record EventPayload (member data Packet))
 (record Event (member tag Kind) (member payload EventPayload))
 (record Payload (member position Position))
 (record Position (member x Float32) (member y Float32))
-(record NamespaceLookup (member local Position :count 2) (member parent ApiPair) (member sibling B))
+(record NamespaceLookup (member local Position :count 2) (member parent ApiPair))
 (record HiddenLookup
   (member position NativeInt :default 7)
   (member token Position :default #cpp{}cpp#)
   (member mixed NativeInt :default 0))
-(record ParameterLookup
-  (function select Position
-    :static true
-    (parameter mixed NativeInt)
-    (parameter value Position)
-    :body ("(void)mixed;" "return value;")))
-(enum Kind (value Data))
-
-(record CrossModuleFactory
-  (function make A :body ("return {};"))
-  (function make_second Auto :trailing-return-type B :body ("return {};"))
-  (function accept Void (parameter value A) :body ("(void)value;"))
-  (function count StandardInt)
-  (function tag Kind))
 
 (integer-scalar EntityIndex :bit-width 24)
 (integer-scalar EntityKind :bit-width 8)
@@ -474,7 +412,6 @@
     (namespace codegen_compile_fixture FMaskRows8 FMaskRows9 FMaskRows16 FMaskRows17 FMaskRows32
       FMaskRows33))
   (header "PlainEnums.h"
-    :source "PlainEnums.cpp"
     (namespace codegen_compile_fixture EPlainFixture ENameOnlyFixture EReorderedFixture
       EMissingNames))
   (header "PackedEnums.h"
@@ -486,16 +423,8 @@
       NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature PackedTinyState
       PackedOpaqueState CheckedValue))
   (header "Mixed.h"
-    (namespace codegen_compile_fixture::mixed CrossSettings DefaultArguments DefaultValue
-      DefaultReference DefaultPointer MethodConsumer PointerFactory ValueFactory MethodProvider
-      MethodArgument MethodCount CrossModuleReader Uninitialized ValueDefaults SpanValue Packet
-      EventPayload Event Payload Position NamespaceLookup HiddenLookup ParameterLookup Kind))
-  (header "SignatureFirst.h"
-    :source "SignatureFirst.cpp"
-    (namespace codegen_compile_fixture::first A))
-  (header "SignatureDefinitions.h"
-    :source "SignatureDefinitions.cpp"
-    (namespace codegen_compile_fixture CrossModuleFactory))
+    (namespace codegen_compile_fixture::mixed CrossSettings Uninitialized ValueDefaults SpanValue
+      Packet EventPayload Event Payload Position NamespaceLookup HiddenLookup Kind))
   (header "UnifiedPacked.h"
     :prelude #cpp{
 // NOLINTBEGIN(bugprone-branch-clone): packed union case fixtures.

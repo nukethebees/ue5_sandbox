@@ -6,34 +6,23 @@ set(compile_fixture
   cpp-compile-fixture ${fixture_output} ${inventories} --
   ${fixture_schema}/fixture-types.lispb
   ${schema}/common-scalars.lispb
-  ${fixture_schema}/signature-second.lispb
   ${fixture_schema}/cpp-compile-fixture.lispb
 )
 set(compile_fixture ${compile_fixture} PARENT_SCOPE)
 lispb_add_target(generate-codegen-compile-fixture compile compile_fixture)
 lispb_add_target(check-generated-codegen-compile-fixture check compile_fixture)
 
-add_library(codegen-generated-compile-fixture OBJECT)
-target_sources(codegen-generated-compile-fixture
-  PRIVATE
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureDefinitions.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
-)
-set_target_properties(codegen-generated-compile-fixture PROPERTIES UNITY_BUILD OFF)
+add_library(codegen-generated-compile-fixture INTERFACE)
 target_include_directories(codegen-generated-compile-fixture
-  PUBLIC
+  INTERFACE
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
     "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
 )
 target_link_libraries(codegen-generated-compile-fixture
-  PUBLIC
+  INTERFACE
     ioj-core-headers
-  PRIVATE
     ioj_defaults
 )
-ioj_enable_warnings(codegen-generated-compile-fixture CODEGEN)
 
 add_executable(lispb-tests)
 target_sources(lispb-tests

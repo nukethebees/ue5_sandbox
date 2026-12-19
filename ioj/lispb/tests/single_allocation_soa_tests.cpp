@@ -58,7 +58,7 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
 
 auto schemas() -> std::string {
     return R"(
-        (export-cpp (header "Test.h" :source "Test.cpp" Child Rows))
+        (export-cpp (header "Test.h" Child Rows))
         (table Child (column small U8) (column wide Aligned256))
         (table Rows
           (column ids I32)

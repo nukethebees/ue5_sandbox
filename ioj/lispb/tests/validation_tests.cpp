@@ -64,24 +64,20 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
 }
 
 TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
-    for (auto member :
-         {"(member number Double :default -9223372036854775809)",
-          "(function run Void (parameter number Double :default -9223372036854775809))"}) {
-        TestContext ctx;
-        auto const graph{analyze_ok(
-            ctx,
-            std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};
-        auto const output{check_export(ctx, graph)};
-        ASSERT_FALSE(output);
-        EXPECT_EQ(ctx.diagnostics.kind(output.error()),
-                  DiagnosticKind::cpp_initializer_is_below_int64_min);
-    }
+    auto const member{"(member number Double :default -9223372036854775809)"};
+    TestContext ctx;
+    auto const graph{analyze_ok(
+        ctx, std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};
+    auto const output{check_export(ctx, graph)};
+    ASSERT_FALSE(output);
+    EXPECT_EQ(ctx.diagnostics.kind(output.error()),
+              DiagnosticKind::cpp_initializer_is_below_int64_min);
 }
 
 TEST(Validation, EnumStringTablesRequireUniqueCodes) {
     TestContext ctx;
     auto render = [&](std::string_view values) {
-        auto const source{std::format("(export-cpp (header \"Test.h\" :source \"Test.cpp\" State)) "
+        auto const source{std::format("(export-cpp (header \"Test.h\" State)) "
                                       "(enum State :helpers (to-string) {})",
                                       values)};
         auto parsed{analyze_source(ctx, source)};
@@ -137,7 +133,7 @@ TEST_P(EnumDomainValidation, InfersStorageFromCodesAndWidth) {
     for (auto const& [name, initializer] : test_case.values) {
         source += std::format(" (value {} :value {})", name, to_string(initializer));
     }
-    source += R"() (export-cpp (header "Enums.h" :source "Enums.cpp" EMode)))";
+    source += R"() (export-cpp (header "Enums.h" EMode)))";
 
     if (test_case.expected_type.empty()) {
         expect_rejected(source);
@@ -202,11 +198,11 @@ TEST(Validation, ValidatesEnumModuleConfiguration) {
     TestContext ctx;
     auto const graph{analyze_ok(ctx, R"(
 (enum EMode (value Value))
-(export-cpp (header "Enums.h" :source "Enums.cpp" (namespace project EMode))))")};
+(export-cpp (header "Enums.h" (namespace project EMode))))")};
     EXPECT_TRUE(lower_graph(ctx, graph));
     expect_invalid_export(R"(
 (enum EMode (value Value))
-(export-cpp (header "Enums.h" :source "Enums.cpp" (namespace project:: EMode))))");
+(export-cpp (header "Enums.h" (namespace project:: EMode))))");
 }
 
 TEST(Validation, RejectsInvalidEnumHelpers) {
@@ -394,7 +390,7 @@ TEST(Validation, RejectsUnknownSoaTypeReferences) {
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     TestContext ctx;
     auto const graph{analyze_ok(ctx, R"(
-      (export-cpp (header "Soa.h" :source "Soa.cpp" FData F_Data))
+      (export-cpp (header "Soa.h" FData F_Data))
         (table FData (column values I32))
         (table F_Data (column values I32)))")};
     EXPECT_FALSE(lower_graph(ctx, graph));

@@ -144,7 +144,6 @@ TEST(SemanticTypeGraph, RejectsInvalidTypeReferences) {
                         "(define size 4) (record Mode (member value size))",
                         R"((record Mode (member value "U32")))",
                         "(table Values (column items ExternalValue))",
-                        R"((record Value (function run "std::string")))",
                         R"((export-cpp (map Missing "Native")))"}) {
         TestContext ctx;
         EXPECT_FALSE(cpp::analyze_source(ctx, source)) << source;
