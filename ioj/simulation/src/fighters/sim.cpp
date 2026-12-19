@@ -6,13 +6,10 @@
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
-#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
@@ -415,16 +412,6 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
         laser_ids[row] = id;
         laser_sources[row] = {inputs.teams[team_agent_index(id)], EntityType::Fighter};
     }
-}
-
-// Resolution
-void Sim::resolve_damage_events(ResolutionInputs const inputs) {
-
-    SANDBOX_PROFILE_SCOPE("fighters::Sim::resolve_damage_events");
-
-    auto const damage_events{inputs.damage_queue.events_for(EntityType::Fighter)};
-    sim::resolve_damage_events(
-        damage_events, inputs.entity_tables, inputs.removals, inputs.entity_death_info);
 }
 
 // ResolutionCommit

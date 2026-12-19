@@ -1,9 +1,7 @@
 #pragma once
 
-#include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/sim_tick.h>
+#include <ioj/sim/entities/entity_id.h>
 
-#include <cstdint>
 #include <memory_resource>
 #include <vector>
 
@@ -12,9 +10,7 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-class DamageQueue;
 struct EntityTables;
-struct EntityDeathInfo;
 struct EntityFrameChanges;
 struct SimClock;
 struct SpatialQueryManager;
@@ -31,13 +27,6 @@ struct ThinkingInputs {
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
     FrameMemoryResource& scratch_resource;
-};
-
-struct ResolutionInputs {
-    EntityTables& tables;
-    DamageQueue const& damage_queue;
-    std::pmr::vector<EntityId>& removals;
-    EntityDeathInfo& entity_death_info;
 };
 
 struct ResolutionCommitInputs {

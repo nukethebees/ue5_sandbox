@@ -21,7 +21,6 @@ class LevelSpawnManager;
 
 namespace ioj::sim::capital_ships {
 class InitialisationInterface;
-class ResolutionInterface;
 class ResolutionCommitInterface;
 class SpawnInterface;
 
@@ -52,7 +51,6 @@ struct Sim {
     // Sim phases
     /* **************************************** */
     void initialise(settings::PositiveHealth max_health);
-    void resolve_damage_events(ResolutionInputs inputs);
     void remove_entities(ResolutionCommitInputs inputs);
     void finish_action();
 
@@ -68,7 +66,7 @@ struct Sim {
     /* **************************************** */
     void handle_dead_entities(ResolutionCommitInputs inputs);
 
-    friend InitialisationInterface, ResolutionInterface, ResolutionCommitInterface, SpawnInterface;
+    friend InitialisationInterface, ResolutionCommitInterface, SpawnInterface;
 
     settings::PositiveHealth max_health_{Health{5000}};
 

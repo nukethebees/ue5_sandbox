@@ -3,10 +3,8 @@
 #include <ioj/frame_array.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/sim_tick.h>
 #include <ioj/vectors3f.h>
 
-#include <cstdint>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -16,9 +14,7 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-class DamageQueue;
 class EntityLedger;
-struct EntityDeathInfo;
 struct EntityTables;
 struct SimClock;
 struct SpatialQueryManager;
@@ -57,13 +53,6 @@ struct ActionInputs {
     std::span<EntityId const> pending_fire_ids;
     EntityTables const& entity_tables;
     std::span<Team const> teams;
-};
-
-struct ResolutionInputs {
-    EntityTables& entity_tables;
-    DamageQueue const& damage_queue;
-    std::pmr::vector<EntityId>& removals;
-    EntityDeathInfo& entity_death_info;
 };
 
 struct ResolutionCommitInputs {

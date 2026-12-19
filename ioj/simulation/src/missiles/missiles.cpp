@@ -2,13 +2,9 @@
 
 #include <ioj/duration.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/explosions/explosions.h>
-#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/time/sim_clock.h>
 
 #include <algorithm>
@@ -69,21 +65,8 @@ void Missiles::expire(DamageQueue& damage) {
     }
 }
 
-void Missiles::resolve(EntityTables& tables,
-                       DamageQueue const& damage,
-                       ExplosionSystem& blasts,
-                       EntityDeathInfo& deaths,
-                       std::pmr::vector<EntityId>& removals) {
-    auto const first{removals.size()};
-    resolve_damage_events(damage.events_for(EntityType::Missile), tables, removals, deaths);
-
-    auto const sources{entities_.const_view().instigator_ids()};
-    auto const rows{tables.rows(EntityType::Missile)};
-    auto const locations{tables.locations(EntityType::Missile)};
-    for (auto const id : std::span{removals}.subspan(first)) {
-        auto const row{rows[id.index()]};
-        blasts.enqueue({locations[row], BlastKind::Missile, sources[local_rows_[id]]});
-    }
+auto Missiles::launcher_id(EntityId const missile) const -> EntityId {
+    return entities_.const_view().instigator_ids()[local_rows_[missile]];
 }
 
 void Missiles::commit_removals(EntityTables& tables, std::span<EntityId const> removals) {

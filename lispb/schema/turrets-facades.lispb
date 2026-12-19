@@ -8,7 +8,6 @@
   spawned_entity_span
   turret_spawn_view
   turrets_resolution_commit_inputs
-  turrets_resolution_inputs
   turrets_sim
   turrets_thinking_inputs)
 
@@ -23,10 +22,6 @@
   (method think Void (parameter inputs (type-ref turrets_thinking_inputs :const true)))
   (method generate_fire_commands Void
     (parameter inputs (type-ref turrets_thinking_inputs :const true))))
-
-(phase-interface ResolutionInterface turrets_sim
-  (method resolve_damage_events Void
-    (parameter inputs (type-ref turrets_resolution_inputs :const true))))
 
 (phase-interface ResolutionCommitInterface turrets_sim
   (method remove_entities Void
@@ -47,6 +42,6 @@
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/turrets/phase_interface.h"
     (namespace ioj::sim::turrets InitialisationInterface PreparationInterface ThinkingInterface
-      ResolutionInterface ResolutionCommitInterface))
+      ResolutionCommitInterface))
   (header "ioj/simulation/include/ioj/sim/turrets/spawn_interface.h"
     (namespace ioj::sim::turrets SpawnInterface)))

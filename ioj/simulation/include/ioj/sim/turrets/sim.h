@@ -22,7 +22,6 @@ namespace ioj::sim::turrets {
 class InitialisationInterface;
 class PreparationInterface;
 class ThinkingInterface;
-class ResolutionInterface;
 class ResolutionCommitInterface;
 class SpawnInterface;
 
@@ -56,7 +55,6 @@ struct Sim {
     void prepare_tick();
     void think(ThinkingInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
-    void resolve_damage_events(ResolutionInputs inputs);
     void remove_entities(ResolutionCommitInputs inputs);
     void finish_action();
 
@@ -88,7 +86,7 @@ struct Sim {
     /* **************************************** */
     void handle_dead_entities(ResolutionCommitInputs inputs);
 
-    friend InitialisationInterface, PreparationInterface, ThinkingInterface, ResolutionInterface,
+    friend InitialisationInterface, PreparationInterface, ThinkingInterface,
         ResolutionCommitInterface, SpawnInterface;
 
     TurretSimConfig config_{};

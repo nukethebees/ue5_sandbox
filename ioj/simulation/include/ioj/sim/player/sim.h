@@ -35,7 +35,6 @@ class InitialisationInterface;
 class PreparationInterface;
 class ThinkingInterface;
 class ActionInterface;
-class ResolutionInterface;
 
 struct PlayerSpawnData {
     PlayerSimConfig config;
@@ -115,7 +114,7 @@ struct Sim {
     void prepare_tick(float dt);
     void think(float dt, EntityTables const& tables, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
-    void resolve_damage_events(ResolutionInputs inputs, EntityTables& tables);
+    void apply_health_changes(EntityTables& tables);
     void retire(EntityTables& tables, std::span<EntityId const> removals);
 
     /* **************************************** */
@@ -141,7 +140,7 @@ struct Sim {
     // Dependencies and internal state
     /* **************************************** */
     friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
-        ResolutionInterface, sim::LevelSim;
+        sim::LevelSim;
 
     FlightControllerState controller_{};
     PlayerResourceState resources_{};

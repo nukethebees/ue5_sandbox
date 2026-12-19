@@ -8,14 +8,11 @@
 
 #include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
-class ExplosionSystem;
 struct EntityTables;
 class EntityLedger;
 class DamageQueue;
-struct EntityDeathInfo;
 struct SimClock;
 
 // Advances unguided projectiles independently of their launchers.
@@ -27,11 +24,7 @@ class Missiles {
         launches_.add(origin, direction, instigator);
     }
     void expire(DamageQueue& damage);
-    void resolve(EntityTables& tables,
-                 DamageQueue const& damage,
-                 ExplosionSystem& blasts,
-                 EntityDeathInfo& deaths,
-                 std::pmr::vector<EntityId>& removals);
+    auto launcher_id(EntityId missile) const -> EntityId;
     void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
     auto entities() const { return entities_.const_view(); }
 

@@ -1,16 +1,11 @@
-#include "ioj/sim/batch_operations.h"
-
 #include <ioj/column_math.h>
-#include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_access.h>
-#include <ioj/sim/entities/entity_death_info.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_runs.h>
-#include <ioj/sim/entities/health.h>
-#include <ioj/sim/profiling.h>
+#include <ioj/sim/entities/entity_tables.h>
 
 #include <cassert>
-#include <vector>
+#include <cstdint>
+#include <span>
 
 namespace ioj::sim {
 namespace {
@@ -65,40 +60,6 @@ void gather_motion(EntityTables const& tables,
         if (!found.empty()) {
             found[dest] = false;
         }
-    }
-}
-
-void resolve_damage_events(DamageBatch damage,
-                           EntityTables& tables,
-                           std::pmr::vector<EntityId>& removals,
-                           EntityDeathInfo& deaths) {
-    SANDBOX_PROFILE_SCOPE("resolve_damage_events");
-    if (damage.recipients.empty()) {
-        return;
-    }
-
-    auto const events{damage.events.resolve()};
-    auto const ids{events.damaged_entities()};
-    auto const amounts{events.damage_amounts()};
-    auto const instigators{events.instigators()};
-    auto const type{ids.front().entity_type()};
-    auto const healths{tables.healths()};
-    auto const locations{tables.locations(type)};
-    auto const rows{tables.rows(type)};
-    for (auto const range : damage.recipients) {
-        auto const id{ids[range.offset]};
-        auto lethal{range.offset};
-        if (is_team_agent(type)) {
-            lethal = apply_damage(healths[team_agent_index(id)], amounts, range);
-            if (lethal == range.end()) {
-                continue;
-            }
-        }
-
-        auto const killer{type == EntityType::Mine ? EntityId{} : instigators[lethal]};
-        auto const reason{killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown};
-        deaths.add(reason, id, killer, locations[rows[id.index()]]);
-        removals.push_back(id);
     }
 }
 }

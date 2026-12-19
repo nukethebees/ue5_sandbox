@@ -278,11 +278,12 @@ flowchart TD
     Contact --> Queue[Damage queue]
     Laser[Laser hit] --> Queue
     Expiry[120 seconds in simulation ticks] --> Queue
-    Queue --> Gather[Count and gather simultaneous hits by victim ID]
-    Gather --> Death[Resolve once per victim]
-    Death -->|missile or mine destroyed| Pending[Queue blast with instigator]
+    Queue --> Damage[Traverse queued events once and apply positive damage to live entities]
+    Damage -->|lethal hit| Death[Record death immediately in the ledger and frame events]
+    Death -->|missile or mine destroyed| Pending[Queue blast]
     Death -->|capital destroyed| Effect[Visual effect only]
-    Death --> Commit[Remove at resolution commit]
+    Death --> Conditions[Evaluate conditions before retirement]
+    Conditions --> Commit[Retire dead entities in ResolutionCommit]
     Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
     Blast --> Queue
     Blast --> Effect

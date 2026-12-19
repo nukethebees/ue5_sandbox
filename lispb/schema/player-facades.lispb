@@ -1,11 +1,6 @@
 (import common-scalars Float32 Void)
 (import phase-interface phase-interface)
-(import sandbox-types
-  player_action_inputs
-  player_resolution_inputs
-  player_sim
-  player_spawn_data
-  sim_clock)
+(import sandbox-types player_action_inputs player_sim player_spawn_data sim_clock)
 
 (phase-interface InitialisationInterface player_sim
   (method initialise Void
@@ -27,11 +22,6 @@
 (phase-interface ActionInterface player_sim
   (method apply_movement Void (parameter inputs (type-ref player_action_inputs :const true))))
 
-(phase-interface ResolutionInterface player_sim
-  (method resolve_damage_events Void
-    (parameter inputs (type-ref player_resolution_inputs :const true))
-    (parameter tables (type-ref EntityTables :form reference))))
-
 (external-type EntityLedger)
 (external-type EntityTables)
 (external-type PlayerEvents)
@@ -42,4 +32,4 @@
   (map PlayerEvents "PlayerEvents")
   (header "ioj/simulation/include/ioj/sim/player/phase_interface.h"
     (namespace ioj::sim::player InitialisationInterface PreparationInterface ThinkingInterface
-      ActionInterface ResolutionInterface)))
+      ActionInterface)))

@@ -3,10 +3,13 @@
 #include <ioj/frame_array.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/collision_types.h>
-#include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/entity_life_state.h>
+#include <ioj/sim/entities/health.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
@@ -232,7 +235,6 @@ void LevelSim::advance_tick(float const tick_period) {
     }
 
     {
-        std::pmr::vector<EntityId> missile_removals{&memory_manager_.tick_memory()};
         std::pmr::vector<lasers::LaserIndex> laser_removals{&memory_manager_.tick_memory()};
         {
             FrameArray<EntityId> fighter_fire_ids{&memory_manager_.tick_memory()};
@@ -343,58 +345,18 @@ void LevelSim::advance_tick(float const tick_period) {
         }
 
         {
-            capital_ships::ResolutionInterface capital_ships_phase{capital_ships_simulation_};
-            fighters::ResolutionInterface fighters_phase{fighters_simulation_};
-            turrets::ResolutionInterface turrets_phase{turrets_simulation_};
             auto& phase_memory{memory_manager_.phase_memory()};
-            std::pmr::vector<EntityId> player_removals{&memory_manager_.tick_memory()};
-            std::pmr::vector<EntityId> mine_removals{&memory_manager_.tick_memory()};
-            std::pmr::vector<EntityId> fighter_removals{&memory_manager_.tick_memory()};
-            std::pmr::vector<EntityId> capital_removals{&memory_manager_.tick_memory()};
-            std::pmr::vector<EntityId> turret_removals{&memory_manager_.tick_memory()};
+            auto removals{make_enum_array<EntityType>(
+                [&] { return std::pmr::vector<EntityId>{&memory_manager_.tick_memory()}; })};
 
             SANDBOX_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
 
             {
                 FrameScratchScope scratch_scope{phase_memory};
-                auto& deaths{frame_events_.deaths};
-                auto const first_death{deaths.num()};
-
-                damage_queue_.prepare(entity_tables_, &phase_memory);
-                assert(std::ranges::all_of(damage_queue_.all_events().const_view().damage_amounts(),
-                                           [](auto amount) { return amount >= 0; }));
-
-                capital_ships::ResolutionInputs const capital_inputs{
-                    entity_tables_, damage_queue_, capital_removals, deaths};
-                fighters::ResolutionInputs const fighter_inputs{
-                    entity_tables_, damage_queue_, fighter_removals, deaths};
-                turrets::ResolutionInputs const turret_inputs{
-                    entity_tables_, damage_queue_, turret_removals, deaths};
-
-                if (ship) {
-                    player::ResolutionInputs const inputs{damage_queue_, player_removals, deaths};
-                    player::ResolutionInterface{*ship}.resolve_damage_events(inputs,
-                                                                             entity_tables_);
-                }
-                capital_ships_phase.resolve_damage_events(capital_inputs);
-                auto const first_fighter{deaths.num()};
-                fighters_phase.resolve_damage_events(fighter_inputs);
-                auto const fighter_count{deaths.num() - first_fighter};
-                turrets_phase.resolve_damage_events(turret_inputs);
-                missiles_.resolve(
-                    entity_tables_, damage_queue_, explosions_, deaths, missile_removals);
-                mines_.resolve(entity_tables_, damage_queue_, explosions_, deaths, mine_removals);
-
-                {
-                    SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
-                    auto const count{deaths.num() - first_death};
-                    auto const tick{clock_.get_completed_ticks()};
-                    entity_ledger_.record_deaths(
-                        entity_tables_.teams(), deaths.const_view(first_death, count), tick);
-                    if (fighter_count != 0) {
-                        task_manager_.unregister_dead_fighters(entity_ledger_);
-                    }
+                resolve_damage(ship, removals);
+                if (!removals[EntityType::Fighter].empty()) {
+                    task_manager_.unregister_dead_fighters(entity_ledger_);
                 }
 
                 // Evaluate final health and deaths before retirement.
@@ -421,12 +383,18 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, entity_tables_.teams(), clock_, fighter_removals};
+                    entity_tables_, entity_tables_.teams(), clock_, removals[EntityType::Fighter]};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
-                    entity_tables_, frame_events_.capital_changes, clock_, capital_removals};
-                turrets::ResolutionCommitInputs const turret_inputs{
-                    entity_tables_, frame_events_.turret_changes, clock_, turret_removals};
+                    entity_tables_,
+                    frame_events_.capital_changes,
+                    clock_,
+                    removals[EntityType::CapitalShip]};
+                turrets::ResolutionCommitInputs const turret_inputs{entity_tables_,
+                                                                    frame_events_.turret_changes,
+                                                                    clock_,
+                                                                    removals[EntityType::Turret]};
 
+                auto const& player_removals{removals[EntityType::PlayerShip]};
                 if (!player_removals.empty()) {
                     ship->retire(entity_tables_, player_removals);
                 }
@@ -434,8 +402,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_instances({laser_removals, clock_});
-                missiles_.commit_removals(entity_tables_, missile_removals);
-                mines_.commit_removals(entity_tables_, mine_removals);
+                missiles_.commit_removals(entity_tables_, removals[EntityType::Missile]);
+                mines_.commit_removals(entity_tables_, removals[EntityType::Mine]);
             }
 
             capital_ships_commit.finish_action();
@@ -448,6 +416,72 @@ void LevelSim::advance_tick(float const tick_period) {
     }
     memory_manager_.tick_memory().reset();
     memory_manager_.phase_memory().reset();
+}
+
+void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
+    SANDBOX_PROFILE_SCOPE("LevelSim::resolve_damage");
+    auto const teams{entity_tables_.teams()};
+    auto const tick{clock_.get_completed_ticks()};
+
+    auto const record_death{[&](EntityId victim, EntityId instigator, std::uint32_t row) {
+        auto const type{victim.entity_type()};
+        auto const location{entity_tables_.locations(type)[row]};
+        auto const killer{type == EntityType::Mine ? EntityId{} : instigator};
+        entity_ledger_.record_death(teams, victim, killer, location, tick, frame_events_.deaths);
+        removals[type].push_back(victim);
+
+        switch (type) {
+            case EntityType::Mine:
+                explosions_.enqueue({location, BlastKind::Mine});
+                break;
+            case EntityType::Missile:
+                explosions_.enqueue({location, BlastKind::Missile, missiles_.launcher_id(victim)});
+                break;
+            default:
+                break;
+        }
+    }};
+
+    if (ship) {
+        ship->apply_health_changes(entity_tables_);
+        if (!ship->is_alive(entity_tables_)) {
+            record_death(ship->unique_entity_id, {}, 0);
+        }
+    }
+
+    auto const events{damage_queue_.all_events().const_view().resolve()};
+    auto const ids{events.damaged_entities()};
+    auto const amounts{events.damage_amounts()};
+    auto const instigators{events.instigators()};
+    auto const states{entity_ledger_.history().life_state()};
+    auto const rows{entity_tables_.rows()};
+    auto const healths{entity_tables_.healths()};
+    auto const count{events.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        auto const amount{amounts[i]};
+        assert(amount >= 0);
+        if (amount == 0) {
+            continue;
+        }
+
+        auto const id{ids[i]};
+        assert(is_entity_identity_offset(id));
+        auto const index{entity_ledger_.history_index(id)};
+        if (index == EntityLedger::invalid_history_index ||
+            rows[index] == EntityTables::missing_row || states[index] != LifeState::Alive) {
+            continue;
+        }
+
+        if (is_team_agent(id.entity_type())) {
+            auto& health{healths[team_agent_index(id)]};
+            health.set_value(health.value() - amount);
+            if (is_alive(health)) {
+                continue;
+            }
+        }
+
+        record_death(id, instigators[i], rows[index]);
+    }
 }
 
 /* **************************************** */

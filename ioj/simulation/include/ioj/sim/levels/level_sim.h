@@ -1,9 +1,11 @@
 #pragma once
 #include <ioj/column_math.h>
+#include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
@@ -31,6 +33,7 @@
 #include <memory_resource>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace ioj::sim {
 
@@ -119,6 +122,8 @@ struct LevelSim {
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
     auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
+    using Removals = EnumArray<std::pmr::vector<EntityId>, EntityType>;
+
     friend LevelReadAccess;
 
     /* **************************************** */
@@ -131,6 +136,7 @@ struct LevelSim {
     // Tick phases
     /* **************************************** */
     void advance_tick(float tick_period);
+    void resolve_damage(player::Sim* ship, Removals& removals);
 
     void detect_and_handle_overlaps(FrameMemoryResource& scratch);
 

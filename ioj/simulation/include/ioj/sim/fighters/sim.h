@@ -28,7 +28,6 @@ class InitialisationInterface;
 class PreparationInterface;
 class ThinkingInterface;
 class ActionInterface;
-class ResolutionInterface;
 class ResolutionCommitInterface;
 
 // Simulate fighter behaviour across tick phases.
@@ -71,7 +70,6 @@ struct Sim {
     void plan_movement(ThinkingInputs inputs);
     void emit_fire_commands(ActionInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
-    void resolve_damage_events(ResolutionInputs inputs);
     void remove_entities(ResolutionCommitInputs inputs);
     void finish_action();
 
@@ -120,7 +118,7 @@ struct Sim {
     void refresh_target_data(ThinkingInputs inputs);
 
     friend sim::LevelSpawnManager, InitialisationInterface, PreparationInterface, ThinkingInterface,
-        ActionInterface, ResolutionInterface, ResolutionCommitInterface;
+        ActionInterface, ResolutionCommitInterface;
 
     RuntimeConfig config_{};
     TeamCounts live_carrier_fighters_{};

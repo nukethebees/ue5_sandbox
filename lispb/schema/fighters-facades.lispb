@@ -4,7 +4,6 @@
 (import sandbox-types
   fighters_action_inputs
   fighters_resolution_commit_inputs
-  fighters_resolution_inputs
   fighters_sim
   fighters_thinking_inputs
   sim_clock)
@@ -24,10 +23,6 @@
 (phase-interface ActionInterface fighters_sim
   (method emit_fire_commands Void (parameter inputs (type-ref fighters_action_inputs :const true))))
 
-(phase-interface ResolutionInterface fighters_sim
-  (method resolve_damage_events Void
-    (parameter inputs (type-ref fighters_resolution_inputs :const true))))
-
 (phase-interface ResolutionCommitInterface fighters_sim
   (method remove_entities Void
     (parameter inputs (type-ref fighters_resolution_commit_inputs :const true)))
@@ -36,4 +31,4 @@
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/phase_interface.h"
     (namespace ioj::sim::fighters InitialisationInterface PreparationInterface ThinkingInterface
-      ActionInterface ResolutionInterface ResolutionCommitInterface)))
+      ActionInterface ResolutionCommitInterface)))

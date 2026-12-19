@@ -4,12 +4,10 @@
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/batch_operations.h>
-#include <ioj/sim/damage_queue.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/missiles/missiles.h>
@@ -182,10 +180,9 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
 
     input_queue_.clear_events();
 }
-// Resolution
-void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
+// Resolution
+void Sim::apply_health_changes(EntityTables& tables) {
     auto& health{tables.healths()[team_agent_index(unique_entity_id)]};
     for (auto const delta : health_changes_) {
         health = std::min(Health{health.value() + delta.value()}, max_health_);
@@ -193,17 +190,8 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
             break;
         }
     }
-    health_changes_.clear();
 
-    constexpr auto type{EntityType::PlayerShip};
-    if (is_dead(health)) {
-        inputs.deaths.add(
-            DeathReason::Unknown, unique_entity_id, EntityId{}, tables.locations(type)[0]);
-        inputs.removals.push_back(unique_entity_id);
-        return;
-    }
-    sim::resolve_damage_events(
-        inputs.damage_queue.events_for(type), tables, inputs.removals, inputs.deaths);
+    health_changes_.clear();
 }
 
 void Sim::retire(EntityTables& tables, std::span<EntityId const> removals) {

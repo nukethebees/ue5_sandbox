@@ -2,9 +2,6 @@
 
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/batch_operations.h>
-#include <ioj/sim/damage_queue.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/health.h>
@@ -32,16 +29,6 @@ void Sim::initialise(settings::PositiveHealth const max_health) {
 /* **************************************** */
 // Sim phases
 /* **************************************** */
-// Resolution
-void Sim::resolve_damage_events(ResolutionInputs const inputs) {
-
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::resolve_damage_events");
-    sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::CapitalShip),
-                               inputs.tables,
-                               inputs.removals,
-                               inputs.entity_death_info);
-}
-
 // ResolutionCommit
 void Sim::remove_entities(ResolutionCommitInputs const inputs) {
     assert(is_removal_allowed(inputs.clock));
