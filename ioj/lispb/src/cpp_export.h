@@ -4,7 +4,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/index.h>
-#include <lispb/indexed_column.h>
 #include <lispb/type_expressions.h>
 
 #include <map>
@@ -33,7 +32,7 @@ struct CppExport {
     };
 
     std::map<TypeId, Representation> representations;
-    IndexedColumn<ResolvedHeader, OneBasedIndex<HeaderId>> headers;
+    std::vector<ResolvedHeader> headers;
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
 
@@ -46,7 +45,7 @@ struct CppExport {
     auto owner(TypeId id) const -> HeaderId { return representation(id).header; }
     auto mapped(TypeId id) const -> bool {
         auto const rep{representation(id)};
-        return rep.type != CppTypeId{} && !rep.header.value;
+        return rep.type != CppTypeId{} && rep.header == HeaderId{};
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
     auto resolve(Diagnostics& diagnostics,

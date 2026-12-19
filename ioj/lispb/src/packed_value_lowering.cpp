@@ -155,7 +155,7 @@ class PackedEmitter : public CppIRBuilder {
     auto value_type(TypeId logical, bool payload = false) -> CppTypeId {
         if (typed(logical, payload) || logical == TypeId::boolean() ||
             context_.output.mapped(logical) ||
-            (logical.kind() == K::enum_ && context_.output.owner(logical).value)) {
+            (logical.kind() == K::enum_ && context_.output.owner(logical) != HeaderId{})) {
             return context_.resolve(TypeExpression{logical});
         }
         if (composite(logical.kind())) {

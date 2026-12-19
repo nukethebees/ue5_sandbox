@@ -35,7 +35,7 @@ auto record_reader_header_path(std::string_view header) -> std::string {
 
 auto generates_reader(LoweringContext const& ctx, HeaderId header) -> bool {
     auto const& records{ctx.graph.records};
-    for (auto const type : ctx.output.headers[header].order) {
+    for (auto const type : ctx.output.headers[header.value].order) {
         if (type.kind() != LanguageKeyword::record || !records.s7_projection[type.index()]) {
             continue;
         }
@@ -121,7 +121,8 @@ class ModuleAssembler : public CppIRBuilder {
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
             NodeListBuilder reader;
-            reader.add(include(ctx.output.headers[ctx.header].include_path, IncludeStyle::quoted));
+            reader.add(
+                include(ctx.output.headers[ctx.header.value].include_path, IncludeStyle::quoted));
             reader.add(include_dependencies());
 
             for (auto const include_value : reader_includes(ctx)) {
@@ -155,9 +156,10 @@ class ModuleAssembler : public CppIRBuilder {
             }
 
             auto const provider{ctx.output.owner(type)};
-            if (provider.value && provider != ctx.header && generates_reader(ctx, provider)) {
+            if (provider != HeaderId{} && provider != ctx.header &&
+                generates_reader(ctx, provider)) {
                 add(store_text(record_reader_header_path(
-                    ctx.text(ctx.output.headers[provider].include_path))));
+                    ctx.text(ctx.output.headers[provider.value].include_path))));
                 return;
             }
 
@@ -172,7 +174,7 @@ class ModuleAssembler : public CppIRBuilder {
             }
         };
 
-        for (auto const type : ctx.output.headers[ctx.header].order) {
+        for (auto const type : ctx.output.headers[ctx.header.value].order) {
             visit(visit, type);
         }
         return includes;

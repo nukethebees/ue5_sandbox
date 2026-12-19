@@ -27,6 +27,7 @@
 #include <lispb/type_graph.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <iterator>
@@ -53,7 +54,7 @@ class ModuleLowering : public CppIRBuilder {
                                         CppExport const& output) -> detail::DeclarationEmission {
         NodeListBuilder decls;
 
-        for (auto node : output.headers[header].forwards) {
+        for (auto node : output.headers[header.value].forwards) {
             decls.add(forward_declaration(name(graph.name(node))));
         }
 
@@ -218,8 +219,10 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
     ModuleLowering emitter{ir};
     std::vector<CppFileDefinition> result;
     detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output)};
-    for (auto const& header : ctx.output.headers) {
-        ++ctx.header.value;
+    auto const header_count{ctx.output.headers.size()};
+    for (std::uint32_t row{}; row < header_count; ++row) {
+        ctx.header = HeaderId{row};
+        auto const& header{ctx.output.headers[row]};
         auto const& decls{header.order};
         std::vector<detail::DeclarationEmission> emissions;
         emissions.reserve(decls.size() + 1);

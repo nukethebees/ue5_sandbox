@@ -61,7 +61,7 @@ class SoaLowering : public CppIRBuilder {
 
   private:
     auto schema_namespace(LoweringContext& ctx, TypeId schema) -> std::string {
-        auto const scope{ctx.output.headers[ctx.output.owner(schema)].file.namespace_name};
+        auto const scope{ctx.output.headers[ctx.output.owner(schema).value].file.namespace_name};
         return (scope.value ? ctx.text(scope) + "::" : "") +
                soa_namespace_name(ctx.text(ctx.graph.name(schema)));
     }
@@ -287,7 +287,7 @@ class SoaLowering : public CppIRBuilder {
 
             auto const target{ctx.output.owner(child)};
             if (target != ctx.header) {
-                deps.push_back(ctx.output.headers[target].include_path);
+                deps.push_back(ctx.output.headers[target.value].include_path);
             }
         }
 

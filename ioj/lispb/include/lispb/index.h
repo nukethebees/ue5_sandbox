@@ -4,11 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 
 namespace lispb {
 
 // DefaultValue preserves the owning store's empty/default index convention.
-template <typename Tag, std::uint32_t DefaultValue = 0>
+template <typename Tag, std::uint32_t DefaultValue = std::numeric_limits<std::uint32_t>::max()>
 struct Index {
     std::uint32_t value{DefaultValue};
     constexpr auto operator<=>(Index const&) const = default;

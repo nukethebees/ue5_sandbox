@@ -10,8 +10,11 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
+#include <cassert>
+#include <cstdint>
 #include <filesystem>
 #include <format>
+#include <limits>
 #include <set>
 #include <span>
 #include <string_view>
@@ -93,7 +96,7 @@ auto storage_bits(std::uint32_t bits) -> std::uint32_t {
 }
 
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
-    return owner(type).value &&
+    return owner(type) != HeaderId{} &&
            (type.kind() == K::tagged_union || type.kind() == K::integer_scalar ||
             (type.kind() == K::record && graph.records.packed[type.index()]));
 }
@@ -123,8 +126,8 @@ auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId 
     if (!suffix.empty()) {
         type = types.decorate(type, "", suffix);
     }
-    if (group.value && rep.header.value && group != rep.header) {
-        auto const dependency{headers[rep.header].include_path};
+    if (group != HeaderId{} && rep.header != HeaderId{} && group != rep.header) {
+        auto const dependency{headers[rep.header.value].include_path};
         type = types.with_dependencies(type, std::span{&dependency, 1});
     }
 
@@ -163,10 +166,12 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         representations[id] = {types.intern(name, includes), {}};
     }
 
-    headers.reserve(requests.headers.size());
+    auto const header_count{requests.headers.size()};
+    assert(header_count <= std::numeric_limits<std::uint32_t>::max());
+    headers.reserve(header_count);
     for (auto& request : requests.headers) {
-        auto& header{headers.emplace_back()};
         HeaderId const group{static_cast<std::uint32_t>(headers.size())};
+        auto& header{headers.emplace_back()};
         header.file = std::move(request.file);
         header.include_path = strings.intern(module_include_path(text(header.file.header)));
         auto const scope{header.file.namespace_name};
@@ -180,7 +185,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     }
 
     for (auto target : post_targets) {
-        if (!owner(target).value) {
+        if (owner(target) == HeaderId{}) {
             return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
                 {}, text(graph.name(target)), "post");
         }
@@ -205,14 +210,15 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             auto const nested{owner.kind() == K::table && use == Use::member &&
                               target.kind() == K::table && ref.plain()};
             auto const encoded{use == Use::encoded};
-            if (group.value && rep.type == CppTypeId{} && !encoded && !nested) {
+            if (group != HeaderId{} && rep.type == CppTypeId{} && !encoded && !nested) {
                 return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
                     {}, text(graph.name(target)), label);
             }
 
-            auto const eligible{rep.header.value && can_forward_declare(target) && !ref.by_value()};
-            if (group.value && eligible && group == rep.header) {
-                auto& forwards{headers[group].forwards};
+            auto const eligible{rep.header != HeaderId{} && can_forward_declare(target) &&
+                                !ref.by_value()};
+            if (group != HeaderId{} && eligible && group == rep.header) {
+                auto& forwards{headers[group.value].forwards};
                 if (!std::ranges::contains(forwards, target)) {
                     forwards.push_back(target);
                 }
@@ -221,7 +227,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             if (target != owner) {
                 edges.emplace_back(slot, target);
             }
-            if (group.value && rep.header.value && !eligible &&
+            if (group != HeaderId{} && rep.header != HeaderId{} && !eligible &&
                 (owner.kind() == K::enum_array || (owner.kind() == K::record && !encoded) ||
                  (owner.kind() == K::table && use == Use::member))) {
                 complete.emplace_back(slot, target);
@@ -275,7 +281,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         if (packed_owner(graph, owner)) {
             auto visit = [&](auto&& self, TypeId type, bool payload) -> void {
                 auto const typed{packed_owner(graph, type)};
-                if (type != owner && this->owner(type).value &&
+                if (type != owner && this->owner(type) != HeaderId{} &&
                     (type.kind() == K::enum_ ||
                      (typed && (payload || type.kind() != K::integer_scalar)))) {
                     complete.emplace_back(slot, type);
@@ -306,10 +312,10 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         lispb::detail::dependency_ranges(graph.slot_count(), std::move(complete), false)};
     RETURN_IF_ERROR(check_complete(diagnostics, graph, *this, types, required));
 
-    HeaderId group;
-    for (auto const& request : requests.headers) {
-        ++group.value;
-        auto& ordered{headers[group].order};
+    for (std::uint32_t row{}; row < header_count; ++row) {
+        HeaderId const group{row};
+        auto const& request{requests.headers[row]};
+        auto& ordered{headers[row].order};
         std::set<TypeId> seen;
         auto visit = [&](auto&& self, TypeId declaration) -> void {
             if (!seen.insert(declaration).second) {
