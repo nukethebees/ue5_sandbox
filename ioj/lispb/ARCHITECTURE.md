@@ -19,10 +19,15 @@ flowchart LR
     Graph & S7 --> Reference["Scheme reference"]
     Graph & Semantic --> Export["C++ export"]
     Requests --> Export
-    Export -->|Representations and ordered posts| Lowering
+    Export -->|Validated requests and representations| Lowering["Lower each declaration once"]
     Graph & Semantic --> Lowering
-    Graph & S7 & Export --> Readers[Native S7 schemas and readers] --> IR
-    Lowering --> IR["Typed C++ IR"]
+    Lowering --> Visit["Visit required definitions across headers"]
+    Visit -->|Unvisited| Lowering
+    Visit -->|Active| Cycle["Report qualified definition cycle"]
+    Visit -->|Requirements complete| Append["Append emission to owning header"]
+    Append --> Assembly["Assemble headers with forward declarations"]
+    Assembly & S7 --> Readers[Native S7 schemas and readers] --> IR
+    Assembly --> IR["Typed C++ IR"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files on disk"]
     Comparison -->|Check| Report["Report missing or changed files"]
@@ -42,8 +47,9 @@ flowchart LR
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | S7 export | Bind after logical resolution. Store type IDs, optional tag overrides, flags, reader includes and field ranges in parallel columns. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
-| C++ export | Resolve representations, ownership, dependencies, includes, forward declarations and definition order. Check authored identifiers, module-level names, SoA names and packed encodings. |
-| Lowering | Build typed IR from the completed export, type graph and semantic model. Resolve reader includes when assembling a reader header. Append matching raw posts in encounter order to records and packed values. |
+| C++ export | Assign representations, header owners and include paths. Validate names, required representations, nested table ownership, packed widths and invalid storage values. |
+| Lowering | Resolve emitted types, collect same-header forward declarations and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
+| Header assembly | Prepend forward declarations and use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
 
@@ -70,20 +76,20 @@ flowchart TD
         Analysis --> Requests["Bound C++ requests"]
         Analysis --> S7["S7Exports"]
     end
-    Requests -->|Move file options, post targets and fragments| Export
-    Graph & Semantic --> Export["C++ representations and emission decisions"]
+    Requests -->|Move file options, declarations and posts| Export
+    Graph & Semantic --> Export["Validated C++ representations and ownership"]
     Graph & S7 --> Scheme["Scheme constructors"]
     Graph & S7 --> Reference["Scheme reference"]
     Caller -->|Reference path and root tags| Reference
-    Export --> IR["C++ IR"]
-    Graph & Semantic --> IR
-    Graph & S7 & Export --> IR
+    Export & Graph & Semantic --> Lowering["Traversal state and per-header emissions"]
+    Lowering & S7 --> IR["C++ IR"]
     IR -->|Move out| Result["Caller owns artifacts"]
     Caller -->|Publication options| Publication
     Result --> Publication
 ```
 
-Each exported header owns its file options, include path, definition order and forward declarations.
+Each header owns its file options, include path and forward declarations. Lowering reuses the
+requested declaration list for definition order. Only active declarations retain required type IDs.
 Diagnostics, source file IDs, spans and macro expansion records remain valid until the next
 compilation reset. Interned strings and unsaved overlays survive the reset.
 
@@ -145,7 +151,12 @@ flowchart LR
     Types --> Export
     Members & Tags --> Fields["Walk members with offsets, prefixes and active cases"]
     Widths --> Fields
-    Fields --> IR["C++ IR"]
+    Fields --> Resolve["Resolve emitted type expressions"]
+    Resolve -->|Generated definition required| Visit["Visit before appending current emission"]
+    Resolve -->|Eligible local pointer or reference| Forward["Deduplicate forward declarations"]
+    Resolve --> IR["C++ IR"]
+    Visit & Forward --> IR
+    IR --> Includes["Collect include paths during rendering"]
     Domains["Integer ranges and enum codes"] --> Fields
     S7["S7Exports"] & Members --> Schema["One field per member in declaration order"]
     Schema --> Reference["Scheme reference"]
@@ -160,11 +171,11 @@ flowchart LR
     Types --> Columns["Direct table columns"]
     Columns --> Walk["Visit plain nested tables in declaration order"]
     Walk --> Names["Validate generated names"]
-    Walk --> Views["Layout, views and equivalent values"] --> IR
+    Walk --> Views["Layout, nested schemas, views and equivalent values"] --> Resolve
     Types --> Groups["Authored group memberships and range requests"]
     Groups --> Ordered["Declaration order with aliases"] --> IR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR
-    Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> IR
+    Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> Resolve
 ```
 
 The native reader and writer use field index `i` for member `i`. The generic reader decodes into
