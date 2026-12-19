@@ -6,6 +6,7 @@
 #include <lispb/schema_indices.h>
 
 #include <string>
+#include <vector>
 
 namespace lispb {
 class SemanticModel;
@@ -25,9 +26,10 @@ struct LoweringContext {
     SemanticModel const& semantic;
     HeaderId header;
     CppExport output;
+    std::vector<TypeId> required;
 
     auto spelling(TypeId type) const -> std::string;
-    auto resolve(TypeExpression expression) const -> CppTypeId;
+    auto resolve(TypeExpression expression) -> CppTypeId;
     auto text(StringId value) const -> std::string;
 };
 

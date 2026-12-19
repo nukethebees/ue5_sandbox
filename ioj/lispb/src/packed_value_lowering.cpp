@@ -9,7 +9,9 @@
 #include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/declaration_schema.h>
+#include <lispb/diagnostics.h>
 #include <lispb/enums.h>
+#include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
@@ -44,7 +46,8 @@ class PackedEmitter : public CppIRBuilder {
         , type_{type}
         , name_{ctx.text(graph_.name(type))} {}
 
-    auto emit() -> Nodes {
+    auto emit() -> ErrorOr<Nodes> {
+        using Result = ErrorOr<Nodes>;
         auto const row{type_.index()};
         auto const bits{graph_.bit_width(type_)};
         auto const storage_type{std_types().integer(storage_bits(bits))};
@@ -72,8 +75,10 @@ class PackedEmitter : public CppIRBuilder {
                      member_access(named("storage"), "default_raw_value"));
         }
 
-        auto const validity{scalar_owner() ? field(type_, "value", 0, {}, true, false)
-                                           : fields(type_, "", 0, {}, true)};
+        Predicate validity;
+        ASSIGN_OR_RETURN(validity,
+                         scalar_owner() ? field(type_, "value", 0, {}, true, false)
+                                        : fields(type_, "", 0, {}, true));
         if (validity) {
             auto const base_valid{call(scope_name(type("Base"), "is_valid"), {})};
             functions_.push_back(emit_function("is_valid",
@@ -119,9 +124,10 @@ class PackedEmitter : public CppIRBuilder {
             inherited.push_back(text(symbol));
         }
         context_.ir.set_scope_bindings(record, inherited);
-        return {record,
-                static_assertion(external_template_call(
-                    "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
+        return Nodes{
+            record,
+            static_assertion(external_template_call(
+                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
     }
 
   private:
@@ -604,14 +610,16 @@ class PackedEmitter : public CppIRBuilder {
                 std::string const& prefix,
                 std::uint32_t offset,
                 Predicate guard,
-                bool writable) -> Predicate {
+                bool writable) -> ErrorOr<Predicate> {
+        using Result = ErrorOr<Predicate>;
         if (logical.kind() == K::record) {
             Predicate valid;
             for (auto member : graph_.records.members(logical)) {
                 auto const target{graph_.records.member_type.type(member)};
                 auto const check{
                     field(target, path(prefix, member), offset, guard, writable, false)};
-                valid = all({valid, check});
+                RETURN_IF_ERROR(check);
+                valid = all({valid, *check});
                 offset += graph_.bit_width(target);
             }
             return valid;
@@ -619,7 +627,7 @@ class PackedEmitter : public CppIRBuilder {
 
         auto const enumeration{graph_.tagged_unions.tags[logical.index()]};
         auto const name{prefix + "kind"};
-        field(enumeration, name, offset, guard, false, false);
+        RETURN_IF_ERROR(field(enumeration, name, offset, guard, false, false));
         offset += graph_.bit_width(enumeration);
         auto const values{graph_.enums.values(enumeration)};
         std::size_t ordinal{};
@@ -630,8 +638,13 @@ class PackedEmitter : public CppIRBuilder {
                 BinaryOperator::equal, extract(name + "_layout"), tag_code(enumeration, value))};
             Predicate check;
             if (is_valid(payload)) {
-                check = field(
-                    payload, case_path(prefix, value), offset, all({guard, active}), false, true);
+                ASSIGN_OR_RETURN(check,
+                                 field(payload,
+                                       case_path(prefix, value),
+                                       offset,
+                                       all({guard, active}),
+                                       false,
+                                       true));
             }
             cases.push_back(all({active, check}));
         }
@@ -643,7 +656,15 @@ class PackedEmitter : public CppIRBuilder {
                std::uint32_t offset,
                Predicate guard,
                bool writable,
-               bool payload) -> Predicate {
+               bool payload) -> ErrorOr<Predicate> {
+        using Result = ErrorOr<Predicate>;
+        if (logical.kind() == K::enum_ && graph_.enums.signedness[logical.index()]) {
+            return err<Result>(
+                context_.diagnostics
+                    .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
+                        {}, context_.text(graph_.name(logical))));
+        }
+
         auto const bits{graph_.bit_width(logical)};
         auto const layout{name + "_layout"};
         auto const object{typed(logical, payload)};
@@ -683,7 +704,7 @@ class PackedEmitter : public CppIRBuilder {
             return member_call(result, "is_valid");
         }
         if (raw) {
-            valid = fields(logical, name + "_", offset, guard, writable);
+            ASSIGN_OR_RETURN(valid, fields(logical, name + "_", offset, guard, writable));
             if (auto const invalid{record_invalid(logical)};
                 invalid && *invalid <= integer_mask(bits)) {
                 constant(name + "_invalid_value", type("storage_type"), literal(*invalid));
@@ -848,8 +869,11 @@ class PackedEmitter : public CppIRBuilder {
 
 } // namespace
 
-auto lower_packed_value(LoweringContext& ctx, TypeId type) -> DeclarationEmission {
-    return DeclarationEmission{.header = PackedEmitter{ctx, type}.emit()};
+auto lower_packed_value(LoweringContext& ctx, TypeId type) -> ErrorOr<DeclarationEmission> {
+    using Result = ErrorOr<DeclarationEmission>;
+    auto nodes{PackedEmitter{ctx, type}.emit()};
+    RETURN_IF_ERROR(nodes);
+    return DeclarationEmission{.header = std::move(*nodes)};
 }
 
 } // namespace lispb::cpp::detail

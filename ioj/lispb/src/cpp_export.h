@@ -18,7 +18,7 @@ class CppTypes;
 struct ResolvedHeader {
     FileOptions file;
     StringId include_path;
-    std::vector<TypeId> order;
+    std::vector<TypeId> declarations;
     std::vector<TypeId> forwards;
 };
 using HeaderId = Index<ResolvedHeader>;

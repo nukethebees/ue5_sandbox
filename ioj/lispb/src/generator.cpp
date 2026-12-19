@@ -45,6 +45,28 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     // Module emission
     /* **************************************** */
+    auto lower_declaration(detail::LoweringContext& ctx, TypeId type)
+        -> ErrorOr<detail::DeclarationEmission> {
+        switch (type.kind()) {
+            case LanguageKeyword::record:
+                if (!ctx.graph.records.packed[type.index()]) {
+                    return detail::lower_record(ctx, type);
+                }
+                [[fallthrough]];
+            case LanguageKeyword::integer_scalar:
+            case LanguageKeyword::tagged_union:
+                return detail::lower_packed_value(ctx, type);
+            case LanguageKeyword::table:
+                return detail::lower_soa_declaration(ctx, type);
+            case LanguageKeyword::enum_array:
+                return enum_array(ctx, type);
+            case LanguageKeyword::enum_:
+                return detail::lower_enum(ctx, type);
+            default:
+                std::unreachable();
+        }
+    }
+
     auto enum_array(detail::LoweringContext& ctx, TypeId array) -> detail::DeclarationEmission {
         auto const& arrays{ctx.graph.enum_arrays};
         auto const row{array.index()};
@@ -82,50 +104,69 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     }
 
     ModuleLowering emitter{ir};
-    std::vector<CppFileDefinition> result;
-    detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output)};
-    auto const header_count{ctx.output.headers.size()};
-    for (std::uint32_t row{}; row < header_count; ++row) {
-        ctx.header = HeaderId{row};
-        auto const& header{ctx.output.headers[row]};
-        auto const& decls{header.order};
-        std::vector<detail::DeclarationEmission> emissions;
-        emissions.reserve(decls.size() + 1);
-        emissions.push_back(emitter.generated_forward_declarations(ctx.header, graph, ctx.output));
+    detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output), {}};
+    auto& headers{ctx.output.headers};
+    auto const header_count{headers.size()};
+    std::vector<std::vector<detail::DeclarationEmission>> emissions(header_count);
+    std::vector<TypeId> requested;
+    for (std::size_t row{}; row < header_count; ++row) {
+        auto& declarations{headers[row].declarations};
+        requested.append_range(declarations);
+        emissions[row].reserve(declarations.size() + 1);
+        emissions[row].emplace_back();
+        declarations.clear();
+    }
 
-        for (auto value : decls) {
-            switch (value.kind()) {
-                case LanguageKeyword::integer_scalar:
-                case LanguageKeyword::tagged_union:
-                    emissions.push_back(detail::lower_packed_value(ctx, value));
-                    break;
-                case LanguageKeyword::record: {
-                    if (!graph.records.packed[value.index()]) {
-                        emissions.push_back(detail::lower_record(ctx, value));
-                        break;
-                    }
-
-                    emissions.push_back(detail::lower_packed_value(ctx, value));
-                    break;
-                }
-                case LanguageKeyword::table:
-                    emissions.push_back(detail::lower_soa_declaration(ctx, value));
-                    break;
-                case LanguageKeyword::enum_array:
-                    emissions.push_back(emitter.enum_array(ctx, value));
-                    break;
-                case LanguageKeyword::enum_: {
-                    auto emission{detail::lower_enum(ctx, value)};
-                    RETURN_IF_ERROR(emission);
-                    emissions.push_back(std::move(*emission));
-                    break;
-                }
-                default:
-                    std::unreachable();
-            }
+    enum class State : std::uint8_t { unvisited, active, completed };
+    std::vector<State> states(graph.slot_count());
+    std::vector<TypeId> path;
+    auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
+        using Result = DiagnosticId;
+        auto& state{states[graph.index(type)]};
+        if (state == State::completed) {
+            return {};
         }
 
-        for (auto& file : detail::assemble_module(ctx, header.file, emissions, exports)) {
+        if (state == State::active) {
+            std::string message;
+            for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
+                message += ctx.spelling(*it) + " -> ";
+            }
+            message += ctx.spelling(type);
+            return diagnostics.add<DiagnosticKind::cpp_complete_definition_dependency_cycle>(
+                {}, message);
+        }
+
+        state = State::active;
+        path.push_back(type);
+        auto const owner{ctx.output.owner(graph, type)};
+        ctx.header = owner;
+        auto emission{emitter.lower_declaration(ctx, type)};
+        RETURN_IF_ERROR(emission);
+
+        auto const required{std::exchange(ctx.required, {})};
+        for (auto dependency : required) {
+            RETURN_IF_ERROR(self(self, dependency));
+        }
+
+        emissions[owner.value].push_back(std::move(*emission));
+        headers[owner.value].declarations.push_back(type);
+        path.pop_back();
+        state = State::completed;
+        return {};
+    };
+
+    for (auto type : requested) {
+        RETURN_IF_ERROR(visit(visit, type));
+    }
+
+    std::vector<CppFileDefinition> result;
+    for (std::uint32_t row{}; row < header_count; ++row) {
+        ctx.header = HeaderId{row};
+        emissions[row].front() =
+            emitter.generated_forward_declarations(ctx.header, graph, ctx.output);
+        for (auto& file :
+             detail::assemble_module(ctx, headers[row].file, emissions[row], exports)) {
             result.push_back(std::move(file));
         }
     }

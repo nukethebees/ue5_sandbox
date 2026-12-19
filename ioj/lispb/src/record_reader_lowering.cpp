@@ -46,7 +46,7 @@ class RecordReaderLowering : public CppIRBuilder {
         -> std::optional<CppFileDefinition> {
         auto const& module{ctx.output.headers[ctx.header.value]};
         NodeListBuilder readers;
-        for (auto type : module.order) {
+        for (auto type : module.declarations) {
             if (auto row{exports.find(type)}) {
                 lower_type(ctx, exports, *row, header, readers);
             }
@@ -85,7 +85,8 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<CppTypeId> bases;
         if (type.kind() == LanguageKeyword::enum_array) {
             auto const& indices{ctx.graph.enum_arrays.index_type};
-            auto const index{ctx.resolve(indices[type.index()])};
+            auto const index{
+                ctx.output.lower_type(ctx.graph, ctx.ir.types, indices[type.index()], ctx.header)};
             bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
                                                      NameOrigin::global,
                                                      {store_text("ioj/s7/record_projection.h")}),
@@ -256,7 +257,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
         };
 
-        for (auto const type : ctx.output.headers[ctx.header.value].order) {
+        for (auto const type : ctx.output.headers[ctx.header.value].declarations) {
             visit(visit, type);
         }
         return includes;

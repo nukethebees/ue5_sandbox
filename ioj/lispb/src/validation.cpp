@@ -4,6 +4,7 @@
 #include <lispb/cpp/identifiers.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
+#include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/identifier_spelling.h>
@@ -182,6 +183,36 @@ class Validator {
         return {};
     }
 
+    auto require_representation(TypeId type, std::string_view use, bool nested = false)
+        -> DiagnosticId {
+        auto const rep{output.representation(graph_, type)};
+        if (rep.type == cpp::CppTypeId{} || (nested && rep.header == cpp::HeaderId{})) {
+            return diagnostics_.add<DiagnosticKind::missing_cpp_owner>(
+                {}, view(graph_.name(type)), use);
+        }
+
+        return {};
+    }
+
+    auto validate_packed_owner(TypeId owner) -> DiagnosticId {
+        auto const bits{graph_.bit_width(owner)};
+        if (!bits || bits > 64) {
+            return diagnostics_
+                .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>(
+                    {}, view(graph_.name(owner)));
+        }
+
+        if (owner.kind() == LanguageKeyword::record) {
+            auto const invalid{graph_.records.invalid_value[owner.index()]};
+            if (invalid && *invalid > integer_mask(cpp::storage_bits(bits))) {
+                return diagnostics_.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
+                    {}, view(graph_.name(owner)));
+            }
+        }
+
+        return {};
+    }
+
     auto validate_record(lispb::TypeId const& record) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -205,7 +236,17 @@ class Validator {
             }
         }
 
+        if (auto const key{records.accessor_enum[row]}; is_valid(key)) {
+            RETURN_IF_ERROR(require_representation(key, "enum accessor"));
+        }
+
         for (auto const member : records.members(record)) {
+            if (!records.packed[row]) {
+                RETURN_IF_ERROR(
+                    require_representation(records.member_type.type(member),
+                                           "member " + text(records.member_name[member])));
+            }
+
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(records.member_name[member]))};
 
@@ -255,12 +296,21 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
             }
 
+            auto const equivalent{soas.equivalent_type.type(row)};
+            if (is_valid(equivalent)) {
+                RETURN_IF_ERROR(require_representation(equivalent, "equivalent type"));
+            }
+
             auto mapped_members{std::size_t{}};
 
             for (auto const member : soas.members(schema)) {
+                RETURN_IF_ERROR(require_representation(soas.column_type.type(member),
+                                                       "member " + text(soas.column_name[member]),
+                                                       is_valid(soas.nested(member))));
+
                 if (soas.column_equivalent_member[member].value) {
                     ++mapped_members;
-                    if (!is_valid(soas.equivalent_type.type(row))) {
+                    if (!is_valid(equivalent)) {
                         return diagnostics_
                             .add<DiagnosticKind::
                                      soa_equivalent_member_mapping_requires_an_equivalent_type>({});
@@ -316,9 +366,13 @@ class Validator {
         auto const namespace_name{settings.namespace_name};
         auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
 
-        for (auto const declaration : module.order) {
+        for (auto const declaration : module.declarations) {
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
+            if (output.packed_owner(graph_, declaration)) {
+                RETURN_IF_ERROR(validate_packed_owner(declaration));
+            }
+
             if (declaration.kind() == LanguageKeyword::enum_) {
                 auto const& enums{graph_.enums};
                 for (auto item : enums.values(declaration)) {
@@ -351,7 +405,15 @@ class Validator {
                 switch (value.kind()) {
                     case LanguageKeyword::enum_:
                         break;
-                    case LanguageKeyword::enum_array:
+                    case LanguageKeyword::enum_array: {
+                        auto const& arrays{graph_.enum_arrays};
+                        auto const row{value.index()};
+                        RETURN_IF_ERROR(
+                            require_representation(arrays.index_type.type(row), "index"));
+                        RETURN_IF_ERROR(
+                            require_representation(arrays.value_type.type(row), "value"));
+                        break;
+                    }
                     case LanguageKeyword::tagged_union:
                         break;
                     case LanguageKeyword::record: {

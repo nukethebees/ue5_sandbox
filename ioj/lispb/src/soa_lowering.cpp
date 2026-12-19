@@ -17,6 +17,7 @@
 #include <lispb/indices.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
+#include <lispb/type_expressions.h>
 #include <lispb/type_graph.h>
 
 #include <cstddef>
@@ -72,19 +73,22 @@ class SoaLowering : public CppIRBuilder {
                           NodeListBuilder& result,
                           std::string const& indent) {
         auto const& soas{ctx.graph.soas};
+        auto spelling = [&](TypeExpression expression) {
+            return type_spelling(ctx.output.lower_type(ctx.graph, ctx.ir.types, expression));
+        };
 
         for (auto member : soas.members(schema)) {
             auto label{indent + ctx.text(soas.column_name[member]) + ":"};
             auto const child{soas.nested(member)};
             if (!is_valid(child)) {
-                result.add(line_comment(std::format(
-                    "{} {}", label, type_spelling(ctx.resolve(soas.column_type[member])))));
+                result.add(
+                    line_comment(std::format("{} {}", label, spelling(soas.column_type[member]))));
                 continue;
             }
 
             if (auto const equivalent{soas.equivalent_type[child.index()]};
                 is_valid(equivalent.type)) {
-                label += std::format(" {}", type_spelling(ctx.resolve(equivalent)));
+                label += std::format(" {}", spelling(equivalent));
                 auto const fields{soas.members(child)};
                 std::string scalar;
 
@@ -94,7 +98,7 @@ class SoaLowering : public CppIRBuilder {
                         break;
                     }
 
-                    auto const type{type_spelling(ctx.resolve(soas.column_type[field]))};
+                    auto const type{spelling(soas.column_type[field])};
                     if (!scalar.empty() && scalar != type) {
                         scalar.clear();
                         break;
@@ -175,9 +179,13 @@ class SoaLowering : public CppIRBuilder {
 
         for (auto member : soas.members(schema)) {
             if (auto const child{soas.nested(member)}; is_valid(child)) {
+                auto const type{ctx.resolve(soas.column_type[member])};
+                auto const nested_schema{named_type(schema_namespace(ctx, child) + "::Schema",
+                                                    NameOrigin::global,
+                                                    ctx.ir.types.dependencies(type))};
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
-                    {named_type(schema_namespace(ctx, child) + "::Schema", NameOrigin::global)}));
+                    {nested_schema}));
             } else {
                 types.push_back(ctx.resolve(soas.column_type[member]));
             }
@@ -272,27 +280,7 @@ class SoaLowering : public CppIRBuilder {
                                        named_type("Columns")})};
         return add_record({.name = this->name(store_text("Schema")),
                            .children = children.build(),
-                           .bases = {base},
-                           .dependencies = child_dependencies(ctx, schema)});
-    }
-
-    auto child_dependencies(LoweringContext& ctx, TypeId schema) -> std::vector<StringId> {
-        auto const& soas{ctx.graph.soas};
-        std::vector<StringId> deps;
-
-        for (auto member : soas.members(schema)) {
-            auto const child{soas.nested(member)};
-            if (!is_valid(child)) {
-                continue;
-            }
-
-            auto const target{ctx.output.owner(ctx.graph, child)};
-            if (target != ctx.header) {
-                deps.push_back(ctx.output.headers[target.value].include_path);
-            }
-        }
-
-        return deps;
+                           .bases = {base}});
     }
 
     auto view_base(LoweringContext& ctx,
