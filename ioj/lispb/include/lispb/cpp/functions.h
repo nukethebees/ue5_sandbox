@@ -22,11 +22,14 @@ struct Functions {
     std::vector<ioj::IndexSpan> parameters;
     std::vector<FunctionImplementationKind> implementation;
     std::vector<ioj::IndexSpan> body;
-    std::vector<ioj::IndexSpan> initializers;
+    std::vector<ioj::IndexSpan> initializer_ranges;
     std::vector<FunctionExceptionKind> exception_kind;
     std::vector<FunctionReceiver> receiver;
     std::vector<FunctionFlags> flags;
     std::vector<TemplateId> template_declaration;
+
+    std::vector<StringId> initializer_members;
+    std::vector<Syntax> initializer_values;
 };
 
 } // namespace lispb::cpp::ir

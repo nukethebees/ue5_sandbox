@@ -28,7 +28,6 @@
 #include <lispb/cpp/line_comments.h>
 #include <lispb/cpp/literals.h>
 #include <lispb/cpp/member_exprs.h>
-#include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/names.h>
 #include <lispb/cpp/namespaces.h>
 #include <lispb/cpp/node_id.h>
@@ -408,7 +407,6 @@ class CppIR {
     ir::DesignatedInitializers designated_initializers_;
 
     ir::Parameters parameters_;
-    ir::MemberInitializers initializers_;
     ir::Functions functions_;
 };
 
