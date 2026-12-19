@@ -179,19 +179,31 @@ struct SpatialQueryManager {
                         EntityId ignored_entity) const -> collision::OverlapEntryCount;
 
     /* **************************************** */
-    // State
+    // Grid spec and entity bounds
     /* **************************************** */
     collision::ValidCollisionGridSpec const spec_;
+
+    collision::EntityAABBs entity_aabbs_;
+    EntityTypeRadii entity_radii_{};
+
+    /* **************************************** */
+    // Dynamic entities
+    /* **************************************** */
     std::pmr::vector<CellEntryOffset> dynamic_cell_offsets_;
     std::pmr::vector<CellEntryCount> dynamic_cell_counts_;
     std::pmr::vector<collision::CellIndex> dynamic_non_empty_cell_indices_;
+
     std::pmr::vector<EntityId> dynamic_entities_;
     collision::WorldAABBs dynamic_aabbs_;
+
     collision::EntityCellData entity_cell_data_;
+
+    /* **************************************** */
+    // Static geometry
+    /* **************************************** */
     collision::WorldAABBs static_aabbs_;
+
     std::pmr::vector<std::uint32_t> static_cell_offsets_;
     std::pmr::vector<AabbIndex> static_aabb_indices_;
-    collision::EntityAABBs entity_aabbs_;
-    EntityTypeRadii entity_radii_{};
 };
 }

@@ -124,6 +124,7 @@ SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const
                                          collision::EntityAABBs const& entity_bounds,
                                          std::pmr::memory_resource& memory)
     : spec_{spec}
+    , entity_aabbs_{entity_bounds}
     , dynamic_cell_offsets_{collision::num_cells(spec).value(), &memory}
     , dynamic_cell_counts_{collision::num_cells(spec).value(), &memory}
     , dynamic_non_empty_cell_indices_{&memory}
@@ -132,8 +133,7 @@ SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const
     , entity_cell_data_{memory}
     , static_aabbs_{memory}
     , static_cell_offsets_{std::size_t{collision::num_cells(spec).value()} + 1, &memory}
-    , static_aabb_indices_{&memory}
-    , entity_aabbs_{entity_bounds} {
+    , static_aabb_indices_{&memory} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = collision::get_entity_radius(entity_bounds, type);
     }
