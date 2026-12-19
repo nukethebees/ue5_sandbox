@@ -15,12 +15,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 
@@ -94,6 +92,18 @@ TEST(Validation, EnumStringTablesRequireUniqueCodes) {
     auto const message{ctx.diagnostics.message(failure_result.error())};
     EXPECT_NE(message.find("require unique codes"), std::string_view::npos);
     EXPECT_FALSE(render("(value First :value \"external_code\")"));
+}
+
+void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
+    TestContext ctx;
+    auto parsed{analyze_source(ctx, declaration)};
+    if (!parsed) {
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), kind) << declaration;
+        return;
+    }
+    auto graph{check_export(ctx, *parsed)};
+    ASSERT_FALSE(graph) << declaration;
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), kind) << declaration;
 }
 
 TEST(Validation, RejectsInvalidEnumDefinitions) {

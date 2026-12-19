@@ -2,9 +2,7 @@
 #include "test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
-#include <ioj/expected.h>
 
-#include <lispb/generated_file.h>
 #include <lispb/generator.h>
 
 #include <gtest/gtest.h>
@@ -23,13 +21,6 @@ class SchemaSource {
     auto load_ok(std::source_location location = std::source_location::current()) const
         -> AnalyzedSchema {
         return require_success(ctx.diagnostics, load(), location);
-    }
-    auto check_cpp() const -> ErrorOr<CppExport> {
-        auto analyzed{load()};
-        if (!analyzed) {
-            return ioj::err<ErrorOr<CppExport>>(analyzed.error());
-        }
-        return check_export(ctx, *analyzed);
     }
 
     mutable TestContext ctx;
