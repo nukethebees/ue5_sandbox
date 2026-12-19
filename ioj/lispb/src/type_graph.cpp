@@ -349,7 +349,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             external_defaults.emplace_back();
             break;
         case LanguageKeyword::enum_:
-            detail::append_defaults(enums.value_ranges, enums.helpers);
+            detail::append_defaults(enums.value_ranges, enums.helpers, enums.contiguous_groups);
             break;
         case LanguageKeyword::enum_array: {
             auto& rows{enum_arrays};

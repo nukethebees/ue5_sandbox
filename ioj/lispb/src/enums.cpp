@@ -2,6 +2,7 @@
 
 #include "schema_columns.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 
@@ -17,6 +18,21 @@ auto Enums::append_enumerator() -> EnumeratorId {
                                    enumerator_groups);
 
     return EnumeratorId{index + 1};
+}
+
+auto Enums::distinct_members(TypeId id, StringId group) const -> std::vector<EnumeratorId> {
+    std::vector<EnumeratorId> members;
+    for (auto value : values(id)) {
+        if (std::ranges::contains(enumerator_groups[value], group)) {
+            members.push_back(value);
+        }
+    }
+
+    auto code = [&](EnumeratorId value) { return enumerator_code[value]; };
+    std::ranges::stable_sort(members, {}, code);
+    auto const duplicates{std::ranges::unique(members, {}, code)};
+    members.erase(duplicates.begin(), duplicates.end());
+    return members;
 }
 
 }

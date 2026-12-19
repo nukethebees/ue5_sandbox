@@ -24,8 +24,9 @@ struct Enums {
 
     [[nodiscard]] auto append_enumerator() -> EnumeratorId;
 
+    auto distinct_members(TypeId id, StringId group) const -> std::vector<EnumeratorId>;
+
     EnumMetadata metadata;
-    EnumGroups groups;
 
     auto values(TypeId id) const { return declaration_ids<EnumeratorId>(value_ranges[id]); }
 
@@ -38,8 +39,7 @@ struct Enums {
     EnumeratorColumn<std::optional<StringId>> enumerator_serialized_name;
     ListColumn<StringId, EnumeratorIndexing> enumerator_groups;
 
-    std::vector<EnumeratorId> group_ordered_values;
-    std::vector<EnumeratorId> group_distinct_values;
+    ListColumn<StringId, Indexing> contiguous_groups;
 };
 
 }

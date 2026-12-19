@@ -295,8 +295,15 @@ class EnumLowering : public CppIRBuilder {
                             StringId const enum_name) -> Nodes {
         auto const& enums{ctx.graph.enums};
         auto const row{Enums::Indexing::offset(schema)};
-        auto const chunk{enums.metadata.groups()[row]};
-        auto const groups{enums.groups.view(chunk.offset, chunk.count).resolve()};
+        auto const values{enums.values(schema)};
+        std::vector<StringId> groups;
+        for (auto value : values) {
+            for (auto group : enums.enumerator_groups[value]) {
+                if (!std::ranges::contains(groups, group)) {
+                    groups.push_back(group);
+                }
+            }
+        }
 
         NodeListBuilder result;
         auto const unsigned_storage{!enums.metadata.minimum_value()[row].negative};
@@ -306,20 +313,13 @@ class EnumLowering : public CppIRBuilder {
             return scope_member(enum_type, enums.enumerator_name[id]);
         };
 
-        auto const group_count{groups.num()};
-        for (std::uint32_t g{}; g < group_count; ++g) {
-            auto const group{groups.names()[g]};
-            auto const ordered{groups.ordered()[g]};
-            auto const distinct{groups.distinct()[g]};
-            auto const values{
-                std::span{enums.group_ordered_values}.subspan(ordered.offset, ordered.count)};
-            auto const members{
-                std::span{enums.group_distinct_values}.subspan(distinct.offset, distinct.count)};
-
+        for (auto group : groups) {
+            auto const members{enums.distinct_members(schema, group)};
             std::vector<Syntax> array_values;
-            array_values.reserve(values.size());
             for (auto value : values) {
-                array_values.push_back(member(value));
+                if (std::ranges::contains(enums.enumerator_groups[value], group)) {
+                    array_values.push_back(member(value));
+                }
             }
 
             auto const array_name{std::format(
@@ -331,7 +331,7 @@ class EnumLowering : public CppIRBuilder {
                                 init_list(array_values),
                                 {.flags = VariableOptions::inline_constexpr}));
 
-            if (auto const range{groups.ranges()[g]}) {
+            if (std::ranges::contains(enums.contiguous_groups[schema], group)) {
                 auto const range_type{
                     template_type(named_type("ioj::EnumeratorRange",
                                              NameOrigin::global,
@@ -342,7 +342,7 @@ class EnumLowering : public CppIRBuilder {
                                                   ctx.text(group))};
                 result.add(variable(range_type,
                                     this->name(range_name),
-                                    init_list({member(range->min), member(range->max)}),
+                                    init_list({member(members.front()), member(members.back())}),
                                     {.flags = VariableOptions::inline_constexpr}));
             }
 
@@ -350,7 +350,7 @@ class EnumLowering : public CppIRBuilder {
             auto const predicates{enum_group_predicates(
                 ctx.ir,
                 named("value"),
-                members,
+                std::span{members},
                 member,
                 [&](auto left, auto right) { return consecutive(code(left), code(right)); },
                 [&](auto id) { return unsigned_storage && code(id).magnitude == 0; })};

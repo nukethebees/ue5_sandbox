@@ -1,5 +1,4 @@
 #include "schema_analysis.h"
-#include <ioj/index_span.h>
 #include <ioj/min_max.h>
 
 #include <lispb/declaration_indices.h>
@@ -11,21 +10,16 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <map>
 #include <optional>
-#include <set>
 #include <span>
-#include <vector>
 
 namespace lispb {
 
-auto SchemaAnalyzer::resolve_enum(TypeId id,
-                                  std::optional<std::uint8_t> requested_width,
-                                  std::span<StringId const> contiguous_groups) -> DiagnosticId {
+auto SchemaAnalyzer::resolve_enum(TypeId id, std::optional<std::uint8_t> requested_width)
+    -> DiagnosticId {
     auto& enums{graph.enums};
     auto const values{enums.values(id)};
     auto const row{Enums::Indexing::offset(id)};
@@ -34,27 +28,29 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
 
     auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
-    std::map<SignedMagnitude, EnumeratorId> aliases;
 
     std::size_t ordinal{};
     auto const helpers{enums.helpers[id]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
-    std::set<StringId> serialized_names;
 
     if (values.empty()) {
         return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
     }
 
-    std::vector<StringId> group_names;
+    auto first{values.front()};
+    auto last{first};
+    auto const& codes{enums.enumerator_code};
+    std::size_t distinct_count{};
 
     for (auto const value : values) {
         auto const key{enums.enumerator_name[value]};
         auto const code{enums.enumerator_code[value]};
 
+        auto const previous{declaration_ids<EnumeratorId>(declaration_range(
+            enums.value_ranges[id].offset, Enums::EnumeratorIndexing::offset(value)))};
         if (std::ranges::contains(
-                std::span{enums.enumerator_name}.subspan(enums.value_ranges[id].offset, ordinal),
-                key)) {
+                previous, key, [&](EnumeratorId prior) { return enums.enumerator_name[prior]; })) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx, diagnostics.strings().view(key));
         }
@@ -78,7 +74,9 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                     {}, std::format("{} value '{}' serialized name", ctx, spelling));
             }
 
-            if (!serialized_names.insert(*label).second) {
+            if (std::ranges::contains(previous, label, [&](EnumeratorId prior) {
+                    return enums.enumerator_serialized_name[prior];
+                })) {
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                     {}, ctx + " serialized names", diagnostics.strings().view(*label));
             }
@@ -97,29 +95,31 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                     {}, ctx + " enumerator groups", diagnostics.strings().view(group));
             }
-
-            if (!std::ranges::contains(group_names, group)) {
-                group_names.push_back(group);
-            }
         }
 
-        auto const [prior, inserted]{aliases.try_emplace(code, value)};
-        if (!inserted &&
-            !std::ranges::is_permutation(groups, enums.enumerator_groups[prior->second])) {
+        auto const alias{
+            std::ranges::find(previous, code, [&](EnumeratorId prior) { return codes[prior]; })};
+        if (alias == previous.end()) {
+            ++distinct_count;
+        } else if (!std::ranges::is_permutation(groups, enums.enumerator_groups[*alias])) {
             return diagnostics.add<
                 DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                 {}, ctx);
         }
 
+        if (code < codes[first]) {
+            first = value;
+        }
+        if (code > codes[last]) {
+            last = value;
+        }
         ++ordinal;
     }
 
-    auto const count{values.size()};
-    auto const unique_codes{aliases.size() == count};
+    auto const unique_codes{distinct_count == values.size()};
     metadata.unique_codes()[row] = unique_codes;
-
-    auto const minimum{aliases.begin()->first};
-    auto const maximum{aliases.rbegin()->first};
+    auto const minimum{codes[first]};
+    auto const maximum{codes[last]};
     auto const required{minimum_packed_integer_bits(minimum, maximum, minimum.negative)};
     if (!required) {
         return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
@@ -133,80 +133,28 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     metadata.minimum_value()[row] = minimum;
     metadata.width()[row] = requested_width.value_or(*required);
 
-    auto const first_group{enums.groups.num()};
-    assert(group_names.size() <= UINT32_MAX - first_group);
-
-    auto& ordered_values{enums.group_ordered_values};
-    auto& distinct_values{enums.group_distinct_values};
-
-    for (auto const group : group_names) {
-        auto const ordered_offset{ordered_values.size()};
-
-        for (auto const value : values) {
-            if (std::ranges::contains(enums.enumerator_groups[value], group)) {
-                ordered_values.push_back(value);
-            }
-        }
-
-        auto const distinct_offset{distinct_values.size()};
-
-        for (auto const& entry : aliases) {
-            auto const value{entry.second};
-
-            if (std::ranges::contains(enums.enumerator_groups[value], group)) {
-                distinct_values.push_back(value);
-            }
-        }
-
-        assert(ordered_values.size() <= UINT32_MAX);
-        assert(distinct_values.size() <= UINT32_MAX);
-
-        ioj::IndexSpan const ordered{
-            static_cast<std::uint32_t>(ordered_offset),
-            static_cast<std::uint32_t>(ordered_values.size() - ordered_offset)};
-
-        ioj::IndexSpan const distinct{
-            static_cast<std::uint32_t>(distinct_offset),
-            static_cast<std::uint32_t>(distinct_values.size() - distinct_offset)};
-
-        enums.groups.add(group, ordered, distinct, std::nullopt);
-    }
-
-    ioj::IndexSpan const chunk{first_group, enums.groups.num() - first_group};
-    metadata.groups()[row] = chunk;
-
-    auto const groups{enums.groups.view(chunk.offset, chunk.count).resolve()};
-
-    for (auto key : contiguous_groups) {
+    auto const requests{enums.contiguous_groups[id]};
+    std::size_t index{};
+    for (auto key : requests) {
         auto const context{
             std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
-        auto const found{std::ranges::find(group_names, key)};
-        if (found == group_names.end()) {
+        auto const members{enums.distinct_members(id, key)};
+        if (members.empty()) {
             return diagnostics.add<DiagnosticKind::is_unknown>({}, context);
         }
 
-        auto const g{static_cast<std::size_t>(found - group_names.begin())};
-        auto& range{groups.ranges()[g]};
-        if (range) {
+        if (std::ranges::contains(requests.first(index), key)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx + " contiguous groups", diagnostics.strings().view(key));
         }
+        ++index;
 
-        auto const distinct{groups.distinct()[g]};
-        auto const members{std::span{distinct_values}.subspan(distinct.offset, distinct.count)};
-        for (auto value : members) {
-
-            if (!range) {
-                range = ioj::MinMax<EnumeratorId>{value, value};
-                continue;
-            }
-
-            if (!consecutive(enums.enumerator_code[range->max], enums.enumerator_code[value])) {
+        auto const count{members.size()};
+        for (std::size_t i{1}; i < count; ++i) {
+            if (!consecutive(codes[members[i - 1]], codes[members[i]])) {
                 return diagnostics.add<DiagnosticKind::has_a_gap_in_its_numeric_values>({},
                                                                                         context);
             }
-
-            range->max = value;
         }
     }
 
@@ -234,13 +182,12 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
             {}, name);
     }
 
-    auto const& [lo, first]{*aliases.begin()};
-    auto const& [hi, last]{*aliases.rbegin()};
     metadata.first()[row] = first;
     metadata.last()[row] = last;
 
-    if (!lo.negative && hi.magnitude - lo.magnitude == aliases.size() - 1) {
-        metadata.contiguous()[row] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
+    if (!minimum.negative && maximum.magnitude - minimum.magnitude == distinct_count - 1) {
+        metadata.contiguous()[row] =
+            ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude};
     }
 
     return {};

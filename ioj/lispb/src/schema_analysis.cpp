@@ -582,6 +582,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, s
     enums.value_ranges[record_id] = declaration_range(start, enums.enumerator_name.size());
     auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
+    enums.contiguous_groups.set(record_id, *groups);
 
     std::optional<std::uint8_t> requested_width;
     if (auto value{fields->optional(P::bit_width)}) {
@@ -595,7 +596,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id, FormId const form, P head, s
     RETURN_IF_ERROR(helpers_result);
     enums.helpers.set(record_id, *helpers_result);
 
-    return resolve_enum(record_id, requested_width, *groups);
+    return resolve_enum(record_id, requested_width);
 }
 
 static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
