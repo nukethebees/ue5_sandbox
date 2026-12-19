@@ -12,16 +12,16 @@ flowchart LR
     Types --> Order["Check aggregate cycles and compute widths"]
     Order --> Graph["TypeGraph with logical widths"]
     Types --> Semantic["SemanticModel"]
-    Types --> Binding["Bind output names to logical IDs"]
+    Graph --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
-    Binding --> Path["Constructor path"]
-    Graph --> Scheme["Scheme constructors"]
-    Graph --> Reference["Scheme reference"]
-    Path --> Scheme
+    Binding --> S7["S7Exports"]
+    Graph & S7 --> Scheme["Scheme constructors"]
+    Graph & S7 --> Reference["Scheme reference"]
     Graph & Semantic --> Export["C++ export"]
     Requests --> Export
     Export -->|Representations and ordered posts| Lowering
     Graph & Semantic --> Lowering
+    Graph & S7 & Export --> Readers[Native S7 schemas and readers] --> IR
     Lowering --> IR["Typed C++ IR"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files on disk"]
@@ -40,6 +40,7 @@ flowchart LR
 | Type graph | Own registered types, names, declaration ranges, record members, ordered constructor member IDs and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
 | Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
+| S7 export | Bind after logical resolution. Store type IDs, optional tag overrides, flags, reader includes and field ranges in parallel columns. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
 | C++ export | Resolve representations, ownership, dependencies, includes, forward declarations and definition order. Check authored identifiers, module-level names, SoA names and packed encodings. |
 | Lowering | Build typed IR from the completed export, type graph and semantic model. Resolve reader includes when assembling a reader header. Append matching raw posts in encounter order to records and packed values. |
@@ -67,16 +68,16 @@ flowchart TD
         Analysis --> Graph["TypeGraph"]
         Analysis --> Semantic["SemanticModel"]
         Analysis --> Requests["Bound C++ requests"]
-        Analysis --> Path["Constructor path"]
+        Analysis --> S7["S7Exports"]
     end
-    Path --> Scheme
     Requests -->|Move file options, post targets and fragments| Export
     Graph & Semantic --> Export["C++ representations and emission decisions"]
-    Graph --> Scheme["Scheme constructors"]
-    Graph --> Reference["Scheme reference"]
+    Graph & S7 --> Scheme["Scheme constructors"]
+    Graph & S7 --> Reference["Scheme reference"]
     Caller -->|Reference path and root tags| Reference
     Export --> IR["C++ IR"]
     Graph & Semantic --> IR
+    Graph & S7 & Export --> IR
     IR -->|Move out| Result["Caller owns artifacts"]
     Caller -->|Publication options| Publication
     Result --> Publication
@@ -146,15 +147,14 @@ flowchart LR
     Widths --> Fields
     Fields --> IR["C++ IR"]
     Domains["Integer ranges and enum codes"] --> Fields
-    Members --> Projected["Visit direct members in declaration order"]
-    Projected --> Reference["Scheme reference"]
-    Projected --> Readers["Decode all visible fields with constraints and allow-none flags"] --> IR
-    Projected -->|Visible member without initializer| Construction["Generate reader construction"] --> IR
-    Projected --> Registration["Visible fields in declaration order"]
+    S7["S7Exports"] & Members --> Schema["One field per member in declaration order"]
+    Schema --> Reference["Scheme reference"]
+    Schema --> Register["Register record fields"]
     Types --> Selection["Resolved constructor member IDs in parameter order"]
-    Selection --> Constructors["Check parameter order and register strict Scheme constructors"]
-    Registration -->|Registration only| Register["Register record fields"]
-    Registration --> Constructors --> Public["Public Scheme conveniences"]
+    Selection & Schema --> Constructors["Require every member in order for Scheme constructors"]
+    Register & Constructors --> Public["Public Scheme conveniences"]
+    Schema & Export --> Metadata["RecordSchema and serialized enum keys"] --> IR
+    S7 --> Rules["Sparse checks and allow-none ordinals"] --> Readers["Specialized readers"] --> IR
     Payloads["SemanticModel initializer payloads"] --> Defaults
     Defaults["Representable C++ initializers"] --> IR
     Types --> Columns["Direct table columns"]
@@ -166,6 +166,10 @@ flowchart LR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR
     Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> IR
 ```
+
+The native reader and writer use field index `i` for member `i`. The generic reader decodes into
+default-constructible records directly. For other aggregates it stages all fields, accumulates
+errors and constructs the aggregate in declaration order after validation succeeds.
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint8_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers

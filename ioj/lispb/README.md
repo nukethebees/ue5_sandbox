@@ -151,33 +151,46 @@ Use `:default 'default` to request the type's default explicitly. For `bool` thi
 
 ## S7 records and settings
 
+Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules and can name imported types. Each S7 type needs a C++ header owner.
+
 ```lisp
-(import common-scalars Int32 Float32)
+(import common-scalars Int32)
 
 (record Example
   (member id Int32)
-  (member count Int32 :default 5 :nonnegative true)
-  (member cached_value Float32 :default 0f32 (s7 :exclude true))
-  (constructor id count)
-  (projections (s7 :tag "example")))
+  (member count Int32 :default 5)
+  (constructor 'all))
+
+(export-s7 (Example (field count :nonnegative true)))
+(export-cpp (header "include/game/example.h" (namespace game Example)))
 ```
 
-`(example :count 5 :id 7)` produces `#(:example 7 5)`. Keyword calls supply each visible member exactly once in any order, including members with native defaults. Use `:positional true` to supply arguments in declaration order. Use `:constructor false` for registration alone.
+`(example :count 5 :id 7)` produces `#(:example 7 5)`. Named calls require every member exactly once in any order, including members with native defaults. The vector stores each member in declaration order. The logical constructor must take every member in that order when generating a Scheme function.
 
-The top-level `(s7-constructors "LevelScripts/Libraries/generated-constructors.scm")` form emits strict constructors. Each registers its own fields. Its logical parameters must match all visible members in declaration order. This restriction applies only to generated Scheme constructors. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences.
+| Export syntax | Meaning |
+| --- | --- |
+| `(export-s7 Example)` | Use the hyphenated lowercase type name as the tag and function name. |
+| `:tag "item"` | Override the tag and function name. |
+| `:form 'named` | Require keyword arguments (the default). |
+| `:form 'positional` | Require arguments in declaration order. |
+| `:constructor false` | Register the fields only. |
+| `:reader-includes ("game/id_reader.h")` | Supply dependencies for custom readers. |
+| `(field count :minimum 0 :maximum 10)` | Check inclusive numeric bounds on a declared member. |
 
-Vectors store the tag followed by all visible members in declaration order. The native reader checks the complete vector, including fixed fields. Use `(s7 :allow-none true)` for a field whose reader needs explicit permission to accept `:none`. Use `:reader-includes` for custom reader headers. [Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+Field rules also accept `:positive true`, `:nonnegative true`, `:finite true` and `:allow-none true`. The latter permits a reader to accept an explicit `:none`. The generic native reader decodes every field and stages values for aggregates that require construction.
+
+Request the shared Scheme module once with `(export-s7 :constructors "LevelScripts/Libraries/generated-constructors.scm")`. Omit this request for native-only generation. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences.
+
+[Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
 ## Enum-indexed arrays
 
 ```lisp
-(enum-array FlightBindings
-  :index FlightMapping
-  :value PhysicalKey
-  (projections (s7 :tag "flight-bindings")))
+(enum-array FlightBindings :index FlightMapping :value PhysicalKey)
+(export-s7 FlightBindings)
 ```
 
-The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag`. [Flight bindings](../../lispb/schema/player-input.lispb)
+The index enum must declare `:enum-array true` and have contiguous codes starting at zero. C++ export emits an `EnumArray<PhysicalKey, FlightMapping>` alias. S7 export uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. The only array option is `:tag`. [Flight bindings](../../lispb/schema/player-input.lispb)
 
 ## Packed values
 
