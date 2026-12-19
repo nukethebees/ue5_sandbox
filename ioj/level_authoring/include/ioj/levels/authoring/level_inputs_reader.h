@@ -15,7 +15,7 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authoring::LevelInput> {
-    static constexpr std::array<std::size_t, 3> allows_none{3ULL, 5ULL, 6ULL};
+    static constexpr std::array<std::size_t, 1> allows_none{5ULL};
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 3ULL) {

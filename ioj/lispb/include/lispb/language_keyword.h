@@ -104,17 +104,18 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     cpp = 86,
     s7 = 87,
     exclude = 88,
-    all = 89,
-    constructor = 90,
-    positional = 91,
-    reader_includes = 92,
-    code = 93,
-    pointer = 94,
-    reference = 95,
-    line_length = 96,
-    indent_width = 97,
-    true_ = 98,
-    false_ = 99,
+    allow_none = 89,
+    all = 90,
+    constructor = 91,
+    positional = 92,
+    reader_includes = 93,
+    code = 94,
+    pointer = 95,
+    reference = 96,
+    line_length = 97,
+    indent_width = 98,
+    true_ = 99,
+    false_ = 100,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -517,6 +518,12 @@ using ioj::to_serialized_string;
         }
         case 10ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
+                case 'a': {
+                    if (value == "allow-none") {
+                        return LanguageKeyword::allow_none;
+                    }
+                    return std::nullopt;
+                }
                 case 'c': {
                     if (value == "comparison") {
                         return LanguageKeyword::comparison;
@@ -1003,11 +1010,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_recor
            value == LanguageKeyword::generate_member_names ||
            value == LanguageKeyword::invalid_value;
 }
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_type_s7_properties_values{LanguageKeyword::default_};
-[[nodiscard]] constexpr bool is_schema_type_s7_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::default_;
-}
 inline constexpr std::array<LanguageKeyword, 2ULL>
     language_keyword_schema_soa_member_properties_values{LanguageKeyword::equivalent_accessor,
                                                          LanguageKeyword::equivalent_member};
@@ -1111,15 +1113,11 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
 [[nodiscard]] constexpr bool is_schema_member_declarations(LanguageKeyword const value) noexcept {
     return value == LanguageKeyword::s7;
 }
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_external_type_declarations_values{LanguageKeyword::s7};
-[[nodiscard]] constexpr bool is_external_type_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::s7;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_member_s7_properties_values{LanguageKeyword::exclude};
+inline constexpr std::array<LanguageKeyword, 2ULL>
+    language_keyword_schema_member_s7_properties_values{LanguageKeyword::exclude,
+                                                        LanguageKeyword::allow_none};
 [[nodiscard]] constexpr bool is_schema_member_s7_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::exclude;
+    return value >= LanguageKeyword::exclude && value <= LanguageKeyword::allow_none;
 }
 inline constexpr std::array<LanguageKeyword, 1ULL>
     language_keyword_schema_integer_scalar_declarations_values{LanguageKeyword::code};
@@ -1155,14 +1153,14 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "reference\000tag\000groups\000contiguous-groups\000to-string\000to-display-string\000to-"
     "serialized-string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
     "previous\000public\000private\000type-"
-    "ref\000member\000column\000projections\000cpp\000s7\000exclude\000all\000constructor\000positi"
-    "onal\000reader-includes\000code\000pointer\000reference\000line-length\000indent-"
-    "width\000true\000false",
-    std::array<std::uint16_t, 101>{
+    "ref\000member\000column\000projections\000cpp\000s7\000exclude\000allow-"
+    "none\000all\000constructor\000positional\000reader-"
+    "includes\000code\000pointer\000reference\000line-length\000indent-width\000true\000false",
+    std::array<std::uint16_t, 102>{
         0,   2,   4,   6,   8,   14,  25,  33,  50,  54,  63,  70,  77,  84,  93,  100, 111,
         115, 120, 135, 149, 154, 162, 168, 173, 188, 195, 209, 215, 228, 234, 239, 256, 273,
         290, 297, 302, 311, 321, 331, 336, 350, 361, 367, 375, 387, 400, 411, 417, 437, 455,
         471, 478, 485, 507, 514, 522, 536, 544, 552, 562, 571, 583, 591, 600, 608, 617, 633,
         649, 666, 670, 677, 695, 705, 723, 744, 765, 772, 782, 793, 808, 815, 823, 832, 839,
-        846, 858, 862, 865, 873, 877, 889, 900, 916, 921, 929, 939, 951, 964, 969, 975}}};
+        846, 858, 862, 865, 873, 884, 888, 900, 911, 927, 932, 940, 950, 962, 975, 980, 986}}};
 } // namespace ioj
