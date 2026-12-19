@@ -60,15 +60,6 @@ ioj/levels/include/ioj/settings/fighter_presentation.h	sandbox-code
 ioj/levels/include/ioj/settings/game_anti_aliasing_method.h	sandbox-code
 ioj/levels/include/ioj/settings/game_graphics_preset.h	sandbox-code
 ioj/levels/include/ioj/settings/game_quality_level.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_availability_provider.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_category.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_category_descriptor.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_descriptor.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_device.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_option_provider.h	sandbox-code
-ioj/levels/include/ioj/settings/game_setting_value_type.h	sandbox-code
-ioj/levels/include/ioj/settings/game_settings.h	sandbox-code
 ioj/levels/include/ioj/settings/game_settings_state.h	sandbox-code
 ioj/levels/include/ioj/settings/game_window_mode.h	sandbox-code
 ioj/levels/include/ioj/settings/geometry_shapes.h	sandbox-code
@@ -84,7 +75,6 @@ ioj/levels/include/ioj/settings/presentation_styles.h	sandbox-code
 ioj/levels/include/ioj/settings/presentation_styles_reader.h	sandbox-code
 ioj/levels/include/ioj/settings/screen_resolution.h	sandbox-code
 ioj/levels/include/ioj/settings/screen_resolution_reader.h	sandbox-code
-ioj/levels/include/ioj/settings/setting_control_kind.h	sandbox-code
 ioj/levels/include/ioj/settings/settings_values.h	sandbox-code
 ioj/levels/include/ioj/settings/soft_target.h	sandbox-code
 ioj/levels/include/ioj/settings/soft_target_reader.h	sandbox-code
@@ -131,7 +121,6 @@ ioj/levels/include/ioj/sim/tick_count.h	sandbox-code
 ioj/levels/include/ioj/sim/turrets/turret_sim_config.h	sandbox-code
 ioj/levels/include/ioj/sim/turrets/turret_sim_config_reader.h	sandbox-code
 ioj/levels/include/ioj/world_aabb.h	sandbox-code
-ioj/levels/src/game_settings.cpp	sandbox-code
 ioj/presentation/bridge/include/ioj/bridge/display_rows.h	sandbox-code
 ioj/presentation/include/ioj/presentation/hud_changes.h	sandbox-code
 ioj/profiles/include/ioj/profiles/profile_metadata.h	sandbox-code
