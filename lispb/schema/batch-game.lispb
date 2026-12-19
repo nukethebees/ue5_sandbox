@@ -1,142 +1,143 @@
-(import level-events LevelEntityRef)
-(import common-scalars Float32 Int16 Int32 UInt32 UInt8)
-(import fighter-navigation-types AvoidanceChoice NavigationRiskCode NavigationScanCount)
-(import ioj-entity-id EntityId)
-(import ioj-levels Team)
-(import ioj-simulation-model LaserSource)
-(import ioj-vectors Quaternion4fs Vectors3f)
-(import health Health)
-(import sim-tick TickCount)
+(import level-events level-entity-ref)
+(import common-scalars float32 int16 int32 u-int32 u-int8)
+(import fighter-navigation-types avoidance-choice navigation-risk-code navigation-scan-count)
+(import ioj-entity-id entity-id)
+(import ioj-levels team)
+(import ioj-simulation-model laser-source)
+(import ioj-vectors quaternion4fs vectors3f)
+(import health health)
+(import sim-tick tick-count)
 
-(table FighterEntityData
-  (column entity_ids EntityId)
-  (column integral_biases UInt32)
-  (column float_biases Float32)
-  (column desired_move_locations Vectors3f)
-  (column desired_aiming_directions Vectors3f)
-  (column movement_directions Vectors3f)
-  (column move_distances Float32)
-  (column navigation_update_countdowns_remaining_ticks Int16)
-  (column navigation_update_countdowns_periods Int16)
-  (column separation_steering Vectors3f)
-  (column navigation_risk_tiers NavigationRiskCode)
-  (column navigation_lower_risk_scan_counts NavigationScanCount)
-  (column avoidance_choice_indices AvoidanceChoice)
-  (column avoidance_clear_scan_counts NavigationScanCount)
-  (column attack_cooldowns Int16)
-  (column target_ids EntityId)
-  (column target_locations Vectors3f)
-  (column target_velocities Vectors3f)
-  (column intercept_times Float32)
-  (column target_distance_sq Float32)
-  (column target_radii Float32)
-  (column carrier_launched UInt8))
+(table fighter-entity-data
+  (column entity-ids entity-id)
+  (column integral-biases u-int32)
+  (column float-biases float32)
+  (column desired-move-locations vectors3f)
+  (column desired-aiming-directions vectors3f)
+  (column movement-directions vectors3f)
+  (column move-distances float32)
+  (column navigation-update-countdowns-remaining-ticks int16)
+  (column navigation-update-countdowns-periods int16)
+  (column separation-steering vectors3f)
+  (column navigation-risk-tiers navigation-risk-code)
+  (column navigation-lower-risk-scan-counts navigation-scan-count)
+  (column avoidance-choice-indices avoidance-choice)
+  (column avoidance-clear-scan-counts navigation-scan-count)
+  (column attack-cooldowns int16)
+  (column target-ids entity-id)
+  (column target-locations vectors3f)
+  (column target-velocities vectors3f)
+  (column intercept-times float32)
+  (column target-distance-sq float32)
+  (column target-radii float32)
+  (column carrier-launched u-int8))
 
-(table CapitalEntityData (column entity_ids EntityId))
+(table capital-entity-data (column entity-ids entity-id))
 
-(table LaserSpawnRequests
-  (column locations Vectors3f)
-  (column rotations Quaternion4fs)
-  (column base_velocities Vectors3f)
-  (column damages Int32)
-  (column speeds Float32)
-  (column max_distances Float32)
-  (column instigator_ids EntityId)
-  (column sources LaserSource))
+(table laser-spawn-requests
+  (column locations vectors3f)
+  (column rotations quaternion4fs)
+  (column base-velocities vectors3f)
+  (column damages int32)
+  (column speeds float32)
+  (column max-distances float32)
+  (column instigator-ids entity-id)
+  (column sources laser-source))
 
-(table MissileLaunchRequests
-  (column origins Vectors3f)
-  (column directions Vectors3f)
-  (column instigator_ids EntityId))
+(table missile-launch-requests
+  (column origins vectors3f)
+  (column directions vectors3f)
+  (column instigator-ids entity-id))
 
-(table MissileEntities
-  (column entity_ids EntityId)
-  (column remaining_ticks TickCount)
-  (column instigator_ids EntityId))
+(table missile-entities
+  (column entity-ids entity-id)
+  (column remaining-ticks tick-count)
+  (column instigator-ids entity-id))
 
-(table LaserInstances
-  (column sources LaserSource)
-  (column locations Vectors3f)
-  (column rotations Quaternion4fs)
-  (column velocities Vectors3f)
-  (column damages Int32)
-  (column lifetimes_remaining Float32)
-  (column instigator_ids EntityId)
-  (column initial_lifetimes Float32)
-  (column spawn_times Float32))
+(table laser-instances
+  (column sources laser-source)
+  (column locations vectors3f)
+  (column rotations quaternion4fs)
+  (column velocities vectors3f)
+  (column damages int32)
+  (column lifetimes-remaining float32)
+  (column instigator-ids entity-id)
+  (column initial-lifetimes float32)
+  (column spawn-times float32))
 
-(table FighterSpawnQueue
-  (column entity_indices LevelEntityRef)
-  (column locations Vectors3f)
-  (column directions Vectors3f)
-  (column teams Team))
+(table fighter-spawn-queue
+  (column entity-indices level-entity-ref)
+  (column locations vectors3f)
+  (column directions vectors3f)
+  (column teams team))
 
-(table TurretEntityData
-  (column entity_ids EntityId)
-  (column integral_biases UInt32)
-  (column fire_point_locations Vectors3f)
-  (column laser_cooldowns Int16)
-  (column laser_damages Int32)
-  (column target_refresh_countdowns_periods Int16)
-  (column target_refresh_countdowns_remaining_ticks Int16)
-  (column target_ids EntityId)
-  (column target_locations Vectors3f)
-  (column target_velocities Vectors3f))
+(table turret-entity-data
+  (column entity-ids entity-id)
+  (column integral-biases u-int32)
+  (column fire-point-locations vectors3f)
+  (column laser-cooldowns int16)
+  (column laser-damages int32)
+  (column target-refresh-countdowns-periods int16)
+  (column target-refresh-countdowns-remaining-ticks int16)
+  (column target-ids entity-id)
+  (column target-locations vectors3f)
+  (column target-velocities vectors3f))
 
-(table LaserHitDetails
-  (column locations Vectors3f)
-  (column emission_directions Vectors3f)
-  (column sources LaserSource))
+(table laser-hit-details
+  (column locations vectors3f)
+  (column emission-directions vectors3f)
+  (column sources laser-source))
 
-(table TeamTable (column values Team))
+(table team-table (column values team))
 
-(table HealthTable (column values Health))
+(table health-table (column values health))
 
-(table EntityIdColumns (column entity_ids EntityId))
+(table entity-id-columns (column entity-ids entity-id))
 
-(table MotionColumns (column locations Vectors3f) (column velocities Vectors3f))
+(table motion-columns (column locations vectors3f) (column velocities vectors3f))
 
-(table StationaryLocationsColumns (column locations Vectors3f))
+(table stationary-locations-columns (column locations vectors3f))
 
-(table TurningOrientationsColumns
-  (column current Quaternion4fs)
-  (column desired Quaternion4fs)
-  (column fractions Float32))
+(table turning-orientations-columns
+  (column current quaternion4fs)
+  (column desired quaternion4fs)
+  (column fractions float32))
 
-(table FixedOrientationsColumns (column orientations Quaternion4fs))
+(table fixed-orientations-columns (column orientations quaternion4fs))
 
-(table TeamAgentDisplayRows (column healths Health) (column teams Team))
+(table team-agent-display-rows (column healths health) (column teams team))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
-    (namespace ioj::sim FighterEntityData))
+    (namespace ioj::sim fighter-entity-data))
   (header "ioj/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
-    (namespace ioj::sim CapitalEntityData))
+    (namespace ioj::sim capital-entity-data))
   (header "ioj/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
-    (namespace ioj::sim::lasers LaserSpawnRequests))
+    (namespace ioj::sim::lasers laser-spawn-requests))
   (header "ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h"
-    (namespace ioj::sim MissileLaunchRequests))
+    (namespace ioj::sim missile-launch-requests))
   (header "ioj/simulation/include/ioj/sim/missiles/missile_entities.h"
-    (namespace ioj::sim MissileEntities))
+    (namespace ioj::sim missile-entities))
   (header "ioj/simulation/include/ioj/sim/lasers/laser_instances.h"
-    (namespace ioj::sim::lasers LaserInstances))
+    (namespace ioj::sim::lasers laser-instances))
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
-    (namespace ioj::sim FighterSpawnQueue))
+    (namespace ioj::sim fighter-spawn-queue))
   (header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
-    (namespace ioj::sim TurretEntityData))
+    (namespace ioj::sim turret-entity-data))
   (header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
-    (namespace ioj::sim LaserHitDetails))
-  (header "ioj/simulation/include/ioj/sim/entities/team_table.h" (namespace ioj::sim TeamTable))
-  (header "ioj/simulation/include/ioj/sim/entities/health_table.h" (namespace ioj::sim HealthTable))
+    (namespace ioj::sim laser-hit-details))
+  (header "ioj/simulation/include/ioj/sim/entities/team_table.h" (namespace ioj::sim team-table))
+  (header "ioj/simulation/include/ioj/sim/entities/health_table.h"
+    (namespace ioj::sim health-table))
   (header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
-    (namespace ioj::sim EntityIdColumns))
+    (namespace ioj::sim entity-id-columns))
   (header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"
-    (namespace ioj::sim MotionColumns))
+    (namespace ioj::sim motion-columns))
   (header "ioj/simulation/include/ioj/sim/entities/stationary_locations_columns.h"
-    (namespace ioj::sim StationaryLocationsColumns))
+    (namespace ioj::sim stationary-locations-columns))
   (header "ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h"
-    (namespace ioj::sim TurningOrientationsColumns))
+    (namespace ioj::sim turning-orientations-columns))
   (header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h"
-    (namespace ioj::sim FixedOrientationsColumns))
+    (namespace ioj::sim fixed-orientations-columns))
   (header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
-    (namespace ioj::bridge TeamAgentDisplayRows)))
+    (namespace ioj::bridge team-agent-display-rows)))

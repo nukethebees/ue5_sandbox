@@ -1,8 +1,8 @@
-(import ioj-entity-id EntityId)
-(import ioj-vectors Vectors3f)
-(import query-results TraceHit)
+(import ioj-entity-id entity-id)
+(import ioj-vectors vectors3f)
+(import query-results trace-hit)
 
-(table TraceHits (column locations Vectors3f) (column entities EntityId) (column hits TraceHit))
+(table trace-hits (column locations vectors3f) (column entities entity-id) (column hits trace-hit))
 
 (export-cpp
-  (header "ioj/simulation/include/ioj/sim/collision/trace_hits.h" (namespace ioj::sim TraceHits)))
+  (header "ioj/simulation/include/ioj/sim/collision/trace_hits.h" (namespace ioj::sim trace-hits)))

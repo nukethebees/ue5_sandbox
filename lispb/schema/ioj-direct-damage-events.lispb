@@ -1,11 +1,11 @@
-(import common-scalars Int32)
-(import ioj-entity-id EntityId)
+(import common-scalars int32)
+(import ioj-entity-id entity-id)
 
-(table DirectDamageEvents
-  (column damaged_entities EntityId)
-  (column damage_amounts Int32)
-  (column instigators EntityId))
+(table direct-damage-events
+  (column damaged-entities entity-id)
+  (column damage-amounts int32)
+  (column instigators entity-id))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/direct_damage_events.h"
-    (namespace ioj::sim DirectDamageEvents)))
+    (namespace ioj::sim direct-damage-events)))

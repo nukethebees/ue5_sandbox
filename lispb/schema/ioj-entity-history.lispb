@@ -1,14 +1,14 @@
-(import common-scalars UInt32)
-(import ioj-entity-life-state LifeState)
-(import sandbox-types ioj_vector_3f)
-(import sim-tick SimTick)
+(import common-scalars u-int32)
+(import ioj-entity-life-state life-state)
+(import sandbox-types ioj-vector-3f)
+(import sim-tick sim-tick)
 
-(table EntityHistory
-  (column kills UInt32)
-  (column life_state LifeState)
-  (column death_ticks SimTick)
-  (column death_locations ioj_vector_3f))
+(table entity-history
+  (column kills u-int32)
+  (column life-state life-state)
+  (column death-ticks sim-tick)
+  (column death-locations ioj-vector-3f))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_history.h"
-    (namespace ioj::sim EntityHistory)))
+    (namespace ioj::sim entity-history)))

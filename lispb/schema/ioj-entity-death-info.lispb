@@ -1,23 +1,23 @@
-(import ioj-entity-id EntityId)
-(import ioj-entity-life-state DeathReason)
-(import ioj-levels Team)
-(import sandbox-types ioj_frame_change_kind ioj_quaternion_4f ioj_vector_3f)
+(import ioj-entity-id entity-id)
+(import ioj-entity-life-state death-reason)
+(import ioj-levels team)
+(import sandbox-types ioj-frame-change-kind ioj-quaternion-4f ioj-vector-3f)
 
-(table EntityDeathInfo
-  (column reasons DeathReason)
-  (column victims EntityId)
-  (column killers EntityId)
-  (column locations ioj_vector_3f))
+(table entity-death-info
+  (column reasons death-reason)
+  (column victims entity-id)
+  (column killers entity-id)
+  (column locations ioj-vector-3f))
 
-(table EntityFrameChanges
-  (column kinds ioj_frame_change_kind)
-  (column locations ioj_vector_3f)
-  (column rotations ioj_quaternion_4f)
-  (column teams Team)
-  (column ids EntityId))
+(table entity-frame-changes
+  (column kinds ioj-frame-change-kind)
+  (column locations ioj-vector-3f)
+  (column rotations ioj-quaternion-4f)
+  (column teams team)
+  (column ids entity-id))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_death_info.h"
-    (namespace ioj::sim EntityDeathInfo))
+    (namespace ioj::sim entity-death-info))
   (header "ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h"
-    (namespace ioj::sim EntityFrameChanges)))
+    (namespace ioj::sim entity-frame-changes)))

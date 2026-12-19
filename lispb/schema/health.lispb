@@ -1,4 +1,4 @@
-(integer-scalar Health :signed true :bit-width 32)
+(integer-scalar health :signed true :bit-width 32)
 
 (export-cpp
-  (header "ioj/levels/include/ioj/sim/entities/health_type.h" (namespace ioj::sim Health)))
+  (header "ioj/levels/include/ioj/sim/entities/health_type.h" (namespace ioj::sim health)))

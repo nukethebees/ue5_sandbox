@@ -1,15 +1,15 @@
-(import common-scalars UInt32)
-(import ioj-entity-id EntityId)
-(import task-handles InstructionHandle)
+(import common-scalars u-int32)
+(import ioj-entity-id entity-id)
+(import task-handles instruction-handle)
 
-(packed-record MoveTo (member location_index UInt32))
-(tagged-union Instruction
-  (tag InstructionKind :helpers (to-serialized-string))
-  (case Kill EntityId :value 0 :serialized-name "kill")
-  (case Idle :value 1 :serialized-name "idle")
-  (case MoveTo MoveTo :value 2 :serialized-name "move-to")
-  (case Jump InstructionHandle :value 3 :serialized-name "jump"))
+(packed-record move-to (member location-index u-int32))
+(tagged-union instruction
+  (tag instruction-kind :helpers (to-serialized-string))
+  (case kill entity-id :value 0 :serialized-name "kill")
+  (case idle :value 1 :serialized-name "idle")
+  (case move-to move-to :value 2 :serialized-name "move-to")
+  (case jump instruction-handle :value 3 :serialized-name "jump"))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/tasks/instruction.h"
-    (namespace ioj::sim::tasks MoveTo Instruction)))
+    (namespace ioj::sim::tasks move-to instruction)))

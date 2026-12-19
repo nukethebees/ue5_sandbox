@@ -1,29 +1,29 @@
-(import expression-types ExprKind expr-kind-bits)
+(import expression-types expr-kind expr-kind-bits)
 (import serialized-values serialized-values)
 
 (define reference-bits 32)
 (define effect-kind-bits 3)
 
-(enum EffectKind
+(enum effect-kind
   :bit-width effect-kind-bits
   :helpers (traits to-serialized-string try-parse-serialized)
   (serialized-values
-    (Win "win")
-    (ChangePoints "change-points")
-    (Stop "stop")
-    (Spawn "spawn")
-    (StartTimer "start-timer")))
-(integer-scalar ExpressionPayloadIndex :bit-width (- reference-bits expr-kind-bits))
-(integer-scalar EffectPayloadIndex :bit-width (- reference-bits effect-kind-bits))
-(packed-record ExpressionRef
+    (win "win")
+    (change-points "change-points")
+    (stop "stop")
+    (spawn "spawn")
+    (start-timer "start-timer")))
+(integer-scalar expression-payload-index :bit-width (- reference-bits expr-kind-bits))
+(integer-scalar effect-payload-index :bit-width (- reference-bits effect-kind-bits))
+(packed-record expression-ref
   :invalid-value 0xffffffff
-  (member index ExpressionPayloadIndex)
-  (member kind ExprKind))
-(packed-record EffectRef
+  (member index expression-payload-index)
+  (member kind expr-kind))
+(packed-record effect-ref
   :invalid-value 0xffffffff
-  (member index EffectPayloadIndex)
-  (member kind EffectKind))
+  (member index effect-payload-index)
+  (member kind effect-kind))
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/logic_handles.h"
-    (namespace ioj::levels EffectKind ExpressionRef EffectRef)))
+    (namespace ioj::levels effect-kind expression-ref effect-ref)))

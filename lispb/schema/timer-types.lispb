@@ -1,12 +1,12 @@
-(import common-scalars UInt32)
+(import common-scalars u-int32)
 (import packed-index-handle packed-index-handle)
 
-(packed-index-handle TimerHandle)
+(packed-index-handle timer-handle)
 
-(enum TimerState :bit-width 2 (value NotStarted) (value Started) (value Finished))
+(enum timer-state :bit-width 2 (value not-started) (value started) (value finished))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
-    (namespace ioj::sim TimerHandle))
+    (namespace ioj::sim timer-handle))
   (header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
-    (namespace ioj::sim::detail TimerState)))
+    (namespace ioj::sim::detail timer-state)))

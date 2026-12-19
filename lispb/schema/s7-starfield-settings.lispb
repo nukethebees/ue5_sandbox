@@ -1,99 +1,91 @@
-(import common-scalars Float32 Int32)
+(import common-scalars float32 int32)
 (import settings-records settings-record)
 
-(settings-record GenerationSettings
-  (member star_count Int32 :default 10000)
-  (member random_seed Int32 :default 1337))
-(settings-record StarSettings
-  (member scale Float32 :default 1.0f32)
-  (member size_multiplier Float32 :default 1.0f32)
-  (member global_brightness Float32 :default 8.0f32)
-  (member colour_variation_strength Float32 :default 0.35f32)
-  (member parallax_strength Float32 :default 0.01f32))
-(settings-record GalacticBandSettings
-  (member strength Float32 :default 0.65f32)
-  (member width_degrees Float32 :default 15.0f32))
-(settings-record StellarClusterSettings
-  (member strength Float32 :default 0.12f32)
-  (member width_degrees Float32 :default 4.0f32))
-(settings-record DustLaneSettings
-  (member strength Float32 :default 0.9f32)
-  (member width_degrees Float32 :default 5.0f32)
-  (member irregularity Float32 :default 0.7f32))
-(settings-record BrightStarSettings
-  (member fraction Float32 :default 0.01f32)
-  (member size_multiplier Float32 :default 1.75f32)
-  (member brightness_multiplier Float32 :default 2.0f32)
-  (member shape_strength Float32 :default 0.25f32))
-(settings-record TwinkleSettings
-  (member strength Float32 :default 0.1f32)
-  (member speed Float32 :default 0.35f32))
-(settings-record GalacticHazeSettings
-  (member strength Float32 :default 0.15f32)
-  (member width_degrees Float32 :default 18.0f32))
-(settings-record GalacticCoreSettings
-  (member strength Float32 :default 0.65f32)
-  (member width_degrees Float32 :default 32.0f32))
-(settings-record NebularKnotSettings
-  (member strength Float32 :default 0.18f32)
-  (member size_degrees Float32 :default 9.0f32))
-(settings-record Settings
-  (member generation GenerationSettings :default #cpp{}cpp#)
-  (member star StarSettings :default #cpp{}cpp#)
-  (member galactic_band GalacticBandSettings :default #cpp{}cpp#)
-  (member stellar_cluster StellarClusterSettings :default #cpp{}cpp#)
-  (member dust_lane DustLaneSettings :default #cpp{}cpp#)
-  (member bright_star BrightStarSettings :default #cpp{}cpp#)
-  (member twinkle TwinkleSettings :default #cpp{}cpp#)
-  (member galactic_haze GalacticHazeSettings :default #cpp{}cpp#)
-  (member galactic_core GalacticCoreSettings :default #cpp{}cpp#)
-  (member nebular_knot NebularKnotSettings :default #cpp{}cpp#))
+(settings-record generation-settings
+  (member star-count int32 :default 10000)
+  (member random-seed int32 :default 1337))
+(settings-record star-settings
+  (member scale float32 :default 1.0f32)
+  (member size-multiplier float32 :default 1.0f32)
+  (member global-brightness float32 :default 8.0f32)
+  (member colour-variation-strength float32 :default 0.35f32)
+  (member parallax-strength float32 :default 0.01f32))
+(settings-record galactic-band-settings
+  (member strength float32 :default 0.65f32)
+  (member width-degrees float32 :default 15.0f32))
+(settings-record stellar-cluster-settings
+  (member strength float32 :default 0.12f32)
+  (member width-degrees float32 :default 4.0f32))
+(settings-record dust-lane-settings
+  (member strength float32 :default 0.9f32)
+  (member width-degrees float32 :default 5.0f32)
+  (member irregularity float32 :default 0.7f32))
+(settings-record bright-star-settings
+  (member fraction float32 :default 0.01f32)
+  (member size-multiplier float32 :default 1.75f32)
+  (member brightness-multiplier float32 :default 2.0f32)
+  (member shape-strength float32 :default 0.25f32))
+(settings-record twinkle-settings
+  (member strength float32 :default 0.1f32)
+  (member speed float32 :default 0.35f32))
+(settings-record galactic-haze-settings
+  (member strength float32 :default 0.15f32)
+  (member width-degrees float32 :default 18.0f32))
+(settings-record galactic-core-settings
+  (member strength float32 :default 0.65f32)
+  (member width-degrees float32 :default 32.0f32))
+(settings-record nebular-knot-settings
+  (member strength float32 :default 0.18f32)
+  (member size-degrees float32 :default 9.0f32))
+(settings-record starfield-settings
+  (member generation generation-settings :default #cpp{}cpp#)
+  (member star star-settings :default #cpp{}cpp#)
+  (member galactic-band galactic-band-settings :default #cpp{}cpp#)
+  (member stellar-cluster stellar-cluster-settings :default #cpp{}cpp#)
+  (member dust-lane dust-lane-settings :default #cpp{}cpp#)
+  (member bright-star bright-star-settings :default #cpp{}cpp#)
+  (member twinkle twinkle-settings :default #cpp{}cpp#)
+  (member galactic-haze galactic-haze-settings :default #cpp{}cpp#)
+  (member galactic-core galactic-core-settings :default #cpp{}cpp#)
+  (member nebular-knot nebular-knot-settings :default #cpp{}cpp#))
 
 (export-s7
-  (GenerationSettings :tag "generation" (field star_count :minimum 1 :maximum 1000000))
-  (StarSettings
-    :tag "star"
+  (generation-settings (field star-count :minimum 1 :maximum 1000000))
+  (star-settings
     (field scale :finite true :positive true)
-    (field size_multiplier :finite true :nonnegative true)
-    (field global_brightness :finite true)
-    (field colour_variation_strength :finite true)
-    (field parallax_strength :finite true))
-  (GalacticBandSettings
-    :tag "galactic-band"
+    (field size-multiplier :finite true :nonnegative true)
+    (field global-brightness :finite true)
+    (field colour-variation-strength :finite true)
+    (field parallax-strength :finite true))
+  (galactic-band-settings
     (field strength :finite true)
-    (field width_degrees :finite true :positive true :maximum 90))
-  (StellarClusterSettings
-    :tag "stellar-cluster"
+    (field width-degrees :finite true :positive true :maximum 90))
+  (stellar-cluster-settings
     (field strength :finite true)
-    (field width_degrees :finite true :positive true))
-  (DustLaneSettings
-    :tag "dust-lane"
+    (field width-degrees :finite true :positive true))
+  (dust-lane-settings
     (field strength :finite true)
-    (field width_degrees :finite true :positive true)
+    (field width-degrees :finite true :positive true)
     (field irregularity :finite true))
-  (BrightStarSettings
-    :tag "bright-star"
+  (bright-star-settings
     (field fraction :finite true)
-    (field size_multiplier :finite true :nonnegative true)
-    (field brightness_multiplier :finite true)
-    (field shape_strength :finite true))
-  (TwinkleSettings :tag "twinkle" (field strength :finite true) (field speed :finite true))
-  (GalacticHazeSettings
-    :tag "galactic-haze"
+    (field size-multiplier :finite true :nonnegative true)
+    (field brightness-multiplier :finite true)
+    (field shape-strength :finite true))
+  (twinkle-settings (field strength :finite true) (field speed :finite true))
+  (galactic-haze-settings
     (field strength :finite true)
-    (field width_degrees :finite true :positive true))
-  (GalacticCoreSettings
-    :tag "galactic-core"
+    (field width-degrees :finite true :positive true))
+  (galactic-core-settings
     (field strength :finite true)
-    (field width_degrees :finite true :positive true))
-  (NebularKnotSettings
-    :tag "nebular-knot"
+    (field width-degrees :finite true :positive true))
+  (nebular-knot-settings
     (field strength :finite true)
-    (field size_degrees :finite true :positive true))
-  (Settings :tag "starfield"))
+    (field size-degrees :finite true :positive true))
+  (starfield-settings))
 
 (export-cpp
   (header "ioj/levels/include/ioj/gfx/starfield_settings.h"
-    (namespace ioj::starfield GenerationSettings StarSettings GalacticBandSettings
-      StellarClusterSettings DustLaneSettings BrightStarSettings TwinkleSettings
-      GalacticHazeSettings GalacticCoreSettings NebularKnotSettings Settings)))
+    (namespace ioj::starfield generation-settings star-settings galactic-band-settings
+      stellar-cluster-settings dust-lane-settings bright-star-settings twinkle-settings
+      galactic-haze-settings galactic-core-settings nebular-knot-settings starfield-settings)))

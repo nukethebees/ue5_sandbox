@@ -1,8 +1,8 @@
-(import common-scalars Int16)
-(import ioj-levels Team)
+(import common-scalars int16)
+(import ioj-levels team)
 
-(table ChangePointsEvents (column deltas Int16) (column teams Team))
+(table change-points-events (column deltas int16) (column teams team))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
-    (namespace ioj::sim ChangePointsEvents)))
+    (namespace ioj::sim change-points-events)))

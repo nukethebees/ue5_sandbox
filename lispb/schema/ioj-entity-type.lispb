@@ -1,28 +1,28 @@
-(enum EntityType
+(enum entity-type
   :bit-width 8
   :helpers (to-string traits to-serialized-string)
   :enum-array true
-  (value PlayerShip
+  (value player-ship
     :display-name "Player Ship"
     :serialized-name "player_ship"
-    :groups (team_agent moving turning))
-  (value Turret
+    :groups (team-agent moving turning))
+  (value turret
     :display-name "Turret"
     :serialized-name "turret"
-    :groups (team_agent fixed_orientation))
-  (value CapitalShip
+    :groups (team-agent fixed-orientation))
+  (value capital-ship
     :display-name "Capital Ship"
     :serialized-name "capital_ship"
-    :groups (team_agent fixed_orientation))
-  (value Fighter
+    :groups (team-agent fixed-orientation))
+  (value fighter
     :display-name "Capital Ship Fighter"
     :serialized-name "capital_ship_fighter"
-    :groups (team_agent moving turning))
-  (value Mine :display-name "Mine" :serialized-name "mine")
-  (value Missile
+    :groups (team-agent moving turning))
+  (value mine :display-name "Mine" :serialized-name "mine")
+  (value missile
     :display-name "Missile"
     :serialized-name "missile"
-    :groups (moving fixed_orientation)))
+    :groups (moving fixed-orientation)))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/sim/entities/entity_type.h" (namespace ioj::sim EntityType)))
+  (header "ioj/levels/include/ioj/sim/entities/entity_type.h" (namespace ioj::sim entity-type)))

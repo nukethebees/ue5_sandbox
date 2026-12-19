@@ -1,139 +1,135 @@
-(import common-scalars Float32 Int32 UInt32)
+(import common-scalars float32 int32 u-int32)
 (import packed-flags packed-flags)
 (import packed-index-handle packed-index-handle)
 (import settings-records settings-record)
-(import sandbox-types ioj_vector_3f srgb_colour)
+(import sandbox-types ioj-vector-3f srgb-colour)
 
-(settings-record SparkRangeEndpoints
-  (member min Float32 :default 0f32)
-  (member max Float32 :default 0f32))
+(settings-record spark-range-endpoints
+  (member min float32 :default 0f32)
+  (member max float32 :default 0f32))
 
 ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
-(packed-index-handle ExplosionStyleIndex)
-(enum ExplosionStyle
+(packed-index-handle explosion-style-index)
+(enum explosion-style
   :helpers (traits)
   :enum-array true
-  (value PlayerDeath)
-  (value FighterDeath)
-  (value TurretDeath)
-  (value CapitalBurst)
-  (value CapitalFinale)
-  (value Mine)
-  (value Missile))
+  (value player-death)
+  (value fighter-death)
+  (value turret-death)
+  (value capital-burst)
+  (value capital-finale)
+  (value mine)
+  (value missile))
 
-(settings-record SpaceDustTuning
+(settings-record space-dust-tuning
   (member enabled bool :default true)
-  (member particle_count Int32 :default 96)
-  (member random_seed UInt32 :default 1337)
-  (member volume_dimensions ioj_vector_3f :default #cpp{16000.f, 12000.f, 8000.f}cpp#)
-  (member particle_size Float32 :default 8f32)
-  (member brightness Float32 :default 0.35f32)
-  (member colour srgb_colour :default #cpp{234, 243, 255}cpp#)
-  (member minimum_visible_speed Float32 :default 100f32)
-  (member full_visible_speed Float32 :default 2000f32)
-  (member streak_seconds Float32 :default 0.0125f32)
-  (member minimum_motion_pixels Float32 :default 0.75f32)
-  (member full_motion_pixels Float32 :default 4f32)
-  (member maximum_streak_pixels Float32 :default 24f32)
-  (member volume_edge_fade_fraction Float32 :default 0.15f32))
+  (member particle-count int32 :default 96)
+  (member random-seed u-int32 :default 1337)
+  (member volume-dimensions ioj-vector-3f :default #cpp{16000.f, 12000.f, 8000.f}cpp#)
+  (member particle-size float32 :default 8f32)
+  (member brightness float32 :default 0.35f32)
+  (member colour srgb-colour :default #cpp{234, 243, 255}cpp#)
+  (member minimum-visible-speed float32 :default 100f32)
+  (member full-visible-speed float32 :default 2000f32)
+  (member streak-seconds float32 :default 0.0125f32)
+  (member minimum-motion-pixels float32 :default 0.75f32)
+  (member full-motion-pixels float32 :default 4f32)
+  (member maximum-streak-pixels float32 :default 24f32)
+  (member volume-edge-fade-fraction float32 :default 0.15f32))
 
-(settings-record TeamColours
-  (member white srgb_colour :default #cpp{255, 255, 255}cpp#)
-  (member red srgb_colour :default #cpp{255, 0, 0}cpp#)
-  (member green srgb_colour :default #cpp{0, 255, 0}cpp#)
-  (member blue srgb_colour :default #cpp{0, 0, 255}cpp#)
-  (member magenta srgb_colour :default #cpp{255, 0, 255}cpp#)
-  (member yellow srgb_colour :default #cpp{255, 255, 0}cpp#))
-(settings-record AimingCursor
-  (member near_distance Float32 :default 3000f32)
-  (member far_distance Float32 :default 6000f32))
-(settings-record CollisionVisualization
-  (member line_thickness Float32 :default 1f32)
-  (member line_colour srgb_colour :default #cpp{0, 255, 255}cpp#))
+(settings-record team-colours
+  (member white srgb-colour :default #cpp{255, 255, 255}cpp#)
+  (member red srgb-colour :default #cpp{255, 0, 0}cpp#)
+  (member green srgb-colour :default #cpp{0, 255, 0}cpp#)
+  (member blue srgb-colour :default #cpp{0, 0, 255}cpp#)
+  (member magenta srgb-colour :default #cpp{255, 0, 255}cpp#)
+  (member yellow srgb-colour :default #cpp{255, 255, 0}cpp#))
+(settings-record aiming-cursor
+  (member near-distance float32 :default 3000f32)
+  (member far-distance float32 :default 6000f32))
+(settings-record collision-visualization
+  (member line-thickness float32 :default 1f32)
+  (member line-colour srgb-colour :default #cpp{0, 255, 255}cpp#))
 
-(settings-record ExplosionEffect
-  (member radius Float32 :default 2400f32)
-  (member duration Float32 :default 0.8f32)
-  (member outer_wave_multiplier Float32 :default 1f32)
-  (member glare_strength Float32 :default 0.2f32)
-  (member inner_size_multiplier Float32 :default 1f32)
-  (member inner_expansion_speed Float32 :default 1f32)
-  (member colour ioj_vector_3f :default #cpp{0.18116424f, 0.65140564f, 1.f}cpp#)
-  (member intensity Float32 :default 20f32))
+(settings-record explosion-effect
+  (member radius float32 :default 2400f32)
+  (member duration float32 :default 0.8f32)
+  (member outer-wave-multiplier float32 :default 1f32)
+  (member glare-strength float32 :default 0.2f32)
+  (member inner-size-multiplier float32 :default 1f32)
+  (member inner-expansion-speed float32 :default 1f32)
+  (member colour ioj-vector-3f :default #cpp{0.18116424f, 0.65140564f, 1.f}cpp#)
+  (member intensity float32 :default 20f32))
 
-(settings-record FighterPresentation (member death_explosion ExplosionEffect :default #cpp{}cpp#))
+(settings-record fighter-presentation (member death-explosion explosion-effect :default #cpp{}cpp#))
 
-(settings-record CapitalPresentation
-  (member n_small_explosions Int32 :default 18)
-  (member time_between_explosions Float32 :default (/ 0.5f32 17f32))
-  (member large_explosion_delay Float32 :default 0.15f32)
-  (member small_death_explosion ExplosionEffect :default #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
-  (member main_death_explosion ExplosionEffect :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#))
+(settings-record capital-presentation
+  (member n-small-explosions int32 :default 18)
+  (member time-between-explosions float32 :default (/ 0.5f32 17f32))
+  (member large-explosion-delay float32 :default 0.15f32)
+  (member small-death-explosion explosion-effect :default #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
+  (member main-death-explosion explosion-effect :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#))
 
-(settings-record PlayerPresentation
-  (member engine_colour srgb_colour :default #cpp{0, 0, 255}cpp#)
-  (member space_dust SpaceDustTuning :default #cpp{}cpp#)
-  (member death_explosion ExplosionEffect :default #cpp{2500.f, 1.2f}cpp#)
-  (member boost_effect_colour_intensity Float32 :default 75f32))
+(settings-record player-presentation
+  (member engine-colour srgb-colour :default #cpp{0, 0, 255}cpp#)
+  (member space-dust space-dust-tuning :default #cpp{}cpp#)
+  (member death-explosion explosion-effect :default #cpp{2500.f, 1.2f}cpp#)
+  (member boost-effect-colour-intensity float32 :default 75f32))
 
-(settings-record TurretPresentation
-  (member death_explosion ExplosionEffect :default #cpp{2000.f, 1.f}cpp#)
-  (member debug_status_text_offset ioj_vector_3f :default #cpp{0.f, 0.f, 500.f}cpp#))
+(settings-record turret-presentation
+  (member death-explosion explosion-effect :default #cpp{2000.f, 1.f}cpp#)
+  (member debug-status-text-offset ioj-vector-3f :default #cpp{0.f, 0.f, 500.f}cpp#))
 
-(packed-record HudChanges (packed-flags entity_counts player_status player_flight))
+(packed-record hud-changes (packed-flags entity-counts player-status player-flight))
 
 (export-s7
-  (SparkRangeEndpoints
-    :tag "spark-range"
+  (spark-range-endpoints
     (field min :finite true :nonnegative true)
     (field max :finite true :nonnegative true))
-  (SpaceDustTuning
-    :tag "space-dust"
+  (space-dust-tuning
     :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field particle_count :minimum 0 :maximum 2048)
-    (field volume_dimensions :finite true)
-    (field particle_size :finite true :nonnegative true)
+    (field particle-count :minimum 0 :maximum 2048)
+    (field volume-dimensions :finite true)
+    (field particle-size :finite true :nonnegative true)
     (field brightness :finite true :nonnegative true)
-    (field minimum_visible_speed :finite true :nonnegative true)
-    (field full_visible_speed :finite true :nonnegative true)
-    (field streak_seconds :finite true :nonnegative true)
-    (field minimum_motion_pixels :finite true :nonnegative true)
-    (field full_motion_pixels :finite true :nonnegative true)
-    (field maximum_streak_pixels :finite true :nonnegative true)
-    (field volume_edge_fade_fraction :finite true :minimum 0 :maximum 0.49))
-  (TeamColours :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-  (AimingCursor
-    (field near_distance :finite true :nonnegative true)
-    (field far_distance :finite true :nonnegative true))
-  (CollisionVisualization
+    (field minimum-visible-speed :finite true :nonnegative true)
+    (field full-visible-speed :finite true :nonnegative true)
+    (field streak-seconds :finite true :nonnegative true)
+    (field minimum-motion-pixels :finite true :nonnegative true)
+    (field full-motion-pixels :finite true :nonnegative true)
+    (field maximum-streak-pixels :finite true :nonnegative true)
+    (field volume-edge-fade-fraction :finite true :minimum 0 :maximum 0.49))
+  (team-colours :reader-includes ("ioj/s7/srgb_colour_reader.h"))
+  (aiming-cursor
+    (field near-distance :finite true :nonnegative true)
+    (field far-distance :finite true :nonnegative true))
+  (collision-visualization
     :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field line_thickness :finite true :positive true))
-  (ExplosionEffect
+    (field line-thickness :finite true :positive true))
+  (explosion-effect
     (field radius :finite true :positive true)
     (field duration :finite true :positive true)
-    (field outer_wave_multiplier :finite true :positive true)
-    (field glare_strength :finite true :nonnegative true)
-    (field inner_size_multiplier :finite true :positive true)
-    (field inner_expansion_speed :finite true :positive true)
+    (field outer-wave-multiplier :finite true :positive true)
+    (field glare-strength :finite true :nonnegative true)
+    (field inner-size-multiplier :finite true :positive true)
+    (field inner-expansion-speed :finite true :positive true)
     (field colour :finite true)
     (field intensity :finite true :nonnegative true))
-  (FighterPresentation :tag "fighters-presentation")
-  (CapitalPresentation
-    :tag "capital-ships-presentation"
-    (field n_small_explosions :nonnegative true)
-    (field time_between_explosions :finite true :nonnegative true)
-    (field large_explosion_delay :finite true :nonnegative true))
-  (PlayerPresentation
-    :tag "player-ship-presentation"
+  (fighter-presentation)
+  (capital-presentation
+    (field n-small-explosions :nonnegative true)
+    (field time-between-explosions :finite true :nonnegative true)
+    (field large-explosion-delay :finite true :nonnegative true))
+  (player-presentation
     :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field boost_effect_colour_intensity :finite true))
-  (TurretPresentation :tag "turrets-presentation" (field debug_status_text_offset :finite true)))
+    (field boost-effect-colour-intensity :finite true))
+  (turret-presentation (field debug-status-text-offset :finite true)))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
-    (namespace ioj::presentation SparkRangeEndpoints))
+    (namespace ioj::presentation spark-range-endpoints))
   (header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
-    (namespace ioj ExplosionStyleIndex ExplosionStyle))
+    (namespace ioj explosion-style-index explosion-style))
   (header "ioj/levels/include/ioj/settings/space_dust.h"
     :prelude #cpp{
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -146,18 +142,18 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-    (namespace ioj SpaceDustTuning))
+    (namespace ioj space-dust-tuning))
   (header "ioj/levels/include/ioj/settings/presentation_styles.h"
-    (namespace ioj::settings TeamColours AimingCursor CollisionVisualization))
+    (namespace ioj::settings team-colours aiming-cursor collision-visualization))
   (header "ioj/levels/include/ioj/settings/explosion_effect.h"
-    (namespace ioj::settings ExplosionEffect))
+    (namespace ioj::settings explosion-effect))
   (header "ioj/levels/include/ioj/settings/fighter_presentation.h"
-    (namespace ioj::settings FighterPresentation))
+    (namespace ioj::settings fighter-presentation))
   (header "ioj/levels/include/ioj/settings/capital_presentation.h"
-    (namespace ioj::settings CapitalPresentation))
+    (namespace ioj::settings capital-presentation))
   (header "ioj/levels/include/ioj/settings/player_presentation.h"
-    (namespace ioj::settings PlayerPresentation))
+    (namespace ioj::settings player-presentation))
   (header "ioj/levels/include/ioj/settings/turret_presentation.h"
-    (namespace ioj::settings TurretPresentation))
+    (namespace ioj::settings turret-presentation))
   (header "ioj/presentation/include/ioj/presentation/hud_changes.h"
-    (namespace ioj::presentation HudChanges)))
+    (namespace ioj::presentation hud-changes)))

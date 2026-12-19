@@ -1,14 +1,14 @@
-(integer-scalar SimTick :bit-width 64)
+(integer-scalar sim-tick :bit-width 64)
 
-(integer-scalar TickCount :bit-width 64)
+(integer-scalar tick-count :bit-width 64)
 
 (export-cpp
-  (post TickCount
+  (post tick-count
     #cpp{
     constexpr auto operator--() noexcept -> TickCount& {
         set_value(packed::subtract<value_type>(value(), 1));
         return *this;
     }
   }cpp#)
-  (header "ioj/levels/include/ioj/sim/sim_tick.h" (namespace ioj::sim SimTick))
-  (header "ioj/levels/include/ioj/sim/tick_count.h" (namespace ioj::sim TickCount)))
+  (header "ioj/levels/include/ioj/sim/sim_tick.h" (namespace ioj::sim sim-tick))
+  (header "ioj/levels/include/ioj/sim/tick_count.h" (namespace ioj::sim tick-count)))

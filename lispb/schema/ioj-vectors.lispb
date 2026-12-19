@@ -1,19 +1,19 @@
-(import common-scalars Float32)
-(import sandbox-types ioj_quaternion_4f ioj_vector_3f)
+(import common-scalars float32)
+(import sandbox-types ioj-quaternion-4f ioj-vector-3f)
 
-(table Vectors3f
-  :equivalent-type ioj_vector_3f
-  (column xs Float32 :equivalent-member x :equivalent-accessor true)
-  (column ys Float32 :equivalent-member y :equivalent-accessor true)
-  (column zs Float32 :equivalent-member z :equivalent-accessor true))
+(table vectors3f
+  :equivalent-type ioj-vector-3f
+  (column xs float32 :equivalent-member x :equivalent-accessor true)
+  (column ys float32 :equivalent-member y :equivalent-accessor true)
+  (column zs float32 :equivalent-member z :equivalent-accessor true))
 
-(table Quaternion4fs
-  :equivalent-type ioj_quaternion_4f
-  (column xs Float32 :equivalent-member x :equivalent-accessor true)
-  (column ys Float32 :equivalent-member y :equivalent-accessor true)
-  (column zs Float32 :equivalent-member z :equivalent-accessor true)
-  (column ws Float32 :equivalent-member w :equivalent-accessor true))
+(table quaternion4fs
+  :equivalent-type ioj-quaternion-4f
+  (column xs float32 :equivalent-member x :equivalent-accessor true)
+  (column ys float32 :equivalent-member y :equivalent-accessor true)
+  (column zs float32 :equivalent-member z :equivalent-accessor true)
+  (column ws float32 :equivalent-member w :equivalent-accessor true))
 
 (export-cpp
-  (header "ioj/core/include/ioj/vectors3f.h" (namespace ioj Vectors3f))
-  (header "ioj/core/include/ioj/quaternion4fs.h" (namespace ioj Quaternion4fs)))
+  (header "ioj/core/include/ioj/vectors3f.h" (namespace ioj vectors3f))
+  (header "ioj/core/include/ioj/quaternion4fs.h" (namespace ioj quaternion4fs)))

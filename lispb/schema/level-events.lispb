@@ -1,31 +1,31 @@
-(import common-scalars UInt32)
+(import common-scalars u-int32)
 (import packed-index-handle packed-index-handle)
 
-(packed-index-handle LevelEntityRef)
+(packed-index-handle level-entity-ref)
 
-(integer-scalar LevelEventCount :bit-width 8)
+(integer-scalar level-event-count :bit-width 8)
 
 (define event-handle-bits 32)
 (define event-kind-bits 3)
 
-(enum EventKind
+(enum event-kind
   :bit-width event-kind-bits
   :helpers (traits)
-  (value Win :groups (tick_end task_value_event terminal))
-  (value StopRun :groups (tick_end terminal))
-  (value Pause :groups (tick_end))
-  (value StartTimer :groups (tick_end))
-  (value ChangePoints :groups (tick_end task_value_event))
-  (value Spawn :groups (preparation))
-  (value Resume :groups (tick_end)))
+  (value win :groups (tick-end task-value-event terminal))
+  (value stop-run :groups (tick-end terminal))
+  (value pause :groups (tick-end))
+  (value start-timer :groups (tick-end))
+  (value change-points :groups (tick-end task-value-event))
+  (value spawn :groups (preparation))
+  (value resume :groups (tick-end)))
 
-(integer-scalar EventIndex :bit-width (- event-handle-bits event-kind-bits))
-(packed-record EventHandle (member index EventIndex) (member kind EventKind))
+(integer-scalar event-index :bit-width (- event-handle-bits event-kind-bits))
+(packed-record event-handle (member index event-index) (member kind event-kind))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
-    (namespace ioj::sim LevelEntityRef))
+    (namespace ioj::sim level-entity-ref))
   (header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
-    (namespace ioj::sim LevelEventCount))
-  (header "ioj/simulation/include/ioj/sim/levels/event_kind.h" (namespace ioj::sim EventKind))
-  (header "ioj/simulation/include/ioj/sim/levels/event_handle.h" (namespace ioj::sim EventHandle)))
+    (namespace ioj::sim level-event-count))
+  (header "ioj/simulation/include/ioj/sim/levels/event_kind.h" (namespace ioj::sim event-kind))
+  (header "ioj/simulation/include/ioj/sim/levels/event_handle.h" (namespace ioj::sim event-handle)))

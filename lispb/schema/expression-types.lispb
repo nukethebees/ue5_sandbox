@@ -1,26 +1,26 @@
 (import serialized-values serialized-values)
 
-(enum LevelOutcome
+(enum level-outcome
   :helpers (traits to-serialized-string)
-  (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped")))
+  (serialized-values (victory "victory") (defeat "defeat") (stopped "stopped")))
 
 (define expr-kind-bits 4)
 
-(enum ExprKind
+(enum expr-kind
   :bit-width expr-kind-bits
   :contiguous-groups (composite leaf)
   :helpers (traits to-serialized-string try-parse-serialized)
-  (value All :serialized-name "all-of" :groups (composite))
-  (value Any :serialized-name "any-of" :groups (composite))
-  (value Not :serialized-name "not-of" :groups (composite))
-  (value Xor :serialized-name "xor-of" :groups (composite))
-  (value EntityDestroyed :serialized-name "entity-destroyed" :groups (leaf))
-  (value EntityReachedPosition :serialized-name "entity-reached-position" :groups (leaf))
-  (value TimerElapsed :serialized-name "timer-elapsed" :groups (leaf))
-  (value LatchedTrue :serialized-name "latched-true" :groups (leaf))
-  (value LatchedFalse :serialized-name "latched-false" :groups (leaf))
-  (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf)))
+  (value all :serialized-name "all-of" :groups (composite))
+  (value any :serialized-name "any-of" :groups (composite))
+  (value not :serialized-name "not-of" :groups (composite))
+  (value xor :serialized-name "xor-of" :groups (composite))
+  (value entity-destroyed :serialized-name "entity-destroyed" :groups (leaf))
+  (value entity-reached-position :serialized-name "entity-reached-position" :groups (leaf))
+  (value timer-elapsed :serialized-name "timer-elapsed" :groups (leaf))
+  (value latched-true :serialized-name "latched-true" :groups (leaf))
+  (value latched-false :serialized-name "latched-false" :groups (leaf))
+  (value entity-kills-reached :serialized-name "entity-kills-reached" :groups (leaf)))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj LevelOutcome))
-  (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj ExprKind)))
+  (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj level-outcome))
+  (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj expr-kind)))

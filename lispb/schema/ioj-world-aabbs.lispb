@@ -1,7 +1,7 @@
-(import ioj-vectors Vectors3f)
+(import ioj-vectors vectors3f)
 
-(table WorldAABBs (column min_points Vectors3f) (column max_points Vectors3f))
+(table world-aabbs (column min-points vectors3f) (column max-points vectors3f))
 
 (export-cpp
   (header "ioj/levels/include/ioj/sim/collision/world_aabbs.h"
-    (namespace ioj::sim::collision WorldAABBs)))
+    (namespace ioj::sim::collision world-aabbs)))

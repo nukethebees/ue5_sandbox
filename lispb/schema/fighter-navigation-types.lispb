@@ -1,23 +1,23 @@
-(enum NavigationRiskTier
+(enum navigation-risk-tier
   :helpers (traits)
   :enum-array true
-  (value Clear)
-  (value Nearby)
-  (value Active)
-  (value Immediate))
+  (value clear)
+  (value nearby)
+  (value active)
+  (value immediate))
 ; Store the four navigation risk levels in two bits.
-(integer-scalar NavigationRiskCode :bit-width 2)
+(integer-scalar navigation-risk-code :bit-width 2)
 ; Update counters deliberately retain their full wrapping uint8 domain.
-(integer-scalar NavigationScanCount :bit-width 8)
-(integer-scalar AvoidanceChoice
+(integer-scalar navigation-scan-count :bit-width 8)
+(integer-scalar avoidance-choice
   :signed true
   :minimum 0
   :maximum 7
   :bit-width 8
-  (code direct_movement :value -1)
-  (code stop_movement :value -2))
+  (code direct-movement :value -1)
+  (code stop-movement :value -2))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
-    (namespace ioj::sim::fighters NavigationRiskTier NavigationRiskCode NavigationScanCount
-      AvoidanceChoice)))
+    (namespace ioj::sim::fighters navigation-risk-tier navigation-risk-code navigation-scan-count
+      avoidance-choice)))

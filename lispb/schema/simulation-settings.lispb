@@ -1,45 +1,43 @@
-(import common-scalars Float32)
+(import common-scalars float32)
 (import settings-records settings-record)
 (import sandbox-types
-  geometry_quaternion
-  ioj_vector_3f
-  settings_positive_health
-  settings_positive_int)
+  geometry-quaternion
+  ioj-vector-3f
+  settings-positive-health
+  settings-positive-int)
 
 (define default-entity-limit 200000)
 
-(settings-record EntityLimits
-  (member turrets settings_positive_int :default default-entity-limit)
-  (member capital_ships settings_positive_int :default default-entity-limit)
-  (member fighters settings_positive_int :default default-entity-limit)
-  (member mines settings_positive_int :default default-entity-limit)
-  (member missiles settings_positive_int :default default-entity-limit))
+(settings-record entity-limits
+  (member turrets settings-positive-int :default default-entity-limit)
+  (member capital-ships settings-positive-int :default default-entity-limit)
+  (member fighters settings-positive-int :default default-entity-limit)
+  (member mines settings-positive-int :default default-entity-limit)
+  (member missiles settings-positive-int :default default-entity-limit))
 
-(settings-record CapitalShipSimConfig
-  (member spawn_delay Float32 :default 5f32)
-  (member max_health settings_positive_health :default #cpp{Health{5000}}cpp#))
+(settings-record capital-ship-sim-config
+  (member spawn-delay float32 :default 5f32)
+  (member max-health settings-positive-health :default #cpp{Health{5000}}cpp#))
 
-(settings-record MeshBounds
-  (member centre ioj_vector_3f :default #cpp{}cpp#)
-  (member half_extents ioj_vector_3f :default #cpp{}cpp#))
-(settings-record FighterLaunchPoint
-  (member position ioj_vector_3f :default #cpp{}cpp#)
-  (member direction ioj_vector_3f :default #cpp{1.f, 0.f, 0.f}cpp#))
-(settings-record AttachmentTransform
-  (member location ioj_vector_3f :default #cpp{}cpp#)
-  (member rotation geometry_quaternion :default #cpp{0., 0., 0., 1.}cpp#)
-  (member scale ioj_vector_3f :default #cpp{1., 1., 1.}cpp#))
+(settings-record mesh-bounds
+  (member centre ioj-vector-3f :default #cpp{}cpp#)
+  (member half-extents ioj-vector-3f :default #cpp{}cpp#))
+(settings-record fighter-launch-point
+  (member position ioj-vector-3f :default #cpp{}cpp#)
+  (member direction ioj-vector-3f :default #cpp{1.f, 0.f, 0.f}cpp#))
+(settings-record attachment-transform
+  (member location ioj-vector-3f :default #cpp{}cpp#)
+  (member rotation geometry-quaternion :default #cpp{0., 0., 0., 1.}cpp#)
+  (member scale ioj-vector-3f :default #cpp{1., 1., 1.}cpp#))
 
-(export-s7 EntityLimits
-  (CapitalShipSimConfig :tag "capital-ships" (field spawn_delay :finite true)) MeshBounds
-  (FighterLaunchPoint
-    :tag "launch-point"
-    (field position :finite true)
-    (field direction :finite true)) AttachmentTransform)
+(export-s7 entity-limits
+  (capital-ship-sim-config (field spawn-delay :finite true)) mesh-bounds
+  (fighter-launch-point (field position :finite true) (field direction :finite true))
+  attachment-transform)
 
 (export-cpp
-  (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings EntityLimits))
+  (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings entity-limits))
   (header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
-    (namespace ioj::sim CapitalShipSimConfig))
+    (namespace ioj::sim capital-ship-sim-config))
   (header "ioj/levels/include/ioj/settings/geometry_shapes.h"
-    (namespace ioj::settings MeshBounds FighterLaunchPoint AttachmentTransform)))
+    (namespace ioj::settings mesh-bounds fighter-launch-point attachment-transform)))

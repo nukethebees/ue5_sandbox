@@ -1,25 +1,25 @@
-(import common-scalars Float32 UInt32)
-(import sandbox-types ioj_vector_3f)
+(import common-scalars float32 u-int32)
+(import sandbox-types ioj-vector-3f)
 
-(enum MinefieldShape
+(enum minefield-shape
   :helpers (to-string traits to-serialized-string formatter)
-  (value Box :serialized-name "box")
-  (value Sphere :serialized-name "sphere"))
-(record MinePlacement
+  (value box :serialized-name "box")
+  (value sphere :serialized-name "sphere"))
+(record mine-placement
   :comparison equality
-  (member position ioj_vector_3f :default #cpp{}cpp#)
+  (member position ioj-vector-3f :default #cpp{}cpp#)
   (constructor 'all))
-(record Minefield
+(record minefield
   :comparison equality
-  (member position ioj_vector_3f :default #cpp{}cpp#)
-  (member shape MinefieldShape :default #cpp{}cpp#)
-  (member half_extents ioj_vector_3f :default #cpp{}cpp#)
-  (member radius Float32 :default 0)
-  (member count UInt32 :default 0)
+  (member position ioj-vector-3f :default #cpp{}cpp#)
+  (member shape minefield-shape :default #cpp{}cpp#)
+  (member half-extents ioj-vector-3f :default #cpp{}cpp#)
+  (member radius float32 :default 0)
+  (member count u-int32 :default 0)
   (constructor 'all))
 
-(export-s7 (MinePlacement :tag "mine") (Minefield (field radius :finite true)))
+(export-s7 (mine-placement) (minefield (field radius :finite true)))
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/mine_placements.h"
-    (namespace ioj::levels MinefieldShape MinePlacement Minefield)))
+    (namespace ioj::levels minefield-shape mine-placement minefield)))

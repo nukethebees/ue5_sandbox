@@ -1,40 +1,41 @@
-(enum BoostBrakeState
+(enum boost-brake-state
   :helpers (to-string)
-  (value None)
-  (value Boost)
-  (value Brake)
-  (value EmergencyBrake))
+  (value none)
+  (value boost)
+  (value brake)
+  (value emergency-brake))
 
-(enum ShipLaserMode
+(enum ship-laser-mode
   :helpers (traits to-serialized-string)
-  (value Single :display-name "Single" :serialized-name "single")
-  (value Double :display-name "Double" :serialized-name "double")
-  (value Hyper :display-name "Hyper" :serialized-name "hyper"))
+  (value single :display-name "Single" :serialized-name "single")
+  (value double :display-name "Double" :serialized-name "double")
+  (value hyper :display-name "Hyper" :serialized-name "hyper"))
 
-(enum LaserFiringState (value idle) (value burst))
+(enum laser-firing-state (value idle) (value burst))
 
-(enum ShipTriggerMode
+(enum ship-trigger-mode
   :helpers (traits to-string to-serialized-string)
   :enum-array true
-  (value Single :display-name "Single" :serialized-name "single")
-  (value Burst3 :display-name "Burst 3" :serialized-name "burst3")
-  (value FullAuto :display-name "Full Auto" :serialized-name "full-auto"))
+  (value single :display-name "Single" :serialized-name "single")
+  (value burst3 :display-name "Burst 3" :serialized-name "burst3")
+  (value full-auto :display-name "Full Auto" :serialized-name "full-auto"))
 
-(enum RunEndReason
+(enum run-end-reason
   :helpers (traits to-serialized-string)
-  (value LevelCompleted :serialized-name "level_completed")
-  (value DurationReached :serialized-name "duration_reached")
-  (value OrchestratorReset :serialized-name "orchestrator_reset")
-  (value WorldEnd :serialized-name "world_end"))
+  (value level-completed :serialized-name "level_completed")
+  (value duration-reached :serialized-name "duration_reached")
+  (value orchestrator-reset :serialized-name "orchestrator_reset")
+  (value world-end :serialized-name "world_end"))
 
-(enum BlastKind :helpers (traits) :enum-array true (value Mine) (value Missile))
+(enum blast-kind :helpers (traits) :enum-array true (value mine) (value missile))
 
 (export-cpp
   (header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
-    (namespace ioj::sim::player BoostBrakeState))
-  (header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h" (namespace ioj::sim ShipLaserMode))
+    (namespace ioj::sim::player boost-brake-state))
+  (header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h"
+    (namespace ioj::sim ship-laser-mode))
   (header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
-    (namespace ioj::sim LaserFiringState))
-  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ShipTriggerMode))
-  (header "ioj/levels/include/ioj/sim/levels/run_end_reason.h" (namespace ioj::sim RunEndReason))
-  (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace ioj::sim BlastKind)))
+    (namespace ioj::sim laser-firing-state))
+  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ship-trigger-mode))
+  (header "ioj/levels/include/ioj/sim/levels/run_end_reason.h" (namespace ioj::sim run-end-reason))
+  (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace ioj::sim blast-kind)))

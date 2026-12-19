@@ -1,113 +1,114 @@
-(import common-scalars Float32 Int32)
-(import player-input FlightBindings)
+(import common-scalars float32 int32)
+(import player-input flight-bindings)
 (import settings-records settings-record)
 (import serialized-values serialized-values)
 
-(enum LaunchDisplayMode
+(enum launch-display-mode
   :description "Selects the initial display mode."
   :helpers (try-parse-serialized)
-  (serialized-values (Headless "headless") (Windowed "windowed") (Borderless "borderless")))
+  (serialized-values (headless "headless") (windowed "windowed") (borderless "borderless")))
 
-(enum GameWindowMode
+(enum game-window-mode
   :helpers (traits to-display-string to-serialized-string)
-  (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen")))
+  (serialized-values (windowed "windowed") (borderless "borderless") (fullscreen "fullscreen")))
 
-(enum GameQualityLevel
+(enum game-quality-level
   :helpers (traits to-display-string to-serialized-string)
-  (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic")))
+  (serialized-values (low "low") (medium "medium") (high "high") (epic "epic")))
 
-(enum GameGraphicsPreset
+(enum game-graphics-preset
   :helpers (traits to-display-string)
-  (value Custom)
-  (value Low)
-  (value Medium)
-  (value High)
-  (value Epic))
+  (value custom)
+  (value low)
+  (value medium)
+  (value high)
+  (value epic))
 
-(enum GameAntiAliasingMethod
+(enum game-anti-aliasing-method
   :helpers (traits to-display-string to-serialized-string)
-  (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa")))
+  (value off :serialized-name "off")
+  (value fxaa :serialized-name "fxaa" :display-name "FXAA")
+  (value taa :serialized-name "taa" :display-name "TAA")
+  (value tsr :serialized-name "tsr" :display-name "TSR")
+  (value smaa :serialized-name "smaa" :display-name "SMAA"))
 
-(record ScreenResolution
+(record screen-resolution
   :comparison equality
-  (member width Int32 :default 0)
-  (member height Int32 :default 0)
+  (member width int32 :default 0)
+  (member height int32 :default 0)
   (constructor 'all))
 
-(record VideoSettings
+(record video-settings
   :comparison equality
   :generate-member-names true
-  (member resolution ScreenResolution :default #cpp{}cpp#)
-  (member window_mode GameWindowMode :default #cpp{}cpp#)
+  (member resolution screen-resolution :default #cpp{}cpp#)
+  (member window-mode game-window-mode :default #cpp{}cpp#)
   (member vsync bool :default false)
   (member bloom bool :default false)
-  (member motion_blur bool :default false)
-  (member frame_rate_limit Float32 :default 0f32)
-  (member resolution_scale Float32 :default 0f32)
-  (member view_distance_quality GameQualityLevel :default #cpp{}cpp#)
-  (member aa_method GameAntiAliasingMethod :default #cpp{}cpp#)
-  (member aa_quality GameQualityLevel :default #cpp{}cpp#)
-  (member shadow_quality GameQualityLevel :default #cpp{}cpp#)
-  (member global_illumination_quality GameQualityLevel :default #cpp{}cpp#)
-  (member reflections_quality GameQualityLevel :default #cpp{}cpp#)
-  (member post_processing_quality GameQualityLevel :default #cpp{}cpp#)
-  (member texture_quality GameQualityLevel :default #cpp{}cpp#)
-  (member effects_quality GameQualityLevel :default #cpp{}cpp#)
-  (member shading_quality GameQualityLevel :default #cpp{}cpp#)
+  (member motion-blur bool :default false)
+  (member frame-rate-limit float32 :default 0f32)
+  (member resolution-scale float32 :default 0f32)
+  (member view-distance-quality game-quality-level :default #cpp{}cpp#)
+  (member aa-method game-anti-aliasing-method :default #cpp{}cpp#)
+  (member aa-quality game-quality-level :default #cpp{}cpp#)
+  (member shadow-quality game-quality-level :default #cpp{}cpp#)
+  (member global-illumination-quality game-quality-level :default #cpp{}cpp#)
+  (member reflections-quality game-quality-level :default #cpp{}cpp#)
+  (member post-processing-quality game-quality-level :default #cpp{}cpp#)
+  (member texture-quality game-quality-level :default #cpp{}cpp#)
+  (member effects-quality game-quality-level :default #cpp{}cpp#)
+  (member shading-quality game-quality-level :default #cpp{}cpp#)
   (constructor 'all))
 
-(settings-record AudioSettings
-  (member master_volume Float32 :default 0f32)
-  (member music_volume Float32 :default 0f32)
-  (member sfx_volume Float32 :default 0f32)
-  (member ui_volume Float32 :default 0f32))
+(settings-record audio-settings
+  (member master-volume float32 :default 0f32)
+  (member music-volume float32 :default 0f32)
+  (member sfx-volume float32 :default 0f32)
+  (member ui-volume float32 :default 0f32))
 
-(settings-record ControlsSettings
-  (member mouse_turn_sensitivity Float32 :default 0f32)
-  (member gamepad_turn_sensitivity Float32 :default 0f32)
-  (member gamepad_turn_dead_zone Float32 :default 0f32)
-  (member invert_mouse_pitch bool :default false)
-  (member invert_mouse_yaw bool :default false)
-  (member invert_gamepad_pitch bool :default false)
-  (member invert_gamepad_yaw bool :default false)
-  (member bindings FlightBindings :default #cpp{}cpp#))
+(settings-record controls-settings
+  (member mouse-turn-sensitivity float32 :default 0f32)
+  (member gamepad-turn-sensitivity float32 :default 0f32)
+  (member gamepad-turn-dead-zone float32 :default 0f32)
+  (member invert-mouse-pitch bool :default false)
+  (member invert-mouse-yaw bool :default false)
+  (member invert-gamepad-pitch bool :default false)
+  (member invert-gamepad-yaw bool :default false)
+  (member bindings flight-bindings :default #cpp{}cpp#))
 
-(settings-record GameSettingsState
-  (member video VideoSettings :default #cpp{}cpp#)
-  (member audio AudioSettings :default #cpp{}cpp#)
-  (member controls ControlsSettings :default #cpp{}cpp#))
+(settings-record game-settings-state
+  (member video video-settings :default #cpp{}cpp#)
+  (member audio audio-settings :default #cpp{}cpp#)
+  (member controls controls-settings :default #cpp{}cpp#))
 
 (export-s7
-  (ScreenResolution
-    :tag "resolution"
-    :form 'positional
-    (field width :positive true)
-    (field height :positive true))
-  (VideoSettings
+  (screen-resolution :form 'positional (field width :positive true) (field height :positive true))
+  (video-settings
     (field resolution :allow-none true)
-    (field frame_rate_limit :finite true :minimum 0)
-    (field resolution_scale :finite true :minimum 50 :maximum 100))
-  (AudioSettings
-    (field master_volume :finite true :minimum 0 :maximum 1)
-    (field music_volume :finite true :minimum 0 :maximum 1)
-    (field sfx_volume :finite true :minimum 0 :maximum 1)
-    (field ui_volume :finite true :minimum 0 :maximum 1))
-  (ControlsSettings
+    (field frame-rate-limit :finite true :minimum 0)
+    (field resolution-scale :finite true :minimum 50 :maximum 100))
+  (audio-settings
+    (field master-volume :finite true :minimum 0 :maximum 1)
+    (field music-volume :finite true :minimum 0 :maximum 1)
+    (field sfx-volume :finite true :minimum 0 :maximum 1)
+    (field ui-volume :finite true :minimum 0 :maximum 1))
+  (controls-settings
     :reader-includes ("ioj/settings/binding_value_reader.h")
-    (field mouse_turn_sensitivity :finite true :minimum 0.01 :maximum 2.0)
-    (field gamepad_turn_sensitivity :finite true :minimum 0.25 :maximum 2.0)
-    (field gamepad_turn_dead_zone :finite true :minimum 0.0 :maximum 0.5))
-  (GameSettingsState :tag "user-settings"))
+    (field mouse-turn-sensitivity :finite true :minimum 0.01 :maximum 2.0)
+    (field gamepad-turn-sensitivity :finite true :minimum 0.25 :maximum 2.0)
+    (field gamepad-turn-dead-zone :finite true :minimum 0.0 :maximum 0.5))
+  (game-settings-state))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/settings/launch_display_mode.h" (namespace ioj LaunchDisplayMode))
-  (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace ioj GameWindowMode))
-  (header "ioj/levels/include/ioj/settings/game_quality_level.h" (namespace ioj GameQualityLevel))
+  (header "ioj/levels/include/ioj/settings/launch_display_mode.h"
+    (namespace ioj launch-display-mode))
+  (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace ioj game-window-mode))
+  (header "ioj/levels/include/ioj/settings/game_quality_level.h" (namespace ioj game-quality-level))
   (header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
-    (namespace ioj GameGraphicsPreset))
+    (namespace ioj game-graphics-preset))
   (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
-    (namespace ioj GameAntiAliasingMethod))
-  (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj ScreenResolution))
+    (namespace ioj game-anti-aliasing-method))
+  (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj screen-resolution))
   (header "ioj/levels/include/ioj/settings/video_settings.h"
     :prelude #cpp{
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -120,8 +121,8 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-    (namespace ioj VideoSettings))
-  (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj AudioSettings))
+    (namespace ioj video-settings))
+  (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj audio-settings))
   (header "ioj/levels/include/ioj/settings/controls_settings.h"
     :prelude #cpp{
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -134,8 +135,8 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-    (namespace ioj ControlsSettings))
+    (namespace ioj controls-settings))
   (header "ioj/levels/include/ioj/settings/game_settings_state.h"
     :prelude ("#include <ioj/settings/audio_settings.h>"
       "#include <ioj/settings/controls_settings.h>" "#include <ioj/settings/video_settings.h>")
-    (namespace ioj GameSettingsState)))
+    (namespace ioj game-settings-state)))

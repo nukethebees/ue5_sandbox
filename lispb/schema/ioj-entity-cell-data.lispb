@@ -1,23 +1,23 @@
-(import common-scalars Int32)
-(import ioj-entity-id EntityId)
-(import ioj-vectors Vectors3f)
-(import sandbox-types ioj_cell_coord)
+(import common-scalars int32)
+(import ioj-entity-id entity-id)
+(import ioj-vectors vectors3f)
+(import sandbox-types ioj-cell-coord)
 
-(table CellCoords
-  :equivalent-type ioj_cell_coord
-  (column xs Int32 :equivalent-member x :equivalent-accessor true)
-  (column ys Int32 :equivalent-member y :equivalent-accessor true)
-  (column zs Int32 :equivalent-member z :equivalent-accessor true))
+(table cell-coords
+  :equivalent-type ioj-cell-coord
+  (column xs int32 :equivalent-member x :equivalent-accessor true)
+  (column ys int32 :equivalent-member y :equivalent-accessor true)
+  (column zs int32 :equivalent-member z :equivalent-accessor true))
 
-(table EntityCellData
-  (column min_points Vectors3f)
-  (column max_points Vectors3f)
-  (column min_cells CellCoords)
-  (column max_cells CellCoords)
-  (column entity_ids EntityId))
+(table entity-cell-data
+  (column min-points vectors3f)
+  (column max-points vectors3f)
+  (column min-cells cell-coords)
+  (column max-cells cell-coords)
+  (column entity-ids entity-id))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/collision/cell_coords.h"
-    (namespace ioj::sim::collision CellCoords))
+    (namespace ioj::sim::collision cell-coords))
   (header "ioj/simulation/include/ioj/sim/collision/entity_cell_data.h"
-    (namespace ioj::sim::collision EntityCellData)))
+    (namespace ioj::sim::collision entity-cell-data)))

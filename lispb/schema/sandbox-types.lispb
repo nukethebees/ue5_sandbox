@@ -1,66 +1,66 @@
-(import common-scalars Float32 Int32 UInt8)
+(import common-scalars float32 int32 u-int8)
 
-(integer-scalar LeafDataIndex :bit-width 24)
-(integer-scalar settings_positive_int :bit-width 32 :signed true :minimum 1)
-(integer-scalar settings_nonnegative_int :bit-width 32 :signed true :minimum 0)
-(integer-scalar settings_positive_health :bit-width 32 :signed true :minimum 1)
+(integer-scalar leaf-data-index :bit-width 24)
+(integer-scalar settings-positive-int :bit-width 32 :signed true :minimum 1)
+(integer-scalar settings-nonnegative-int :bit-width 32 :signed true :minimum 0)
+(integer-scalar settings-positive-health :bit-width 32 :signed true :minimum 1)
 
-(enum ioj_frame_change_kind (value Spawn :value 0) (value Remove :value 1))
+(enum ioj-frame-change-kind (value spawn :value 0) (value remove :value 1))
 
-(record input_point (member x Float32 :default 0f32) (member y Float32 :default 0f32))
+(record input-point (member x float32 :default 0f32) (member y float32 :default 0f32))
 
-(record ioj_vector_3f
-  (member x Float32 :default 0f32)
-  (member y Float32 :default 0f32)
-  (member z Float32 :default 0f32))
+(record ioj-vector-3f
+  (member x float32 :default 0f32)
+  (member y float32 :default 0f32)
+  (member z float32 :default 0f32))
 
-(record ioj_quaternion_4f
-  (member x Float32 :default 0f32)
-  (member y Float32 :default 0f32)
-  (member z Float32 :default 0f32)
-  (member w Float32 :default 1f32))
+(record ioj-quaternion-4f
+  (member x float32 :default 0f32)
+  (member y float32 :default 0f32)
+  (member z float32 :default 0f32)
+  (member w float32 :default 1f32))
 
-(record geometry_quaternion
-  (member x Float32 :default 0f32)
-  (member y Float32 :default 0f32)
-  (member z Float32 :default 0f32)
-  (member w Float32 :default 0f32))
+(record geometry-quaternion
+  (member x float32 :default 0f32)
+  (member y float32 :default 0f32)
+  (member z float32 :default 0f32)
+  (member w float32 :default 0f32))
 
-(record ioj_rotator_3f
-  (member pitch Float32 :default 0f32)
-  (member yaw Float32 :default 0f32)
-  (member roll Float32 :default 0f32))
+(record ioj-rotator-3f
+  (member pitch float32 :default 0f32)
+  (member yaw float32 :default 0f32)
+  (member roll float32 :default 0f32))
 
-(record ioj_transform3f
-  (member rotation ioj_quaternion_4f :default 'default)
-  (member location ioj_vector_3f :default 'default)
-  (member scale ioj_vector_3f :default #cpp{1.f, 1.f, 1.f}cpp#))
+(record ioj-transform3f
+  (member rotation ioj-quaternion-4f :default 'default)
+  (member location ioj-vector-3f :default 'default)
+  (member scale ioj-vector-3f :default #cpp{1.f, 1.f, 1.f}cpp#))
 
-(record ioj_cell_coord
-  (member x Int32 :default 0)
-  (member y Int32 :default 0)
-  (member z Int32 :default 0))
+(record ioj-cell-coord
+  (member x int32 :default 0)
+  (member y int32 :default 0)
+  (member z int32 :default 0))
 
-(record srgb_colour
-  (member r UInt8 :default 0)
-  (member g UInt8 :default 0)
-  (member b UInt8 :default 0)
-  (member a UInt8 :default 255))
+(record srgb-colour
+  (member r u-int8 :default 0)
+  (member g u-int8 :default 0)
+  (member b u-int8 :default 0)
+  (member a u-int8 :default 255))
 
 (export-cpp
-  (map LeafDataIndex "ioj::sim::LeafDataIndex" :header "ioj/sim/expressions/leaf_data_index.h")
-  (map ioj_frame_change_kind "EntityFrameChangeKind"
+  (map leaf-data-index "ioj::sim::LeafDataIndex" :header "ioj/sim/expressions/leaf_data_index.h")
+  (map ioj-frame-change-kind "EntityFrameChangeKind"
     :header "ioj/sim/entities/entity_frame_change.h")
-  (map ioj_vector_3f "Vector3f" :header "ioj/math_types.h")
-  (map ioj_quaternion_4f "ioj::Quaternion4f" :header "ioj/quaternion.h")
-  (map ioj_rotator_3f "Rotator3f" :header "ioj/rotator_types.h")
-  (map ioj_transform3f "ioj::Transform3f" :header "ioj/transform3f.h")
-  (map srgb_colour "ioj::SrgbColour" :header "ioj/srgb_colour.h")
-  (map ioj_cell_coord "ioj::sim::collision::CellCoord" :header "ioj/sim/collision/cell_coord.h")
-  (map settings_positive_int "ioj::Positive<std::int32_t>" :header "ioj/constrained_numbers.h")
-  (map settings_nonnegative_int "ioj::NonNegative<std::int32_t>"
+  (map ioj-vector-3f "Vector3f" :header "ioj/math_types.h")
+  (map ioj-quaternion-4f "ioj::Quaternion4f" :header "ioj/quaternion.h")
+  (map ioj-rotator-3f "Rotator3f" :header "ioj/rotator_types.h")
+  (map ioj-transform3f "ioj::Transform3f" :header "ioj/transform3f.h")
+  (map srgb-colour "ioj::SrgbColour" :header "ioj/srgb_colour.h")
+  (map ioj-cell-coord "ioj::sim::collision::CellCoord" :header "ioj/sim/collision/cell_coord.h")
+  (map settings-positive-int "ioj::Positive<std::int32_t>" :header "ioj/constrained_numbers.h")
+  (map settings-nonnegative-int "ioj::NonNegative<std::int32_t>"
     :header "ioj/constrained_numbers.h")
-  (map settings_positive_health "ioj::settings::PositiveHealth"
+  (map settings-positive-health "ioj::settings::PositiveHealth"
     :header "ioj/settings/simulation_constraints.h")
-  (map geometry_quaternion "ioj::Vector<float, 4>" :header "ioj/vector.h")
-  (map input_point "ioj::Vector2f" :header "ioj/vector.h"))
+  (map geometry-quaternion "ioj::Vector<float, 4>" :header "ioj/vector.h")
+  (map input-point "ioj::Vector2f" :header "ioj/vector.h"))
