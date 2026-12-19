@@ -38,7 +38,6 @@ target_sources(lispb
     src/packed_named_codes.cpp
     src/packed_projection.cpp
     src/packed_value_lowering.cpp
-    src/parameters.cpp
     src/record_fields.cpp
     src/record_group_lowering.cpp
     src/record_lowering.cpp

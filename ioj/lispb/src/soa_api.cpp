@@ -89,11 +89,11 @@ class SoaApiLowering : public CppIRBuilder {
                 if (function_schemas.append_columns[function_id]) {
                     auto const& columns{*function_schemas.append_columns[function_id]};
                     auto const parameters{function_schemas.parameters[function_id]};
-                    auto const& parameter_schemas{ctx.semantic.parameters};
                     std::string index_name{"row"};
 
                     while (std::ranges::any_of(parameters, [&](auto parameter_id) {
-                        return ctx.text(parameter_schemas.name[parameter_id]) == index_name;
+                        return ctx.text(function_schemas.parameter_name[parameter_id]) ==
+                               index_name;
                     })) {
                         index_name += '_';
                     }
@@ -110,7 +110,7 @@ class SoaApiLowering : public CppIRBuilder {
                                           this_member_call("view"),
                                           ctx.text(ctx.semantic.soa_columns.name[columns[column]])),
                                       index),
-                            named(parameter_schemas.name[parameters[column]])));
+                            named(function_schemas.parameter_name[parameters[column]])));
                     }
 
                     auto const trailing{function_schemas.trailing_return_type[function_id]};

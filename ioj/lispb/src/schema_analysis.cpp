@@ -403,17 +403,19 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     auto fields{read_fields(form, LanguageKeyword::parameter, 2, is_schema_parameter_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto& records{semantic.parameters};
-    auto const record_id{records.append()};
+    auto& functions{semantic.functions};
+    auto const parameter_id{functions.append_parameter()};
 
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    records.type.set(record_id, *type_result);
-    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "parameter name"));
-    ASSIGN_OR_RETURN(records.default_value[record_id], analyze_initializer(*fields, P::parameter));
-    ASSIGN_OR_RETURN(records.is_pack[record_id], boolean_or(*fields, P::pack));
+    functions.parameter_type.set(parameter_id, *type_result);
+    ASSIGN_OR_RETURN(functions.parameter_name[parameter_id],
+                     symbol(fields->positional(0), "parameter name"));
+    ASSIGN_OR_RETURN(functions.parameter_default_value[parameter_id],
+                     analyze_initializer(*fields, P::parameter));
+    ASSIGN_OR_RETURN(functions.parameter_is_pack[parameter_id], boolean_or(*fields, P::pack));
 
-    return ok<Result>(record_id);
+    return ok<Result>(parameter_id);
 }
 
 auto SchemaAnalyzer::analyze_function(FormId const form, P head, bool soa_owner)

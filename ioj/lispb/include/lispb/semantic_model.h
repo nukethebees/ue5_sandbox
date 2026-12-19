@@ -5,7 +5,6 @@
 #include <lispb/functions.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_named_codes.h>
-#include <lispb/parameters.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/soa_columns.h>
@@ -19,7 +18,6 @@ class SemanticModel {
     ChildOccurrences children;
     Functions functions;
     PackedNamedCodes packed_named_codes;
-    Parameters parameters;
 
     SoaMaskDimensions soa_mask_dimensions;
     SoaColumns soa_columns;

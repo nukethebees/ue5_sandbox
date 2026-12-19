@@ -84,16 +84,15 @@ class FunctionLowering : public CppIRBuilder {
                                bool inline_header_definition) -> FunctionDefinition {
         auto const& decls{ctx.semantic};
         auto const& functions{decls.functions};
-        auto const& parameter_schemas{decls.parameters};
         auto const use{function_use(decls, owner, schema)};
         std::vector<FunctionParameterId> parameters;
 
         for (auto const parameter_id : functions.parameters[schema]) {
-            auto const default_value{parameter_schemas.default_value[parameter_id]};
-            auto type{ctx.resolve(parameter_schemas.type[parameter_id],
+            auto const default_value{functions.parameter_default_value[parameter_id]};
+            auto type{ctx.resolve(functions.parameter_type[parameter_id],
                                   parameter_use(use, default_value.has_value()))};
 
-            if (parameter_schemas.is_pack[parameter_id]) {
+            if (functions.parameter_is_pack[parameter_id]) {
                 type = decorate_type(type, "", "...");
             }
 
@@ -103,7 +102,7 @@ class FunctionLowering : public CppIRBuilder {
             }
 
             parameters.push_back(
-                parameter(type, parameter_schemas.name[parameter_id], default_syntax));
+                parameter(type, functions.parameter_name[parameter_id], default_syntax));
         }
 
         auto const define_in_header{!functions.definition_in_source[schema] &&

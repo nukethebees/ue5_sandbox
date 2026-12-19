@@ -7,7 +7,7 @@ namespace lispb {
 struct EnumeratorTag;
 struct Functions;
 struct PackedNamedCodes;
-struct Parameters;
+struct ParameterTag;
 struct ChildOccurrences;
 struct SoaMaskDimensions;
 struct SoaColumns;
@@ -15,7 +15,7 @@ struct SoaColumns;
 using EnumeratorId = Index<EnumeratorTag>;
 using FunctionId = Index<Functions>;
 using PackedNamedCodeId = Index<PackedNamedCodes>;
-using ParameterId = Index<Parameters>;
+using ParameterId = Index<ParameterTag>;
 using ResolvedChildId = Index<ChildOccurrences>;
 using SoaMaskDimensionId = Index<SoaMaskDimensions>;
 using SoaColumnId = Index<SoaColumns>;

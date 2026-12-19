@@ -264,10 +264,10 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 RETURN_IF_ERROR(bind(functions.return_type[id], where + " return", use));
                 for (auto parameter : functions.parameters[id]) {
                     RETURN_IF_ERROR(
-                        bind(semantic.parameters.type[parameter],
-                             where + " parameter " + text(semantic.parameters.name[parameter]),
+                        bind(functions.parameter_type[parameter],
+                             where + " parameter " + text(functions.parameter_name[parameter]),
                              parameter_use(
-                                 use, semantic.parameters.default_value[parameter].has_value())));
+                                 use, functions.parameter_default_value[parameter].has_value())));
                 }
                 if (auto trailing{functions.trailing_return_type[id]}; is_valid(trailing.type)) {
                     RETURN_IF_ERROR(bind(trailing, where + " trailing return", use));

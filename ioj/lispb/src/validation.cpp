@@ -19,7 +19,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/packed_named_codes.h>
-#include <lispb/parameters.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
@@ -211,26 +210,26 @@ class Validator {
                               bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
         using Result = ErrorOr<std::vector<std::string>>;
 
-        auto const& parameter_schemas{semantic_.parameters};
+        auto const& functions{semantic_.functions};
         std::set<StringId> names;
         std::vector<std::string> type_names;
         bool has_default{};
 
         for (auto const parameter : parameters) {
-            auto const name{text(parameter_schemas.name[parameter])};
+            auto const name{text(functions.parameter_name[parameter])};
             RETURN_IF_ERROR(require_identifier(name, ctx));
-            if (!names.insert(parameter_schemas.name[parameter]).second) {
+            if (!names.insert(functions.parameter_name[parameter]).second) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
                     {}, ctx + " parameters", name));
             }
 
             type_names.push_back(std::string{
-                types.spelling(output.lower_type(types, parameter_schemas.type[parameter]))});
-            if (parameter_schemas.default_value[parameter].has_value()) {
-                auto const initializer{*parameter_schemas.default_value[parameter]};
+                types.spelling(output.lower_type(types, functions.parameter_type[parameter]))});
+            if (functions.parameter_default_value[parameter].has_value()) {
+                auto const initializer{*functions.parameter_default_value[parameter]};
                 RETURN_IF_ERROR(validate_initializer(types,
                                                      initializer,
-                                                     parameter_schemas.type[parameter],
+                                                     functions.parameter_type[parameter],
                                                      std::format("{} parameter {}", ctx, name),
                                                      emit_cpp));
 
@@ -289,7 +288,7 @@ class Validator {
             }
 
             for (auto const parameter : functions.parameters[function]) {
-                auto const type{semantic_.parameters.type[parameter]};
+                auto const type{functions.parameter_type[parameter]};
                 auto const form{type.form};
                 if (form == LanguageKeyword::reference ||
                     form == LanguageKeyword::rvalue_reference) {

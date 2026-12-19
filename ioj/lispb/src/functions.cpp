@@ -29,4 +29,12 @@ auto Functions::append() -> FunctionId {
     return FunctionId{index + 1};
 }
 
+auto Functions::append_parameter() -> ParameterId {
+    auto const index{static_cast<std::uint32_t>(parameter_name.size())};
+    lispb::detail::append_defaults(
+        parameter_type, parameter_name, parameter_default_value, parameter_is_pack);
+
+    return ParameterId{index + 1};
+}
+
 }
