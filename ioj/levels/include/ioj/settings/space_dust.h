@@ -4,36 +4,20 @@
 #pragma once
 
 #include "ioj/math_types.h"
-#include "ioj/packed_value.h"
-#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/srgb_colour.h"
 
 #include <array>
-#include <compare>
 #include <cstdint>
 #include <string_view>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 namespace ioj {
-struct SpaceDustVisibility
-    : PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{}> {
-  public:
-    using Base = PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{}>;
-    using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, bool, 0, 1> enabled_layout{};
-    constexpr SpaceDustVisibility() noexcept = default;
-    constexpr explicit SpaceDustVisibility(bool const enabled_value) noexcept
-        : Base{packed_pack<decltype(enabled_layout)>(enabled_value)} {}
-    [[nodiscard]] constexpr auto operator<=>(SpaceDustVisibility const&) const noexcept = default;
-    [[nodiscard]] constexpr bool enabled() const noexcept {
-        return extract<decltype(enabled_layout)>();
-    }
-    constexpr void set_enabled(bool const value) noexcept {
-        insert<decltype(enabled_layout)>(value);
-    }
-};
-static_assert(valid_packed_value_layout<SpaceDustVisibility>());
 struct SpaceDustTuning {
-    static constexpr std::array<std::string_view, 14> member_names{"visibility",
+    static constexpr std::array<std::string_view, 14> member_names{"enabled",
                                                                    "particle_count",
                                                                    "random_seed",
                                                                    "volume_dimensions",
@@ -48,7 +32,7 @@ struct SpaceDustTuning {
                                                                    "maximum_streak_pixels",
                                                                    "volume_edge_fade_fraction"};
     bool operator==(SpaceDustTuning const&) const = default;
-    SpaceDustVisibility visibility{true};
+    bool enabled{true};
     std::int32_t particle_count{96};
     std::uint32_t random_seed{1337};
     Vector3f volume_dimensions{16000.f, 12000.f, 8000.f};
@@ -66,23 +50,7 @@ struct SpaceDustTuning {
 } // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<SpaceDustTuning>
-    : RecordProjection<PackedFieldAccess<&SpaceDustVisibility::enabled,
-                                         &SpaceDustVisibility::set_enabled,
-                                         &SpaceDustTuning::visibility>,
-                       DirectField<&SpaceDustTuning::particle_count>,
-                       DirectField<&SpaceDustTuning::random_seed>,
-                       DirectField<&SpaceDustTuning::volume_dimensions>,
-                       DirectField<&SpaceDustTuning::particle_size>,
-                       DirectField<&SpaceDustTuning::brightness>,
-                       DirectField<&SpaceDustTuning::colour>,
-                       DirectField<&SpaceDustTuning::minimum_visible_speed>,
-                       DirectField<&SpaceDustTuning::full_visible_speed>,
-                       DirectField<&SpaceDustTuning::streak_seconds>,
-                       DirectField<&SpaceDustTuning::minimum_motion_pixels>,
-                       DirectField<&SpaceDustTuning::full_motion_pixels>,
-                       DirectField<&SpaceDustTuning::maximum_streak_pixels>,
-                       DirectField<&SpaceDustTuning::volume_edge_fade_fraction>> {
+struct RecordSchema<SpaceDustTuning> {
     static constexpr std::string_view tag{"space-dust"};
     static constexpr std::array<std::string_view, 14> field_names{"enabled",
                                                                   "particle-count",
@@ -102,3 +70,7 @@ struct RecordSchema<SpaceDustTuning>
 template <>
 struct TypeReader<SpaceDustTuning>;
 } // namespace ioj::s7
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

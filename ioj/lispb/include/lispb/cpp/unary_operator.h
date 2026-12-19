@@ -11,11 +11,10 @@
 #include <cstdint>
 namespace lispb::cpp {
 using UnaryOperatorUnderlying = std::uint8_t;
-// Logical bit width: 2.
+// Logical bit width: 1.
 enum class UnaryOperator : UnaryOperatorUnderlying {
     logical_not = 0,
-    address_of = 1,
-    negate = 2,
+    negate = 1,
 };
 using ioj::to_serialized_string;
 } // namespace lispb::cpp
@@ -27,5 +26,5 @@ inline constexpr MinMax<lispb::cpp::UnaryOperator> enum_range<lispb::cpp::UnaryO
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<lispb::cpp::UnaryOperator, Serialized>{
-    PackedStrings{"!\000&\000-", std::array<std::uint8_t, 4>{0, 2, 4, 6}}};
+    PackedStrings{"!\000-", std::array<std::uint8_t, 3>{0, 2, 4}}};
 } // namespace ioj

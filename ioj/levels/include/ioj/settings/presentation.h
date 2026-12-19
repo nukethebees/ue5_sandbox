@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include "ioj/packed_value.h"
-#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/entity_overlay.h"
@@ -17,39 +15,15 @@
 #include "ioj/settings/turret_presentation.h"
 
 #include <array>
-#include <compare>
-#include <cstdint>
 #include <string_view>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 namespace ioj::settings {
-struct DebugVisibility : PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{}> {
-  public:
-    using Base = PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{}>;
-    using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, bool, 0, 1> fighter_debug_locations_layout{};
-    static constexpr PackedField<storage_type, bool, 1, 1> turret_debug_entities_layout{};
-    constexpr DebugVisibility() noexcept = default;
-    constexpr explicit DebugVisibility(bool const fighter_debug_locations_value,
-                                       bool const turret_debug_entities_value) noexcept
-        : Base{static_cast<storage_type>(
-              packed_pack<decltype(fighter_debug_locations_layout)>(fighter_debug_locations_value) |
-              packed_pack<decltype(turret_debug_entities_layout)>(turret_debug_entities_value))} {}
-    [[nodiscard]] constexpr auto operator<=>(DebugVisibility const&) const noexcept = default;
-    [[nodiscard]] constexpr bool fighter_debug_locations() const noexcept {
-        return extract<decltype(fighter_debug_locations_layout)>();
-    }
-    constexpr void set_fighter_debug_locations(bool const value) noexcept {
-        insert<decltype(fighter_debug_locations_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool turret_debug_entities() const noexcept {
-        return extract<decltype(turret_debug_entities_layout)>();
-    }
-    constexpr void set_turret_debug_entities(bool const value) noexcept {
-        insert<decltype(turret_debug_entities_layout)>(value);
-    }
-};
-static_assert(valid_packed_value_layout<DebugVisibility>());
 struct Presentation {
-    static constexpr std::array<std::string_view, 13> member_names{"team_colours",
+    static constexpr std::array<std::string_view, 14> member_names{"team_colours",
                                                                    "aiming_cursor",
                                                                    "collision_visualization",
                                                                    "gpu_sparks",
@@ -57,7 +31,8 @@ struct Presentation {
                                                                    "mine_explosion",
                                                                    "missile_explosion",
                                                                    "laser_projectiles",
-                                                                   "debug_visibility",
+                                                                   "fighter_debug_locations",
+                                                                   "turret_debug_entities",
                                                                    "turrets",
                                                                    "fighters",
                                                                    "capital_ships",
@@ -71,7 +46,8 @@ struct Presentation {
     ExplosionEffect mine_explosion{5000.f, 1.f};
     ExplosionEffect missile_explosion{3000.f, 0.8f};
     LaserPresentation laser_projectiles{};
-    DebugVisibility debug_visibility{};
+    bool fighter_debug_locations{false};
+    bool turret_debug_entities{false};
     TurretPresentation turrets{};
     FighterPresentation fighters{};
     CapitalPresentation capital_ships{};
@@ -80,25 +56,7 @@ struct Presentation {
 } // namespace ioj::settings
 namespace ioj::s7 {
 template <>
-struct RecordSchema<settings::Presentation>
-    : RecordProjection<DirectField<&settings::Presentation::team_colours>,
-                       DirectField<&settings::Presentation::aiming_cursor>,
-                       DirectField<&settings::Presentation::collision_visualization>,
-                       DirectField<&settings::Presentation::gpu_sparks>,
-                       DirectField<&settings::Presentation::player_ship>,
-                       DirectField<&settings::Presentation::mine_explosion>,
-                       DirectField<&settings::Presentation::missile_explosion>,
-                       DirectField<&settings::Presentation::laser_projectiles>,
-                       PackedFieldAccess<&settings::DebugVisibility::fighter_debug_locations,
-                                         &settings::DebugVisibility::set_fighter_debug_locations,
-                                         &settings::Presentation::debug_visibility>,
-                       PackedFieldAccess<&settings::DebugVisibility::turret_debug_entities,
-                                         &settings::DebugVisibility::set_turret_debug_entities,
-                                         &settings::Presentation::debug_visibility>,
-                       DirectField<&settings::Presentation::turrets>,
-                       DirectField<&settings::Presentation::fighters>,
-                       DirectField<&settings::Presentation::capital_ships>,
-                       DirectField<&settings::Presentation::entity_overlay>> {
+struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
     static constexpr std::array<std::string_view, 14> field_names{"team-colours",
                                                                   "aiming-cursor",
@@ -116,3 +74,7 @@ struct RecordSchema<settings::Presentation>
                                                                   "entity-overlay"};
 };
 } // namespace ioj::s7
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

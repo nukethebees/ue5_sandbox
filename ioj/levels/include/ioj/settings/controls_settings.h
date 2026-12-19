@@ -4,95 +4,39 @@
 #pragma once
 
 #include "ioj/input/logical/flight_bindings.h"
-#include "ioj/packed_value.h"
-#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <compare>
-#include <cstdint>
 #include <string_view>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 namespace ioj {
-struct ControlSettingsBitOptions
-    : PackedValueBase<ControlSettingsBitOptions, PackedStorage<std::uint8_t, 4>{}> {
-  public:
-    using Base = PackedValueBase<ControlSettingsBitOptions, PackedStorage<std::uint8_t, 4>{}>;
-    using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, bool, 0, 1> invert_mouse_pitch_layout{};
-    static constexpr PackedField<storage_type, bool, 1, 1> invert_mouse_yaw_layout{};
-    static constexpr PackedField<storage_type, bool, 2, 1> invert_gamepad_pitch_layout{};
-    static constexpr PackedField<storage_type, bool, 3, 1> invert_gamepad_yaw_layout{};
-    constexpr ControlSettingsBitOptions() noexcept = default;
-    constexpr explicit ControlSettingsBitOptions(bool const invert_mouse_pitch_value,
-                                                 bool const invert_mouse_yaw_value,
-                                                 bool const invert_gamepad_pitch_value,
-                                                 bool const invert_gamepad_yaw_value) noexcept
-        : Base{static_cast<storage_type>(
-              packed_pack<decltype(invert_mouse_pitch_layout)>(invert_mouse_pitch_value) |
-              packed_pack<decltype(invert_mouse_yaw_layout)>(invert_mouse_yaw_value) |
-              packed_pack<decltype(invert_gamepad_pitch_layout)>(invert_gamepad_pitch_value) |
-              packed_pack<decltype(invert_gamepad_yaw_layout)>(invert_gamepad_yaw_value))} {}
-    [[nodiscard]] constexpr auto
-        operator<=>(ControlSettingsBitOptions const&) const noexcept = default;
-    [[nodiscard]] constexpr bool invert_mouse_pitch() const noexcept {
-        return extract<decltype(invert_mouse_pitch_layout)>();
-    }
-    constexpr void set_invert_mouse_pitch(bool const value) noexcept {
-        insert<decltype(invert_mouse_pitch_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool invert_mouse_yaw() const noexcept {
-        return extract<decltype(invert_mouse_yaw_layout)>();
-    }
-    constexpr void set_invert_mouse_yaw(bool const value) noexcept {
-        insert<decltype(invert_mouse_yaw_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool invert_gamepad_pitch() const noexcept {
-        return extract<decltype(invert_gamepad_pitch_layout)>();
-    }
-    constexpr void set_invert_gamepad_pitch(bool const value) noexcept {
-        insert<decltype(invert_gamepad_pitch_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool invert_gamepad_yaw() const noexcept {
-        return extract<decltype(invert_gamepad_yaw_layout)>();
-    }
-    constexpr void set_invert_gamepad_yaw(bool const value) noexcept {
-        insert<decltype(invert_gamepad_yaw_layout)>(value);
-    }
-};
-static_assert(valid_packed_value_layout<ControlSettingsBitOptions>());
 struct ControlsSettings {
-    static constexpr std::array<std::string_view, 5> member_names{"mouse_turn_sensitivity",
+    static constexpr std::array<std::string_view, 8> member_names{"mouse_turn_sensitivity",
                                                                   "gamepad_turn_sensitivity",
                                                                   "gamepad_turn_dead_zone",
-                                                                  "bit_options",
+                                                                  "invert_mouse_pitch",
+                                                                  "invert_mouse_yaw",
+                                                                  "invert_gamepad_pitch",
+                                                                  "invert_gamepad_yaw",
                                                                   "bindings"};
     bool operator==(ControlsSettings const&) const = default;
     float mouse_turn_sensitivity{0.0f};
     float gamepad_turn_sensitivity{0.0f};
     float gamepad_turn_dead_zone{0.0f};
-    ControlSettingsBitOptions bit_options{};
+    bool invert_mouse_pitch{false};
+    bool invert_mouse_yaw{false};
+    bool invert_gamepad_pitch{false};
+    bool invert_gamepad_yaw{false};
     FlightBindings bindings{};
 };
 } // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<ControlsSettings>
-    : RecordProjection<DirectField<&ControlsSettings::mouse_turn_sensitivity>,
-                       DirectField<&ControlsSettings::gamepad_turn_sensitivity>,
-                       DirectField<&ControlsSettings::gamepad_turn_dead_zone>,
-                       PackedFieldAccess<&ControlSettingsBitOptions::invert_mouse_pitch,
-                                         &ControlSettingsBitOptions::set_invert_mouse_pitch,
-                                         &ControlsSettings::bit_options>,
-                       PackedFieldAccess<&ControlSettingsBitOptions::invert_mouse_yaw,
-                                         &ControlSettingsBitOptions::set_invert_mouse_yaw,
-                                         &ControlsSettings::bit_options>,
-                       PackedFieldAccess<&ControlSettingsBitOptions::invert_gamepad_pitch,
-                                         &ControlSettingsBitOptions::set_invert_gamepad_pitch,
-                                         &ControlsSettings::bit_options>,
-                       PackedFieldAccess<&ControlSettingsBitOptions::invert_gamepad_yaw,
-                                         &ControlSettingsBitOptions::set_invert_gamepad_yaw,
-                                         &ControlsSettings::bit_options>,
-                       DirectField<&ControlsSettings::bindings>> {
+struct RecordSchema<ControlsSettings> {
     static constexpr std::string_view tag{"controls-settings"};
     static constexpr std::array<std::string_view, 8> field_names{"mouse-turn-sensitivity",
                                                                  "gamepad-turn-sensitivity",
@@ -106,3 +50,7 @@ struct RecordSchema<ControlsSettings>
 template <>
 struct TypeReader<ControlsSettings>;
 } // namespace ioj::s7
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
