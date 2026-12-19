@@ -134,7 +134,7 @@ INSTANTIATE_TEST_SUITE_P(PackedRecords,
                          SourceLoaderInvalidDeclaration,
                          testing::Values(InvalidSourceCase{
                              "NegativeInvalidValue",
-                             "(packed-record Value :bits 8 :invalid-value -1 (member value "
+                             "(packed-record Value :invalid-value -1 (member value "
                              "U8))"}),
                          [](auto const& info) { return info.param.name; });
 

@@ -110,8 +110,6 @@ TEST(Validation, RejectsInvalidEnumDefinitions) {
     using K = DiagnosticKind;
     expect_invalid_schema("(enum Mode)", K::must_have_values);
     expect_invalid_schema("(enum Mode :signed false (value Idle))", K::unknown_property);
-    expect_invalid_schema("(enum Mode :count Count (value Count))",
-                          K::count_must_follow_at_least_one_value);
     expect_invalid_schema(
         "(enum Mode (value Low :value -1) (value High :value 9223372036854775808))",
         K::enum_domain_overflow);
@@ -184,7 +182,6 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
          {Case{":minimum 0 :maximum 7 :bit-width 3 (code Invalid :value 8)",
                K::bit_width_is_smaller_than_the_required_bits},
           Case{":minimum -1 :maximum 10", K::unsigned_domain_contains_a_negative_value},
-          Case{":bit-width 4 (code Invalid :value 10 :sentinel true)", K::unknown_property},
           Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::has_duplicate_code},
           Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::has_duplicate_code_value}}) {
         TestContext ctx;
@@ -264,12 +261,7 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     for (auto const options :
          {":enum-array true (value First :value 0) (value Second :value 2)",
           ":enum-array true (value First :value 0) (value Second :value 0)",
-          ":enum-array true (value First :value 0) (value Second :value -1)",
-          ":count Value (value Value)",
-          ":enum-array true :count Missing (value Value)",
-          ":enum-array true :count COUNT (value Value) (value COUNT) (value After)",
-          ":enum-array true :count COUNT (value Value) (value COUNT)",
-          ":enum-array true :count COUNT (value COUNT)"}) {
+          ":enum-array true (value First :value 0) (value Second :value -1)"}) {
         expect_rejected(
             std::format(R"((enum EMode {}) (export-cpp (header "Enums.h" EMode)))", options));
     }

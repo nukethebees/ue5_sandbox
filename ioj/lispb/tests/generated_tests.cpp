@@ -87,7 +87,7 @@ TEST(GeneratedRecords, PreserveAggregateDefaultsAndComparisons) {
 
 TEST(GeneratedRecords, NamespaceShorteningPreservesTypeLookup) {
     mixed::NamespaceLookup values{};
-    static_assert(std::is_same_v<decltype(values.local), std::array<mixed::Position, 2>>);
+    static_assert(std::is_same_v<decltype(values.local), mixed::Position>);
     static_assert(std::is_same_v<decltype(values.parent), ApiPair>);
     mixed::HiddenLookup hidden;
     static_assert(std::is_same_v<decltype(hidden.token), mixed::Position>);
@@ -105,29 +105,6 @@ TEST(GeneratedScalar, UsesInferredStorageAndTypedValues) {
     EXPECT_EQ(health.value(), 1000);
     EXPECT_EQ(RegisteredInt{-100}.value(), -100);
     EXPECT_EQ(StandardInt{100}.value(), 100);
-}
-
-TEST(GeneratedPackedDefaults, ConstructsDefaultsAndSupportsPartialRawConstruction) {
-    static_assert(std::is_default_constructible_v<Defaults>);
-    static_assert(!std::is_default_constructible_v<PartialDefaults>);
-    static_assert(ioj::valid_packed_value_layout<Defaults>());
-    static_assert(ioj::valid_packed_value_layout<PartialDefaults>());
-    constexpr Defaults value{};
-    static_assert(Defaults{5, -3}.raw_value() == value.raw_value());
-    static_assert(value.low() == 5 && value.delta() == -3);
-    static_assert(Defaults::from_raw(0).raw_value() == 0);
-    static_assert(Defaults::from_raw(0xffff).raw_value() == 0xffff);
-    static_assert(Defaults::from_raw(Defaults::storage.default_raw_value) == value);
-    static_assert(noexcept(Defaults::from_raw(0)));
-    EXPECT_EQ(value.raw_value(), 5U | (29U << 5));
-    constexpr auto raw_partial{PartialDefaults::from_raw(0xff)};
-    static_assert(raw_partial.raw_value() == 0xff);
-    static_assert(raw_partial.first() == 3 && raw_partial.gap() == 3 && raw_partial.last() == 3);
-    PartialDefaults const partial{2, 1, 0};
-    EXPECT_EQ(partial.first(), 2);
-    EXPECT_EQ(partial.gap(), 1);
-    EXPECT_EQ(partial.last(), 0);
-    EXPECT_EQ((PartialDefaults{1, 2, 3}).last(), 3);
 }
 
 TEST(GeneratedMixedModule, ResolvesForwardPhysicalDependenciesAcrossDeclarationKinds) {
@@ -154,9 +131,9 @@ TEST(GeneratedPackedValue, HasStorageLayoutProperties) {
 
 TEST(GeneratedPackedValue, ConstructorsDistinguishFieldValuesFromRawStorage) {
     constexpr PackedSingle value{std::uint8_t{3}};
-    constexpr auto raw{PackedSingle::from_raw(std::uint8_t{3})};
-    static_assert(value.raw_value() == 0x30 && value.value() == 3);
-    static_assert(raw.raw_value() == 3 && raw.value() == 0);
+    constexpr auto raw{PackedSingle::from_raw(std::uint8_t{0x83})};
+    static_assert(value.raw_value() == 3 && value.value() == 3);
+    static_assert(raw.raw_value() == 0x83 && raw.value() == 3);
     static_assert(PackedSingle{}.raw_value() == 0);
     static_assert(sizeof(PackedSingle) == sizeof(std::uint8_t));
     static_assert(std::is_trivially_copyable_v<PackedSingle>);
@@ -229,18 +206,18 @@ TEST(GeneratedPackedValue, ExhaustivelyRoundTripsUint8Storage) {
     }
 }
 
-TEST(GeneratedPackedValue, RoundTripsFieldsWithPadding) {
-    static_assert(NetworkHeader::version_layout.offset == 28);
-    static_assert(NetworkHeader::kind_layout.offset == 20);
+TEST(GeneratedPackedValue, RoundTripsConsecutiveFields) {
+    static_assert(NetworkHeader::version_layout.offset == 24);
+    static_assert(NetworkHeader::kind_layout.offset == 16);
     static_assert(NetworkHeader::length_layout.offset == 0);
 
     NetworkHeader header;
     header.set_version(std::uint8_t{0xa});
     header.set_kind(std::uint8_t{0xbc});
     header.set_length(std::uint16_t{0x1234});
-    EXPECT_EQ(header.raw_value(), std::uint32_t{0xabc01234});
+    EXPECT_EQ(header.raw_value(), std::uint32_t{0x0abc1234});
 
-    auto const from_raw{NetworkHeader::from_raw(std::uint32_t{0x5a70beef})};
+    auto const from_raw{NetworkHeader::from_raw(std::uint32_t{0x05a7beef})};
     EXPECT_EQ(from_raw.version(), std::uint8_t{0x5});
     EXPECT_EQ(from_raw.kind(), std::uint8_t{0xa7});
     EXPECT_EQ(from_raw.length(), std::uint16_t{0xbeef});
@@ -289,7 +266,7 @@ TEST(GeneratedPackedValue, RoundTripsSignedArbitraryWidthBoundaries) {
     EXPECT_EQ(SignedWide::from_raw(std::numeric_limits<std::uint64_t>::max()).delta(), -1);
 }
 
-TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndSentinel) {
+TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndNamedCode) {
     static_assert(SignedTemperature::temperature_layout.bits == 8);
     static_assert(SignedTemperature::temperature_freezing == 0);
     static_assert(SignedTemperature::temperature_unknown == -128);
@@ -304,16 +281,10 @@ TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndSentinel) {
     EXPECT_EQ(temperature.temperature(), -128);
     EXPECT_TRUE(temperature.is_valid());
 
-    EXPECT_FALSE(SignedTemperature::from_raw(std::uint32_t{0x9b}).is_valid());
+    EXPECT_FALSE(SignedTemperature::from_raw(std::uint8_t{0x9b}).is_valid());
 }
 
 TEST(GeneratedPackedValue, GeneratesConstructionValidationAndScalarRanges) {
-    using ioj::packed_lookup_fixture::CountedState;
-    using ioj::packed_lookup_fixture::CountedValue;
-    static_assert(CountedValue::is_valid_state(CountedState::First));
-    static_assert(CountedValue::is_valid_state(CountedState::Last));
-    static_assert(!CountedValue::is_valid_state(CountedState::Count));
-    static_assert(!CountedValue::from_raw(2).is_valid());
     static_assert(CheckedValue::state_layout.range.min == DomainState::Zero);
     static_assert(CheckedValue::state_layout.range.max == DomainState::One);
     static_assert(CheckedValue::is_valid_state(DomainState::Zero));
@@ -404,17 +375,13 @@ TEST(GeneratedEnum, PackedStringsPreserveCategoriesLayoutsAndTerminators) {
     static_assert(to_string(ENameOnlyFixture::First) == "First");
     static_assert(to_string(EReorderedFixture::Later) == "Later");
     static_assert(to_string(EReorderedFixture::Second) == "Second");
-    static_assert(to_string(EMissingNames::Count) == "Count");
-    static_assert(to_serialized_string(EMissingNames::Count) == "<invalid EMissingNames>");
     static_assert(to_display_string(EMissingNames::Unnamed) == "Unnamed");
     static_assert(to_serialized_string(EMissingNames::Empty) == "empty");
     static_assert(to_display_string(EMissingNames::Escaped) == "quote\"\\line\n");
     static_assert(to_serialized_string(EMissingNames::Escaped) == "2digits");
 
-    for (auto const value : {EMissingNames::Unnamed,
-                             EMissingNames::Empty,
-                             EMissingNames::Escaped,
-                             EMissingNames::Count}) {
+    for (auto const value :
+         {EMissingNames::Unnamed, EMissingNames::Empty, EMissingNames::Escaped}) {
         for (auto const text :
              {to_string(value), to_display_string(value), to_serialized_string(value)}) {
             auto const* terminator{text.data() + text.size()};
@@ -538,14 +505,13 @@ TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
     static_assert(Health::value_layout.range.max == 1000);
     static_assert(unified::WideEntityId::storage.encoded_bits == 33);
     static_assert(unified::WideEntityId::storage.storage_bits == 64);
-    static_assert(unified::NestedId::storage.encoded_bits == 64);
+    static_assert(unified::NestedId::storage.encoded_bits == 41);
     static_assert(unified::NestedId::target_layout.offset == 8);
     static_assert(unified::NestedId::target_layout.bits == 33);
     static_assert(unified::NestedId::target_layout.mask == 0x1ffffffff00ULL);
     static_assert(unified::NestedId::target_index_layout.range.min == 0);
     static_assert(unified::NestedId::target_index_layout.range.max == 0xffffff);
     static_assert(unified::NestedId::target_index_layout.offset == 8);
-    static_assert(Defaults::storage.default_raw_value == (5U | (29U << 5)));
     static_assert(CheckedValue::storage.default_raw_value == CheckedValue::invalid_value);
     static_assert(CheckedValue{}.raw_value() == CheckedValue::invalid_value);
     static_assert(CheckedValue::from_raw(0).raw_value() == 0);
@@ -734,12 +700,6 @@ TEST(UnifiedPacked, ArraysUseFlatAccessors) {
     constexpr ioj::packed_lookup_fixture::CustomByte custom{7};
     EXPECT_EQ(std::format("{:04}", custom), "0107");
     EXPECT_EQ(std::hash<ioj::packed_lookup_fixture::CustomByte>{}(custom), 207U);
-
-    auto samples{unified::Samples::from_raw(0x04030201)};
-    EXPECT_EQ(samples.samples_0_value(), 1);
-    EXPECT_EQ(samples.samples_3_value(), 4);
-    samples.set_samples_2_value(0xff);
-    EXPECT_EQ(samples.raw_value(), 0x04ff0201U);
 }
 
 } // namespace

@@ -13,40 +13,16 @@
 #include <utility>
 
 namespace codegen_compile_fixture::groups {
-static_assert(std::same_as<decltype(std::declval<KeyedFields&>().get<Action::Kill>()), float&>);
-static_assert(
-    std::same_as<decltype(std::declval<KeyedFields const&>().get(Sparse::Negative)), int const&>);
-static_assert(std::same_as<decltype(std::declval<KeyedFields&&>().get<Action::Move>()), bool&&>);
-static_assert(
-    std::same_as<decltype(std::declval<KeyedFields const&&>().get(Sparse::Negative)), int const&&>);
-static_assert(std::same_as<decltype(std::declval<KeyedBits&>().get<Action::Move>()), bool>);
-static_assert([] {
-    KeyedBits bits{};
-    bits.set<Sparse::Positive>(std::array{true, false});
-    return bits.get<Sparse::Positive>() == std::array{true, false};
-}());
-TEST(EnumAccessors, RuntimeKeysPreserveReferencesAndPackedNeighbors) {
-    KeyedFields fields{};
-    auto key{Sparse::Negative};
-    fields.set(key, 21);
-    fields.get(key) *= 2;
-    EXPECT_EQ(fields.count, 42);
-    static_assert(std::to_underlying(Overlap::Two) == std::to_underlying(Action::Move));
-    fields.set<Overlap::Two>(true);
-    EXPECT_FALSE(fields.get<Action::Move>());
-    EXPECT_TRUE(fields.get(Overlap::Two));
-    fields.set<Action::Kill>(1.5f);
-    EXPECT_EQ(fields.weight, 1.5f);
+static_assert(std::same_as<decltype(std::declval<KeyedBits&>().get(Action::Move)), bool>);
+
+TEST(EnumAccessors, RuntimeKeysPreservePackedNeighbors) {
     KeyedBits bits{};
     bits.set(Action::Kill, true);
-    bits.set<Action::Move>(true);
-    EXPECT_EQ(bits.raw_value(), 9u);
+    bits.set(Action::Move, true);
+    EXPECT_EQ(bits.raw_value(), 3u);
     bits.set(Action::Move, false);
-    EXPECT_TRUE(bits.get<Action::Kill>());
-    EXPECT_EQ(bits.raw_value(), 8u);
-    bits.set(Sparse::Positive, std::array{false, true});
-    EXPECT_EQ(bits.get<Sparse::Positive>(), (std::array{false, true}));
-    EXPECT_EQ(bits.raw_value(), 40u);
+    EXPECT_TRUE(bits.get(Action::Kill));
+    EXPECT_EQ(bits.raw_value(), 2u);
 }
 static_assert(is_actionable(Action::Kill));
 static_assert(!is_actionable(Action::Timer));

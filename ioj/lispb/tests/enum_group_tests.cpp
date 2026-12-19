@@ -29,8 +29,7 @@ INSTANTIATE_TEST_SUITE_P(
         ":contiguous-groups (A A) (value One :groups (A))",
         ":contiguous-groups (A) (value One :value 0 :groups (A)) (value Two :value 2 :groups (A))",
         ":contiguous-groups (A) (value One :groups (A)) (value Other) (value Two :groups (A))",
-        ":contiguous-groups (A) (value One :value 0 :groups (A)) (value Other :value 0)",
-        ":count Count :contiguous-groups (A) (value One) (value Count :groups (A))"));
+        ":contiguous-groups (A) (value One :value 0 :groups (A)) (value Other :value 0)"));
 
 }
 }

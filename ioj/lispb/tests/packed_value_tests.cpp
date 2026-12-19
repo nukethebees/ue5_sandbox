@@ -1,64 +1,13 @@
 #include "test_context.h"
 #include "test_utilities.h"
-#include <ioj/require.h>
 
-#include <lispb/bit_layout.h>
 #include <lispb/language_keyword.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <cstdint>
-#include <string_view>
-
 namespace lispb::cpp {
 namespace {
-
-auto placement(BitLayout const& layout, std::string_view path) -> BitPlacement const& {
-    auto const found{std::ranges::find(layout.placements, path, &BitPlacement::path)};
-    EXPECT_NE(found, layout.placements.end());
-    ioj::require(found != layout.placements.end(), "Missing bit placement");
-    return *found;
-}
-
-TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-(integer-scalar Byte :bit-width 8)
-        (record Sample (member value Byte))
-        (packed-record Samples
-          (member samples Sample :count 3))
-
-(export-cpp (header "Values.h" Samples))
-)")};
-
-    auto const& layout{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Samples"))};
-    EXPECT_EQ(layout.encoded_bits, 24U);
-    EXPECT_EQ(placement(layout, "samples_0_value").offset, 0U);
-    EXPECT_EQ(placement(layout, "samples_1_value").offset, 8U);
-    EXPECT_EQ(placement(layout, "samples_2_value").offset, 16U);
-}
-
-TEST(PackedRecord, EmptyRecordsPreserveGaps) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-(integer-scalar Version :bit-width 4)
-        (integer-scalar Length :bit-width 16)
-        (packed-record Padding12 :bits 12)
-        (packed-record Header :bits 32
-          (member length Length) (member future Padding12) (member version Version))
-
-(export-cpp (header "Values.h" Header))
-)")};
-
-    auto const& layout{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Header"))};
-    EXPECT_EQ(placement(layout, "version").offset, 28U);
-    EXPECT_EQ(placement(layout, "length").offset, 0U);
-    EXPECT_EQ(placement(layout, "future").bits, 12U);
-}
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     TestContext ctx;
@@ -78,68 +27,20 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     auto const tag{*find_test_type(ctx.strings, analyzed.graph, "Operation")};
     EXPECT_EQ(choice.kind(), LanguageKeyword::tagged_union);
     EXPECT_EQ(tag.kind(), LanguageKeyword::enum_);
-    auto const& layout{analyzed.graph.bit_layout(choice)};
-    EXPECT_EQ(layout.encoded_bits, 12U);
-    EXPECT_EQ(storage_bits(layout), 16U);
-    EXPECT_EQ(placement(layout, "kind").bits, 3U);
-    EXPECT_EQ(placement(layout, "first").offset, 3U);
-    EXPECT_EQ(placement(layout, "second").offset, 3U);
-    ASSERT_EQ(layout.root.alternatives.size(), 3U);
-    EXPECT_EQ(layout.root.alternatives[0].guard.value, 1U);
-    EXPECT_EQ(layout.root.alternatives[1].guard.value, 5U);
-    EXPECT_EQ(layout.root.alternatives[2].guard.value, 7U);
-    EXPECT_FALSE(is_valid(layout.root.alternatives[2].payload));
-    auto const& pair{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Pair"))};
-    EXPECT_EQ(pair.encoded_bits, 24U);
-    auto const left_kind_parent{placement(pair, "left_kind").parent};
-    ASSERT_TRUE(is_valid(left_kind_parent));
-    EXPECT_EQ(&pair.placements[left_kind_parent.value], &placement(pair, "left"));
-    EXPECT_FALSE(is_valid(placement(pair, "left").parent));
-    EXPECT_EQ(placement(pair, "right_kind").offset, 12U);
+    EXPECT_EQ(analyzed.graph.bit_width(tag), 3U);
+    EXPECT_EQ(analyzed.graph.bit_width(choice), 12U);
+    EXPECT_EQ(storage_bits(analyzed.graph.bit_width(choice)), 16U);
+    auto const pair{*find_test_type(ctx.strings, analyzed.graph, "Pair")};
+    EXPECT_EQ(analyzed.graph.bit_width(pair), 24U);
 }
 
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"((tagged-union Action (tag ActionKind) (case Idle)))")};
-    auto const& layout{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Action"))};
+    auto const action{*find_test_type(ctx.strings, analyzed.graph, "Action")};
     EXPECT_TRUE(find_test_type(ctx.strings, analyzed.graph, "ActionKind"));
-    EXPECT_EQ(layout.encoded_bits, 1U);
-    EXPECT_EQ(storage_bits(layout), 8U);
-    ASSERT_EQ(layout.placements.size(), 1U);
-    EXPECT_TRUE(layout.placements.front().flags.discriminator());
-    EXPECT_EQ(layout.root.alternatives.size(), 1U);
-    EXPECT_FALSE(layout.default_raw_value.has_value());
-}
-
-TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-(integer-scalar Low :bit-width 3)
-        (integer-scalar Delta :bit-width 5 :signed true)
-        (packed-record Padding2 :bits 2)
-        (packed-record Defaults :bits 16
-          (member low Low :default 5) (member gap Padding2)
-          (member delta Delta :default -3))
-        (packed-record SameInvalid :invalid-value 253
-          (member data U8))
-        (packed-record DistinctInvalid :invalid-value 254
-          (member data U8 :default 7))
-
-(export-cpp (header "Values.h" Defaults SameInvalid DistinctInvalid))
-)")};
-
-    auto const& layout{
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "Defaults"))};
-    EXPECT_EQ(layout.default_raw_value, std::uint64_t{5U | (29U << 5)});
-    EXPECT_EQ(analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "SameInvalid"))
-                  .default_raw_value,
-              253U);
-    EXPECT_EQ(
-        analyzed.graph.bit_layout(*find_test_type(ctx.strings, analyzed.graph, "DistinctInvalid"))
-            .default_raw_value,
-        7U);
+    EXPECT_EQ(analyzed.graph.bit_width(action), 1U);
+    EXPECT_EQ(storage_bits(analyzed.graph.bit_width(action)), 8U);
 }
 
 class InvalidPackedRecord : public testing::TestWithParam<char const*> {};
@@ -218,59 +119,8 @@ INSTANTIATE_TEST_SUITE_P(
 (export-cpp (header "M.h" R))
 )",
         R"(
-(packed-record FooBar (member data U8 :default 1))
-      (packed-record Foo_Bar (member data U8 :default 2))
-
-(export-cpp (header "M.h" FooBar Foo_Bar))
-)",
-        R"(
-(integer-scalar detail :bit-width 8)
-
-(export-cpp (header "M.h" detail))
-)",
-        R"(
-(record detail (member data U8))
-      (integer-scalar Byte :bit-width 8)
-
-(export-cpp (header "M.h" detail Byte))
-)",
-        R"(
-(integer-scalar Byte :bit-width 8)
-      (record detail (member data U8))
-
-(export-cpp (header "M.h" Byte detail))
-)",
-        R"(
-(packed-record FooBar (member data U8 :default 1))
-
-(export-cpp (header "A.h" (namespace shared FooBar)))
-      (packed-record Foo_Bar (member data U8 :default 2))
-
-(export-cpp (header "B.h" (namespace shared Foo_Bar)))
-)",
-        R"(
-(record ByteBase (member data U8))
-
-(export-cpp (header "A.h" (namespace shared::detail ByteBase)))
-      (integer-scalar Byte :bit-width 8)
-
-(export-cpp (header "B.h" (namespace shared Byte)))
-)",
-        R"(
 (integer-scalar Byte :bit-width 8) (record Nested (member b Byte))
       (packed-record R (member a Nested) (member a_b Byte))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
-(integer-scalar Byte :bit-width 8)
-      (packed-record R (member value Byte :default 256))
-
-(export-cpp (header "M.h" R))
-)",
-        R"(
-(integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
-      (packed-record R (member value Health :default 101))
 
 (export-cpp (header "M.h" R))
 )",

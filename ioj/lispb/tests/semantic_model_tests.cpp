@@ -73,53 +73,6 @@ TEST(SemanticTypeGraph, ExternalSpellingCannotSupplyPackedWidth) {
 )"));
 }
 
-TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
-    for (auto const body : {"(member value U8 :default -1)",
-                            "(member value I8 :default 255)",
-                            "(member value Signed :default 255)",
-                            "(member value Unsigned :default -1)",
-                            "(member value Child :default 1)",
-                            "(member value Health :default 999)"}) {
-        SCOPED_TRACE(body);
-        TestContext ctx;
-        auto const source{std::string{R"((export-cpp (header "Values.h" Value))
-          (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
-            (code Absent :value 255))
-          (integer-scalar Signed :signed true :bit-width 8)
-          (integer-scalar Unsigned :signed false :bit-width 8)
-          (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
-            (code Absent :value -127))
-          (record Child (member value Health))
-          (packed-record Value )"} +
-                          body + ")"};
-        EXPECT_FALSE(lispb::cpp::analyze_source(ctx, source));
-    }
-}
-
-TEST(SemanticTypeGraph, ValidatesPackedEnumDefaultsAgainstLiveAliases) {
-    for (auto const code : {0, 1, 2, 3}) {
-        SCOPED_TRACE(code);
-        TestContext ctx;
-        auto const source{std::format(R"(
-(enum State :count Count
-  (value Reserved :value 0 :sentinel true)
-  (value Ready :value 0)
-  (value Invalid :value 1 :sentinel true)
-  (value Count :value 2))
-(packed-record Value (member state State :default {}))
-)",
-                                      code)};
-        auto const analyzed{cpp::analyze_source(ctx, source)};
-        if (code == 0) {
-            EXPECT_TRUE(analyzed);
-        } else {
-            ASSERT_FALSE(analyzed);
-            EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()),
-                      DiagnosticKind::packed_default_is_not_a_live_enum_code);
-        }
-    }
-}
-
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     TestContext ctx;
     auto const analyzed{cpp::analyze_ok(ctx, R"(

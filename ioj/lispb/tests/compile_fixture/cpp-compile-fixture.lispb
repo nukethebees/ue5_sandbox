@@ -2,6 +2,7 @@
 (import fixture-types
   fixture_optional_int
   reader_children
+  reader_points
   reader_nonempty_string
   reader_recursive
   reader_string)
@@ -16,7 +17,7 @@
   (value Kills :groups (actionable) :serialized-name "kills")
   (value Timer :serialized-name "timer")
   (value Observe :serialized-name "observe"))
-(packed-record ActionHandle :bits 8 (member kind Action))
+(packed-record ActionHandle (member kind Action))
 (enum Overlap
   :enum-array true
   :helpers (traits cycle-next)
@@ -52,19 +53,9 @@
   (value J))
 (enum Symbolic (value One :value 2 :groups (selected)) (value Two :value 4))
 
-(record KeyedFields
-  (member count NativeInt :enum-accessor (Sparse Negative))
-  (member enabled bool :enum-accessor (Overlap Two))
-  (member active bool :enum-accessor (Action Move))
-  (member total NativeInt :enum-accessor (Sparse Positive))
-  (member weight Float32 :enum-accessor (Action Kill)))
-(packed-record KeyPadding :bits 2)
 (packed-record KeyedBits
-  :bits 8
   (member move bool :enum-accessor (Action Move))
-  (member gap KeyPadding)
-  (member kill bool :enum-accessor (Action Kill))
-  (member pair bool :count 2 :enum-accessor (Sparse Positive)))
+  (member kill bool :enum-accessor (Action Kill)))
 (enum ReaderEnum :helpers (traits to-serialized-string) (value Mixed :serialized-name "MixedCase"))
 (record EmptyReadable (projections (s7 :tag "empty")))
 (record EmptyPositional (projections (s7 :tag "empty-position" :positional true)))
@@ -95,7 +86,7 @@
   :generate-member-names true
   (member child ReadableChild)
   (member values reader_children :default #cpp{}cpp#)
-  (member points Float32 :count 3 :default #cpp{}cpp#)
+  (member points reader_points :default #cpp{}cpp#)
   (member enabled bool :default true)
   (member maybe fixture_optional_int :default 7)
   (member scale Float32 :default 1f32 :positive true :finite true :minimum 0.5 :maximum 5)
@@ -152,12 +143,10 @@
   (value First :value 0 :serialized-name first)
   (value Second :serialized-name second))
 (enum EMissingNames
-  :count Count
   :helpers (to-string to-display-string to-serialized-string traits)
   (value Unnamed :serialized-name unnamed)
   (value Empty :serialized-name empty)
-  (value Escaped :display-name "quote\"\\line\n" :serialized-name "2digits")
-  (value Count))
+  (value Escaped :display-name "quote\"\\line\n" :serialized-name "2digits"))
 
 (enum PackedState
   :bit-width 8
@@ -179,71 +168,46 @@
   (code invalid :value 255))
 (integer-scalar Health :minimum 0 :maximum 1000)
 
-(packed-record Padding2 :bits 2)
-(packed-record Padding4 :bits 4)
-(integer-scalar Defaults_lowEncoding :bit-width 3)
-(integer-scalar Defaults_deltaEncoding :signed true :bit-width 5)
-(packed-record Defaults
-  :bits 16
-  (member low Defaults_lowEncoding :default 5)
-  (member gap Padding2)
-  (member delta Defaults_deltaEncoding :default -3))
-(integer-scalar PartialDefaults_firstEncoding :bit-width 2)
-(integer-scalar PartialDefaults_gapEncoding :bit-width 2)
-(integer-scalar PartialDefaults_lastEncoding :bit-width 2)
-(packed-record PartialDefaults
-  :bits 8
-  (member first PartialDefaults_firstEncoding :default 1)
-  (member gap PartialDefaults_gapEncoding)
-  (member last PartialDefaults_lastEncoding :default 3))
 (integer-scalar PackedSingle_valueEncoding :bit-width 4)
-(packed-record PackedSingle :bits 8 (member low Padding4) (member value PackedSingle_valueEncoding))
+(packed-record PackedSingle (member value PackedSingle_valueEncoding))
 (integer-scalar FighterState_entity_indexEncoding :bit-width 24)
 (packed-record FighterState
-  :bits 32
   (member entity_index FighterState_entity_indexEncoding)
   (member state PackedState))
 (integer-scalar PackedByte_lowEncoding :bit-width 3)
 (integer-scalar PackedByte_highEncoding :bit-width 4)
 (packed-record PackedByte
-  :bits 8
   (member low PackedByte_lowEncoding)
   (member flag bool)
   (member high PackedByte_highEncoding))
 (integer-scalar NetworkHeader_versionEncoding :bit-width 4)
 (packed-record NetworkHeader
-  :bits 32
   (member length UInt16)
-  (member future Padding4)
   (member kind UInt8)
   (member version NetworkHeader_versionEncoding))
 (integer-scalar PackedWide_valueEncoding :minimum 0 :maximum 18446744073709551615)
-(packed-record PackedWide :bits 64 (member value PackedWide_valueEncoding))
+(packed-record PackedWide (member value PackedWide_valueEncoding))
 (integer-scalar SignedDelta_deltaEncoding :signed true :bit-width 17)
-(packed-record SignedDelta :bits 32 (member delta SignedDelta_deltaEncoding))
+(packed-record SignedDelta (member delta SignedDelta_deltaEncoding))
 (integer-scalar SignedWide_deltaEncoding
   :signed true
   :minimum -9223372036854775808
   :maximum 9223372036854775807)
-(packed-record SignedWide :bits 64 (member delta SignedWide_deltaEncoding))
+(packed-record SignedWide (member delta SignedWide_deltaEncoding))
 (integer-scalar SignedTemperature_temperatureEncoding
   :signed true
   :minimum -100
   :maximum 100
   (code freezing :value 0)
   (code unknown :value -128))
-(packed-record SignedTemperature
-  :bits 32
-  (member temperature SignedTemperature_temperatureEncoding))
+(packed-record SignedTemperature (member temperature SignedTemperature_temperatureEncoding))
 (integer-scalar PackedTinyState_payloadEncoding :bit-width 6)
 (packed-record PackedTinyState
-  :bits 8
   (member state TinyState)
   (member payload PackedTinyState_payloadEncoding))
-(packed-record PackedOpaqueState :bits 8 (member state OpaqueState))
+(packed-record PackedOpaqueState (member state OpaqueState))
 (integer-scalar CheckedValue_serialEncoding :bit-width 24)
 (packed-record CheckedValue
-  :bits 32
   :invalid-value 0x7fffffff
   (member serial CheckedValue_serialEncoding)
   (member state DomainState))
@@ -267,7 +231,7 @@
 (record Event (member tag Kind) (member payload EventPayload))
 (record Payload (member position Position))
 (record Position (member x Float32) (member y Float32))
-(record NamespaceLookup (member local Position :count 2) (member parent ApiPair))
+(record NamespaceLookup (member local Position) (member parent ApiPair))
 (record HiddenLookup
   (member position NativeInt :default 7)
   (member token Position :default #cpp{}cpp#)
@@ -283,9 +247,10 @@
 (enum Opcode :bit-width 6 (value KillEntity) (value MoveTo) (value Jump))
 
 (packed-record EntityId (member index EntityIndex) (member entity_type EntityKind))
-(packed-record WideEntityId :bits 33 (member index EntityIndex) (member entity_type EntityKind))
-(packed-record NestedId :bits 64 (member prefix EntityKind) (member target WideEntityId))
-(packed-record PaddedInvalid :bits 9 :invalid-value 512 (member data EntityKind))
+(integer-scalar WideEntityKind :bit-width 9)
+(packed-record WideEntityId (member index EntityIndex) (member entity_type WideEntityKind))
+(packed-record NestedId (member prefix EntityKind) (member target WideEntityId))
+(packed-record PaddedInvalid :invalid-value 512 (member data WideEntityKind))
 (packed-record EmbeddedPaddedInvalid (member nested PaddedInvalid))
 
 (integer-scalar BoundedKind :bit-width 8 :minimum 0 :maximum 10)
@@ -303,12 +268,9 @@
 (tagged-union Flag (tag FlagKind) (case Off :value 2) (case On))
 (tagged-union LogicalChoice (tag LogicalKind) (case Absent) (case Number BoundedKind :value 2))
 (tagged-union LogicalContainer (tag ContainerKind) (case Void) (case Choice LogicalChoice))
-(packed-record Samples (member samples Sample :count 4))
 
 (integer-scalar LookupByte :bit-width 8)
 (integer-scalar CustomByte :bit-width 8)
-(enum CountedState :bit-width 8 :count Count (value First) (value Last) (value Count))
-(packed-record CountedValue (member state CountedState))
 (packed-record PackedLookup (member packed_insert LookupByte) (member packed_extract LookupByte))
 
 (export-cpp
@@ -330,9 +292,8 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-    (namespace codegen_compile_fixture KeyedFields KeyedBits ReaderEnum EmptyReadable
-      EmptyPositional PositionalChild DefaultReadable RecursiveReadable BoundedInteger ReadableChild
-      ReadableRecord))
+    (namespace codegen_compile_fixture KeyedBits ReaderEnum EmptyReadable EmptyPositional
+      PositionalChild DefaultReadable RecursiveReadable BoundedInteger ReadableChild ReadableRecord))
   (header "ReaderDependency.h" (namespace codegen_compile_fixture ReaderDependency))
   (header "Records.h"
     :prelude #cpp{
@@ -358,9 +319,8 @@
   (header "ScalarValues.h"
     (namespace codegen_compile_fixture RegisteredInt StandardInt DamageCode DamageReason Health))
   (header "PackedValues.h"
-    (namespace codegen_compile_fixture Defaults PartialDefaults PackedSingle FighterState PackedByte
-      NetworkHeader PackedWide SignedDelta SignedWide SignedTemperature PackedTinyState
-      PackedOpaqueState CheckedValue))
+    (namespace codegen_compile_fixture PackedSingle FighterState PackedByte NetworkHeader PackedWide
+      SignedDelta SignedWide SignedTemperature PackedTinyState PackedOpaqueState CheckedValue))
   (header "Mixed.h"
     (namespace codegen_compile_fixture::mixed CrossSettings Uninitialized ValueDefaults SpanValue
       Packet EventPayload Event Payload Position NamespaceLookup HiddenLookup Kind))
@@ -371,7 +331,6 @@
     :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
     (namespace codegen_compile_fixture::unified EntityIndex SignedOffset Opcode EntityId
       WideEntityId NestedId PaddedInvalid EmbeddedPaddedInvalid TaggedEnvelope NestedSelection
-      Selection Flag LogicalContainer Samples))
+      Selection Flag LogicalContainer))
   (header "PackedLookup.h"
-    (namespace ioj::packed_lookup_fixture LookupByte CustomByte CountedState CountedValue
-      PackedLookup)))
+    (namespace ioj::packed_lookup_fixture LookupByte CustomByte PackedLookup)))

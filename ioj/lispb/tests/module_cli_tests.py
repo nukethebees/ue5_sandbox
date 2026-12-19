@@ -85,7 +85,7 @@ class ModuleTests(unittest.TestCase):
             (defmacro helper () '(record Caller))
             (records (helper))
             (publish)
-            (defmacro number () `(record Counts (member data Byte :count ,max-players)))
+            (defmacro number () `(record Counts (member data Byte :default ,max-players)))
             (number)
             (record Player)
             (export-cpp (header "Example.h" Example)
@@ -150,13 +150,8 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(compile_values("-2", "3", "(+ 2 2)"), literal)
 
     def test_computed_widths_enforce_range(self):
-        for form, purpose in [
-            ("(integer-scalar I :signed false :bit-width (+ 64 1))", "integer scalar bit width"),
-            ("(packed-record R :bits (- 1 1))", "record bits"),
-        ]:
-            with self.subTest(purpose=purpose):
-                self.write("values", form)
-                self.invoke("--compile", "values", error=f"{purpose} must be in the range 1..64")
+        self.write("values", "(integer-scalar I :signed false :bit-width (+ 64 1))")
+        self.invoke("--compile", "values", error="integer scalar bit width must be in the range 1..64")
 
     def test_bad_imports_and_definitions(self):
         self.write("entry", "")

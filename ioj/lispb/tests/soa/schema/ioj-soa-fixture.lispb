@@ -11,7 +11,7 @@
 (table PointerA (column others (type-ref PointerB :form pointer)))
 (record MixedRecord (member rows (type-ref MixedRows :form pointer)))
 (table MixedRows (column records (type-ref MixedRecord :form pointer)))
-(record Envelope (member pairs Pair :count 3) (member node Node) (member aligned aligned32))
+(record Envelope (member pair Pair) (member node Node) (member aligned aligned32))
 (table PairRows (column pairs Pair) (column pointers (type-ref Node :form pointer)))
 (table Vectors (column xs Float32) (column ys Float32) (column zs Float32))
 (table OddPairs (column first odd_bytes) (column second odd_bytes))

@@ -135,7 +135,7 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
             (export-cpp (header "Fields.h" Key Flags))
               (enum Key
                 (value First :value -3) (value Alias :value -3))
-              (record Flags
+              (packed-record Flags
                 (member a bool :enum-accessor (Key First))
                 (member b bool :enum-accessor ({}))))",
                                                  key))};
@@ -180,14 +180,6 @@ TEST(RecordLowering, RejectsDuplicateFieldsDuringAnalysis) {
         analyze_source(ctx, "(record Record (member value Real) (member value Real))")};
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()), DiagnosticKind::record_has_ambiguous_field);
-}
-
-TEST(RecordLowering, RejectsZeroCountDuringAnalysis) {
-    TestContext ctx;
-    auto const analyzed{analyze_source(ctx, "(record Record (member values Real :count 0))")};
-    ASSERT_FALSE(analyzed);
-    EXPECT_EQ(ctx.diagnostics.kind(analyzed.error()),
-              DiagnosticKind::count_must_be_greater_than_zero);
 }
 
 TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
