@@ -6,11 +6,10 @@
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
-#include <cstddef>
+#include <algorithm>
 #include <format>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -18,7 +17,7 @@ namespace {
 
 auto soa_generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId schema)
     -> std::vector<StringId> {
-    auto const scope{soa_namespace_name(strings.view(graph.name(schema)))};
+    auto const scope{snake_case(strings.view(graph.name(schema)))};
     std::vector<StringId> result{strings.intern(scope)};
 
     for (auto const name : {"Schema",
@@ -32,52 +31,39 @@ auto soa_generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId sc
         result.push_back(strings.intern(std::format("{}::{}", scope, name)));
     }
 
-    result.push_back(graph.name(schema));
+    result.push_back(strings.intern(pascal_case(strings.view(graph.name(schema)))));
 
     return result;
 }
 
 } // namespace
 
-static auto snake_case(std::string_view name, bool table) -> std::string {
+auto pascal_case(std::string_view name) -> std::string {
     std::string result;
-    auto const count{name.size()};
-
-    for (std::size_t index{}; index < count; ++index) {
-        auto const character{name[index]};
-        auto const previous_lower{index > 0 && ioj::islower(name[index - 1])};
-        auto const next_lower{index + 1 < count && ioj::islower(name[index + 1])};
-        auto const plural_suffix{table && index > 0 && ioj::isupper(name[index - 1]) &&
-                                 index + 2 == count && name[index + 1] == 's'};
-        if (ioj::isupper(character) && !result.empty() && (!table || result.back() != '_') &&
-            (previous_lower || (next_lower && !plural_suffix))) {
-            result += '_';
+    result.reserve(name.size());
+    bool initial{true};
+    for (auto const character : name) {
+        if (character == '-') {
+            initial = true;
+        } else {
+            result += initial ? ioj::toupper(character) : character;
+            initial = false;
         }
-
-        result += ioj::tolower(character);
     }
 
     return result;
 }
 
-auto snake_case_type_name(std::string_view const name, bool const strip_unreal_prefix)
-    -> std::string {
-    auto const begin{strip_unreal_prefix && name.size() > 1 && name.front() == 'E' &&
-                             ioj::isupper(name[1])
-                         ? std::size_t{1}
-                         : std::size_t{0}};
-    return snake_case(name.substr(begin), false);
-}
-
-auto soa_namespace_name(std::string_view name) -> std::string {
-    return snake_case(name, true);
+auto snake_case(std::string_view name) -> std::string {
+    std::string result{name};
+    std::ranges::replace(result, '-', '_');
+    return result;
 }
 
 auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declaration)
     -> std::vector<StringId> {
-    auto text = [&](auto id) { return std::string{strings.view(id)}; };
-    auto const id{graph.name(declaration)};
-    auto const name{text(id)};
+    auto const name{pascal_case(strings.view(graph.name(declaration)))};
+    auto const id{strings.intern(name)};
 
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:

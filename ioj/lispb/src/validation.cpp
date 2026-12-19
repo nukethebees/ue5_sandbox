@@ -25,7 +25,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <map>
 #include <set>
 #include <span>
 #include <string>
@@ -226,15 +225,6 @@ class Validator {
                 .add<DiagnosticKind::packed_record_does_not_support_native_record_member_names>({});
         }
 
-        if (records.generate_member_names[row]) {
-            auto const record_name{text(graph_.name(record))};
-            if (record_name == "member_names") {
-                return diagnostics_
-                    .add<DiagnosticKind::generated_member_names_conflicts_with_record_name>(
-                        {}, record_name);
-            }
-        }
-
         if (auto const key{records.accessor_enum[row]}; is_valid(key)) {
             RETURN_IF_ERROR(require_representation(key, "enum accessor"));
         }
@@ -249,7 +239,7 @@ class Validator {
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(records.member_name[member]))};
 
-            auto const name{view(records.member_name[member])};
+            auto const name{snake_case(view(records.member_name[member]))};
             RETURN_IF_ERROR(require_identifier(name, ctx));
             if (records.generate_member_names[row] && name == "member_names") {
                 return diagnostics_
@@ -280,8 +270,7 @@ class Validator {
             auto const schema_name{text(graph_.name(schema))};
 
             auto const ctx{std::format("SOA '{}'", schema_name)};
-            RETURN_IF_ERROR(
-                require_identifier(soa_namespace_name(schema_name), ctx + " namespace"));
+            RETURN_IF_ERROR(require_identifier(snake_case(schema_name), ctx + " namespace"));
 
             if (soas.members(schema).empty()) {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
@@ -313,7 +302,7 @@ class Validator {
 
                 auto const ctx{std::format(
                     "Table '{}' column '{}'", schema_name, text(soas.column_name[member]))};
-                auto const name{view(soas.column_name[member])};
+                auto const name{snake_case(view(soas.column_name[member]))};
                 RETURN_IF_ERROR(require_identifier(name, ctx));
                 if (name == "validate" || name == "capacity_blocks") {
                     return diagnostics_.add<DiagnosticKind::member_collides_with_compact_view_api>(
@@ -321,12 +310,12 @@ class Validator {
                 }
 
                 RETURN_IF_ERROR(reject_generated_name_collision(
-                    text(soas.column_name[member]),
-                    std::format("Table '{}' column name", schema_name)));
+                    name, std::format("Table '{}' column name", schema_name)));
             }
 
             RETURN_IF_ERROR(soas.visit_names(
-                strings_, schema, [&](std::string const& name, TypeId) -> DiagnosticId {
+                strings_, schema, [&](std::string const& path, TypeId) -> DiagnosticId {
+                    auto const name{snake_case(path)};
                     if (name == "column_count" || name.contains("__") || name.ends_with('_')) {
                         return diagnostics_
                             .add<DiagnosticKind::
@@ -346,45 +335,46 @@ class Validator {
         return {};
     }
 
-    auto validate_output(cpp::ResolvedHeader const& module,
-                         std::map<std::string, TypeId>& generated_names) -> DiagnosticId {
+    auto validate_output(cpp::ResolvedHeader const& module, std::set<std::string>& generated_names)
+        -> DiagnosticId {
         using Result = DiagnosticId;
 
         std::vector<lispb::TypeId> schemas;
 
-        std::set<lispb::StringId> local_generated_names;
         auto const& settings{module.file};
         auto const namespace_name{settings.namespace_name};
         auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
 
         for (auto const declaration : module.declarations) {
             auto const name{graph_.name(declaration)};
-            RETURN_IF_ERROR(require_identifier(view(name), "type name"));
+            RETURN_IF_ERROR(require_identifier(pascal_case(view(name)), "type name"));
             if (output.packed_owner(graph_, declaration)) {
                 RETURN_IF_ERROR(validate_packed_owner(declaration));
             }
 
             if (declaration.kind() == LanguageKeyword::enum_) {
                 auto const& enums{graph_.enums};
+                std::set<std::string> enumerators;
                 for (auto item : enums.values(declaration)) {
                     for (auto group : enums.enumerator_groups[item]) {
-                        RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
+                        RETURN_IF_ERROR(
+                            require_identifier("is_" + snake_case(view(group)), "enum group"));
                     }
-                    RETURN_IF_ERROR(
-                        require_identifier(view(enums.enumerator_name[item]), "enumerator name"));
+                    auto const enumerator{pascal_case(view(enums.enumerator_name[item]))};
+                    RETURN_IF_ERROR(require_identifier(enumerator, "enumerator name"));
+                    if (!enumerators.insert(enumerator).second) {
+                        return diagnostics_
+                            .add<DiagnosticKind::generated_cpp_name_collision_in_module>(
+                                {}, text(settings.header), enumerator);
+                    }
                 }
             }
 
             for (auto const generated_name : generated_cpp_names(strings_, graph_, declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
-                auto const [existing,
-                            inserted]{generated_names.emplace(qualified_name, declaration)};
-                // Preserve ordinary cross-module ambiguity handling while reserving SoA scopes.
-                auto const soa_collision{!inserted &&
-                                         (declaration.kind() == LanguageKeyword::table ||
-                                          existing->second.kind() == LanguageKeyword::table)};
-                if (!local_generated_names.insert(generated_name).second || soa_collision) {
+                auto const inserted{generated_names.insert(qualified_name).second};
+                if (!inserted) {
                     return diagnostics_.add<DiagnosticKind::generated_cpp_name_collision_in_module>(
                         {}, text(settings.header), text(generated_name));
                 }
@@ -417,7 +407,8 @@ class Validator {
                         auto const domain{value};
                         for (auto const& code :
                              graph_.integer_scalars.named_codes[domain.index()]) {
-                            RETURN_IF_ERROR(require_identifier(view(code.name), "integer code"));
+                            RETURN_IF_ERROR(
+                                require_identifier(snake_case(view(code.name)), "integer code"));
                         }
                         break;
                     }
@@ -443,7 +434,7 @@ class Validator {
         using Result = DiagnosticId;
 
         std::set<std::string> output_paths;
-        std::map<std::string, TypeId> generated_names;
+        std::set<std::string> generated_names;
         RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, std::move(requests), types));
 
         for (auto const& header : output.headers) {
