@@ -138,7 +138,7 @@ struct SchemaAnalyzer {
     auto analyze_enumerator(TypeId owner, Fields const& value, std::size_t start) -> DiagnosticId;
 
     auto analyze_record_member(TypeId owner, FormId form, bool packed, bool projected)
-        -> ErrorOr<ResolvedChildId>;
+        -> DiagnosticId;
     auto analyze_record(TypeId id, FormId form, LanguageKeyword kind) -> DiagnosticId;
     auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_scalar(TypeId id, FormId form) -> DiagnosticId;

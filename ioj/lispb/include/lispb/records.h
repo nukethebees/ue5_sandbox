@@ -2,12 +2,15 @@
 
 #include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
+#include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/record_fields.h>
+#include <lispb/s7_field_options.h>
 #include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
-#include <lispb/source_span.h>
+#include <lispb/type_expressions.h>
 
 #include <cstdint>
 #include <optional>
@@ -15,10 +18,18 @@
 
 namespace lispb {
 
+enum class MemberVisibility : std::uint8_t { named, inline_members };
+
 struct Records {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::record>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
+
+    using MemberIndexing = OneBasedIndex<RecordMemberId>;
+    template <typename T>
+    using MemberColumn = IndexedColumn<T, MemberIndexing>;
+
+    auto members(TypeId id) const { return declaration_ids<RecordMemberId>(member_ranges[id]); }
 
     Column<std::uint8_t> generate_member_names;
     Column<ReaderRequirements> readers;
@@ -27,8 +38,15 @@ struct Records {
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::uint8_t> packed;
-    ListColumn<ResolvedChildId, Indexing> members;
     Column<lispb::LanguageKeyword> comparison;
+    Column<ioj::IndexSpan> member_ranges;
+
+    MemberColumn<StringId> member_name;
+    TypeExpressions<MemberIndexing> member_type;
+    MemberColumn<MemberVisibility> member_visibility;
+    MemberColumn<StringId> member_accessor_key;
+    MemberColumn<SchemaInitializer> member_initializer;
+    MemberColumn<S7FieldOptions> member_s7;
 };
 
 }

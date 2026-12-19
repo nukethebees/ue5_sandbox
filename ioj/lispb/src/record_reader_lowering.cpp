@@ -12,9 +12,9 @@
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/record_fields.h>
+#include <lispb/records.h>
 #include <lispb/s7_field_options.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -139,7 +139,7 @@ class RecordReaderLowering : public CppIRBuilder {
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
                     std::span<RecordArgument const> fields) -> CppTypeId {
-        auto const& members{ctx.semantic.children};
+        auto const& records{ctx.graph.records};
         auto const descriptor{[&](std::string_view type) {
             auto const symbol{"ioj::s7::" + std::string{type}};
             return named_type(
@@ -150,7 +150,7 @@ class RecordReaderLowering : public CppIRBuilder {
         for (auto const& path : fields) {
             auto const member{path.member};
             auto const storage{path.storage};
-            auto const field{members.name[member]};
+            auto const field{records.member_name[member]};
 
             if (path.direct || path.kind == ArgumentKind::excluded) {
                 descriptors.push_back(template_type(descriptor("DirectField"),
@@ -158,12 +158,12 @@ class RecordReaderLowering : public CppIRBuilder {
                 continue;
             }
 
-            auto const owner{ctx.resolve(members.type[storage])};
-            descriptors.push_back(
-                template_type(descriptor("PackedFieldAccess"),
-                              {address_of(scope_member(owner, field)),
-                               address_of(scope_member(owner, "set_" + ctx.text(field))),
-                               address_of(scope_member(value_type, members.name[storage]))}));
+            auto const owner{ctx.resolve(records.member_type[storage])};
+            descriptors.push_back(template_type(
+                descriptor("PackedFieldAccess"),
+                {address_of(scope_member(owner, field)),
+                 address_of(scope_member(owner, "set_" + ctx.text(field))),
+                 address_of(scope_member(value_type, records.member_name[storage]))}));
         }
 
         return template_type(descriptor("RecordProjection"), descriptors);
@@ -184,9 +184,9 @@ class RecordReaderLowering : public CppIRBuilder {
         return literal(bound.integer.magnitude);
     }
 
-    auto constraint_arguments(LoweringContext& ctx, ResolvedChildId field) -> std::vector<Syntax> {
-        auto const& members{ctx.semantic.children};
-        auto const& options{members.s7[field]};
+    auto constraint_arguments(LoweringContext& ctx, RecordMemberId field) -> std::vector<Syntax> {
+        auto const& records{ctx.graph.records};
+        auto const& options{records.member_s7[field]};
         std::vector<Syntax> checks;
         auto reference = [&](std::string_view name) {
             return type_reference(
@@ -243,11 +243,11 @@ class RecordReaderLowering : public CppIRBuilder {
         };
 
         std::vector<RuleGroup> groups;
-        auto const& members{ctx.semantic.children};
+        auto const& records{ctx.graph.records};
 
         for (auto index : checked) {
             auto const field{fields[index].member};
-            auto const& rule{members.s7[field]};
+            auto const& rule{records.member_s7[field]};
 
             auto const match{std::ranges::find_if(groups, [&](RuleGroup const& group) {
                 auto const& other{group.options};
@@ -297,7 +297,7 @@ class RecordReaderLowering : public CppIRBuilder {
     }
 
     auto construction(LoweringContext& ctx, std::span<RecordArgument const> fields) -> NodeId {
-        auto const& members{ctx.semantic.children};
+        auto const& records{ctx.graph.records};
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};
         auto const count{fields.size()};
@@ -306,7 +306,7 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const field{fields[index].member};
             if (fields[index].direct) {
                 initializers.push_back(designated_initializer(
-                    members.name[field],
+                    records.member_name[field],
                     template_call(member_name(named("take"), "template operator()"),
                                   {literal(index)})));
             }

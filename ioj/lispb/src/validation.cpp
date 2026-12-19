@@ -303,7 +303,7 @@ class Validator {
             return {};
         }
 
-        auto const& children{semantic_.children};
+        auto const& records{graph_.records};
         auto visit = [&](auto&& self,
                          TypeId type,
                          std::string const& prefix,
@@ -366,9 +366,11 @@ class Validator {
                 return {};
             };
             if (type.kind() == K::record) {
-                for (auto member : graph_.records.members[type]) {
-                    RETURN_IF_ERROR(field(
-                        view(children.name[member]), children.type.type(member), writable, false));
+                for (auto member : graph_.records.members(type)) {
+                    RETURN_IF_ERROR(field(view(records.member_name[member]),
+                                          records.member_type.type(member),
+                                          writable,
+                                          false));
                 }
             } else {
                 auto const tag{graph_.tagged_unions.tags[type]};
@@ -390,7 +392,6 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& records{graph_.records};
-        auto const& members{semantic_.children};
 
         auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
 
@@ -408,26 +409,27 @@ class Validator {
             }
         }
 
-        for (auto const member : records.members[record]) {
+        for (auto const member : records.members(record)) {
             auto const ctx{
-                std::format("{} member '{}'", record_context, text(members.name[member]))};
+                std::format("{} member '{}'", record_context, text(records.member_name[member]))};
 
-            if (records.packed[record] && (members.s7[member].minimum.kind != BoundKind::absent ||
-                                           members.s7[member].maximum.kind != BoundKind::absent)) {
+            if (records.packed[record] &&
+                (records.member_s7[member].minimum.kind != BoundKind::absent ||
+                 records.member_s7[member].maximum.kind != BoundKind::absent)) {
                 return diagnostics_
                     .add<DiagnosticKind::packed_member_bounds_belong_to_its_scalar_definition>({},
                                                                                                ctx);
             }
 
-            RETURN_IF_ERROR(require_identifier(view(members.name[member]), ctx));
-            auto const initializer{members.initializer[member]};
+            RETURN_IF_ERROR(require_identifier(view(records.member_name[member]), ctx));
+            auto const initializer{records.member_initializer[member]};
             if (initializer.kind != InitializerKind::absent &&
                 initializer.kind != InitializerKind::type_default) {
                 RETURN_IF_ERROR(validate_initializer(
                     types,
                     initializer,
-                    members.type[member],
-                    std::format("{} member {}", record_context, text(members.name[member])),
+                    records.member_type[member],
+                    std::format("{} member {}", record_context, text(records.member_name[member])),
                     !records.packed[record]));
             }
 
@@ -441,9 +443,10 @@ class Validator {
         }
 
         auto const used = [&](std::string_view name) {
-            return std::ranges::contains(records.members[record],
-                                         strings_.find(name),
-                                         [&](ResolvedChildId id) { return members.name[id]; });
+            return std::ranges::contains(
+                records.members(record), strings_.find(name), [&](RecordMemberId id) {
+                    return records.member_name[id];
+                });
         };
 
         if (records.generate_member_names[record] && used("member_names")) {
@@ -631,8 +634,7 @@ class Validator {
 
         std::set<std::string> output_paths;
         std::map<std::string, TypeId> generated_names;
-        RETURN_IF_ERROR(
-            output.resolve(diagnostics_, graph_, semantic_, std::move(requests), types));
+        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, std::move(requests), types));
 
         for (auto const& header : output.headers) {
             auto const& file{header.file};

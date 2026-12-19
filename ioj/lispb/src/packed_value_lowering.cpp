@@ -11,8 +11,8 @@
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
+#include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
@@ -124,11 +124,8 @@ class PackedEmitter : public CppIRBuilder {
     using Predicate = std::optional<Expr>;
 
     auto scalar_owner() const -> bool { return type_.kind() == K::integer_scalar; }
-    auto child(ResolvedChildId id) const -> TypeId {
-        return context_.semantic.children.type.type(id);
-    }
-    auto path(std::string const& prefix, ResolvedChildId id) const -> std::string {
-        return prefix + soa_namespace_name(context_.text(context_.semantic.children.name[id]));
+    auto path(std::string const& prefix, RecordMemberId id) const -> std::string {
+        return prefix + soa_namespace_name(context_.text(graph_.records.member_name[id]));
     }
     auto case_path(std::string const& prefix, EnumeratorId value) const -> std::string {
         return prefix + soa_namespace_name(context_.text(graph_.enums.enumerator_name[value]));
@@ -140,8 +137,9 @@ class PackedEmitter : public CppIRBuilder {
         if (logical.kind() != K::record) {
             return logical.kind() == K::tagged_union;
         }
-        return std::ranges::any_of(graph_.records.members[logical],
-                                   [&](ResolvedChildId id) { return contains_union(child(id)); });
+        return std::ranges::any_of(graph_.records.members(logical), [&](RecordMemberId id) {
+            return contains_union(graph_.records.member_type.type(id));
+        });
     }
     auto typed(TypeId logical, bool payload) const -> bool {
         return (payload || composite(logical.kind())) &&
@@ -362,13 +360,12 @@ class PackedEmitter : public CppIRBuilder {
 
     void enum_accessor(CppTypeId enumeration, bool setter) {
         std::vector<SwitchCaseId> cases;
-        auto const& children{context_.semantic.children};
-        for (auto member : graph_.records.members[type_]) {
-            auto const key{children.accessor_key[member]};
+        for (auto member : graph_.records.members(type_)) {
+            auto const key{graph_.records.member_accessor_key[member]};
             if (!key.value) {
                 continue;
             }
-            auto const field{soa_namespace_name(context_.text(children.name[member]))};
+            auto const field{soa_namespace_name(context_.text(graph_.records.member_name[member]))};
             auto const access{setter ? invoke("set_" + field, {named("value")}) : invoke(field)};
             cases.push_back(switch_case(
                 scope_member(enumeration, key), save_nodes({return_stmt(access)}), false));
@@ -600,8 +597,8 @@ class PackedEmitter : public CppIRBuilder {
                 bool writable) -> Predicate {
         if (logical.kind() == K::record) {
             Predicate valid;
-            for (auto member : graph_.records.members[logical]) {
-                auto const target{child(member)};
+            for (auto member : graph_.records.members(logical)) {
+                auto const target{graph_.records.member_type.type(member)};
                 auto const check{
                     field(target, path(prefix, member), offset, guard, writable, false)};
                 valid = all({valid, check});
@@ -705,11 +702,11 @@ class PackedEmitter : public CppIRBuilder {
         -> bool {
         bool emitted{};
         if (logical.kind() == K::record) {
-            auto const members{graph_.records.members[logical]};
+            auto const members{graph_.records.members(logical)};
             auto const count{members.size()};
             for (std::size_t i{}; i < count; ++i) {
                 auto const member{members[i]};
-                auto const target{child(member)};
+                auto const target{graph_.records.member_type.type(member)};
                 if (!composite(target.kind()) || typed(target, false)) {
                     continue;
                 }
@@ -766,11 +763,11 @@ class PackedEmitter : public CppIRBuilder {
                            std::string const& prefix,
                            std::span<std::size_t const> route) -> void {
             if (logical.kind() == K::record) {
-                auto const members{graph_.records.members[logical]};
+                auto const members{graph_.records.members(logical)};
                 auto const count{members.size()};
                 for (std::size_t i{}; i < count; ++i) {
                     auto const member{members[i]};
-                    auto const target{child(member)};
+                    auto const target{graph_.records.member_type.type(member)};
                     auto const name{path(prefix, member)};
                     if (!route.empty() && i == route.front()) {
                         self(self, target, name + "_", route.subspan(1));

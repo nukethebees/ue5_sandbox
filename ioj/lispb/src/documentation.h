@@ -23,7 +23,6 @@ auto generate_constructors(Diagnostics& diagnostics,
 auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             TypeGraph const& graph,
-                            SemanticModel const& semantic,
                             std::filesystem::path const& path,
                             std::span<std::string_view const> roots) -> DiagnosticId;
 }

@@ -14,8 +14,8 @@ namespace lispb {
 
 struct RecordFieldPath {
     // Empty for a direct field. Otherwise the leaf is accessed through this packed member.
-    ResolvedChildId storage;
-    ResolvedChildId member;
+    RecordMemberId storage;
+    RecordMemberId member;
 };
 
 enum class ArgumentKind : std::uint8_t { excluded, required, optional };

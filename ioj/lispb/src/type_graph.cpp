@@ -3,7 +3,6 @@
 #include "schema_analysis.h"
 #include "schema_columns.h"
 
-#include <lispb/child_occurrences.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
@@ -15,7 +14,6 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
-#include <lispb/semantic_model.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -256,12 +254,6 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
 
 auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     auto& width{graph.bit_widths_[graph.index(type)]};
-    auto const& children{semantic.children};
-    auto const child_width = [&](ResolvedChildId id) {
-        auto const ref{children.type[id]};
-        return ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{};
-    };
-
     switch (type.kind()) {
         case LanguageKeyword::bool_:
             width = 1;
@@ -273,8 +265,9 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             width = graph.enums.metadata.width()[Enums::Indexing::offset(type)];
             break;
         case LanguageKeyword::record: {
-            for (auto member : graph.records.members[type]) {
-                auto const bits{child_width(member)};
+            for (auto member : graph.records.members(type)) {
+                auto const ref{graph.records.member_type[member]};
+                auto const bits{ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{}};
                 if (!bits || bits > std::numeric_limits<TypeBitWidth>::max() - width) {
                     width = 0;
                     break;
@@ -344,8 +337,8 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
 
             break;
         case LanguageKeyword::record: {
-            for (auto const id : graph.records.members[type]) {
-                RETURN_IF_ERROR(follow(semantic.children.type[id]));
+            for (auto const id : graph.records.members(type)) {
+                RETURN_IF_ERROR(follow(graph.records.member_type[id]));
             }
             break;
         }
@@ -390,7 +383,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.accessor_enum,
                                     rows.arguments,
                                     rows.s7_projection,
-                                    rows.members);
+                                    rows.member_ranges);
             break;
         }
         case LanguageKeyword::tagged_union: {

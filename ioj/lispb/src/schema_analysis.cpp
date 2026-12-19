@@ -1,7 +1,8 @@
 #include "schema_analysis.h"
 
+#include "schema_columns.h"
+
 #include <lispb/bit_width.h>
-#include <lispb/child_occurrences.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -26,6 +27,7 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <compare>
 #include <cstddef>
@@ -628,8 +630,8 @@ static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
 auto SchemaAnalyzer::analyze_record_member(TypeId owner,
                                            FormId const form,
                                            bool packed,
-                                           bool projected) -> ErrorOr<ResolvedChildId> {
-    using Result = ErrorOr<ResolvedChildId>;
+                                           bool projected) -> DiagnosticId {
+    using Result = DiagnosticId;
 
     auto const packed_property = [](LanguageKeyword key) noexcept {
         return key != P::default_ && is_schema_record_member_properties(key);
@@ -645,14 +647,13 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
 
     for (auto const declaration : fields->declarations()) {
         if (!projected) {
-            return err<Result>(diagnostics.add<DiagnosticKind::member_s7_requires_an_s7_projection>(
-                forms.token_span(tokens, declaration.form)));
+            return diagnostics.add<DiagnosticKind::member_s7_requires_an_s7_projection>(
+                forms.token_span(tokens, declaration.form));
         }
 
         if (exclude) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
-                    forms.token_span(tokens, declaration.form)));
+            return diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
+                forms.token_span(tokens, declaration.form));
         }
 
         auto options_result{
@@ -665,24 +666,32 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         ASSIGN_OR_RETURN(exclude, evaluator.boolean(*required_result, "exclude"));
     }
 
-    auto& records{semantic.children};
-    auto const record_id{records.append()};
-    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "record member name"));
+    auto& records{graph.records};
+    assert(records.member_name.size() < UINT32_MAX);
+    detail::append_defaults(records.member_name,
+                            records.member_type,
+                            records.member_visibility,
+                            records.member_accessor_key,
+                            records.member_initializer,
+                            records.member_s7);
+    auto const member{RecordMemberId{static_cast<std::uint32_t>(records.member_name.size())}};
+
+    ASSIGN_OR_RETURN(records.member_name[member],
+                     symbol(fields->positional(0), "record member name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    records.type.set(record_id, *type_result);
+    records.member_type.set(member, *type_result);
 
     if (auto const key{fields->optional(P::enum_accessor)}) {
         if (!forms.is_list(tokens, *key) || forms.children(*key).size() != 2) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::expected_enum_accessor_enum_enumerator>(
-                    forms.token_span(tokens, *key)));
+            return diagnostics.add<DiagnosticKind::expected_enum_accessor_enum_enumerator>(
+                forms.token_span(tokens, *key));
         }
 
         auto const parts{forms.children(*key)};
         if (!forms.is_bare(tokens, parts[0])) {
-            return err<Result>(diagnostics.add<DiagnosticKind::expected_a_lispb_enum_reference>(
-                forms.token_span(tokens, parts[0])));
+            return diagnostics.add<DiagnosticKind::expected_a_lispb_enum_reference>(
+                forms.token_span(tokens, parts[0]));
         }
 
         auto enum_accessor_result{analyze_type_expression(parts[0])};
@@ -690,29 +699,31 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         auto& enumeration{graph.records.accessor_enum[owner]};
         if (!packed || !type_result->plain() || type_result->type != TypeId::boolean() ||
             (is_valid(enumeration) && enumeration != enum_accessor_result->type)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
-                forms.token_span(tokens, *key), "enum-accessor"));
+            return diagnostics.add<DiagnosticKind::unknown_property>(forms.token_span(tokens, *key),
+                                                                     "enum-accessor");
         }
         enumeration = enum_accessor_result->type;
-        ASSIGN_OR_RETURN(records.accessor_key[record_id], symbol(parts[1], "accessor enumerator"));
+        ASSIGN_OR_RETURN(records.member_accessor_key[member],
+                         symbol(parts[1], "accessor enumerator"));
     }
 
     if (!packed) {
-        ASSIGN_OR_RETURN(records.initializer[record_id], analyze_initializer(*fields, P::member));
+        ASSIGN_OR_RETURN(records.member_initializer[member],
+                         analyze_initializer(*fields, P::member));
     }
 
     auto boolean_or_result{boolean_or(*fields, P::inline_members)};
     RETURN_IF_ERROR(boolean_or_result);
     if (*boolean_or_result) {
         if (exclude) {
-            return err<Result>(diagnostics.add<DiagnosticKind::member_s7_requires_a_named_field>(
-                forms.token_span(tokens, form)));
+            return diagnostics.add<DiagnosticKind::member_s7_requires_a_named_field>(
+                forms.token_span(tokens, form));
         }
 
-        records.member_visibility[record_id] = MemberVisibility::inline_members;
+        records.member_visibility[member] = MemberVisibility::inline_members;
     }
 
-    auto& s7{records.s7[record_id]};
+    auto& s7{records.member_s7[member]};
     s7.flags.set_exclude(exclude.value_or(false));
 
     auto boolean_or_result2{boolean_or(*fields, P::nonzero)};
@@ -752,15 +763,15 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         }
 
         if (id.kind() != ValueKind::integer) {
-            return err<Result>(diagnostics.add<DiagnosticKind::expected_a_numeric_bound>(
-                forms.token_span(tokens, *operand)));
+            return diagnostics.add<DiagnosticKind::expected_a_numeric_bound>(
+                forms.token_span(tokens, *operand));
         }
 
         auto const integer{evaluator.integer(id)};
         if (integer.negative && !packed_integer_as_signed(integer)) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
-                    forms.token_span(tokens, *operand)));
+            return diagnostics
+                .add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
+                    forms.token_span(tokens, *operand));
         }
 
         return ok<Result>(S7Bound{.kind = BoundKind::integer, .integer = integer});
@@ -770,11 +781,11 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     ASSIGN_OR_RETURN(s7.maximum, bound(P::maximum));
     if (s7.minimum.kind != BoundKind::absent && s7.maximum.kind != BoundKind::absent &&
         bound_exceeds(s7.minimum, s7.maximum)) {
-        return err<Result>(diagnostics.add<DiagnosticKind::s7_field_minimum_exceeds_maximum>(
-            forms.token_span(tokens, form)));
+        return diagnostics.add<DiagnosticKind::s7_field_minimum_exceeds_maximum>(
+            forms.token_span(tokens, form));
     }
 
-    return ok<Result>(record_id);
+    return {};
 }
 
 auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, LanguageKeyword const kind)
@@ -794,8 +805,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
         }
     }
 
-    std::vector<ResolvedChildId> members;
-
     auto& records{graph.records};
 
     RETURN_IF_ERROR(analyze_projections(*fields, record_id));
@@ -809,12 +818,11 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
             forms.token_span(tokens, form), "projections");
     }
 
-    members.reserve(fields->declarations().size());
+    auto const start{records.member_name.size()};
 
     for (auto const [declaration, nested_head] : fields->declarations()) {
         if (nested_head == LanguageKeyword::member) {
-            ASSIGN_OR_RETURN(members.emplace_back(),
-                             analyze_record_member(record_id, declaration, packed, projected));
+            RETURN_IF_ERROR(analyze_record_member(record_id, declaration, packed, projected));
         } else if (nested_head == P::constructor) {
             if (!projected) {
                 return diagnostics.add<DiagnosticKind::constructor_requires_an_s7_projection>(
@@ -844,7 +852,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
         }
     }
 
-    records.members.set(record_id, members);
+    records.member_ranges[record_id] = declaration_range(start, records.member_name.size());
 
     if (auto const invalid{fields->optional(P::invalid_value)}) {
         ASSIGN_OR_RETURN(records.invalid_value[record_id],

@@ -2,12 +2,11 @@
 
 #include "schema_analysis.h"
 
-#include <lispb/child_occurrences.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
+#include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -20,7 +19,6 @@
 namespace lispb {
 
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
-    auto const& children{semantic.children};
     auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
 
@@ -30,7 +28,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     std::set<StringId> names;
     std::optional<StringId> duplicate;
     auto append = [&](RecordFieldPath path) {
-        auto const name{children.name[path.member]};
+        auto const name{records.member_name[path.member]};
         if (!names.insert(name).second) {
             duplicate = name;
         }
@@ -38,26 +36,26 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         fields.push_back(path);
     };
 
-    for (auto const member : records.members[record]) {
-        if (!direct.insert(children.name[member]).second) {
+    for (auto const member : records.members(record)) {
+        if (!direct.insert(records.member_name[member]).second) {
             return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
-                {}, record_name, diagnostics.strings().view(children.name[member]));
+                {}, record_name, diagnostics.strings().view(records.member_name[member]));
         }
 
-        auto const ref{children.type[member]};
+        auto const ref{records.member_type[member]};
         if (ref.type == TypeId::boolean() && ref.by_value()) {
-            auto const kind{children.initializer[member].kind};
+            auto const kind{records.member_initializer[member].kind};
             if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
                 kind != InitializerKind::type_default && kind != InitializerKind::target) {
                 return diagnostics.add<DiagnosticKind::requires_a_boolean_initializer>(
-                    {}, str(children.name[member]));
+                    {}, str(records.member_name[member]));
             }
         }
 
-        if (auto const key{children.accessor_key[member]}; key.value) {
+        if (auto const key{records.member_accessor_key[member]}; key.value) {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
-                                       diagnostics.strings().view(children.name[member]))};
+                                       diagnostics.strings().view(records.member_name[member]))};
             auto const type{records.accessor_enum[record]};
             if (type.kind() != LanguageKeyword::enum_) {
                 return diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
@@ -79,7 +77,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             }
         }
 
-        if (children.member_visibility[member] == lispb::MemberVisibility::named) {
+        if (records.member_visibility[member] == lispb::MemberVisibility::named) {
             append({{}, member});
             continue;
         }
@@ -89,10 +87,10 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
             return diagnostics.add<
                 DiagnosticKind::record_field_inline_members_requires_a_single_packed_record_value>(
-                {}, record_name, diagnostics.strings().view(children.name[member]));
+                {}, record_name, diagnostics.strings().view(records.member_name[member]));
         }
 
-        for (auto const leaf : records.members[nested]) {
+        for (auto const leaf : records.members(nested)) {
             append({member, leaf});
         }
     }
@@ -111,7 +109,6 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
     -> DiagnosticId {
     auto& records{graph.records};
     auto& reader{records.readers[record]};
-    auto const& members{semantic.children};
     auto const& policy{constructors[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{diagnostics.strings().view(graph.name(record))};
@@ -119,10 +116,11 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
     std::vector<bool> selected(fields.size());
 
     for (auto const& [argument, span] : policy.arguments) {
-        auto const found{std::ranges::find(
-            fields, argument, [&](RecordFieldPath path) { return members.name[path.member]; })};
+        auto const found{std::ranges::find(fields, argument, [&](RecordFieldPath path) {
+            return records.member_name[path.member];
+        })};
         auto const unknown{found == fields.end()};
-        if (unknown || members.s7[found->member].flags.exclude()) {
+        if (unknown || records.member_s7[found->member].flags.exclude()) {
             return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
                 span, name, unknown ? "unknown" : "excluded", diagnostics.strings().view(argument));
         }
@@ -141,15 +139,15 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
     for (std::size_t position{}; position < count; ++position) {
         auto const path{fields[position]};
         auto const member{path.member};
-        if (members.s7[member].flags.exclude()) {
+        if (records.member_s7[member].flags.exclude()) {
             // Direct fields retain their aggregate index even without a serialized slot.
             result.push_back({path, {}, ArgumentKind::excluded, {}});
             continue;
         }
 
-        auto const field{members.name[member]};
+        auto const field{records.member_name[member]};
         if (path.storage.value) {
-            auto const occurrence{members.type[member]};
+            auto const occurrence{records.member_type[member]};
             if (!occurrence.plain() || occurrence.type != TypeId::boolean()) {
                 return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
                     {}, std::format("Record '{}'", name), diagnostics.strings().view(field));
@@ -158,11 +156,11 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
 
         std::string key{diagnostics.strings().view(field)};
         std::ranges::replace(key, '_', '-');
-        auto value{members.initializer[member]};
+        auto value{records.member_initializer[member]};
         if (value.kind == InitializerKind::target) {
             value = {};
         } else if (value.kind == InitializerKind::type_default) {
-            auto const reference{members.type[member]};
+            auto const reference{records.member_type[member]};
             auto const target{reference.type};
             if (target.kind() == LanguageKeyword::external_type && reference.plain()) {
                 value = graph.external_defaults[target];
@@ -203,13 +201,13 @@ auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
             value.kind == InitializerKind::target &&
             diagnostics.strings().view(semantic.initializers.texts[value.index]) == ":none";
 
-        auto const requires_construction{argument.direct && members.initializer[member].kind ==
-                                                                InitializerKind::absent};
+        auto const requires_construction{
+            argument.direct && records.member_initializer[member].kind == InitializerKind::absent};
         reader.projected |= !argument.direct;
         reader.construct |= requires_construction;
         reader.allows_none |= argument.allows_none;
 
-        auto const& rule{members.s7[member]};
+        auto const& rule{records.member_s7[member]};
         auto const checked{rule.flags.nonzero() || rule.flags.positive() ||
                            rule.flags.nonnegative() || rule.flags.finite() ||
                            rule.flags.nonempty() || rule.minimum.kind != BoundKind::absent ||

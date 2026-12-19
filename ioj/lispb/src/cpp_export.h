@@ -14,7 +14,6 @@
 #include <vector>
 
 namespace lispb {
-class SemanticModel;
 class TypeGraph;
 }
 
@@ -60,7 +59,6 @@ struct CppExport {
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
     auto resolve(Diagnostics& diagnostics,
                  TypeGraph const& graph,
-                 SemanticModel const& semantic,
                  Requests requests,
                  CppTypes& types) -> DiagnosticId;
 };

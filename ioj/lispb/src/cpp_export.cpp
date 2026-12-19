@@ -4,7 +4,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
-#include <lispb/semantic_model.h>
+#include <lispb/records.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -132,7 +132,6 @@ auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId 
 
 auto CppExport::resolve(Diagnostics& diagnostics,
                         TypeGraph const& graph,
-                        SemanticModel const& semantic,
                         Requests requests,
                         CppTypes& types) -> DiagnosticId {
     using Result = DiagnosticId;
@@ -234,16 +233,15 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             return {};
         };
 
-        auto const& children{semantic.children};
         switch (owner.kind()) {
             case K::enum_array:
                 RETURN_IF_ERROR(bind(graph.enum_arrays.index_type[owner], "index"));
                 RETURN_IF_ERROR(bind(graph.enum_arrays.value_type[owner], "value"));
                 break;
             case K::record:
-                for (auto child : graph.records.members[owner]) {
-                    auto const label{"member " + text(children.name[child])};
-                    RETURN_IF_ERROR(bind(children.type[child],
+                for (auto child : graph.records.members(owner)) {
+                    auto const label{"member " + text(graph.records.member_name[child])};
+                    RETURN_IF_ERROR(bind(graph.records.member_type[child],
                                          label,
                                          graph.records.packed[owner] ? Use::encoded : Use::member));
                 }
@@ -288,8 +286,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     }
                 }
                 if (type.kind() == K::record) {
-                    for (auto member : graph.records.members[type]) {
-                        self(self, children.type.type(member), false);
+                    for (auto member : graph.records.members(type)) {
+                        self(self, graph.records.member_type.type(member), false);
                     }
                 } else if (type.kind() == K::tagged_union) {
                     self(self, graph.tagged_unions.tags[type], false);

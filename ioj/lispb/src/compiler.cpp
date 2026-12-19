@@ -134,7 +134,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(
         generate_constructors(diagnostics_, compilation, graph, semantic, constructors_path));
     RETURN_IF_ERROR(generate_documentation(
-        diagnostics_, compilation, graph, semantic, documentation_path, documentation_roots));
+        diagnostics_, compilation, graph, documentation_path, documentation_roots));
 
     return ok<Result>(std::move(compilation));
 }

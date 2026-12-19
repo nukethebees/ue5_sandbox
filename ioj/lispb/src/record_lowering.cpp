@@ -12,8 +12,8 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -44,15 +44,14 @@ class RecordLowering : public CppIRBuilder {
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.graph.records};
-        auto const& record_members{ctx.semantic.children};
         auto const name{ctx.text(ctx.graph.name(record_id))};
         NodeListBuilder members;
 
         if (records.generate_member_names[record_id]) {
             std::vector<Syntax> names;
 
-            for (auto const field : records.members[record_id]) {
-                names.push_back(string_literal(record_members.name[field]));
+            for (auto const field : records.members(record_id)) {
+                names.push_back(string_literal(records.member_name[field]));
             }
 
             auto const array_type{template_type(
@@ -74,16 +73,16 @@ class RecordLowering : public CppIRBuilder {
             members.add(add_function(comparison));
         }
 
-        for (auto member : records.members[record_id]) {
-            auto const initializer{record_members.initializer[member]};
-            auto const type{ctx.resolve(record_members.type[member])};
+        for (auto member : records.members(record_id)) {
+            auto const initializer{records.member_initializer[member]};
+            auto const type{ctx.resolve(records.member_type[member])};
             std::optional<Syntax> default_syntax{};
 
             if (initializer.kind != InitializerKind::absent) {
                 default_syntax = lower_initializer(ctx, initializer, type);
             }
 
-            members.add(instance_member(type, record_members.name[member], default_syntax));
+            members.add(instance_member(type, records.member_name[member], default_syntax));
         }
 
         members.append(lower_posts(ctx, record_id));

@@ -55,11 +55,8 @@ auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-auto scheme_reference(Strings const& strings,
-                      TypeGraph const& graph,
-                      SemanticModel const& semantic,
-                      std::vector<TypeId> records) -> std::string {
-    auto const& fields{semantic.children};
+auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vector<TypeId> records)
+    -> std::string {
     std::string result{"# Scheme settings reference\n"};
 
     for (std::size_t index{}; index < records.size(); ++index) {
@@ -77,7 +74,7 @@ auto scheme_reference(Strings const& strings,
 
             auto const& key{path.key};
 
-            auto const member_type{fields.type.type(member)};
+            auto const member_type{graph.records.member_type.type(member)};
 
             result += graph.records.s7_projection[type]->positional ? "| `" : "| `:";
             result += key + "` | `";
@@ -135,7 +132,6 @@ auto generate_constructors(Diagnostics& diagnostics,
 auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             TypeGraph const& graph,
-                            SemanticModel const& semantic,
                             std::filesystem::path const& path,
                             std::span<std::string_view const> roots) -> DiagnosticId {
     using Result = DiagnosticId;
@@ -143,8 +139,8 @@ auto generate_documentation(Diagnostics& diagnostics,
     if (!path.empty()) {
         auto records{documentation_roots(diagnostics, graph, roots)};
         RETURN_IF_ERROR(records);
-        compilation.add_text(
-            path, scheme_reference(diagnostics.strings(), graph, semantic, std::move(*records)));
+        compilation.add_text(path,
+                             scheme_reference(diagnostics.strings(), graph, std::move(*records)));
     }
 
     return {};

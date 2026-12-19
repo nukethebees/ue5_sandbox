@@ -5,11 +5,11 @@
 namespace lispb {
 
 struct EnumeratorTag;
-struct ChildOccurrences;
+struct RecordMemberTag;
 struct SoaColumnTag;
 
 using EnumeratorId = Index<EnumeratorTag>;
-using ResolvedChildId = Index<ChildOccurrences>;
+using RecordMemberId = Index<RecordMemberTag>;
 using SoaColumnId = Index<SoaColumnTag>;
 
 }
