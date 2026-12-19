@@ -192,7 +192,6 @@ class CppIR {
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
     auto forward_declaration(Syntax name,
-                             lispb::LanguageKeyword kind = lispb::LanguageKeyword::struct_,
                              TemplateId declaration = {},
                              StringId export_specifier = {}) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;

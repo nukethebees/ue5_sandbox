@@ -2267,8 +2267,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 template_prefix(ir_.forward_declaration_nodes_.template_declaration[i]));
 
             indent();
-            output += to_serialized_string(ir_.forward_declaration_nodes_.kind[i]);
-            output += ' ';
+            output += "struct ";
 
             if (auto const specifier{ir_.forward_declaration_nodes_.export_specifier[i]};
                 specifier.value != 0) {

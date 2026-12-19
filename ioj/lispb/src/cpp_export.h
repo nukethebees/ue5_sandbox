@@ -55,7 +55,7 @@ struct ResolvedHeader {
     FileOptions file;
     StringId include_path;
     std::vector<TypeId> order;
-    std::map<TypeId, LanguageKeyword> forwards;
+    std::vector<TypeId> forwards;
 };
 using HeaderId = Index<ResolvedHeader>;
 

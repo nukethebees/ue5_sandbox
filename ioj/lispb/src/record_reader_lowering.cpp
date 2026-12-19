@@ -123,8 +123,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
-        auto const forward{
-            forward_declaration(reader_name, LanguageKeyword::struct_, template_specialization())};
+        auto const forward{forward_declaration(reader_name, template_specialization())};
         emission.header_global.push_back(namespace_node(s7_namespace, {metadata, forward}));
 
         auto const reader{add_record({

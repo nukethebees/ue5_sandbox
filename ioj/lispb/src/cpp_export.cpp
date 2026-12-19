@@ -36,16 +36,9 @@ auto module_include_path(std::string_view const header) -> std::string {
 namespace {
 using K = LanguageKeyword;
 
-auto forward_kind(K kind) -> K {
-    switch (kind) {
-        case LanguageKeyword::table:
-        case LanguageKeyword::record:
-        case LanguageKeyword::tagged_union:
-        case LanguageKeyword::integer_scalar:
-            return lispb::LanguageKeyword::struct_;
-        default:
-            return K::none;
-    }
+auto can_forward_declare(K kind) -> bool {
+    return kind == K::table || kind == K::record || kind == K::tagged_union ||
+           kind == K::integer_scalar;
 }
 
 auto check_complete(Diagnostics& diagnostics,
@@ -215,10 +208,13 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     {}, text(graph.name(target)), label);
             }
 
-            auto const forward{forward_kind(target.kind())};
-            auto const eligible{rep.header.value && forward != K::none && !ref.by_value()};
+            auto const eligible{rep.header.value && can_forward_declare(target.kind()) &&
+                                !ref.by_value()};
             if (group.value && eligible && group == rep.header) {
-                headers[group].forwards.emplace(target, forward);
+                auto& forwards{headers[group].forwards};
+                if (!std::ranges::contains(forwards, target)) {
+                    forwards.push_back(target);
+                }
             }
 
             if (target != owner) {

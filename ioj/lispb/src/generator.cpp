@@ -68,18 +68,8 @@ class ModuleLowering : public CppIRBuilder {
                                         CppExport const& output) -> detail::DeclarationEmission {
         auto decls{node_list()};
 
-        auto const& forwards{output.headers[header].forwards};
-        if (forwards.empty()) {
-            return {};
-        }
-
-        for (auto const node : graph.types()) {
-            auto const it{forwards.find(node)};
-            if (it == forwards.end()) {
-                continue;
-            }
-
-            decls.add(forward_declaration(name(graph.name(node)), it->second));
+        for (auto node : output.headers[header].forwards) {
+            decls.add(forward_declaration(name(graph.name(node))));
         }
 
         return {.header = decls.build()};
