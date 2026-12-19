@@ -7,38 +7,28 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace lispb {
 struct S7FieldFlags;
-
 namespace detail {
 using S7FieldFlagsBase = ioj::PackedValueBase<S7FieldFlags, ioj::PackedStorage<std::uint8_t, 6>{0}>;
 } // namespace detail
-
 struct S7FieldFlags : detail::S7FieldFlagsBase {
   public:
     // Storage
     using Base = detail::S7FieldFlagsBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // exclude
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> exclude_layout{};
-
     // nonzero
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> nonzero_layout{};
-
     // positive
     static constexpr ioj::PackedField<storage_type, bool, 2, 1> positive_layout{};
-
     // nonnegative
     static constexpr ioj::PackedField<storage_type, bool, 3, 1> nonnegative_layout{};
-
     // finite
     static constexpr ioj::PackedField<storage_type, bool, 4, 1> finite_layout{};
-
     // nonempty
     static constexpr ioj::PackedField<storage_type, bool, 5, 1> nonempty_layout{};
-
     constexpr S7FieldFlags() noexcept = default;
     constexpr explicit S7FieldFlags(bool const exclude_value,
                                     bool const nonzero_value,
@@ -53,49 +43,41 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
               ioj::packed_pack<decltype(nonnegative_layout)>(nonnegative_value) |
               ioj::packed_pack<decltype(finite_layout)>(finite_value) |
               ioj::packed_pack<decltype(nonempty_layout)>(nonempty_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(S7FieldFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto exclude() const noexcept -> bool {
+    [[nodiscard]] constexpr bool exclude() const noexcept {
         return extract<decltype(exclude_layout)>();
     }
     constexpr void set_exclude(bool const value) noexcept {
         insert<decltype(exclude_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto nonzero() const noexcept -> bool {
+    [[nodiscard]] constexpr bool nonzero() const noexcept {
         return extract<decltype(nonzero_layout)>();
     }
     constexpr void set_nonzero(bool const value) noexcept {
         insert<decltype(nonzero_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto positive() const noexcept -> bool {
+    [[nodiscard]] constexpr bool positive() const noexcept {
         return extract<decltype(positive_layout)>();
     }
     constexpr void set_positive(bool const value) noexcept {
         insert<decltype(positive_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto nonnegative() const noexcept -> bool {
+    [[nodiscard]] constexpr bool nonnegative() const noexcept {
         return extract<decltype(nonnegative_layout)>();
     }
     constexpr void set_nonnegative(bool const value) noexcept {
         insert<decltype(nonnegative_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto finite() const noexcept -> bool {
+    [[nodiscard]] constexpr bool finite() const noexcept {
         return extract<decltype(finite_layout)>();
     }
     constexpr void set_finite(bool const value) noexcept { insert<decltype(finite_layout)>(value); }
-
-    [[nodiscard]] constexpr auto nonempty() const noexcept -> bool {
+    [[nodiscard]] constexpr bool nonempty() const noexcept {
         return extract<decltype(nonempty_layout)>();
     }
     constexpr void set_nonempty(bool const value) noexcept {
         insert<decltype(nonempty_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<S7FieldFlags>());
 } // namespace lispb

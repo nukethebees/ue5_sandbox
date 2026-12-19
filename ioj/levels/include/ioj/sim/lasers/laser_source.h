@@ -5,11 +5,9 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/sim/entities/entity_type.h"
-
 namespace ioj::sim {
 struct LaserSource {
     bool operator==(LaserSource const&) const = default;
-
     Team team{Team::White};
     EntityType type{EntityType::Turret};
 };

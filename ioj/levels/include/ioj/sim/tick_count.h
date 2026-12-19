@@ -7,35 +7,25 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim {
 struct TickCount;
-
 namespace detail {
 using TickCountBase = PackedValueBase<TickCount, PackedStorage<std::uint64_t, 64>{0}>;
 } // namespace detail
-
 struct TickCount : detail::TickCountBase {
   public:
     // Storage
     using Base = detail::TickCountBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint64_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr TickCount() noexcept = default;
     constexpr explicit TickCount(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(TickCount const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
@@ -47,6 +37,5 @@ struct TickCount : detail::TickCountBase {
         return *this;
     }
 };
-
 static_assert(valid_packed_value_layout<TickCount>());
 } // namespace ioj::sim

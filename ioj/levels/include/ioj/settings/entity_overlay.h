@@ -10,24 +10,19 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct EntityOverlay {
-    static constexpr std::array<std::string_view, 10> member_names{
-        "background_colour",
-        "fill_colour",
-        "maximum_range",
-        "bar_size_pixels",
-        "screen_offset_pixels",
-        "minimum_bar_scale",
-        "maximum_bar_scale",
-        "inset_pixels",
-        "maximum_inset_height_ratio",
-        "soft_target",
-    };
-
+    static constexpr std::array<std::string_view, 10> member_names{"background_colour",
+                                                                   "fill_colour",
+                                                                   "maximum_range",
+                                                                   "bar_size_pixels",
+                                                                   "screen_offset_pixels",
+                                                                   "minimum_bar_scale",
+                                                                   "maximum_bar_scale",
+                                                                   "inset_pixels",
+                                                                   "maximum_inset_height_ratio",
+                                                                   "soft_target"};
     bool operator==(EntityOverlay const&) const = default;
-
     SrgbColour background_colour{39, 39, 39, 217};
     SrgbColour fill_colour{89, 237, 124};
     float maximum_range{1e+06f};
@@ -44,21 +39,17 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::EntityOverlay> {
     static constexpr std::string_view tag{"entity-overlay"};
-
-    static constexpr std::array<std::string_view, 10> field_names{
-        "background-colour",
-        "fill-colour",
-        "maximum-range",
-        "bar-size-pixels",
-        "screen-offset-pixels",
-        "minimum-bar-scale",
-        "maximum-bar-scale",
-        "inset-pixels",
-        "maximum-inset-height-ratio",
-        "soft-target",
-    };
+    static constexpr std::array<std::string_view, 10> field_names{"background-colour",
+                                                                  "fill-colour",
+                                                                  "maximum-range",
+                                                                  "bar-size-pixels",
+                                                                  "screen-offset-pixels",
+                                                                  "minimum-bar-scale",
+                                                                  "maximum-bar-scale",
+                                                                  "inset-pixels",
+                                                                  "maximum-inset-height-ratio",
+                                                                  "soft-target"};
 };
-
 template <>
 struct TypeReader<settings::EntityOverlay>;
 } // namespace ioj::s7

@@ -9,33 +9,22 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct AttackDistanceBandValue {
     static constexpr std::array<std::string_view, 3> member_names{
-        "minimum_ratio",
-        "desired_ratio",
-        "maximum_ratio",
-    };
-
+        "minimum_ratio", "desired_ratio", "maximum_ratio"};
     bool operator==(AttackDistanceBandValue const&) const = default;
-
     float minimum_ratio{0.4f};
     float desired_ratio{0.5f};
     float maximum_ratio{0.6f};
 };
-
 using AttackDistanceBand = ConstrainedValue<AttackDistanceBandValue, attack_distance_band_policy>;
 } // namespace ioj::settings
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::AttackDistanceBandValue> {
     static constexpr std::string_view tag{"attack-distance-band"};
-
     static constexpr std::array<std::string_view, 3> field_names{
-        "minimum-ratio",
-        "desired-ratio",
-        "maximum-ratio",
-    };
+        "minimum-ratio", "desired-ratio", "maximum-ratio"};
 };
 } // namespace ioj::s7

@@ -7,18 +7,11 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj {
 struct AudioSettings {
     static constexpr std::array<std::string_view, 4> member_names{
-        "master_volume",
-        "music_volume",
-        "sfx_volume",
-        "ui_volume",
-    };
-
+        "master_volume", "music_volume", "sfx_volume", "ui_volume"};
     bool operator==(AudioSettings const&) const = default;
-
     float master_volume{0.0f};
     float music_volume{0.0f};
     float sfx_volume{0.0f};
@@ -29,15 +22,9 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<AudioSettings> {
     static constexpr std::string_view tag{"audio-settings"};
-
     static constexpr std::array<std::string_view, 4> field_names{
-        "master-volume",
-        "music-volume",
-        "sfx-volume",
-        "ui-volume",
-    };
+        "master-volume", "music-volume", "sfx-volume", "ui-volume"};
 };
-
 template <>
 struct TypeReader<AudioSettings>;
 } // namespace ioj::s7

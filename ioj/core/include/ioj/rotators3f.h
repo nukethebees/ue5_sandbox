@@ -14,7 +14,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj {
 namespace rotators3f {
 struct Schema;
@@ -22,39 +21,26 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<float, float, float>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto pitches(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto yaws(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto rolls(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     using equivalent_type = Rotator3f;
-    auto operator[](this auto const& self, std::uint32_t index) -> equivalent_type {
+    equivalent_type operator[](this auto const& self, std::uint32_t index) {
         assert((index < self.num()));
         auto const& columns{self.view()};
         return equivalent_type{
-            columns.pitches()[index],
-            columns.yaws()[index],
-            columns.rolls()[index],
-        };
+            columns.pitches()[index], columns.yaws()[index], columns.rolls()[index]};
     }
     using writable_equivalent = equivalent_type;
     static decltype(auto) equivalent_values(equivalent_type const& value, auto&& func) {
         return func(value.pitch, value.yaw, value.roll);
     }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -62,10 +48,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t pitches_column{0ULL};
     static constexpr std::size_t yaws_column{1ULL};
@@ -75,10 +57,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.pitches(), source.yaws(), source.rolls());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -89,12 +67,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace rotators3f
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 3 physical):
 // pitches: float
 // yaws: float

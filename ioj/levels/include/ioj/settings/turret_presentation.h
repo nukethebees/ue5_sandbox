@@ -9,16 +9,11 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct TurretPresentation {
-    static constexpr std::array<std::string_view, 2> member_names{
-        "death_explosion",
-        "debug_status_text_offset",
-    };
-
+    static constexpr std::array<std::string_view, 2> member_names{"death_explosion",
+                                                                  "debug_status_text_offset"};
     bool operator==(TurretPresentation const&) const = default;
-
     ExplosionEffect death_explosion{2000.f, 1.f};
     Vector3f debug_status_text_offset{0.f, 0.f, 500.f};
 };
@@ -27,13 +22,9 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::TurretPresentation> {
     static constexpr std::string_view tag{"turrets-presentation"};
-
-    static constexpr std::array<std::string_view, 2> field_names{
-        "death-explosion",
-        "debug-status-text-offset",
-    };
+    static constexpr std::array<std::string_view, 2> field_names{"death-explosion",
+                                                                 "debug-status-text-offset"};
 };
-
 template <>
 struct TypeReader<settings::TurretPresentation>;
 } // namespace ioj::s7

@@ -7,41 +7,30 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim {
 struct SimTick;
-
 namespace detail {
 using SimTickBase = PackedValueBase<SimTick, PackedStorage<std::uint64_t, 64>{0}>;
 } // namespace detail
-
 struct SimTick : detail::SimTickBase {
   public:
     // Storage
     using Base = detail::SimTickBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint64_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr SimTick() noexcept = default;
     constexpr explicit SimTick(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(SimTick const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<SimTick>());
 } // namespace ioj::sim

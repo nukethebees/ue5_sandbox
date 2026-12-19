@@ -9,7 +9,6 @@
 #include <cstdint>
 namespace lispb {
 using TokenKindUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class TokenKind : TokenKindUnderlying {
     symbol = 0,
@@ -25,13 +24,9 @@ enum class TokenKind : TokenKindUnderlying {
     prefix = 10,
     end = 11,
 };
-
 } // namespace lispb
-
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::TokenKind> enum_range<lispb::TokenKind>{
-    lispb::TokenKind::symbol,
-    lispb::TokenKind::end,
-};
+inline constexpr MinMax<lispb::TokenKind> enum_range<lispb::TokenKind>{lispb::TokenKind::symbol,
+                                                                       lispb::TokenKind::end};
 } // namespace ioj

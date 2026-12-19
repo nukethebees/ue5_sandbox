@@ -8,7 +8,6 @@
 #include "ioj/s7/record_reader.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::Minefield> : RecordReader<levels::Minefield> {
@@ -19,5 +18,4 @@ struct TypeReader<levels::Minefield> : RecordReader<levels::Minefield> {
         }
     }
 };
-
 } // namespace ioj::s7

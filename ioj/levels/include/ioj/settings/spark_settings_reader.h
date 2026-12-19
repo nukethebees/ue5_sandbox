@@ -9,7 +9,6 @@
 #include "ioj/settings/spark_settings.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<presentation::SparkRendererSettings>
@@ -27,7 +26,6 @@ struct TypeReader<presentation::SparkRendererSettings>
         }
     }
 };
-
 template <>
 struct TypeReader<presentation::SparkBurstStyle> : RecordReader<presentation::SparkBurstStyle> {
     template <std::size_t I>
@@ -43,5 +41,4 @@ struct TypeReader<presentation::SparkBurstStyle> : RecordReader<presentation::Sp
         }
     }
 };
-
 } // namespace ioj::s7

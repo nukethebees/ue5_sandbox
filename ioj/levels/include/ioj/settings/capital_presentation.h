@@ -9,19 +9,14 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj::settings {
 struct CapitalPresentation {
-    static constexpr std::array<std::string_view, 5> member_names{
-        "n_small_explosions",
-        "time_between_explosions",
-        "large_explosion_delay",
-        "small_death_explosion",
-        "main_death_explosion",
-    };
-
+    static constexpr std::array<std::string_view, 5> member_names{"n_small_explosions",
+                                                                  "time_between_explosions",
+                                                                  "large_explosion_delay",
+                                                                  "small_death_explosion",
+                                                                  "main_death_explosion"};
     bool operator==(CapitalPresentation const&) const = default;
-
     std::int32_t n_small_explosions{18};
     float time_between_explosions{0.029411765f};
     float large_explosion_delay{0.15f};
@@ -33,16 +28,12 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::CapitalPresentation> {
     static constexpr std::string_view tag{"capital-ships-presentation"};
-
-    static constexpr std::array<std::string_view, 5> field_names{
-        "n-small-explosions",
-        "time-between-explosions",
-        "large-explosion-delay",
-        "small-death-explosion",
-        "main-death-explosion",
-    };
+    static constexpr std::array<std::string_view, 5> field_names{"n-small-explosions",
+                                                                 "time-between-explosions",
+                                                                 "large-explosion-delay",
+                                                                 "small-death-explosion",
+                                                                 "main-death-explosion"};
 };
-
 template <>
 struct TypeReader<settings::CapitalPresentation>;
 } // namespace ioj::s7

@@ -9,26 +9,20 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim {
 struct LatchMemory;
-
 namespace detail {
 using LatchMemoryBase = PackedValueBase<LatchMemory, PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct LatchMemory : detail::LatchMemoryBase {
   public:
     // Storage
     using Base = detail::LatchMemoryBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // pending
     static constexpr PackedField<storage_type, LatchState, 0, 2> pending_layout{};
-
     // cached
     static constexpr PackedField<storage_type, LatchState, 2, 2> cached_layout{};
-
     constexpr LatchMemory() noexcept = default;
     constexpr explicit LatchMemory(LatchState const pending_value,
                                    LatchState const cached_value) noexcept
@@ -37,29 +31,25 @@ struct LatchMemory : detail::LatchMemoryBase {
         assert((is_valid_pending(pending_value)));
         assert((is_valid_cached(cached_value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(LatchMemory const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_pending(LatchState const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_pending(LatchState const value) noexcept {
         return value <= pending_layout.range.max;
     }
-    [[nodiscard]] static constexpr auto is_valid_cached(LatchState const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_cached(LatchState const value) noexcept {
         return value <= cached_layout.range.max;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && (is_valid_pending(extract<decltype(pending_layout)>()) &&
                                     is_valid_cached(extract<decltype(cached_layout)>()));
     }
-
-    [[nodiscard]] constexpr auto pending() const noexcept -> LatchState {
+    [[nodiscard]] constexpr LatchState pending() const noexcept {
         return extract<decltype(pending_layout)>();
     }
     constexpr void set_pending(LatchState const value) noexcept {
         assert((is_valid_pending(value)));
         insert<decltype(pending_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto cached() const noexcept -> LatchState {
+    [[nodiscard]] constexpr LatchState cached() const noexcept {
         return extract<decltype(cached_layout)>();
     }
     constexpr void set_cached(LatchState const value) noexcept {
@@ -67,6 +57,5 @@ struct LatchMemory : detail::LatchMemoryBase {
         insert<decltype(cached_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<LatchMemory>());
 } // namespace ioj::sim

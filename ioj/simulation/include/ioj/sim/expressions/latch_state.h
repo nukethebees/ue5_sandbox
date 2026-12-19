@@ -9,20 +9,15 @@
 #include <cstdint>
 namespace ioj::sim {
 using LatchStateUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class LatchState : LatchStateUnderlying {
     Unset = 0,
     False = 1,
     True = 2,
 };
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::LatchState> enum_range<sim::LatchState>{
-    sim::LatchState::Unset,
-    sim::LatchState::True,
-};
+inline constexpr MinMax<sim::LatchState> enum_range<sim::LatchState>{sim::LatchState::Unset,
+                                                                     sim::LatchState::True};
 } // namespace ioj

@@ -9,7 +9,6 @@
 #include <cstdint>
 namespace ioj::sim {
 using LevelStateUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class LevelState : LevelStateUnderlying {
     Uninitialised = 0,
@@ -17,13 +16,9 @@ enum class LevelState : LevelStateUnderlying {
     Running = 2,
     Stopped = 3,
 };
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::LevelState> enum_range<sim::LevelState>{
-    sim::LevelState::Uninitialised,
-    sim::LevelState::Stopped,
-};
+inline constexpr MinMax<sim::LevelState> enum_range<sim::LevelState>{sim::LevelState::Uninitialised,
+                                                                     sim::LevelState::Stopped};
 } // namespace ioj

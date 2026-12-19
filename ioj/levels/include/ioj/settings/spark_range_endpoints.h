@@ -7,13 +7,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::presentation {
 struct SparkRangeEndpoints {
     static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
-
     bool operator==(SparkRangeEndpoints const&) const = default;
-
     float min{0.0f};
     float max{0.0f};
 };
@@ -22,10 +19,8 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<presentation::SparkRangeEndpoints> {
     static constexpr std::string_view tag{"spark-range"};
-
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
 };
-
 template <>
 struct TypeReader<presentation::SparkRangeEndpoints>;
 } // namespace ioj::s7

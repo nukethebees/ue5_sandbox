@@ -9,7 +9,6 @@
 #include "ioj/settings/presentation_styles.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor> {
@@ -20,7 +19,6 @@ struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor>
         }
     }
 };
-
 template <>
 struct TypeReader<settings::CollisionVisualization>
     : RecordReader<settings::CollisionVisualization> {
@@ -31,5 +29,4 @@ struct TypeReader<settings::CollisionVisualization>
         }
     }
 };
-
 } // namespace ioj::s7

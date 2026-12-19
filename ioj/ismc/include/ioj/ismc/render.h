@@ -5,7 +5,6 @@
 
 #include "ioj/ismc/quat32.h"
 #include "ioj/math_types.h"
-
 namespace ioj::ismc {
 struct PackedTransform {
     Vector3f position{};

@@ -9,7 +9,6 @@
 #include <cstdint>
 namespace ioj::levels {
 using DiagnosticCodeUnderlying = std::uint8_t;
-
 // Logical bit width: 6.
 enum class DiagnosticCode : DiagnosticCodeUnderlying {
     MissingLevelId = 0,
@@ -61,13 +60,9 @@ enum class DiagnosticCode : DiagnosticCodeUnderlying {
     UnavailableLevel = 46,
     UnlockCycle = 47,
 };
-
 } // namespace ioj::levels
-
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::DiagnosticCode> enum_range<levels::DiagnosticCode>{
-    levels::DiagnosticCode::MissingLevelId,
-    levels::DiagnosticCode::UnlockCycle,
-};
+    levels::DiagnosticCode::MissingLevelId, levels::DiagnosticCode::UnlockCycle};
 } // namespace ioj

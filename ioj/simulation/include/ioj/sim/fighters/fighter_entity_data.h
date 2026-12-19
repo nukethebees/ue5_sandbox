@@ -15,7 +15,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::sim {
 namespace fighter_entity_data {
 struct Schema;
@@ -23,12 +22,7 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<EntityId,
                                       std::uint32_t,
@@ -53,7 +47,6 @@ using Columns =
                                       float,
                                       std::uint8_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -95,10 +88,6 @@ struct Schema
     auto target_radii(this ColumnReceiver auto&& self) { return Columns::column<20>(self); }
     auto carrier_launched(this ColumnReceiver auto&& self) { return Columns::column<21>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -106,10 +95,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
     static constexpr std::size_t integral_biases_column{1ULL};
@@ -189,10 +174,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.carrier_launched());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -203,12 +184,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace fighter_entity_data
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (22 logical, 34 physical):
 // entity_ids: ioj::sim::EntityId
 // integral_biases: std::uint32_t

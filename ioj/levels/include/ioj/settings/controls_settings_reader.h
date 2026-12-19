@@ -9,7 +9,6 @@
 #include "ioj/settings/controls_settings.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<ControlsSettings> : RecordReader<ControlsSettings> {
@@ -26,5 +25,4 @@ struct TypeReader<ControlsSettings> : RecordReader<ControlsSettings> {
         }
     }
 };
-
 } // namespace ioj::s7

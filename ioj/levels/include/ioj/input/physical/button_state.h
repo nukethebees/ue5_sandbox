@@ -10,41 +10,39 @@
 #include <cstdint>
 namespace ioj {
 using ButtonStateUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class ButtonState : ButtonStateUnderlying {
     Released = 0,
     Pressed = 1,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr MinMax<ButtonState> enum_range<ButtonState>{
-    ButtonState::Released,
-    ButtonState::Pressed,
-};
-
+inline constexpr MinMax<ButtonState> enum_range<ButtonState>{ButtonState::Released,
+                                                             ButtonState::Pressed};
+} // namespace ioj
+namespace ioj {
 using WindowFocusUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class WindowFocus : WindowFocusUnderlying {
     Lost = 0,
     Gained = 1,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr MinMax<WindowFocus> enum_range<WindowFocus>{
-    WindowFocus::Lost,
-    WindowFocus::Gained,
-};
-
+inline constexpr MinMax<WindowFocus> enum_range<WindowFocus>{WindowFocus::Lost,
+                                                             WindowFocus::Gained};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<ButtonState> {
     static constexpr std::array values{ButtonState::Released, ButtonState::Pressed};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<WindowFocus> {
     static constexpr std::array values{WindowFocus::Lost, WindowFocus::Gained};
 };
-
 } // namespace ioj

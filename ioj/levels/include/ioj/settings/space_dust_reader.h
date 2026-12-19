@@ -9,7 +9,6 @@
 #include "ioj/settings/space_dust.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<SpaceDustTuning> : RecordReader<SpaceDustTuning> {
@@ -29,5 +28,4 @@ struct TypeReader<SpaceDustTuning> : RecordReader<SpaceDustTuning> {
         }
     }
 };
-
 } // namespace ioj::s7

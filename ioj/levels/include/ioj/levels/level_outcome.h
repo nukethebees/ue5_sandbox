@@ -11,29 +11,26 @@
 #include <cstdint>
 namespace ioj {
 using LevelOutcomeUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class LevelOutcome : LevelOutcomeUnderlying {
     Victory = 0,
     Defeat = 1,
     Stopped = 2,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr MinMax<LevelOutcome> enum_range<LevelOutcome>{
-    LevelOutcome::Victory,
-    LevelOutcome::Stopped,
-};
-
+inline constexpr MinMax<LevelOutcome> enum_range<LevelOutcome>{LevelOutcome::Victory,
+                                                               LevelOutcome::Stopped};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<LevelOutcome> {
     static constexpr std::array values{
-        LevelOutcome::Victory,
-        LevelOutcome::Defeat,
-        LevelOutcome::Stopped,
-    };
+        LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<LevelOutcome, Serialized>{
     PackedStrings{"victory\000defeat\000stopped", std::array<std::uint8_t, 4>{0, 8, 15, 23}}};

@@ -10,18 +10,11 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct PlayerPresentation {
     static constexpr std::array<std::string_view, 4> member_names{
-        "engine_colour",
-        "space_dust",
-        "death_explosion",
-        "boost_effect_colour_intensity",
-    };
-
+        "engine_colour", "space_dust", "death_explosion", "boost_effect_colour_intensity"};
     bool operator==(PlayerPresentation const&) const = default;
-
     SrgbColour engine_colour{0, 0, 255};
     SpaceDustTuning space_dust{};
     ExplosionEffect death_explosion{2500.f, 1.2f};
@@ -32,15 +25,9 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::string_view tag{"player-ship-presentation"};
-
     static constexpr std::array<std::string_view, 4> field_names{
-        "engine-colour",
-        "space-dust",
-        "death-explosion",
-        "boost-effect-colour-intensity",
-    };
+        "engine-colour", "space-dust", "death-explosion", "boost-effect-colour-intensity"};
 };
-
 template <>
 struct TypeReader<settings::PlayerPresentation>;
 } // namespace ioj::s7

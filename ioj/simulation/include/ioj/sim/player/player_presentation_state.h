@@ -8,16 +8,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::sim::player {
 struct PlayerPresentationState {
     static constexpr std::array<std::string_view, 4> member_names{
-        "body_transform",
-        "spawn_scale",
-        "final_transform",
-        "final_velocity",
-    };
-
+        "body_transform", "spawn_scale", "final_transform", "final_velocity"};
     Transform3f body_transform{};
     Vector3f spawn_scale{1.f, 1.f, 1.f};
     Transform3f final_transform{};

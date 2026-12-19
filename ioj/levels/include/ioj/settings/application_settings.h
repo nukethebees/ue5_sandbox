@@ -12,39 +12,29 @@
 #include <compare>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj {
 struct ObserverSettings {
     bool operator==(ObserverSettings const&) const = default;
-
     ioj::PositiveFinite<float> max_speed{5e+05f};
     ioj::PositiveFinite<float> speed_step{5000.0f};
 };
-
 struct ApplicationFlags;
-
 namespace detail {
 using ApplicationFlagsBase = PackedValueBase<ApplicationFlags, PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct ApplicationFlags : detail::ApplicationFlagsBase {
   public:
     // Storage
     using Base = detail::ApplicationFlagsBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // unlock_all_levels
     static constexpr PackedField<storage_type, bool, 0, 1> unlock_all_levels_layout{};
-
     // start_levels_paused
     static constexpr PackedField<storage_type, bool, 1, 1> start_levels_paused_layout{};
-
     // print_save_data
     static constexpr PackedField<storage_type, bool, 2, 1> print_save_data_layout{};
-
     // frame_log_footer
     static constexpr PackedField<storage_type, bool, 3, 1> frame_log_footer_layout{};
-
     constexpr ApplicationFlags() noexcept = default;
     constexpr explicit ApplicationFlags(bool const unlock_all_levels_value,
                                         bool const start_levels_paused_value,
@@ -55,43 +45,35 @@ struct ApplicationFlags : detail::ApplicationFlagsBase {
               packed_pack<decltype(start_levels_paused_layout)>(start_levels_paused_value) |
               packed_pack<decltype(print_save_data_layout)>(print_save_data_value) |
               packed_pack<decltype(frame_log_footer_layout)>(frame_log_footer_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(ApplicationFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto unlock_all_levels() const noexcept -> bool {
+    [[nodiscard]] constexpr bool unlock_all_levels() const noexcept {
         return extract<decltype(unlock_all_levels_layout)>();
     }
     constexpr void set_unlock_all_levels(bool const value) noexcept {
         insert<decltype(unlock_all_levels_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto start_levels_paused() const noexcept -> bool {
+    [[nodiscard]] constexpr bool start_levels_paused() const noexcept {
         return extract<decltype(start_levels_paused_layout)>();
     }
     constexpr void set_start_levels_paused(bool const value) noexcept {
         insert<decltype(start_levels_paused_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto print_save_data() const noexcept -> bool {
+    [[nodiscard]] constexpr bool print_save_data() const noexcept {
         return extract<decltype(print_save_data_layout)>();
     }
     constexpr void set_print_save_data(bool const value) noexcept {
         insert<decltype(print_save_data_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto frame_log_footer() const noexcept -> bool {
+    [[nodiscard]] constexpr bool frame_log_footer() const noexcept {
         return extract<decltype(frame_log_footer_layout)>();
     }
     constexpr void set_frame_log_footer(bool const value) noexcept {
         insert<decltype(frame_log_footer_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<ApplicationFlags>());
-
 struct ApplicationSettings {
     bool operator==(ApplicationSettings const&) const = default;
-
     ApplicationFlags flags{};
     ObserverSettings observer{};
 };
@@ -100,10 +82,10 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<ObserverSettings> {
     static constexpr std::string_view tag{"observer"};
-
     static constexpr std::array<std::string_view, 2> field_names{"max-speed", "speed-step"};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<ApplicationSettings>
     : RecordProjection<PackedFieldAccess<&ApplicationFlags::unlock_all_levels,
@@ -120,13 +102,10 @@ struct RecordSchema<ApplicationSettings>
                                          &ApplicationSettings::flags>,
                        DirectField<&ApplicationSettings::observer>> {
     static constexpr std::string_view tag{"application"};
-
-    static constexpr std::array<std::string_view, 5> field_names{
-        "unlock-all-levels",
-        "start-levels-paused",
-        "print-save-data",
-        "frame-log-footer",
-        "observer",
-    };
+    static constexpr std::array<std::string_view, 5> field_names{"unlock-all-levels",
+                                                                 "start-levels-paused",
+                                                                 "print-save-data",
+                                                                 "frame-log-footer",
+                                                                 "observer"};
 };
 } // namespace ioj::s7

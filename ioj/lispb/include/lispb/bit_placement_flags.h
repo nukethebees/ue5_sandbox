@@ -7,50 +7,40 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace lispb {
 struct BitPlacementFlags;
-
 namespace detail {
 using BitPlacementFlagsBase =
     ioj::PackedValueBase<BitPlacementFlags, ioj::PackedStorage<std::uint8_t, 2>{0}>;
 } // namespace detail
-
 struct BitPlacementFlags : detail::BitPlacementFlagsBase {
   public:
     // Storage
     using Base = detail::BitPlacementFlagsBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // discriminator
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> discriminator_layout{};
-
     // alternative
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> alternative_layout{};
-
     constexpr BitPlacementFlags() noexcept = default;
     constexpr explicit BitPlacementFlags(bool const discriminator_value,
                                          bool const alternative_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(discriminator_layout)>(discriminator_value) |
               ioj::packed_pack<decltype(alternative_layout)>(alternative_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(BitPlacementFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto discriminator() const noexcept -> bool {
+    [[nodiscard]] constexpr bool discriminator() const noexcept {
         return extract<decltype(discriminator_layout)>();
     }
     constexpr void set_discriminator(bool const value) noexcept {
         insert<decltype(discriminator_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto alternative() const noexcept -> bool {
+    [[nodiscard]] constexpr bool alternative() const noexcept {
         return extract<decltype(alternative_layout)>();
     }
     constexpr void set_alternative(bool const value) noexcept {
         insert<decltype(alternative_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<BitPlacementFlags>());
 } // namespace lispb

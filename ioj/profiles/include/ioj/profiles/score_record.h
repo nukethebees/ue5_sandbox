@@ -14,11 +14,9 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::profiles {
 struct ScoreRecord {
     bool operator==(ScoreRecord const&) const = default;
-
     Timestamp date{};
     NonEmptyString level_name;
     Team team{ioj::Team::White};
@@ -32,18 +30,9 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<profiles::ScoreRecord> {
     static constexpr std::string_view tag{"score"};
-
     static constexpr std::array<std::string_view, 7> field_names{
-        "date",
-        "level-name",
-        "team",
-        "outcome",
-        "end-reason",
-        "kills",
-        "time-seconds",
-    };
+        "date", "level-name", "team", "outcome", "end-reason", "kills", "time-seconds"};
 };
-
 template <>
 struct TypeReader<profiles::ScoreRecord>;
 } // namespace ioj::s7

@@ -8,7 +8,6 @@
 #include "ioj/settings/audio_settings.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<AudioSettings> : RecordReader<AudioSettings> {
@@ -19,5 +18,4 @@ struct TypeReader<AudioSettings> : RecordReader<AudioSettings> {
         }
     }
 };
-
 } // namespace ioj::s7

@@ -4,7 +4,6 @@
 #pragma once
 
 #include <cstdint>
-
 namespace ioj::ismc {
 struct Quat32 {
     std::uint32_t bits{0};

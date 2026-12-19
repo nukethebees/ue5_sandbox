@@ -9,7 +9,6 @@
 #include <cstdint>
 namespace ioj {
 using PhysicalEventKindUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class PhysicalEventKind : PhysicalEventKindUnderlying {
     Button = 0,
@@ -22,10 +21,9 @@ enum class PhysicalEventKind : PhysicalEventKindUnderlying {
     FocusGained = 7,
     FocusLost = 8,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<PhysicalEventKind> enum_range<PhysicalEventKind>{
-    PhysicalEventKind::Button,
-    PhysicalEventKind::FocusLost,
-};
+    PhysicalEventKind::Button, PhysicalEventKind::FocusLost};
 } // namespace ioj

@@ -8,7 +8,6 @@
 #include "ioj/settings/spark_range_endpoints.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<presentation::SparkRangeEndpoints>
@@ -20,5 +19,4 @@ struct TypeReader<presentation::SparkRangeEndpoints>
         }
     }
 };
-
 } // namespace ioj::s7

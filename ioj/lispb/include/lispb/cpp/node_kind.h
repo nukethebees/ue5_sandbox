@@ -9,45 +9,35 @@
 #include <cstdint>
 namespace lispb::cpp {
 using NodeKindUnderlying = std::uint8_t;
-
 // Logical bit width: 5.
 enum class NodeKind : NodeKindUnderlying {
     invalid = 0,
     raw = 1,
     raw_lines = 2,
     line_comment = 3,
-    block_comment = 4,
-    block = 5,
-    if_stmt = 6,
-    switch_stmt = 7,
-    break_stmt = 8,
-    expr_stmt = 9,
-    return_stmt = 10,
-    assignment_stmt = 11,
-    variable_declaration_stmt = 12,
-    static_assert_ = 13,
-    new_lines = 14,
-    access_specifier = 15,
-    include = 16,
-    include_dependencies = 17,
-    forward_declaration = 18,
-    using_declaration = 19,
-    instance_member = 20,
-    constexpr_member = 21,
-    function = 22,
-    enum_ = 23,
-    struct_ = 24,
-    namespace_ = 25,
-    for_stmt = 26,
-    declaration_macro = 27,
+    if_stmt = 4,
+    switch_stmt = 5,
+    expr_stmt = 6,
+    return_stmt = 7,
+    assignment_stmt = 8,
+    variable_declaration_stmt = 9,
+    static_assert_ = 10,
+    access_specifier = 11,
+    include = 12,
+    include_dependencies = 13,
+    forward_declaration = 14,
+    using_declaration = 15,
+    instance_member = 16,
+    constexpr_member = 17,
+    function = 18,
+    enum_ = 19,
+    struct_ = 20,
+    namespace_ = 21,
+    declaration_macro = 22,
 };
-
 } // namespace lispb::cpp
-
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::NodeKind> enum_range<lispb::cpp::NodeKind>{
-    lispb::cpp::NodeKind::invalid,
-    lispb::cpp::NodeKind::declaration_macro,
-};
+    lispb::cpp::NodeKind::invalid, lispb::cpp::NodeKind::declaration_macro};
 } // namespace ioj

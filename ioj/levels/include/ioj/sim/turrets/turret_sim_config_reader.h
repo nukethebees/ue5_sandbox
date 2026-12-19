@@ -8,7 +8,6 @@
 #include "ioj/sim/turrets/turret_sim_config.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::TurretSimConfig> : RecordReader<sim::TurretSimConfig> {
@@ -19,5 +18,4 @@ struct TypeReader<sim::TurretSimConfig> : RecordReader<sim::TurretSimConfig> {
         }
     }
 };
-
 } // namespace ioj::s7

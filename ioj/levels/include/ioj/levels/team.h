@@ -13,7 +13,6 @@
 #include <cstdint>
 namespace ioj {
 using TeamUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class Team : TeamUnderlying {
     White = 0,
@@ -23,42 +22,33 @@ enum class Team : TeamUnderlying {
     Magenta = 4,
     Yellow = 5,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<Team> enum_range<Team>{Team::White, Team::Yellow};
-
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<Team> {
     static constexpr std::array values{
-        Team::White,
-        Team::Red,
-        Team::Green,
-        Team::Blue,
-        Team::Magenta,
-        Team::Yellow,
-    };
+        Team::White, Team::Red, Team::Green, Team::Blue, Team::Magenta, Team::Yellow};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<Team>() noexcept -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<Team>() noexcept {
     return 6ULL;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<Team, Name>{
-    PackedStrings{
-        "White\000Red\000Green\000Blue\000Magenta\000Yellow",
-        std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 29, 36},
-    },
-};
-
+    PackedStrings{"White\000Red\000Green\000Blue\000Magenta\000Yellow",
+                  std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 29, 36}}};
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<Team, Serialized>{
-    PackedStrings{
-        "white\000red\000green\000blue\000magenta\000yellow",
-        std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 29, 36},
-    },
-};
+    PackedStrings{"white\000red\000green\000blue\000magenta\000yellow",
+                  std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 29, 36}}};
 } // namespace ioj
 namespace std {
 template <>

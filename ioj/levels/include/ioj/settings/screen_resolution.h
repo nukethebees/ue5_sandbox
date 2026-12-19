@@ -8,11 +8,9 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj {
 struct ScreenResolution {
     bool operator==(ScreenResolution const&) const = default;
-
     std::int32_t width{0};
     std::int32_t height{0};
 };
@@ -21,12 +19,9 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<ScreenResolution> {
     static constexpr std::string_view tag{"resolution"};
-
     static constexpr std::array<std::string_view, 2> field_names{"width", "height"};
-
     static constexpr bool positional{true};
 };
-
 template <>
 struct TypeReader<ScreenResolution>;
 } // namespace ioj::s7

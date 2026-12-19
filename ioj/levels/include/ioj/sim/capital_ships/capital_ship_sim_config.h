@@ -8,13 +8,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::sim {
 struct CapitalShipSimConfig {
     static constexpr std::array<std::string_view, 2> member_names{"spawn_delay", "max_health"};
-
     bool operator==(CapitalShipSimConfig const&) const = default;
-
     float spawn_delay{5.0f};
     settings::PositiveHealth max_health{Health{5000}};
 };
@@ -23,10 +20,8 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<sim::CapitalShipSimConfig> {
     static constexpr std::string_view tag{"capital-ships"};
-
     static constexpr std::array<std::string_view, 2> field_names{"spawn-delay", "max-health"};
 };
-
 template <>
 struct TypeReader<sim::CapitalShipSimConfig>;
 } // namespace ioj::s7

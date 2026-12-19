@@ -8,112 +8,82 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim::collision {
 struct CellIndex;
-
 namespace detail {
 using CellIndexBase = PackedValueBase<CellIndex, PackedStorage<std::uint32_t, 32>{0}>;
 } // namespace detail
-
 struct CellIndex : detail::CellIndexBase {
   public:
     // Storage
     using Base = detail::CellIndexBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint32_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{
         {value_type{0}, value_type{4294967294}}};
     static constexpr value_type invalid{value_type{4294967295}};
-
     constexpr CellIndex() noexcept = default;
     constexpr explicit CellIndex(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(CellIndex const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<CellIndex>());
-
 struct GridCellCount;
-
 namespace detail {
 using GridCellCountBase = PackedValueBase<GridCellCount, PackedStorage<std::uint32_t, 32>{0}>;
 } // namespace detail
-
 struct GridCellCount : detail::GridCellCountBase {
   public:
     // Storage
     using Base = detail::GridCellCountBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint32_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr GridCellCount() noexcept = default;
     constexpr explicit GridCellCount(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(GridCellCount const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<GridCellCount>());
-
 struct SphereInBoundsResult;
-
 namespace detail {
 using SphereInBoundsResultBase =
     PackedValueBase<SphereInBoundsResult, PackedStorage<std::uint8_t, 1>{0}>;
 } // namespace detail
-
 struct SphereInBoundsResult : detail::SphereInBoundsResultBase {
   public:
     // Storage
     using Base = detail::SphereInBoundsResultBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr SphereInBoundsResult() noexcept = default;
     constexpr explicit SphereInBoundsResult(value_type const value) noexcept
         : Base{packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(SphereInBoundsResult const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return static_cast<storage_type>(value) <= value_layout.value_mask;
     }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
@@ -121,6 +91,5 @@ struct SphereInBoundsResult : detail::SphereInBoundsResultBase {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<SphereInBoundsResult>());
 } // namespace ioj::sim::collision

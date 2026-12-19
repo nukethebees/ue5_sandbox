@@ -13,60 +13,47 @@
 #include <compare>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj {
 struct SpaceDustVisibility;
-
 namespace detail {
 using SpaceDustVisibilityBase =
     PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{0}>;
 } // namespace detail
-
 struct SpaceDustVisibility : detail::SpaceDustVisibilityBase {
   public:
     // Storage
     using Base = detail::SpaceDustVisibilityBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // enabled
     static constexpr PackedField<storage_type, bool, 0, 1> enabled_layout{};
-
     constexpr SpaceDustVisibility() noexcept = default;
     constexpr explicit SpaceDustVisibility(bool const enabled_value) noexcept
         : Base{packed_pack<decltype(enabled_layout)>(enabled_value)} {}
-
     [[nodiscard]] constexpr auto operator<=>(SpaceDustVisibility const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto enabled() const noexcept -> bool {
+    [[nodiscard]] constexpr bool enabled() const noexcept {
         return extract<decltype(enabled_layout)>();
     }
     constexpr void set_enabled(bool const value) noexcept {
         insert<decltype(enabled_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<SpaceDustVisibility>());
-
 struct SpaceDustTuning {
-    static constexpr std::array<std::string_view, 14> member_names{
-        "visibility",
-        "particle_count",
-        "random_seed",
-        "volume_dimensions",
-        "particle_size",
-        "brightness",
-        "colour",
-        "minimum_visible_speed",
-        "full_visible_speed",
-        "streak_seconds",
-        "minimum_motion_pixels",
-        "full_motion_pixels",
-        "maximum_streak_pixels",
-        "volume_edge_fade_fraction",
-    };
-
+    static constexpr std::array<std::string_view, 14> member_names{"visibility",
+                                                                   "particle_count",
+                                                                   "random_seed",
+                                                                   "volume_dimensions",
+                                                                   "particle_size",
+                                                                   "brightness",
+                                                                   "colour",
+                                                                   "minimum_visible_speed",
+                                                                   "full_visible_speed",
+                                                                   "streak_seconds",
+                                                                   "minimum_motion_pixels",
+                                                                   "full_motion_pixels",
+                                                                   "maximum_streak_pixels",
+                                                                   "volume_edge_fade_fraction"};
     bool operator==(SpaceDustTuning const&) const = default;
-
     SpaceDustVisibility visibility{true};
     std::int32_t particle_count{96};
     std::uint32_t random_seed{1337};
@@ -103,25 +90,21 @@ struct RecordSchema<SpaceDustTuning>
                        DirectField<&SpaceDustTuning::maximum_streak_pixels>,
                        DirectField<&SpaceDustTuning::volume_edge_fade_fraction>> {
     static constexpr std::string_view tag{"space-dust"};
-
-    static constexpr std::array<std::string_view, 14> field_names{
-        "enabled",
-        "particle-count",
-        "random-seed",
-        "volume-dimensions",
-        "particle-size",
-        "brightness",
-        "colour",
-        "minimum-visible-speed",
-        "full-visible-speed",
-        "streak-seconds",
-        "minimum-motion-pixels",
-        "full-motion-pixels",
-        "maximum-streak-pixels",
-        "volume-edge-fade-fraction",
-    };
+    static constexpr std::array<std::string_view, 14> field_names{"enabled",
+                                                                  "particle-count",
+                                                                  "random-seed",
+                                                                  "volume-dimensions",
+                                                                  "particle-size",
+                                                                  "brightness",
+                                                                  "colour",
+                                                                  "minimum-visible-speed",
+                                                                  "full-visible-speed",
+                                                                  "streak-seconds",
+                                                                  "minimum-motion-pixels",
+                                                                  "full-motion-pixels",
+                                                                  "maximum-streak-pixels",
+                                                                  "volume-edge-fade-fraction"};
 };
-
 template <>
 struct TypeReader<SpaceDustTuning>;
 } // namespace ioj::s7

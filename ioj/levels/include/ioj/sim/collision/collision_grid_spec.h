@@ -5,7 +5,6 @@
 
 #include "ioj/math_types.h"
 #include "ioj/sim/collision/cell_coord.h"
-
 namespace ioj::sim::collision {
 struct CollisionGridSpec {
     CellCoord dimensions;

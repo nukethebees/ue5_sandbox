@@ -9,7 +9,6 @@
 #include <cstdint>
 namespace ioj::sim::player {
 using PlayerInputKindUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class PlayerInputKind : PlayerInputKindUnderlying {
     BoostPressed = 0,
@@ -22,13 +21,9 @@ enum class PlayerInputKind : PlayerInputKindUnderlying {
     FireReleased = 7,
     FireSecondaryPressed = 8,
 };
-
 } // namespace ioj::sim::player
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::player::PlayerInputKind> enum_range<sim::player::PlayerInputKind>{
-    sim::player::PlayerInputKind::BoostPressed,
-    sim::player::PlayerInputKind::FireSecondaryPressed,
-};
+    sim::player::PlayerInputKind::BoostPressed, sim::player::PlayerInputKind::FireSecondaryPressed};
 } // namespace ioj

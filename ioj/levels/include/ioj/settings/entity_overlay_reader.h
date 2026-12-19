@@ -10,7 +10,6 @@
 #include "ioj/settings/soft_target_reader.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::EntityOverlay> : RecordReader<settings::EntityOverlay> {
@@ -21,5 +20,4 @@ struct TypeReader<settings::EntityOverlay> : RecordReader<settings::EntityOverla
         }
     }
 };
-
 } // namespace ioj::s7

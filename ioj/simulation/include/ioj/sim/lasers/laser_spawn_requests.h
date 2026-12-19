@@ -16,7 +16,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::sim::lasers {
 namespace laser_spawn_requests {
 struct Schema;
@@ -24,12 +23,7 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
@@ -40,7 +34,6 @@ using Columns =
                                       EntityId,
                                       LaserSource>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -52,10 +45,6 @@ struct Schema
     auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
     auto sources(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -63,10 +52,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_xs_column{0ULL};
     static constexpr std::size_t locations_ys_column{1ULL};
@@ -105,10 +90,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.sources());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -119,12 +100,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace laser_spawn_requests
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (8 logical, 15 physical):
 // locations: Vector3f (3 x float)
 // rotations: ioj::Quaternion4f (4 x float)

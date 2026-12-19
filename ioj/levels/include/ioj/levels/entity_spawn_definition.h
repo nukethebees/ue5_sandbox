@@ -21,11 +21,9 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
-
 namespace ioj::levels {
 struct EntitySpawnDefinition {
     bool operator==(EntitySpawnDefinition const&) const = default;
-
     EntityId id{};
     EntityArchetype archetype{EntityArchetype::PlayerFighter};
     Team team{};
@@ -42,21 +40,17 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
-
-    static constexpr std::array<std::string_view, 10> field_names{
-        "id",
-        "archetype",
-        "team",
-        "position",
-        "rotation",
-        "spawn-time-seconds",
-        "health",
-        "laser-damage",
-        "initial-spawn-delay",
-        "spawn-cooldown",
-    };
+    static constexpr std::array<std::string_view, 10> field_names{"id",
+                                                                  "archetype",
+                                                                  "team",
+                                                                  "position",
+                                                                  "rotation",
+                                                                  "spawn-time-seconds",
+                                                                  "health",
+                                                                  "laser-damage",
+                                                                  "initial-spawn-delay",
+                                                                  "spawn-cooldown"};
 };
-
 template <>
 struct TypeReader<levels::EntitySpawnDefinition>;
 } // namespace ioj::s7

@@ -11,7 +11,6 @@
 #include <cstdint>
 namespace ioj {
 using GameQualityLevelUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class GameQualityLevel : GameQualityLevelUnderlying {
     Low = 0,
@@ -19,27 +18,27 @@ enum class GameQualityLevel : GameQualityLevelUnderlying {
     High = 2,
     Epic = 3,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr MinMax<GameQualityLevel> enum_range<GameQualityLevel>{
-    GameQualityLevel::Low,
-    GameQualityLevel::Epic,
-};
-
+inline constexpr MinMax<GameQualityLevel> enum_range<GameQualityLevel>{GameQualityLevel::Low,
+                                                                       GameQualityLevel::Epic};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<GameQualityLevel> {
-    static constexpr std::array values{
-        GameQualityLevel::Low,
-        GameQualityLevel::Medium,
-        GameQualityLevel::High,
-        GameQualityLevel::Epic,
-    };
+    static constexpr std::array values{GameQualityLevel::Low,
+                                       GameQualityLevel::Medium,
+                                       GameQualityLevel::High,
+                                       GameQualityLevel::Epic};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<GameQualityLevel, Display>{
     PackedStrings{"Low\000Medium\000High\000Epic", std::array<std::uint8_t, 5>{0, 4, 11, 16, 21}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<GameQualityLevel, Serialized>{
     PackedStrings{"low\000medium\000high\000epic", std::array<std::uint8_t, 5>{0, 4, 11, 16, 21}}};

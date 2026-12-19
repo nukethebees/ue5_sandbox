@@ -11,34 +11,27 @@
 #include <cstdint>
 namespace ioj::sim {
 using ShipLaserModeUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class ShipLaserMode : ShipLaserModeUnderlying {
     Single = 0,
     Double = 1,
     Hyper = 2,
 };
-
 using ioj::to_serialized_string;
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::ShipLaserMode> enum_range<sim::ShipLaserMode>{
-    sim::ShipLaserMode::Single,
-    sim::ShipLaserMode::Hyper,
-};
-
+    sim::ShipLaserMode::Single, sim::ShipLaserMode::Hyper};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<sim::ShipLaserMode> {
     static constexpr std::array values{
-        sim::ShipLaserMode::Single,
-        sim::ShipLaserMode::Double,
-        sim::ShipLaserMode::Hyper,
-    };
+        sim::ShipLaserMode::Single, sim::ShipLaserMode::Double, sim::ShipLaserMode::Hyper};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<sim::ShipLaserMode, Serialized>{
     PackedStrings{"single\000double\000hyper", std::array<std::uint8_t, 4>{0, 7, 14, 20}}};

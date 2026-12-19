@@ -4,7 +4,6 @@
 #pragma once
 
 #include <cstdint>
-
 namespace ioj::sim::fighters {
 struct NavigationCounters {
     std::int32_t separating_fighter_count{0};

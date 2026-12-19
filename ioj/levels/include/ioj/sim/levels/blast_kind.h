@@ -11,29 +11,24 @@
 #include <cstdint>
 namespace ioj::sim {
 using BlastKindUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class BlastKind : BlastKindUnderlying {
     Mine = 0,
     Missile = 1,
 };
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::BlastKind> enum_range<sim::BlastKind>{
-    sim::BlastKind::Mine,
-    sim::BlastKind::Missile,
-};
-
+inline constexpr MinMax<sim::BlastKind> enum_range<sim::BlastKind>{sim::BlastKind::Mine,
+                                                                   sim::BlastKind::Missile};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<sim::BlastKind> {
     static constexpr std::array values{sim::BlastKind::Mine, sim::BlastKind::Missile};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::BlastKind>() noexcept -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<sim::BlastKind>() noexcept {
     return 2ULL;
 }
 } // namespace ioj

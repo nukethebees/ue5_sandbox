@@ -11,7 +11,6 @@
 #include <cstdint>
 namespace ioj::sim::player {
 using BoostBrakeStateUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class BoostBrakeState : BoostBrakeStateUnderlying {
     None = 0,
@@ -19,23 +18,15 @@ enum class BoostBrakeState : BoostBrakeStateUnderlying {
     Brake = 2,
     EmergencyBrake = 3,
 };
-
 using ioj::to_string;
-
 } // namespace ioj::sim::player
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::player::BoostBrakeState> enum_range<sim::player::BoostBrakeState>{
-    sim::player::BoostBrakeState::None,
-    sim::player::BoostBrakeState::EmergencyBrake,
-};
-
+    sim::player::BoostBrakeState::None, sim::player::BoostBrakeState::EmergencyBrake};
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr auto enum_strings<sim::player::BoostBrakeState, Name>{
-    PackedStrings{
-        "None\000Boost\000Brake\000EmergencyBrake",
-        std::array<std::uint8_t, 5>{0, 5, 11, 17, 32},
-    },
-};
+inline constexpr auto enum_strings<sim::player::BoostBrakeState, Name>{PackedStrings{
+    "None\000Boost\000Brake\000EmergencyBrake", std::array<std::uint8_t, 5>{0, 5, 11, 17, 32}}};
 } // namespace ioj

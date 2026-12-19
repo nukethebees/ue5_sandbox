@@ -7,50 +7,40 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace lispb::cpp {
 struct FunctionFlags;
-
 namespace detail {
 using FunctionFlagsBase =
     ioj::PackedValueBase<FunctionFlags, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct FunctionFlags : detail::FunctionFlagsBase {
   public:
     // Storage
     using Base = detail::FunctionFlagsBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // is_constexpr
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> is_constexpr_layout{};
-
     // is_nodiscard
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> is_nodiscard_layout{};
-
     constexpr FunctionFlags() noexcept = default;
     constexpr explicit FunctionFlags(bool const is_constexpr_value,
                                      bool const is_nodiscard_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(is_constexpr_layout)>(is_constexpr_value) |
               ioj::packed_pack<decltype(is_nodiscard_layout)>(is_nodiscard_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(FunctionFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto is_constexpr() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_constexpr() const noexcept {
         return extract<decltype(is_constexpr_layout)>();
     }
     constexpr void set_is_constexpr(bool const value) noexcept {
         insert<decltype(is_constexpr_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto is_nodiscard() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_nodiscard() const noexcept {
         return extract<decltype(is_nodiscard_layout)>();
     }
     constexpr void set_is_nodiscard(bool const value) noexcept {
         insert<decltype(is_nodiscard_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<FunctionFlags>());
 } // namespace lispb::cpp

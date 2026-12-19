@@ -15,7 +15,6 @@
 #include "ioj/soa/storage.h"
 
 #include <cstddef>
-
 namespace ioj::sim {
 namespace entity_history {
 struct Schema;
@@ -23,15 +22,9 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<KillCount, LifeState, SimTick, Vector3f>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto kills(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -39,10 +32,6 @@ struct Schema
     auto death_ticks(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto death_locations(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -50,10 +39,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t kills_column{0ULL};
     static constexpr std::size_t life_state_column{1ULL};
@@ -65,10 +50,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
             source.kills(), source.life_state(), source.death_ticks(), source.death_locations());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -79,12 +60,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace entity_history
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (4 logical, 4 physical):
 // kills: ioj::KillCount
 // life_state: ioj::sim::LifeState

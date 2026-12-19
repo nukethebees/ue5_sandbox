@@ -8,7 +8,6 @@
 #include "ioj/sim/capital_ships/capital_ship_sim_config.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::CapitalShipSimConfig> : RecordReader<sim::CapitalShipSimConfig> {
@@ -19,5 +18,4 @@ struct TypeReader<sim::CapitalShipSimConfig> : RecordReader<sim::CapitalShipSimC
         }
     }
 };
-
 } // namespace ioj::s7

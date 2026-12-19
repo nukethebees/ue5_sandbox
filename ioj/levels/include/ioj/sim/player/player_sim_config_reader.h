@@ -8,7 +8,6 @@
 #include "ioj/sim/player/player_sim_config.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::PlayerSimConfig> : RecordReader<sim::PlayerSimConfig> {
@@ -19,5 +18,4 @@ struct TypeReader<sim::PlayerSimConfig> : RecordReader<sim::PlayerSimConfig> {
         }
     }
 };
-
 } // namespace ioj::s7

@@ -8,7 +8,6 @@
 #include "ioj/sim/fighters/fighter_sim_config.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::FighterSimConfig> : RecordReader<sim::FighterSimConfig> {
@@ -19,5 +18,4 @@ struct TypeReader<sim::FighterSimConfig> : RecordReader<sim::FighterSimConfig> {
         }
     }
 };
-
 } // namespace ioj::s7

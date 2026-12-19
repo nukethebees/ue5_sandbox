@@ -8,135 +8,91 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj::starfield {
 struct GenerationSettings {
     static constexpr std::array<std::string_view, 2> member_names{"star_count", "random_seed"};
-
     bool operator==(GenerationSettings const&) const = default;
-
     std::int32_t star_count{10000};
     std::int32_t random_seed{1337};
 };
-
 struct StarSettings {
-    static constexpr std::array<std::string_view, 5> member_names{
-        "scale",
-        "size_multiplier",
-        "global_brightness",
-        "colour_variation_strength",
-        "parallax_strength",
-    };
-
+    static constexpr std::array<std::string_view, 5> member_names{"scale",
+                                                                  "size_multiplier",
+                                                                  "global_brightness",
+                                                                  "colour_variation_strength",
+                                                                  "parallax_strength"};
     bool operator==(StarSettings const&) const = default;
-
     float scale{1.0f};
     float size_multiplier{1.0f};
     float global_brightness{8.0f};
     float colour_variation_strength{0.35f};
     float parallax_strength{0.01f};
 };
-
 struct GalacticBandSettings {
     static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
-
     bool operator==(GalacticBandSettings const&) const = default;
-
     float strength{0.65f};
     float width_degrees{15.0f};
 };
-
 struct StellarClusterSettings {
     static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
-
     bool operator==(StellarClusterSettings const&) const = default;
-
     float strength{0.12f};
     float width_degrees{4.0f};
 };
-
 struct DustLaneSettings {
     static constexpr std::array<std::string_view, 3> member_names{
-        "strength",
-        "width_degrees",
-        "irregularity",
-    };
-
+        "strength", "width_degrees", "irregularity"};
     bool operator==(DustLaneSettings const&) const = default;
-
     float strength{0.9f};
     float width_degrees{5.0f};
     float irregularity{0.7f};
 };
-
 struct BrightStarSettings {
     static constexpr std::array<std::string_view, 4> member_names{
-        "fraction",
-        "size_multiplier",
-        "brightness_multiplier",
-        "shape_strength",
-    };
-
+        "fraction", "size_multiplier", "brightness_multiplier", "shape_strength"};
     bool operator==(BrightStarSettings const&) const = default;
-
     float fraction{0.01f};
     float size_multiplier{1.75f};
     float brightness_multiplier{2.0f};
     float shape_strength{0.25f};
 };
-
 struct TwinkleSettings {
     static constexpr std::array<std::string_view, 2> member_names{"strength", "speed"};
-
     bool operator==(TwinkleSettings const&) const = default;
-
     float strength{0.1f};
     float speed{0.35f};
 };
-
 struct GalacticHazeSettings {
     static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
-
     bool operator==(GalacticHazeSettings const&) const = default;
-
     float strength{0.15f};
     float width_degrees{18.0f};
 };
-
 struct GalacticCoreSettings {
     static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
-
     bool operator==(GalacticCoreSettings const&) const = default;
-
     float strength{0.65f};
     float width_degrees{32.0f};
 };
-
 struct NebularKnotSettings {
     static constexpr std::array<std::string_view, 2> member_names{"strength", "size_degrees"};
-
     bool operator==(NebularKnotSettings const&) const = default;
-
     float strength{0.18f};
     float size_degrees{9.0f};
 };
-
 struct Settings {
-    static constexpr std::array<std::string_view, 10> member_names{
-        "generation",
-        "star",
-        "galactic_band",
-        "stellar_cluster",
-        "dust_lane",
-        "bright_star",
-        "twinkle",
-        "galactic_haze",
-        "galactic_core",
-        "nebular_knot",
-    };
-
+    static constexpr std::array<std::string_view, 10> member_names{"generation",
+                                                                   "star",
+                                                                   "galactic_band",
+                                                                   "stellar_cluster",
+                                                                   "dust_lane",
+                                                                   "bright_star",
+                                                                   "twinkle",
+                                                                   "galactic_haze",
+                                                                   "galactic_core",
+                                                                   "nebular_knot"};
     bool operator==(Settings const&) const = default;
-
     GenerationSettings generation{};
     StarSettings star{};
     GalacticBandSettings galactic_band{};
@@ -153,133 +109,111 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::GenerationSettings> {
     static constexpr std::string_view tag{"generation"};
-
     static constexpr std::array<std::string_view, 2> field_names{"star-count", "random-seed"};
 };
-
 template <>
 struct TypeReader<starfield::GenerationSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::StarSettings> {
     static constexpr std::string_view tag{"star"};
-
-    static constexpr std::array<std::string_view, 5> field_names{
-        "scale",
-        "size-multiplier",
-        "global-brightness",
-        "colour-variation-strength",
-        "parallax-strength",
-    };
+    static constexpr std::array<std::string_view, 5> field_names{"scale",
+                                                                 "size-multiplier",
+                                                                 "global-brightness",
+                                                                 "colour-variation-strength",
+                                                                 "parallax-strength"};
 };
-
 template <>
 struct TypeReader<starfield::StarSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::GalacticBandSettings> {
     static constexpr std::string_view tag{"galactic-band"};
-
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-
 template <>
 struct TypeReader<starfield::GalacticBandSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::StellarClusterSettings> {
     static constexpr std::string_view tag{"stellar-cluster"};
-
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-
 template <>
 struct TypeReader<starfield::StellarClusterSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::DustLaneSettings> {
     static constexpr std::string_view tag{"dust-lane"};
-
     static constexpr std::array<std::string_view, 3> field_names{
-        "strength",
-        "width-degrees",
-        "irregularity",
-    };
+        "strength", "width-degrees", "irregularity"};
 };
-
 template <>
 struct TypeReader<starfield::DustLaneSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::BrightStarSettings> {
     static constexpr std::string_view tag{"bright-star"};
-
     static constexpr std::array<std::string_view, 4> field_names{
-        "fraction",
-        "size-multiplier",
-        "brightness-multiplier",
-        "shape-strength",
-    };
+        "fraction", "size-multiplier", "brightness-multiplier", "shape-strength"};
 };
-
 template <>
 struct TypeReader<starfield::BrightStarSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::TwinkleSettings> {
     static constexpr std::string_view tag{"twinkle"};
-
     static constexpr std::array<std::string_view, 2> field_names{"strength", "speed"};
 };
-
 template <>
 struct TypeReader<starfield::TwinkleSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::GalacticHazeSettings> {
     static constexpr std::string_view tag{"galactic-haze"};
-
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-
 template <>
 struct TypeReader<starfield::GalacticHazeSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::GalacticCoreSettings> {
     static constexpr std::string_view tag{"galactic-core"};
-
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-
 template <>
 struct TypeReader<starfield::GalacticCoreSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::NebularKnotSettings> {
     static constexpr std::string_view tag{"nebular-knot"};
-
     static constexpr std::array<std::string_view, 2> field_names{"strength", "size-degrees"};
 };
-
 template <>
 struct TypeReader<starfield::NebularKnotSettings>;
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<starfield::Settings> {
     static constexpr std::string_view tag{"starfield"};
-
-    static constexpr std::array<std::string_view, 10> field_names{
-        "generation",
-        "star",
-        "galactic-band",
-        "stellar-cluster",
-        "dust-lane",
-        "bright-star",
-        "twinkle",
-        "galactic-haze",
-        "galactic-core",
-        "nebular-knot",
-    };
+    static constexpr std::array<std::string_view, 10> field_names{"generation",
+                                                                  "star",
+                                                                  "galactic-band",
+                                                                  "stellar-cluster",
+                                                                  "dust-lane",
+                                                                  "bright-star",
+                                                                  "twinkle",
+                                                                  "galactic-haze",
+                                                                  "galactic-core",
+                                                                  "nebular-knot"};
 };
 } // namespace ioj::s7

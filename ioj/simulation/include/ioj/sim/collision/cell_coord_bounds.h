@@ -4,7 +4,6 @@
 #pragma once
 
 #include "ioj/sim/collision/cell_coord.h"
-
 namespace ioj::sim::collision {
 struct CellCoordBounds {
     CellCoord min;

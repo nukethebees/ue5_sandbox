@@ -9,7 +9,6 @@
 #include "ioj/settings/spark_settings_reader.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPresentation> {
@@ -20,5 +19,4 @@ struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPre
         }
     }
 };
-
 } // namespace ioj::s7

@@ -11,7 +11,6 @@
 #include <cstdint>
 namespace ioj::sim {
 using RunEndReasonUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class RunEndReason : RunEndReasonUnderlying {
     LevelCompleted = 0,
@@ -19,33 +18,25 @@ enum class RunEndReason : RunEndReasonUnderlying {
     OrchestratorReset = 2,
     WorldEnd = 3,
 };
-
 using ioj::to_serialized_string;
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::RunEndReason> enum_range<sim::RunEndReason>{
-    sim::RunEndReason::LevelCompleted,
-    sim::RunEndReason::WorldEnd,
-};
-
+    sim::RunEndReason::LevelCompleted, sim::RunEndReason::WorldEnd};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<sim::RunEndReason> {
-    static constexpr std::array values{
-        sim::RunEndReason::LevelCompleted,
-        sim::RunEndReason::DurationReached,
-        sim::RunEndReason::OrchestratorReset,
-        sim::RunEndReason::WorldEnd,
-    };
+    static constexpr std::array values{sim::RunEndReason::LevelCompleted,
+                                       sim::RunEndReason::DurationReached,
+                                       sim::RunEndReason::OrchestratorReset,
+                                       sim::RunEndReason::WorldEnd};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<sim::RunEndReason, Serialized>{
-    PackedStrings{
-        "level_completed\000duration_reached\000orchestrator_reset\000world_end",
-        std::array<std::uint8_t, 5>{0, 16, 33, 52, 62},
-    },
-};
+    PackedStrings{"level_completed\000duration_reached\000orchestrator_reset\000world_end",
+                  std::array<std::uint8_t, 5>{0, 16, 33, 52, 62}}};
 } // namespace ioj

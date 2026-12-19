@@ -20,71 +20,56 @@
 #include <compare>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj::settings {
 struct DebugVisibility;
-
 namespace detail {
 using DebugVisibilityBase = PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{0}>;
 } // namespace detail
-
 struct DebugVisibility : detail::DebugVisibilityBase {
   public:
     // Storage
     using Base = detail::DebugVisibilityBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // fighter_debug_locations
     static constexpr PackedField<storage_type, bool, 0, 1> fighter_debug_locations_layout{};
-
     // turret_debug_entities
     static constexpr PackedField<storage_type, bool, 1, 1> turret_debug_entities_layout{};
-
     constexpr DebugVisibility() noexcept = default;
     constexpr explicit DebugVisibility(bool const fighter_debug_locations_value,
                                        bool const turret_debug_entities_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(fighter_debug_locations_layout)>(fighter_debug_locations_value) |
               packed_pack<decltype(turret_debug_entities_layout)>(turret_debug_entities_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(DebugVisibility const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto fighter_debug_locations() const noexcept -> bool {
+    [[nodiscard]] constexpr bool fighter_debug_locations() const noexcept {
         return extract<decltype(fighter_debug_locations_layout)>();
     }
     constexpr void set_fighter_debug_locations(bool const value) noexcept {
         insert<decltype(fighter_debug_locations_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto turret_debug_entities() const noexcept -> bool {
+    [[nodiscard]] constexpr bool turret_debug_entities() const noexcept {
         return extract<decltype(turret_debug_entities_layout)>();
     }
     constexpr void set_turret_debug_entities(bool const value) noexcept {
         insert<decltype(turret_debug_entities_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<DebugVisibility>());
-
 struct Presentation {
-    static constexpr std::array<std::string_view, 13> member_names{
-        "team_colours",
-        "aiming_cursor",
-        "collision_visualization",
-        "gpu_sparks",
-        "player_ship",
-        "mine_explosion",
-        "missile_explosion",
-        "laser_projectiles",
-        "debug_visibility",
-        "turrets",
-        "fighters",
-        "capital_ships",
-        "entity_overlay",
-    };
-
+    static constexpr std::array<std::string_view, 13> member_names{"team_colours",
+                                                                   "aiming_cursor",
+                                                                   "collision_visualization",
+                                                                   "gpu_sparks",
+                                                                   "player_ship",
+                                                                   "mine_explosion",
+                                                                   "missile_explosion",
+                                                                   "laser_projectiles",
+                                                                   "debug_visibility",
+                                                                   "turrets",
+                                                                   "fighters",
+                                                                   "capital_ships",
+                                                                   "entity_overlay"};
     bool operator==(Presentation const&) const = default;
-
     TeamColours team_colours{};
     AimingCursor aiming_cursor{};
     CollisionVisualization collision_visualization{};
@@ -122,22 +107,19 @@ struct RecordSchema<settings::Presentation>
                        DirectField<&settings::Presentation::capital_ships>,
                        DirectField<&settings::Presentation::entity_overlay>> {
     static constexpr std::string_view tag{"presentation"};
-
-    static constexpr std::array<std::string_view, 14> field_names{
-        "team-colours",
-        "aiming-cursor",
-        "collision-visualization",
-        "gpu-sparks",
-        "player-ship",
-        "mine-explosion",
-        "missile-explosion",
-        "laser-projectiles",
-        "fighter-debug-locations",
-        "turret-debug-entities",
-        "turrets",
-        "fighters",
-        "capital-ships",
-        "entity-overlay",
-    };
+    static constexpr std::array<std::string_view, 14> field_names{"team-colours",
+                                                                  "aiming-cursor",
+                                                                  "collision-visualization",
+                                                                  "gpu-sparks",
+                                                                  "player-ship",
+                                                                  "mine-explosion",
+                                                                  "missile-explosion",
+                                                                  "laser-projectiles",
+                                                                  "fighter-debug-locations",
+                                                                  "turret-debug-entities",
+                                                                  "turrets",
+                                                                  "fighters",
+                                                                  "capital-ships",
+                                                                  "entity-overlay"};
 };
 } // namespace ioj::s7

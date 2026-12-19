@@ -8,7 +8,6 @@
 #include "ioj/settings/geometry_shapes.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::FighterLaunchPoint> {
@@ -19,5 +18,4 @@ struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::Fighter
         }
     }
 };
-
 } // namespace ioj::s7

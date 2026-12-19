@@ -10,7 +10,6 @@
 #include <cstdint>
 namespace ioj::sim {
 using EventKindUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class EventKind : EventKindUnderlying {
     Win = 0,
@@ -21,64 +20,44 @@ enum class EventKind : EventKindUnderlying {
     Spawn = 5,
     Resume = 6,
 };
-
-inline constexpr std::array<EventKind, 6ULL> event_kind_tick_end_values{
-    EventKind::Win,
-    EventKind::StopRun,
-    EventKind::Pause,
-    EventKind::StartTimer,
-    EventKind::ChangePoints,
-    EventKind::Resume,
-};
-
-[[nodiscard]] constexpr auto is_tick_end(EventKind const value) noexcept -> bool {
+inline constexpr std::array<EventKind, 6ULL> event_kind_tick_end_values{EventKind::Win,
+                                                                        EventKind::StopRun,
+                                                                        EventKind::Pause,
+                                                                        EventKind::StartTimer,
+                                                                        EventKind::ChangePoints,
+                                                                        EventKind::Resume};
+[[nodiscard]] constexpr bool is_tick_end(EventKind const value) noexcept {
     return value <= EventKind::ChangePoints || value == EventKind::Resume;
 }
-
 inline constexpr std::array<EventKind, 2ULL> event_kind_task_value_event_values{
-    EventKind::Win,
-    EventKind::ChangePoints,
-};
-
-[[nodiscard]] constexpr auto is_task_value_event(EventKind const value) noexcept -> bool {
+    EventKind::Win, EventKind::ChangePoints};
+[[nodiscard]] constexpr bool is_task_value_event(EventKind const value) noexcept {
     return value == EventKind::Win || value == EventKind::ChangePoints;
 }
-
-inline constexpr std::array<EventKind, 2ULL> event_kind_terminal_values{
-    EventKind::Win,
-    EventKind::StopRun,
-};
-
-[[nodiscard]] constexpr auto is_terminal(EventKind const value) noexcept -> bool {
+inline constexpr std::array<EventKind, 2ULL> event_kind_terminal_values{EventKind::Win,
+                                                                        EventKind::StopRun};
+[[nodiscard]] constexpr bool is_terminal(EventKind const value) noexcept {
     return value <= EventKind::StopRun;
 }
-
 inline constexpr std::array<EventKind, 1ULL> event_kind_preparation_values{EventKind::Spawn};
-
-[[nodiscard]] constexpr auto is_preparation(EventKind const value) noexcept -> bool {
+[[nodiscard]] constexpr bool is_preparation(EventKind const value) noexcept {
     return value == EventKind::Spawn;
 }
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::EventKind> enum_range<sim::EventKind>{
-    sim::EventKind::Win,
-    sim::EventKind::Resume,
-};
-
+inline constexpr MinMax<sim::EventKind> enum_range<sim::EventKind>{sim::EventKind::Win,
+                                                                   sim::EventKind::Resume};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<sim::EventKind> {
-    static constexpr std::array values{
-        sim::EventKind::Win,
-        sim::EventKind::StopRun,
-        sim::EventKind::Pause,
-        sim::EventKind::StartTimer,
-        sim::EventKind::ChangePoints,
-        sim::EventKind::Spawn,
-        sim::EventKind::Resume,
-    };
+    static constexpr std::array values{sim::EventKind::Win,
+                                       sim::EventKind::StopRun,
+                                       sim::EventKind::Pause,
+                                       sim::EventKind::StartTimer,
+                                       sim::EventKind::ChangePoints,
+                                       sim::EventKind::Spawn,
+                                       sim::EventKind::Resume};
 };
-
 } // namespace ioj

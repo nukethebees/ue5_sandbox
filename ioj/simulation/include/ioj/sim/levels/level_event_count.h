@@ -7,41 +7,30 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim {
 struct LevelEventCount;
-
 namespace detail {
 using LevelEventCountBase = PackedValueBase<LevelEventCount, PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct LevelEventCount : detail::LevelEventCountBase {
   public:
     // Storage
     using Base = detail::LevelEventCountBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr LevelEventCount() noexcept = default;
     constexpr explicit LevelEventCount(value_type const value) noexcept
         : Base{value} {}
-
     [[nodiscard]] constexpr auto operator<=>(LevelEventCount const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<LevelEventCount>());
 } // namespace ioj::sim

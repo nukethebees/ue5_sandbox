@@ -9,7 +9,6 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct SoftTarget {
     static constexpr std::array<std::string_view, 15> member_names{
@@ -27,11 +26,8 @@ struct SoftTarget {
         "opacity",
         "pulse_opacity_boost",
         "pulse_duration",
-        "fade_out_duration",
-    };
-
+        "fade_out_duration"};
     bool operator==(SoftTarget const&) const = default;
-
     SrgbColour neutral_colour{183, 178, 164};
     SrgbColour in_range_colour{214, 167, 59};
     float acquisition_radius_pixels{72.0f};
@@ -53,7 +49,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::SoftTarget> {
     static constexpr std::string_view tag{"soft-target"};
-
     static constexpr std::array<std::string_view, 15> field_names{
         "neutral-colour",
         "in-range-colour",
@@ -69,10 +64,8 @@ struct RecordSchema<settings::SoftTarget> {
         "opacity",
         "pulse-opacity-boost",
         "pulse-duration",
-        "fade-out-duration",
-    };
+        "fade-out-duration"};
 };
-
 template <>
 struct TypeReader<settings::SoftTarget>;
 } // namespace ioj::s7

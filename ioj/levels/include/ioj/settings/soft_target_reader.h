@@ -9,7 +9,6 @@
 #include "ioj/settings/soft_target.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::SoftTarget> : RecordReader<settings::SoftTarget> {
@@ -20,5 +19,4 @@ struct TypeReader<settings::SoftTarget> : RecordReader<settings::SoftTarget> {
         }
     }
 };
-
 } // namespace ioj::s7

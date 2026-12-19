@@ -11,7 +11,6 @@
 #include <cstdint>
 namespace ioj {
 using GameGraphicsPresetUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class GameGraphicsPreset : GameGraphicsPresetUnderlying {
     Custom = 0,
@@ -20,29 +19,24 @@ enum class GameGraphicsPreset : GameGraphicsPresetUnderlying {
     High = 3,
     Epic = 4,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<GameGraphicsPreset> enum_range<GameGraphicsPreset>{
-    GameGraphicsPreset::Custom,
-    GameGraphicsPreset::Epic,
-};
-
+    GameGraphicsPreset::Custom, GameGraphicsPreset::Epic};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<GameGraphicsPreset> {
-    static constexpr std::array values{
-        GameGraphicsPreset::Custom,
-        GameGraphicsPreset::Low,
-        GameGraphicsPreset::Medium,
-        GameGraphicsPreset::High,
-        GameGraphicsPreset::Epic,
-    };
+    static constexpr std::array values{GameGraphicsPreset::Custom,
+                                       GameGraphicsPreset::Low,
+                                       GameGraphicsPreset::Medium,
+                                       GameGraphicsPreset::High,
+                                       GameGraphicsPreset::Epic};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr auto enum_strings<GameGraphicsPreset, Display>{
-    PackedStrings{
-        "Custom\000Low\000Medium\000High\000Epic",
-        std::array<std::uint8_t, 6>{0, 7, 11, 18, 23, 28},
-    },
-};
+inline constexpr auto enum_strings<GameGraphicsPreset, Display>{PackedStrings{
+    "Custom\000Low\000Medium\000High\000Epic", std::array<std::uint8_t, 6>{0, 7, 11, 18, 23, 28}}};
 } // namespace ioj

@@ -9,19 +9,14 @@
 #include <cstdint>
 namespace ioj::sim {
 using LaserFiringStateUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class LaserFiringState : LaserFiringStateUnderlying {
     idle = 0,
     burst = 1,
 };
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::LaserFiringState> enum_range<sim::LaserFiringState>{
-    sim::LaserFiringState::idle,
-    sim::LaserFiringState::burst,
-};
+    sim::LaserFiringState::idle, sim::LaserFiringState::burst};
 } // namespace ioj

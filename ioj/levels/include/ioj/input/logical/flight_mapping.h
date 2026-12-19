@@ -12,7 +12,6 @@
 #include <cstdint>
 namespace ioj {
 using FlightMappingUnderlying = std::uint8_t;
-
 // Logical bit width: 5.
 enum class FlightMapping : FlightMappingUnderlying {
     GeneralPauseKeyboardMouse = 0,
@@ -44,10 +43,8 @@ inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_
     FlightMapping::FlightBoostGamepad,
     FlightMapping::FlightEmergencyBrakeGamepad,
     FlightMapping::FlightFirePrimaryGamepad,
-    FlightMapping::FlightFireSecondaryGamepad,
-};
-
-[[nodiscard]] constexpr auto is_gamepad_mapping(FlightMapping const value) noexcept -> bool {
+    FlightMapping::FlightFireSecondaryGamepad};
+[[nodiscard]] constexpr bool is_gamepad_mapping(FlightMapping const value) noexcept {
     switch (value) {
         case FlightMapping::GeneralPauseGamepad:
 
@@ -71,55 +68,50 @@ inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_
             return false;
     }
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<FlightMapping> enum_range<FlightMapping>{
-    FlightMapping::GeneralPauseKeyboardMouse,
-    FlightMapping::FlightFireSecondaryGamepad,
-};
-
+    FlightMapping::GeneralPauseKeyboardMouse, FlightMapping::FlightFireSecondaryGamepad};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<FlightMapping> {
-    static constexpr std::array values{
-        FlightMapping::GeneralPauseKeyboardMouse,
-        FlightMapping::GeneralPauseGamepad,
-        FlightMapping::FlightPitchKeyboardMouse,
-        FlightMapping::FlightPitchGamepad,
-        FlightMapping::FlightYawKeyboardMouse,
-        FlightMapping::FlightYawGamepad,
-        FlightMapping::FlightSteerKeyboardMouse,
-        FlightMapping::FlightAccelerateKeyboardMouse,
-        FlightMapping::FlightAccelerateGamepad,
-        FlightMapping::FlightBrakeKeyboardMouse,
-        FlightMapping::FlightBrakeGamepad,
-        FlightMapping::FlightBoostKeyboardMouse,
-        FlightMapping::FlightBoostGamepad,
-        FlightMapping::FlightEmergencyBrakeKeyboardMouse,
-        FlightMapping::FlightEmergencyBrakeGamepad,
-        FlightMapping::FlightFirePrimaryKeyboardMouse,
-        FlightMapping::FlightFirePrimaryGamepad,
-        FlightMapping::FlightFireSecondaryKeyboardMouse,
-        FlightMapping::FlightFireSecondaryGamepad,
-    };
+    static constexpr std::array values{FlightMapping::GeneralPauseKeyboardMouse,
+                                       FlightMapping::GeneralPauseGamepad,
+                                       FlightMapping::FlightPitchKeyboardMouse,
+                                       FlightMapping::FlightPitchGamepad,
+                                       FlightMapping::FlightYawKeyboardMouse,
+                                       FlightMapping::FlightYawGamepad,
+                                       FlightMapping::FlightSteerKeyboardMouse,
+                                       FlightMapping::FlightAccelerateKeyboardMouse,
+                                       FlightMapping::FlightAccelerateGamepad,
+                                       FlightMapping::FlightBrakeKeyboardMouse,
+                                       FlightMapping::FlightBrakeGamepad,
+                                       FlightMapping::FlightBoostKeyboardMouse,
+                                       FlightMapping::FlightBoostGamepad,
+                                       FlightMapping::FlightEmergencyBrakeKeyboardMouse,
+                                       FlightMapping::FlightEmergencyBrakeGamepad,
+                                       FlightMapping::FlightFirePrimaryKeyboardMouse,
+                                       FlightMapping::FlightFirePrimaryGamepad,
+                                       FlightMapping::FlightFireSecondaryKeyboardMouse,
+                                       FlightMapping::FlightFireSecondaryGamepad};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<FlightMapping>() noexcept -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<FlightMapping>() noexcept {
     return 19ULL;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr auto enum_strings<FlightMapping, Serialized>{
-    PackedStrings{
-        "General.Pause.KeyboardMouse\000General.Pause.Gamepad\000Flight.Pitch."
-        "KeyboardMouse\000Flight.Pitch.Gamepad\000Flight.Yaw.KeyboardMouse\000Flight.Yaw."
-        "Gamepad\000Flight.Steer.KeyboardMouse\000Flight.Accelerate.KeyboardMouse\000Flight."
-        "Accelerate.Gamepad\000Flight.Brake.KeyboardMouse\000Flight.Brake.Gamepad\000Flight.Boost."
-        "KeyboardMouse\000Flight.Boost.Gamepad\000Flight.EmergencyBrake.KeyboardMouse\000Flight."
-        "EmergencyBrake.Gamepad\000Flight.FirePrimary.KeyboardMouse\000Flight.FirePrimary."
-        "Gamepad\000Flight.FireSecondary.KeyboardMouse\000Flight.FireSecondary.Gamepad",
-        std::array<std::uint16_t, 20>{0,   28,  50,  77,  98,  123, 142, 169, 201, 227,
-                                      254, 275, 302, 323, 359, 389, 422, 449, 484, 513},
-    },
-};
+inline constexpr auto enum_strings<FlightMapping, Serialized>{PackedStrings{
+    "General.Pause.KeyboardMouse\000General.Pause.Gamepad\000Flight.Pitch.KeyboardMouse\000Flight."
+    "Pitch.Gamepad\000Flight.Yaw.KeyboardMouse\000Flight.Yaw.Gamepad\000Flight.Steer."
+    "KeyboardMouse\000Flight.Accelerate.KeyboardMouse\000Flight.Accelerate.Gamepad\000Flight.Brake."
+    "KeyboardMouse\000Flight.Brake.Gamepad\000Flight.Boost.KeyboardMouse\000Flight.Boost."
+    "Gamepad\000Flight.EmergencyBrake.KeyboardMouse\000Flight.EmergencyBrake.Gamepad\000Flight."
+    "FirePrimary.KeyboardMouse\000Flight.FirePrimary.Gamepad\000Flight.FireSecondary."
+    "KeyboardMouse\000Flight.FireSecondary.Gamepad",
+    std::array<std::uint16_t, 20>{0,   28,  50,  77,  98,  123, 142, 169, 201, 227,
+                                  254, 275, 302, 323, 359, 389, 422, 449, 484, 513}}};
 } // namespace ioj

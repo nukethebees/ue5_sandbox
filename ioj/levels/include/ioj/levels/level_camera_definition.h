@@ -10,15 +10,10 @@
 #include <array>
 #include <string_view>
 #include <vector>
-
 namespace ioj::levels {
 struct LevelCameraDefinition {
     static constexpr std::array<std::string_view, 3> member_names{
-        "target_entity_ids",
-        "offset_direction",
-        "distance",
-    };
-
+        "target_entity_ids", "offset_direction", "distance"};
     std::vector<ioj::levels::EntityId> target_entity_ids{};
     Vector3f offset_direction{};
     double distance{0.0};
@@ -28,11 +23,7 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::LevelCameraDefinition> {
     static constexpr std::string_view tag{"camera"};
-
     static constexpr std::array<std::string_view, 3> field_names{
-        "target-entity-ids",
-        "offset-direction",
-        "distance",
-    };
+        "target-entity-ids", "offset-direction", "distance"};
 };
 } // namespace ioj::s7

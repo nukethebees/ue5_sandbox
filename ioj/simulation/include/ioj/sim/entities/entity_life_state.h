@@ -9,39 +9,28 @@
 #include <cstdint>
 namespace ioj::sim {
 using LifeStateUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class LifeState : LifeStateUnderlying {
     Alive = 0,
     Unknown = 1,
     Combat = 2,
 };
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::LifeState> enum_range<sim::LifeState>{
-    sim::LifeState::Alive,
-    sim::LifeState::Combat,
-};
+inline constexpr MinMax<sim::LifeState> enum_range<sim::LifeState>{sim::LifeState::Alive,
+                                                                   sim::LifeState::Combat};
 } // namespace ioj
-
 namespace ioj::sim {
 using DeathReasonUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class DeathReason : DeathReasonUnderlying {
     Unknown = 1,
     Combat = 2,
 };
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::DeathReason> enum_range<sim::DeathReason>{
-    sim::DeathReason::Unknown,
-    sim::DeathReason::Combat,
-};
+inline constexpr MinMax<sim::DeathReason> enum_range<sim::DeathReason>{sim::DeathReason::Unknown,
+                                                                       sim::DeathReason::Combat};
 } // namespace ioj

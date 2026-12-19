@@ -16,7 +16,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj {
 namespace physical_buttons_rows {
 struct Schema;
@@ -24,15 +23,9 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<PhysicalKey, host::Modifiers, ButtonState, bool>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -40,10 +33,6 @@ struct Schema
     auto states(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto repeats(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -51,10 +40,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t keys_column{0ULL};
     static constexpr std::size_t modifiers_column{1ULL};
@@ -65,10 +50,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.keys(), source.modifiers(), source.states(), source.repeats());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -79,12 +60,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace physical_buttons_rows
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (4 logical, 4 physical):
 // keys: ioj::PhysicalKey
 // modifiers: ioj::host::Modifiers
@@ -96,22 +72,15 @@ struct PhysicalButtonsRows
           soa::Owner<physical_buttons_rows::CompactView, physical_buttons_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace physical_pointer_buttons_rows {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<Vector2f, PhysicalKey, ButtonState, std::uint8_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -119,10 +88,6 @@ struct Schema
     auto states(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto clicks(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -130,10 +95,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t positions_column{0ULL};
     static constexpr std::size_t keys_column{1ULL};
@@ -144,10 +105,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.positions(), source.keys(), source.states(), source.clicks());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -158,12 +115,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace physical_pointer_buttons_rows
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (4 logical, 4 physical):
 // positions: ioj::Vector2f
 // keys: ioj::PhysicalKey
@@ -176,31 +128,20 @@ struct PhysicalPointerButtonsRows
                      physical_pointer_buttons_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace physical_axes_rows {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<PhysicalKey, float>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto positions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -208,10 +149,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t keys_column{0ULL};
     static constexpr std::size_t positions_column{1ULL};
@@ -220,10 +157,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.keys(), source.positions());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -234,12 +167,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace physical_axes_rows
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // keys: ioj::PhysicalKey
 // positions: float
@@ -249,31 +177,20 @@ struct PhysicalAxesRows
           soa::Owner<physical_axes_rows::CompactView, physical_axes_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace physical_motions_rows {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<Vector2f, Vector2f>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto deltas(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -281,10 +198,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t positions_column{0ULL};
     static constexpr std::size_t deltas_column{1ULL};
@@ -293,10 +206,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.positions(), source.deltas());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -307,12 +216,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace physical_motions_rows
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // positions: ioj::Vector2f
 // deltas: ioj::Vector2f
@@ -322,31 +226,20 @@ struct PhysicalMotionsRows
           soa::Owner<physical_motions_rows::CompactView, physical_motions_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace physical_wheels_rows {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<Vector2f, float>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto steps(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -354,10 +247,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t positions_column{0ULL};
     static constexpr std::size_t steps_column{1ULL};
@@ -366,10 +255,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.positions(), source.steps());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -380,12 +265,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace physical_wheels_rows
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (2 logical, 2 physical):
 // positions: ioj::Vector2f
 // steps: float

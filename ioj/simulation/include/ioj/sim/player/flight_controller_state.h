@@ -5,7 +5,6 @@
 
 #include "ioj/sim/player/flight_response.h"
 #include "ioj/sim/player/space_ship_common.h"
-
 namespace ioj::sim::player {
 struct FlightControllerState {
     FlightResponse speed_response{};

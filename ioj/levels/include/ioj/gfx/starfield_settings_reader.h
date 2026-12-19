@@ -8,7 +8,6 @@
 #include "ioj/s7/record_reader.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<starfield::GenerationSettings> : RecordReader<starfield::GenerationSettings> {
@@ -19,7 +18,6 @@ struct TypeReader<starfield::GenerationSettings> : RecordReader<starfield::Gener
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSettings> {
     template <std::size_t I>
@@ -35,7 +33,6 @@ struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSetting
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::GalacticBandSettings> : RecordReader<starfield::GalacticBandSettings> {
     template <std::size_t I>
@@ -48,7 +45,6 @@ struct TypeReader<starfield::GalacticBandSettings> : RecordReader<starfield::Gal
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::StellarClusterSettings>
     : RecordReader<starfield::StellarClusterSettings> {
@@ -62,7 +58,6 @@ struct TypeReader<starfield::StellarClusterSettings>
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLaneSettings> {
     template <std::size_t I>
@@ -75,7 +70,6 @@ struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLan
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::BrightStarSettings> {
     template <std::size_t I>
@@ -88,7 +82,6 @@ struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::Brigh
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleSettings> {
     template <std::size_t I>
@@ -98,7 +91,6 @@ struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleS
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::GalacticHazeSettings> : RecordReader<starfield::GalacticHazeSettings> {
     template <std::size_t I>
@@ -111,7 +103,6 @@ struct TypeReader<starfield::GalacticHazeSettings> : RecordReader<starfield::Gal
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::GalacticCoreSettings> : RecordReader<starfield::GalacticCoreSettings> {
     template <std::size_t I>
@@ -124,7 +115,6 @@ struct TypeReader<starfield::GalacticCoreSettings> : RecordReader<starfield::Gal
         }
     }
 };
-
 template <>
 struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::NebularKnotSettings> {
     template <std::size_t I>
@@ -137,5 +127,4 @@ struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::Nebu
         }
     }
 };
-
 } // namespace ioj::s7

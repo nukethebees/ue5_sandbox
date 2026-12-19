@@ -10,12 +10,10 @@
 
 #include <array>
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
     static constexpr std::array<std::size_t, 1> allows_none{0ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 5ULL) {
@@ -26,5 +24,4 @@ struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
         }
     }
 };
-
 } // namespace ioj::s7

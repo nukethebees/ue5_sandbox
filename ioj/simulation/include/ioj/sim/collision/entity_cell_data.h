@@ -14,7 +14,6 @@
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
-
 namespace ioj::sim::collision {
 namespace entity_cell_data {
 struct Schema;
@@ -22,12 +21,7 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
@@ -35,7 +29,6 @@ using Columns =
                                       soa_storage_detail::NestedColumn<cell_coords::Schema>,
                                       EntityId>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto min_points(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -44,10 +37,6 @@ struct Schema
     auto max_cells(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -55,10 +44,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t min_points_xs_column{0ULL};
     static constexpr std::size_t min_points_ys_column{1ULL};
@@ -94,10 +79,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.entity_ids());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -108,12 +89,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace entity_cell_data
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (5 logical, 13 physical):
 // min_points: Vector3f (3 x float)
 // max_points: Vector3f (3 x float)

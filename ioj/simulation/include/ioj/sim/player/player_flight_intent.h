@@ -7,16 +7,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::sim::player {
 struct PlayerFlightIntent {
     static constexpr std::array<std::string_view, 4> member_names{
-        "pitch",
-        "yaw",
-        "accelerator",
-        "held",
-    };
-
+        "pitch", "yaw", "accelerator", "held"};
     float pitch{0.0f};
     float yaw{0.0f};
     float accelerator{0.0f};

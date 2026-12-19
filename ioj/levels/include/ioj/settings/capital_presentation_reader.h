@@ -9,7 +9,6 @@
 #include "ioj/settings/explosion_effect_reader.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::CapitalPresentation> : RecordReader<settings::CapitalPresentation> {
@@ -23,5 +22,4 @@ struct TypeReader<settings::CapitalPresentation> : RecordReader<settings::Capita
         }
     }
 };
-
 } // namespace ioj::s7

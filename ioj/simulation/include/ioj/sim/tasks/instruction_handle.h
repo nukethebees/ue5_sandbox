@@ -8,43 +8,34 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim::tasks {
 struct InstructionHandle;
-
 namespace detail {
 inline constexpr std::uint32_t instruction_handle_default_raw_value{4294967295ULL};
-
 using InstructionHandleBase =
     PackedValueBase<InstructionHandle,
                     PackedStorage<std::uint32_t, 32>{instruction_handle_default_raw_value}>;
 } // namespace detail
-
 struct InstructionHandle : detail::InstructionHandleBase {
   public:
     // Storage
     using Base = detail::InstructionHandleBase;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-
     // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
-
     constexpr InstructionHandle() noexcept = default;
     constexpr explicit InstructionHandle(std::uint32_t const index_value) noexcept
         : Base{index_value} {
         assert((value_ != invalid_value));
     }
-
     [[nodiscard]] constexpr auto operator<=>(InstructionHandle const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+    [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
         insert<decltype(index_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<InstructionHandle>());
 } // namespace ioj::sim::tasks

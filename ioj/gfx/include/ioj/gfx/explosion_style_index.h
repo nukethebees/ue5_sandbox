@@ -14,45 +14,35 @@
 #include <cstdint>
 namespace ioj {
 struct ExplosionStyleIndex;
-
 namespace detail {
 inline constexpr std::uint32_t explosion_style_index_default_raw_value{4294967295ULL};
-
 using ExplosionStyleIndexBase =
     PackedValueBase<ExplosionStyleIndex,
                     PackedStorage<std::uint32_t, 32>{explosion_style_index_default_raw_value}>;
 } // namespace detail
-
 struct ExplosionStyleIndex : detail::ExplosionStyleIndexBase {
   public:
     // Storage
     using Base = detail::ExplosionStyleIndexBase;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-
     // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
-
     constexpr ExplosionStyleIndex() noexcept = default;
     constexpr explicit ExplosionStyleIndex(std::uint32_t const index_value) noexcept
         : Base{index_value} {
         assert((value_ != invalid_value));
     }
-
     [[nodiscard]] constexpr auto operator<=>(ExplosionStyleIndex const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+    [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
         insert<decltype(index_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<ExplosionStyleIndex>());
-
 using ExplosionStyleUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class ExplosionStyle : ExplosionStyleUnderlying {
     PlayerDeath = 0,
@@ -63,28 +53,25 @@ enum class ExplosionStyle : ExplosionStyleUnderlying {
     Mine = 5,
     Missile = 6,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr MinMax<ExplosionStyle> enum_range<ExplosionStyle>{
-    ExplosionStyle::PlayerDeath,
-    ExplosionStyle::Missile,
-};
-
+inline constexpr MinMax<ExplosionStyle> enum_range<ExplosionStyle>{ExplosionStyle::PlayerDeath,
+                                                                   ExplosionStyle::Missile};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<ExplosionStyle> {
-    static constexpr std::array values{
-        ExplosionStyle::PlayerDeath,
-        ExplosionStyle::FighterDeath,
-        ExplosionStyle::TurretDeath,
-        ExplosionStyle::CapitalBurst,
-        ExplosionStyle::CapitalFinale,
-        ExplosionStyle::Mine,
-        ExplosionStyle::Missile,
-    };
+    static constexpr std::array values{ExplosionStyle::PlayerDeath,
+                                       ExplosionStyle::FighterDeath,
+                                       ExplosionStyle::TurretDeath,
+                                       ExplosionStyle::CapitalBurst,
+                                       ExplosionStyle::CapitalFinale,
+                                       ExplosionStyle::Mine,
+                                       ExplosionStyle::Missile};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<ExplosionStyle>() noexcept -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<ExplosionStyle>() noexcept {
     return 7ULL;
 }
 } // namespace ioj

@@ -7,29 +7,22 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace ioj::presentation {
 struct HudChanges;
-
 namespace detail {
 using HudChangesBase = PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 3>{0}>;
 } // namespace detail
-
 struct HudChanges : detail::HudChangesBase {
   public:
     // Storage
     using Base = detail::HudChangesBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // entity_counts
     static constexpr PackedField<storage_type, bool, 0, 1> entity_counts_layout{};
-
     // player_status
     static constexpr PackedField<storage_type, bool, 1, 1> player_status_layout{};
-
     // player_flight
     static constexpr PackedField<storage_type, bool, 2, 1> player_flight_layout{};
-
     constexpr HudChanges() noexcept = default;
     constexpr explicit HudChanges(bool const entity_counts_value,
                                   bool const player_status_value,
@@ -38,30 +31,25 @@ struct HudChanges : detail::HudChangesBase {
               packed_pack<decltype(entity_counts_layout)>(entity_counts_value) |
               packed_pack<decltype(player_status_layout)>(player_status_value) |
               packed_pack<decltype(player_flight_layout)>(player_flight_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(HudChanges const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto entity_counts() const noexcept -> bool {
+    [[nodiscard]] constexpr bool entity_counts() const noexcept {
         return extract<decltype(entity_counts_layout)>();
     }
     constexpr void set_entity_counts(bool const value) noexcept {
         insert<decltype(entity_counts_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto player_status() const noexcept -> bool {
+    [[nodiscard]] constexpr bool player_status() const noexcept {
         return extract<decltype(player_status_layout)>();
     }
     constexpr void set_player_status(bool const value) noexcept {
         insert<decltype(player_status_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto player_flight() const noexcept -> bool {
+    [[nodiscard]] constexpr bool player_flight() const noexcept {
         return extract<decltype(player_flight_layout)>();
     }
     constexpr void set_player_flight(bool const value) noexcept {
         insert<decltype(player_flight_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<HudChanges>());
 } // namespace ioj::presentation

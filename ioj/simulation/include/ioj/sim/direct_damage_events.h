@@ -13,7 +13,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::sim {
 namespace direct_damage_events {
 struct Schema;
@@ -21,25 +20,15 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<EntityId, std::int32_t, EntityId>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto damaged_entities(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto damage_amounts(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto instigators(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -47,10 +36,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t damaged_entities_column{0ULL};
     static constexpr std::size_t damage_amounts_column{1ULL};
@@ -60,10 +45,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.damaged_entities(), source.damage_amounts(), source.instigators());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -74,12 +55,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace direct_damage_events
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 3 physical):
 // damaged_entities: ioj::sim::EntityId
 // damage_amounts: std::int32_t

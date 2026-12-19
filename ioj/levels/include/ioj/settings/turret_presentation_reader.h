@@ -9,7 +9,6 @@
 #include "ioj/settings/turret_presentation.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::TurretPresentation> : RecordReader<settings::TurretPresentation> {
@@ -20,5 +19,4 @@ struct TypeReader<settings::TurretPresentation> : RecordReader<settings::TurretP
         }
     }
 };
-
 } // namespace ioj::s7

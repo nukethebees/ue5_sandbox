@@ -8,22 +8,17 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct ExplosionEffect {
-    static constexpr std::array<std::string_view, 8> member_names{
-        "radius",
-        "duration",
-        "outer_wave_multiplier",
-        "glare_strength",
-        "inner_size_multiplier",
-        "inner_expansion_speed",
-        "colour",
-        "intensity",
-    };
-
+    static constexpr std::array<std::string_view, 8> member_names{"radius",
+                                                                  "duration",
+                                                                  "outer_wave_multiplier",
+                                                                  "glare_strength",
+                                                                  "inner_size_multiplier",
+                                                                  "inner_expansion_speed",
+                                                                  "colour",
+                                                                  "intensity"};
     bool operator==(ExplosionEffect const&) const = default;
-
     float radius{2400.0f};
     float duration{0.8f};
     float outer_wave_multiplier{1.0f};
@@ -38,19 +33,15 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::ExplosionEffect> {
     static constexpr std::string_view tag{"explosion-effect"};
-
-    static constexpr std::array<std::string_view, 8> field_names{
-        "radius",
-        "duration",
-        "outer-wave-multiplier",
-        "glare-strength",
-        "inner-size-multiplier",
-        "inner-expansion-speed",
-        "colour",
-        "intensity",
-    };
+    static constexpr std::array<std::string_view, 8> field_names{"radius",
+                                                                 "duration",
+                                                                 "outer-wave-multiplier",
+                                                                 "glare-strength",
+                                                                 "inner-size-multiplier",
+                                                                 "inner-expansion-speed",
+                                                                 "colour",
+                                                                 "intensity"};
 };
-
 template <>
 struct TypeReader<settings::ExplosionEffect>;
 } // namespace ioj::s7

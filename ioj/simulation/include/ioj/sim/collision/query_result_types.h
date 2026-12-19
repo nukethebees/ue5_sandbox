@@ -8,37 +8,29 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim {
 struct TraceHit;
-
 namespace detail {
 using TraceHitBase = PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{0}>;
 } // namespace detail
-
 struct TraceHit : detail::TraceHitBase {
   public:
     // Storage
     using Base = detail::TraceHitBase;
     using packed_integer_tag = packed::ScalarTag;
-
     // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
     constexpr TraceHit() noexcept = default;
     constexpr explicit TraceHit(value_type const value) noexcept
         : Base{packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
-
     [[nodiscard]] constexpr auto operator<=>(TraceHit const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return static_cast<storage_type>(value) <= value_layout.value_mask;
     }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+    [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
@@ -46,6 +38,5 @@ struct TraceHit : detail::TraceHitBase {
         insert<decltype(value_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<TraceHit>());
 } // namespace ioj::sim

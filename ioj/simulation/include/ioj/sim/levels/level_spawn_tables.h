@@ -20,7 +20,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::sim {
 namespace level_spawn_groups {
 struct Schema;
@@ -28,25 +27,15 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<EntityType, std::int32_t, LevelEventCount>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto types(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto offsets(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto counts(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -54,10 +43,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t types_column{0ULL};
     static constexpr std::size_t offsets_column{1ULL};
@@ -67,10 +52,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.types(), source.offsets(), source.counts());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -81,12 +62,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace level_spawn_groups
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 3 physical):
 // types: ioj::sim::EntityType
 // offsets: std::int32_t
@@ -97,19 +73,13 @@ struct LevelSpawnGroups
           soa::Owner<level_spawn_groups::CompactView, level_spawn_groups::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace level_capital_spawn_events {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
@@ -119,7 +89,6 @@ using Columns =
                                       ioj::NonNegativeFinite<float>,
                                       ioj::NonNegativeFinite<float>>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_indices(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -134,10 +103,6 @@ struct Schema
         return Columns::column<6>(self);
     }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -145,10 +110,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_indices_column{0ULL};
     static constexpr std::size_t locations_xs_column{1ULL};
@@ -180,10 +141,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.fighter_spawn_cooldowns());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -194,12 +151,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace level_capital_spawn_events
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (7 logical, 12 physical):
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)
@@ -215,19 +167,13 @@ struct LevelCapitalSpawnEvents
                      level_capital_spawn_events::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace level_turret_spawn_events {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
@@ -236,7 +182,6 @@ using Columns =
                                       ::ioj::sim::Health,
                                       ioj::NonNegative<std::int32_t>>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_indices(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -246,10 +191,6 @@ struct Schema
     auto healths(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
     auto laser_damages(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -257,10 +198,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_indices_column{0ULL};
     static constexpr std::size_t locations_xs_column{1ULL};
@@ -290,10 +227,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.laser_damages());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -304,12 +237,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace level_turret_spawn_events
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (6 logical, 11 physical):
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)

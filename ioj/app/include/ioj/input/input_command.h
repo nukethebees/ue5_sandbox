@@ -17,7 +17,6 @@
 #include <utility>
 namespace ioj {
 using InputCommandKindUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class InputCommandKind : InputCommandKindUnderlying {
     Action = 0,
@@ -25,54 +24,42 @@ enum class InputCommandKind : InputCommandKindUnderlying {
     Capture = 2,
     ToggleFullscreen = 3,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<InputCommandKind> enum_range<InputCommandKind>{
-    InputCommandKind::Action,
-    InputCommandKind::ToggleFullscreen,
-};
-
+    InputCommandKind::Action, InputCommandKind::ToggleFullscreen};
+} // namespace ioj
+namespace ioj {
 struct InputCommand;
-
 namespace detail {
 using InputCommandBase = PackedValueBase<InputCommand, PackedStorage<std::uint16_t, 12>{0}>;
 } // namespace detail
-
 struct InputCommand : detail::InputCommandBase {
   public:
     // Storage
     using Base = detail::InputCommandBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // kind
     static constexpr PackedField<storage_type, InputCommandKind, 0, 2> kind_layout{};
-
     // action
     static constexpr PackedField<storage_type, host::PlayerAction, 2, 3> action_layout{};
-
     // navigation
     static constexpr PackedField<storage_type, MenuCommand, 2, 3> navigation_layout{};
-
     // capture
     static constexpr PackedField<storage_type, PhysicalKey, 2, 10> capture_layout{};
-
     constexpr InputCommand() noexcept = delete;
-
     [[nodiscard]] constexpr auto operator<=>(InputCommand const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_kind(InputCommandKind const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_kind(InputCommandKind const value) noexcept {
         return std::to_underlying(value) <= kind_layout.value_mask;
     }
-    [[nodiscard]] static constexpr auto is_valid_action(host::PlayerAction const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_action(host::PlayerAction const value) noexcept {
         return value <= action_layout.range.max;
     }
-    [[nodiscard]] static constexpr auto is_valid_navigation(MenuCommand const value) noexcept
-        -> bool {
+    [[nodiscard]] static constexpr bool is_valid_navigation(MenuCommand const value) noexcept {
         return std::to_underlying(value) <= navigation_layout.value_mask;
     }
-    [[nodiscard]] static constexpr auto is_valid_capture(PhysicalKey const value) noexcept -> bool {
+    [[nodiscard]] static constexpr bool is_valid_capture(PhysicalKey const value) noexcept {
         return value == PhysicalKey::Unbound || value == PhysicalKey::A ||
                value == PhysicalKey::B || value == PhysicalKey::C || value == PhysicalKey::D ||
                value == PhysicalKey::E || value == PhysicalKey::F || value == PhysicalKey::G ||
@@ -154,36 +141,36 @@ struct InputCommand : detail::InputCommandBase {
                value == PhysicalKey::GamepadRightStickLeft ||
                value == PhysicalKey::GamepadRightStickDown;
     }
-    [[nodiscard]] static constexpr auto make_action(host::PlayerAction const action_value) noexcept
-        -> InputCommand {
+    [[nodiscard]] static constexpr InputCommand
+        make_action(host::PlayerAction const action_value) noexcept {
         assert((is_valid_action(action_value)));
         auto result{from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InputCommandKind::Action) |
                                       packed_pack<decltype(action_layout)>(action_value)))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_navigation(MenuCommand const navigation_value) noexcept
-        -> InputCommand {
+    [[nodiscard]] static constexpr InputCommand
+        make_navigation(MenuCommand const navigation_value) noexcept {
         assert((is_valid_navigation(navigation_value)));
         auto result{from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(InputCommandKind::Navigation) |
             packed_pack<decltype(navigation_layout)>(navigation_value)))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_capture(PhysicalKey const capture_value) noexcept
-        -> InputCommand {
+    [[nodiscard]] static constexpr InputCommand
+        make_capture(PhysicalKey const capture_value) noexcept {
         assert((is_valid_capture(capture_value)));
         auto result{from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(InputCommandKind::Capture) |
             packed_pack<decltype(capture_layout)>(capture_value)))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_toggle_fullscreen() noexcept -> InputCommand {
+    [[nodiscard]] static constexpr InputCommand make_toggle_fullscreen() noexcept {
         auto result{
             from_raw(packed_pack<decltype(kind_layout)>(InputCommandKind::ToggleFullscreen))};
         return result;
     }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
         if (!Base::is_valid()) {
             return false;
         }
@@ -200,37 +187,30 @@ struct InputCommand : detail::InputCommandBase {
                 return false;
         }
     }
-
-    [[nodiscard]] constexpr auto kind() const noexcept -> InputCommandKind {
+    [[nodiscard]] constexpr InputCommandKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
-
-    [[nodiscard]] constexpr auto action() const noexcept -> host::PlayerAction {
+    [[nodiscard]] constexpr host::PlayerAction action() const noexcept {
         assert((kind() == InputCommandKind::Action));
         return extract<decltype(action_layout)>();
     }
-
-    [[nodiscard]] constexpr auto navigation() const noexcept -> MenuCommand {
+    [[nodiscard]] constexpr MenuCommand navigation() const noexcept {
         assert((kind() == InputCommandKind::Navigation));
         return extract<decltype(navigation_layout)>();
     }
-
-    [[nodiscard]] constexpr auto capture() const noexcept -> PhysicalKey {
+    [[nodiscard]] constexpr PhysicalKey capture() const noexcept {
         assert((kind() == InputCommandKind::Capture));
         return extract<decltype(capture_layout)>();
     }
 };
-
 static_assert(valid_packed_value_layout<InputCommand>());
-
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<InputCommandKind> {
-    static constexpr std::array values{
-        InputCommandKind::Action,
-        InputCommandKind::Navigation,
-        InputCommandKind::Capture,
-        InputCommandKind::ToggleFullscreen,
-    };
+    static constexpr std::array values{InputCommandKind::Action,
+                                       InputCommandKind::Navigation,
+                                       InputCommandKind::Capture,
+                                       InputCommandKind::ToggleFullscreen};
 };
-
 } // namespace ioj

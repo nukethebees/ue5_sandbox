@@ -14,7 +14,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj {
 namespace vectors3f {
 struct Schema;
@@ -22,22 +21,16 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = soa_storage_detail::SchemaColumns<float, float, float>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto xs(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto ys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto zs(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     using equivalent_type = Vector3f;
-    auto operator[](this auto const& self, std::uint32_t index) -> equivalent_type {
+    equivalent_type operator[](this auto const& self, std::uint32_t index) {
         assert((index < self.num()));
         auto const& columns{self.view()};
         return equivalent_type{columns.xs()[index], columns.ys()[index], columns.zs()[index]};
@@ -47,10 +40,6 @@ struct Schema
         return func(value.x(), value.y(), value.z());
     }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -58,10 +47,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t xs_column{0ULL};
     static constexpr std::size_t ys_column{1ULL};
@@ -71,10 +56,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.xs(), source.ys(), source.zs());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -85,12 +66,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace vectors3f
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 3 physical):
 // xs: float
 // ys: float

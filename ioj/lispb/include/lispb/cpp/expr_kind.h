@@ -10,7 +10,6 @@
 #include <cstdint>
 namespace lispb::cpp {
 using ExprKindUnderlying = std::uint8_t;
-
 // Logical bit width: 5.
 enum class ExprKind : ExprKindUnderlying {
     invalid = 0,
@@ -31,28 +30,24 @@ enum class ExprKind : ExprKindUnderlying {
     member_access = 15,
     subscript = 16,
     binary = 17,
-    conditional = 18,
-    lambda = 19,
-    unary = 20,
-    static_cast_ = 21,
-    sizeof_type = 22,
-    initializer_list = 23,
-    raw = 24,
-    parenthesized = 25,
-    symbol_reference = 26,
+    lambda = 18,
+    unary = 19,
+    static_cast_ = 20,
+    sizeof_type = 21,
+    initializer_list = 22,
+    raw = 23,
+    parenthesized = 24,
+    symbol_reference = 25,
 };
-
 } // namespace lispb::cpp
-
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::ExprKind> enum_range<lispb::cpp::ExprKind>{
-    lispb::cpp::ExprKind::invalid,
-    lispb::cpp::ExprKind::symbol_reference,
-};
-
+    lispb::cpp::ExprKind::invalid, lispb::cpp::ExprKind::symbol_reference};
+} // namespace ioj
+namespace ioj {
 template <>
-[[nodiscard]] constexpr auto enum_count<lispb::cpp::ExprKind>() noexcept -> std::size_t {
-    return 27ULL;
+[[nodiscard]] constexpr std::size_t enum_count<lispb::cpp::ExprKind>() noexcept {
+    return 26ULL;
 }
 } // namespace ioj

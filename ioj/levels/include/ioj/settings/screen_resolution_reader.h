@@ -8,7 +8,6 @@
 #include "ioj/settings/screen_resolution.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<ScreenResolution> : RecordReader<ScreenResolution> {
@@ -19,5 +18,4 @@ struct TypeReader<ScreenResolution> : RecordReader<ScreenResolution> {
         }
     }
 };
-
 } // namespace ioj::s7

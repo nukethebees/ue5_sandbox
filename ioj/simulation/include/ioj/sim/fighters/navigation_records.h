@@ -8,7 +8,6 @@
 #include "ioj/sim/fighters/fighter_navigation_types.h"
 
 #include <cstdint>
-
 namespace ioj::sim::fighters {
 struct AvoidanceFrame {
     Vector3f preferred_direction;
@@ -17,12 +16,10 @@ struct AvoidanceFrame {
     float roll_sin;
     float roll_cos;
 };
-
 struct NavigationRiskUpdate {
     NavigationRiskTier tier;
     std::uint8_t lower_risk_scan_count;
 };
-
 struct SeparationObservationParameters {
     float separation_radius;
     float immediate_distance_squared;
@@ -32,12 +29,10 @@ struct SeparationObservationParameters {
     std::uint32_t integral_bias;
     float float_bias;
 };
-
 struct SeparationObservation {
     Vector3f steering_memory;
     NavigationRiskTier risk_tier;
 };
-
 struct SeparationNeighbour {
     EntityId id;
     Vector3f location;

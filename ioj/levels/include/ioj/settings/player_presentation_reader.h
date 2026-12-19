@@ -11,7 +11,6 @@
 #include "ioj/settings/space_dust_reader.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerPresentation> {
@@ -22,5 +21,4 @@ struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerP
         }
     }
 };
-
 } // namespace ioj::s7

@@ -13,7 +13,6 @@
 #include <cstdint>
 namespace ioj::levels {
 using EntityArchetypeUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class EntityArchetype : EntityArchetypeUnderlying {
     PlayerFighter = 0,
@@ -21,49 +20,38 @@ enum class EntityArchetype : EntityArchetypeUnderlying {
     StaticTurret = 2,
     Fighter = 3,
 };
-
 using ioj::to_serialized_string;
 using ioj::to_string;
-
 } // namespace ioj::levels
-
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::EntityArchetype> enum_range<levels::EntityArchetype>{
-    levels::EntityArchetype::PlayerFighter,
-    levels::EntityArchetype::Fighter,
-};
-
+    levels::EntityArchetype::PlayerFighter, levels::EntityArchetype::Fighter};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<levels::EntityArchetype> {
-    static constexpr std::array values{
-        levels::EntityArchetype::PlayerFighter,
-        levels::EntityArchetype::CapitalShip,
-        levels::EntityArchetype::StaticTurret,
-        levels::EntityArchetype::Fighter,
-    };
+    static constexpr std::array values{levels::EntityArchetype::PlayerFighter,
+                                       levels::EntityArchetype::CapitalShip,
+                                       levels::EntityArchetype::StaticTurret,
+                                       levels::EntityArchetype::Fighter};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<levels::EntityArchetype>() noexcept -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<levels::EntityArchetype>() noexcept {
     return 4ULL;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
-    PackedStrings{
-        "PlayerFighter\000CapitalShip\000StaticTurret\000Fighter",
-        std::array<std::uint8_t, 5>{0, 14, 26, 39, 47},
-    },
-};
-
+    PackedStrings{"PlayerFighter\000CapitalShip\000StaticTurret\000Fighter",
+                  std::array<std::uint8_t, 5>{0, 14, 26, 39, 47}}};
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
-    PackedStrings{
-        "player-fighter\000capital-ship\000static-turret\000fighter",
-        std::array<std::uint8_t, 5>{0, 15, 28, 42, 50},
-    },
-};
+    PackedStrings{"player-fighter\000capital-ship\000static-turret\000fighter",
+                  std::array<std::uint8_t, 5>{0, 15, 28, 42, 50}}};
 } // namespace ioj
 namespace std {
 template <>

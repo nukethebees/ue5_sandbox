@@ -7,19 +7,15 @@
 #include "ioj/profiles/profile_snapshot.h"
 #include "ioj/profiles/score_record_reader.h"
 #include "ioj/s7/record_reader.h"
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSnapshot> : RecordReader<profiles::ProfileSnapshot> {
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{
-                .version = take.template operator()<0ULL>(),
-                .metadata = take.template operator()<1ULL>(),
-                .score_records = take.template operator()<2ULL>(),
-            };
+            return value_type{.version = take.template operator()<0ULL>(),
+                              .metadata = take.template operator()<1ULL>(),
+                              .score_records = take.template operator()<2ULL>()};
         });
     }
 };
-
 } // namespace ioj::s7

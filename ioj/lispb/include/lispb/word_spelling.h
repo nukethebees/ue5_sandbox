@@ -7,49 +7,39 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace lispb {
 struct WordSpelling;
-
 namespace detail {
 using WordSpellingBase = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct WordSpelling : detail::WordSpellingBase {
   public:
     // Storage
     using Base = detail::WordSpellingBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
     // macro_name
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> macro_name_layout{};
-
     // generated_name
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> generated_name_layout{};
-
     constexpr WordSpelling() noexcept = default;
     constexpr explicit WordSpelling(bool const macro_name_value,
                                     bool const generated_name_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(macro_name_layout)>(macro_name_value) |
               ioj::packed_pack<decltype(generated_name_layout)>(generated_name_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(WordSpelling const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto macro_name() const noexcept -> bool {
+    [[nodiscard]] constexpr bool macro_name() const noexcept {
         return extract<decltype(macro_name_layout)>();
     }
     constexpr void set_macro_name(bool const value) noexcept {
         insert<decltype(macro_name_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto generated_name() const noexcept -> bool {
+    [[nodiscard]] constexpr bool generated_name() const noexcept {
         return extract<decltype(generated_name_layout)>();
     }
     constexpr void set_generated_name(bool const value) noexcept {
         insert<decltype(generated_name_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<WordSpelling>());
 } // namespace lispb

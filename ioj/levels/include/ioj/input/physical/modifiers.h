@@ -7,47 +7,34 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace ioj::host {
 struct Modifiers;
-
 namespace detail {
 using ModifiersBase = PackedValueBase<Modifiers, PackedStorage<std::uint16_t, 16>{0}>;
 } // namespace detail
-
 struct Modifiers : detail::ModifiersBase {
   public:
     // Storage
     using Base = detail::ModifiersBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // left_shift
     static constexpr PackedField<storage_type, bool, 0, 1> left_shift_layout{};
-
     // right_shift
     static constexpr PackedField<storage_type, bool, 1, 1> right_shift_layout{};
-
     // left_control
     static constexpr PackedField<storage_type, bool, 2, 1> left_control_layout{};
-
     // right_control
     static constexpr PackedField<storage_type, bool, 3, 1> right_control_layout{};
-
     // left_alt
     static constexpr PackedField<storage_type, bool, 4, 1> left_alt_layout{};
-
     // right_alt
     static constexpr PackedField<storage_type, bool, 5, 1> right_alt_layout{};
-
     // left_command
     static constexpr PackedField<storage_type, bool, 6, 1> left_command_layout{};
-
     // right_command
     static constexpr PackedField<storage_type, bool, 7, 1> right_command_layout{};
-
     // caps_lock
     static constexpr PackedField<storage_type, bool, 8, 1> caps_lock_layout{};
-
     constexpr Modifiers() noexcept = default;
     constexpr explicit Modifiers(bool const left_shift_value,
                                  bool const right_shift_value,
@@ -68,72 +55,61 @@ struct Modifiers : detail::ModifiersBase {
               packed_pack<decltype(left_command_layout)>(left_command_value) |
               packed_pack<decltype(right_command_layout)>(right_command_value) |
               packed_pack<decltype(caps_lock_layout)>(caps_lock_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(Modifiers const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto left_shift() const noexcept -> bool {
+    [[nodiscard]] constexpr bool left_shift() const noexcept {
         return extract<decltype(left_shift_layout)>();
     }
     constexpr void set_left_shift(bool const value) noexcept {
         insert<decltype(left_shift_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto right_shift() const noexcept -> bool {
+    [[nodiscard]] constexpr bool right_shift() const noexcept {
         return extract<decltype(right_shift_layout)>();
     }
     constexpr void set_right_shift(bool const value) noexcept {
         insert<decltype(right_shift_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto left_control() const noexcept -> bool {
+    [[nodiscard]] constexpr bool left_control() const noexcept {
         return extract<decltype(left_control_layout)>();
     }
     constexpr void set_left_control(bool const value) noexcept {
         insert<decltype(left_control_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto right_control() const noexcept -> bool {
+    [[nodiscard]] constexpr bool right_control() const noexcept {
         return extract<decltype(right_control_layout)>();
     }
     constexpr void set_right_control(bool const value) noexcept {
         insert<decltype(right_control_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto left_alt() const noexcept -> bool {
+    [[nodiscard]] constexpr bool left_alt() const noexcept {
         return extract<decltype(left_alt_layout)>();
     }
     constexpr void set_left_alt(bool const value) noexcept {
         insert<decltype(left_alt_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto right_alt() const noexcept -> bool {
+    [[nodiscard]] constexpr bool right_alt() const noexcept {
         return extract<decltype(right_alt_layout)>();
     }
     constexpr void set_right_alt(bool const value) noexcept {
         insert<decltype(right_alt_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto left_command() const noexcept -> bool {
+    [[nodiscard]] constexpr bool left_command() const noexcept {
         return extract<decltype(left_command_layout)>();
     }
     constexpr void set_left_command(bool const value) noexcept {
         insert<decltype(left_command_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto right_command() const noexcept -> bool {
+    [[nodiscard]] constexpr bool right_command() const noexcept {
         return extract<decltype(right_command_layout)>();
     }
     constexpr void set_right_command(bool const value) noexcept {
         insert<decltype(right_command_layout)>(value);
     }
-
-    [[nodiscard]] constexpr auto caps_lock() const noexcept -> bool {
+    [[nodiscard]] constexpr bool caps_lock() const noexcept {
         return extract<decltype(caps_lock_layout)>();
     }
     constexpr void set_caps_lock(bool const value) noexcept {
         insert<decltype(caps_lock_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<Modifiers>());
 } // namespace ioj::host

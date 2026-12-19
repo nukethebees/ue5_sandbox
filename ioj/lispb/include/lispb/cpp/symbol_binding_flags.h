@@ -7,50 +7,29 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace lispb::cpp {
 struct SymbolBindingFlags;
-
 namespace detail {
 using SymbolBindingFlagsBase =
     ioj::PackedValueBase<SymbolBindingFlags, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
-
 struct SymbolBindingFlags : detail::SymbolBindingFlagsBase {
   public:
     // Storage
     using Base = detail::SymbolBindingFlagsBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
-
-    // ambiguous
-    static constexpr ioj::PackedField<storage_type, bool, 0, 1> ambiguous_layout{};
-
     // overloaded
-    static constexpr ioj::PackedField<storage_type, bool, 1, 1> overloaded_layout{};
-
+    static constexpr ioj::PackedField<storage_type, bool, 0, 1> overloaded_layout{};
     constexpr SymbolBindingFlags() noexcept = default;
-    constexpr explicit SymbolBindingFlags(bool const ambiguous_value,
-                                          bool const overloaded_value) noexcept
-        : Base{static_cast<storage_type>(
-              ioj::packed_pack<decltype(ambiguous_layout)>(ambiguous_value) |
-              ioj::packed_pack<decltype(overloaded_layout)>(overloaded_value))} {}
-
+    constexpr explicit SymbolBindingFlags(bool const overloaded_value) noexcept
+        : Base{ioj::packed_pack<decltype(overloaded_layout)>(overloaded_value)} {}
     [[nodiscard]] constexpr auto operator<=>(SymbolBindingFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto ambiguous() const noexcept -> bool {
-        return extract<decltype(ambiguous_layout)>();
-    }
-    constexpr void set_ambiguous(bool const value) noexcept {
-        insert<decltype(ambiguous_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto overloaded() const noexcept -> bool {
+    [[nodiscard]] constexpr bool overloaded() const noexcept {
         return extract<decltype(overloaded_layout)>();
     }
     constexpr void set_overloaded(bool const value) noexcept {
         insert<decltype(overloaded_layout)>(value);
     }
 };
-
 static_assert(ioj::valid_packed_value_layout<SymbolBindingFlags>());
 } // namespace lispb::cpp

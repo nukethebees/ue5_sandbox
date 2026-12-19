@@ -8,7 +8,6 @@
 #include "ioj/settings/entity_definitions.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDefinition> {
@@ -19,5 +18,4 @@ struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDef
         }
     }
 };
-
 } // namespace ioj::s7

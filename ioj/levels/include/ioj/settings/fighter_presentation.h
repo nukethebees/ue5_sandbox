@@ -8,13 +8,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct FighterPresentation {
     static constexpr std::array<std::string_view, 1> member_names{"death_explosion"};
-
     bool operator==(FighterPresentation const&) const = default;
-
     ExplosionEffect death_explosion{};
 };
 } // namespace ioj::settings
@@ -22,7 +19,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::FighterPresentation> {
     static constexpr std::string_view tag{"fighters-presentation"};
-
     static constexpr std::array<std::string_view, 1> field_names{"death-explosion"};
 };
 } // namespace ioj::s7

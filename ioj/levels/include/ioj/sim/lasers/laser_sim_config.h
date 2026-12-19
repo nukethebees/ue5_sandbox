@@ -8,13 +8,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::sim {
 struct LaserSimConfig {
     static constexpr std::array<std::string_view, 1> member_names{"n_preallocated_instances"};
-
     bool operator==(LaserSimConfig const&) const = default;
-
     ioj::NonNegative<std::int32_t> n_preallocated_instances{5000};
 };
 } // namespace ioj::sim
@@ -22,7 +19,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<sim::LaserSimConfig> {
     static constexpr std::string_view tag{"laser-projectiles"};
-
     static constexpr std::array<std::string_view, 1> field_names{"n-preallocated-instances"};
 };
 } // namespace ioj::s7

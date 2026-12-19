@@ -14,7 +14,6 @@
 #include "lispb/indices.h"
 
 #include <cstddef>
-
 namespace lispb {
 namespace compilation_files {
 struct Schema;
@@ -22,25 +21,15 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<StringId, ioj::IndexSpan, ioj::IndexSpan>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto names(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto tokens(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto roots(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -49,10 +38,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t names_column{0ULL};
     static constexpr std::size_t tokens_column{1ULL};
@@ -62,10 +47,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.names(), source.tokens(), source.roots());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -77,12 +58,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace compilation_files
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 3 physical):
 // names: lispb::StringId
 // tokens: ioj::IndexSpan

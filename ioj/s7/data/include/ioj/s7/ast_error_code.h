@@ -9,7 +9,6 @@
 #include <cstdint>
 namespace ioj::s7 {
 using AstErrorCodeUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class AstErrorCode : AstErrorCodeUnderlying {
     FileOpenFailed = 0,
@@ -25,13 +24,9 @@ enum class AstErrorCode : AstErrorCodeUnderlying {
     UnknownSymbol = 10,
     InvalidSymbol = 11,
 };
-
 } // namespace ioj::s7
-
 namespace ioj {
 template <>
 inline constexpr MinMax<s7::AstErrorCode> enum_range<s7::AstErrorCode>{
-    s7::AstErrorCode::FileOpenFailed,
-    s7::AstErrorCode::InvalidSymbol,
-};
+    s7::AstErrorCode::FileOpenFailed, s7::AstErrorCode::InvalidSymbol};
 } // namespace ioj

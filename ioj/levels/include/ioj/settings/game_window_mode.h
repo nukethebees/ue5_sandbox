@@ -11,33 +11,31 @@
 #include <cstdint>
 namespace ioj {
 using GameWindowModeUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class GameWindowMode : GameWindowModeUnderlying {
     Windowed = 0,
     Borderless = 1,
     Fullscreen = 2,
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr MinMax<GameWindowMode> enum_range<GameWindowMode>{
-    GameWindowMode::Windowed,
-    GameWindowMode::Fullscreen,
-};
-
+inline constexpr MinMax<GameWindowMode> enum_range<GameWindowMode>{GameWindowMode::Windowed,
+                                                                   GameWindowMode::Fullscreen};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<GameWindowMode> {
     static constexpr std::array values{
-        GameWindowMode::Windowed,
-        GameWindowMode::Borderless,
-        GameWindowMode::Fullscreen,
-    };
+        GameWindowMode::Windowed, GameWindowMode::Borderless, GameWindowMode::Fullscreen};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<GameWindowMode, Display>{PackedStrings{
     "Windowed\000Borderless\000Fullscreen", std::array<std::uint8_t, 4>{0, 9, 20, 31}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<GameWindowMode, Serialized>{PackedStrings{
     "windowed\000borderless\000fullscreen", std::array<std::uint8_t, 4>{0, 9, 20, 31}}};

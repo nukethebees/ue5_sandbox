@@ -8,19 +8,11 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj::settings {
 struct EntityLimits {
     static constexpr std::array<std::string_view, 5> member_names{
-        "turrets",
-        "capital_ships",
-        "fighters",
-        "mines",
-        "missiles",
-    };
-
+        "turrets", "capital_ships", "fighters", "mines", "missiles"};
     bool operator==(EntityLimits const&) const = default;
-
     ioj::Positive<std::int32_t> turrets{200000};
     ioj::Positive<std::int32_t> capital_ships{200000};
     ioj::Positive<std::int32_t> fighters{200000};
@@ -32,13 +24,7 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::EntityLimits> {
     static constexpr std::string_view tag{"entity-limits"};
-
     static constexpr std::array<std::string_view, 5> field_names{
-        "turrets",
-        "capital-ships",
-        "fighters",
-        "mines",
-        "missiles",
-    };
+        "turrets", "capital-ships", "fighters", "mines", "missiles"};
 };
 } // namespace ioj::s7

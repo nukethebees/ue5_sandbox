@@ -13,13 +13,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj {
 struct GameSettingsState {
     static constexpr std::array<std::string_view, 3> member_names{"video", "audio", "controls"};
-
     bool operator==(GameSettingsState const&) const = default;
-
     VideoSettings video{};
     AudioSettings audio{};
     ControlsSettings controls{};
@@ -29,7 +26,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<GameSettingsState> {
     static constexpr std::string_view tag{"user-settings"};
-
     static constexpr std::array<std::string_view, 3> field_names{"video", "audio", "controls"};
 };
 } // namespace ioj::s7

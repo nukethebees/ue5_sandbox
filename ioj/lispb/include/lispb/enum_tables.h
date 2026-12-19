@@ -19,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-
 namespace lispb {
 namespace enum_metadata {
 struct Schema;
@@ -27,12 +26,7 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns = ioj::soa_storage_detail::SchemaColumns<std::optional<lispb::StringId>,
                                                        EnumeratorId,
                                                        std::uint8_t,
@@ -44,7 +38,6 @@ using Columns = ioj::soa_storage_detail::SchemaColumns<std::optional<lispb::Stri
                                                        ioj::IndexSpan,
                                                        std::uint8_t>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto description(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -58,10 +51,6 @@ struct Schema
     auto groups(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
     auto enum_array(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -70,10 +59,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t description_column{0ULL};
     static constexpr std::size_t count_value_column{1ULL};
@@ -99,10 +84,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
                     source.enum_array());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -114,12 +95,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace enum_metadata
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (10 logical, 10 physical):
 // description: std::optional<lispb::StringId>
 // count_value: lispb::EnumeratorId
@@ -137,26 +113,19 @@ struct EnumMetadata
           ioj::soa::Owner<enum_metadata::CompactView, enum_metadata::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-
 namespace enum_groups {
 struct Schema;
 struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using ioj::soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     ioj::soa_storage_detail::SchemaColumns<StringId,
                                            ioj::IndexSpan,
                                            ioj::IndexSpan,
                                            std::optional<ioj::MinMax<lispb::EnumeratorId>>>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto names(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -164,10 +133,6 @@ struct Schema
     auto distinct(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto ranges(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -176,10 +141,6 @@ struct View
           ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t names_column{0ULL};
     static constexpr std::size_t ordered_column{1ULL};
@@ -190,10 +151,6 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
         return func(source.names(), source.ordered(), source.distinct(), source.ranges());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -205,12 +162,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace enum_groups
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (4 logical, 4 physical):
 // names: lispb::StringId
 // ordered: ioj::IndexSpan

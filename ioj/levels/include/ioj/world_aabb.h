@@ -8,13 +8,10 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj {
 struct WorldAABB {
     static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
-
     bool operator==(WorldAABB const&) const = default;
-
     Vector3f min{};
     Vector3f max{};
 };
@@ -23,7 +20,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<WorldAABB> {
     static constexpr std::string_view tag{"world-aabb"};
-
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
 };
 } // namespace ioj::s7

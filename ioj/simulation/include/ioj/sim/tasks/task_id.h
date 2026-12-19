@@ -8,42 +8,33 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim::tasks {
 struct TaskId;
-
 namespace detail {
 inline constexpr std::uint32_t task_id_default_raw_value{4294967295ULL};
-
 using TaskIdBase =
     PackedValueBase<TaskId, PackedStorage<std::uint32_t, 32>{task_id_default_raw_value}>;
 } // namespace detail
-
 struct TaskId : detail::TaskIdBase {
   public:
     // Storage
     using Base = detail::TaskIdBase;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-
     // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
-
     constexpr TaskId() noexcept = default;
     constexpr explicit TaskId(std::uint32_t const index_value) noexcept
         : Base{index_value} {
         assert((value_ != invalid_value));
     }
-
     [[nodiscard]] constexpr auto operator<=>(TaskId const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+    [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
         insert<decltype(index_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<TaskId>());
 } // namespace ioj::sim::tasks

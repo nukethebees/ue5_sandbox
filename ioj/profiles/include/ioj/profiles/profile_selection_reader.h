@@ -5,18 +5,14 @@
 
 #include "ioj/profiles/profile_selection.h"
 #include "ioj/s7/record_reader.h"
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSelection> : RecordReader<profiles::ProfileSelection> {
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{
-                .version = take.template operator()<0ULL>(),
-                .active_profile_id = take.template operator()<1ULL>(),
-            };
+            return value_type{.version = take.template operator()<0ULL>(),
+                              .active_profile_id = take.template operator()<1ULL>()};
         });
     }
 };
-
 } // namespace ioj::s7

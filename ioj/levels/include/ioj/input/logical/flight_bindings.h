@@ -11,7 +11,6 @@
 
 #include <array>
 #include <string_view>
-
 namespace ioj {
 using FlightBindings = EnumArray<PhysicalKey, FlightMapping>;
 } // namespace ioj
@@ -19,19 +18,26 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<FlightBindings> : EnumArrayProjection<FlightMapping> {
     static constexpr std::string_view tag{"flight-bindings"};
-
     static constexpr std::array<std::string_view, 19> field_names{
-        "General.Pause.KeyboardMouse",   "General.Pause.Gamepad",
-        "Flight.Pitch.KeyboardMouse",    "Flight.Pitch.Gamepad",
-        "Flight.Yaw.KeyboardMouse",      "Flight.Yaw.Gamepad",
-        "Flight.Steer.KeyboardMouse",    "Flight.Accelerate.KeyboardMouse",
-        "Flight.Accelerate.Gamepad",     "Flight.Brake.KeyboardMouse",
-        "Flight.Brake.Gamepad",          "Flight.Boost.KeyboardMouse",
-        "Flight.Boost.Gamepad",          "Flight.EmergencyBrake.KeyboardMouse",
-        "Flight.EmergencyBrake.Gamepad", "Flight.FirePrimary.KeyboardMouse",
-        "Flight.FirePrimary.Gamepad",    "Flight.FireSecondary.KeyboardMouse",
-        "Flight.FireSecondary.Gamepad",
-    };
+        "General.Pause.KeyboardMouse",
+        "General.Pause.Gamepad",
+        "Flight.Pitch.KeyboardMouse",
+        "Flight.Pitch.Gamepad",
+        "Flight.Yaw.KeyboardMouse",
+        "Flight.Yaw.Gamepad",
+        "Flight.Steer.KeyboardMouse",
+        "Flight.Accelerate.KeyboardMouse",
+        "Flight.Accelerate.Gamepad",
+        "Flight.Brake.KeyboardMouse",
+        "Flight.Brake.Gamepad",
+        "Flight.Boost.KeyboardMouse",
+        "Flight.Boost.Gamepad",
+        "Flight.EmergencyBrake.KeyboardMouse",
+        "Flight.EmergencyBrake.Gamepad",
+        "Flight.FirePrimary.KeyboardMouse",
+        "Flight.FirePrimary.Gamepad",
+        "Flight.FireSecondary.KeyboardMouse",
+        "Flight.FireSecondary.Gamepad"};
 };
 } // namespace ioj::s7
 

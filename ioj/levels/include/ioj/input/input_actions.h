@@ -11,7 +11,6 @@
 #include <cstdint>
 namespace ioj::host {
 using PlayerActionUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class PlayerAction : PlayerActionUnderlying {
     OpenPause = 0,
@@ -21,39 +20,27 @@ enum class PlayerAction : PlayerActionUnderlying {
     ToggleBenchmark = 4,
     EndBenchmark = 5,
 };
-
 } // namespace ioj::host
-
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
-    host::PlayerAction::OpenPause,
-    host::PlayerAction::EndBenchmark,
-};
+    host::PlayerAction::OpenPause, host::PlayerAction::EndBenchmark};
 } // namespace ioj
-
 namespace ioj::host {
 using BenchmarkActionUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class BenchmarkAction : BenchmarkActionUnderlying {
     ToggleSimulation = 0,
     End = 1,
 };
-
 } // namespace ioj::host
-
 namespace ioj {
 template <>
 inline constexpr MinMax<host::BenchmarkAction> enum_range<host::BenchmarkAction>{
-    host::BenchmarkAction::ToggleSimulation,
-    host::BenchmarkAction::End,
-};
+    host::BenchmarkAction::ToggleSimulation, host::BenchmarkAction::End};
 } // namespace ioj
-
 namespace ioj::host {
 using PauseMenuItemUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class PauseMenuItem : PauseMenuItemUnderlying {
     Resume = 0,
@@ -62,8 +49,7 @@ enum class PauseMenuItem : PauseMenuItemUnderlying {
     LevelSelect = 3,
     Quit = 4,
 };
-
-[[nodiscard]] constexpr auto cycle_next(PauseMenuItem const value) noexcept -> PauseMenuItem {
+[[nodiscard]] constexpr PauseMenuItem cycle_next(PauseMenuItem const value) noexcept {
     switch (value) {
         case PauseMenuItem::Resume: {
             return PauseMenuItem::Audio;
@@ -86,8 +72,7 @@ enum class PauseMenuItem : PauseMenuItemUnderlying {
         }
     }
 }
-
-[[nodiscard]] constexpr auto cycle_previous(PauseMenuItem const value) noexcept -> PauseMenuItem {
+[[nodiscard]] constexpr PauseMenuItem cycle_previous(PauseMenuItem const value) noexcept {
     switch (value) {
         case PauseMenuItem::Resume: {
             return PauseMenuItem::Quit;
@@ -110,37 +95,30 @@ enum class PauseMenuItem : PauseMenuItemUnderlying {
         }
     }
 }
-
 } // namespace ioj::host
-
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PauseMenuItem> enum_range<host::PauseMenuItem>{
-    host::PauseMenuItem::Resume,
-    host::PauseMenuItem::Quit,
-};
-
+    host::PauseMenuItem::Resume, host::PauseMenuItem::Quit};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<host::PlayerAction> {
-    static constexpr std::array values{
-        host::PlayerAction::OpenPause,
-        host::PlayerAction::RequestResume,
-        host::PlayerAction::BenchmarkNext,
-        host::PlayerAction::BenchmarkActivate,
-        host::PlayerAction::ToggleBenchmark,
-        host::PlayerAction::EndBenchmark,
-    };
+    static constexpr std::array values{host::PlayerAction::OpenPause,
+                                       host::PlayerAction::RequestResume,
+                                       host::PlayerAction::BenchmarkNext,
+                                       host::PlayerAction::BenchmarkActivate,
+                                       host::PlayerAction::ToggleBenchmark,
+                                       host::PlayerAction::EndBenchmark};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<host::PauseMenuItem> {
-    static constexpr std::array values{
-        host::PauseMenuItem::Resume,
-        host::PauseMenuItem::Audio,
-        host::PauseMenuItem::Controls,
-        host::PauseMenuItem::LevelSelect,
-        host::PauseMenuItem::Quit,
-    };
+    static constexpr std::array values{host::PauseMenuItem::Resume,
+                                       host::PauseMenuItem::Audio,
+                                       host::PauseMenuItem::Controls,
+                                       host::PauseMenuItem::LevelSelect,
+                                       host::PauseMenuItem::Quit};
 };
-
 } // namespace ioj

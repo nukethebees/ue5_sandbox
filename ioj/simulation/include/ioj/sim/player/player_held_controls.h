@@ -7,30 +7,23 @@
 
 #include <compare>
 #include <cstdint>
-
 namespace ioj::sim::player {
 struct PlayerHeldControls;
-
 namespace detail {
 using PlayerHeldControlsBase =
     PackedValueBase<PlayerHeldControls, PackedStorage<std::uint8_t, 3>{0}>;
 } // namespace detail
-
 struct PlayerHeldControls : detail::PlayerHeldControlsBase {
   public:
     // Storage
     using Base = detail::PlayerHeldControlsBase;
     using packed_integer_tag = packed::IntegerTag;
-
     // boost
     static constexpr PackedField<storage_type, bool, 0, 1> boost_layout{};
-
     // brake
     static constexpr PackedField<storage_type, bool, 1, 1> brake_layout{};
-
     // emergency_brake
     static constexpr PackedField<storage_type, bool, 2, 1> emergency_brake_layout{};
-
     constexpr PlayerHeldControls() noexcept = default;
     constexpr explicit PlayerHeldControls(bool const boost_value,
                                           bool const brake_value,
@@ -39,26 +32,21 @@ struct PlayerHeldControls : detail::PlayerHeldControlsBase {
               packed_pack<decltype(boost_layout)>(boost_value) |
               packed_pack<decltype(brake_layout)>(brake_value) |
               packed_pack<decltype(emergency_brake_layout)>(emergency_brake_value))} {}
-
     [[nodiscard]] constexpr auto operator<=>(PlayerHeldControls const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto boost() const noexcept -> bool {
+    [[nodiscard]] constexpr bool boost() const noexcept {
         return extract<decltype(boost_layout)>();
     }
     constexpr void set_boost(bool const value) noexcept { insert<decltype(boost_layout)>(value); }
-
-    [[nodiscard]] constexpr auto brake() const noexcept -> bool {
+    [[nodiscard]] constexpr bool brake() const noexcept {
         return extract<decltype(brake_layout)>();
     }
     constexpr void set_brake(bool const value) noexcept { insert<decltype(brake_layout)>(value); }
-
-    [[nodiscard]] constexpr auto emergency_brake() const noexcept -> bool {
+    [[nodiscard]] constexpr bool emergency_brake() const noexcept {
         return extract<decltype(emergency_brake_layout)>();
     }
     constexpr void set_emergency_brake(bool const value) noexcept {
         insert<decltype(emergency_brake_layout)>(value);
     }
 };
-
 static_assert(valid_packed_value_layout<PlayerHeldControls>());
 } // namespace ioj::sim::player

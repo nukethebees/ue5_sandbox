@@ -8,7 +8,6 @@
 #include "ioj/sim/collision/overlap_response_config.h"
 
 #include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::OverlapResponseConfig> : RecordReader<sim::OverlapResponseConfig> {
@@ -19,5 +18,4 @@ struct TypeReader<sim::OverlapResponseConfig> : RecordReader<sim::OverlapRespons
         }
     }
 };
-
 } // namespace ioj::s7

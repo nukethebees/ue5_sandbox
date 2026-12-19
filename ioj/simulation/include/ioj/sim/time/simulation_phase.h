@@ -10,7 +10,6 @@
 #include <cstdint>
 namespace ioj::sim {
 using SimulationPhaseUnderlying = std::uint8_t;
-
 // Logical bit width: 3.
 enum class SimulationPhase : SimulationPhaseUnderlying {
     Preparation = 0,
@@ -20,8 +19,7 @@ enum class SimulationPhase : SimulationPhaseUnderlying {
     ResolutionCommit = 4,
     BetweenTicks = 5,
 };
-
-[[nodiscard]] constexpr auto cycle_next(SimulationPhase const value) noexcept -> SimulationPhase {
+[[nodiscard]] constexpr SimulationPhase cycle_next(SimulationPhase const value) noexcept {
     switch (value) {
         case SimulationPhase::Preparation: {
             return SimulationPhase::Thinking;
@@ -47,13 +45,9 @@ enum class SimulationPhase : SimulationPhaseUnderlying {
         }
     }
 }
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::SimulationPhase> enum_range<sim::SimulationPhase>{
-    sim::SimulationPhase::Preparation,
-    sim::SimulationPhase::BetweenTicks,
-};
+    sim::SimulationPhase::Preparation, sim::SimulationPhase::BetweenTicks};
 } // namespace ioj

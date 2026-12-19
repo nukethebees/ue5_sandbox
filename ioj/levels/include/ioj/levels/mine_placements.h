@@ -15,36 +15,26 @@
 #include <string_view>
 namespace ioj::levels {
 using MinefieldShapeUnderlying = std::uint8_t;
-
 // Logical bit width: 1.
 enum class MinefieldShape : MinefieldShapeUnderlying {
     Box = 0,
     Sphere = 1,
 };
-
 using ioj::to_serialized_string;
 using ioj::to_string;
-
 } // namespace ioj::levels
-
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::MinefieldShape> enum_range<levels::MinefieldShape>{
-    levels::MinefieldShape::Box,
-    levels::MinefieldShape::Sphere,
-};
+    levels::MinefieldShape::Box, levels::MinefieldShape::Sphere};
 } // namespace ioj
-
 namespace ioj::levels {
 struct MinePlacement {
     bool operator==(MinePlacement const&) const = default;
-
     Vector3f position{};
 };
-
 struct Minefield {
     bool operator==(Minefield const&) const = default;
-
     Vector3f position{};
     MinefieldShape shape{};
     Vector3f half_extents{};
@@ -57,11 +47,13 @@ template <>
 struct EnumTraits<levels::MinefieldShape> {
     static constexpr std::array values{levels::MinefieldShape::Box, levels::MinefieldShape::Sphere};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<levels::MinefieldShape, Name>{
     PackedStrings{"Box\000Sphere", std::array<std::uint8_t, 3>{0, 4, 11}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<levels::MinefieldShape, Serialized>{
     PackedStrings{"box\000sphere", std::array<std::uint8_t, 3>{0, 4, 11}}};
@@ -71,28 +63,20 @@ template <>
 struct formatter<::ioj::levels::MinefieldShape>
     : ioj::EnumFormatter<::ioj::levels::MinefieldShape> {};
 } // namespace std
-
 namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::MinePlacement> {
     static constexpr std::string_view tag{"mine"};
-
     static constexpr std::array<std::string_view, 1> field_names{"position"};
 };
-
+} // namespace ioj::s7
+namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::Minefield> {
     static constexpr std::string_view tag{"minefield"};
-
     static constexpr std::array<std::string_view, 5> field_names{
-        "position",
-        "shape",
-        "half-extents",
-        "radius",
-        "count",
-    };
+        "position", "shape", "half-extents", "radius", "count"};
 };
-
 template <>
 struct TypeReader<levels::Minefield>;
 } // namespace ioj::s7

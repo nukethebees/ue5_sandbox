@@ -14,7 +14,6 @@
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
-
 namespace ioj::sim {
 namespace fighter_spawn_queue {
 struct Schema;
@@ -22,19 +21,13 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       Team>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_indices(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
@@ -42,10 +35,6 @@ struct Schema
     auto directions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto teams(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -53,10 +42,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_indices_column{0ULL};
     static constexpr std::size_t locations_xs_column{1ULL};
@@ -80,10 +65,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.teams());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -94,12 +75,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace fighter_spawn_queue
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (4 logical, 8 physical):
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)

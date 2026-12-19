@@ -14,7 +14,6 @@
 #include <string_view>
 namespace ioj {
 using ExprKindUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class ExprKind : ExprKindUnderlying {
     All = 0,
@@ -28,8 +27,8 @@ enum class ExprKind : ExprKindUnderlying {
     LatchedFalse = 8,
     EntityKillsReached = 9,
 };
-[[nodiscard]] constexpr auto try_parse_serialized_expr_kind(std::string_view const value) noexcept
-    -> std::optional<ExprKind> {
+[[nodiscard]] constexpr std::optional<ExprKind>
+    try_parse_serialized_expr_kind(std::string_view const value) noexcept {
     switch (value.size()) {
         case 6ULL: {
             if (value == "all-of") {
@@ -84,63 +83,47 @@ enum class ExprKind : ExprKindUnderlying {
         }
     }
 }
-
 inline constexpr std::array<ExprKind, 4ULL> expr_kind_composite_values{
-    ExprKind::All,
-    ExprKind::Any,
-    ExprKind::Not,
-    ExprKind::Xor,
-};
-
+    ExprKind::All, ExprKind::Any, ExprKind::Not, ExprKind::Xor};
 inline constexpr EnumeratorRange<ExprKind> expr_kind_composite_range{ExprKind::All, ExprKind::Xor};
-
-[[nodiscard]] constexpr auto is_composite(ExprKind const value) noexcept -> bool {
+[[nodiscard]] constexpr bool is_composite(ExprKind const value) noexcept {
     return value <= ExprKind::Xor;
 }
-
-inline constexpr std::array<ExprKind, 6ULL> expr_kind_leaf_values{
-    ExprKind::EntityDestroyed,
-    ExprKind::EntityReachedPosition,
-    ExprKind::TimerElapsed,
-    ExprKind::LatchedTrue,
-    ExprKind::LatchedFalse,
-    ExprKind::EntityKillsReached,
-};
-
-inline constexpr EnumeratorRange<ExprKind> expr_kind_leaf_range{
-    ExprKind::EntityDestroyed,
-    ExprKind::EntityKillsReached,
-};
-
-[[nodiscard]] constexpr auto is_leaf(ExprKind const value) noexcept -> bool {
+inline constexpr std::array<ExprKind, 6ULL> expr_kind_leaf_values{ExprKind::EntityDestroyed,
+                                                                  ExprKind::EntityReachedPosition,
+                                                                  ExprKind::TimerElapsed,
+                                                                  ExprKind::LatchedTrue,
+                                                                  ExprKind::LatchedFalse,
+                                                                  ExprKind::EntityKillsReached};
+inline constexpr EnumeratorRange<ExprKind> expr_kind_leaf_range{ExprKind::EntityDestroyed,
+                                                                ExprKind::EntityKillsReached};
+[[nodiscard]] constexpr bool is_leaf(ExprKind const value) noexcept {
     return value >= ExprKind::EntityDestroyed && value <= ExprKind::EntityKillsReached;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<ExprKind> enum_range<ExprKind>{ExprKind::All, ExprKind::EntityKillsReached};
-
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<ExprKind> {
-    static constexpr std::array values{
-        ExprKind::All,
-        ExprKind::Any,
-        ExprKind::Not,
-        ExprKind::Xor,
-        ExprKind::EntityDestroyed,
-        ExprKind::EntityReachedPosition,
-        ExprKind::TimerElapsed,
-        ExprKind::LatchedTrue,
-        ExprKind::LatchedFalse,
-        ExprKind::EntityKillsReached,
-    };
+    static constexpr std::array values{ExprKind::All,
+                                       ExprKind::Any,
+                                       ExprKind::Not,
+                                       ExprKind::Xor,
+                                       ExprKind::EntityDestroyed,
+                                       ExprKind::EntityReachedPosition,
+                                       ExprKind::TimerElapsed,
+                                       ExprKind::LatchedTrue,
+                                       ExprKind::LatchedFalse,
+                                       ExprKind::EntityKillsReached};
 };
-
+} // namespace ioj
+namespace ioj {
 template <>
-inline constexpr auto enum_strings<ExprKind, Serialized>{
-    PackedStrings{
-        "all-of\000any-of\000not-of\000xor-of\000entity-destroyed\000entity-reached-"
-        "position\000timer-elapsed\000latched-true\000latched-false\000entity-kills-reached",
-        std::array<std::uint8_t, 11>{0, 7, 14, 21, 28, 45, 69, 83, 96, 110, 131},
-    },
-};
+inline constexpr auto enum_strings<ExprKind, Serialized>{PackedStrings{
+    "all-of\000any-of\000not-of\000xor-of\000entity-destroyed\000entity-reached-position\000timer-"
+    "elapsed\000latched-true\000latched-false\000entity-kills-reached",
+    std::array<std::uint8_t, 11>{0, 7, 14, 21, 28, 45, 69, 83, 96, 110, 131}}};
 } // namespace ioj

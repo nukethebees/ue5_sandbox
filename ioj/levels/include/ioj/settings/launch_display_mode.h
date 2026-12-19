@@ -13,7 +13,6 @@
 #include <string_view>
 namespace ioj {
 using LaunchDisplayModeUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 // Selects the initial display mode.
 enum class LaunchDisplayMode : LaunchDisplayModeUnderlying {
@@ -21,17 +20,14 @@ enum class LaunchDisplayMode : LaunchDisplayModeUnderlying {
     Windowed = 1,
     Borderless = 2,
 };
-
-[[nodiscard]] constexpr auto
-    try_parse_serialized_launch_display_mode(std::string_view const value) noexcept
-    -> std::optional<LaunchDisplayMode> {
+[[nodiscard]] constexpr std::optional<LaunchDisplayMode>
+    try_parse_serialized_launch_display_mode(std::string_view const value) noexcept {
     std::array<std::string_view, 3> constexpr names{"headless", "windowed", "borderless"};
     return try_parse_enum<LaunchDisplayMode>(value, names);
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr MinMax<LaunchDisplayMode> enum_range<LaunchDisplayMode>{
-    LaunchDisplayMode::Headless,
-    LaunchDisplayMode::Borderless,
-};
+    LaunchDisplayMode::Headless, LaunchDisplayMode::Borderless};
 } // namespace ioj

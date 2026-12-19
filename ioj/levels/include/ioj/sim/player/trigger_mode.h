@@ -12,44 +12,37 @@
 #include <cstdint>
 namespace ioj::sim {
 using ShipTriggerModeUnderlying = std::uint8_t;
-
 // Logical bit width: 2.
 enum class ShipTriggerMode : ShipTriggerModeUnderlying {
     Single = 0,
     Burst3 = 1,
     FullAuto = 2,
 };
-
 using ioj::to_serialized_string;
 using ioj::to_string;
-
 } // namespace ioj::sim
-
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::ShipTriggerMode> enum_range<sim::ShipTriggerMode>{
-    sim::ShipTriggerMode::Single,
-    sim::ShipTriggerMode::FullAuto,
-};
-
+    sim::ShipTriggerMode::Single, sim::ShipTriggerMode::FullAuto};
+} // namespace ioj
+namespace ioj {
 template <>
 struct EnumTraits<sim::ShipTriggerMode> {
     static constexpr std::array values{
-        sim::ShipTriggerMode::Single,
-        sim::ShipTriggerMode::Burst3,
-        sim::ShipTriggerMode::FullAuto,
-    };
+        sim::ShipTriggerMode::Single, sim::ShipTriggerMode::Burst3, sim::ShipTriggerMode::FullAuto};
 };
-
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::ShipTriggerMode>() noexcept -> std::size_t {
+[[nodiscard]] constexpr std::size_t enum_count<sim::ShipTriggerMode>() noexcept {
     return 3ULL;
 }
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<sim::ShipTriggerMode, Name>{
     PackedStrings{"Single\000Burst3\000FullAuto", std::array<std::uint8_t, 4>{0, 7, 14, 23}}};
-
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<sim::ShipTriggerMode, Serialized>{
     PackedStrings{"single\000burst3\000full-auto", std::array<std::uint8_t, 4>{0, 7, 14, 24}}};

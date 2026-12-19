@@ -11,44 +11,31 @@
 #include <cstdint>
 namespace lispb::cpp {
 using BinaryOperatorUnderlying = std::uint8_t;
-
 // Logical bit width: 4.
 enum class BinaryOperator : BinaryOperatorUnderlying {
     equal = 0,
     greater_equal = 1,
-    greater = 2,
-    subtract = 3,
-    add = 4,
-    multiply = 5,
-    logical_or = 6,
-    logical_and = 7,
-    not_equal = 8,
-    divide = 9,
-    less = 10,
-    bitwise_and = 11,
-    bitwise_or = 12,
-    shift_left = 13,
-    less_equal = 14,
-    three_way = 15,
+    subtract = 2,
+    add = 3,
+    multiply = 4,
+    logical_or = 5,
+    logical_and = 6,
+    not_equal = 7,
+    less = 8,
+    bitwise_or = 9,
+    less_equal = 10,
+    three_way = 11,
 };
-
 using ioj::to_serialized_string;
-
 } // namespace lispb::cpp
-
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::BinaryOperator> enum_range<lispb::cpp::BinaryOperator>{
-    lispb::cpp::BinaryOperator::equal,
-    lispb::cpp::BinaryOperator::three_way,
-};
-
+    lispb::cpp::BinaryOperator::equal, lispb::cpp::BinaryOperator::three_way};
+} // namespace ioj
+namespace ioj {
 template <>
 inline constexpr auto enum_strings<lispb::cpp::BinaryOperator, Serialized>{
-    PackedStrings{
-        "==\000>=\000>\000-\000+\000*\000||\000&&\000!=\000/\000<\000&\000|\000<<\000<=\000<=>",
-        std::array<std::uint8_t, 17>{
-            0, 3, 6, 8, 10, 12, 14, 17, 20, 23, 25, 27, 29, 31, 34, 37, 41},
-    },
-};
+    PackedStrings{"==\000>=\000-\000+\000*\000||\000&&\000!=\000<\000|\000<=\000<=>",
+                  std::array<std::uint8_t, 13>{0, 3, 6, 8, 10, 12, 15, 18, 21, 23, 25, 28, 32}}};
 } // namespace ioj

@@ -13,7 +13,6 @@
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
-
 namespace ioj::sim {
 namespace laser_hit_details {
 struct Schema;
@@ -21,28 +20,18 @@ struct View;
 struct ConstView;
 struct CompactView;
 struct CompactConstView;
-
 using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       LaserSource>;
 using Pointers = Columns::pointers;
-
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto emission_directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto sources(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
-
-/* **************************************** */
-// Views
-/* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
@@ -50,10 +39,6 @@ struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
-
-/* **************************************** */
-// Layout
-/* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_xs_column{0ULL};
     static constexpr std::size_t locations_ys_column{1ULL};
@@ -75,10 +60,6 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     source.sources());
     }
 };
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
@@ -89,12 +70,7 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
 } // namespace laser_hit_details
-
-/* **************************************** */
-// Owner
-/* **************************************** */
 // Columns (3 logical, 7 physical):
 // locations: Vector3f (3 x float)
 // emission_directions: Vector3f (3 x float)
