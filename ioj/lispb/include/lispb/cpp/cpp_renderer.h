@@ -16,12 +16,11 @@
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
+#include <vector>
 
 namespace lispb::cpp {
 class CppIR;

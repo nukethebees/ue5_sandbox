@@ -1,8 +1,8 @@
-#include <lispb/cpp/indices.h>
 #pragma once
 #include "lowering_context.h"
 
 #include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/declaration_schema.h>

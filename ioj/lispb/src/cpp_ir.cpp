@@ -7,9 +7,7 @@
 #include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_kind.h>
-#include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
-#include <lispb/cpp/include.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
@@ -18,22 +16,19 @@
 #include <lispb/cpp/template_kind.h>
 #include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
-#include <lispb/cpp_string.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <limits>
 #include <optional>
-#include <set>
 #include <span>
-#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -995,10 +990,6 @@ auto CppIR::dependent_reference(Syntax symbol) -> Expr {
     collect_dependencies(symbol, dependencies);
 
     return reference(symbol, types.decltype_type(symbol, dependencies));
-}
-
-auto CppIR::authored_fragment(std::string_view value) -> Syntax {
-    return authored_fragment(strings.intern(value));
 }
 
 auto CppIR::authored_fragment(StringId value) -> Syntax {

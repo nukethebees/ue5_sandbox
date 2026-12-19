@@ -67,7 +67,6 @@
 #include <initializer_list>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
@@ -218,7 +217,6 @@ class CppIR {
     auto dependent_reference(Syntax symbol) -> Expr;
     // Return the concrete or symbolic C++ type of a value expression.
     auto expression_type(Expr expression) const -> CppTypeId;
-    auto authored_fragment(std::string_view value) -> Syntax;
     auto authored_fragment(StringId value) -> Syntax;
     auto named(std::string_view value, std::span<StringId const> dependencies = {}) -> Expr;
     auto named(StringId value, std::span<StringId const> dependencies = {}) -> Expr;

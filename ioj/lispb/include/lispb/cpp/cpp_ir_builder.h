@@ -293,10 +293,6 @@ class CppIRBuilder {
 
     Expr reference(Syntax symbol, CppTypeId type) { return ir_.reference(symbol, type); }
 
-    Syntax authored_fragment(std::string_view value) { return ir_.authored_fragment(value); }
-
-    Syntax authored_fragment(StringId value) { return ir_.authored_fragment(value); }
-
     Syntax member_name(Expr object, std::string_view member) {
         return ir_.member_name(object, member);
     }
