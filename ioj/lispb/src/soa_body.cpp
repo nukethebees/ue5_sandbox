@@ -3,7 +3,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/semantic_model.h>
-#include <lispb/soa_columns.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -27,7 +26,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
 
         for (auto column : pending->second) {
             auto it{direct.find(column)};
-            if (it == direct.end() || is_valid(semantic.nested(it->second))) {
+            if (it == direct.end() || is_valid(graph.soas.nested(it->second))) {
                 return diagnostics
                     .add<DiagnosticKind::append_column_must_name_a_direct_array_member>(
                         {}, ctx, diagnostics.strings().view(column));
@@ -87,7 +86,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionId function) -> Dia
                 column.path.push_back(member);
 
                 if (separator < end) {
-                    current = semantic.nested(member);
+                    current = graph.soas.nested(member);
                     if (!is_valid(current)) {
                         return diagnostics
                             .add<DiagnosticKind::table_column_path_requires_a_nested_column>({},

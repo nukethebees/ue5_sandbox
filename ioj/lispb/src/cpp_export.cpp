@@ -5,6 +5,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/semantic_model.h>
+#include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -296,18 +297,18 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 RETURN_IF_ERROR(methods(graph.records.functions[owner], "function"));
                 break;
             case K::table: {
-                auto const& columns{semantic.soa_columns};
-                for (auto column : graph.soas.members[owner]) {
-                    RETURN_IF_ERROR(bind(
-                        columns.type[column], "member " + text(columns.name[column]), Use::member));
+                auto const& soas{graph.soas};
+                for (auto column : soas.members[owner]) {
+                    RETURN_IF_ERROR(bind(soas.column_type[column],
+                                         "member " + text(soas.column_name[column]),
+                                         Use::member));
                 }
-                RETURN_IF_ERROR(methods(graph.soas.functions[owner], "function"));
-                if (auto ref{graph.soas.equivalent_type[owner]}; is_valid(ref.type)) {
+                RETURN_IF_ERROR(methods(soas.functions[owner], "function"));
+                if (auto ref{soas.equivalent_type[owner]}; is_valid(ref.type)) {
                     RETURN_IF_ERROR(bind(ref, "equivalent type"));
                 }
-                RETURN_IF_ERROR(
-                    methods(graph.soas.const_view_functions[owner], "const view function"));
-                RETURN_IF_ERROR(methods(graph.soas.mutable_view_functions[owner], "view function"));
+                RETURN_IF_ERROR(methods(soas.const_view_functions[owner], "const view function"));
+                RETURN_IF_ERROR(methods(soas.mutable_view_functions[owner], "view function"));
                 break;
             }
             case K::tagged_union:

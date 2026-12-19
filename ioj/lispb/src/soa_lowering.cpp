@@ -19,9 +19,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
-#include <lispb/semantic_model.h>
-#include <lispb/soa_columns.h>
-#include <lispb/soa_mask_dimensions.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -96,15 +93,14 @@ class SoaLowering : public CppIRBuilder {
                           NodeListBuilder& result,
                           std::string const& indent) {
         auto const& soas{ctx.graph.soas};
-        auto const& members{ctx.semantic.soa_columns};
 
         for (auto member : soas.members[schema]) {
-            auto label{indent + ctx.text(members.name[member]) + ":"};
-            auto const child{ctx.semantic.nested(member)};
+            auto label{indent + ctx.text(soas.column_name[member]) + ":"};
+            auto const child{soas.nested(member)};
             if (!is_valid(child)) {
                 result
                     .add(line_comment(std::format(
-                        "{} {}", label, type_spelling(ctx.resolve(members.type[member])))))
+                        "{} {}", label, type_spelling(ctx.resolve(soas.column_type[member])))))
                     .new_lines(1);
                 continue;
             }
@@ -115,12 +111,12 @@ class SoaLowering : public CppIRBuilder {
                 std::string scalar;
 
                 for (auto field : fields) {
-                    if (is_valid(ctx.semantic.nested(field))) {
+                    if (is_valid(soas.nested(field))) {
                         scalar.clear();
                         break;
                     }
 
-                    auto const type{type_spelling(ctx.resolve(members.type[field]))};
+                    auto const type{type_spelling(ctx.resolve(soas.column_type[field]))};
                     if (!scalar.empty() && scalar != type) {
                         scalar.clear();
                         break;
@@ -247,16 +243,16 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto schema_columns(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& members{ctx.semantic.soa_columns};
+        auto const& soas{ctx.graph.soas};
         std::vector<CppTypeId> types;
 
-        for (auto member : ctx.graph.soas.members[schema]) {
-            if (auto const child{ctx.semantic.nested(member)}; is_valid(child)) {
+        for (auto member : soas.members[schema]) {
+            if (auto const child{soas.nested(member)}; is_valid(child)) {
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
                     {named_type(schema_namespace(ctx, child) + "::Schema", NameOrigin::global)}));
             } else {
-                types.push_back(ctx.resolve(members.type[member]));
+                types.push_back(ctx.resolve(soas.column_type[member]));
             }
         }
 
@@ -270,6 +266,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_layout(LoweringContext& ctx, TypeId schema, NodeListBuilder& views) -> std::size_t {
+        auto const& soas{ctx.graph.soas};
         auto const base{template_type(
             named_type("Pointers::apply"),
             {named_type("ioj::single_allocation_layout::ColumnLayouts",
@@ -279,14 +276,14 @@ class SoaLowering : public CppIRBuilder {
         auto body{node_list()};
         std::vector<Syntax> arguments;
 
-        for (auto const& column : ctx.graph.soas.columns[schema]) {
+        for (auto const& column : soas.columns[schema]) {
             auto const member{column.path.back()};
-            auto const name{ctx.text(ctx.semantic.soa_columns.name[member])};
+            auto const name{ctx.text(soas.column_name[member])};
             auto const receiver{
                 column.path.size() == 1
                     ? named("source")
                     : named(column.name.substr(0, column.name.size() - name.size()) + "view")};
-            if (is_valid(ctx.semantic.nested(member))) {
+            if (is_valid(soas.nested(member))) {
                 body.add(
                     variable("auto const&", column.name + "_view", member_call(receiver, name)));
             } else {
@@ -322,16 +319,16 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto schema_node(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& members{ctx.semantic.soa_columns};
+        auto const& soas{ctx.graph.soas};
         auto children{node_list()};
         std::size_t index{};
 
-        for (auto member : ctx.graph.soas.members[schema]) {
+        for (auto member : soas.members[schema]) {
             auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
             FunctionDefinition const accessor{
-                .name = this->name(members.name[member]),
+                .name = this->name(soas.column_name[member]),
                 .return_type = intern_type("auto"),
                 .parameters = {parameter(
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},
@@ -360,10 +357,11 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto child_dependencies(LoweringContext& ctx, TypeId schema) -> std::vector<TypeDependencyId> {
+        auto const& soas{ctx.graph.soas};
         std::vector<TypeDependencyId> deps;
 
-        for (auto member : ctx.graph.soas.members[schema]) {
-            auto const child{ctx.semantic.nested(member)};
+        for (auto member : soas.members[schema]) {
+            auto const child{soas.nested(member)};
             if (!is_valid(child)) {
                 continue;
             }
@@ -447,19 +445,15 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto mask_field_width(LoweringContext& ctx, SoaColumnId member) -> Expr {
-        auto const& decls{ctx.semantic};
-        auto const& members{decls.soa_columns};
-        auto const& dimensions{decls.soa_mask_dimensions};
-        auto const selected{members.mask_dimensions[member]};
-        if (selected.empty()) {
+        auto const dimensions{ctx.graph.soas.column_mask_dimensions[member]};
+        if (dimensions.empty()) {
             return literal(1);
         }
 
         Expr result;
 
-        for (auto const dimension : selected) {
-            auto const extent{
-                parenthesized(raw_expr(std_types().size_t, dimensions.extent[dimension]))};
+        for (auto const dimension : dimensions) {
+            auto const extent{parenthesized(raw_expr(std_types().size_t, dimension.extent))};
             result = result ? binary(BinaryOperator::multiply, result, extent) : extent;
         }
 
@@ -467,21 +461,17 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto mask_index_expression(LoweringContext& ctx, SoaColumnId member) -> Expr {
-        auto const& decls{ctx.semantic};
-        auto const& members{decls.soa_columns};
-        auto const& dimensions{decls.soa_mask_dimensions};
-        auto const selected{members.mask_dimensions[member]};
-        auto const count{selected.size()};
+        auto const dimensions{ctx.graph.soas.column_mask_dimensions[member]};
+        auto const count{dimensions.size()};
         Expr result;
 
         for (std::size_t index{}; index < count; ++index) {
-            auto term{named(dimensions.index_name[selected[index]])};
+            auto term{named(dimensions[index].index_name)};
 
             for (auto extent_index{index + 1}; extent_index < count; ++extent_index) {
-                term =
-                    binary(BinaryOperator::multiply,
-                           term,
-                           raw_expr(std_types().size_t, dimensions.extent[selected[extent_index]]));
+                term = binary(BinaryOperator::multiply,
+                              term,
+                              raw_expr(std_types().size_t, dimensions[extent_index].extent));
             }
 
             result = index == 0 ? term : binary(BinaryOperator::add, result, term);
@@ -491,10 +481,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto field_mask_nodes(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto const& decls{ctx.semantic};
         auto const& soas{ctx.graph.soas};
-        auto const& members{decls.soa_columns};
-        auto const& dimensions{decls.soa_mask_dimensions};
         auto const& selected{soas.mask_members[schema]};
         if (selected.empty()) {
             return {};
@@ -517,7 +504,7 @@ class SoaLowering : public CppIRBuilder {
         };
 
         for (auto const member : selected) {
-            auto const name{title_case_identifier(ctx.text(members.name[member]))};
+            auto const name{title_case_identifier(ctx.text(soas.column_name[member]))};
             values.push_back({store_text(name), next_value()});
             previous = reference(this->name(name), enum_type);
             previous_width = mask_field_width(ctx, member);
@@ -537,17 +524,17 @@ class SoaLowering : public CppIRBuilder {
             .add(using_import(named_type("Base::Base")));
 
         for (auto const member : selected) {
-            auto const selected_dimensions{members.mask_dimensions[member]};
-            if (selected_dimensions.empty()) {
+            auto const dimensions{soas.column_mask_dimensions[member]};
+            if (dimensions.empty()) {
                 continue;
             }
 
-            auto const name{ctx.text(members.name[member])};
+            auto const name{ctx.text(soas.column_name[member])};
             std::vector<FunctionParameterId> parameters;
 
-            for (auto const dimension : selected_dimensions) {
-                parameters.push_back(parameter(decorate_type(std_types().i32, "", " const"),
-                                               dimensions.index_name[dimension]));
+            for (auto const dimension : dimensions) {
+                parameters.push_back(
+                    parameter(decorate_type(std_types().i32, "", " const"), dimension.index_name));
             }
 
             FunctionDefinition const function{

@@ -16,7 +16,6 @@
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/soa_columns.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -238,7 +237,6 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
         return {};
     }
 
-    auto const& members{semantic.soa_columns};
     auto& soas{graph.soas};
     auto& mapped{soas.mapped[type]};
     mapped = is_valid(soas.equivalent_type.type(type));
@@ -247,7 +245,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
     auto append = [&](TableColumn column) -> DiagnosticId {
         auto const member{column.path.back()};
         auto const& name{column.name};
-        if (!is_valid(semantic.nested(member)) && !leaves.insert(name).second) {
+        if (!is_valid(soas.nested(member)) && !leaves.insert(name).second) {
             return diagnostics.add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>(
                 {}, name);
         }
@@ -257,18 +255,18 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
     };
 
     for (auto member : soas.members[type]) {
-        auto const name{members.name[member]};
+        auto const name{soas.column_name[member]};
         if (!soas.direct[type].emplace(name, member).second) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, std::format("Table '{}' columns", str(graph.name(type))), str(name));
         }
 
-        if (members.mask_field[member]) {
+        if (soas.column_mask_field[member]) {
             soas.mask_members[type].push_back(member);
         }
 
-        mapped &= members.equivalent_member[member].has_value();
-        auto const child{semantic.nested(member)};
+        mapped &= soas.column_equivalent_member[member].has_value();
+        auto const child{soas.nested(member)};
         RETURN_IF_ERROR(append({str(name), {member}}));
         if (is_valid(child)) {
             RETURN_IF_ERROR(follow(child));

@@ -21,11 +21,30 @@ struct TableColumn {
     std::vector<SoaColumnId> path;
 };
 
+struct MaskDimension {
+    StringId index_name;
+    StringId extent;
+};
+
 struct Soas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::table>;
+    using ColumnIndexing = OneBasedIndex<SoaColumnId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
+    template <typename T>
+    using MemberColumn = IndexedColumn<T, ColumnIndexing>;
 
+    [[nodiscard]] auto append_column() -> SoaColumnId;
+
+    auto nested(SoaColumnId member) const -> TypeId {
+        auto const ref{column_type[member]};
+        auto const id{ref.type};
+        return id.kind() == LanguageKeyword::table && ref.plain() ? id : TypeId{};
+    }
+
+    /* **************************************** */
+    // Tables
+    /* **************************************** */
     ListColumn<SoaColumnId, Indexing> members;
     Column<StringId> export_specifier;
     ListColumn<FunctionId, Indexing> functions;
@@ -37,10 +56,23 @@ struct Soas {
     Column<std::optional<StringId>> field_enum_name;
     ListColumn<FunctionId, Indexing> const_view_functions;
 
+    /* **************************************** */
+    // Resolved tables
+    /* **************************************** */
     Column<std::map<StringId, SoaColumnId>> direct;
     Column<std::vector<TableColumn>> columns;
     Column<std::vector<SoaColumnId>> mask_members;
     Column<std::uint8_t> mapped;
+
+    /* **************************************** */
+    // Columns
+    /* **************************************** */
+    MemberColumn<StringId> column_name;
+    TypeExpressions<ColumnIndexing> column_type;
+    MemberColumn<std::optional<StringId>> column_equivalent_member;
+    MemberColumn<std::uint8_t> column_equivalent_accessor;
+    MemberColumn<std::uint8_t> column_mask_field;
+    ListColumn<MaskDimension, ColumnIndexing> column_mask_dimensions;
 };
 
 }

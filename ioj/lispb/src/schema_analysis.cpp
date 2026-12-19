@@ -15,6 +15,7 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
+#include <lispb/soas.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -497,7 +498,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
     auto fields{read_fields(form, LanguageKeyword::column, 2, is_schema_soa_member_properties)};
     RETURN_IF_ERROR(fields);
 
-    std::vector<SoaMaskDimensionId> mask_dimensions;
+    std::vector<MaskDimension> mask_dimensions;
     if (auto const dimensions{fields->optional(P::mask_dimensions)}) {
         if (!forms.is_list(tokens, *dimensions)) {
             return err<Result>(diagnostics.add<DiagnosticKind::mask_dimensions_must_be_a_list>(
@@ -513,38 +514,33 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
                             forms.token_span(tokens, dimension)));
             }
 
-            {
-                auto& records{semantic.soa_mask_dimensions};
-                auto const record_id{records.append()};
-                ASSIGN_OR_RETURN(records.index_name[record_id],
-                                 symbol(forms.children(dimension)[0], "mask dimension index name"));
-                ASSIGN_OR_RETURN(records.extent[record_id],
-                                 forms.text_id(diagnostics,
-                                               sources,
-                                               tokens,
-                                               forms.children(dimension)[1],
-                                               "mask dimension extent"));
-                mask_dimensions.push_back(record_id);
-            }
+            auto const parts{forms.children(dimension)};
+            MaskDimension value{};
+            ASSIGN_OR_RETURN(value.index_name, symbol(parts[0], "mask dimension index name"));
+            ASSIGN_OR_RETURN(
+                value.extent,
+                forms.text_id(diagnostics, sources, tokens, parts[1], "mask dimension extent"));
+            mask_dimensions.push_back(value);
         }
     }
 
-    auto& records{semantic.soa_columns};
-    auto const record_id{records.append()};
+    auto& soas{graph.soas};
+    auto const column{soas.append_column()};
 
-    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "column name"));
+    ASSIGN_OR_RETURN(soas.column_name[column], symbol(fields->positional(0), "column name"));
     auto type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(type_result);
-    records.type.set(record_id, *type_result);
-    ASSIGN_OR_RETURN(records.equivalent_member[record_id],
+    soas.column_type.set(column, *type_result);
+
+    ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
                      optional_string(*fields, P::equivalent_member, &SchemaAnalyzer::symbol));
-    ASSIGN_OR_RETURN(records.equivalent_accessor[record_id],
+    ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
                      boolean_or(*fields, P::equivalent_accessor));
 
-    ASSIGN_OR_RETURN(records.mask_field[record_id], boolean_or(*fields, P::mask_field));
-    records.mask_dimensions.set(record_id, mask_dimensions);
+    ASSIGN_OR_RETURN(soas.column_mask_field[column], boolean_or(*fields, P::mask_field));
+    soas.column_mask_dimensions.set(column, mask_dimensions);
 
-    return ok<Result>(record_id);
+    return ok<Result>(column);
 }
 
 auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> DiagnosticId {

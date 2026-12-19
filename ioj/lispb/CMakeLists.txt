@@ -46,8 +46,7 @@ target_sources(lispb
     src/soa_api.cpp
     src/soa_body.cpp
     src/soa_lowering.cpp
-    src/soa_mask_dimensions.cpp
-    src/soa_columns.cpp
+    src/soas.cpp
     src/source_formatter.cpp
     src/string_enum_parser.cpp
     src/type_graph.cpp

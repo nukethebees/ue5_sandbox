@@ -19,7 +19,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
-#include <lispb/soa_columns.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -106,9 +105,8 @@ class SoaApiLowering : public CppIRBuilder {
 
                     for (std::size_t column{}; column < count; ++column) {
                         append_body.add(assignment(
-                            subscript(member_call(
-                                          this_member_call("view"),
-                                          ctx.text(ctx.semantic.soa_columns.name[columns[column]])),
+                            subscript(member_call(this_member_call("view"),
+                                                  ctx.text(soas.column_name[columns[column]])),
                                       index),
                             named(function_schemas.parameter_name[parameters[column]])));
                     }
@@ -163,7 +161,6 @@ class SoaApiLowering : public CppIRBuilder {
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& soas{ctx.graph.soas};
-        auto const& members{ctx.semantic.soa_columns};
         auto result{node_list()};
 
         if (auto const equivalent{soas.equivalent_type[schema]}; is_valid(equivalent.type)) {
@@ -172,7 +169,7 @@ class SoaApiLowering : public CppIRBuilder {
             std::vector<Syntax> args;
 
             for (auto member : soas.members[schema]) {
-                auto const name{ctx.text(members.name[member])};
+                auto const name{ctx.text(soas.column_name[member])};
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
 
@@ -206,15 +203,15 @@ class SoaApiLowering : public CppIRBuilder {
             std::vector<Syntax> values;
 
             for (auto const& column : soas.columns[schema]) {
-                if (is_valid(ctx.semantic.nested(column.path.back()))) {
+                if (is_valid(soas.nested(column.path.back()))) {
                     continue;
                 }
 
                 auto value{named("value")};
 
                 for (auto member : column.path) {
-                    value = member_access(value, *members.equivalent_member[member]);
-                    if (members.equivalent_accessor[member]) {
+                    value = member_access(value, *soas.column_equivalent_member[member]);
+                    if (soas.column_equivalent_accessor[member]) {
                         value = call(value);
                     }
                 }
@@ -271,12 +268,9 @@ class SoaApiLowering : public CppIRBuilder {
             auto column{owner ? call(this->name("view")) : named("this")};
 
             for (std::size_t index{}; index < path.size(); ++index) {
-                column =
-                    call(!owner && index == 0
-                             ? pointer_member_access(
-                                   column, ctx.text(ctx.semantic.soa_columns.name[path[index]]))
-                             : member_access(column,
-                                             ctx.text(ctx.semantic.soa_columns.name[path[index]])));
+                auto const name{ctx.text(ctx.graph.soas.column_name[path[index]])};
+                column = call(!owner && index == 0 ? pointer_member_access(column, name)
+                                                   : member_access(column, name));
             }
 
             result.push_back(column);
