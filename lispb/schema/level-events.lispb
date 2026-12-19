@@ -20,10 +20,7 @@
   (value Resume :groups (tick_end)))
 
 (integer-scalar EventIndex :bit-width (- event-handle-bits event-kind-bits))
-(packed-record EventHandle
-
-  (member index EventIndex)
-  (member kind EventKind))
+(packed-record EventHandle (member index EventIndex) (member kind EventKind))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"

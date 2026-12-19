@@ -83,12 +83,6 @@ class CppIRBuilder {
 
     std::string_view type_spelling(CppTypeId type) const { return ir_.types.spelling(type); }
 
-    StringId type_spelling_id(CppTypeId type) const { return ir_.types.spelling_id(type); }
-
-    std::span<StringId const> type_dependencies(CppTypeId type) const {
-        return ir_.types.dependencies(type);
-    }
-
     NodeId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }
 
     CppFileId add_file(CppFileDefinition const& definition) { return ir_.files.add(definition); }
@@ -135,11 +129,8 @@ class CppIRBuilder {
         return ir_.save_nodes(children);
     }
 
-    NodeId if_stmt(Expr condition,
-                   ioj::IndexSpan then_block,
-                   std::optional<ioj::IndexSpan> else_block = {},
-                   bool is_constexpr = false) {
-        return ir_.if_stmt(condition, then_block, else_block, is_constexpr);
+    NodeId if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr = false) {
+        return ir_.if_stmt(condition, then_block, is_constexpr);
     }
 
     SwitchCaseId switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced = true) {
@@ -156,7 +147,6 @@ class CppIRBuilder {
 
     NodeId expr_stmt(Expr expr) { return ir_.expr_stmt(expr); }
     NodeId return_stmt(std::optional<Syntax> expr = {}) { return ir_.return_stmt(expr); }
-    NodeId assignment(Expr target, Syntax value) { return ir_.assignment(target, value); }
 
     NodeId variable(CppTypeId type,
                     Syntax name,
@@ -179,9 +169,7 @@ class CppIRBuilder {
         return ir_.variable(type, name, initializer);
     }
 
-    NodeId static_assertion(Expr condition, StringId message = {}) {
-        return ir_.static_assertion(condition, message);
-    }
+    NodeId static_assertion(Expr condition) { return ir_.static_assertion(condition); }
 
     NodeId assertion(Expr condition) { return ir_.assertion(condition); }
 
@@ -288,8 +276,6 @@ class CppIRBuilder {
     Syntax member_name(Expr object, std::string_view member) {
         return ir_.member_name(object, member);
     }
-
-    Syntax member_name(Expr object, StringId member) { return ir_.member_name(object, member); }
 
     Syntax scope_name(CppTypeId owner, std::string_view member) {
         return ir_.scope_name(owner, member);

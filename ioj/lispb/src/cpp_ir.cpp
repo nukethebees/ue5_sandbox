@@ -99,14 +99,10 @@ auto CppIR::line_comment(std::string_view text) -> NodeId {
     return ir_detail::node(NodeKind::line_comment, index);
 }
 
-auto CppIR::if_stmt(Expr condition,
-                    ioj::IndexSpan then_block,
-                    std::optional<ioj::IndexSpan> else_block,
-                    bool is_constexpr) -> NodeId {
+auto CppIR::if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr) -> NodeId {
     auto const index{if_stmt_nodes_.condition.size()};
     if_stmt_nodes_.condition.push_back(condition);
     if_stmt_nodes_.then_children.push_back(then_block);
-    if_stmt_nodes_.else_children.push_back(else_block);
     if_stmt_nodes_.is_constexpr.push_back(is_constexpr);
 
     return ir_detail::node(NodeKind::if_stmt, index);
@@ -181,10 +177,9 @@ auto CppIR::variable(std::string_view type,
     return variable(types.intern(type), strings.intern(name), initializer);
 }
 
-auto CppIR::static_assertion(Expr condition, StringId message) -> NodeId {
+auto CppIR::static_assertion(Expr condition) -> NodeId {
     auto const index{static_assert_nodes_.condition.size()};
     static_assert_nodes_.condition.push_back(condition);
-    static_assert_nodes_.message.push_back(message);
 
     return ir_detail::node(NodeKind::static_assert_, index);
 }

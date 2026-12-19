@@ -5,7 +5,6 @@
 
 (integer-scalar EntityIndex :bit-width (- entity-id-bits entity-type-bits))
 (packed-record EntityId
-
   :invalid-value 0xffffffff
   (member index EntityIndex)
   (member entity_type EntityType))

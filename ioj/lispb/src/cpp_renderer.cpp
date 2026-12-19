@@ -1684,37 +1684,13 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::line_comment:
             output += "// " + std::string{ir_.strings.view(ir_.line_comment_nodes_.text[i])};
             break;
-        case NodeKind::if_stmt: {
-            auto branch{i};
-
-            for (;;) {
-                output += ir_.if_stmt_nodes_.is_constexpr[branch] ? "if constexpr (" : "if (";
-                RETURN_IF_ERROR(expr(ir_.if_stmt_nodes_.condition[branch]));
-
-                output += ") {\n";
-                RETURN_IF_ERROR(scoped_nodes(ir_.if_stmt_nodes_.then_children[branch]));
-
-                close("}");
-                auto const otherwise{ir_.if_stmt_nodes_.else_children[branch]};
-                if (!otherwise) {
-                    break;
-                }
-
-                auto const children{ir_.nodes(*otherwise)};
-                if (children.size() == 1 && children.front().kind() == NodeKind::if_stmt) {
-                    output += " else ";
-                    branch = children.front().index();
-                    continue;
-                }
-
-                output += " else {\n";
-                RETURN_IF_ERROR(scoped_nodes(*otherwise));
-
-                close("}");
-                break;
-            }
+        case NodeKind::if_stmt:
+            output += ir_.if_stmt_nodes_.is_constexpr[i] ? "if constexpr (" : "if (";
+            RETURN_IF_ERROR(expr(ir_.if_stmt_nodes_.condition[i]));
+            output += ") {\n";
+            RETURN_IF_ERROR(scoped_nodes(ir_.if_stmt_nodes_.then_children[i]));
+            close("}");
             break;
-        }
         case NodeKind::switch_stmt: {
             output += "switch (";
             RETURN_IF_ERROR(expr(ir_.switch_stmt_nodes_.condition[i]));
@@ -1808,13 +1784,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::static_assert_:
             output += "static_assert(";
             RETURN_IF_ERROR(expr(ir_.static_assert_nodes_.condition[i]));
-
-            if (auto const message{ir_.strings.view(ir_.static_assert_nodes_.message[i])};
-                !message.empty()) {
-                output += ", \"";
-                output += escape_cpp_string(message);
-                output += '"';
-            }
 
             output += ");";
             break;

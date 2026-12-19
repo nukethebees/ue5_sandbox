@@ -108,10 +108,7 @@ class CppIR {
         return save_nodes(std::span<NodeId const>{children});
     }
 
-    auto if_stmt(Expr condition,
-                 ioj::IndexSpan then_block,
-                 std::optional<ioj::IndexSpan> else_block = {},
-                 bool is_constexpr = false) -> NodeId;
+    auto if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr = false) -> NodeId;
     auto switch_case(std::optional<Expr> label, ioj::IndexSpan body, bool braced = true)
         -> SwitchCaseId;
     auto switch_stmt(Expr condition, std::span<SwitchCaseId const> cases) -> NodeId;
@@ -146,7 +143,7 @@ class CppIR {
                   std::string_view name,
                   std::optional<Syntax> initializer = {}) -> NodeId;
 
-    auto static_assertion(Expr condition, StringId message = {}) -> NodeId;
+    auto static_assertion(Expr condition) -> NodeId;
     auto assertion(Expr condition) -> NodeId;
 
     auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::public_) -> NodeId;
@@ -451,9 +448,6 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
             break;
         case NodeKind::if_stmt:
             visit_range(if_stmt_nodes_.then_children[i]);
-            if (auto const otherwise{if_stmt_nodes_.else_children[i]}) {
-                visit_range(*otherwise);
-            }
             break;
         case NodeKind::switch_stmt: {
             auto const range{switch_stmt_nodes_.cases[i]};

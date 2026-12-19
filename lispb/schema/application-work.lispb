@@ -43,10 +43,7 @@
   :maximum (- invalid-level-index 1)
   :bit-width level-index-bits
   (code invalid :value invalid-level-index))
-(packed-record LevelHandle
-
-  (member index LevelIndex)
-  (member generation UInt16))
+(packed-record LevelHandle (member index LevelIndex) (member generation UInt16))
 (integer-scalar LaunchRequestIndex :bit-width work-payload-bits)
 (integer-scalar ErrorHandle :bit-width work-payload-bits)
 (tagged-union ApplicationWork

@@ -56,7 +56,6 @@
   (value switch_stmt)
   (value expr_stmt)
   (value return_stmt)
-  (value assignment_stmt)
   (value variable_declaration_stmt)
   (value static_assert_)
   (value access_specifier)
@@ -81,11 +80,7 @@
   (value bits_16 :value 4)
   (value bits_32 :value 5)
   (value bits_64 :value 6))
-(packed-record IntegerType
-
-  :invalid-value 0xff
-  (member width IntegerWidth)
-  (member is_signed bool))
+(packed-record IntegerType :invalid-value 0xff (member width IntegerWidth) (member is_signed bool))
 
 (packed-record FunctionFlags (packed-flags is_constexpr is_nodiscard))
 

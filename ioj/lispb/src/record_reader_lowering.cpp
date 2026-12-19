@@ -282,7 +282,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
 
             body.add(if_stmt(
-                condition, save_nodes({expr_stmt(call(named("check"), group.checks))}), {}, true));
+                condition, save_nodes({expr_stmt(call(named("check"), group.checks))}), true));
         }
 
         return add_function({

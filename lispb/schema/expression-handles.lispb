@@ -4,11 +4,7 @@
 (define handle-bits 32)
 
 (integer-scalar ExprIndex :bit-width (- handle-bits expr-kind-bits))
-(packed-record ExprHandle
-
-  :invalid-value 0xffffffff
-  (member index ExprIndex)
-  (member kind ExprKind))
+(packed-record ExprHandle :invalid-value 0xffffffff (member index ExprIndex) (member kind ExprKind))
 
 (packed-record LeafDataHandle (member index LeafDataIndex) (member kind ExprKind))
 
