@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
+#include <ioj/math_types.h>
 #include <ioj/sim/combat_statistics.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_history.h>
@@ -37,12 +38,14 @@ class EntityLedger {
                        Team team,
                        Health health,
                        std::span<EntityId> ids);
-    void record_deaths(std::span<Team const> teams,
-                       EntityDeathInfo::CompactConstView deaths,
-                       SimTick tick);
+    void record_death(std::span<Team const> teams,
+                      EntityId victim,
+                      EntityId killer,
+                      Vector3f location,
+                      SimTick tick,
+                      EntityDeathInfo& deaths);
 
     // Index issued identities with history_index(). Unissued slots are unused.
-    // Death metadata describes the latest death recorded for that identity.
     auto history() const noexcept -> EntityHistory::CompactConstView {
         return history_.const_view();
     }

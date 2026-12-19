@@ -91,41 +91,35 @@ void EntityLedger::record_spawns(std::span<Team> team_slots,
                        std::views::repeat(health, ids.size()),
                        ids);
 }
-void EntityLedger::record_deaths(std::span<Team const> teams,
-                                 EntityDeathInfo::CompactConstView const deaths,
-                                 SimTick const tick) {
-    auto const count{deaths.num()};
-    auto const victims{deaths.victims()};
-    auto const killers{deaths.killers()};
-    auto const reasons{deaths.reasons()};
-    auto const locations{deaths.locations()};
+
+void EntityLedger::record_death(std::span<Team const> teams,
+                                EntityId const victim,
+                                EntityId const killer,
+                                Vector3f const location,
+                                SimTick const tick,
+                                EntityDeathInfo& deaths) {
+    auto const row{require_history_index(victim)};
     auto const history{history_.view()};
     auto const life_states{history.life_state()};
-    auto const death_ticks{history.death_ticks()};
-    auto const death_locations{history.death_locations()};
-    auto const kills{history.kills()};
+    assert(life_states[row] == LifeState::Alive);
 
-    for (std::uint32_t index{}; index < count; ++index) {
-        auto const victim{victims[index]};
-        auto const row{require_history_index(victim)};
+    auto const reason{killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown};
+    life_states[row] = static_cast<LifeState>(reason);
+    history.death_ticks()[row] = tick;
+    history.death_locations()[row] = location;
 
-        auto const alive{life_states[row] == LifeState::Alive};
-        if (is_team_agent(victim.entity_type())) {
-            statistics_.record_death(teams[team_agent_index(victim)], victim.entity_type(), alive);
-        }
-        life_states[row] = static_cast<LifeState>(reasons[index]);
-        death_ticks[row] = tick;
-        death_locations[row] = locations[index];
-        auto const killer{killers[index]};
-        if (!killer.is_valid()) {
-            continue;
-        }
-        auto const killer_row{require_history_index(killer)};
-        ++kills[killer_row];
+    if (is_team_agent(victim.entity_type())) {
+        statistics_.record_death(teams[team_agent_index(victim)], victim.entity_type());
+    }
+
+    if (killer.is_valid()) {
+        ++history.kills()[require_history_index(killer)];
         if (is_team_agent(killer.entity_type())) {
             statistics_.record_kill(teams[team_agent_index(killer)]);
         }
     }
+
+    deaths.add(reason, victim, killer, location);
 }
 
 auto EntityLedger::kills(EntityId const id) const -> KillCount {

@@ -10,7 +10,7 @@ class CombatStatistics {
     void reset() noexcept;
 
     void record_spawn(Team team, EntityType type, bool alive) noexcept;
-    void record_death(Team team, EntityType type, bool was_alive) noexcept;
+    void record_death(Team team, EntityType type) noexcept;
     void record_kill(Team killer_team) noexcept;
 
     [[nodiscard]] auto alive_count() const noexcept -> std::int32_t;
