@@ -16,7 +16,9 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
+#include <cmath>
 #include <format>
+#include <limits>
 #include <set>
 #include <span>
 #include <vector>
@@ -88,17 +90,54 @@ auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) ->
                 }
                 return {};
             }
-            case LanguageKeyword::floating_point:
-                if (propagate) {
-                    value = {InitializerKind::float64,
-                             static_cast<std::uint32_t>(payloads.float64_values.size())};
-                    payloads.float64_values.push_back(0.0);
-                } else if (kind != InitializerKind::float64 && kind != InitializerKind::float32 &&
-                           kind != InitializerKind::integer) {
-                    return diagnostics.add<DiagnosticKind::requires_a_numeric_initializer>(
-                        {}, context());
+            case LanguageKeyword::floating_point: {
+                auto const normalize =
+                    [&]<typename Float>(InitializerKind destination,
+                                        std::vector<Float>& column) -> DiagnosticId {
+                    if (kind == destination) {
+                        return {};
+                    }
+
+                    Float result{};
+                    switch (kind) {
+                        case InitializerKind::type_default:
+                            break;
+                        case InitializerKind::integer: {
+                            auto const number{payloads.integers[value.index]};
+                            result = static_cast<Float>(number.magnitude);
+                            if (number.negative) {
+                                result = -result;
+                            }
+                            break;
+                        }
+                        case InitializerKind::float32:
+                            result = payloads.float32_values[value.index];
+                            break;
+                        case InitializerKind::float64: {
+                            auto const number{payloads.float64_values[value.index]};
+                            if (std::abs(number) > std::numeric_limits<Float>::max()) {
+                                return diagnostics
+                                    .add<DiagnosticKind::initializer_exceeds_float_range>(
+                                        {}, context());
+                            }
+                            result = static_cast<Float>(number);
+                            break;
+                        }
+                        default:
+                            return diagnostics.add<DiagnosticKind::requires_a_numeric_initializer>(
+                                {}, context());
+                    }
+
+                    value = {destination, static_cast<std::uint32_t>(column.size())};
+                    column.push_back(result);
+                    return {};
+                };
+
+                if (graph.float_formats[row] == LanguageKeyword::ieee754_binary32) {
+                    return normalize(InitializerKind::float32, payloads.float32_values);
                 }
-                return {};
+                return normalize(InitializerKind::float64, payloads.float64_values);
+            }
             case LanguageKeyword::record:
                 if (propagate && !records.packed[row] && records.constructor_members[row].empty()) {
                     return {};

@@ -70,7 +70,6 @@
       (schema_enumerator_properties schema_enum_declarations schema_integer_code_properties
         schema_enum_array_properties))
     (form "form" (schema_type_ref_properties))
-    (ieee754_binary16 "ieee754-binary16" (schema_float_format))
     (ieee754_binary32 "ieee754-binary32" (schema_float_format))
     (ieee754_binary64 "ieee754-binary64" (schema_float_format))
     (signed_ "signed" (schema_integer_scalar_properties))

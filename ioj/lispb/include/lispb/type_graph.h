@@ -27,6 +27,7 @@ class TypeGraph {
     Enums enums;
     EnumArrays enum_arrays;
     IntegerScalars integer_scalars;
+    std::vector<LanguageKeyword> float_formats;
     Records records;
     Soas soas;
     TaggedUnions tagged_unions;

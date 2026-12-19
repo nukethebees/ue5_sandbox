@@ -348,7 +348,8 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             detail::append_defaults(rows.member_ranges, rows.equivalent_type);
             break;
         }
-        case LanguageKeyword::integer_scalar:
+        case LanguageKeyword::floating_point:
+            float_formats.emplace_back();
             break;
         default:
             break;
