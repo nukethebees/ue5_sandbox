@@ -568,14 +568,6 @@ auto CppIR::subscript(Expr object, Expr index) -> Expr {
     return dependent_expression(result);
 }
 
-auto CppIR::address_of(Syntax symbol) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::unary, unary_exprs_.operation.size())};
-    unary_exprs_.operation.push_back(UnaryOperator::address_of);
-    unary_exprs_.operand.push_back(symbol);
-
-    return dependent_expression(result);
-}
-
 auto CppIR::binary(BinaryOperator operation, Expr left, Expr right) -> Expr {
     auto const result{expr_detail::handle(ExprKind::binary, binary_exprs_.operation.size())};
     binary_exprs_.operation.push_back(operation);

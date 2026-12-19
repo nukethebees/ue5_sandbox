@@ -289,7 +289,6 @@ class CppIR {
     }
 
     auto unary(UnaryOperator operation, Expr operand) -> Expr;
-    auto address_of(Syntax symbol) -> Expr;
     auto subscript(Expr object, Expr index) -> Expr;
     auto binary(BinaryOperator operation, Expr left, Expr right) -> Expr;
 

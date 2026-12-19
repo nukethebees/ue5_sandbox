@@ -45,7 +45,7 @@
 
 (enum UnaryOperator
   :helpers (to-serialized-string)
-  (serialized-values (logical_not "!") (address_of "&") (negate "-")))
+  (serialized-values (logical_not "!") (negate "-")))
 
 (enum NodeKind
   (value invalid)

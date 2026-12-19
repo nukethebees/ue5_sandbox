@@ -821,13 +821,11 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
         case ExprKind::parenthesized:
             return integer_constant(ir_.parenthesized_exprs_.operand[index]);
         case ExprKind::unary: {
-            auto const operand{ir_.unary_exprs_.operand[index]};
-            if (ir_.unary_exprs_.operation[index] != UnaryOperator::negate ||
-                operand.kind() != SyntaxKind::expression) {
+            if (ir_.unary_exprs_.operation[index] != UnaryOperator::negate) {
                 return std::nullopt;
             }
 
-            auto result{integer_constant(operand.expression())};
+            auto result{integer_constant(ir_.unary_exprs_.operand[index])};
             if (!result) {
                 return std::nullopt;
             }

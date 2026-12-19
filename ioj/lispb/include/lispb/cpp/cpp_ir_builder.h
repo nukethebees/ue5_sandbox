@@ -327,8 +327,6 @@ class CppIRBuilder {
 
     Expr unary(UnaryOperator operation, Expr operand) { return ir_.unary(operation, operand); }
 
-    Expr address_of(Syntax symbol) { return ir_.address_of(symbol); }
-
     Expr subscript(Expr object, Expr index) { return ir_.subscript(object, index); }
 
     Expr binary(BinaryOperator operation, Expr left, Expr right) {
