@@ -841,9 +841,9 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
         if (nested_head == LanguageKeyword::member) {
             RETURN_IF_ERROR(analyze_record_member(record_id, declaration, packed, projected));
         } else if (nested_head == P::constructor) {
-            if (!projected) {
-                return diagnostics.add<DiagnosticKind::constructor_requires_an_s7_projection>(
-                    forms.token_span(tokens, declaration));
+            if (packed) {
+                return diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
+                    forms.token_span(tokens, declaration), "constructor");
             }
 
             if (constructor != FormId{}) {
@@ -856,7 +856,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     }
 
     records.member_ranges[row] = declaration_range(start, records.member_name.size());
-    if (constructor != FormId{}) {
+    if (!packed) {
         RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
     }
 

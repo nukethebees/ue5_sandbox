@@ -8,6 +8,7 @@
 #include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
+#include <lispb/schema_range.h>
 #include <lispb/type_expressions.h>
 
 #include <cassert>
@@ -32,6 +33,7 @@ struct Records {
     std::vector<std::uint8_t> packed;
     std::vector<lispb::LanguageKeyword> comparison;
     std::vector<ioj::IndexSpan> member_ranges;
+    ListColumn<std::uint32_t> constructor_members;
 
     std::vector<StringId> member_name;
     TypeExpressions member_type;

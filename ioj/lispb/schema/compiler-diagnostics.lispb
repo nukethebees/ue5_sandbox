@@ -69,8 +69,6 @@
     "S7 field minimum exceeds maximum")
   (diagnostic diagnostic_no_arguments expected_equality_or_three_way
     "expected equality or three-way")
-  (diagnostic diagnostic_no_arguments constructor_requires_an_s7_projection
-    "constructor requires an S7 projection")
   (diagnostic diagnostic_no_arguments duplicate_record_constructor "duplicate record constructor")
   (diagnostic diagnostic_no_arguments duplicate_constructor_argument
     "duplicate constructor argument")
@@ -197,8 +195,6 @@
     "Generated output file must not be a symbolic link: {}")
   (diagnostic diagnostic_string duplicate_module "duplicate module '{}'")
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
-  (diagnostic diagnostic_string record_positional_constructor_must_require_every_field
-    "Record '{}' positional constructor must require every field")
   (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
   (diagnostic diagnostic_string missing_or_unsupported_input "missing or unsupported input: {}")
   (diagnostic diagnostic_string invalid_cpp_export "Invalid C++ export '{}'")
@@ -312,8 +308,10 @@
     "Failed while writing generated file: {} ({})")
   (diagnostic diagnostic_string_string record_has_ambiguous_field
     "Record '{}' has ambiguous field '{}'")
-  (diagnostic diagnostic_string_string record_optional_field_has_no_default
-    "Record '{}' optional field '{}' has no default")
+  (diagnostic diagnostic_string_string unknown_constructor_member
+    "Record '{}' has unknown constructor member '{}'")
+  (diagnostic diagnostic_string_string omitted_member_requires_initializer
+    "Record '{}' omitted member '{}' requires an initializer")
   (diagnostic diagnostic_string_string cannot_open "cannot open {} ({})")
   (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
   (diagnostic diagnostic_string_string missing_cpp_owner
@@ -348,8 +346,6 @@
   (diagnostic diagnostic_string_string implicit_enumerator_overflow
     "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
 
-  (diagnostic diagnostic_string_string_string record_has_constructor_argument
-    "Record '{}' has {} constructor argument '{}'")
   (diagnostic diagnostic_string_string_string missing_s7_default
     "Record '{}' field '{}' has no S7 default for '{}'")
 

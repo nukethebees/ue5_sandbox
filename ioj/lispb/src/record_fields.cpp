@@ -6,7 +6,6 @@
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
@@ -18,6 +17,7 @@
 #include <format>
 #include <set>
 #include <span>
+#include <vector>
 
 namespace lispb {
 
@@ -51,16 +51,6 @@ auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaIn
     -> bool {
     return value.kind == InitializerKind::target &&
            strings.view(semantic.initializers.texts[value.index]) == ":none";
-}
-
-auto required_field(S7Projection const& projection, StringId name, SchemaInitializer value)
-    -> bool {
-    if (projection.constructor_mode == ConstructorMode::inferred) {
-        return projection.positional || value.kind == InitializerKind::absent;
-    }
-
-    return projection.constructor_mode == ConstructorMode::all ||
-           std::ranges::contains(projection.constructor_names, name);
 }
 
 auto needs_construction(Records const& records, std::uint32_t member) -> bool {
@@ -119,84 +109,59 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
     }
 
-    return records.s7_projection[row] ? validate_projection(record) : DiagnosticId{};
+    return {};
 }
 
 auto SchemaAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
     auto& records{graph.records};
-    auto& projection{*records.s7_projection[record.index()]};
-    auto const arguments{forms.children(constructor).subspan(1)};
+    auto const inferred{constructor == FormId{}};
+    auto const arguments{inferred ? std::span<FormId const>{}
+                                  : forms.children(constructor).subspan(1)};
+    bool all{};
     if (arguments.size() == 1 &&
         forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::quote) {
         auto const quoted{forms.children(arguments.front())};
-        if (quoted.size() == 2 && forms.is_bare(tokens, quoted[1]) &&
-            tokens.keyword(forms.token(quoted[1])) == LanguageKeyword::all) {
-            projection.constructor_mode = ConstructorMode::all;
-            return {};
-        }
+        all = quoted.size() == 2 && forms.is_bare(tokens, quoted[1]) &&
+              tokens.keyword(forms.token(quoted[1])) == LanguageKeyword::all;
     }
 
-    projection.constructor_mode = ConstructorMode::named;
     auto const members{records.members(record)};
-    for (auto const form : arguments) {
-        auto const span{forms.token_span(tokens, form)};
-        auto const key{symbol(form, "constructor argument")};
-        RETURN_IF_ERROR(key);
+    std::vector<std::uint32_t> selected;
+    if (!inferred && !all) {
+        for (auto const form : arguments) {
+            auto const span{forms.token_span(tokens, form)};
+            auto const key{symbol(form, "constructor argument")};
+            RETURN_IF_ERROR(key);
 
-        auto const member{std::ranges::find(
-            members, *key, [&](std::uint32_t id) { return records.member_name[id]; })};
-        if (member == members.end() || records.member_s7[*member].flags.exclude()) {
-            return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                span,
+            auto const member{std::ranges::find(
+                members, *key, [&](std::uint32_t id) { return records.member_name[id]; })};
+            if (member == members.end()) {
+                return diagnostics.add<DiagnosticKind::unknown_constructor_member>(
+                    span, declaration_name(record), str(*key));
+            }
+
+            if (std::ranges::contains(selected, *member)) {
+                return diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span);
+            }
+
+            selected.push_back(*member);
+        }
+    }
+
+    for (auto const member : members) {
+        auto const absent{records.member_initializer[member].kind == InitializerKind::absent};
+        if (all || (inferred && absent)) {
+            selected.push_back(member);
+        } else if (absent && !std::ranges::contains(selected, member)) {
+            return diagnostics.add<DiagnosticKind::omitted_member_requires_initializer>(
+                forms.token_span(tokens, constructor),
                 declaration_name(record),
-                member == members.end() ? "unknown" : "excluded",
-                str(*key));
-        }
-
-        if (std::ranges::contains(projection.constructor_names, *key)) {
-            return diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span);
-        }
-
-        projection.constructor_names.push_back(*key);
-    }
-
-    return {};
-}
-
-auto SchemaAnalyzer::validate_projection(TypeId record) -> DiagnosticId {
-    auto const& records{graph.records};
-    auto const& projection{*records.s7_projection[record.index()]};
-    auto const name{declaration_name(record)};
-
-    for (auto const member : records.members(record)) {
-        if (records.member_s7[member].flags.exclude()) {
-            continue;
-        }
-
-        auto const key{records.member_name[member]};
-        auto const value{scheme_default(graph, member)};
-        if (value.kind == InitializerKind::type_default) {
-            return diagnostics.add<DiagnosticKind::missing_s7_default>(
-                {}, name, str(key), str(graph.name(records.member_type.type(member))));
-        }
-
-        if (required_field(projection, key, value)) {
-            continue;
-        }
-
-        if (projection.positional) {
-            return diagnostics
-                .add<DiagnosticKind::record_positional_constructor_must_require_every_field>({},
-                                                                                             name);
-        }
-
-        if (value.kind == InitializerKind::absent) {
-            return diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
-                {}, name, str(key));
+                str(records.member_name[member]));
         }
     }
 
+    records.constructor_members.set(record.index(), selected);
     return {};
 }
 }
