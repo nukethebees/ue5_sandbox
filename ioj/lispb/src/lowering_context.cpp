@@ -9,7 +9,6 @@
 #include <lispb/type_graph.h>
 
 #include <cassert>
-#include <optional>
 #include <string>
 
 namespace lispb::cpp::detail {
@@ -24,11 +23,6 @@ auto LoweringContext::resolve(TypeExpression expression) const -> CppTypeId {
 
 auto LoweringContext::text(StringId value) const -> std::string {
     return std::string{ir.strings.view(value)};
-}
-
-auto LoweringContext::optional_text(std::optional<StringId> value) const
-    -> std::optional<std::string> {
-    return value ? std::optional{text(*value)} : std::nullopt;
 }
 
 }

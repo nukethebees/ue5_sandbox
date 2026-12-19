@@ -216,21 +216,18 @@ class EnumLowering : public CppIRBuilder {
             }
         }
 
-        auto const name{ctx.text(ctx.graph.name(schema))};
         std::vector<std::string> names;
         names.reserve(values.size());
 
         auto const count{values.size()};
         for (std::size_t i{}; i < count; ++i) {
             auto const value{dense.empty() ? values[i] : dense[i]};
-            auto const value_name{ctx.text(enums.enumerator_name[value])};
-            names.push_back(
-                category == "Serialized"
-                    ? ctx.optional_text(enums.enumerator_serialized_name[value])
-                          .value_or(std::format("<invalid {}>", name))
-                : category == "Display"
-                    ? ctx.optional_text(enums.enumerator_display_name[value]).value_or(value_name)
-                    : value_name);
+            auto const display{enums.enumerator_display_name[value]};
+            auto const spelling{category == "Serialized" ? enums.spelling(value)
+                                : category == "Display" && display.value
+                                    ? display
+                                    : enums.enumerator_name[value]};
+            names.push_back(ctx.text(spelling));
         }
 
         return enum_strings_specialization(
@@ -435,12 +432,7 @@ class EnumLowering : public CppIRBuilder {
         for (auto const value : enums.values(schema)) {
             auto const code{enums.enumerator_code[value]};
             auto const value_name{ctx.text(enums.enumerator_name[value])};
-            auto const serialized{enums.enumerator_serialized_name[value]};
-            if (!serialized) {
-                continue;
-            }
-
-            std::string key{ctx.text(*serialized)};
+            auto key{ctx.text(enums.enumerator_serialized_name[value])};
             indexed = indexed && code == SignedMagnitude{entries.size()};
             entries.push_back({std::move(key), scope_member(named_type(name), value_name)});
         }
@@ -524,19 +516,6 @@ class EnumLowering : public CppIRBuilder {
 };
 
 } // namespace
-
-auto enum_count_specialization(LoweringContext& ctx, CppTypeId enum_type, std::size_t const count)
-    -> NodeId {
-    return EnumLowering{ctx.ir}.enum_count_specialization(enum_type, count);
-}
-
-auto enum_strings_specialization(LoweringContext& ctx,
-                                 std::string_view qualified,
-                                 std::string_view category,
-                                 std::span<std::string const> names) -> ErrorOr<NodeId> {
-    return EnumLowering{ctx.ir}.enum_strings_specialization(
-        ctx.diagnostics, qualified, category, names);
-}
 
 auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
     return EnumLowering{ctx.ir}.lower_enum(ctx, schema);

@@ -79,35 +79,27 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>> {
-    using Result = ErrorOr<std::vector<StringId>>;
-
+auto SchemaAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     auto const& enums{graph.enums};
-    auto const values{enums.values(enumeration)};
-
-    std::vector<StringId> names;
-    names.reserve(values.size());
-    std::set<StringId> seen;
-
-    for (auto const value : values) {
-        auto const name{
-            enums.enumerator_serialized_name[value].value_or(enums.enumerator_name[value])};
+    for (auto value : enums.values(enumeration)) {
+        auto const name{enums.spelling(value)};
         auto const key{diagnostics.strings().view(name)};
         if (key.empty() ||
             key.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
                 std::string_view::npos) {
-            return err<Result>(diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key));
+            return diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key);
         }
 
-        if (!seen.insert(name).second) {
-            return err<Result>(diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
+        auto const previous{declaration_ids<EnumeratorId>(declaration_range(
+            enums.value_ranges[enumeration].offset, Enums::EnumeratorIndexing::offset(value)))};
+        if (std::ranges::contains(
+                previous, name, [&](EnumeratorId prior) { return enums.spelling(prior); })) {
+            return diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key);
         }
-
-        names.push_back(name);
     }
 
-    return ok<Result>(std::move(names));
+    return {};
 }
 
 auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
@@ -117,8 +109,7 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
             RETURN_IF_ERROR(validate_enum_array(type));
             auto& arrays{graph.enum_arrays};
             if (arrays.s7_projection[type]) {
-                ASSIGN_OR_RETURN(arrays.field_names[type],
-                                 enum_array_field_names(arrays.index_type.type(type)));
+                return validate_enum_array_keys(arrays.index_type.type(type));
             }
             return {};
         }
@@ -335,8 +326,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::enum_array: {
             auto& rows{enum_arrays};
 
-            detail::append_defaults(
-                rows.s7_projection, rows.field_names, rows.index_type, rows.value_type);
+            detail::append_defaults(rows.s7_projection, rows.index_type, rows.value_type);
             break;
         }
         case LanguageKeyword::record: {

@@ -25,6 +25,11 @@ struct Enums {
 
     [[nodiscard]] auto append_enumerator() -> EnumeratorId;
 
+    auto spelling(EnumeratorId value) const -> StringId {
+        auto const serialized{enumerator_serialized_name[value]};
+        return serialized.value ? serialized : enumerator_name[value];
+    }
+
     auto distinct_members(TypeId id, StringId group) const -> std::vector<EnumeratorId>;
 
     auto values(TypeId id) const { return declaration_ids<EnumeratorId>(value_ranges[id]); }
@@ -41,8 +46,8 @@ struct Enums {
 
     EnumeratorColumn<StringId> enumerator_name;
     EnumeratorColumn<SignedMagnitude> enumerator_code;
-    EnumeratorColumn<std::optional<StringId>> enumerator_display_name;
-    EnumeratorColumn<std::optional<StringId>> enumerator_serialized_name;
+    EnumeratorColumn<StringId> enumerator_display_name;
+    EnumeratorColumn<StringId> enumerator_serialized_name;
     ListColumn<StringId, EnumeratorIndexing> enumerator_groups;
 
     ListColumn<StringId, Indexing> contiguous_groups;

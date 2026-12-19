@@ -505,9 +505,25 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::
         }
     }
 
-    ASSIGN_OR_RETURN(enums.enumerator_display_name[id], optional_string(value, P::display_name));
-    ASSIGN_OR_RETURN(enums.enumerator_serialized_name[id],
-                     optional_string(value, P::serialized_name));
+    auto read_name = [&](P key, StringId& destination) -> DiagnosticId {
+        if (auto form{value.optional(key)}) {
+            auto name{text_id(*form, to_serialized_string(key))};
+            RETURN_IF_ERROR(name);
+            if (!name->value) {
+                return diagnostics.add<DiagnosticKind::must_not_be_empty>(
+                    forms.token_span(tokens, *form),
+                    std::format("Enum '{}' value '{}' {} name",
+                                declaration_name(owner),
+                                str(enums.enumerator_name[id]),
+                                key == P::display_name ? "display" : "serialized"));
+            }
+            destination = *name;
+        }
+        return {};
+    };
+
+    RETURN_IF_ERROR(read_name(P::display_name, enums.enumerator_display_name[id]));
+    RETURN_IF_ERROR(read_name(P::serialized_name, enums.enumerator_serialized_name[id]));
 
     auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);

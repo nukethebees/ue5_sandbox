@@ -45,8 +45,8 @@ class EnumArrayLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
 
-        for (auto const field : ctx.graph.enum_arrays.field_names[array]) {
-            names.push_back(string_literal(field));
+        for (auto field : ctx.graph.enums.values(arrays.index_type.type(array))) {
+            names.push_back(string_literal(ctx.graph.enums.spelling(field)));
         }
 
         NodeListBuilder schema;

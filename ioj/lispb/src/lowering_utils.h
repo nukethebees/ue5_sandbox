@@ -18,13 +18,6 @@
 
 namespace lispb::cpp::detail {
 
-auto enum_count_specialization(LoweringContext& ctx, CppTypeId enum_type, std::size_t count)
-    -> NodeId;
-auto enum_strings_specialization(LoweringContext& ctx,
-                                 std::string_view qualified,
-                                 std::string_view category,
-                                 std::span<std::string const> names) -> ErrorOr<NodeId>;
-
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax;
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;

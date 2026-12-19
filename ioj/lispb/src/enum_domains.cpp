@@ -61,23 +61,12 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                     {}, name, spelling, ordinal);
         }
 
-        if (auto display{enums.enumerator_display_name[value]};
-            display && diagnostics.strings().view(*display).empty()) {
-            return diagnostics.add<DiagnosticKind::must_not_be_empty>(
-                {}, std::format("{} value '{}' display name", ctx, spelling));
-        }
-
-        if (auto label{enums.enumerator_serialized_name[value]}) {
-            if (diagnostics.strings().view(*label).empty()) {
-                return diagnostics.add<DiagnosticKind::must_not_be_empty>(
-                    {}, std::format("{} value '{}' serialized name", ctx, spelling));
-            }
-
+        if (auto const label{enums.enumerator_serialized_name[value]}; label.value) {
             if (std::ranges::contains(previous, label, [&](EnumeratorId prior) {
                     return enums.enumerator_serialized_name[prior];
                 })) {
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                    {}, ctx + " serialized names", diagnostics.strings().view(*label));
+                    {}, ctx + " serialized names", diagnostics.strings().view(label));
             }
         } else if (serialized) {
             return diagnostics.add<DiagnosticKind::value_requires_a_serialized_name>(

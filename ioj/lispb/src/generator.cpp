@@ -138,7 +138,8 @@ auto scheme_constructors(Diagnostics& diagnostics,
         auto const& projection{*projection_of(type)};
 
         if (type.kind() == LanguageKeyword::enum_array) {
-            for (auto const name : graph.enum_arrays.field_names[type]) {
+            for (auto value : graph.enums.values(graph.enum_arrays.index_type.type(type))) {
+                auto const name{graph.enums.spelling(value)};
                 std::format_to(
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }

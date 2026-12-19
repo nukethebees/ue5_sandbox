@@ -92,8 +92,7 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
                 auto const& enums{graph.enums};
                 for (auto const value : enums.values(enumeration)) {
                     result += " `'";
-                    result += strings.view(enums.enumerator_serialized_name[value].value_or(
-                        enums.enumerator_name[value]));
+                    result += strings.view(enums.spelling(value));
                     result += '`';
                 }
             }

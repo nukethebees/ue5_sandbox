@@ -76,7 +76,7 @@ struct SchemaAnalyzer {
     auto str(StringId id) const -> std::string;
     auto declaration_name(TypeId id) const -> std::string;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
-    auto enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>>;
+    auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
     auto resolve_table(TypeId type) -> DiagnosticId;
