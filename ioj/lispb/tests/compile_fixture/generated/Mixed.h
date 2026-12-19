@@ -3,58 +3,56 @@
 
 #pragma once
 
+#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/packed_value.h"
 #include "ioj/s7/record_schema.h"
 #include "Records.h"
-#include "SignatureSecond.h"
 
 #include <array>
 #include <compare>
 #include <cstdint>
 #include <string_view>
-
-namespace codegen_compile_fixture {
-struct ApiPair;
-} // namespace codegen_compile_fixture
-#include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::mixed {
-struct MethodConsumer;
-
-struct MethodProvider;
-
-struct MethodCount;
-
-struct Payload;
-
 struct CrossSettings {
     static constexpr std::array<std::string_view, 1> member_names{"actor"};
 
     ActorSettings actor{};
 };
 
-struct DefaultValue {
-    int value{7};
+struct Uninitialized {
+    int value;
 };
 
-struct DefaultReference {
-    int value{9};
+struct ValueDefaults {
+    bool operator==(ValueDefaults const&) const = default;
+
+    int uninitialized;
+    int zero{};
+    int seven{7};
 };
 
-struct DefaultPointer {};
+struct SpanValue {
+    auto operator<=>(SpanValue const&) const = default;
 
-struct DefaultArguments {
-    int value(DefaultValue value = {});
-
-    int reference(DefaultReference const& value = {});
-
-    bool pointer(DefaultPointer* value = nullptr);
-
-    void cross(second::B value = {});
+    std::int32_t offset{0};
+    std::int32_t count{0};
 };
 
-struct MethodProvider {
-    MethodConsumer consumer();
+struct Position {
+    float x;
+    float y;
+};
+
+struct Payload {
+    Position position;
+};
+
+struct Packet {
+    Payload payload;
+};
+
+struct EventPayload {
+    Packet data;
 };
 
 using KindUnderlying = std::uint8_t;
@@ -76,123 +74,6 @@ inline constexpr MinMax<codegen_compile_fixture::mixed::Kind>
 } // namespace ioj
 
 namespace codegen_compile_fixture::mixed {
-struct Position {
-    float x;
-    float y;
-};
-
-struct Payload {
-    Position position;
-};
-
-struct MethodCount;
-
-namespace detail {
-using MethodCountBase = ioj::PackedValueBase<MethodCount, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-
-struct MethodCount : detail::MethodCountBase {
-  public:
-    // Storage
-    using Base = detail::MethodCountBase;
-    using packed_integer_tag = ioj::packed::ScalarTag;
-
-    // value
-    using value_type = std::uint8_t;
-    static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
-        value_layout{};
-
-    constexpr MethodCount() noexcept = default;
-    constexpr explicit MethodCount(value_type const value) noexcept
-        : Base{value} {}
-
-    [[nodiscard]] constexpr auto operator<=>(MethodCount const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
-        return true;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
-        return extract<decltype(value_layout)>();
-    }
-    constexpr void set_value(value_type const value) noexcept {
-        insert<decltype(value_layout)>(value);
-    }
-};
-
-static_assert(ioj::valid_packed_value_layout<MethodCount>());
-
-struct MethodConsumer {
-    MethodProvider make();
-
-    void accept(MethodProvider value);
-
-    auto ref() -> MethodProvider const&;
-
-    Kind mode();
-
-    Payload raw();
-
-    MethodCount const& count();
-};
-
-struct PointerFactory {
-    [[nodiscard]] static constexpr void* empty_pointer() { return nullptr; }
-
-    MethodProvider* pointer() { return nullptr; }
-
-    MethodProvider& ref(MethodProvider& value) { return value; }
-};
-
-struct MethodArgument {};
-
-struct ValueFactory {
-    auto make() -> MethodProvider { return {}; }
-
-    void accept(MethodArgument value) { (void)value; }
-
-    ValueFactory self() { return *this; }
-};
-
-struct CrossModuleReader {
-    ApiPair make();
-
-    void accept(ApiPair const& value);
-
-    auto pointer() -> ApiPair*;
-};
-
-struct Uninitialized {
-    int value;
-};
-
-struct ValueDefaults {
-    bool operator==(ValueDefaults const&) const = default;
-
-    [[nodiscard]] bool valid() const noexcept;
-
-    int uninitialized;
-    int zero{};
-    int seven{7};
-};
-
-struct SpanValue {
-    auto operator<=>(SpanValue const&) const = default;
-
-    [[nodiscard]] constexpr std::int32_t end() const noexcept { return offset + count; }
-
-    std::int32_t offset{0};
-    std::int32_t count{0};
-};
-
-struct Packet {
-    Payload payload;
-};
-
-struct EventPayload {
-    Packet data;
-};
-
 struct Event {
     Kind tag;
     EventPayload payload;
@@ -201,20 +82,12 @@ struct Event {
 struct NamespaceLookup {
     std::array<Position, 2> local;
     ApiPair parent;
-    second::B sibling;
 };
 
 struct HiddenLookup {
     int position{7};
     Position token{};
     int mixed{0};
-};
-
-struct ParameterLookup {
-    static Position select(int mixed, Position value) {
-        (void)mixed;
-        return value;
-    }
 };
 } // namespace codegen_compile_fixture::mixed
 namespace ioj::s7 {

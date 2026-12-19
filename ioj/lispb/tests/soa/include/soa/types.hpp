@@ -923,19 +923,10 @@ struct Schema
 /* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
-    float x_at(std::uint32_t index) const;
 };
 struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
-    float x_at(std::uint32_t index) const;
-    void shift_x(float amount) {
-        auto xs = this->xs();
-        auto const count = num();
-        for (std::uint32_t i{}; i < count; ++i) {
-            xs[i] += amount;
-        }
-    }
 };
 
 /* **************************************** */
@@ -955,21 +946,12 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
 /* **************************************** */
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
-    float x_at(std::uint32_t index) const;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
-    float x_at(std::uint32_t index) const;
-    void shift_x(float amount) {
-        auto xs = this->xs();
-        auto const count = num();
-        for (std::uint32_t i{}; i < count; ++i) {
-            xs[i] += amount;
-        }
-    }
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
@@ -1030,18 +1012,10 @@ struct Schema
 /* **************************************** */
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
-    using Value = float;
-    [[nodiscard]] constexpr int schema_version() const { return 7; }
-    float first_x() const;
 };
 struct View
     : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
-    using Value = float;
-    [[nodiscard]] constexpr int schema_version() const { return 7; }
-    float first_x() const;
-    [[nodiscard]] constexpr auto mutable_version() -> int { return 8; }
-    void assign_first(float value) { this->values()[0] = value; }
 };
 
 /* **************************************** */
@@ -1065,20 +1039,12 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
 struct IOJ_SOA_FIXTURE_API CompactConstView
     : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
-    using Value = float;
-    [[nodiscard]] constexpr int schema_version() const { return 7; }
-    float first_x() const;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct IOJ_SOA_FIXTURE_API CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
-    using Value = float;
-    [[nodiscard]] constexpr int schema_version() const { return 7; }
-    float first_x() const;
-    [[nodiscard]] constexpr auto mutable_version() -> int { return 8; }
-    void assign_first(float value) { this->values()[0] = value; }
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
@@ -1096,23 +1062,6 @@ struct IOJ_SOA_FIXTURE_API ApiOwner
           ApiOwner,
           soa::Owner<api_owner::CompactView, api_owner::CompactConstView>> {
     using implementation_type::implementation_type;
-    using Value = float;
-    auto append_value(float row) {
-        auto const row_{this->num()};
-        this->add_defaulted(1);
-        this->view().values()[row_] = row;
-        return row_;
-    }
-    std::uint32_t append_empty();
-    [[nodiscard]] static constexpr int schema_version() { return 7; }
-    template <typename T>
-    [[nodiscard]] static constexpr T identity(T value)
-        requires requires { sizeof(T); }
-    {
-        return value;
-    }
-    float first_value() const { return view().values()[0]; }
-    Value total() const;
 };
 
 namespace equivalent_owner {

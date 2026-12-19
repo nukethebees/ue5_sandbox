@@ -6,7 +6,6 @@ NestedSettings.h	cpp-compile-fixture
 PackedEnums.h	cpp-compile-fixture
 PackedLookup.h	cpp-compile-fixture
 PackedValues.h	cpp-compile-fixture
-PlainEnums.cpp	cpp-compile-fixture
 PlainEnums.h	cpp-compile-fixture
 ReadableRecords.h	cpp-compile-fixture
 ReadableRecords_reader.h	cpp-compile-fixture
@@ -15,10 +14,4 @@ ReaderDependency_reader.h	cpp-compile-fixture
 Records.h	cpp-compile-fixture
 Records_reader.h	cpp-compile-fixture
 ScalarValues.h	cpp-compile-fixture
-SignatureDefinitions.cpp	cpp-compile-fixture
-SignatureDefinitions.h	cpp-compile-fixture
-SignatureFirst.cpp	cpp-compile-fixture
-SignatureFirst.h	cpp-compile-fixture
-SignatureSecond.cpp	cpp-compile-fixture
-SignatureSecond.h	cpp-compile-fixture
 UnifiedPacked.h	cpp-compile-fixture
