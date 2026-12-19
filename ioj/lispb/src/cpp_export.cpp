@@ -184,6 +184,13 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
     }
 
+    for (auto target : post_targets) {
+        if (!owner(target).value) {
+            return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
+                {}, text(graph.name(target)), "post");
+        }
+    }
+
     enum class Use { ordinary, member, encoded };
     std::vector<lispb::detail::TypeDependencyEdge> edges;
     std::vector<lispb::detail::TypeDependencyEdge> complete;
