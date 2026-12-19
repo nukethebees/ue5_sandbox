@@ -17,15 +17,10 @@
 #include <vector>
 
 namespace lispb {
-class Strings;
 class TypeGraph;
-
-auto scheme_field_name(Strings const& strings, StringId name) -> std::string;
 
 struct S7Exports {
     auto find(TypeId type) const -> std::optional<std::uint32_t>;
-    auto tag(Strings const& strings, TypeGraph const& graph, std::uint32_t row) const
-        -> std::string;
     auto fields(std::uint32_t row) const {
         auto const range{field_ranges[row]};
         return std::views::iota(range.start(), range.end());
@@ -34,7 +29,6 @@ struct S7Exports {
     StringId constructors_path{};
 
     std::vector<TypeId> types;
-    std::vector<StringId> tags;
     std::vector<S7ExportFlags> flags;
     std::vector<ioj::IndexSpan> field_ranges;
     ListColumn<StringId> reader_includes;

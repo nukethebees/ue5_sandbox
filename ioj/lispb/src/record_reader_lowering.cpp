@@ -76,7 +76,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const type{exports.types[row]};
         auto const& records{ctx.graph.records};
         auto const value_type{named_type(ctx.spelling(type), NameOrigin::global)};
-        auto const tag{exports.tag(ctx.ir.strings, ctx.graph, row)};
+        auto const tag{ctx.graph.name(type)};
         NodeListBuilder schema;
         schema.add(
             constexpr_member(std_types().string_view, store_text("tag"), string_literal(tag)));
@@ -96,8 +96,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
         } else {
             for (auto member : records.members(type)) {
-                names.push_back(
-                    string_literal(scheme_field_name(ctx.ir.strings, records.member_name[member])));
+                names.push_back(string_literal(records.member_name[member]));
             }
         }
 

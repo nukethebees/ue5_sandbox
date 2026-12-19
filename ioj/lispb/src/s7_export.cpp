@@ -3,7 +3,6 @@
 #include "schema_analysis.h"
 #include "schema_columns.h"
 
-#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
@@ -27,23 +26,6 @@
 
 namespace lispb {
 using P = LanguageKeyword;
-
-auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
-    std::string key{strings.view(name)};
-    std::ranges::replace(key, '_', '-');
-    return key;
-}
-
-auto S7Exports::tag(Strings const& strings, TypeGraph const& graph, std::uint32_t row) const
-    -> std::string {
-    if (tags[row].value) {
-        return std::string{strings.view(tags[row])};
-    }
-
-    auto name{snake_case_type_name(strings.view(graph.name(types[row])), false)};
-    std::ranges::replace(name, '_', '-');
-    return name;
-}
 
 auto S7Exports::find(TypeId type) const -> std::optional<std::uint32_t> {
     auto const it{std::ranges::find(types, type)};
@@ -226,21 +208,14 @@ auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnostic
     auto const start{exports.field_member.size()};
     auto const row{static_cast<std::uint32_t>(exports.types.size())};
     exports.types.push_back(*type);
-    detail::append_defaults(exports.tags, exports.flags, exports.reader_includes);
+    detail::append_defaults(exports.flags, exports.reader_includes);
     if (list) {
         auto fields{read_fields(form,
                                 type->kind(),
                                 0,
-                                array ? is_s7_array_properties : is_s7_record_properties,
+                                array ? nullptr : is_s7_record_properties,
                                 array ? nullptr : is_s7_declarations)};
         RETURN_IF_ERROR(fields);
-        if (auto tag{fields->optional(P::tag)}) {
-            ASSIGN_OR_RETURN(exports.tags[row], text_id(*tag, "S7 record tag"));
-            if (!exports.tags[row].value) {
-                return diagnostics.add<DiagnosticKind::invalid_s7_constructor_tag>(
-                    forms.token_span(tokens, *tag), "");
-            }
-        }
         if (auto invocation{fields->optional(P::form)}) {
             auto value{evaluator.evaluate(*invocation)};
             RETURN_IF_ERROR(value);
@@ -294,7 +269,7 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exp
     using Result = ErrorOr<std::string>;
 
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
-    std::set<std::string> tags;
+    std::set<StringId> tags;
     std::string names;
     std::string source;
     auto const& records{graph.records};
@@ -313,17 +288,9 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exp
     auto const count{exports.types.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         auto const type{exports.types[row]};
-        auto const tag{exports.tag(diagnostics.strings(), graph, row)};
-        if (tag.empty() ||
-            tag.find_first_not_of(
-                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_?!") !=
-                std::string::npos ||
-            (tag.front() >= '0' && tag.front() <= '9')) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::invalid_s7_constructor_tag>({}, tag));
-        }
-
-        if (!tags.insert(tag).second) {
+        auto const name{graph.name(type)};
+        auto const tag{text(name)};
+        if (!tags.insert(name).second) {
             return err<Result>(diagnostics.add<DiagnosticKind::duplicate_s7_record_tag>({}, tag));
         }
 
@@ -348,7 +315,7 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exp
                     {}, text(graph.name(type))));
             }
             for (auto member : parameters) {
-                append_key(scheme_field_name(diagnostics.strings(), records.member_name[member]));
+                append_key(text(records.member_name[member]));
             }
         }
 
