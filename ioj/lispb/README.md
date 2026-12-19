@@ -60,7 +60,7 @@ Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an o
 
 Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
-Record member and function parameter defaults accept LispB scalars and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. A quoted string is a string value.
+Record member defaults accept LispB scalars and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. A quoted string is a string value.
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
@@ -94,7 +94,16 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
 
 Where a type is expected, a bare name such as `Point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
 
-Group maps and headers in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header takes an optional `:source`, `:prelude` and `:epilogue`. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
+Group maps, headers and posts in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header accepts optional `:prelude` and `:epilogue` text. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
+
+Use `(post Type #cpp{...}cpp#)` to append opaque C++ text after the generated members of a record or packed value. Posts keep their encounter order and the current access level. A post does not export the type or infer dependencies. Request the header separately and supply any extra includes in its prelude.
+
+```lisp
+(record Label)
+(export-cpp
+  (header "include/game/label.h" :prelude ("#include <string_view>") Label)
+  (post Label #cpp{static constexpr std::string_view text() { return "Ready"; }}cpp#))
+```
 
 ```lisp
 (import ioj-vectors Vectors3f)
@@ -191,10 +200,6 @@ A record may map keys from several enums and may use a subset of each enum. Keys
 ## C++ integer storage
 
 The generator selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use signed storage exactly when a code is negative. The minimum width includes all codes, including sentinels and count values. Use `:bit-width` to reserve additional encoding space. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
-
-## Integer scalar operators
-
-Use `:operators (dec-pre)` on an `integer-scalar` to generate prefix decrement. The result must fit the declared range.
 
 ## Enum helpers
 

@@ -13,13 +13,13 @@ flowchart LR
     Order --> Graph["TypeGraph with packed layouts"]
     Types --> Semantic["SemanticModel"]
     Types --> Binding["Bind output names to logical IDs"]
-    Binding --> Requests["C++ mappings and headers"]
+    Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> Path["Constructor path"]
     Graph & Semantic --> Scheme["Scheme and documentation"]
     Path --> Scheme
     Graph & Semantic --> Export["C++ export"]
     Requests --> Export
-    Export --> Lowering
+    Export -->|Representations and ordered posts| Lowering
     Graph & Semantic --> Lowering
     Lowering --> IR["Typed C++ IR"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
@@ -34,13 +34,13 @@ flowchart LR
 | Inputs | `SourceFileId` indexes `CompilationFiles` directly. Row zero is reserved. Intern all exact filename stems before lexing. |
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
-| Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
+| Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups and table columns. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |
 | Semantic model | Own initializer values and declarations indexed by their individual IDs. Both models use logical IDs for relationships. |
-| Output binding | Resolve imported and local names to logical IDs. Preserve request order within headers. |
+| Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
-| Lowering | Consume the completed export, immutable type graph and semantic model. Decorate interned C++ types in the context of each use and build typed IR. |
+| Lowering | Build typed IR from the completed export, type graph and semantic model. Append matching raw posts in encounter order to records and packed values. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
 | Publication | Record one owner per output path. Reject competing claims across supplied overlapping roots and preserve other owners' files during partial rebuilds. |
 
@@ -68,7 +68,7 @@ flowchart TD
         Analysis --> Path["Constructor path"]
     end
     Path --> Scheme
-    Requests -->|Move file options| Export
+    Requests -->|Move file options, post targets and fragments| Export
     Graph & Semantic --> Export["C++ representations and emission decisions"]
     Graph & Semantic --> Scheme["Scheme and documentation"]
     Caller -->|Reference path and root tags| Scheme
@@ -144,7 +144,8 @@ flowchart LR
     Fields --> Keys["Constructor positions, defaults and reader flags"]
     Keys --> Readers["Readers, constructors and documentation"]
     Defaults["Representable C++ initializers"] --> IR
-    Columns["Column paths and ordered mask members"] --> Tables["Bound append columns and body references"] --> Views["Owner and view methods"] --> IR
+    Columns["Column paths and ordered mask members"] --> Views["Owner and view operations"] --> IR
+    Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> IR
 ```
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
