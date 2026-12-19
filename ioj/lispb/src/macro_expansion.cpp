@@ -22,6 +22,7 @@ namespace lispb {
 namespace {
 
 auto macro_definition(Diagnostics& diagnostics,
+                      Sources const& sources,
                       Tokens const& tokens,
                       Forms const& forms,
                       FormId form) -> ErrorOr<MacroDefinition> {
@@ -33,7 +34,8 @@ auto macro_definition(Diagnostics& diagnostics,
                 forms.token_span(tokens, form)));
     }
 
-    if (!tokens.spelling(forms.token(forms.child(form, 1))).macro_name()) {
+    auto const keyword{tokens.keyword(forms.token(forms.child(form, 1)))};
+    if (keyword && is_reserved_macro_name(*keyword)) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::invalid_macro_name>(forms.token_span(tokens, form)));
     }
@@ -63,6 +65,8 @@ auto macro_definition(Diagnostics& diagnostics,
                     forms.token_span(tokens, parameter)));
         }
 
+        RETURN_IF_ERROR(
+            forms.identifier(diagnostics, sources, tokens, parameter, "macro parameter"));
         if (variadic) {
             result.rest = id;
         } else {
@@ -127,10 +131,12 @@ auto Evaluator::bind_definitions(std::span<ioj::IndexSpan const> roots,
                     forms_.token_span(tokens_, form));
             }
 
-            auto const name{tokens_.identifier(forms_.token(children[1]))};
+            StringId name;
+            ASSIGN_OR_RETURN(
+                name, forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding"));
             FileBinding binding{file, name, value ? children[2] : form, *kind};
             if (!value) {
-                auto definition{macro_definition(diagnostics_, tokens_, forms_, form)};
+                auto definition{macro_definition(diagnostics_, sources_, tokens_, forms_, form)};
                 RETURN_IF_ERROR(definition);
 
                 binding.macro_index = static_cast<std::uint32_t>(macros_.size());

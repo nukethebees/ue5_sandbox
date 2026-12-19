@@ -196,11 +196,13 @@ auto Forms::identifier(Diagnostics& diagnostics,
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
 
-    if (is_bare(tokens, form)) {
-        return ok<Result>(value);
+    auto const spelling{tokens.spelling(token(form))};
+    if (!spelling.logical_identifier()) {
+        return err<Result>(diagnostics.add<DiagnosticKind::invalid_logical_identifier>(
+            token_span(tokens, form), sources.strings().view(value)));
     }
 
-    if (tokens.spelling(token(form)).generated_name()) {
+    if (!is_bare(tokens, form) && spelling.generated_name()) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(token_span(tokens, form)));
     }

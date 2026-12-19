@@ -31,11 +31,10 @@ namespace lispb {
 auto classify_word(std::string_view text) -> WordClassification {
     auto const keyword{try_parse_serialized_language_keyword(text)};
     WordSpelling word{};
-    word.set_generated_name(text.starts_with("lispb_gensym_"));
-    word.set_macro_name(!text.empty() && std::islower(static_cast<unsigned char>(text.front())) &&
-                        std::ranges::all_of(text, [](unsigned char ch) {
-                            return std::isalnum(ch) || ch == '_' || ch == '-';
-                        }));
+    word.set_generated_name(text.starts_with("lispb-gensym-"));
+    word.set_logical_identifier(!text.empty() && ioj::islower(text.front()) &&
+                                !text.ends_with('-') && !text.contains("--") &&
+                                std::ranges::all_of(text, ioj::is_lowercase_symbol_character));
     return {word, keyword ? static_cast<std::uint32_t>(*keyword) + 1u : 0u};
 }
 
@@ -202,7 +201,7 @@ class Lexer {
 
     auto emit_word(StringId text, std::uint32_t begin) -> DiagnosticId {
         auto const spelling{strings_.view(text)};
-        auto word{classify_word(spelling)};
+        auto const word{classify_word(spelling)};
         if (word.keyword_payload != 0) {
             auto const keyword{static_cast<LanguageKeyword>(word.keyword_payload - 1u)};
             if (keyword == LanguageKeyword::true_ || keyword == LanguageKeyword::false_) {
@@ -213,10 +212,6 @@ class Lexer {
                                               {},
                                               keyword == LanguageKeyword::true_));
                 return {};
-            }
-
-            if (is_reserved_macro_name(keyword)) {
-                word.spelling.set_macro_name(false);
             }
 
             static_cast<void>(tokens_.add(strings_,

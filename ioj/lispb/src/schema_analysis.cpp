@@ -45,35 +45,12 @@
 namespace lispb {
 using P = LanguageKeyword;
 
-static auto canonical_name(Strings& strings, StringId id) -> StringId {
-    auto const text{strings.view(id)};
-    if (!text.contains('-')) {
-        return id;
-    }
-
-    std::string name{text};
-    std::ranges::replace(name, '-', '_');
-
-    return strings.intern(name);
-}
-
 auto SchemaAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
     return forms.text_id(diagnostics, sources, tokens, form, purpose);
 }
 
 auto SchemaAnalyzer::symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
-    using Result = ErrorOr<StringId>;
-
-    auto raw{forms.identifier(diagnostics, sources, tokens, form, purpose)};
-    RETURN_IF_ERROR(raw);
-
-    auto const id{canonical_name(sources.strings(), *raw)};
-    if (id != *raw && sources.strings().view(id).starts_with("lispb_gensym_")) {
-        return err<Result>(diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(
-            forms.token_span(tokens, form)));
-    }
-
-    return ok<Result>(id);
+    return forms.identifier(diagnostics, sources, tokens, form, purpose);
 }
 
 auto SchemaAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
@@ -275,8 +252,9 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
             return ok<Result>(expression);
         }
 
-        auto const name{canonical_name(strings, text)};
-        auto const target{evaluator.lookup(file, name)};
+        auto name{symbol(name_form, "type reference")};
+        RETURN_IF_ERROR(name);
+        auto const target{evaluator.lookup(file, *name)};
         if (target && is_valid(target->type)) {
             expression.type = target->type;
             return ok<Result>(expression);
@@ -399,7 +377,7 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
 
 auto SchemaAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
-    auto name{symbol(form, "namespace")};
+    auto name{text_id(form, "namespace")};
     RETURN_IF_ERROR(name);
     if (!name->value) {
         return err<Result>(diagnostics.add<DiagnosticKind::must_not_be_empty>(

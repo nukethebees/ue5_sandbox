@@ -325,7 +325,11 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                         forms_.span(tokens_, binding)));
                 }
 
-                auto const name{tokens_.identifier(forms_.token(forms_.child(binding, 0)))};
+                StringId name;
+                ASSIGN_OR_RETURN(
+                    name,
+                    forms_.identifier(
+                        diagnostics_, sources_, tokens_, forms_.child(binding, 0), "let binding"));
                 if (std::ranges::contains(bindings, name, &Binding::name)) {
                     return err<Result>(diagnostics_.add<DiagnosticKind::duplicate_let_binding>(
                         forms_.span(tokens_, binding)));
@@ -560,6 +564,8 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
                 forms_.span(tokens_, field));
         }
 
+        RETURN_IF_ERROR(
+            forms_.identifier(diagnostics_, sources_, tokens_, field, "for/list binding"));
         bindings.push_back({name, {}});
         return {};
     };
@@ -609,9 +615,8 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
 }
 
 auto Evaluator::fresh_symbol(SourceSpan const span) -> FormId {
-    auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
-    auto properties{classify_word(spelling)};
-    properties.spelling.set_macro_name(false);
+    auto const spelling{std::format("lispb-gensym-{}", next_symbol_++)};
+    auto const properties{classify_word(spelling)};
 
     auto& store{sources_.strings()};
     auto const text{store.intern(spelling)};

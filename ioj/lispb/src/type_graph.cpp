@@ -164,10 +164,10 @@ auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
         }
     }
 
-    std::set<std::string> leaves;
+    std::set<std::string> paths;
     return soas.visit_names(
-        diagnostics.strings(), type, [&](std::string const& name, TypeId child) -> DiagnosticId {
-            if (!is_valid(child) && !leaves.insert(name).second) {
+        diagnostics.strings(), type, [&](std::string const& name, TypeId) -> DiagnosticId {
+            if (!paths.insert(name).second) {
                 return diagnostics
                     .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>({}, name);
             }

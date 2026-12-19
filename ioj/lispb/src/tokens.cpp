@@ -25,7 +25,8 @@ auto Tokens::add(Strings const& strings,
     assert(kinds_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{TokenId{count()}};
 
-    if (kind == TokenKind::string) {
+    if (kind == TokenKind::string ||
+        (kind == TokenKind::symbol && !spelling.logical_identifier() && !payload)) {
         auto const word{classify_word(strings.view(text))};
         spelling = word.spelling;
         payload = word.keyword_payload;

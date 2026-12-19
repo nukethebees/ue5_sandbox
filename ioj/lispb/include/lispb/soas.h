@@ -46,7 +46,7 @@ struct Soas {
             auto const child{nested(member)};
             RETURN_IF_ERROR(visit(name, child));
             if (is_valid(child)) {
-                RETURN_IF_ERROR(visit_names(strings, child, visit, name + "_"));
+                RETURN_IF_ERROR(visit_names(strings, child, visit, name + "-"));
             }
         }
         return {};
