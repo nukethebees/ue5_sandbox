@@ -6,6 +6,7 @@
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
+#include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
@@ -14,11 +15,30 @@
 
 #include <algorithm>
 #include <format>
-#include <optional>
 #include <set>
-#include <vector>
+#include <span>
 
 namespace lispb {
+namespace {
+
+auto find_field(Records const& records, TypeId record, StringId name, RecordMemberId before = {})
+    -> RecordMemberId {
+    for (auto const member : records.members(record)) {
+        if (member == before) {
+            break;
+        }
+
+        for (auto const field : records.fields(member)) {
+            if (records.member_name[field] == name) {
+                return field;
+            }
+        }
+    }
+
+    return {};
+}
+
+} // namespace
 
 auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
     std::string key{strings.view(name)};
@@ -36,7 +56,10 @@ auto scheme_default(TypeGraph const& graph, RecordMemberId field) -> SchemaIniti
     if (value.kind == InitializerKind::type_default) {
         auto const ref{records.member_type[field]};
         if (ref.type.kind() == LanguageKeyword::external_type && ref.plain()) {
-            return graph.external_defaults[ref.type];
+            auto const external{graph.external_defaults[ref.type]};
+            if (external.kind != InitializerKind::absent) {
+                return external;
+            }
         }
     }
 
@@ -47,6 +70,16 @@ auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaIn
     -> bool {
     return value.kind == InitializerKind::target &&
            strings.view(semantic.initializers.texts[value.index]) == ":none";
+}
+
+auto required_field(S7Projection const& projection, StringId name, SchemaInitializer value)
+    -> bool {
+    if (projection.constructor_mode == ConstructorMode::inferred) {
+        return projection.positional || value.kind == InitializerKind::absent;
+    }
+
+    return projection.constructor_mode == ConstructorMode::all ||
+           std::ranges::contains(projection.constructor_names, name);
 }
 
 auto needs_construction(Records const& records, RecordMemberId member) -> bool {
@@ -60,18 +93,6 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     auto const record_name{diagnostics.strings().view(graph.name(record))};
 
     std::set<SignedMagnitude> keys;
-    std::vector<RecordFieldPath> fields;
-    std::optional<StringId> duplicate;
-    auto append = [&](RecordFieldPath path) {
-        auto const name{records.member_name[path.member]};
-        if (std::ranges::contains(fields, name, [&](RecordFieldPath prior) {
-                return records.member_name[prior.member];
-            })) {
-            duplicate = name;
-        }
-
-        fields.push_back(path);
-    };
 
     for (auto const member : records.members(record)) {
         auto const start{records.member_ranges[record].offset};
@@ -118,7 +139,6 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
 
         if (records.member_visibility[member] == lispb::MemberVisibility::named) {
-            append({{}, member});
             continue;
         }
 
@@ -129,118 +149,103 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                 DiagnosticKind::record_field_inline_members_requires_a_single_packed_record_value>(
                 {}, record_name, diagnostics.strings().view(records.member_name[member]));
         }
+    }
 
-        for (auto const leaf : records.members(nested)) {
-            append({member, leaf});
+    for (auto const member : records.members(record)) {
+        for (auto const field : records.fields(member)) {
+            auto const name{records.member_name[field]};
+            if (find_field(records, record, name, member).value) {
+                return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
+                    {}, record_name, str(name));
+            }
         }
     }
 
-    if (duplicate) {
-        return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
-            {}, record_name, diagnostics.strings().view(*duplicate));
+    if (auto const constructor{constructor_forms[record]}; constructor.value) {
+        using Result = DiagnosticId;
+        RETURN_IF_ERROR(analyze_constructor(record, constructor));
     }
 
-    return records.s7_projection[record] ? resolve_record_arguments(record, fields)
-                                         : DiagnosticId{};
+    return records.s7_projection[record] ? validate_projection(record) : DiagnosticId{};
 }
 
-auto SchemaAnalyzer::resolve_record_arguments(TypeId record,
-                                              std::span<RecordFieldPath const> fields)
-    -> DiagnosticId {
+auto SchemaAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
+    using Result = DiagnosticId;
     auto& records{graph.records};
-    auto const constructor{constructor_forms[record]};
-    auto const positional{records.s7_projection[record]->positional != 0};
+    auto& projection{*records.s7_projection[record]};
+    auto const arguments{forms.children(constructor).subspan(1)};
+    if (arguments.size() == 1 &&
+        forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::quote) {
+        auto const quoted{forms.children(arguments.front())};
+        if (quoted.size() == 2 && forms.is_bare(tokens, quoted[1]) &&
+            tokens.keyword(forms.token(quoted[1])) == LanguageKeyword::all) {
+            projection.constructor_mode = ConstructorMode::all;
+            return {};
+        }
+    }
+
+    projection.constructor_mode = ConstructorMode::named;
+    for (auto const form : arguments) {
+        auto const span{forms.token_span(tokens, form)};
+        auto const key{symbol(form, "constructor argument")};
+        RETURN_IF_ERROR(key);
+        auto const field{find_field(records, record, *key)};
+        if (!field.value || records.member_s7[field].flags.exclude()) {
+            return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
+                span, declaration_name(record), field.value ? "excluded" : "unknown", str(*key));
+        }
+
+        if (std::ranges::contains(projection.constructor_names, *key)) {
+            return diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span);
+        }
+
+        projection.constructor_names.push_back(*key);
+    }
+
+    return {};
+}
+
+auto SchemaAnalyzer::validate_projection(TypeId record) -> DiagnosticId {
+    auto const& records{graph.records};
+    auto const& projection{*records.s7_projection[record]};
     auto const name{declaration_name(record)};
-    auto const arguments{constructor.value ? forms.children(constructor).subspan(1)
-                                           : std::span<FormId const>{}};
-    auto const quoted{arguments.size() == 1 &&
-                      forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::quote};
-    auto const all{quoted && forms.children(arguments.front()).size() == 2 &&
-                   forms.is_bare(tokens, forms.child(arguments.front(), 1)) &&
-                   tokens.keyword(forms.token(forms.child(arguments.front(), 1))) ==
-                       LanguageKeyword::all};
-    std::vector<bool> selected(fields.size(), all);
 
-    if (!all) {
-        for (auto form : arguments) {
-            using Result = DiagnosticId;
-            auto const span{forms.token_span(tokens, form)};
-            auto const key{symbol(form, "constructor argument")};
-            RETURN_IF_ERROR(key);
-            auto const argument{*key};
-            auto const found{std::ranges::find(fields, argument, [&](RecordFieldPath path) {
-                return records.member_name[path.member];
-            })};
-            auto const unknown{found == fields.end()};
-            if (unknown || records.member_s7[found->member].flags.exclude()) {
-                return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                    span,
-                    name,
-                    unknown ? "unknown" : "excluded",
-                    diagnostics.strings().view(argument));
+    for (auto const member : records.members(record)) {
+        for (auto const field : records.fields(member)) {
+            if (records.member_s7[field].flags.exclude()) {
+                continue;
             }
 
-            auto const index{static_cast<std::size_t>(found - fields.begin())};
-            if (selected[index]) {
-                return diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span);
-            }
-
-            selected[index] = true;
-        }
-    }
-
-    auto& result{records.argument_values};
-    auto const start{result.size()};
-    auto const count{fields.size()};
-
-    for (std::size_t position{}; position < count; ++position) {
-        auto const path{fields[position]};
-        auto const member{path.member};
-        if (records.member_s7[member].flags.exclude()) {
-            // Direct fields retain their aggregate index even without a serialized slot.
-            result.push_back({path, {}, ArgumentKind::excluded});
-            continue;
-        }
-
-        auto const field{records.member_name[member]};
-        if (path.storage.value) {
-            auto const occurrence{records.member_type[member]};
-            if (!occurrence.plain() || occurrence.type != TypeId::boolean()) {
+            auto const key{records.member_name[field]};
+            auto const ref{records.member_type[field]};
+            if (member != field && (!ref.plain() || ref.type != TypeId::boolean())) {
                 return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
-                    {}, std::format("Record '{}'", name), diagnostics.strings().view(field));
+                    {}, std::format("Record '{}'", name), str(key));
+            }
+
+            auto const value{scheme_default(graph, field)};
+            if (value.kind == InitializerKind::type_default) {
+                return diagnostics.add<DiagnosticKind::missing_s7_default>(
+                    {}, name, str(key), str(graph.name(ref.type)));
+            }
+
+            if (required_field(projection, key, value)) {
+                continue;
+            }
+
+            if (projection.positional) {
+                return diagnostics
+                    .add<DiagnosticKind::record_positional_constructor_must_require_every_field>(
+                        {}, name);
+            }
+
+            if (value.kind == InitializerKind::absent) {
+                return diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
+                    {}, name, str(key));
             }
         }
-
-        auto const value{scheme_default(graph, member)};
-        if (records.member_initializer[member].kind == InitializerKind::type_default &&
-            (value.kind == InitializerKind::type_default ||
-             value.kind == InitializerKind::absent)) {
-            return diagnostics.add<DiagnosticKind::missing_s7_default>(
-                {},
-                name,
-                diagnostics.strings().view(field),
-                diagnostics.strings().view(graph.name(records.member_type.type(member))));
-        }
-
-        auto const required{!constructor.value ? positional || value.kind == InitializerKind::absent
-                                               : selected[position]};
-        if (!required && positional) {
-            return diagnostics
-                .add<DiagnosticKind::record_positional_constructor_must_require_every_field>({},
-                                                                                             name);
-        }
-
-        if (!required && value.kind == InitializerKind::absent) {
-            return diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
-                {}, name, diagnostics.strings().view(field));
-        }
-
-        result.push_back({path, value, required ? ArgumentKind::required : ArgumentKind::optional});
-
-        result.back().allows_none = allows_none(diagnostics.strings(), semantic, value);
     }
 
-    records.argument_ranges[record] = declaration_range(start, result.size());
     return {};
 }
 }

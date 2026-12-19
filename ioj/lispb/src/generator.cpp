@@ -7,16 +7,11 @@
 #include "lowering.h"
 #include "lowering_context.h"
 
-#include <lispb/compilation.h>
-#include <lispb/complete_dependencies.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_renderer.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/generated_file.h>
@@ -25,28 +20,21 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/path_utils.h>
 #include <lispb/record_fields.h>
+#include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
-#include <algorithm>
-#include <array>
-#include <cassert>
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <iterator>
-#include <limits>
 #include <map>
-#include <optional>
-#include <ranges>
 #include <set>
 #include <span>
 #include <string>
-#include <string_view>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -73,6 +61,42 @@ class ModuleLowering : public CppIRBuilder {
         return {.header = decls.build()};
     }
 };
+
+auto scheme_expression(Strings const& strings,
+                       InitializerValues const& payloads,
+                       SchemaInitializer value) -> std::string {
+    switch (value.kind) {
+        case InitializerKind::absent:
+        case InitializerKind::type_default:
+            std::unreachable();
+        case InitializerKind::target:
+            return std::string{strings.view(payloads.texts[value.index])};
+        case InitializerKind::integer:
+            return lispb::to_string(payloads.integers[value.index]);
+        case InitializerKind::float32:
+            return std::format("{:.17e}",
+                               static_cast<double>(payloads.float32_values[value.index]));
+        case InitializerKind::float64:
+            return std::format("{:.17e}", payloads.float64_values[value.index]);
+        case InitializerKind::boolean:
+            return value.index != 0 ? "#t" : "#f";
+        case InitializerKind::string: {
+            std::string expression{"\""};
+            for (auto const c : strings.view(payloads.texts[value.index])) {
+                if (c == '"' || c == '\\') {
+                    expression += '\\';
+                }
+
+                expression += c;
+            }
+
+            expression += '"';
+            return expression;
+        }
+    }
+
+    std::unreachable();
+}
 
 } // namespace
 
@@ -143,61 +167,29 @@ auto scheme_constructors(Diagnostics& diagnostics,
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
         } else {
-            for (auto const& path : graph.records.arguments(type)) {
-                if (path.kind == ArgumentKind::excluded) {
-                    continue;
+            auto const& records{graph.records};
+            for (auto const member : records.members(type)) {
+                for (auto const field : records.fields(member)) {
+                    if (records.member_s7[field].flags.exclude()) {
+                        continue;
+                    }
+
+                    auto const name{records.member_name[field]};
+                    auto const key{scheme_field_name(diagnostics.strings(), name)};
+                    std::format_to(
+                        std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+
+                    auto const value{scheme_default(graph, field)};
+                    if (required_field(projection, name, value)) {
+                        defaults += " #f";
+                        continue;
+                    }
+
+                    has_defaults = true;
+                    auto const expression{
+                        scheme_expression(diagnostics.strings(), semantic.initializers, value)};
+                    std::format_to(std::back_inserter(defaults), " (lambda () {})", expression);
                 }
-
-                auto const key{scheme_field_name(diagnostics.strings(),
-                                                 graph.records.member_name[path.member])};
-                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-
-                if (path.kind == ArgumentKind::required) {
-                    defaults += " #f";
-                    continue;
-                }
-
-                auto const value{path.default_value};
-                auto const& payloads{semantic.initializers};
-                std::string expression;
-
-                switch (value.kind) {
-                    case InitializerKind::absent:
-                    case InitializerKind::type_default:
-                        std::unreachable();
-                    case InitializerKind::target:
-                        expression = text(payloads.texts[value.index]);
-                        break;
-                    case InitializerKind::integer:
-                        expression = lispb::to_string(payloads.integers[value.index]);
-                        break;
-                    case InitializerKind::float32:
-                        expression = std::format(
-                            "{:.17e}", static_cast<double>(payloads.float32_values[value.index]));
-                        break;
-                    case InitializerKind::float64:
-                        expression = std::format("{:.17e}", payloads.float64_values[value.index]);
-                        break;
-                    case InitializerKind::boolean:
-                        expression = value.index != 0 ? "#t" : "#f";
-                        break;
-                    case InitializerKind::string:
-                        expression = "\"";
-
-                        for (auto const c : text(payloads.texts[value.index])) {
-                            if (c == '"' || c == '\\') {
-                                expression += '\\';
-                            }
-
-                            expression += c;
-                        }
-
-                        expression += '"';
-                        break;
-                }
-
-                has_defaults = true;
-                defaults += std::format(" (lambda () {})", expression);
             }
         }
 

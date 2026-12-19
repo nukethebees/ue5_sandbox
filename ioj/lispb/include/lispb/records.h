@@ -4,7 +4,6 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/record_fields.h>
 #include <lispb/s7_field_options.h>
 #include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
@@ -14,8 +13,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
-#include <vector>
 
 namespace lispb {
 
@@ -40,15 +37,8 @@ struct Records {
         return declaration_ids<RecordMemberId>({MemberIndexing::offset(member), 1});
     }
 
-    auto arguments(TypeId id) const -> std::span<RecordArgument const> {
-        auto const range{argument_ranges[id]};
-        return std::span{argument_values}.subspan(range.offset, range.count);
-    }
-
     Column<std::uint8_t> generate_member_names;
     Column<TypeId> accessor_enum;
-    Column<ioj::IndexSpan> argument_ranges;
-    std::vector<RecordArgument> argument_values;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::uint8_t> packed;

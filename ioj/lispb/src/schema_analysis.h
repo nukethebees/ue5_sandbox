@@ -56,8 +56,8 @@ struct SchemaAnalyzer {
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
-    auto resolve_record_arguments(TypeId record, std::span<RecordFieldPath const> fields)
-        -> DiagnosticId;
+    auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
+    auto validate_projection(TypeId record) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
     auto str(StringId id) const -> std::string;
     auto declaration_name(TypeId id) const -> std::string;
