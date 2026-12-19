@@ -479,8 +479,6 @@ class CppIR {
     // Structured declarations are collected automatically in addition to these names.
     void set_scope_bindings(NodeId node, std::span<StringId const> names);
 
-    // Replace file roots with normalized nodes; existing nodes and handles remain valid.
-    void merge_adjacent_namespaces(CppFileId file);
 
   private:
     friend CppRenderer;
@@ -492,7 +490,6 @@ class CppIR {
     template <ir::NumericLiteralValue Value>
     auto numeric_literal(Value number) -> Expr;
 
-    auto merge_adjacent_namespaces(std::vector<NodeId>& values) -> bool;
     void collect_dependencies(TemplateId declaration, std::vector<TypeDependencyId>& result) const;
 
     ir::TypeTemplateParameters type_template_parameters_;

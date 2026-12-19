@@ -32,7 +32,7 @@ struct ModuleLowerer {
 
 struct ModuleRenderer {
     Diagnostics& diagnostics;
-    CppIR& ir;
+    CppIR const& ir;
 
     auto render_files(std::span<CppFileId const> files) -> ErrorOr<std::vector<GeneratedFile>>;
 };

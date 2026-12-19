@@ -19,13 +19,10 @@ class CppFiles {
     // Require a file belonging to this store. Zero denotes an absent file.
     auto index(CppFileId file) const -> std::size_t;
     auto nodes(CppFileId file) const -> std::span<NodeId const>;
-    // Require input spans from outside this store; mutations invalidate returned spans.
-    void set_nodes(CppFileId file, std::span<NodeId const> nodes);
 
     std::vector<StringId> path;
 
   private:
-    auto save_nodes(std::span<NodeId const> nodes) -> ioj::IndexSpan;
     std::vector<ioj::IndexSpan> nodes_;
     std::vector<NodeId> node_references_;
 };

@@ -1,7 +1,5 @@
 #include <lispb/cpp/cpp_files.h>
 
-#include <ioj/index_span.h>
-
 #include <lispb/cpp/range_storage.h>
 
 #include <cassert>
@@ -12,7 +10,7 @@ namespace lispb::cpp {
 auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     auto const result{CppFileId{static_cast<std::uint32_t>(path.size() + 1)}};
     path.push_back(definition.path);
-    nodes_.push_back(save_nodes(definition.nodes));
+    nodes_.push_back(ir::save_range(node_references_, definition.nodes));
 
     return result;
 }
@@ -24,14 +22,6 @@ auto CppFiles::index(CppFileId file) const -> std::size_t {
 
 auto CppFiles::nodes(CppFileId file) const -> std::span<NodeId const> {
     return ir::range_values(node_references_, nodes_[index(file)]);
-}
-
-void CppFiles::set_nodes(CppFileId file, std::span<NodeId const> nodes) {
-    nodes_[index(file)] = save_nodes(nodes);
-}
-
-auto CppFiles::save_nodes(std::span<NodeId const> nodes) -> ioj::IndexSpan {
-    return ir::save_range(node_references_, nodes);
 }
 
 }

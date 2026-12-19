@@ -301,7 +301,6 @@ auto ModuleRenderer::render_files(std::span<CppFileId const> files)
                 {}, path.string()));
         }
 
-        ir.merge_adjacent_namespaces(file);
         auto render_result{renderer.render(file)};
         RETURN_IF_ERROR(render_result);
         result.push_back({std::move(path), std::move(*render_result)});
