@@ -236,6 +236,10 @@ auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnostic
         RETURN_IF_ERROR(fields);
         if (auto tag{fields->optional(P::tag)}) {
             ASSIGN_OR_RETURN(exports.tags[row], text_id(*tag, "S7 record tag"));
+            if (!exports.tags[row].value) {
+                return diagnostics.add<DiagnosticKind::invalid_s7_constructor_tag>(
+                    forms.token_span(tokens, *tag), "");
+            }
         }
         if (auto invocation{fields->optional(P::form)}) {
             auto value{evaluator.evaluate(*invocation)};
@@ -276,6 +280,10 @@ auto SchemaAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId
                 forms.token_span(tokens, *path), "constructors");
         }
         ASSIGN_OR_RETURN(exports.constructors_path, text_id(*path, "constructors path"));
+        if (!exports.constructors_path.value) {
+            return diagnostics.add<DiagnosticKind::must_not_be_empty>(
+                forms.token_span(tokens, *path), "constructors path");
+        }
     }
 
     for (auto entry : fields->references()) {
