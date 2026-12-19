@@ -1,7 +1,6 @@
 (import common-scalars Float32 Int32)
 (import player-input FlightBindings)
 (import settings-records settings-record)
-(import sandbox-types int_point settings_positive_float)
 (import serialized-values serialized-values)
 
 (enum LaunchDisplayMode
@@ -35,24 +34,10 @@
   (member height Int32 :default 0)
   (constructor 'all))
 
-(record ObserverSettings
-  :comparison equality
-  (member max_speed settings_positive_float :default 500000f32)
-  (member speed_step settings_positive_float :default 5000f32)
-  (constructor 'all))
-(record ApplicationSettings
-  :comparison equality
-  (member unlock_all_levels bool :default false)
-  (member start_levels_paused bool :default false)
-  (member print_save_data bool :default false)
-  (member frame_log_footer bool :default false)
-  (member observer ObserverSettings :default #cpp{}cpp#)
-  (constructor 'all))
-
 (record VideoSettings
   :comparison equality
   :generate-member-names true
-  (member resolution int_point :default #cpp{}cpp#)
+  (member resolution ScreenResolution :default #cpp{}cpp#)
   (member window_mode GameWindowMode :default #cpp{}cpp#)
   (member vsync bool :default false)
   (member bloom bool :default false)
@@ -98,10 +83,7 @@
     :form 'positional
     (field width :positive true)
     (field height :positive true))
-  (ObserverSettings :tag "observer")
-  (ApplicationSettings :tag "application")
   (VideoSettings
-    :reader-includes ("ioj/settings/screen_resolution_reader.h")
     (field resolution :allow-none true)
     (field frame_rate_limit :finite true :minimum 0)
     (field resolution_scale :finite true :minimum 50 :maximum 100))
@@ -126,19 +108,6 @@
   (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
     (namespace ioj GameAntiAliasingMethod))
   (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj ScreenResolution))
-  (header "ioj/levels/include/ioj/settings/application_settings.h"
-    :prelude #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace ioj ObserverSettings ApplicationSettings))
   (header "ioj/levels/include/ioj/settings/video_settings.h"
     :prelude #cpp{
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

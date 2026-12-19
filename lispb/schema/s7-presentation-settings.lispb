@@ -2,32 +2,11 @@
 (import packed-flags packed-flags)
 (import packed-index-handle packed-index-handle)
 (import settings-records settings-record)
-(import sandbox-types
-  ioj_vector_3f
-  settings_nonnegative_float
-  settings_vector2f
-  spark_scalar_range
-  srgb_colour)
+(import sandbox-types ioj_vector_3f srgb_colour)
 
 (settings-record SparkRangeEndpoints
   (member min Float32 :default 0f32)
   (member max Float32 :default 0f32))
-
-(settings-record SparkRendererSettings
-  (member capacity Int32 :default 100000)
-  (member maximum_draw_distance Float32 :default 200000f32)
-  (member acceleration ioj_vector_3f :default #cpp{0.f, 0.f, -980.f}cpp#)
-  (member minimum_thickness_pixels Float32 :default 0.75f32)
-  (member maximum_thickness_pixels Float32 :default 12f32)
-  (member maximum_length_pixels Float32 :default 128f32))
-(settings-record SparkBurstStyle
-  (member count Int32 :default 16)
-  (member speed spark_scalar_range :default #cpp{3000.f, 10000.f}cpp#)
-  (member lifetime spark_scalar_range :default #cpp{0.08f, 0.25f}cpp#)
-  (member size spark_scalar_range :default #cpp{4.f, 12.f}cpp#)
-  (member intensity Float32 :default 20f32)
-  (member spread_angle_degrees Float32 :default 90f32)
-  (member streak_time Float32 :default 0.025f32))
 
 ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
 (packed-index-handle ExplosionStyleIndex)
@@ -97,59 +76,9 @@
   (member death_explosion ExplosionEffect :default #cpp{2500.f, 1.2f}cpp#)
   (member boost_effect_colour_intensity Float32 :default 75f32))
 
-(settings-record LaserPresentation
-  (member impact_sparks SparkBurstStyle :default #cpp{}cpp#)
-  (member min_cull_distance Float32 :default 0f32)
-  (member max_cull_distance Float32 :default 50000f32))
-
 (settings-record TurretPresentation
   (member death_explosion ExplosionEffect :default #cpp{2000.f, 1.f}cpp#)
   (member debug_status_text_offset ioj_vector_3f :default #cpp{0.f, 0.f, 500.f}cpp#))
-
-(settings-record SoftTarget
-  (member neutral_colour srgb_colour :default #cpp{183, 178, 164}cpp#)
-  (member in_range_colour srgb_colour :default #cpp{214, 167, 59}cpp#)
-  (member acquisition_radius_pixels Float32 :default 72f32)
-  (member retention_radius_pixels Float32 :default 96f32)
-  (member centre_tie_radius_pixels Float32 :default 4f32)
-  (member switch_improvement_ratio Float32 :default 0.75f32)
-  (member range_transition_start_multiplier Float32 :default 4f32)
-  (member minimum_radius_pixels Float32 :default 28f32)
-  (member maximum_radius_pixels Float32 :default 96f32)
-  (member bounds_padding_pixels Float32 :default 10f32)
-  (member bracket_start_radius_multiplier Float32 :default 2.5f32)
-  (member opacity Float32 :default 0.70f32)
-  (member pulse_opacity_boost Float32 :default 0.08f32)
-  (member pulse_duration settings_nonnegative_float :default 0.15f32)
-  (member fade_out_duration settings_nonnegative_float :default 0.15f32))
-
-(settings-record EntityOverlay
-  (member background_colour srgb_colour :default #cpp{39, 39, 39, 217}cpp#)
-  (member fill_colour srgb_colour :default #cpp{89, 237, 124}cpp#)
-  (member maximum_range Float32 :default 1000000f32)
-  (member bar_size_pixels settings_vector2f :default #cpp{64.0, 8.0}cpp#)
-  (member screen_offset_pixels settings_vector2f :default #cpp{0.0, -24.0}cpp#)
-  (member minimum_bar_scale Float32 :default 0.5f32)
-  (member maximum_bar_scale Float32 :default 2f32)
-  (member inset_pixels Float32 :default 1f32)
-  (member maximum_inset_height_ratio Float32 :default 0.4f32)
-  (member soft_target SoftTarget :default #cpp{}cpp#))
-
-(settings-record Presentation
-  (member team_colours TeamColours :default #cpp{}cpp#)
-  (member aiming_cursor AimingCursor :default #cpp{}cpp#)
-  (member collision_visualization CollisionVisualization :default #cpp{}cpp#)
-  (member gpu_sparks SparkRendererSettings :default #cpp{}cpp#)
-  (member player_ship PlayerPresentation :default #cpp{}cpp#)
-  (member mine_explosion ExplosionEffect :default #cpp{5000.f, 1.f}cpp#)
-  (member missile_explosion ExplosionEffect :default #cpp{3000.f, 0.8f}cpp#)
-  (member laser_projectiles LaserPresentation :default #cpp{}cpp#)
-  (member fighter_debug_locations bool :default false)
-  (member turret_debug_entities bool :default false)
-  (member turrets TurretPresentation :default #cpp{}cpp#)
-  (member fighters FighterPresentation :default #cpp{}cpp#)
-  (member capital_ships CapitalPresentation :default #cpp{}cpp#)
-  (member entity_overlay EntityOverlay :default #cpp{}cpp#))
 
 (packed-record HudChanges (packed-flags entity_counts player_status player_flight))
 
@@ -158,21 +87,6 @@
     :tag "spark-range"
     (field min :finite true :nonnegative true)
     (field max :finite true :nonnegative true))
-  (SparkRendererSettings
-    :tag "gpu-sparks"
-    (field capacity :positive true)
-    (field maximum_draw_distance :finite true :nonnegative true)
-    (field acceleration :finite true)
-    (field minimum_thickness_pixels :finite true :nonnegative true)
-    (field maximum_thickness_pixels :finite true :nonnegative true)
-    (field maximum_length_pixels :finite true :nonnegative true))
-  (SparkBurstStyle
-    :tag "impact-sparks"
-    :reader-includes ("ioj/settings/spark_range_reader.h")
-    (field count :nonnegative true)
-    (field intensity :finite true :nonnegative true)
-    (field spread_angle_degrees :finite true :minimum 0 :maximum 180)
-    (field streak_time :finite true :nonnegative true))
   (SpaceDustTuning
     :tag "space-dust"
     :reader-includes ("ioj/s7/srgb_colour_reader.h")
@@ -213,39 +127,11 @@
     :tag "player-ship-presentation"
     :reader-includes ("ioj/s7/srgb_colour_reader.h")
     (field boost_effect_colour_intensity :finite true))
-  (LaserPresentation
-    :tag "laser-projectiles-presentation"
-    (field min_cull_distance :finite true)
-    (field max_cull_distance :finite true))
-  (TurretPresentation :tag "turrets-presentation" (field debug_status_text_offset :finite true))
-  (SoftTarget
-    :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field acquisition_radius_pixels :finite true)
-    (field retention_radius_pixels :finite true)
-    (field centre_tie_radius_pixels :finite true)
-    (field switch_improvement_ratio :finite true)
-    (field range_transition_start_multiplier :finite true)
-    (field minimum_radius_pixels :finite true)
-    (field maximum_radius_pixels :finite true)
-    (field bounds_padding_pixels :finite true)
-    (field bracket_start_radius_multiplier :finite true)
-    (field opacity :finite true)
-    (field pulse_opacity_boost :finite true))
-  (EntityOverlay
-    :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field maximum_range :finite true)
-    (field bar_size_pixels :finite true)
-    (field screen_offset_pixels :finite true)
-    (field minimum_bar_scale :finite true)
-    (field maximum_bar_scale :finite true)
-    (field inset_pixels :finite true)
-    (field maximum_inset_height_ratio :finite true)) Presentation)
+  (TurretPresentation :tag "turrets-presentation" (field debug_status_text_offset :finite true)))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
     (namespace ioj::presentation SparkRangeEndpoints))
-  (header "ioj/levels/include/ioj/settings/spark_settings.h"
-    (namespace ioj::presentation SparkRendererSettings SparkBurstStyle))
   (header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
     (namespace ioj ExplosionStyleIndex ExplosionStyle))
   (header "ioj/levels/include/ioj/settings/space_dust.h"
@@ -271,25 +157,7 @@
     (namespace ioj::settings CapitalPresentation))
   (header "ioj/levels/include/ioj/settings/player_presentation.h"
     (namespace ioj::settings PlayerPresentation))
-  (header "ioj/levels/include/ioj/settings/laser_presentation.h"
-    (namespace ioj::settings LaserPresentation))
   (header "ioj/levels/include/ioj/settings/turret_presentation.h"
     (namespace ioj::settings TurretPresentation))
-  (header "ioj/levels/include/ioj/settings/soft_target.h" (namespace ioj::settings SoftTarget))
-  (header "ioj/levels/include/ioj/settings/entity_overlay.h"
-    (namespace ioj::settings EntityOverlay))
-  (header "ioj/levels/include/ioj/settings/presentation.h"
-    :prelude #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace ioj::settings Presentation))
   (header "ioj/presentation/include/ioj/presentation/hud_changes.h"
     (namespace ioj::presentation HudChanges)))
