@@ -17,6 +17,34 @@ namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 namespace {
 
+TEST(RecordLowering, EmitsInterleavedPostsInsideTheirTargetInEncounterOrder) {
+    TestContext ctx;
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
+(record Alpha)
+(record Beta)
+(export-cpp
+  (post Alpha #cpp{int first;}cpp#)
+  (post Beta #cpp{int middle;}cpp#)
+  (header "Records.h" Alpha Beta)
+  (post Alpha #cpp{int last;}cpp#))
+)"))};
+    auto const& output{files.front().content};
+    auto const body = [&](std::string_view name) {
+        auto const start{output.find('{', output.find(name))};
+        auto const end{output.find('}', start)};
+        return std::string_view{output}.substr(start, end - start);
+    };
+
+    auto const alpha{body("Alpha")};
+    auto const beta{body("Beta")};
+    ASSERT_TRUE(alpha.contains("last"));
+    EXPECT_LT(alpha.find("first"), alpha.find("last"));
+    EXPECT_FALSE(alpha.contains("middle"));
+    EXPECT_TRUE(beta.contains("middle"));
+    EXPECT_FALSE(beta.contains("first"));
+    EXPECT_FALSE(beta.contains("last"));
+}
+
 TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
     for (auto name : {"not valid", "Second"}) {
         TestContext ctx;
