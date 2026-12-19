@@ -92,6 +92,10 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
   (header "include/game/grid.h" (namespace game GridCellCount)))
 ```
 
+Floating-point declarations support `ieee754-binary32` and `ieee754-binary64`. Analysis rounds numeric member initializers to the declared precision, converts integers directly and preserves signed floating-point zero. A value outside the destination range is an error even without an export. Neither format provides a packed width.
+
+Recognized C++ scalar mappings must match the logical category. Integer storage must match signedness and cover the declared width, including named codes. Map binary32 to `float` and binary64 to `double`. LispB trusts project type names and aliases. The C++ compiler checks their compatibility and the initializers of external types.
+
 Where a type is expected, a bare name such as `Point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
 
 Group maps, headers and posts in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header accepts optional `:prelude` and `:epilogue` text. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
@@ -154,12 +158,13 @@ Use `:default 'default` to request the type's default explicitly. For `bool` thi
   (member id Int32)
   (member count Int32 :default 5 :nonnegative true)
   (member cached_value Float32 :default 0f32 (s7 :exclude true))
+  (constructor id count)
   (projections (s7 :tag "example")))
 ```
 
-`(example :id 7)` produces `#(:example 7 5)`. Only `:id` is accepted. Keyword calls supply each parameter exactly once in any order. Use `:positional true` to supply arguments in constructor order. Use `:constructor false` for registration alone.
+`(example :count 5 :id 7)` produces `#(:example 7 5)`. Keyword calls supply each visible member exactly once in any order, including members with native defaults. Use `:positional true` to supply arguments in declaration order. Use `:constructor false` for registration alone.
 
-The top-level `(s7-constructors "LevelScripts/Libraries/generated-constructors.scm")` form emits strict constructors. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences. Published parameters must be visible. Omitted visible members need a Scheme value, either a scalar or a call to a published zero-argument constructor. Opaque C++ fragments cannot supply Scheme values.
+The top-level `(s7-constructors "LevelScripts/Libraries/generated-constructors.scm")` form emits strict constructors. Each registers its own fields. Its logical parameters must match all visible members in declaration order. This restriction applies only to generated Scheme constructors. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences.
 
 Vectors store the tag followed by all visible members in declaration order. The native reader checks the complete vector, including fixed fields. Use `(s7 :allow-none true)` for a field whose reader needs explicit permission to accept `:none`. Use `:reader-includes` for custom reader headers. [Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 

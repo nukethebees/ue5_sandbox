@@ -15,7 +15,7 @@ flowchart LR
     Types --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> Path["Constructor path"]
-    Graph & Semantic --> Scheme["Scheme constructors"]
+    Graph --> Scheme["Scheme constructors"]
     Graph --> Reference["Scheme reference"]
     Path --> Scheme
     Graph & Semantic --> Export["C++ export"]
@@ -72,7 +72,7 @@ flowchart TD
     Path --> Scheme
     Requests -->|Move file options, post targets and fragments| Export
     Graph & Semantic --> Export["C++ representations and emission decisions"]
-    Graph & Semantic --> Scheme["Scheme constructors"]
+    Graph --> Scheme["Scheme constructors"]
     Graph --> Reference["Scheme reference"]
     Caller -->|Reference path and root tags| Reference
     Export --> IR["C++ IR"]
@@ -149,12 +149,13 @@ flowchart LR
     Members --> Projected["Visit direct members in declaration order"]
     Projected --> Reference["Scheme reference"]
     Projected --> Readers["Decode all visible fields with constraints and allow-none flags"] --> IR
-    Projected --> Registration["Register visible fields in declaration order"]
+    Projected -->|Visible member without initializer| Construction["Generate reader construction"] --> IR
+    Projected --> Registration["Visible fields in declaration order"]
     Types --> Selection["Resolved constructor member IDs in parameter order"]
-    Selection --> Readers
-    Selection --> Constructors["Bind strict Scheme arguments"]
+    Selection --> Constructors["Check parameter order and register strict Scheme constructors"]
+    Registration -->|Registration only| Register["Register record fields"]
     Registration --> Constructors --> Public["Public Scheme conveniences"]
-    Payloads["SemanticModel initializer payloads"] --> Constructors & Defaults
+    Payloads["SemanticModel initializer payloads"] --> Defaults
     Defaults["Representable C++ initializers"] --> IR
     Types --> Columns["Direct table columns"]
     Columns --> Walk["Visit plain nested tables in declaration order"]
