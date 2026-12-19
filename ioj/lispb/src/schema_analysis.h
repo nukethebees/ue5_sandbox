@@ -67,7 +67,6 @@ struct SchemaAnalyzer {
 
     auto export_binding(FormId form, bool claim = true) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
-    auto analyze_external(FormId form, TypeId id) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;
 
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
@@ -101,8 +100,8 @@ struct SchemaAnalyzer {
         -> ErrorOr<bool>;
 
     auto analyze_type_expression(FormId form) -> ErrorOr<TypeExpression>;
-    auto analyze_initializer(Fields const& fields, LanguageKeyword context)
-        -> ErrorOr<SchemaInitializer>;
+    auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
+    auto analyze_initializer(Fields const& fields) -> ErrorOr<SchemaInitializer>;
 
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;

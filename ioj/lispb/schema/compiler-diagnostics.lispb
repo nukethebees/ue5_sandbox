@@ -43,10 +43,6 @@
     "clang-format failed for generated output")
   (diagnostic diagnostic_no_arguments cpp_initializer_is_below_int64_min
     "C++ initializer is below INT64_MIN")
-  (diagnostic diagnostic_no_arguments expected_a_scheme_default_expression
-    "expected a Scheme default expression")
-  (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_s7_expression
-    "expected a scalar initializer or #s7 expression")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
     "expected a scalar initializer or #cpp expression")
   (diagnostic diagnostic_no_arguments only_one_projections_form_is_permitted
@@ -78,9 +74,6 @@
     "tagged union requires at least one case")
   (diagnostic diagnostic_no_arguments integer_scalar_requires_bit_width_or_both_minimum_and_maximum
     "integer scalar requires :bit-width or both :minimum and :maximum")
-  (diagnostic diagnostic_no_arguments only_one_type_s7_form_is_permitted
-    "only one type s7 form is permitted")
-  (diagnostic diagnostic_no_arguments type_s7_requires_default "type s7 requires :default")
   (diagnostic diagnostic_no_arguments lispb_format_requires_one_format_form
     ".lispb-format requires one format form")
   (diagnostic diagnostic_no_arguments expected_a_positive_integer "expected a positive integer")
@@ -208,6 +201,8 @@
   (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
   (diagnostic diagnostic_string module_header_must_not_be_empty
     "Module '{}' header must not be empty")
+  (diagnostic diagnostic_string unsupported_type_default "{} has no zero-argument default")
+  (diagnostic diagnostic_string incompatible_scalar_initializer "{} cannot use a scalar initializer")
   (diagnostic diagnostic_string requires_a_boolean_initializer "{} requires a boolean initializer")
   (diagnostic diagnostic_string requires_an_integer_initializer "{} requires an integer initializer")
   (diagnostic diagnostic_string integer_initializer_is_out_of_range

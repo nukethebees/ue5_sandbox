@@ -7,7 +7,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
 #include <lispb/soas.h>
 #include <lispb/tagged_unions.h>
 
@@ -25,7 +24,6 @@ class TypeGraph {
   public:
     TypeGraph() { register_type(LanguageKeyword::bool_); }
 
-    std::vector<SchemaInitializer> external_defaults;
     Enums enums;
     EnumArrays enum_arrays;
     IntegerScalars integer_scalars;

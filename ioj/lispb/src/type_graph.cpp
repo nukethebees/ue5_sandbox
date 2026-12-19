@@ -309,9 +309,6 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
 
 auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
     switch (kind) {
-        case LanguageKeyword::external_type:
-            external_defaults.emplace_back();
-            break;
         case LanguageKeyword::enum_:
             detail::append_defaults(enums.value_ranges,
                                     enums.description,

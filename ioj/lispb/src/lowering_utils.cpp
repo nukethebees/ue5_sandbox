@@ -54,7 +54,7 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
         case InitializerKind::float32:
             return ir.literal(values.float32_values[index]);
         case InitializerKind::float64:
-            if (ir.types.spelling(destination) == "float") {
+            if (ir.types.unqualified_type(destination) == ir.types.std.f32) {
                 return ir.literal(static_cast<float>(values.float64_values[index]));
             }
 

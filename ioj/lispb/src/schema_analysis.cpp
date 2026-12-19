@@ -288,8 +288,7 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
         forms.token_span(tokens, name_form), strings.view(text)));
 }
 
-auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword context)
-    -> ErrorOr<SchemaInitializer> {
+auto SchemaAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<SchemaInitializer> {
     using Result = ErrorOr<SchemaInitializer>;
 
     auto const form{fields.optional(P::default_)};
@@ -306,18 +305,9 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
     };
 
     if (tokens.kind(forms.token(*form)) == TokenKind::raw_literal) {
-        auto const tag{context == P::s7 ? LanguageKeyword::s7 : LanguageKeyword::cpp};
-        if (tokens.keyword(forms.token(*form)) != tag) {
+        if (tokens.keyword(forms.token(*form)) != P::cpp) {
             return err<Result>(diagnostics.add<DiagnosticKind::expected_a_initializer>(
-                forms.token_span(tokens, *form), tag));
-        }
-
-        if (context == P::s7 &&
-            tokens.text(sources.strings(), forms.token(*form)).find_first_not_of(" \t\r\n") ==
-                std::string_view::npos) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::expected_a_scheme_default_expression>(
-                    forms.token_span(tokens, *form)));
+                forms.token_span(tokens, *form), P::cpp));
         }
 
         return ok<Result>(
@@ -344,15 +334,9 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
             return ok<Result>(SchemaInitializer{InitializerKind::boolean,
                                                 static_cast<std::uint32_t>(evaluator.boolean(id))});
         case ValueKind::syntax:
-            if (context == P::member && forms.is_bare(tokens, evaluator.quoted(id)) &&
+            if (forms.is_bare(tokens, evaluator.quoted(id)) &&
                 tokens.keyword(forms.token(evaluator.quoted(id))) == P::default_) {
                 return ok<Result>(SchemaInitializer{InitializerKind::type_default});
-            }
-
-            if (context == P::s7) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::expected_a_scalar_initializer_or_s7_expression>(
-                        forms.token_span(tokens, *form)));
             }
 
             return err<Result>(
@@ -734,8 +718,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     }
 
     if (!packed) {
-        ASSIGN_OR_RETURN(records.member_initializer[member],
-                         analyze_initializer(*fields, P::member));
+        ASSIGN_OR_RETURN(records.member_initializer[member], analyze_initializer(*fields));
     }
 
     auto& s7{records.member_s7[member]};
@@ -1184,33 +1167,6 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::analyze_external(FormId form, TypeId id) -> DiagnosticId {
-    using Result = DiagnosticId;
-    auto fields{read_fields(form, P::external_type, 1, nullptr, is_external_type_declarations)};
-    RETURN_IF_ERROR(fields);
-    auto& default_value{graph.external_defaults[id.index()]};
-
-    for (auto const& child : fields->declarations()) {
-        if (default_value.kind != InitializerKind::absent) {
-            return diagnostics.add<DiagnosticKind::only_one_type_s7_form_is_permitted>(
-                forms.token_span(tokens, child.form));
-        }
-
-        auto options{read_fields(child.form, P::s7, 0, is_schema_type_s7_properties)};
-        RETURN_IF_ERROR(options);
-        auto value{analyze_initializer(*options, P::s7)};
-        RETURN_IF_ERROR(value);
-        if (value->kind == InitializerKind::absent) {
-            return diagnostics.add<DiagnosticKind::type_s7_requires_default>(
-                forms.token_span(tokens, child.form));
-        }
-
-        default_value = *value;
-    }
-
-    return {};
-}
-
 auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> {
     using Result = ErrorOr<cpp::HeaderRequest>;
 
@@ -1274,7 +1230,8 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
         graph.names_[graph.index(type)] = entry.name;
         auto const kind{entry.keyword};
         if (kind == P::external_type) {
-            RETURN_IF_ERROR(analyze_external(entry.form, type));
+            auto fields{read_fields(entry.form, kind, 1)};
+            RETURN_IF_ERROR(fields);
         } else if (kind == P::floating_point) {
             auto fields{read_fields(entry.form, P::floating_point, 1, is_float_properties)};
             RETURN_IF_ERROR(fields);

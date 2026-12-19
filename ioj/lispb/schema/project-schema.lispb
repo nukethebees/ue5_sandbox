@@ -82,7 +82,7 @@
     (enum_accessor "enum-accessor" (schema_record_member_properties))
     (comparison "comparison" (schema_record_properties))
     (const_ "const" (schema_type_ref_properties))
-    (default_ "default" (schema_record_member_properties schema_type_s7_properties))
+    (default_ "default" (schema_record_member_properties))
     (description "description" (schema_enum_properties))
     (display_name "display-name" (schema_enumerator_properties))
     (enum_array "enum-array" (schema_enum_properties schema_declaration declaration_form))
@@ -129,8 +129,7 @@
     (column "column" (schema_soa_declarations))
     (projections "projections" (schema_record_declarations schema_enum_array_declarations))
     (cpp "cpp" ())
-    (s7 "s7"
-      (schema_projections_declarations schema_member_declarations external_type_declarations))
+    (s7 "s7" (schema_projections_declarations schema_member_declarations))
     (exclude "exclude" (schema_member_s7_properties))
     (all "all" ())
     (constructor "constructor" (schema_s7_projection_properties schema_record_declarations))

@@ -188,8 +188,7 @@ class Validator {
     auto validate_initializer(cpp::CppTypes& types,
                               SchemaInitializer initializer,
                               TypeExpression reference,
-                              std::string const& context,
-                              bool emit_cpp) -> DiagnosticId {
+                              std::string const& context) -> DiagnosticId {
         if (initializer.kind == InitializerKind::target) {
             return {};
         }
@@ -232,7 +231,7 @@ class Validator {
             }
         }
 
-        if (emit_cpp && kind == InitializerKind::integer) {
+        if (kind == InitializerKind::integer) {
             auto const number{values.integers[initializer.index]};
             if (number.negative && !packed_integer_as_signed(number)) {
                 return diagnostics_.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
@@ -288,12 +287,8 @@ class Validator {
             auto const initializer{records.member_initializer[member]};
             if (initializer.kind != InitializerKind::absent &&
                 initializer.kind != InitializerKind::type_default) {
-                RETURN_IF_ERROR(validate_initializer(
-                    types,
-                    initializer,
-                    records.member_type[member],
-                    std::format("{} member {}", record_context, text(records.member_name[member])),
-                    !records.packed[row]));
+                RETURN_IF_ERROR(
+                    validate_initializer(types, initializer, records.member_type[member], ctx));
             }
 
             if (initializer.kind == InitializerKind::target &&

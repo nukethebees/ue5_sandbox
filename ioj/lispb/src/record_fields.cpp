@@ -4,9 +4,11 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
+#include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -27,38 +29,97 @@ auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
     return key;
 }
 
-auto scheme_default(TypeGraph const& graph, std::uint32_t field) -> SchemaInitializer {
-    auto const& records{graph.records};
-    auto const value{records.member_initializer[field]};
-    if (value.kind == InitializerKind::target) {
-        return {};
-    }
-
-    if (value.kind == InitializerKind::type_default) {
-        auto const ref{records.member_type[field]};
-        if (ref.type.kind() == LanguageKeyword::external_type && ref.plain()) {
-            auto const external{graph.external_defaults[ref.type.index()]};
-            if (external.kind != InitializerKind::absent) {
-                return external;
-            }
-        }
-    }
-
-    return value;
-}
-
-auto allows_none(Strings const& strings, SemanticModel const& semantic, SchemaInitializer value)
-    -> bool {
-    return value.kind == InitializerKind::target &&
-           strings.view(semantic.initializers.texts[value.index]) == ":none";
-}
-
 auto needs_construction(Records const& records, std::uint32_t member) -> bool {
     return !records.member_s7[member].flags.exclude() &&
            records.member_initializer[member].kind == InitializerKind::absent;
 }
 
+auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
+    auto& records{graph.records};
+    auto& value{records.member_initializer[member]};
+    auto const kind{value.kind};
+    if (kind == InitializerKind::absent || kind == InitializerKind::target) {
+        return {};
+    }
+
+    auto const context{[&] {
+        return std::format(
+            "Record '{}' member '{}'", declaration_name(record), str(records.member_name[member]));
+    }};
+    auto const ref{records.member_type[member]};
+    auto const type{ref.type};
+    auto const row{type.index()};
+    auto& payloads{semantic.initializers};
+    auto const propagate{kind == InitializerKind::type_default};
+
+    if (ref.by_value()) {
+        switch (type.kind()) {
+            case LanguageKeyword::bool_:
+                if (propagate) {
+                    value = {InitializerKind::boolean, 0};
+                } else if (kind != InitializerKind::boolean) {
+                    return diagnostics.add<DiagnosticKind::requires_a_boolean_initializer>(
+                        {}, context());
+                }
+                return {};
+            case LanguageKeyword::integer_scalar: {
+                auto const& domain{graph.integer_scalars};
+                auto const minimum{domain.minimum_value[row]};
+                auto const maximum{domain.maximum_value[row]};
+                if (propagate) {
+                    value = {InitializerKind::integer,
+                             static_cast<std::uint32_t>(payloads.integers.size())};
+                    payloads.integers.push_back(std::clamp(SignedMagnitude{}, minimum, maximum));
+                    return {};
+                }
+
+                if (kind != InitializerKind::integer) {
+                    return diagnostics.add<DiagnosticKind::requires_an_integer_initializer>(
+                        {}, context());
+                }
+
+                auto const number{payloads.integers[value.index]};
+                if ((number < minimum || number > maximum) &&
+                    !std::ranges::contains(domain.named_codes[row], number, &NamedCode::value)) {
+                    return diagnostics.add<DiagnosticKind::integer_initializer_is_out_of_range>(
+                        {}, context());
+                }
+                return {};
+            }
+            case LanguageKeyword::floating_point:
+                if (propagate) {
+                    value = {InitializerKind::float64,
+                             static_cast<std::uint32_t>(payloads.float64_values.size())};
+                    payloads.float64_values.push_back(0.0);
+                } else if (kind != InitializerKind::float64 && kind != InitializerKind::float32 &&
+                           kind != InitializerKind::integer) {
+                    return diagnostics.add<DiagnosticKind::requires_a_numeric_initializer>(
+                        {}, context());
+                }
+                return {};
+            case LanguageKeyword::record:
+                if (propagate && !records.packed[row] && records.constructor_members[row].empty()) {
+                    return {};
+                }
+                break;
+            case LanguageKeyword::external_type:
+                if (!propagate) {
+                    return {};
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    if (propagate) {
+        return diagnostics.add<DiagnosticKind::unsupported_type_default>({}, context());
+    }
+    return diagnostics.add<DiagnosticKind::incompatible_scalar_initializer>({}, context());
+}
+
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
+    using Result = DiagnosticId;
     auto const& records{graph.records};
     auto const row{record.index()};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
@@ -73,15 +134,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                 {}, record_name, diagnostics.strings().view(records.member_name[member]));
         }
 
-        auto const ref{records.member_type[member]};
-        if (ref.type == TypeId::boolean() && ref.by_value()) {
-            auto const kind{records.member_initializer[member].kind};
-            if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
-                kind != InitializerKind::type_default && kind != InitializerKind::target) {
-                return diagnostics.add<DiagnosticKind::requires_a_boolean_initializer>(
-                    {}, str(records.member_name[member]));
-            }
-        }
+        RETURN_IF_ERROR(resolve_initializer(record, member));
 
         if (auto const key{records.member_accessor_key[member]}; key.value) {
             auto const ctx{std::format("Record '{}' member '{}'",
