@@ -6,8 +6,6 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/cpp/function_parameter_view.h>
-#include <lispb/cpp/identifiers.h>
 #include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/declaration_schema.h>
@@ -26,9 +24,7 @@
 #include <cassert>
 #include <cstdint>
 #include <format>
-#include <map>
 #include <optional>
-#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -77,11 +73,6 @@ class PackedEmitter : public CppIRBuilder {
             constant("invalid_value",
                      type("storage_type"),
                      member_access(named("storage"), "default_raw_value"));
-        } else {
-            reserve_name("invalid_value");
-        }
-        if (scalar_owner()) {
-            reserve_name("value_type");
         }
 
         Predicate validity;
@@ -95,8 +86,6 @@ class PackedEmitter : public CppIRBuilder {
                                                FunctionReceiver::const_,
                                                {},
                                                {return_stmt(*all({base_valid, validity}))}));
-        } else {
-            reserve_name("is_valid");
         }
 
         if (type_.kind() == K::Record) {
@@ -113,11 +102,6 @@ class PackedEmitter : public CppIRBuilder {
             constructor("", selection);
         }
         comparison(!scalar_owner() || !graph_.integer_scalars.signedness[row]);
-
-        if (!collision_.empty()) {
-            return err<Result>(context_.diagnostics.add<DiagnosticKind::CollidesWithGeneratedApi>(
-                {}, name_, collision_));
-        }
 
         Nodes members{access()};
         members.append_range(metadata_);
@@ -290,15 +274,7 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
 
-    void reserve_name(std::string const& name) {
-        if (is_reserved_identifier(name) || overloads_.contains(name) ||
-            !names_.insert(name).second) {
-            collision_ = name;
-        }
-    }
-
     void constant(std::string const& name, CppTypeId target, Syntax initializer) {
-        reserve_name(name);
         metadata_.push_back(constexpr_member(target, text(name), initializer));
     }
 
@@ -361,16 +337,6 @@ class PackedEmitter : public CppIRBuilder {
                        FunctionReceiver receiver,
                        std::span<FunctionParameterId const> parameters,
                        Nodes const& body) -> NodeId {
-        std::vector<CppTypeId> signature;
-        for (auto parameter : parameters) {
-            signature.push_back(context_.ir.get_view(parameter).type);
-        }
-
-        if (is_reserved_identifier(name) || names_.contains(name) ||
-            !overloads_[name].insert(std::move(signature)).second) {
-            collision_ = name;
-        }
-
         FunctionFlags flags;
         flags.set_is_constexpr(true);
         flags.set_is_nodiscard(result != std_types().void_);
@@ -896,16 +862,6 @@ class PackedEmitter : public CppIRBuilder {
     TypeGraph const& graph_;
     TypeId type_;
     std::string name_;
-    std::set<std::string> names_{"packed_integer_tag",
-                                 "storage_type",
-                                 "storage",
-                                 "raw_value",
-                                 "from_raw",
-                                 "from_canonical_raw",
-                                 "extract",
-                                 "insert"};
-    std::map<std::string, std::set<std::vector<CppTypeId>>> overloads_;
-    std::string collision_;
     Nodes metadata_;
     Nodes constructors_;
     Nodes operators_;
