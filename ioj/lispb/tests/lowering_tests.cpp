@@ -20,10 +20,10 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
         {"to-string", "using ioj::to_string;"},
         {"to-display-string", "using ioj::to_display_string;"},
         {"to-serialized-string", "using ioj::to_serialized_string;"},
-        {"try-parse-serialized", "auto try_parse_serialized_state("},
+        {"try-parse-serialized", "std::optional<State> try_parse_serialized_state("},
         {"traits", "struct EnumTraits<"},
-        {"cycle-next", "auto cycle_next("},
-        {"cycle-previous", "auto cycle_previous("},
+        {"cycle-next", "State cycle_next("},
+        {"cycle-previous", "State cycle_previous("},
     };
     for (auto const& [helper, spelling] : selections) {
         TestContext selected_ctx;
