@@ -21,7 +21,6 @@ struct CollisionGridEntityStorage {
         , non_empty_cell_indices{&memory}
         , entities{&memory}
         , aabbs{memory}
-        , cell_write_indices{cell_count, &memory}
         , rebuild_entity_data{memory} {}
 
     /* **************************************** */
@@ -36,7 +35,6 @@ struct CollisionGridEntityStorage {
     /* **************************************** */
     // Rebuild scratch
     /* **************************************** */
-    std::pmr::vector<CellEntryOffset> cell_write_indices;
     EntityCellData rebuild_entity_data;
 };
 } // namespace ioj::sim::collision

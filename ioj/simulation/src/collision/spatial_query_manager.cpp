@@ -617,9 +617,8 @@ void SpatialQueryManager::finish_entity_grid() {
         for (auto const encoded_cell_index : storage.non_empty_cell_indices) {
             auto const cell_index{encoded_cell_index.value()};
             auto const element{static_cast<std::size_t>(cell_index)};
-            storage.cell_offsets[element] = entry_count;
-            storage.cell_write_indices[element] = entry_count;
             entry_count += storage.cell_counts[element];
+            storage.cell_offsets[element] = entry_count;
         }
 
         storage.aabbs.reset();
@@ -642,7 +641,9 @@ void SpatialQueryManager::finish_entity_grid() {
         auto const output_max_points{output.max_points().resolve()};
         auto const entity_ids{rebuild_entity_data.entity_ids()};
 
-        for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
+        // Fill from each cell's end in reverse to preserve entity order and restore start offsets.
+        for (auto remaining{entity_count}; remaining > 0; --remaining) {
+            auto const entity_index{remaining - 1};
             auto const min_cell{min_cells[entity_index]};
             auto const max_cell{max_cells[entity_index]};
             auto const min_point{min_points[entity_index]};
@@ -658,9 +659,8 @@ void SpatialQueryManager::finish_entity_grid() {
                 for (auto y{min_cell.y()}; y <= max_y; ++y) {
                     auto cell_index{row_index};
                     for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                        auto& write_index{
-                            storage.cell_write_indices[static_cast<std::size_t>(cell_index)]};
-                        auto const destination{write_index++};
+                        auto const destination{
+                            --storage.cell_offsets[static_cast<std::size_t>(cell_index)]};
                         storage.entities[static_cast<std::size_t>(destination)] =
                             entity_ids[entity_index];
                         output_min_points.set(destination, min_point);
