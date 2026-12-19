@@ -6,10 +6,12 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
+#include <cassert>
 #include <format>
 #include <string>
 #include <string_view>
@@ -26,13 +28,15 @@ class EnumArrayLowering : public CppIRBuilder {
 
     auto lower(LoweringContext& ctx, TypeId array) -> DeclarationEmission {
         auto const& arrays{ctx.graph.enum_arrays};
-        auto const index{ctx.resolve(arrays.index_type[array.index()])};
-        auto const value{ctx.resolve(arrays.value_type[array.index()])};
+        assert(array.kind() == LanguageKeyword::enum_array);
+        auto const row{array.index()};
+        auto const index{ctx.resolve(arrays.index_type[row])};
+        auto const value{ctx.resolve(arrays.value_type[row])};
         auto const alias{template_type(
             named_type("ioj::EnumArray", NameOrigin::global, {store_text("ioj/enum_array.h")}),
             {value, index})};
         DeclarationEmission emission{.header = {using_declaration(ctx.graph.name(array), alias)}};
-        auto const& s7{arrays.s7_projection[array]};
+        auto const& s7{arrays.s7_projection[row]};
         if (!s7) {
             return emission;
         }
@@ -45,7 +49,7 @@ class EnumArrayLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
 
-        for (auto field : ctx.graph.enums.values(arrays.index_type.type(array.index()))) {
+        for (auto field : ctx.graph.enums.values(arrays.index_type.type(row))) {
             names.push_back(string_literal(ctx.graph.enums.spelling(field)));
         }
 

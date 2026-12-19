@@ -61,15 +61,16 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const context{std::format("Enum-array '{}'", name)};
 
-    auto const index{arrays.index_type[array.index()]};
+    auto const row{array.index()};
+    auto const index{arrays.index_type[row]};
     auto const source{index.type};
-    if (source.kind() != LanguageKeyword::enum_ || !graph.enums.enum_array[source] ||
+    if (source.kind() != LanguageKeyword::enum_ || !graph.enums.enum_array[source.index()] ||
         !index.plain()) {
         return diagnostics.add<DiagnosticKind::index_must_be_an_enum_with_enum_array_true>({},
                                                                                            context);
     }
 
-    auto const value{arrays.value_type[array.index()]};
+    auto const value{arrays.value_type[row]};
     if (value.type.kind() == LanguageKeyword::enum_array) {
         return diagnostics.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
     }
@@ -106,8 +107,9 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
         case LanguageKeyword::enum_array: {
             RETURN_IF_ERROR(validate_enum_array(type));
             auto& arrays{graph.enum_arrays};
-            if (arrays.s7_projection[type]) {
-                return validate_enum_array_keys(arrays.index_type.type(type.index()));
+            auto const row{type.index()};
+            if (arrays.s7_projection[row]) {
+                return validate_enum_array_keys(arrays.index_type.type(row));
             }
             return {};
         }
@@ -183,9 +185,9 @@ auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
 
 auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
     auto const& soas{graph.soas};
+    auto const start{soas.member_ranges[type.index()].start()};
     for (auto member : soas.members(type)) {
         auto const name{soas.column_name[member]};
-        auto const start{soas.member_ranges[type].offset};
         auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, name)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
@@ -221,7 +223,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                 width += bits;
             }
 
-            if (!width && graph.records.packed[type]) {
+            if (!width && graph.records.packed[type.index()]) {
                 return diagnostics
                     .add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
                         {}, str(graph.name(type)));
@@ -232,6 +234,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             auto const& unions{graph.tagged_unions};
             TypeBitWidth payload{};
             auto const cases{unions.cases(type)};
+            auto const row{type.index()};
             auto const count{cases.size()};
             for (std::size_t i{}; i < count; ++i) {
                 if (!is_valid(cases[i])) {
@@ -240,7 +243,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
 
                 auto const bits{graph.bit_width(cases[i])};
                 if (!bits) {
-                    auto const value{graph.enums.values(unions.tags[type])[i]};
+                    auto const value{graph.enums.values(unions.tags[row])[i]};
                     return diagnostics
                         .add<DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding>(
                             {}, str(graph.enums.enumerator_name[value]), str(graph.name(type)));
@@ -249,7 +252,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                 payload = std::max(payload, bits);
             }
 
-            auto const tag{graph.bit_width(unions.tags[type])};
+            auto const tag{graph.bit_width(unions.tags[row])};
             if (payload > 64 - tag) {
                 return diagnostics.add<
                     DiagnosticKind::tagged_union_discriminator_and_payload_exceed_the_encoding>(
@@ -289,7 +292,7 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
             break;
         }
         case LanguageKeyword::tagged_union:
-            RETURN_IF_ERROR(visit(graph.tagged_unions.tags[type]));
+            RETURN_IF_ERROR(visit(graph.tagged_unions.tags[type.index()]));
             for (auto payload : graph.tagged_unions.cases(type)) {
                 if (is_valid(payload)) {
                     RETURN_IF_ERROR(visit(payload));

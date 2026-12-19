@@ -105,8 +105,9 @@ auto scheme_constructors(Diagnostics& diagnostics,
     using Result = ErrorOr<std::string>;
 
     auto const projection_of{[&](TypeId id) -> auto const& {
-        return id.kind() == LanguageKeyword::enum_array ? graph.enum_arrays.s7_projection[id]
-                                                        : graph.records.s7_projection[id];
+        auto const row{id.index()};
+        return id.kind() == LanguageKeyword::enum_array ? graph.enum_arrays.s7_projection[row]
+                                                        : graph.records.s7_projection[row];
     }};
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
     std::map<std::string, TypeId> tags;
@@ -231,7 +232,7 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFi
                     emissions.push_back(detail::lower_packed_value(ctx, value));
                     break;
                 case LanguageKeyword::record: {
-                    if (!graph.records.packed[value]) {
+                    if (!graph.records.packed[value.index()]) {
                         emissions.push_back(detail::lower_record(ctx, value));
                         break;
                     }

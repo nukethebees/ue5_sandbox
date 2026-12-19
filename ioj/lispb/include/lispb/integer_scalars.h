@@ -1,13 +1,11 @@
 #pragma once
 
-#include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 
 #include <cstdint>
+#include <vector>
 
 namespace lispb {
 
@@ -17,14 +15,11 @@ struct NamedCode {
 };
 
 struct IntegerScalars {
-    using Indexing = TaggedIndex<TypeId, LanguageKeyword::integer_scalar>;
-    template <typename T>
-    using Column = IndexedColumn<T, Indexing>;
-    Column<std::uint8_t> signedness;
-    Column<PackedIntegerValue> minimum_value;
-    Column<PackedIntegerValue> maximum_value;
+    std::vector<std::uint8_t> signedness;
+    std::vector<PackedIntegerValue> minimum_value;
+    std::vector<PackedIntegerValue> maximum_value;
     ListColumn<NamedCode> named_codes;
-    Column<std::uint8_t> covers_encoding;
+    std::vector<std::uint8_t> covers_encoding;
 };
 
 }

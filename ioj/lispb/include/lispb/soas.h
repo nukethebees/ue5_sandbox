@@ -1,14 +1,15 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/error_or.h>
-#include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
-#include <lispb/schema_range.h>
 #include <lispb/strings.h>
 #include <lispb/type_expressions.h>
 
+#include <cassert>
 #include <cstdint>
 #include <ranges>
 #include <string>
@@ -17,10 +18,6 @@
 namespace lispb {
 
 struct Soas {
-    using Indexing = TaggedIndex<TypeId, LanguageKeyword::table>;
-    template <typename T>
-    using Column = IndexedColumn<T, Indexing>;
-
     [[nodiscard]] auto append_column() -> std::uint32_t;
 
     auto nested(std::uint32_t member) const -> TypeId {
@@ -33,7 +30,8 @@ struct Soas {
     // Tables
     /* **************************************** */
     auto members(TypeId id) const {
-        auto const range{member_ranges[id]};
+        assert(id.kind() == LanguageKeyword::table);
+        auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }
 
@@ -54,7 +52,7 @@ struct Soas {
         return {};
     }
 
-    Column<ioj::IndexSpan> member_ranges;
+    std::vector<ioj::IndexSpan> member_ranges;
     TypeExpressions equivalent_type;
 
     /* **************************************** */

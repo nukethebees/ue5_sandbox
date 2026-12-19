@@ -38,7 +38,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         auto const value_type{named_type(ctx.spelling(record), NameOrigin::global)};
 
-        auto const& s7{*records.s7_projection[record]};
+        auto const& s7{*records.s7_projection[record.index()]};
         auto const positional{s7.positional != 0};
 
         NodeListBuilder schema;

@@ -38,9 +38,9 @@ auto documentation_roots(Diagnostics& diagnostics,
         auto const before{records.size()};
 
         for (auto const type : graph.types()) {
-            if (type.kind() == lispb::LanguageKeyword::record &&
-                graph.records.s7_projection[type] &&
-                graph.records.s7_projection[type]->tag == root) {
+            auto const row{type.index()};
+            if (type.kind() == lispb::LanguageKeyword::record && graph.records.s7_projection[row] &&
+                graph.records.s7_projection[row]->tag == root) {
                 records.push_back(type);
             }
         }
@@ -61,8 +61,9 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
     for (std::size_t index{}; index < records.size(); ++index) {
         auto const type{records[index]};
 
+        auto const row{type.index()};
         result += "\n## `";
-        result += strings.view(graph.records.s7_projection[type]->tag);
+        result += strings.view(graph.records.s7_projection[row]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
         for (auto const member : graph.records.members(type)) {
@@ -74,13 +75,13 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
                 auto const key{scheme_field_name(strings, graph.records.member_name[field])};
                 auto const member_type{graph.records.member_type.type(field)};
 
-                result += graph.records.s7_projection[type]->positional ? "| `" : "| `:";
+                result += graph.records.s7_projection[row]->positional ? "| `" : "| `:";
                 result += key + "` | `";
                 result += strings.view(graph.name(member_type));
                 result += "` |";
 
                 if (member_type.kind() == LanguageKeyword::record &&
-                    graph.records.s7_projection[member_type] &&
+                    graph.records.s7_projection[member_type.index()] &&
                     !std::ranges::contains(records, member_type)) {
                     records.push_back(member_type);
                 }

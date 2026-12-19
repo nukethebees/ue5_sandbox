@@ -1,15 +1,16 @@
 #pragma once
 
-#include <lispb/indexed_column.h>
+#include <ioj/index_span.h>
+
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/s7_field_options.h>
 #include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/schema_range.h>
 #include <lispb/type_expressions.h>
 
+#include <cassert>
 #include <cstdint>
 #include <optional>
 #include <ranges>
@@ -20,12 +21,9 @@ namespace lispb {
 enum class MemberVisibility : std::uint8_t { named, inline_members };
 
 struct Records {
-    using Indexing = TaggedIndex<TypeId, LanguageKeyword::record>;
-    template <typename T>
-    using Column = IndexedColumn<T, Indexing>;
-
     auto members(TypeId id) const {
-        auto const range{member_ranges[id]};
+        assert(id.kind() == LanguageKeyword::record);
+        auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }
 
@@ -37,13 +35,13 @@ struct Records {
         return std::views::iota(member, member + 1);
     }
 
-    Column<std::uint8_t> generate_member_names;
-    Column<TypeId> accessor_enum;
-    Column<std::optional<S7Projection>> s7_projection;
-    Column<std::optional<std::uint64_t>> invalid_value;
-    Column<std::uint8_t> packed;
-    Column<lispb::LanguageKeyword> comparison;
-    Column<ioj::IndexSpan> member_ranges;
+    std::vector<std::uint8_t> generate_member_names;
+    std::vector<TypeId> accessor_enum;
+    std::vector<std::optional<S7Projection>> s7_projection;
+    std::vector<std::optional<std::uint64_t>> invalid_value;
+    std::vector<std::uint8_t> packed;
+    std::vector<lispb::LanguageKeyword> comparison;
+    std::vector<ioj::IndexSpan> member_ranges;
 
     std::vector<StringId> member_name;
     TypeExpressions member_type;

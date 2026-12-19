@@ -34,7 +34,7 @@ class RecordLowering : public CppIRBuilder {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
         auto const& records{ctx.graph.records};
 
-        if (records.s7_projection[schema]) {
+        if (records.s7_projection[schema.index()]) {
             lower_record_reader(ctx, schema, result);
         }
 
@@ -44,10 +44,11 @@ class RecordLowering : public CppIRBuilder {
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.graph.records};
+        auto const row{record_id.index()};
         auto const name{ctx.text(ctx.graph.name(record_id))};
         NodeListBuilder members;
 
-        if (records.generate_member_names[record_id]) {
+        if (records.generate_member_names[row]) {
             std::vector<Syntax> names;
 
             for (auto const field : records.members(record_id)) {
@@ -60,9 +61,8 @@ class RecordLowering : public CppIRBuilder {
             members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)));
         }
 
-        if (records.comparison[record_id] != lispb::LanguageKeyword::none) {
-            auto const three_way{records.comparison[record_id] ==
-                                 lispb::LanguageKeyword::three_way};
+        if (records.comparison[row] != lispb::LanguageKeyword::none) {
+            auto const three_way{records.comparison[row] == lispb::LanguageKeyword::three_way};
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
                 .return_type =

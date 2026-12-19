@@ -6,6 +6,7 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
+#include <limits>
 
 namespace lispb {
 
@@ -36,7 +37,7 @@ class TypeId {
 
 
   private:
-    std::uint32_t value_{UINT32_MAX};
+    std::uint32_t value_{std::numeric_limits<std::uint32_t>::max()};
 };
 static_assert(sizeof(TypeId) == 4);
 

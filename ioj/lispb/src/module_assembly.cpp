@@ -36,7 +36,7 @@ auto record_reader_header_path(std::string_view header) -> std::string {
 auto generates_reader(LoweringContext const& ctx, HeaderId header) -> bool {
     auto const& records{ctx.graph.records};
     for (auto const type : ctx.output.headers[header].order) {
-        if (type.kind() != LanguageKeyword::record || !records.s7_projection[type]) {
+        if (type.kind() != LanguageKeyword::record || !records.s7_projection[type.index()]) {
             continue;
         }
 
@@ -148,7 +148,8 @@ class ModuleAssembler : public CppIRBuilder {
 
         std::set<TypeId> seen;
         auto visit = [&](auto&& self, TypeId type) -> void {
-            if (type.kind() != LanguageKeyword::record || !records.s7_projection[type] ||
+            auto const row{type.index()};
+            if (type.kind() != LanguageKeyword::record || !records.s7_projection[row] ||
                 !seen.insert(type).second) {
                 return;
             }
@@ -160,7 +161,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return;
             }
 
-            for (auto const header : records.s7_projection[type]->reader_includes) {
+            for (auto const header : records.s7_projection[row]->reader_includes) {
                 add(header);
             }
 

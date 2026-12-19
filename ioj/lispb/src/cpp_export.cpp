@@ -95,7 +95,7 @@ auto storage_bits(std::uint32_t bits) -> std::uint32_t {
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
     return owner(type).value &&
            (type.kind() == K::tagged_union || type.kind() == K::integer_scalar ||
-            (type.kind() == K::record && graph.records.packed[type]));
+            (type.kind() == K::record && graph.records.packed[type.index()]));
 }
 
 auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
@@ -153,7 +153,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
         if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {
             if (graph.bit_width(id) > bit_count(integer->type.width()) ||
-                integer->type.is_signed() != (graph.integer_scalars.signedness[id] != 0)) {
+                integer->type.is_signed() != (graph.integer_scalars.signedness[id.index()] != 0)) {
                 return diagnostics
                     .add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(mapping.span,
                                                                                        name);
@@ -196,7 +196,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         auto const group{this->owner(owner)};
-        auto const row{graph.index(owner)};
+        auto const slot{graph.index(owner)};
         auto bind = [&](TypeExpression ref,
                         std::string_view label,
                         Use use = Use::ordinary) -> DiagnosticId {
@@ -219,30 +219,31 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
 
             if (target != owner) {
-                edges.emplace_back(row, target);
+                edges.emplace_back(slot, target);
             }
             if (group.value && rep.header.value && !eligible &&
                 (owner.kind() == K::enum_array || (owner.kind() == K::record && !encoded) ||
                  (owner.kind() == K::table && use == Use::member))) {
-                complete.emplace_back(row, target);
+                complete.emplace_back(slot, target);
             }
 
             return {};
         };
 
+        auto const row{owner.index()};
         switch (owner.kind()) {
             case K::enum_array:
-                RETURN_IF_ERROR(bind(graph.enum_arrays.index_type[owner.index()], "index"));
-                RETURN_IF_ERROR(bind(graph.enum_arrays.value_type[owner.index()], "value"));
+                RETURN_IF_ERROR(bind(graph.enum_arrays.index_type[row], "index"));
+                RETURN_IF_ERROR(bind(graph.enum_arrays.value_type[row], "value"));
                 break;
             case K::record:
                 for (auto child : graph.records.members(owner)) {
                     auto const label{"member " + text(graph.records.member_name[child])};
                     RETURN_IF_ERROR(bind(graph.records.member_type[child],
                                          label,
-                                         graph.records.packed[owner] ? Use::encoded : Use::member));
+                                         graph.records.packed[row] ? Use::encoded : Use::member));
                 }
-                if (auto const key{graph.records.accessor_enum[owner]}; is_valid(key)) {
+                if (auto const key{graph.records.accessor_enum[row]}; is_valid(key)) {
                     RETURN_IF_ERROR(bind(TypeExpression{key}, "enum accessor"));
                 }
                 break;
@@ -253,14 +254,14 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                                          "member " + text(soas.column_name[column]),
                                          Use::member));
                 }
-                if (auto ref{soas.equivalent_type[owner.index()]}; is_valid(ref.type)) {
+                if (auto ref{soas.equivalent_type[row]}; is_valid(ref.type)) {
                     RETURN_IF_ERROR(bind(ref, "equivalent type"));
                 }
                 break;
             }
             case K::tagged_union:
                 RETURN_IF_ERROR(
-                    bind(TypeExpression{graph.tagged_unions.tags[owner]}, {}, Use::encoded));
+                    bind(TypeExpression{graph.tagged_unions.tags[row]}, {}, Use::encoded));
                 for (auto payload : graph.tagged_unions.cases(owner)) {
                     if (is_valid(payload)) {
                         RETURN_IF_ERROR(bind(TypeExpression{payload}, {}, Use::encoded));
@@ -277,7 +278,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 if (type != owner && this->owner(type).value &&
                     (type.kind() == K::enum_ ||
                      (typed && (payload || type.kind() != K::integer_scalar)))) {
-                    complete.emplace_back(row, type);
+                    complete.emplace_back(slot, type);
                     if (typed && (payload || type.kind() == K::tagged_union)) {
                         return;
                     }
@@ -287,7 +288,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         self(self, graph.records.member_type.type(member), false);
                     }
                 } else if (type.kind() == K::tagged_union) {
-                    self(self, graph.tagged_unions.tags[type], false);
+                    self(self, graph.tagged_unions.tags[type.index()], false);
                     for (auto target : graph.tagged_unions.cases(type)) {
                         if (is_valid(target)) {
                             self(self, target, true);

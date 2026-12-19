@@ -254,6 +254,7 @@ class Validator {
     auto validate_packed(TypeId owner) -> DiagnosticId {
         using Result = DiagnosticId;
         using K = LanguageKeyword;
+        auto const owner_row{owner.index()};
         auto const bits{graph_.bit_width(owner)};
         auto const name{text(graph_.name(owner))};
         if (!bits || bits > 64) {
@@ -273,14 +274,14 @@ class Validator {
                                     "is_valid",
                                     "value_"};
         if (owner.kind() == K::record) {
-            if (auto const invalid{graph_.records.invalid_value[owner]}) {
+            if (auto const invalid{graph_.records.invalid_value[owner_row]}) {
                 if (*invalid > integer_mask(cpp::storage_bits(bits))) {
                     return diagnostics_
                         .add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>({}, name);
                 }
                 names.insert("invalid_value");
             }
-            if (is_valid(graph_.records.accessor_enum[owner])) {
+            if (is_valid(graph_.records.accessor_enum[owner_row])) {
                 names.insert({"get", "set"});
             }
         } else if (owner.kind() == K::integer_scalar) {
@@ -293,7 +294,7 @@ class Validator {
                     {}, name, name);
         }
         if (owner.kind() == K::integer_scalar) {
-            for (auto const& code : graph_.integer_scalars.named_codes[owner.index()]) {
+            for (auto const& code : graph_.integer_scalars.named_codes[owner_row]) {
                 if (!names.insert(text(code.name)).second) {
                     return diagnostics_.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
                         {}, text(code.name), name);
@@ -323,7 +324,8 @@ class Validator {
                 if (!is_valid(target)) {
                     return {};
                 }
-                if (kind == K::enum_ && graph_.enums.signedness[target]) {
+                auto const row{target.index()};
+                if (kind == K::enum_ && graph_.enums.signedness[row]) {
                     return diagnostics_
                         .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
                             {}, text(graph_.name(target)));
@@ -347,14 +349,14 @@ class Validator {
                     RETURN_IF_ERROR(add("is_valid_" + path));
                 }
                 if (kind == K::integer_scalar) {
-                    for (auto const& code : graph_.integer_scalars.named_codes[target.index()]) {
+                    for (auto const& code : graph_.integer_scalars.named_codes[row]) {
                         RETURN_IF_ERROR(add(path + "_" + text(code.name)));
                     }
                 }
                 if (typed && (payload || kind == K::tagged_union)) {
                     return {};
                 }
-                if (kind == K::record && graph_.records.invalid_value[target]) {
+                if (kind == K::record && graph_.records.invalid_value[row]) {
                     RETURN_IF_ERROR(add(path + "_invalid_value"));
                 }
                 if (kind == K::record || kind == K::tagged_union) {
@@ -370,7 +372,7 @@ class Validator {
                                           false));
                 }
             } else {
-                auto const tag{graph_.tagged_unions.tags[type]};
+                auto const tag{graph_.tagged_unions.tags[type.index()]};
                 RETURN_IF_ERROR(field("kind", tag, false, false));
                 auto const values{graph_.enums.values(tag)};
                 std::size_t ordinal{};
@@ -388,16 +390,18 @@ class Validator {
     auto validate_record(lispb::TypeId const& record, cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
+        assert(record.kind() == LanguageKeyword::record);
+        auto const row{record.index()};
         auto const& records{graph_.records};
 
         auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
 
-        if (records.packed[record] && records.generate_member_names[record]) {
+        if (records.packed[row] && records.generate_member_names[row]) {
             return diagnostics_
                 .add<DiagnosticKind::packed_record_does_not_support_native_record_member_names>({});
         }
 
-        if (records.generate_member_names[record]) {
+        if (records.generate_member_names[row]) {
             auto const record_name{text(graph_.name(record))};
             if (record_name == "member_names") {
                 return diagnostics_
@@ -410,7 +414,7 @@ class Validator {
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(records.member_name[member]))};
 
-            if (records.packed[record] &&
+            if (records.packed[row] &&
                 (records.member_s7[member].minimum.kind != BoundKind::absent ||
                  records.member_s7[member].maximum.kind != BoundKind::absent)) {
                 return diagnostics_
@@ -427,7 +431,7 @@ class Validator {
                     initializer,
                     records.member_type[member],
                     std::format("{} member {}", record_context, text(records.member_name[member])),
-                    !records.packed[record]));
+                    !records.packed[row]));
             }
 
             if (initializer.kind == InitializerKind::target &&
@@ -445,13 +449,13 @@ class Validator {
                                          [&](std::uint32_t id) { return records.member_name[id]; });
         };
 
-        if (records.generate_member_names[record] && used("member_names")) {
+        if (records.generate_member_names[row] && used("member_names")) {
             return diagnostics_
                 .add<DiagnosticKind::generated_member_names_conflicts_with_member_name>(
                     {}, "member_names");
         }
 
-        if (is_valid(records.accessor_enum[record])) {
+        if (is_valid(records.accessor_enum[row])) {
             for (auto name : {"get", "set"}) {
                 if (view(graph_.name(record)) == name || used(name)) {
                     return diagnostics_.add<DiagnosticKind::enum_accessor_conflicts_with>(
@@ -469,6 +473,7 @@ class Validator {
         auto const& soas{graph_.soas};
 
         for (auto const& schema : schemas) {
+            auto const row{schema.index()};
             auto const schema_name{text(graph_.name(schema))};
 
             auto const ctx{std::format("SOA '{}'", schema_name)};
@@ -484,7 +489,7 @@ class Validator {
             for (auto const member : soas.members(schema)) {
                 if (soas.column_equivalent_member[member].value) {
                     ++mapped_members;
-                    if (!is_valid(soas.equivalent_type.type(schema.index()))) {
+                    if (!is_valid(soas.equivalent_type.type(row))) {
                         return diagnostics_
                             .add<DiagnosticKind::
                                      soa_equivalent_member_mapping_requires_an_equivalent_type>({});
@@ -519,7 +524,7 @@ class Validator {
                     return {};
                 }));
 
-            if (mapped_members != 0 && mapped_members != soas.member_ranges[schema].count) {
+            if (mapped_members != 0 && mapped_members != soas.member_ranges[row].count) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_equivalent_member_mappings_must_cover_every_column>(
                         {});
@@ -590,7 +595,8 @@ class Validator {
                         break;
                     }
                     case LanguageKeyword::tagged_union: {
-                        auto const values{graph_.enums.values(graph_.tagged_unions.tags[value])};
+                        auto const values{
+                            graph_.enums.values(graph_.tagged_unions.tags[value.index()])};
                         std::size_t ordinal{};
                         for (auto payload : graph_.tagged_unions.cases(value)) {
                             auto const item{values[ordinal++]};

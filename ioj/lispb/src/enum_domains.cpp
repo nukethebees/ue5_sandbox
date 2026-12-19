@@ -22,13 +22,14 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
                                   std::optional<std::uint8_t> requested_width) -> DiagnosticId {
     auto& enums{graph.enums};
     auto const values{enums.values(id)};
-    auto const enum_array{enums.enum_array[id]};
+    auto const row{id.index()};
+    auto const enum_array{enums.enum_array[row]};
 
     auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
 
     std::size_t ordinal{};
-    auto const helpers{enums.helpers[id.index()]};
+    auto const helpers{enums.helpers[row]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
 
@@ -109,10 +110,10 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
             {}, name, *required, *requested_width);
     }
 
-    enums.signedness[id] = minimum.negative;
+    enums.signedness[row] = minimum.negative;
     graph.bit_widths_[graph.index(id)] = requested_width.value_or(*required);
 
-    auto const requests{enums.contiguous_groups[id.index()]};
+    auto const requests{enums.contiguous_groups[row]};
     std::size_t index{};
     for (auto key : requests) {
         auto const context{
@@ -168,7 +169,7 @@ auto SchemaAnalyzer::resolve_enum(TypeId id,
     }
 
     if (!minimum.negative && maximum.magnitude - minimum.magnitude == distinct_count - 1) {
-        enums.contiguous[id] = ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude};
+        enums.contiguous[row] = ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude};
     }
 
     return {};

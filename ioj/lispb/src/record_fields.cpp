@@ -95,12 +95,13 @@ auto needs_construction(Records const& records, std::uint32_t member) -> bool {
 
 auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     auto const& records{graph.records};
+    auto const row{record.index()};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
 
     std::set<SignedMagnitude> keys;
 
+    auto const start{records.member_ranges[row].start()};
     for (auto const member : records.members(record)) {
-        auto const start{records.member_ranges[record].offset};
         auto const previous{std::span{records.member_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, records.member_name[member])) {
             return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
@@ -121,7 +122,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
                                        diagnostics.strings().view(records.member_name[member]))};
-            auto const type{records.accessor_enum[record]};
+            auto const type{records.accessor_enum[row]};
             if (type.kind() != LanguageKeyword::enum_) {
                 return diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
                                                                                                ctx);
@@ -147,8 +148,8 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
 
         auto const nested{ref.type};
-        if (records.packed[record] || !ref.plain() ||
-            nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
+        if (records.packed[row] || !ref.plain() ||
+            nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested.index()]) {
             return diagnostics.add<
                 DiagnosticKind::record_field_inline_members_requires_a_single_packed_record_value>(
                 {}, record_name, diagnostics.strings().view(records.member_name[member]));
@@ -165,18 +166,18 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         }
     }
 
-    if (auto const constructor{constructor_forms[record.index()]}; constructor.value) {
+    if (auto const constructor{constructor_forms[row]}; constructor.value) {
         using Result = DiagnosticId;
         RETURN_IF_ERROR(analyze_constructor(record, constructor));
     }
 
-    return records.s7_projection[record] ? validate_projection(record) : DiagnosticId{};
+    return records.s7_projection[row] ? validate_projection(record) : DiagnosticId{};
 }
 
 auto SchemaAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
     auto& records{graph.records};
-    auto& projection{*records.s7_projection[record]};
+    auto& projection{*records.s7_projection[record.index()]};
     auto const arguments{forms.children(constructor).subspan(1)};
     if (arguments.size() == 1 &&
         forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::quote) {
@@ -214,7 +215,7 @@ auto SchemaAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> D
 
 auto SchemaAnalyzer::validate_projection(TypeId record) -> DiagnosticId {
     auto const& records{graph.records};
-    auto const& projection{*records.s7_projection[record]};
+    auto const& projection{*records.s7_projection[record.index()]};
     auto const name{declaration_name(record)};
 
     for (auto const member : records.members(record)) {

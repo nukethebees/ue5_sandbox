@@ -404,11 +404,12 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
         }
     }
 
-    soas.member_ranges[record_id] = declaration_range(start, soas.column_name.size());
+    auto const row{record_id.index()};
+    soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
 
     auto equivalent_type_result{optional_type(*fields, P::equivalent_type)};
     RETURN_IF_ERROR(equivalent_type_result);
-    soas.equivalent_type.set(record_id.index(), *equivalent_type_result);
+    soas.equivalent_type.set(row, *equivalent_type_result);
 
     return {};
 }
@@ -456,6 +457,7 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
             forms.token_span(tokens, items[1].form));
     }
 
+    assert(declaration.kind() == P::record || declaration.kind() == P::enum_array);
     auto const array{declaration.kind() == P::enum_array};
     auto const projection{items.front().form};
     auto fields{
@@ -465,8 +467,9 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
                     array ? is_schema_s7_array_properties : is_schema_s7_projection_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto& s7{array ? graph.enum_arrays.s7_projection[declaration].emplace()
-                   : graph.records.s7_projection[declaration].emplace()};
+    auto const row{declaration.index()};
+    auto& s7{array ? graph.enum_arrays.s7_projection[row].emplace()
+                   : graph.records.s7_projection[row].emplace()};
     auto tag{fields->required(diagnostics, P::tag)};
     RETURN_IF_ERROR(tag);
     ASSIGN_OR_RETURN(s7.tag, forms.text_id(diagnostics, sources, tokens, *tag, "S7 record tag"));
@@ -546,17 +549,18 @@ auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagnos
 
     RETURN_IF_ERROR(analyze_projections(*fields, id));
 
+    auto const row{id.index()};
     auto required_result{fields->required(diagnostics, P::index)};
     RETURN_IF_ERROR(required_result);
     auto index_type_result{analyze_type_expression(*required_result)};
     RETURN_IF_ERROR(index_type_result);
-    arrays.index_type.set(id.index(), *index_type_result);
+    arrays.index_type.set(row, *index_type_result);
 
     auto required_result2{fields->required(diagnostics, P::value)};
     RETURN_IF_ERROR(required_result2);
     auto value_type_result{analyze_type_expression(*required_result2)};
     RETURN_IF_ERROR(value_type_result);
-    arrays.value_type.set(id.index(), *value_type_result);
+    arrays.value_type.set(row, *value_type_result);
 
     return {};
 }
@@ -567,6 +571,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
                                   std::size_t start) -> DiagnosticId {
     using Result = DiagnosticId;
 
+    assert(record_id.kind() == P::enum_);
     auto const head{owner.kind() == P::tagged_union ? P::tag : P::enum_};
     auto fields{read_fields(form,
                             head,
@@ -587,7 +592,8 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         RETURN_IF_ERROR(analyze_enumerator(record_id, *value, start));
     }
 
-    auto& description{enums.description[record_id]};
+    auto const row{record_id.index()};
+    auto& description{enums.description[row]};
     ASSIGN_OR_RETURN(description, optional_string(*fields, P::description));
     if (description) {
         auto const text{sources.strings().view(*description)};
@@ -597,10 +603,10 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         }
     }
 
-    enums.value_ranges[record_id] = declaration_range(start, enums.enumerator_name.size());
+    enums.value_ranges[row] = declaration_range(start, enums.enumerator_name.size());
     auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
-    enums.contiguous_groups.set(record_id.index(), *groups);
+    enums.contiguous_groups.set(row, *groups);
 
     std::optional<std::uint8_t> requested_width;
     if (auto value{fields->optional(P::bit_width)}) {
@@ -609,10 +615,10 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
         requested_width = bits->get();
     }
 
-    ASSIGN_OR_RETURN(enums.enum_array[record_id], boolean_or(*fields, P::enum_array));
+    ASSIGN_OR_RETURN(enums.enum_array[row], boolean_or(*fields, P::enum_array));
     auto helpers_result{keywords(*fields, P::helpers, is_schema_enum_helper)};
     RETURN_IF_ERROR(helpers_result);
-    enums.helpers.set(record_id.index(), *helpers_result);
+    enums.helpers.set(row, *helpers_result);
 
     return resolve_enum(record_id, owner, requested_width);
 }
@@ -717,7 +723,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
 
         auto enum_accessor_result{analyze_type_expression(parts[0])};
         RETURN_IF_ERROR(enum_accessor_result);
-        auto& enumeration{graph.records.accessor_enum[owner]};
+        auto& enumeration{graph.records.accessor_enum[owner.index()]};
         if (!packed || !type_result->plain() || type_result->type != TypeId::boolean() ||
             (is_valid(enumeration) && enumeration != enum_accessor_result->type)) {
             return diagnostics.add<DiagnosticKind::unknown_property>(forms.token_span(tokens, *key),
@@ -830,9 +836,10 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
 
     RETURN_IF_ERROR(analyze_projections(*fields, record_id));
 
+    auto const row{record_id.index()};
     auto const packed{kind == LanguageKeyword::packed_record};
-    records.packed[record_id] = packed;
-    auto const projected{records.s7_projection[record_id].has_value()};
+    records.packed[row] = packed;
+    auto const projected{records.s7_projection[row].has_value()};
 
     if (packed && projected) {
         return diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
@@ -850,7 +857,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                     forms.token_span(tokens, declaration));
             }
 
-            auto& constructor{constructor_forms[record_id.index()]};
+            auto& constructor{constructor_forms[row]};
             if (constructor.value) {
                 return diagnostics.add<DiagnosticKind::duplicate_record_constructor>(
                     forms.token_span(tokens, declaration));
@@ -860,15 +867,14 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
         }
     }
 
-    records.member_ranges[record_id] = declaration_range(start, records.member_name.size());
+    records.member_ranges[row] = declaration_range(start, records.member_name.size());
 
     if (auto const invalid{fields->optional(P::invalid_value)}) {
-        ASSIGN_OR_RETURN(records.invalid_value[record_id],
-                         unsigned_integer(*invalid, "invalid value"));
+        ASSIGN_OR_RETURN(records.invalid_value[row], unsigned_integer(*invalid, "invalid value"));
     }
 
-    records.comparison[record_id] = comparison;
-    ASSIGN_OR_RETURN(records.generate_member_names[record_id],
+    records.comparison[row] = comparison;
+    ASSIGN_OR_RETURN(records.generate_member_names[row],
                      boolean_or(*fields, P::generate_member_names));
 
     return {};
@@ -936,9 +942,10 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
             forms.token_span(tokens, form));
     }
 
-    auto const tag{unions.tags[id]};
+    auto const row{id.index()};
+    auto const tag{unions.tags[row]};
     RETURN_IF_ERROR(analyze_enum(tag, *tag_form, id, start));
-    unions.case_ranges[id] = declaration_range(case_start, unions.case_types.size());
+    unions.case_ranges[row] = declaration_range(case_start, unions.case_types.size());
 
     return {};
 }
@@ -1129,7 +1136,7 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
         if (*word == P::tagged_union) {
             auto const tag{graph.register_type(P::enum_)};
             binding.type = graph.register_type(*word);
-            graph.tagged_unions.tags[binding.type] = tag;
+            graph.tagged_unions.tags[binding.type.index()] = tag;
         } else {
             binding.type = graph.register_type(*word == P::packed_record ? P::record : *word);
         }
@@ -1253,7 +1260,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
         }
 
         if (type.kind() == P::tagged_union) {
-            members.push_back(graph.tagged_unions.tags[type]);
+            members.push_back(graph.tagged_unions.tags[type.index()]);
         }
         members.push_back(type);
     }
