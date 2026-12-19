@@ -40,10 +40,6 @@ using K = LanguageKeyword;
 
 auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types, CppTypeId type)
     -> bool {
-    if (id.kind() == K::external_type) {
-        return true;
-    }
-
     auto const name{types.spelling(type)};
     auto const fixed{fixed_width_integer(name)};
     auto const integer{fixed ? fixed->type : types.integer_type(type)};

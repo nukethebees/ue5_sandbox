@@ -975,9 +975,7 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     RETURN_IF_ERROR(spelling);
     auto header{optional_string(*fields, P::header)};
     RETURN_IF_ERROR(header);
-    if (spelling->empty() || (*header && sources.strings().view(**header).empty()) ||
-        (id->kind() != P::integer_scalar && id->kind() != P::external_type &&
-         id->kind() != P::floating_point)) {
+    if (spelling->empty() || (*header && sources.strings().view(**header).empty())) {
         return diagnostics.add<DiagnosticKind::invalid_export>(
             forms.token_span(tokens, form), "C++", sources.strings().view(graph.name(*id)));
     }
