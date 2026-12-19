@@ -30,8 +30,6 @@
   (value ResolutionCommit)
   (value BetweenTicks))
 
-(enum TraceEntityFilter (value None) (value ExcludeFighters))
-
 (record AvoidanceFrame
   (member preferred_direction ioj_vector_3f)
   (member first_lateral ioj_vector_3f)
@@ -196,8 +194,6 @@
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim LevelState))
   (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
     (namespace ioj::sim SimulationPhase))
-  (header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
-    (namespace ioj::sim::collision TraceEntityFilter))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
     (namespace ioj::sim::fighters AvoidanceFrame NavigationRiskUpdate
       SeparationObservationParameters SeparationObservation SeparationNeighbour))

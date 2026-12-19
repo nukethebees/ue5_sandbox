@@ -753,8 +753,7 @@ void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
         scratch.line_of_sight_starts.const_view().resolve(),
         scratch.line_of_sight_ends.const_view().resolve(),
         moving_half_extent,
-        scratch.trace_hits.view(),
-        collision::TraceEntityFilter::ExcludeFighters);
+        scratch.trace_hits.view());
     scratch.counters.hard_trace_count += trace_count;
 }
 void Sim::select_navigation_alternatives(NavigationScratch& scratch,

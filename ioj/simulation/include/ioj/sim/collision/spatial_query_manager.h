@@ -10,7 +10,6 @@
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/entity_cell_data.h>
-#include <ioj/sim/collision/trace_entity_filter.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
@@ -52,12 +51,10 @@ struct SpatialQueryManager {
                              vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
                              TraceHits::CompactView out_hits) const;
-    void sweep_closest_aabbs(
-        vectors3f::ConstView start_locations,
-        vectors3f::ConstView end_locations,
-        Vector3f moving_half_extent,
-        TraceHits::CompactView out_hits,
-        collision::TraceEntityFilter entity_filter = collision::TraceEntityFilter::None) const;
+    void sweep_closest_aabbs(vectors3f::ConstView start_locations,
+                             vectors3f::ConstView end_locations,
+                             Vector3f moving_half_extent,
+                             TraceHits::CompactView out_hits) const;
 
     /* **************************************** */
     // Scalar and entity queries
@@ -142,7 +139,7 @@ struct SpatialQueryManager {
         Sweep,
     };
 
-    template <TraceKind Kind, collision::TraceEntityFilter EntityFilter>
+    template <TraceKind Kind>
     void trace_aabbs_impl(vectors3f::ConstView start_locations,
                           vectors3f::ConstView end_locations,
                           TraceHits::CompactView hits,

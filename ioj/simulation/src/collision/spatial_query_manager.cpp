@@ -141,33 +141,22 @@ void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
                                               TraceHits::CompactView const out_hits) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
-    trace_aabbs_impl<TraceKind::Line, collision::TraceEntityFilter::None>(
-        start_locations, end_locations, out_hits, {}, tables);
+    trace_aabbs_impl<TraceKind::Line>(start_locations, end_locations, out_hits, {}, tables);
 }
 
-void SpatialQueryManager::sweep_closest_aabbs(
-    vectors3f::ConstView const start_locations,
-    vectors3f::ConstView const end_locations,
-    Vector3f const moving_half_extent,
-    TraceHits::CompactView const out_hits,
-    collision::TraceEntityFilter const entity_filter) const {
+void SpatialQueryManager::sweep_closest_aabbs(vectors3f::ConstView const start_locations,
+                                              vectors3f::ConstView const end_locations,
+                                              Vector3f const moving_half_extent,
+                                              TraceHits::CompactView const out_hits) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
 
-    switch (entity_filter) {
-        case collision::TraceEntityFilter::None:
-            trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::None>(
-                start_locations, end_locations, out_hits, moving_half_extent, nullptr);
-            return;
-        case collision::TraceEntityFilter::ExcludeFighters:
-            trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::ExcludeFighters>(
-                start_locations, end_locations, out_hits, moving_half_extent, nullptr);
-            return;
-    }
+    trace_aabbs_impl<TraceKind::Sweep>(
+        start_locations, end_locations, out_hits, moving_half_extent, nullptr);
 }
 
-template <SpatialQueryManager::TraceKind Kind, collision::TraceEntityFilter EntityFilter>
+template <SpatialQueryManager::TraceKind Kind>
 void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_locations,
                                            vectors3f::ConstView const end_locations,
                                            TraceHits::CompactView const hits,
@@ -249,7 +238,7 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
                     if (tables && !contains_entity(rows, id)) {
                         continue;
                     }
-                    if constexpr (EntityFilter == collision::TraceEntityFilter::ExcludeFighters) {
+                    if constexpr (Kind == TraceKind::Sweep) {
                         if (id.entity_type() == EntityType::Fighter) {
                             continue;
                         }
