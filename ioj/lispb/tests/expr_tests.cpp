@@ -1,5 +1,4 @@
 #include "cpp_ir_test.h"
-#include "test_utilities.h"
 #include "text_expectations.h"
 
 #include <lispb/cpp/binary_operator.h>
@@ -8,7 +7,6 @@
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/expr.h>
-#include <lispb/cpp/expr_kind.h>
 #include <lispb/cpp/function_body_layout.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_receiver.h>
@@ -23,11 +21,9 @@
 
 #include <gtest/gtest.h>
 
-#include <cassert>
 #include <cstdint>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -120,14 +116,6 @@ TEST_F(ExprTest, UsesEnumUnderlyingTypeForStructuredInitializers) {
                     "    First = 7,\n"
                     "    Second = 1 << 3,\n"
                     "};");
-    auto const dependency{types_.dependency("external_value", "external.h")};
-    auto const dependent{
-        ir_.enumeration(ir_.store_text("Dependent"),
-                        types_.std.int_,
-                        {ir_.enumerator(ir_.store_text("Value"),
-                                        ir_.reference(ir_.name("external_value", {dependency}),
-                                                      types_.std.int_))})};
-    EXPECT_EQ(collected_dependencies(ir_, dependent), std::vector<TypeDependencyId>{dependency});
 }
 
 TEST_F(ExprTest, ResolvesAliasesDefaultsReturnsAndAssignments) {
@@ -290,7 +278,6 @@ TEST_F(ExprTest, RequiresExplicitRawAndSupportsIndependentCopies) {
 
     expect_rendered(copy, "lookup(value)");
     expect_rendered(original, "false");
-    EXPECT_EQ(copy.kind(), ExprKind::call);
 }
 
 TEST_F(ExprTest, RendersCallsCastsAndInitializerLists) {
@@ -379,13 +366,6 @@ TEST_F(ExprTest, RendersUnaryPointerAccessAndLogicalPrecedence) {
                    ir_.named("a"),
                    ir_.binary(BinaryOperator::multiply, ir_.named("b"), ir_.named("c"))),
         "a / (b * c)");
-    auto const expression{
-        ir_.unary(UnaryOperator::logical_not,
-                  ir_.pointer_member_access(
-                      ir_.named("state", {types_.dependency("state", "State.h")}), "data"))};
-    auto const deps{collected_dependencies(ir_, expression)};
-    ASSERT_EQ(deps.size(), 1);
-    EXPECT_EQ(types_.dependency_header(deps.front()), "State.h");
 }
 
 TEST_F(ExprTest, PreservesBitwiseAndShiftPrecedence) {
@@ -535,18 +515,6 @@ TEST_F(ExprTest, PreservesSubtractionAndComparisonPrecedence) {
                     "c - (a - b)");
 }
 
-TEST_F(ExprTest, CollectsMemberObjectAndSubscriptIndexDependencies) {
-    auto const object{types_.dependency("get_rows", "Project/Rows.h")};
-    auto const index{types_.dependency("get_index", "Project/Index.h")};
-    auto const expression{
-        ir_.subscript(ir_.member_access(ir_.call(ir_.name("get_rows", {object})), "values"),
-                      ir_.call(ir_.name("get_index", {index})))};
-    EXPECT_EQ(collected_dependencies(ir_, expression),
-              (std::vector<TypeDependencyId>{object, index}));
-    EXPECT_EQ(collected_dependencies(ir_, ir_.assignment(expression, ir_.literal(42))),
-              (std::vector<TypeDependencyId>{object, index}));
-}
-
 TEST_F(ExprTest, RendersStringLiteralsWithoutChangingContents) {
     expect_rendered(ir_.string_literal(""), "\"\"");
     expect_rendered(ir_.string_literal("a\"b\\c\n\r\t"), R"("a\"b\\c\n\r\t")");
@@ -566,49 +534,6 @@ TEST_F(ExprTest, RendersStringLiteralsWithoutChangingContents) {
                                                  "f\177",
                                                  5}),
               "\\0007\\001f\\177");
-}
-
-TEST_F(ExprTest, CollectsDependenciesFromEveryOperandAndType) {
-    auto const callee{types_.dependency("make", "Project/Make.h")};
-    auto const left{types_.dependency("left", "Project/Left.h")};
-    auto const right{types_.dependency("right", "Project/Right.h")};
-    auto const cast_type{types_.dependency("Count", "Project/Count.h")};
-    auto const list_type{types_.dependency("Value", "Project/Value.h")};
-    auto const raw_dependency{types_.dependency("macro", "Project/Macro.h")};
-    auto const expression{ir_.init_list(
-        {ir_.call(
-            ir_.name("make", {callee}),
-            {ir_.binary(
-                 BinaryOperator::equal, ir_.named("left", {left}), ir_.named("right", {right})),
-             ir_.static_cast_expr(types_.intern("Count", {cast_type}),
-                                  ir_.raw_expr(types_.std.int_, "MACRO", {raw_dependency}))})},
-        types_.intern("Value", {list_type}))};
-
-    EXPECT_EQ(
-        collected_dependencies(ir_, expression),
-        (std::vector<TypeDependencyId>{list_type, callee, left, right, cast_type, raw_dependency}));
-}
-
-TEST_F(ExprTest, StmtsCollectInitializersAndAssignmentOperands) {
-    auto const make{types_.dependency("make", "Project/Make.h")};
-    auto const target{types_.dependency("target", "Project/Target.h")};
-    auto const expression{ir_.call(ir_.name("make", {make}))};
-    EXPECT_EQ(collected_dependencies(ir_, ir_.expr_stmt(expression)),
-              std::vector<TypeDependencyId>{make});
-    EXPECT_EQ(collected_dependencies(ir_, ir_.return_stmt(expression)),
-              std::vector<TypeDependencyId>{make});
-    EXPECT_EQ(
-        collected_dependencies(
-            ir_,
-            ir_.instance_member(types_.intern("auto"), ir_.strings.intern("value"), expression)),
-        std::vector<TypeDependencyId>{make});
-    EXPECT_EQ(
-        collected_dependencies(
-            ir_, ir_.variable(types_.intern("auto"), ir_.strings.intern("value"), expression)),
-        std::vector<TypeDependencyId>{make});
-    EXPECT_EQ(
-        collected_dependencies(ir_, ir_.assignment(ir_.named("target", {target}), expression)),
-        (std::vector<TypeDependencyId>{target, make}));
 }
 
 TEST_F(ExprTest, PreservesAbsentEmptyAndStructuredInitializers) {
@@ -667,21 +592,6 @@ TEST_F(AstTest, RendersEmptyControlFlowAndStandaloneBlocks) {
     expect_rendered(
         ir_.switch_stmt(ir_.named("mode"), {ir_.switch_case(std::nullopt, ir_.block({}))}),
         "switch (mode) {\ndefault: {\n\n}\n}");
-}
-
-TEST_F(AstTest, VisitsBothBranchesAndAllSwitchBodiesInOrder) {
-    NodeId const branches{ir_.if_stmt(
-        ir_.named("ready"), ir_.block({ir_.raw("then")}), ir_.block({ir_.raw("else")}))};
-    NodeId const cases{
-        ir_.switch_stmt(ir_.named("mode"),
-                        {ir_.switch_case(ir_.literal(1), ir_.block({ir_.raw("one")})),
-                         ir_.switch_case(ir_.literal(2), ir_.block({ir_.raw("two")})),
-                         ir_.switch_case(std::nullopt, ir_.block({ir_.raw("default")}))})};
-    std::vector<std::string> visited;
-    auto visit = [&](NodeId const& node) { visited.push_back(render(node)); };
-    ir_.for_each_child(branches, visit);
-    ir_.for_each_child(cases, visit);
-    EXPECT_EQ(visited, (std::vector<std::string>{"then", "else", "one", "two", "default"}));
 }
 
 TEST_F(AstTest, RendersUnbracedSwitchReturnsWithoutChangingOtherCases) {

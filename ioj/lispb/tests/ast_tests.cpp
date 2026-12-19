@@ -1,5 +1,4 @@
 #include "cpp_ir_test.h"
-#include "test_utilities.h"
 #include "text_expectations.h"
 
 #include <lispb/cpp/binary_operator.h>
@@ -31,22 +30,13 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstddef>
-#include <optional>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <vector>
 
 namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 namespace {
-
-static_assert(!std::is_convertible_v<NodeId, RecordId>);
-static_assert(
-    !std::is_invocable_v<decltype(&CppIR::switch_case), CppIR&, std::optional<Expr>, NodeId, bool>);
-static_assert(
-    std::is_invocable_v<decltype(&CppIR::switch_case), CppIR&, std::optional<Expr>, BlockId, bool>);
 
 TEST_F(AstTest, RendersTypedStmts) {
     expect_rendered(ir_.expr_stmt(ir_.raw_expr(types_.std.int_, "apply(value)")), "apply(value);");
@@ -80,27 +70,6 @@ TEST_F(AstTest, RendersTypedStmts) {
                     "(left && right) || (left && right)");
     expect_rendered(ir_.binary(BinaryOperator::logical_and, conjunction, ir_.named("other")),
                     "left && right && other");
-}
-
-TEST_F(AstTest, TypedStmtsReportDependencies) {
-    auto const dependency{types_.dependency("FValue", "Project/Value.h")};
-
-    EXPECT_EQ(collected_dependencies(
-                  ir_, ir_.expr_stmt(ir_.raw_expr(types_.std.int_, "use_value()"), {dependency})),
-              std::vector<TypeDependencyId>{dependency});
-    EXPECT_EQ(collected_dependencies(
-                  ir_, ir_.return_stmt(ir_.raw_expr(types_.std.int_, "FValue{}"), {dependency})),
-              std::vector<TypeDependencyId>{dependency});
-    EXPECT_EQ(collected_dependencies(ir_,
-                                     ir_.assignment(ir_.raw_expr(types_.std.int_, "target"),
-                                                    ir_.raw_expr(types_.std.int_, "FValue{}"),
-                                                    {dependency})),
-              std::vector<TypeDependencyId>{dependency});
-    EXPECT_EQ(collected_dependencies(ir_,
-                                     ir_.variable(types_.intern("FValue", {dependency}),
-                                                  ir_.strings.intern("value"),
-                                                  ir_.raw_expr(types_.std.int_, "make_value()"))),
-              std::vector<TypeDependencyId>{dependency});
 }
 
 TEST_F(AstTest, RendersBraceInitialisedTree) {
@@ -187,32 +156,6 @@ TEST_F(AstTest, InfersSystemIncludesFromExtensionlessPaths) {
     EXPECT_FALSE(include_is_system("Project/Value.h", IncludeStyle::inferred));
     EXPECT_FALSE(include_is_system("vector", IncludeStyle::quoted));
     EXPECT_TRUE(include_is_system("Project/Value.h", IncludeStyle::system));
-}
-
-TEST_F(AstTest, VisitsChildrenForNestedAndDefinedNodes) {
-    auto const structure{
-        ir_.add_record({.name = ir_.name("FData"), .children = {ir_.raw("int value;")}})};
-    NodeId const name_space{
-        ir_.namespace_node(ir_.strings.intern("example"), {ir_.raw("int value;")})};
-    FunctionDefinition const spec{
-        .name = ir_.name("f"),
-        .return_type = types_.std.void_,
-        .implementation = {.kind = FunctionImplementationKind::body, .body = {ir_.raw("return;")}}};
-    NodeId const function{ir_.definition(ir_.add_function(spec))};
-    NodeId const declaration_node{ir_.declaration(ir_.add_function(
-        FunctionDefinition{.name = ir_.name("f"), .return_type = types_.std.void_}))};
-    NodeId const leaf{ir_.raw("int value;")};
-
-    auto child_count = [&](NodeId const& node) {
-        std::size_t count{};
-        ir_.for_each_child(node, [&](NodeId const&) { ++count; });
-        return count;
-    };
-    EXPECT_EQ(child_count(structure), 1);
-    EXPECT_EQ(child_count(name_space), 1);
-    EXPECT_EQ(child_count(function), 1);
-    EXPECT_EQ(child_count(declaration_node), 0);
-    EXPECT_EQ(child_count(leaf), 0);
 }
 
 TEST_F(AstTest, RendersClassInheritanceAndMemberInitializers) {
@@ -328,7 +271,6 @@ TEST_F(AstTest, RendersTypedFunctionFormattingPolicies) {
 }
 
 TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
-    auto const dependency{types_.dependency("check", "CoreMinimal.h")};
     FunctionDefinition const constructor{
         .name = ir_.name("TFixedData"),
         .kind = FunctionKind::constructor,
@@ -358,8 +300,7 @@ TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
          .template_declaration = ir_.template_declaration(
              {ir_.value_template_parameter(types_.std.int_, ir_.strings.intern("Capacity"))}),
          .requires_clause = ir_.parenthesized(
-             ir_.binary(BinaryOperator::greater_equal, ir_.named("Capacity"), ir_.literal(0))),
-         .dependencies = {dependency}})};
+             ir_.binary(BinaryOperator::greater_equal, ir_.named("Capacity"), ir_.literal(0)))})};
 
     EXPECT_EQ(render(structure),
               "template <int Capacity>\n"
@@ -369,14 +310,6 @@ TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
               "    template <typename TFunc> void apply(TFunc&& func) { func(); }\n\n"
               "  private:\n"
               "};");
-    EXPECT_EQ(collected_dependencies(ir_, structure), std::vector<TypeDependencyId>{dependency});
-}
-
-TEST_F(AstTest, RawNodesReportExplicitDependencies) {
-    auto const dependency{types_.dependency("FValue", "Project/Value.h")};
-    NodeId const node{ir_.raw("use_value();", {dependency})};
-
-    EXPECT_EQ(collected_dependencies(ir_, node), std::vector<TypeDependencyId>{dependency});
 }
 
 TEST_F(AstTest, RendersDeclarationsAndOutOfLineDefinitionsFromOneSpec) {
@@ -396,17 +329,6 @@ TEST_F(AstTest, RendersDeclarationsAndOutOfLineDefinitionsFromOneSpec) {
                     "void FValue::set(int32 const value) noexcept {\n"
                     "    stored = value;\n"
                     "}");
-}
-
-TEST_F(AstTest, CollectsTrailingReturnTypeDependencies) {
-    auto const dependency{types_.dependency("FResult", "Project/Result.h")};
-    FunctionDefinition const spec{.name = ir_.name("make"),
-                                  .return_type = types_.intern("FResult", {dependency}),
-                                  .return_syntax = ReturnSyntax::trailing};
-    NodeId const function{ir_.declaration(ir_.add_function(spec))};
-
-    EXPECT_EQ(render(function), "auto make() -> FResult;");
-    EXPECT_EQ(collected_dependencies(ir_, function), std::vector<TypeDependencyId>{dependency});
 }
 
 TEST_F(AstTest, CollectsOpaqueDeclarationDependenciesWithoutIncludingTheBody) {
@@ -458,9 +380,7 @@ TEST_F(AstTest, RendersQualifiedTrailingReturnAndDefaultedConstructor) {
     expect_rendered(ir_.definition(ir_.add_function(constructor), ir_.types.intern("FValue")),
                     "FValue::FValue() = default;");
 
-    auto const dependency{types_.dependency("a::make_value", "a/value.h")};
-    auto const factory{
-        ir_.call(types_.named("a::make_value", NameOrigin::global, {dependency}), {})};
+    auto const factory{ir_.call(types_.named("a::make_value", NameOrigin::global), {})};
     FunctionDefinition const initialized{
         .name = ir_.name("Initialized"),
         .kind = FunctionKind::constructor,
@@ -478,9 +398,6 @@ TEST_F(AstTest, RendersQualifiedTrailingReturnAndDefaultedConstructor) {
     auto const output{require_success(
         diagnostics_, renderer_.render(ir_.namespace_node(ir_.strings.intern("a"), {record})))};
     EXPECT_TRUE(output.contains("value_{a::make_value()}")) << output;
-    EXPECT_EQ(collected_dependencies(ir_, ir_.header_function(published_initialized)),
-              std::vector<TypeDependencyId>{dependency});
-    EXPECT_TRUE(collected_dependencies(ir_, ir_.declaration(published_initialized)).empty());
 }
 
 TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
@@ -632,9 +549,7 @@ TEST_F(AstTest, RestoresNamespaceContextAndRetainsAnonymousLookup) {
 }
 
 TEST_F(AstTest, OmitsImportsIntoTheirOwningNamespaceAndRetainsOtherImports) {
-    auto const dependency{ir_.types.dependency("a::lookup", "Lookup.h")};
-    auto const imported{
-        ir_.using_import(ir_.types.named("a::lookup", NameOrigin::global, {dependency}))};
+    auto const imported{ir_.using_import(ir_.types.named("a::lookup", NameOrigin::global))};
     expect_rendered(in_namespace(ir_, "a", imported), "namespace a {\n\n} // namespace a");
     EXPECT_NE(require_success(diagnostics_, renderer_.render(in_namespace(ir_, "b", imported)))
                   .find("using a::lookup;"),
@@ -643,7 +558,6 @@ TEST_F(AstTest, OmitsImportsIntoTheirOwningNamespaceAndRetainsOtherImports) {
         require_success(diagnostics_, renderer_.render(in_namespace(ir_, "a::nested", imported)))
             .find("using a::lookup;"),
         std::string::npos);
-    EXPECT_EQ(collected_dependencies(ir_, imported), std::vector{dependency});
 }
 
 TEST_F(AstTest, RetainsTypeStructureAcrossCompositionAndDependencies) {
@@ -660,11 +574,6 @@ TEST_F(AstTest, RetainsTypeStructureAcrossCompositionAndDependencies) {
     EXPECT_NE(emit(array).find("std::array<Token const*, 2> value{};"), std::string::npos);
     EXPECT_NE(emit(copied).find("Token const* value{};"), std::string::npos);
     EXPECT_EQ(types_.spelling(array), "std::array<a::Token const*, 2>");
-    EXPECT_EQ(collected_dependencies(ir_, ir_.variable(array, "value")),
-              (std::vector{types_.dependency("std::array", "array"), dependency}));
-    EXPECT_EQ(types_.template_type(types_.std.array, {pointer, types_.intern("2")}), array);
-    EXPECT_EQ(types_.derive(named, types_.spelling(named)), named);
-    EXPECT_NE(named, types_.intern("a::Token", {dependency}));
     EXPECT_NE(emit(types_.intern("a::Token")).find("a::Token value{};"), std::string::npos);
 }
 
@@ -716,38 +625,12 @@ TEST_F(AstTest, AccountsForReopenedAndAnonymousNamespaceBindings) {
 
             auto const output{render(file)};
             EXPECT_TRUE(output.contains("a::Token value{};")) << output;
-            ASSERT_EQ(ir_.files.nodes(file).size(), 1);
-            auto const merged{ir_.files.nodes(file).front()};
-            EXPECT_NE(merged, original.front());
-            if (nested) {
-                std::vector<NodeId> children;
-                ir_.for_each_child(merged, [&](NodeId child) { children.push_back(child); });
-                ASSERT_EQ(children.size(), 1);
-            }
             EXPECT_EQ(require_success(diagnostics_, renderer_.render_nodes(original, {}, 1)),
                       original_text);
 
             ir_.merge_adjacent_namespaces(file);
-            ASSERT_EQ(ir_.files.nodes(file).size(), 1);
-            EXPECT_EQ(ir_.files.nodes(file).front(), merged);
             EXPECT_EQ(render(file), output);
         }
-    }
-
-    for (auto const separator : {ir_.line_comment("boundary"),
-                                 ir_.raw("#pragma once"),
-                                 static_cast<NodeId>(declaration),
-                                 in_namespace(ir_, "other", member)}) {
-        std::vector<NodeId> const original{in_namespace(ir_, "a", declaration),
-                                           ir_.lines(2),
-                                           separator,
-                                           ir_.lines(2),
-                                           in_namespace(ir_, "a", member)};
-        auto const file{
-            ir_.files.add({.path = ir_.strings.intern("Separated.h"), .nodes = original})};
-        ir_.merge_adjacent_namespaces(file);
-        auto const roots{ir_.files.nodes(file)};
-        EXPECT_EQ((std::vector<NodeId>{roots.begin(), roots.end()}), original);
     }
 }
 

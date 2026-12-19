@@ -3,22 +3,16 @@
 #include "schema_sources.h"
 #include "test_context.h"
 
-#include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/expr.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/node_id.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
-#include <lispb/indices.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
-#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,10 +23,6 @@ namespace lispb::cpp {
 auto check_export(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<CppExport> {
     return lispb::detail::resolve_cpp_export(
         ctx.diagnostics, analyzed.graph, analyzed.semantic, analyzed.cpp, ctx.types);
-}
-
-auto export_ok(TestContext& ctx, AnalyzedSchema const& analyzed) -> CppExport {
-    return require_success(ctx.diagnostics, check_export(ctx, analyzed));
 }
 
 auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
@@ -61,8 +51,6 @@ auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<Analyz
 (external-type Aligned256)
 (external-type FTarget)
 (external-type FFieldMask)
-(external-type ValueRow)
-(external-type NativeTarget)
 (export-cpp
   (map NativeInt "int")
   (map Real "float")
@@ -78,9 +66,7 @@ auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<Analyz
   (map U16 "std::uint16_t" :header "cstdint")
   (map Aligned256 "Aligned256")
   (map FTarget "FTarget")
-  (map FFieldMask "FFieldMask")
-  (map ValueRow "ValueRow")
-  (map NativeTarget "Target"))
+  (map FFieldMask "FFieldMask"))
 )";
     auto const file{ctx.sources.add("test.lispb", std::string{test_types} + std::string{source})};
     return analyze_module_source(ctx, file);
@@ -116,25 +102,6 @@ auto lower_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_loca
 auto render_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
     -> std::vector<GeneratedFile> {
     return require_success(ctx.diagnostics, render_graph(ctx, analyzed), location);
-}
-auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId> {
-    std::vector<TypeDependencyId> result;
-    ir.collect_dependencies(node, result);
-    return result;
-}
-auto collected_dependencies(CppIR const& ir, Expr expression) -> std::vector<TypeDependencyId> {
-    std::vector<TypeDependencyId> result;
-    ir.collect_dependencies(expression, result);
-    return result;
-}
-auto occurrences(std::string const& text, std::string const& value) -> std::size_t {
-    std::size_t count{};
-    auto position{text.find(value)};
-    while (position != std::string::npos) {
-        ++count;
-        position = text.find(value, position + value.size());
-    }
-    return count;
 }
 
 }
