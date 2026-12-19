@@ -4,6 +4,7 @@
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/profiling.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -21,22 +22,11 @@ void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
     SANDBOX_PROFILE_SCOPE("CollisionGridStaticStorage::rebuild");
 
     aabbs_ = std::move(static_aabbs);
-    range_offsets_.clear();
-    range_counts_.clear();
-    aabb_indices_.clear();
-
-    if (aabbs_.is_empty()) {
-        cell_range_indices_.clear();
-        return;
-    }
+    std::ranges::fill(cell_offsets_, 0u);
 
     auto const spec{grid.get()};
-    auto const cell_count{num_cells(spec).value()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
-    cell_range_indices_.assign(static_cast<std::size_t>(cell_count), invalid_cell_range_index);
-    std::pmr::vector<CellMembershipCount> cell_counts(static_cast<std::size_t>(cell_count),
-                                                      &scratch);
 
     auto const aabbs{aabbs_.const_view()};
     auto const aabb_count{aabbs.num()};
@@ -61,7 +51,7 @@ void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
             for (auto y{min_cell.y()}; y <= max_y; ++y) {
                 auto cell_index{row_index};
                 for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                    ++cell_counts[static_cast<std::size_t>(cell_index)];
+                    ++cell_offsets_[static_cast<std::size_t>(cell_index) + 1];
                 }
                 row_index += row_stride;
             }
@@ -69,28 +59,18 @@ void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
         }
     }
 
-    // Build compact ranges for occupied cells.
-    std::int64_t membership_count{};
-    for (CellIndex::value_type cell_index{}; cell_index < cell_count; ++cell_index) {
-        auto const count{cell_counts[static_cast<std::size_t>(cell_index)]};
-        if (count == 0) {
-            continue;
-        }
-
-        cell_range_indices_[static_cast<std::size_t>(cell_index)] =
-            static_cast<CellRangeIndex>(range_offsets_.size());
-        assert(std::in_range<RangeOffset>(membership_count + count));
-        range_offsets_.push_back(static_cast<RangeOffset>(membership_count));
-        assert(std::in_range<RangeCount>(count));
-        range_counts_.push_back(static_cast<RangeCount>(count));
-        membership_count += count;
+    std::uint64_t membership_count{};
+    for (auto& offset : cell_offsets_) {
+        membership_count += offset;
+        assert(std::in_range<std::uint32_t>(membership_count));
+        offset = static_cast<std::uint32_t>(membership_count);
     }
 
-    // Fill packed AABB indices using range offsets as write cursors.
-    aabb_indices_.resize(static_cast<std::size_t>(membership_count));
-    std::pmr::vector<RangeOffset> write_indices{range_offsets_, &scratch};
+    aabb_indices_.resize(cell_offsets_.back());
+    std::pmr::vector<std::uint32_t> write_indices{
+        cell_offsets_.begin(), cell_offsets_.end() - 1, &scratch};
     for (std::uint32_t aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
-        assert(aabb_index < invalid_aabb_index);
+        assert(std::in_range<AabbIndex>(aabb_index));
         auto const packed_index{static_cast<AabbIndex>(aabb_index)};
         auto const min_point{min_points[aabb_index]};
         auto const max_point{max_points[aabb_index]};
@@ -105,10 +85,8 @@ void CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
             for (auto y{min_cell.y()}; y <= max_y; ++y) {
                 auto cell_index{row_index};
                 for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                    auto const range_index{
-                        cell_range_indices_[static_cast<std::size_t>(cell_index)]};
-                    auto& write_index{write_indices[static_cast<std::size_t>(range_index)]};
-                    aabb_indices_[static_cast<std::size_t>(write_index++)] = packed_index;
+                    auto& write_index{write_indices[static_cast<std::size_t>(cell_index)]};
+                    aabb_indices_[write_index++] = packed_index;
                 }
                 row_index += row_stride;
             }
@@ -125,15 +103,8 @@ auto CollisionGridStaticStorage::aabbs() const noexcept -> WorldAABBs const& {
 }
 auto CollisionGridStaticStorage::aabb_indices_for_cell(CellIndex const cell_index) const noexcept
     -> std::span<AabbIndex const> {
-    if (static_cast<std::size_t>(cell_index.value()) >= cell_range_indices_.size()) {
-        return {};
-    }
-
-    auto const range_index{cell_range_indices_[static_cast<std::size_t>(cell_index.value())]};
-    if (range_index == invalid_cell_range_index) {
-        return {};
-    }
-    auto const element{static_cast<std::size_t>(range_index)};
-    return std::span{aabb_indices_}.subspan(range_offsets_[element], range_counts_[element]);
+    auto const cell{static_cast<std::size_t>(cell_index.value())};
+    auto const begin{cell_offsets_[cell]};
+    return std::span{aabb_indices_}.subspan(begin, cell_offsets_[cell + 1] - begin);
 }
 } // namespace collision

@@ -125,7 +125,7 @@ SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const
                                          std::pmr::memory_resource& memory)
     : spec_{spec}
     , entity_storage_{collision::num_cells(spec).value(), memory}
-    , static_storage_{memory}
+    , static_storage_{collision::num_cells(spec).value(), memory}
     , entity_aabbs_{entity_bounds} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = collision::get_entity_radius(entity_bounds, type);

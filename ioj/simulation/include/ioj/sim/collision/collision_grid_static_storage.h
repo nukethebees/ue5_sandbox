@@ -4,35 +4,23 @@
 #include "ioj/sim/collision/world_aabbs.h"
 #include <ioj/levels/collision_grid_geometry.h>
 
+#include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <memory_resource>
 #include <span>
 #include <vector>
 
 namespace ioj::sim::collision {
-// Index static AABBs by occupied grid cell.
 class CollisionGridStaticStorage {
   public:
-    using CellRangeIndex = std::uint32_t;
     using AabbIndex = std::uint16_t;
-    using RangeOffset = std::uint32_t;
-    using RangeCount = std::uint16_t;
-    using CellMembershipCount = std::uint32_t;
-
-    static constexpr CellRangeIndex invalid_cell_range_index{
-        std::numeric_limits<std::uint32_t>::max()};
-
-    static constexpr AabbIndex invalid_aabb_index{std::numeric_limits<AabbIndex>::max()};
 
     /* **************************************** */
     // Storage lifecycle and building
     /* **************************************** */
-    explicit CollisionGridStaticStorage(std::pmr::memory_resource& memory)
+    CollisionGridStaticStorage(std::size_t const cell_count, std::pmr::memory_resource& memory)
         : aabbs_{memory}
-        , cell_range_indices_{&memory}
-        , range_offsets_{&memory}
-        , range_counts_{&memory}
+        , cell_offsets_{cell_count + 1, &memory}
         , aabb_indices_{&memory} {}
 
     void rebuild(ValidCollisionGridSpec grid,
@@ -49,13 +37,8 @@ class CollisionGridStaticStorage {
     /* **************************************** */
     // State
     /* **************************************** */
-    // Grid cell -> cell_range_indices_[cell] -> packed occupied-cell range.
-    // Range -> range_offsets_/range_counts_ -> aabb_indices_ slice -> aabbs_.
-    // Empty cells map to invalid_cell_range_index.
     WorldAABBs aabbs_;
-    std::pmr::vector<CellRangeIndex> cell_range_indices_;
-    std::pmr::vector<RangeOffset> range_offsets_;
-    std::pmr::vector<RangeCount> range_counts_;
+    std::pmr::vector<std::uint32_t> cell_offsets_;
     std::pmr::vector<AabbIndex> aabb_indices_;
 };
 } // namespace ioj::sim::collision
