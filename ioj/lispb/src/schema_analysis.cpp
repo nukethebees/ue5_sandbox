@@ -98,10 +98,8 @@ auto SchemaAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate all
             if (std::ranges::contains(values, *value)) {
                 auto span{forms.token_span(tokens, item)};
                 return err<Result>(
-                    key == P::operators
-                        ? diagnostics.add<DiagnosticKind::duplicate_integer_scalar_operator>(span)
-                        : diagnostics.add<DiagnosticKind::has_an_invalid_or_duplicate_helper>(
-                              span, purpose));
+                    diagnostics.add<DiagnosticKind::has_an_invalid_or_duplicate_helper>(span,
+                                                                                        purpose));
             }
 
             values.push_back(*value);
@@ -1271,10 +1269,6 @@ auto SchemaAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form)
     RETURN_IF_ERROR(fields);
 
     RETURN_IF_ERROR(read_integer_domain(form, *fields, record_id));
-    auto operators_result{keywords(*fields, P::operators, is_schema_scalar_operator)};
-    RETURN_IF_ERROR(operators_result);
-    graph.integer_scalars.operators.set(record_id, *operators_result);
-
     return {};
 }
 

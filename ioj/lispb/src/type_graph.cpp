@@ -368,7 +368,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             break;
         }
         case LanguageKeyword::integer_scalar:
-            integer_scalars.operators.emplace_back();
             break;
         default:
             break;

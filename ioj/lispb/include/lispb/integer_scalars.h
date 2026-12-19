@@ -29,8 +29,6 @@ struct IntegerScalars {
     ListColumn<NamedCode, Indexing> named_codes;
     Column<std::vector<PackedIntegerValue>> sentinels;
     Column<std::uint8_t> covers_encoding;
-
-    ListColumn<lispb::LanguageKeyword, Indexing> operators;
 };
 
 }

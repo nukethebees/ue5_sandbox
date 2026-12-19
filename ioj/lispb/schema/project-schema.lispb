@@ -109,7 +109,6 @@
     (generate_member_names "generate-member-names" (schema_record_properties))
     (header "header" (reserved_macro_name cpp_exports cpp_map_properties))
     (helpers "helpers" (schema_enum_properties))
-    (operators "operators" (schema_integer_scalar_properties))
     (inline_ "inline" (schema_function_properties))
     (inline_members "inline-members" (schema_record_member_properties))
     (invalid_value "invalid-value" (schema_record_properties))
@@ -140,7 +139,6 @@
     (pack "pack" (schema_parameter_properties))
     (groups "groups" (schema_enumerator_properties))
     (contiguous_groups "contiguous-groups" (schema_enum_properties))
-    (dec_pre "dec-pre" (schema_scalar_operator))
     (to_string "to-string" (schema_enum_helper schema_enum_helper_string_conversion))
     (to_display_string "to-display-string"
       (schema_enum_helper schema_enum_helper_string_conversion))

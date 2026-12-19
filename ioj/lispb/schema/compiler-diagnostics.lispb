@@ -92,8 +92,6 @@
     "tagged union has more than one tag")
   (diagnostic diagnostic_no_arguments tagged_union_requires_at_least_one_case
     "tagged union requires at least one case")
-  (diagnostic diagnostic_no_arguments duplicate_integer_scalar_operator
-    "duplicate integer scalar operator")
   (diagnostic diagnostic_no_arguments integer_scalar_requires_bit_width_or_both_minimum_and_maximum
     "integer scalar requires :bit-width or both :minimum and :maximum")
   (diagnostic diagnostic_no_arguments only_one_type_s7_form_is_permitted

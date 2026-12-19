@@ -20,7 +20,6 @@
 #include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
 
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <format>
@@ -494,22 +493,6 @@ class PackedEmitter : public CppIRBuilder {
         return header_function(add_function(fn));
     }
 
-    void prefix_decrement() {
-        auto const result{external_template_call("ioj::packed::subtract",
-                                                 "ioj/packed_value.h",
-                                                 {type("value_type")},
-                                                 {invoke("value"), literal(1)})};
-        auto const self{unary(UnaryOperator::dereference, named("this"))};
-        Nodes const body{expr_stmt(invoke("set_value", {result})), return_stmt(self)};
-        operators_.push_back(header_function(add_function(
-            {.name = this->name("operator--"),
-             .return_type = decorate_type(type(name_), "", "&"),
-             .return_syntax = ReturnSyntax::trailing,
-             .implementation = {.kind = FunctionImplementationKind::body, .body = body},
-             .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-             .flags = FunctionDefinition::constexpr_header_definition})));
-    }
-
     void comparison(bool defaulted) {
         auto const owner{decorate_type(type(name_), "", " const&")};
 
@@ -812,13 +795,6 @@ class PackedEmitter : public CppIRBuilder {
             default_constructor(scalar || layout.default_raw_value.has_value()));
         comparison(!scalar || !std_types().is_signed_integer(
                                   value_type(context_, type_, *layout.encoded_bits)));
-
-        if (type_.kind() == LanguageKeyword::integer_scalar) {
-            if (std::ranges::contains(graph_.integer_scalars.operators[type_],
-                                      LanguageKeyword::dec_pre)) {
-                prefix_decrement();
-            }
-        }
 
         for (auto const& factory : context_.output.packed.at(type_).factories) {
             build_constructor(factory);
