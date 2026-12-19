@@ -5,7 +5,6 @@
 #include <ioj/math_types.h>
 #include <ioj/sim/collision/cell_coord_bounds.h>
 #include <ioj/sim/collision/collision_grid.h>
-#include <ioj/sim/collision/collision_grid_entity_storage.h>
 #include <ioj/sim/collision/collision_scalar_types.h>
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_aabbs.h>
@@ -86,7 +85,7 @@ struct SpatialQueryManager {
                     upper]{collision::to_cell_coord_bounds(spec, origin - extent, origin + extent)};
         auto const first{component_max(lower, collision::CellCoord{})};
         auto const last{component_min(upper, spec.dimensions - 1)};
-        auto const bounds{entity_storage_.aabbs.const_view()};
+        auto const bounds{dynamic_aabbs_.const_view()};
         auto const mins{bounds.min_points().resolve()};
         auto const maxs{bounds.max_points().resolve()};
         auto const dimensions{spec.dimensions};
@@ -99,8 +98,8 @@ struct SpatialQueryManager {
             for (auto y{first.y()}; y <= max_y; ++y) {
                 for (auto x{first.x()}; x <= max_x; ++x) {
                     auto const cell{static_cast<std::size_t>(x + y * stride + z * plane)};
-                    auto const begin{entity_storage_.cell_offsets[cell]};
-                    auto const end{begin + entity_storage_.cell_counts[cell]};
+                    auto const begin{dynamic_cell_offsets_[cell]};
+                    auto const end{begin + dynamic_cell_counts_[cell]};
                     for (auto row{begin}; row < end; ++row) {
                         auto const index{static_cast<std::uint32_t>(row)};
                         auto const minimum{mins[index]};
@@ -110,7 +109,7 @@ struct SpatialQueryManager {
                         if (size_squared(origin - nearest) <= radius * radius &&
                             component_max(first, collision::to_cell_coord(spec, minimum)) ==
                                 collision::CellCoord{x, y, z}) {
-                            visit(entity_storage_.entities[index]);
+                            visit(dynamic_entities_[index]);
                         }
                     }
                 }
@@ -134,6 +133,8 @@ struct SpatialQueryManager {
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
     using AabbIndex = std::uint16_t;
+    using CellEntryOffset = std::uint32_t;
+    using CellEntryCount = std::uint16_t;
 
     /* **************************************** */
     // Tracing
@@ -184,7 +185,12 @@ struct SpatialQueryManager {
     // State
     /* **************************************** */
     collision::ValidCollisionGridSpec const spec_;
-    collision::CollisionGridEntityStorage entity_storage_;
+    std::pmr::vector<CellEntryOffset> dynamic_cell_offsets_;
+    std::pmr::vector<CellEntryCount> dynamic_cell_counts_;
+    std::pmr::vector<collision::CellIndex> dynamic_non_empty_cell_indices_;
+    std::pmr::vector<EntityId> dynamic_entities_;
+    collision::WorldAABBs dynamic_aabbs_;
+    collision::EntityCellData entity_cell_data_;
     collision::WorldAABBs static_aabbs_;
     std::pmr::vector<std::uint32_t> static_cell_offsets_;
     std::pmr::vector<AabbIndex> static_aabb_indices_;
