@@ -64,7 +64,6 @@
     (integer_scalar "integer-scalar" (schema_declaration declaration_form))
     (record "record" (schema_declaration declaration_form))
     (packed_record "packed-record" (schema_declaration declaration_form))
-    (struct_ "struct" ())
     (table "table" (schema_declaration declaration_form))
     (tagged_union "tagged-union" (schema_declaration declaration_form))
     (value "value"
@@ -134,11 +133,8 @@
     (traits "traits" (schema_enum_helper))
     (formatter "formatter" (schema_enum_helper))
     (cycle_next "cycle-next" (schema_enum_helper))
-    (cycle_previous "cycle-previous" (schema_enum_helper)))
-  (value class_ :value 320 :serialized-name "class")
-  (keyword-values
+    (cycle_previous "cycle-previous" (schema_enum_helper))
     (public_ "public" ())
-    (protected_ "protected" ())
     (private_ "private" ())
     (type_ref "type-ref" ())
     (member "member" (schema_record_declarations))

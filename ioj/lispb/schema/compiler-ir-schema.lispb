@@ -22,7 +22,6 @@
   (value member_access)
   (value subscript)
   (value binary)
-  (value conditional)
   (value lambda)
   (value unary)
   (value static_cast_)
@@ -37,47 +36,33 @@
   (serialized-values
     (equal "==")
     (greater_equal ">=")
-    (greater ">")
     (subtract "-")
     (add "+")
     (multiply "*")
     (logical_or "||")
     (logical_and "&&")
     (not_equal "!=")
-    (divide "/")
     (less "<")
-    (bitwise_and "&")
     (bitwise_or "|")
-    (shift_left "<<")
     (less_equal "<=")
     (three_way "<=>")))
 
 (enum UnaryOperator
   :helpers (to-serialized-string)
-  (serialized-values
-    (logical_not "!")
-    (dereference "*")
-    (address_of "&")
-    (preincrement "++")
-    (bitwise_not "~")
-    (negate "-")))
+  (serialized-values (logical_not "!") (dereference "*") (address_of "&") (negate "-")))
 
 (enum NodeKind
   (value invalid)
   (value raw)
   (value raw_lines)
   (value line_comment)
-  (value block_comment)
-  (value block)
   (value if_stmt)
   (value switch_stmt)
-  (value break_stmt)
   (value expr_stmt)
   (value return_stmt)
   (value assignment_stmt)
   (value variable_declaration_stmt)
   (value static_assert_)
-  (value new_lines)
   (value access_specifier)
   (value include)
   (value include_dependencies)
@@ -89,7 +74,6 @@
   (value enum_)
   (value struct_)
   (value namespace_)
-  (value for_stmt)
   (value declaration_macro))
 
 (define integer-type-bits 8)
@@ -111,7 +95,7 @@
 
 (packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr))
 
-(packed-record SymbolBindingFlags :bits 8 (packed-flags ambiguous overloaded))
+(packed-record SymbolBindingFlags :bits 8 (packed-flags overloaded))
 
 (export-cpp
   (header "expr_kind.h" (namespace lispb::cpp ExprKind))

@@ -148,7 +148,7 @@ flowchart LR
     Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> IR
 ```
 
-* Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
+* Define all fixed language spellings in one generated `LanguageKeyword : std::uint8_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
   and metadata-owned property names remain strings. Logical type IDs
   store keyword tags with compile-time checks that their allowed values fit eight bits.
