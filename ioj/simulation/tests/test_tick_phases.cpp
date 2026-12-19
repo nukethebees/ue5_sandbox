@@ -26,6 +26,7 @@ auto make_world() -> SimulationScenario {
 
 void add_moving_player(SimulationScenario& data) {
     player::PlayerSpawnData spawn{};
+    spawn.config.cruise_speed = NonNegativeFinite<float>::make(0.f);
     spawn.health = {Health{100}, Health{100}};
     spawn.team = Team::Green;
 
