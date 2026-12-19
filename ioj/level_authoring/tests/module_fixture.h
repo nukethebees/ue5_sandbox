@@ -38,7 +38,7 @@ class ModuleFixture {
 };
 
 inline constexpr std::string_view level_imports{R"(
-(import "Libraries/constructors.scm" level entity camera level-completed mine minefield world-aabb)
+(import "Libraries/constructors.scm" level entity camera level-completed mine-placement minefield world-aabb)
 (import "Libraries/records.scm" copy-with record-ref record-set!)
 (import "Libraries/logic.scm" logic on initially timer timer-elapsed start-timer stop win change-points
   all-of any-of not-of xor-of entity-destroyed entity-kills-reached entity-reached-position
@@ -47,7 +47,7 @@ inline constexpr std::string_view level_imports{R"(
 )"};
 inline constexpr std::string_view settings_imports{R"(
 (import "Libraries/records.scm" copy-with record-ref)
-(import "Libraries/constructors.scm" launch-point twinkle)
+(import "Libraries/constructors.scm" fighter-launch-point twinkle-settings)
 (import "Settings/level-defaults.scm" (game-settings base))
 )"};
 
@@ -98,10 +98,11 @@ inline auto read_test_value(std::string_view source) {
     s7::S7Sources sources;
     return DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(
         sources,
-        ModuleFixture{"value",
-                      source,
-                      std::format("{}\n(import \"Libraries/constructors.scm\" catalog resolution)",
-                                  level_imports)}
+        ModuleFixture{
+            "value",
+            source,
+            std::format("{}\n(import \"Libraries/constructors.scm\" catalog screen-resolution)",
+                        level_imports)}
             .path(),
         "value");
 }

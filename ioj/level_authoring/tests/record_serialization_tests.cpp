@@ -102,7 +102,7 @@ TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
 
 TEST(SchemeRecords, PreserveContainerShapeAndPositionalFields) {
     EXPECT_TRUE(decode_record<bool>(R"(
-      (let* ((r (resolution 800 600)) (changed (copy-with r (:width 1024)))
+      (let* ((r (screen-resolution 800 600)) (changed (copy-with r (:width 1024)))
              (pair (deep-copy (cons 'a 1/3)))
              (original (vector (int-vector 42) (byte-vector 1) (float-vector 1.25)))
              (items (deep-copy original))

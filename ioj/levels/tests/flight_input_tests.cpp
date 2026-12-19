@@ -102,10 +102,10 @@ TEST(FlightInput, ReboundPauseAndViewerControlsAreIsolatedFromFlight) {
         state, PhysicalKey::LeftShift, ButtonState::Pressed, settings, InputContext::Observer);
     ASSERT_EQ(state.transitions.size(), 1u);
     EXPECT_EQ(state.transitions.front().action, DigitalAction::Pause);
-    EXPECT_EQ(state.axes_1d[Axis1DAction::Accelerate], 0.f);
-    settings.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::NonUSHash;
+    EXPECT_EQ(state.axes_1d[Axis1dAction::Accelerate], 0.f);
+    settings.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::NonUsHash;
     input.reset(state);
-    input.button(state, PhysicalKey::NonUSHash, ButtonState::Pressed, settings, InputContext::Menu);
+    input.button(state, PhysicalKey::NonUsHash, ButtonState::Pressed, settings, InputContext::Menu);
     EXPECT_TRUE(state.held.pause());
 }
 
@@ -144,7 +144,7 @@ TEST(FlightInput, TransientPointerMotionCannotHoldFireOrAcceleration) {
     flight.reset(state);
     flight.pointer(state, {10.f, 20.f}, controls);
     EXPECT_TRUE(state.transitions.empty());
-    EXPECT_EQ(state.axes_1d[Axis1DAction::Accelerate], 0.f);
+    EXPECT_EQ(state.axes_1d[Axis1dAction::Accelerate], 0.f);
     flight.button(state,
                   PhysicalKey::LeftMouseButton,
                   ButtonState::Pressed,
@@ -173,15 +173,15 @@ TEST(FlightInput, PointerSteeringHandsBackToHeldStickAndClearsOnContextChange) {
                  InputContext::Gameplay);
     input.pointer(state, {200.f, 0.f}, settings);
     state.begin_frame();
-    EXPECT_FLOAT_EQ(state.axes_2d[Axis2DAction::FlightTurn].x(), 0.5f);
+    EXPECT_FLOAT_EQ(state.axes_2d[Axis2dAction::FlightTurn].x(), 0.5f);
     input.button(state,
                  PhysicalKey::RightMouseButton,
                  ButtonState::Released,
                  settings,
                  InputContext::Gameplay);
-    EXPECT_FLOAT_EQ(state.axes_2d[Axis2DAction::FlightTurn].x(), -1.f);
+    EXPECT_FLOAT_EQ(state.axes_2d[Axis2dAction::FlightTurn].x(), -1.f);
     input.reset(state);
-    EXPECT_EQ(state.axes_2d[Axis2DAction::FlightTurn].x(), 0.f);
+    EXPECT_EQ(state.axes_2d[Axis2dAction::FlightTurn].x(), 0.f);
     settings.bindings[FlightMapping::FlightYawKeyboardMouse] = PhysicalKey::J;
     input.reset(state);
     input.button(state, PhysicalKey::J, ButtonState::Pressed, settings, InputContext::Gameplay);
@@ -190,10 +190,10 @@ TEST(FlightInput, PointerSteeringHandsBackToHeldStickAndClearsOnContextChange) {
                  ButtonState::Pressed,
                  settings,
                  InputContext::Gameplay);
-    EXPECT_FLOAT_EQ(state.axes_2d[Axis2DAction::FlightTurn].x(), 1.f);
+    EXPECT_FLOAT_EQ(state.axes_2d[Axis2dAction::FlightTurn].x(), 1.f);
     state.begin_frame();
-    EXPECT_FLOAT_EQ(state.axes_2d[Axis2DAction::FlightTurn].x(), 1.f);
+    EXPECT_FLOAT_EQ(state.axes_2d[Axis2dAction::FlightTurn].x(), 1.f);
     input.button(state, PhysicalKey::J, ButtonState::Released, settings, InputContext::Gameplay);
-    EXPECT_FLOAT_EQ(state.axes_2d[Axis2DAction::FlightTurn].x(), 0.f);
+    EXPECT_FLOAT_EQ(state.axes_2d[Axis2dAction::FlightTurn].x(), 0.f);
 }
 }

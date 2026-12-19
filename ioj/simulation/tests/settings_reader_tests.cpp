@@ -39,7 +39,7 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
           (:capital-ship (:launch-point-pattern "launch_point_%d"))
           (:turret (:fire-point #(20 0 30))))
         (:entity-geometry (:fighter-launch-points (list
-          (launch-point :position #(100 200 300) :direction #(0 1 0)))))))")};
+          (fighter-launch-point :position #(100 200 300) :direction #(0 1 0)))))))")};
     ASSERT_TRUE(source) << levels::format_diagnostics(source.error());
     ASSERT_TRUE(validate_settings(*source));
     LevelSimInitData data;

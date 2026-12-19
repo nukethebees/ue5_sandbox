@@ -585,7 +585,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     TraceFixture fixture{dynamic_locations, tests::make_uniform_bounds(half_extents)};
 
     auto set_static_aabb{[&fixture](Vector3f const min_point, Vector3f const max_point) {
-        collision::WorldAABBs static_aabbs;
+        collision::WorldAabbs static_aabbs;
         static_aabbs.add(min_point, max_point);
         fixture.queries.set_static_collision(std::move(static_aabbs));
     }};
@@ -622,7 +622,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
                                  trace_grid_dims,
                                  trace_cell_dims,
                                  fighter_types};
-    collision::WorldAABBs blocked_static_aabbs;
+    collision::WorldAabbs blocked_static_aabbs;
     blocked_static_aabbs.add({{50.f, -10.f, -10.f}}, {{70.f, 10.f, 10.f}});
     fighter_fixture.queries.set_static_collision(std::move(blocked_static_aabbs));
 

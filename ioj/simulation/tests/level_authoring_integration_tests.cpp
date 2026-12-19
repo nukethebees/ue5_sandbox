@@ -17,7 +17,7 @@ TEST(MineAuthoring, ExpandsFieldAndCapsAtCapacity) {
         :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))
         :settings (copy-with game-settings (:entity-geometry
             (:mine (:centre #(0 0 0)) (:half-extents #(5 5 5)))))
-        :mines (list (mine :position #(5000 0 0)))
+        :mines (list (mine-placement :position #(5000 0 0)))
         :minefields (list
           (minefield :position #(10000 0 0) :shape 'box :half-extents #(16 5 5) :count 5)
           (minefield :position #(20000 0 0) :shape 'sphere :radius 50 :count 10))))")};

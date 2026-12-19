@@ -97,7 +97,7 @@ TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
 TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
     GameSettingsState state;
     EXPECT_FALSE(game_setting_is_available(GameSettingAvailabilityProvider::AAQuality, state));
-    state.video.aa_method = GameAntiAliasingMethod::TAA;
+    state.video.aa_method = GameAntiAliasingMethod::Taa;
     EXPECT_TRUE(game_setting_is_available(GameSettingAvailabilityProvider::AAQuality, state));
     auto const& volume{game_setting_descriptor(GameSetting::MasterVolume)};
     EXPECT_EQ(normalize_game_setting_value(volume, 4.f), 1.f);

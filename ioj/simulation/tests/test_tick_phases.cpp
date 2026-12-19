@@ -53,7 +53,7 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
 
         auto const shots{rate == ShipTriggerMode::Single ? 1u : 3u};
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
-        EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::idle);
+        EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::Idle);
         simulation.advance(1.0);
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
 
@@ -78,7 +78,7 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     simulation.append_player_input({.events = fire_input});
     simulation.advance(1.0);
     EXPECT_GT(simulation.lasers().get_number_spawned(), 3u);
-    EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::burst);
+    EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::Burst);
 
     constexpr std::array release_input{player::PlayerInputKind::FireReleased};
     simulation.append_player_input({.events = release_input});

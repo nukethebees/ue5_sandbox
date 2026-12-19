@@ -371,16 +371,17 @@ TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
       (:starfield (:star (:scale 1)))))")}}));
     auto const result{load_settings(path)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
-    starfield::Settings const expected{.generation = {42, -7},
-                                       .star = {starfield::Settings{}.star.scale, 3, 4, 5, 6},
-                                       .galactic_band = {7, 8},
-                                       .stellar_cluster = {9, 10},
-                                       .dust_lane = {11, 12, 13},
-                                       .bright_star = {14, 15, 16, 17},
-                                       .twinkle = {18, 19},
-                                       .galactic_haze = {20, 21},
-                                       .galactic_core = {22, 23},
-                                       .nebular_knot = {24, 25}};
+    starfield::StarfieldSettings const expected{
+        .generation = {42, -7},
+        .star = {starfield::StarfieldSettings{}.star.scale, 3, 4, 5, 6},
+        .galactic_band = {7, 8},
+        .stellar_cluster = {9, 10},
+        .dust_lane = {11, 12, 13},
+        .bright_star = {14, 15, 16, 17},
+        .twinkle = {18, 19},
+        .galactic_haze = {20, 21},
+        .galactic_core = {22, 23},
+        .nebular_knot = {24, 25}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, result->starfield);
 }
 
@@ -512,15 +513,16 @@ TEST(IojSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
 TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
-    for (auto source : {"(copy-with base (:starfield (:star (:scale 1) (:scale 2))))",
-                        "(copy-with base (:starfield (:star (:scale 1 2))))",
-                        "(copy-with base (:starfield (:star (twinkle :strength 1 :speed 1))))",
-                        "(copy-with base (:starfield (:star (:global-brightness +inf.0))))",
-                        "(copy-with base (:starfield (:generation (:star-count 0))))",
-                        "(copy-with base (:starfield (:generation (:star-count 1000001))))",
-                        "(copy-with base (:starfield (:bright-star (:size-multiplier -1))))",
-                        "(copy-with base (:starfield (:galactic-band (:width-degrees 91))))",
-                        "(copy-with base (:starfield (:nebular-knot (:size-degrees 0))))"}) {
+    for (auto source :
+         {"(copy-with base (:starfield (:star (:scale 1) (:scale 2))))",
+          "(copy-with base (:starfield (:star (:scale 1 2))))",
+          "(copy-with base (:starfield (:star (twinkle-settings :strength 1 :speed 1))))",
+          "(copy-with base (:starfield (:star (:global-brightness +inf.0))))",
+          "(copy-with base (:starfield (:generation (:star-count 0))))",
+          "(copy-with base (:starfield (:generation (:star-count 1000001))))",
+          "(copy-with base (:starfield (:bright-star (:size-multiplier -1))))",
+          "(copy-with base (:starfield (:galactic-band (:width-degrees 91))))",
+          "(copy-with base (:starfield (:nebular-knot (:size-degrees 0))))"}) {
         SCOPED_TRACE(source);
         ASSERT_TRUE(write_files({{path, module_source("game-settings", source)}}));
         auto result{load_settings(path)};
