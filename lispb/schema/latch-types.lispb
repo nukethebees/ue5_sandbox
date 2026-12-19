@@ -1,7 +1,7 @@
 (import common-scalars u-int32)
 (import packed-index-handle packed-index-handle)
 
-(enum latch-state :bit-width 2 (value unset) (value false) (value true))
+(enum latch-state :bit-width 2 (value unset) (value "false") (value "true"))
 
 (packed-index-handle latch-handle)
 
