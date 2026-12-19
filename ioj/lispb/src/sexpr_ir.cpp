@@ -10,17 +10,17 @@
 namespace lispb {
 
 auto SExprIR::atom(std::string_view value) -> Expr {
-    return text_expr(ExprKind::Atom, value);
+    return text_expr(ExprKind::atom, value);
 }
 
 auto SExprIR::string(std::string_view value) -> Expr {
-    return text_expr(ExprKind::String, value);
+    return text_expr(ExprKind::string, value);
 }
 
 auto SExprIR::quote(Expr value) -> Expr {
     assert(value);
 
-    auto const result{handle(ExprKind::Quote, quotes_.size())};
+    auto const result{handle(ExprKind::quote, quotes_.size())};
     quotes_.push_back(value);
 
     return result;
@@ -73,7 +73,7 @@ auto SExprIR::children(ioj::IndexSpan range) const -> std::span<Expr const> {
 auto SExprIR::save_list(std::span<Expr const> header,
                         std::span<Expr const> values,
                         std::span<ioj::IndexSpan const> rows) -> Expr {
-    auto const result{handle(ExprKind::List, list_headers_.size())};
+    auto const result{handle(ExprKind::list, list_headers_.size())};
     auto const saved_header{save_children(header)};
     auto const saved_values{save_children(values)};
     ioj::IndexSpan const saved_rows{static_cast<std::uint32_t>(rows_.size()),
