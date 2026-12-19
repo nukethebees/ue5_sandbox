@@ -132,8 +132,6 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
         case LanguageKeyword::tagged_union:
         case LanguageKeyword::integer_scalar:
             return packed_names();
-        case LanguageKeyword::facade:
-            return {id};
         case LanguageKeyword::table:
             return soa_generated_cpp_names(strings, graph, declaration);
         default:

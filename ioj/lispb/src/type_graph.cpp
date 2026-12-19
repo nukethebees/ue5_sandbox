@@ -384,23 +384,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.mapped);
             break;
         }
-        case LanguageKeyword::facade: {
-            auto& rows{facades};
-            rows.bind_access.push_back(lispb::LanguageKeyword::public_);
-            rows.method_access.push_back(lispb::LanguageKeyword::public_);
-            rows.target_access.push_back(lispb::LanguageKeyword::private_);
-            rows.friend_kind.push_back(lispb::LanguageKeyword::class_);
-            detail::append_defaults(rows.target_type,
-                                    rows.target_member_name,
-                                    rows.methods,
-                                    rows.validation_lines,
-                                    rows.validation_dependencies,
-                                    rows.export_specifier,
-                                    rows.friends,
-                                    rows.definitions_in_source,
-                                    rows.reference_target);
-            break;
-        }
         case LanguageKeyword::integer_scalar:
             integer_scalars.operators.emplace_back();
             break;

@@ -280,9 +280,6 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<Modul
                 case LanguageKeyword::table:
                     emissions.push_back(detail::lower_soa_declaration(ctx, value));
                     break;
-                case LanguageKeyword::facade:
-                    emissions.push_back(detail::lower_facade(ctx, value));
-                    break;
                 case LanguageKeyword::enum_array:
                     emissions.push_back(detail::lower_enum_array(ctx, value));
                     break;

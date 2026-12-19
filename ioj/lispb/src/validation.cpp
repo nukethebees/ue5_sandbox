@@ -12,7 +12,6 @@
 #include <lispb/enumerators.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/facades.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/functions.h>
 #include <lispb/identifier_spelling.h>
@@ -42,11 +41,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <iterator>
 #include <limits>
 #include <map>
 #include <optional>
-#include <ranges>
 #include <set>
 #include <span>
 #include <string>
@@ -72,34 +69,12 @@ class Validator {
 
     auto view(lispb::StringId id) const -> std::string_view { return strings_.view(id); }
 
-    auto require_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
-        return require_value(view(id), ctx);
-    }
-
     auto require_non_blank_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_non_blank_value(view(id), ctx);
     }
 
     auto require_qualified_identifier(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_qualified_identifier(view(id), ctx);
-    }
-
-    auto require_unique_names(std::span<StringId const> names, std::string const& ctx)
-        -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        std::set<StringId> seen;
-
-        for (auto name : names) {
-            RETURN_IF_ERROR(require_value(name, ctx));
-
-            if (!seen.insert(name).second) {
-                return diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
-                    {}, ctx, view(name));
-            }
-        }
-
-        return {};
     }
 
     auto require_value(std::string_view value, std::string const& ctx) -> DiagnosticId {
@@ -827,88 +802,6 @@ class Validator {
         return {};
     }
 
-    auto validate_facade(lispb::TypeId const& facade,
-                         cpp::FileOptions const& settings,
-                         cpp::CppTypes& types) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& facades{graph_.facades};
-        auto const& methods{semantic_.functions};
-        auto const facade_context{std::format("Facade '{}'", text(graph_.name(facade)))};
-
-        RETURN_IF_ERROR(check_specifier(facades.export_specifier[facade]));
-        RETURN_IF_ERROR(
-            require_identifier(view(facades.target_member_name[facade]), facade_context));
-        if (facades.methods[facade].empty()) {
-            return diagnostics_.add<DiagnosticKind::must_have_methods>({}, facade_context);
-        }
-
-        if (facades.definitions_in_source[facade] && !settings.source.value) {
-            return diagnostics_.add<DiagnosticKind::definitions_in_source_require_a_source_output>(
-                {}, facade_context);
-        }
-
-        RETURN_IF_ERROR(require_unique_names(facades.friends[facade], facade_context + " friends"));
-
-        for (auto const friend_name : facades.friends[facade]) {
-            auto name{view(friend_name)};
-            if (name.starts_with("::")) {
-                name.remove_prefix(2);
-            }
-
-            RETURN_IF_ERROR(require_qualified_identifier(name, facade_context + " friend"));
-        }
-
-        if (facades.reference_target[facade] && !facades.validation_lines[facade].empty()) {
-            return diagnostics_
-                .add<DiagnosticKind::reference_targets_cannot_have_target_validation>(
-                    {}, facade_context);
-        }
-
-        if (text(facades.target_member_name[facade]) == "bind") {
-            return diagnostics_.add<DiagnosticKind::target_member_collides_with_bind>(
-                {}, facade_context);
-        }
-
-        std::set<std::string> method_signatures;
-        if (!facades.reference_target[facade]) {
-            method_signatures.insert(signature(strings_.intern("bind"),
-                                               {std::string{types.spelling(output.lower_type(
-                                                    types, facades.target_type[facade]))} +
-                                                "&"},
-                                               false));
-        }
-
-        for (auto const method : facades.methods[facade]) {
-
-            if (text(methods.name[method]) == text(facades.target_member_name[facade]) ||
-                text(methods.name[method]) == text(graph_.name(facade))) {
-                return diagnostics_.add<DiagnosticKind::method_collides_with_a_generated_member>(
-                    {}, facade_context, text(methods.name[method]));
-            }
-
-            if (methods.target_name[method].has_value()) {
-                for (auto const component :
-                     view(*methods.target_name[method]) | std::views::split('.')) {
-                    RETURN_IF_ERROR(
-                        require_identifier(std::string_view{component.begin(), component.end()},
-                                           std::format("{} method target name", facade_context)));
-                }
-
-                RETURN_IF_ERROR(
-                    require_value(*methods.target_name[method],
-                                  std::format("{} method target name", facade_context)));
-            }
-
-            auto const ctx{
-                std::format("{} method '{}'", facade_context, text(methods.name[method]))};
-            RETURN_IF_ERROR(require_identifier(view(methods.name[method]), ctx));
-            RETURN_IF_ERROR(validate_function(method, types, ctx, method_signatures));
-        }
-
-        return {};
-    }
-
     auto validate_output(cpp::ResolvedHeader const& module,
 
                          std::map<std::string, TypeId>& generated_names,
@@ -1003,12 +896,6 @@ class Validator {
                             RETURN_IF_ERROR(require_identifier(
                                 view(semantic_.packed_named_codes.name[code]), "integer code"));
                         }
-                        break;
-                    }
-                    case LanguageKeyword::facade: {
-
-                        RETURN_IF_ERROR(validate_facade(value, settings, types));
-
                         break;
                     }
                     case LanguageKeyword::table: {

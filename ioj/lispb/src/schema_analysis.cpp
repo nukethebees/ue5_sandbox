@@ -416,18 +416,12 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_function(FormId const form,
-                                      P head,
-                                      bool soa_owner,
-                                      std::optional<P> access) -> ErrorOr<FunctionId> {
+auto SchemaAnalyzer::analyze_function(FormId const form, P head, bool soa_owner)
+    -> ErrorOr<FunctionId> {
     using Result = ErrorOr<FunctionId>;
 
-    auto fields{read_fields(form,
-                            head,
-                            2,
-                            head == P::method ? is_schema_facade_method_properties
-                                              : is_schema_function_properties,
-                            is_schema_callable_declarations)};
+    auto fields{
+        read_fields(form, head, 2, is_schema_function_properties, is_schema_callable_declarations)};
     RETURN_IF_ERROR(fields);
 
     std::vector<ParameterId> parameters;
@@ -438,11 +432,8 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
 
     auto& records{semantic.functions};
     auto const record_id{records.append()};
-    auto const method{head == P::method};
 
-    ASSIGN_OR_RETURN(records.name[record_id],
-                     method ? symbol(fields->positional(0), "facade method name")
-                            : symbol(fields->positional(0), "function name"));
+    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "function name"));
     auto return_type_result{analyze_type_expression(fields->positional(1))};
     RETURN_IF_ERROR(return_type_result);
     records.return_type.set(record_id, *return_type_result);
@@ -452,14 +443,6 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
     auto const read_only{head == P::view_function && !records.is_static[record_id]};
     ASSIGN_OR_RETURN(records.is_const[record_id], boolean_or(*fields, P::const_, read_only));
     ASSIGN_OR_RETURN(records.is_noexcept[record_id], boolean_or(*fields, P::noexcept_));
-
-    if (method) {
-        ASSIGN_OR_RETURN(records.target_name[record_id],
-                         optional_string(*fields, P::target_name, &SchemaAnalyzer::symbol));
-        records.access[record_id] = access;
-
-        return ok<Result>(record_id);
-    }
 
     if (read_only && !records.is_const[record_id]) {
         return err<Result>(
@@ -808,121 +791,6 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     enums.helpers.set(record_id, *helpers_result);
 
     return resolve_enum(record_id, requested_width, *count, *groups);
-}
-
-auto SchemaAnalyzer::analyze_facade_target_storage(FormId const form) -> ErrorOr<bool> {
-    using Result = ErrorOr<bool>;
-
-    auto value_result{forms.text(diagnostics, sources, tokens, form, "facade target storage")};
-    RETURN_IF_ERROR(value_result);
-    auto const value{std::string{*value_result}};
-
-    if (tokens.keyword(forms.token(form)) == LanguageKeyword::pointer) {
-        return ok<Result>(false);
-    }
-
-    if (tokens.keyword(forms.token(form)) == LanguageKeyword::reference) {
-        return ok<Result>(true);
-    }
-
-    return err<Result>(diagnostics.add<DiagnosticKind::expected_pointer_or_reference_got>(
-        forms.token_span(tokens, form), value));
-}
-
-auto SchemaAnalyzer::analyze_facade_access(Fields const& fields,
-                                           LanguageKeyword const key,
-                                           LanguageKeyword const fallback)
-    -> ErrorOr<LanguageKeyword> {
-    using Result = ErrorOr<LanguageKeyword>;
-
-    auto const form{fields.optional(key)};
-    if (form) {
-        return keyword(*form, to_serialized_string(key), is_cpp_access);
-    }
-
-    return ok<Result>(fallback);
-}
-
-auto SchemaAnalyzer::analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword> {
-    using Result = ErrorOr<LanguageKeyword>;
-
-    auto const form{fields.optional(P::friend_kind)};
-    if (!form) {
-        return ok<Result>(LanguageKeyword::class_);
-    }
-
-    return keyword(*form, "friend kind", is_cpp_record_kind);
-}
-
-auto SchemaAnalyzer::analyze_facade(TypeId record_id, FormId const form) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto fields{read_fields(form,
-                            LanguageKeyword::facade,
-                            3,
-                            is_schema_facade_properties,
-                            is_schema_facade_declarations)};
-    RETURN_IF_ERROR(fields);
-
-    std::vector<FunctionId> methods;
-
-    for (auto const [declaration, head] : fields->declarations()) {
-        if (head == LanguageKeyword::method) {
-            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(declaration, head));
-            continue;
-        }
-
-        auto const access{head};
-        auto group_result{read_fields(
-            declaration, head, 0, nullptr, is_schema_facade_access_section_declarations)};
-        RETURN_IF_ERROR(group_result);
-        auto const group{std::move(*group_result)};
-
-        for (auto const [method, method_head] : group.declarations()) {
-            ASSIGN_OR_RETURN(methods.emplace_back(),
-                             analyze_function(method, method_head, false, access));
-        }
-    }
-
-    auto reference_target{false};
-    if (auto const value{fields->optional(P::target_storage)}) {
-        ASSIGN_OR_RETURN(reference_target, analyze_facade_target_storage(*value));
-    }
-
-    auto& records{graph.facades};
-
-    auto target_type_result{analyze_type_expression(fields->positional(1))};
-    RETURN_IF_ERROR(target_type_result);
-    records.target_type.set(record_id, *target_type_result);
-    ASSIGN_OR_RETURN(records.target_member_name[record_id],
-                     symbol(fields->positional(2), "facade target member name"));
-    records.methods.set(record_id, methods);
-
-    auto cpp_lines_or_result{cpp_lines_or(*fields, P::validation)};
-    RETURN_IF_ERROR(cpp_lines_or_result);
-    records.validation_lines.set(record_id, *cpp_lines_or_result);
-    auto validation_dependencies_result{dependencies(*fields, P::validation_dependencies)};
-    RETURN_IF_ERROR(validation_dependencies_result);
-    records.validation_dependencies.set(record_id, *validation_dependencies_result);
-
-    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
-    ASSIGN_OR_RETURN(records.bind_access[record_id],
-                     analyze_facade_access(*fields, P::bind_access, LanguageKeyword::public_));
-    ASSIGN_OR_RETURN(records.method_access[record_id],
-                     analyze_facade_access(*fields, P::method_access, LanguageKeyword::public_));
-    ASSIGN_OR_RETURN(records.target_access[record_id],
-                     analyze_facade_access(*fields, P::target_access, LanguageKeyword::private_));
-
-    auto text_id_list_or_result{optional_list(*fields, P::friends)};
-    RETURN_IF_ERROR(text_id_list_or_result);
-    records.friends.set(record_id, *text_id_list_or_result);
-    ASSIGN_OR_RETURN(records.friend_kind[record_id], analyze_facade_friend_kind(*fields));
-
-    ASSIGN_OR_RETURN(records.definitions_in_source[record_id],
-                     boolean_or(*fields, P::definitions_in_source));
-    records.reference_target[record_id] = reference_target;
-
-    return {};
 }
 
 static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
@@ -1468,8 +1336,6 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
             return analyze_tagged_union(type, form);
         case LanguageKeyword::table:
             return analyze_soa(type, form);
-        case LanguageKeyword::facade:
-            return analyze_facade(type, form);
     }
 }
 

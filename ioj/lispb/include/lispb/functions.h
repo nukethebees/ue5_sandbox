@@ -2,7 +2,6 @@
 #include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
 #include <lispb/syntax_indices.h>
@@ -29,8 +28,6 @@ struct Functions {
     [[nodiscard]] auto append() -> FunctionId;
 
     Column<StringId> name;
-    Column<std::optional<StringId>> target_name;
-    Column<std::optional<LanguageKeyword>> access;
     TypeExpressions<Indexing> return_type;
     ListColumn<ParameterId, Indexing> parameters;
     ListColumn<StringId, Indexing> body_lines;

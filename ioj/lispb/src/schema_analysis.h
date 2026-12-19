@@ -131,10 +131,8 @@ struct SchemaAnalyzer {
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<std::optional<SchemaInitializer>>;
     auto analyze_parameter(FormId form) -> ErrorOr<ParameterId>;
-    auto analyze_function(FormId form,
-                          LanguageKeyword head,
-                          bool soa_owner = false,
-                          std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionId>;
+    auto analyze_function(FormId form, LanguageKeyword head, bool soa_owner = false)
+        -> ErrorOr<FunctionId>;
 
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
@@ -153,12 +151,6 @@ struct SchemaAnalyzer {
                       std::span<StringId const> contiguous_groups) -> DiagnosticId;
     auto analyze_enumerator(TypeId owner, Fields const& value, std::span<EnumeratorId const> prior)
         -> ErrorOr<EnumeratorId>;
-
-    auto analyze_facade_target_storage(FormId form) -> ErrorOr<bool>;
-    auto analyze_facade_access(Fields const& fields, LanguageKeyword key, LanguageKeyword fallback)
-        -> ErrorOr<LanguageKeyword>;
-    auto analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword>;
-    auto analyze_facade(TypeId id, FormId form) -> DiagnosticId;
 
     auto analyze_record_member(FormId form, bool packed, bool projected)
         -> ErrorOr<ResolvedChildId>;

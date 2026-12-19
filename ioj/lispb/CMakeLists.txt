@@ -28,7 +28,6 @@ target_sources(lispb
     src/enum_array_lowering.cpp
     src/enum_lowering.cpp
     src/enumerators.cpp
-    src/facade_lowering.cpp
     src/format_expansion.cpp
     src/functions.cpp
     src/generator.cpp

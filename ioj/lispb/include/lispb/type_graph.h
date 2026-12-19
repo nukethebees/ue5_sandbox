@@ -3,7 +3,6 @@
 #include <lispb/bit_layout.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
-#include <lispb/facades.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
@@ -30,7 +29,6 @@ class TypeGraph {
 
     Enums enums;
     EnumArrays enum_arrays;
-    Facades facades;
     IntegerScalars integer_scalars;
     Records records;
     Soas soas;

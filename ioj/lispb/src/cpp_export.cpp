@@ -37,8 +37,6 @@ using K = LanguageKeyword;
 
 auto forward_kind(K kind) -> K {
     switch (kind) {
-        case LanguageKeyword::facade:
-            return lispb::LanguageKeyword::class_;
         case LanguageKeyword::table:
         case LanguageKeyword::record:
         case LanguageKeyword::tagged_union:
@@ -95,9 +93,6 @@ auto check_complete(Diagnostics& diagnostics,
 }
 
 auto function_use(SemanticModel const& semantic, TypeId owner, lispb::FunctionId function) -> Use {
-    if (owner.kind() == K::facade) {
-        return Use::ordinary;
-    }
     auto const& functions{semantic.functions};
     auto const declaration{owner.kind() == K::record && (functions.definition_in_source[function] ||
                                                          (functions.body_lines[function].empty() &&
@@ -106,7 +101,7 @@ auto function_use(SemanticModel const& semantic, TypeId owner, lispb::FunctionId
 }
 
 auto parameter_use(Use function, bool has_default) -> Use {
-    return function != Use::ordinary && has_default ? Use::complete : function;
+    return has_default ? Use::complete : function;
 }
 
 auto
@@ -287,11 +282,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             case K::enum_array:
                 RETURN_IF_ERROR(bind(graph.enum_arrays.index_type[owner], "index"));
                 RETURN_IF_ERROR(bind(graph.enum_arrays.value_type[owner], "value"));
-                break;
-            case K::facade:
-                RETURN_IF_ERROR(bind(graph.facades.target_type[owner], "target"));
-                RETURN_IF_ERROR(methods(graph.facades.methods[owner], "method"));
-                RETURN_IF_ERROR(check(graph.facades.validation_dependencies[owner]));
                 break;
             case K::record:
                 for (auto child : graph.records.members[owner]) {
