@@ -36,9 +36,10 @@ auto module_include_path(std::string_view const header) -> std::string {
 namespace {
 using K = LanguageKeyword;
 
-auto can_forward_declare(K kind) -> bool {
-    return kind == K::table || kind == K::record || kind == K::tagged_union ||
-           kind == K::integer_scalar;
+auto can_forward_declare(TypeGraph const& graph, TypeId type) -> bool {
+    auto const kind{type.kind()};
+    return kind == K::table || kind == K::tagged_union || kind == K::integer_scalar ||
+           (kind == K::record && !graph.records.constraint_policy[type]);
 }
 
 auto check_complete(Diagnostics& diagnostics,
@@ -208,7 +209,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                     {}, text(graph.name(target)), label);
             }
 
-            auto const eligible{rep.header.value && can_forward_declare(target.kind()) &&
+            auto const eligible{rep.header.value && can_forward_declare(graph, target) &&
                                 !ref.by_value()};
             if (group.value && eligible && group == rep.header) {
                 auto& forwards{headers[group].forwards};
