@@ -366,22 +366,6 @@ class CppIRBuilder {
         return ir_.member_call(object, member, arguments);
     }
 
-    Expr this_member_call(std::string_view member, std::span<Syntax const> arguments = {}) {
-        return ir_.this_member_call(member, arguments);
-    }
-
-    Expr this_member_call(std::string_view member, std::initializer_list<Syntax> arguments) {
-        return ir_.this_member_call(member, arguments);
-    }
-
-    Expr this_member_call(StringId member, std::span<Syntax const> arguments = {}) {
-        return ir_.this_member_call(member, arguments);
-    }
-
-    Expr this_member_call(StringId member, std::initializer_list<Syntax> arguments) {
-        return ir_.this_member_call(member, arguments);
-    }
-
     Expr unary(UnaryOperator operation, Expr operand) { return ir_.unary(operation, operand); }
 
     Expr address_of(Syntax symbol) { return ir_.address_of(symbol); }

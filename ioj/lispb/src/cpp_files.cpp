@@ -10,7 +10,7 @@ namespace lispb::cpp {
 auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     auto const result{CppFileId{static_cast<std::uint32_t>(path.size() + 1)}};
     path.push_back(definition.path);
-    nodes_.push_back(ir::save_range(node_references_, definition.nodes));
+    nodes_.push_back(ir::save_range(node_references_, std::span{definition.nodes}));
 
     return result;
 }

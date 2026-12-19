@@ -4,6 +4,7 @@
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/cpp/nodes.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
