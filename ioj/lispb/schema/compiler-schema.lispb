@@ -2,7 +2,8 @@
 (external-type string_id)
 (external-type index_span)
 
-(packed-record S7FieldFlags (packed-flags exclude positive nonnegative finite allow_none))
+(packed-record S7ExportFlags (packed-flags positional registration_only))
+(packed-record S7FieldFlags (packed-flags positive nonnegative finite allow_none))
 
 (table CompilationFiles
   (column names string_id)
@@ -13,4 +14,5 @@
   (map string_id "lispb::StringId" :header "lispb/indices.h")
   (map index_span "ioj::IndexSpan" :header "ioj/index_span.h")
   (header "compilation_files.h" (namespace lispb CompilationFiles))
+  (header "s7_export_flags.h" (namespace lispb S7ExportFlags))
   (header "s7_field_flags.h" (namespace lispb S7FieldFlags)))

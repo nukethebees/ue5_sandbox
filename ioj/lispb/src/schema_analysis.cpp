@@ -28,7 +28,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cmath>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -420,54 +419,6 @@ auto SchemaAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<cpp
     return ok<Result>(std::move(file_options));
 }
 
-auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto const form{owner.projections()};
-    if (form == FormId{}) {
-        return {};
-    }
-
-    auto projections{
-        read_fields(form, P::projections, 0, nullptr, is_schema_projections_declarations)};
-    RETURN_IF_ERROR(projections);
-    auto const items{projections->declarations()};
-    if (items.empty()) {
-        return {};
-    }
-
-    if (items.size() > 1) {
-        return diagnostics.add<DiagnosticKind::only_one_s7_projection_is_permitted>(
-            forms.token_span(tokens, items[1].form));
-    }
-
-    assert(declaration.kind() == P::record || declaration.kind() == P::enum_array);
-    auto const array{declaration.kind() == P::enum_array};
-    auto const projection{items.front().form};
-    auto fields{
-        read_fields(projection,
-                    P::s7,
-                    0,
-                    array ? is_schema_s7_array_properties : is_schema_s7_projection_properties)};
-    RETURN_IF_ERROR(fields);
-
-    auto const row{declaration.index()};
-    auto& s7{array ? graph.enum_arrays.s7_projection[row].emplace()
-                   : graph.records.s7_projection[row].emplace()};
-    auto tag{fields->required(diagnostics, P::tag)};
-    RETURN_IF_ERROR(tag);
-    ASSIGN_OR_RETURN(s7.tag, forms.text_id(diagnostics, sources, tokens, *tag, "S7 record tag"));
-    if (!array) {
-        ASSIGN_OR_RETURN(s7.positional, boolean_or(*fields, P::positional));
-        ASSIGN_OR_RETURN(s7.constructor, boolean_or(*fields, P::constructor, true));
-        auto includes{optional_list(*fields, P::reader_includes)};
-        RETURN_IF_ERROR(includes);
-        s7.reader_includes = std::move(*includes);
-    }
-
-    return {};
-}
-
 auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::size_t start)
     -> DiagnosticId {
     using Result = DiagnosticId;
@@ -522,16 +473,10 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::
 auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto fields{read_fields(form,
-                            LanguageKeyword::enum_array,
-                            1,
-                            is_schema_enum_array_properties,
-                            is_schema_enum_array_declarations)};
+    auto fields{read_fields(form, LanguageKeyword::enum_array, 1, is_schema_enum_array_properties)};
     RETURN_IF_ERROR(fields);
 
     auto& arrays{graph.enum_arrays};
-
-    RETURN_IF_ERROR(analyze_projections(*fields, id));
 
     auto const row{id.index()};
     auto required_result{fields->required(diagnostics, P::index)};
@@ -607,41 +552,8 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     return resolve_enum(record_id, owner, requested_width);
 }
 
-static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
-    -> std::strong_ordering {
-    if (integer.negative != (float_value < 0)) {
-        return (float_value < 0) <=> integer.negative;
-    }
-
-    auto const magnitude{std::abs(float_value)};
-    auto order{std::strong_ordering::less};
-
-    if (magnitude < 0x1p64) {
-        order = integer.magnitude <=> static_cast<std::uint64_t>(magnitude);
-        if (order == 0 && std::trunc(magnitude) != magnitude) {
-            order = std::strong_ordering::less;
-        }
-    }
-
-    return integer.negative ? 0 <=> order : order;
-}
-
-static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
-    if (minimum.kind == BoundKind::integer) {
-        return maximum.kind == BoundKind::integer
-                 ? minimum.integer > maximum.integer
-                 : compare_integer_to_float(minimum.integer, maximum.float64) > 0;
-    }
-
-    return maximum.kind == BoundKind::float64
-             ? minimum.float64 > maximum.float64
-             : compare_integer_to_float(maximum.integer, minimum.float64) < 0;
-}
-
-auto SchemaAnalyzer::analyze_record_member(TypeId owner,
-                                           FormId const form,
-                                           bool packed,
-                                           bool projected) -> DiagnosticId {
+auto SchemaAnalyzer::analyze_record_member(TypeId owner, FormId const form, bool packed)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const packed_property = [](LanguageKeyword key) noexcept {
@@ -650,32 +562,8 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     auto fields{read_fields(form,
                             LanguageKeyword::member,
                             2,
-                            packed ? +packed_property : is_schema_record_member_properties,
-                            is_schema_member_declarations)};
+                            packed ? +packed_property : is_schema_record_member_properties)};
     RETURN_IF_ERROR(fields);
-
-    bool has_s7{};
-    bool exclude{};
-    bool allow_none{};
-
-    for (auto const declaration : fields->declarations()) {
-        if (!projected) {
-            return diagnostics.add<DiagnosticKind::member_s7_requires_an_s7_projection>(
-                forms.token_span(tokens, declaration.form));
-        }
-
-        if (has_s7) {
-            return diagnostics.add<DiagnosticKind::only_one_member_s7_form_is_permitted>(
-                forms.token_span(tokens, declaration.form));
-        }
-
-        auto options_result{
-            read_fields(declaration.form, P::s7, 0, is_schema_member_s7_properties)};
-        RETURN_IF_ERROR(options_result);
-        has_s7 = true;
-        ASSIGN_OR_RETURN(exclude, boolean_or(*options_result, P::exclude));
-        ASSIGN_OR_RETURN(allow_none, boolean_or(*options_result, P::allow_none));
-    }
 
     auto& records{graph.records};
     assert(records.member_name.size() < std::numeric_limits<std::uint32_t>::max());
@@ -683,8 +571,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     detail::append_defaults(records.member_name,
                             records.member_type,
                             records.member_accessor_key,
-                            records.member_initializer,
-                            records.member_s7);
+                            records.member_initializer);
 
     ASSIGN_OR_RETURN(records.member_name[member],
                      symbol(fields->positional(0), "record member name"));
@@ -721,61 +608,6 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
         ASSIGN_OR_RETURN(records.member_initializer[member], analyze_initializer(*fields));
     }
 
-    auto& s7{records.member_s7[member]};
-    s7.flags.set_exclude(exclude);
-    s7.flags.set_allow_none(allow_none);
-
-    auto boolean_or_result3{boolean_or(*fields, P::positive)};
-    RETURN_IF_ERROR(boolean_or_result3);
-    s7.flags.set_positive(*boolean_or_result3);
-
-    auto boolean_or_result4{boolean_or(*fields, P::nonnegative)};
-    RETURN_IF_ERROR(boolean_or_result4);
-    s7.flags.set_nonnegative(*boolean_or_result4);
-
-    auto boolean_or_result5{boolean_or(*fields, P::finite)};
-    RETURN_IF_ERROR(boolean_or_result5);
-    s7.flags.set_finite(*boolean_or_result5);
-
-    auto bound = [&](LanguageKeyword key) -> ErrorOr<S7Bound> {
-        using Result = ErrorOr<S7Bound>;
-
-        auto const operand{fields->optional(key)};
-        if (!operand) {
-            return ok<Result>(S7Bound{});
-        }
-
-        auto id_result{evaluator.evaluate(*operand)};
-        RETURN_IF_ERROR(id_result);
-        auto const id{*id_result};
-        if (evaluator.is_float(id)) {
-            return ok<Result>(
-                S7Bound{.kind = BoundKind::float64, .float64 = evaluator.float_as_double(id)});
-        }
-
-        if (id.kind() != ValueKind::integer) {
-            return err<Result>(diagnostics.add<DiagnosticKind::expected_a_numeric_bound>(
-                forms.token_span(tokens, *operand)));
-        }
-
-        auto const integer{evaluator.integer(id)};
-        if (integer.negative && !packed_integer_fits(integer, 64, true)) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::s7_integer_bound_is_below_the_signed_64_bit_range>(
-                    forms.token_span(tokens, *operand)));
-        }
-
-        return ok<Result>(S7Bound{.kind = BoundKind::integer, .integer = integer});
-    };
-
-    ASSIGN_OR_RETURN(s7.minimum, bound(P::minimum));
-    ASSIGN_OR_RETURN(s7.maximum, bound(P::maximum));
-    if (s7.minimum.kind != BoundKind::absent && s7.maximum.kind != BoundKind::absent &&
-        bound_exceeds(s7.minimum, s7.maximum)) {
-        return diagnostics.add<DiagnosticKind::s7_field_minimum_exceeds_maximum>(
-            forms.token_span(tokens, form));
-    }
-
     return {};
 }
 
@@ -798,24 +630,15 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
 
     auto& records{graph.records};
 
-    RETURN_IF_ERROR(analyze_projections(*fields, record_id));
-
     auto const row{record_id.index()};
     auto const packed{kind == LanguageKeyword::packed_record};
     records.packed[row] = packed;
-    auto const projected{records.s7_projection[row].has_value()};
-
-    if (packed && projected) {
-        return diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
-            forms.token_span(tokens, form), "projections");
-    }
-
     auto const start{records.member_name.size()};
     FormId constructor{};
 
     for (auto const [declaration, nested_head] : fields->declarations()) {
         if (nested_head == LanguageKeyword::member) {
-            RETURN_IF_ERROR(analyze_record_member(record_id, declaration, packed, projected));
+            RETURN_IF_ERROR(analyze_record_member(record_id, declaration, packed));
         } else if (nested_head == P::constructor) {
             if (packed) {
                 return diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
@@ -1114,23 +937,29 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
     return {};
 }
 
-auto SchemaAnalyzer::export_binding(FormId form, bool claim) -> ErrorOr<TypeId> {
+auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
     auto name{symbol(form, "exported type")};
     RETURN_IF_ERROR(name);
     auto const binding{evaluator.lookup(file, *name)};
     if (!binding || !is_valid(binding->type)) {
-        return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-            forms.token_span(tokens, form), sources.strings().view(*name)));
-    }
-
-    if (claim && !assigned.insert(binding->type).second) {
-        return err<Result>(diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
+        return err<Result>(diagnostics.add<DiagnosticKind::unknown_logical_type_reference>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
     return ok<Result>(binding->type);
+}
+
+auto SchemaAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
+    auto type{export_binding(form)};
+    RETURN_IF_ERROR(type);
+    if (!assigned.insert(*type).second) {
+        return err<Result>(diagnostics.add<DiagnosticKind::duplicate_export>(
+            forms.token_span(tokens, form), "C++", str(graph.name(*type))));
+    }
+    return type;
 }
 
 auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
@@ -1139,7 +968,7 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     auto fields{read_fields(form, P::map, 2, is_cpp_map_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto id{export_binding(fields->positional(0))};
+    auto id{claim_cpp_export(fields->positional(0))};
     RETURN_IF_ERROR(id);
 
     auto spelling{forms.text(diagnostics, sources, tokens, fields->positional(1), "C++ spelling")};
@@ -1149,8 +978,8 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     if (spelling->empty() || (*header && sources.strings().view(**header).empty()) ||
         (id->kind() != P::integer_scalar && id->kind() != P::external_type &&
          id->kind() != P::floating_point)) {
-        return diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-            forms.token_span(tokens, form), sources.strings().view(graph.name(*id)));
+        return diagnostics.add<DiagnosticKind::invalid_export>(
+            forms.token_span(tokens, form), "C++", sources.strings().view(graph.name(*id)));
     }
 
     requests.mappings.emplace(*id,
@@ -1175,8 +1004,8 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
         auto const body{forms.children(spaces.front().form)};
 
         if (!names.empty() || spaces.size() != 1 || body.size() < 3) {
-            return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-                forms.token_span(tokens, form), "namespace"));
+            return err<Result>(diagnostics.add<DiagnosticKind::invalid_export>(
+                forms.token_span(tokens, form), "C++", "namespace"));
         }
 
         ASSIGN_OR_RETURN(settings->namespace_name, analyze_namespace(body[1], settings->header));
@@ -1184,19 +1013,19 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
     }
 
     if (names.empty() || sources.strings().view(settings->header).empty()) {
-        return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-            forms.token_span(tokens, form), "header"));
+        return err<Result>(diagnostics.add<DiagnosticKind::invalid_export>(
+            forms.token_span(tokens, form), "C++", "header"));
     }
 
     std::vector<TypeId> members;
 
     for (auto name : names) {
-        auto binding{export_binding(name)};
+        auto binding{claim_cpp_export(name)};
         RETURN_IF_ERROR(binding);
         auto const type{*binding};
         if (type.kind() == P::external_type || type.kind() == P::floating_point) {
-            return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-                forms.token_span(tokens, name), sources.strings().view(graph.name(type))));
+            return err<Result>(diagnostics.add<DiagnosticKind::invalid_export>(
+                forms.token_span(tokens, name), "C++", sources.strings().view(graph.name(type))));
         }
 
         if (type.kind() == P::tagged_union) {
@@ -1208,7 +1037,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
     return ok<Result>(std::move(*settings), std::move(members));
 }
 
-auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
+auto SchemaAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
 
     graph.finish_registration();
@@ -1241,16 +1070,8 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
 
     for (auto const& [source, item] : outputs) {
         file = source;
-        if (item.keyword == P::s7_constructors) {
-            auto fields{read_fields(item.form, P::s7_constructors, 1)};
-            RETURN_IF_ERROR(fields);
-            if (constructors_path.value) {
-                return diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
-                    forms.token_span(tokens, item.form), "s7-constructors");
-            }
-
-            ASSIGN_OR_RETURN(constructors_path,
-                             text_id(fields->positional(0), "constructors path"));
+        if (item.keyword == P::export_s7) {
+            RETURN_IF_ERROR(analyze_s7(item.form, exports));
         } else if (item.keyword == P::export_cpp) {
             auto fields{read_fields(item.form, P::export_cpp, 0, nullptr, is_cpp_exports)};
             RETURN_IF_ERROR(fields);
@@ -1261,12 +1082,13 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
                 } else if (child.keyword == P::post) {
                     auto post{read_fields(child.form, P::post, 2)};
                     RETURN_IF_ERROR(post);
-                    auto target{export_binding(post->positional(0), false)};
+                    auto target{export_binding(post->positional(0))};
                     RETURN_IF_ERROR(target);
                     if (target->kind() != P::record && target->kind() != P::integer_scalar &&
                         target->kind() != P::tagged_union) {
-                        return diagnostics.add<DiagnosticKind::invalid_cpp_export>(
+                        return diagnostics.add<DiagnosticKind::invalid_export>(
                             forms.token_span(tokens, child.form),
+                            "C++",
                             sources.strings().view(graph.name(*target)));
                     }
 

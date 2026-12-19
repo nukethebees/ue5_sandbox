@@ -4,8 +4,6 @@
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/s7_field_options.h>
-#include <lispb/s7_projection.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
@@ -28,7 +26,6 @@ struct Records {
 
     std::vector<std::uint8_t> generate_member_names;
     std::vector<TypeId> accessor_enum;
-    std::vector<std::optional<S7Projection>> s7_projection;
     std::vector<std::optional<std::uint64_t>> invalid_value;
     std::vector<std::uint8_t> packed;
     std::vector<lispb::LanguageKeyword> comparison;
@@ -39,7 +36,6 @@ struct Records {
     TypeExpressions member_type;
     std::vector<StringId> member_accessor_key;
     std::vector<SchemaInitializer> member_initializer;
-    std::vector<S7FieldOptions> member_s7;
 };
 
 }

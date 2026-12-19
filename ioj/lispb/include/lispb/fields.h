@@ -41,7 +41,6 @@ class Fields {
     }
 
     [[nodiscard]] auto references() const -> std::span<FormId const> { return references_; }
-    [[nodiscard]] auto projections() const -> FormId { return projections_; }
 
   private:
     Fields() = default;
@@ -51,7 +50,6 @@ class Fields {
     std::vector<ClassifiedForm> properties_;
     std::vector<ClassifiedForm> declarations_;
     std::vector<FormId> references_;
-    FormId projections_{};
 };
 
 } // namespace lispb

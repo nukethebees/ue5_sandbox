@@ -78,40 +78,11 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
-    auto const& enums{graph.enums};
-    auto const values{enums.values(enumeration)};
-    for (auto value : values) {
-        auto const name{enums.spelling(value)};
-        auto const key{diagnostics.strings().view(name)};
-        if (key.empty() ||
-            key.find_first_not_of(
-                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
-                std::string_view::npos) {
-            return diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key);
-        }
-
-        auto const previous{std::views::iota(values.front(), value)};
-        if (std::ranges::contains(
-                previous, name, [&](std::uint32_t prior) { return enums.spelling(prior); })) {
-            return diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key);
-        }
-    }
-
-    return {};
-}
-
 auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
     using Result = DiagnosticId;
     switch (type.kind()) {
         case LanguageKeyword::enum_array: {
-            RETURN_IF_ERROR(validate_enum_array(type));
-            auto& arrays{graph.enum_arrays};
-            auto const row{type.index()};
-            if (arrays.s7_projection[row]) {
-                return validate_enum_array_keys(arrays.index_type.type(row));
-            }
-            return {};
+            return validate_enum_array(type);
         }
         case LanguageKeyword::table:
             return resolve_table(type);
@@ -321,7 +292,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::enum_array: {
             auto& rows{enum_arrays};
 
-            detail::append_defaults(rows.s7_projection, rows.index_type, rows.value_type);
+            detail::append_defaults(rows.index_type, rows.value_type);
             break;
         }
         case LanguageKeyword::record: {
@@ -331,7 +302,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.invalid_value,
                                     rows.generate_member_names,
                                     rows.accessor_enum,
-                                    rows.s7_projection,
                                     rows.member_ranges,
                                     rows.constructor_members);
             break;

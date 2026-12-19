@@ -1,5 +1,3 @@
-#include <lispb/record_fields.h>
-
 #include "schema_analysis.h"
 
 #include <lispb/diagnostics.h>
@@ -24,12 +22,6 @@
 #include <vector>
 
 namespace lispb {
-
-auto scheme_field_name(Strings const& strings, StringId name) -> std::string {
-    std::string key{strings.view(name)};
-    std::ranges::replace(key, '_', '-');
-    return key;
-}
 
 auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
     auto& records{graph.records};

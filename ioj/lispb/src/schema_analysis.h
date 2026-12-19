@@ -25,6 +25,7 @@
 
 namespace lispb {
 class Evaluator;
+struct S7Exports;
 
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
@@ -46,7 +47,7 @@ struct SchemaAnalyzer {
     std::vector<Output> outputs;
 
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
-    auto analyze(StringId& constructors_path) -> DiagnosticId;
+    auto analyze(S7Exports& exports) -> DiagnosticId;
 
     std::set<TypeId> assigned;
 
@@ -65,7 +66,8 @@ struct SchemaAnalyzer {
     auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
-    auto export_binding(FormId form, bool claim = true) -> ErrorOr<TypeId>;
+    auto export_binding(FormId form) -> ErrorOr<TypeId>;
+    auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;
 
@@ -107,7 +109,9 @@ struct SchemaAnalyzer {
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId>;
     auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;
-    auto analyze_projections(Fields const& owner, TypeId declaration) -> DiagnosticId;
+    auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
+    auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
+    auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
     auto analyze_enum_array(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
@@ -115,8 +119,7 @@ struct SchemaAnalyzer {
         -> DiagnosticId;
     auto analyze_enumerator(TypeId owner, Fields const& value, std::size_t start) -> DiagnosticId;
 
-    auto analyze_record_member(TypeId owner, FormId form, bool packed, bool projected)
-        -> DiagnosticId;
+    auto analyze_record_member(TypeId owner, FormId form, bool packed) -> DiagnosticId;
     auto analyze_record(TypeId id, FormId form, LanguageKeyword kind) -> DiagnosticId;
     auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_scalar(TypeId id, FormId form) -> DiagnosticId;

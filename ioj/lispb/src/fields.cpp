@@ -65,12 +65,14 @@ auto Fields::make(Diagnostics& diagnostics,
         }
 
         ++index;
-        if (!forms.is_list(tokens, child)) {
-            if (expected_keyword == LanguageKeyword::header) {
-                fields.references_.push_back(child);
-                continue;
-            }
+        auto const list{forms.is_list(tokens, child)};
+        if ((expected_keyword == LanguageKeyword::header && !list) ||
+            expected_keyword == LanguageKeyword::export_s7) {
+            fields.references_.push_back(child);
+            continue;
+        }
 
+        if (!list) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::expected_a_property_or_nested_declaration>(
                     forms.token_span(tokens, child)));
@@ -89,17 +91,7 @@ auto Fields::make(Diagnostics& diagnostics,
                 forms.token_span(tokens, child), head));
         }
 
-        if (*keyword == LanguageKeyword::projections) {
-            if (fields.projections_ != FormId{}) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::only_one_projections_form_is_permitted>(
-                        forms.token_span(tokens, child)));
-            }
-
-            fields.projections_ = child;
-        } else {
-            fields.declarations_.push_back({child, *keyword});
-        }
+        fields.declarations_.push_back({child, *keyword});
     }
 
     return ok<Result>(std::move(fields));

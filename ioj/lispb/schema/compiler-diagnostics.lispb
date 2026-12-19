@@ -45,16 +45,8 @@
     "C++ initializer is below INT64_MIN")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
     "expected a scalar initializer or #cpp expression")
-  (diagnostic diagnostic_no_arguments only_one_projections_form_is_permitted
-    "only one projections form is permitted")
-  (diagnostic diagnostic_no_arguments only_one_s7_projection_is_permitted
-    "only one S7 projection is permitted")
   (diagnostic diagnostic_no_arguments enum_description_must_fit_on_one_comment_line
     "enum description must fit on one comment line")
-  (diagnostic diagnostic_no_arguments member_s7_requires_an_s7_projection
-    "member s7 requires an S7 projection")
-  (diagnostic diagnostic_no_arguments only_one_member_s7_form_is_permitted
-    "only one member s7 form is permitted")
   (diagnostic diagnostic_no_arguments expected_enum_accessor_enum_enumerator
     "expected :enum-accessor (Enum Enumerator)")
   (diagnostic diagnostic_no_arguments expected_a_lispb_enum_reference "expected an enum name")
@@ -176,7 +168,7 @@
   (diagnostic diagnostic_string no_clang_format_found_for_generated_file
     "No .clang-format found for generated file: {}")
   (diagnostic diagnostic_string unsupported_s7_constructor
-    "Record '{}' S7 constructor must take every visible member in declaration order")
+    "Record '{}' S7 constructor must take every member in declaration order")
   (diagnostic diagnostic_string invalid_s7_constructor_tag "Invalid S7 constructor tag '{}'")
   (diagnostic diagnostic_string duplicate_s7_record_tag "Duplicate S7 record tag '{}'")
   (diagnostic diagnostic_string duplicate_s7_record_function "Duplicate S7 record function '{}'")
@@ -192,8 +184,6 @@
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
   (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
   (diagnostic diagnostic_string missing_or_unsupported_input "missing or unsupported input: {}")
-  (diagnostic diagnostic_string invalid_cpp_export "Invalid C++ export '{}'")
-  (diagnostic diagnostic_string duplicate_cpp_export "Duplicate C++ export for '{}'")
   (diagnostic diagnostic_string unknown_logical_type_reference "Unknown logical type reference: {}")
   (diagnostic diagnostic_string cyclic_nested_soa "Cyclic nested SOA: {}")
   (diagnostic diagnostic_string illegal_by_value_aggregate_cycle
@@ -234,8 +224,6 @@
     "Generated member_names conflicts with member name: {}")
   (diagnostic diagnostic_string enum_accessor_requires_a_declared_enum
     "{} enum-accessor requires a declared enum")
-  (diagnostic diagnostic_string packed_member_bounds_belong_to_its_scalar_definition
-    "{} packed member bounds belong to its scalar definition")
   (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
     "Tagged union '{}' needs unique nonnegative numeric tag codes")
   (diagnostic diagnostic_string minimum_exceeds_maximum "{} minimum exceeds maximum")
@@ -280,6 +268,8 @@
 
   (diagnostic diagnostic_string_magnitude has_duplicate_code_value "{} has duplicate code value: {}")
 
+  (diagnostic diagnostic_string_string invalid_export "Invalid {} export '{}'")
+  (diagnostic diagnostic_string_string duplicate_export "Duplicate {} export for '{}'")
   (diagnostic diagnostic_string_string tagged_union_payload_has_no_fixed_width_encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")
   (diagnostic diagnostic_string_string module_does_not_define "module '{}' does not define '{}'")

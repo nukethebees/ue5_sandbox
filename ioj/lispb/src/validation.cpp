@@ -209,14 +209,6 @@ class Validator {
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(records.member_name[member]))};
 
-            if (records.packed[row] &&
-                (records.member_s7[member].minimum.kind != BoundKind::absent ||
-                 records.member_s7[member].maximum.kind != BoundKind::absent)) {
-                return diagnostics_
-                    .add<DiagnosticKind::packed_member_bounds_belong_to_its_scalar_definition>({},
-                                                                                               ctx);
-            }
-
             auto const name{view(records.member_name[member])};
             RETURN_IF_ERROR(require_identifier(name, ctx));
             if (records.generate_member_names[row] && name == "member_names") {
