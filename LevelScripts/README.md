@@ -50,7 +50,7 @@ The public [constructor module](Libraries/constructors.scm) supplies defaults fo
 | `minefield` | `:position`, `:shape`, `:count` | Zero half-extents and radius |
 | `video-settings` | All except `:resolution` | Absent resolution |
 
-The underlying [generated procedures](Libraries/generated-constructors.scm) require all arguments. The native reader checks the complete record, including values supplied by the public module.
+Strict constructors require all arguments. LispB [generates them](Libraries/generated-constructors.scm) for exported records. The public module defines the rest and registers the logic tags. The native reader checks the complete record, including values supplied by the public module.
 
 `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Import `record-ref` and `record-set!` from `Libraries/records.scm`. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
 
