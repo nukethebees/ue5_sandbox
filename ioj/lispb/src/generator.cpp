@@ -144,12 +144,13 @@ auto scheme_constructors(Diagnostics& diagnostics,
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
         } else {
-            for (auto const& path : graph.records.arguments[type]) {
+            for (auto const& path : graph.records.arguments(type)) {
                 if (path.kind == ArgumentKind::excluded) {
                     continue;
                 }
 
-                auto const& key{path.key};
+                auto const key{scheme_field_name(diagnostics.strings(),
+                                                 graph.records.member_name[path.member])};
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
 
                 if (path.kind == ArgumentKind::required) {

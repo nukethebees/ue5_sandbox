@@ -23,10 +23,10 @@ enum class ArgumentKind : std::uint8_t { excluded, required, optional };
 struct RecordArgument : RecordFieldPath {
     SchemaInitializer default_value;
     ArgumentKind kind{};
-    std::string key;
     std::uint8_t allows_none{};
-    std::uint8_t direct{};
 };
+
+auto scheme_field_name(Strings const& strings, StringId name) -> std::string;
 
 struct ReaderRequirements {
     std::vector<std::size_t> checked;

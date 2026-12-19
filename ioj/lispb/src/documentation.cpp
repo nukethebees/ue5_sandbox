@@ -66,13 +66,13 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
         result += strings.view(graph.records.s7_projection[type]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
-        for (auto const& path : graph.records.arguments[type]) {
+        for (auto const& path : graph.records.arguments(type)) {
             auto const member{path.member};
             if (path.kind == ArgumentKind::excluded) {
                 continue;
             }
 
-            auto const& key{path.key};
+            auto const key{scheme_field_name(strings, graph.records.member_name[path.member])};
 
             auto const member_type{graph.records.member_type.type(member)};
 

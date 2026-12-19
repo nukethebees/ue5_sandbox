@@ -850,26 +850,13 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                     forms.token_span(tokens, declaration));
             }
 
-            auto& constructor{constructors[record_id]};
-            if (constructor.mode != ConstructorMode::inferred) {
+            auto& constructor{constructor_forms[record_id]};
+            if (constructor.value) {
                 return diagnostics.add<DiagnosticKind::duplicate_record_constructor>(
                     forms.token_span(tokens, declaration));
             }
 
-            auto const arguments{forms.children(declaration).subspan(1)};
-            if (arguments.size() == 1 && forms.is_bare(tokens, arguments.front()) &&
-                tokens.keyword(forms.token(arguments.front())) == P::all) {
-                constructor.mode = ConstructorMode::all;
-                continue;
-            }
-
-            constructor.mode = ConstructorMode::listed;
-
-            for (auto argument : arguments) {
-                auto& slot{constructor.arguments.emplace_back()};
-                slot.span = forms.token_span(tokens, argument);
-                ASSIGN_OR_RETURN(slot.name, symbol(argument, "constructor argument"));
-            }
+            constructor = declaration;
         }
     }
 
@@ -1278,6 +1265,7 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
     using Result = DiagnosticId;
 
     graph.finish_registration();
+    constructor_forms.resize(graph.records.member_ranges.size());
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
     for (auto const& entry : evaluator.bindings()) {
         auto const type{entry.type};

@@ -14,6 +14,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace lispb {
@@ -31,10 +32,16 @@ struct Records {
 
     auto members(TypeId id) const { return declaration_ids<RecordMemberId>(member_ranges[id]); }
 
+    auto arguments(TypeId id) const -> std::span<RecordArgument const> {
+        auto const range{argument_ranges[id]};
+        return std::span{argument_values}.subspan(range.offset, range.count);
+    }
+
     Column<std::uint8_t> generate_member_names;
     Column<ReaderRequirements> readers;
     Column<TypeId> accessor_enum;
-    Column<std::vector<RecordArgument>> arguments;
+    Column<ioj::IndexSpan> argument_ranges;
+    std::vector<RecordArgument> argument_values;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::uint8_t> packed;

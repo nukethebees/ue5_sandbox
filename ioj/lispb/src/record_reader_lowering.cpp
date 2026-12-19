@@ -52,7 +52,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const value_type{named_type(ctx.spelling(record), NameOrigin::global)};
 
         auto const& resolved{ctx.graph.records};
-        auto const& fields{resolved.arguments[record]};
+        auto const fields{resolved.arguments(record)};
         auto const& requirements{resolved.readers[record]};
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
@@ -69,7 +69,11 @@ class RecordReaderLowering : public CppIRBuilder {
                 absent.push_back(literal(names.size()));
             }
 
-            names.push_back(string_literal(path.key));
+            auto const key{
+                path.kind == ArgumentKind::excluded
+                    ? std::string{}
+                    : scheme_field_name(ctx.ir.strings, records.member_name[path.member])};
+            names.push_back(string_literal(key));
         }
 
         schema.add(array_member("field_names", std_types().string_view, names));
@@ -152,7 +156,7 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const storage{path.storage};
             auto const field{records.member_name[member]};
 
-            if (path.direct || path.kind == ArgumentKind::excluded) {
+            if (!storage.value || path.kind == ArgumentKind::excluded) {
                 descriptors.push_back(template_type(descriptor("DirectField"),
                                                     {address_of(scope_member(value_type, field))}));
                 continue;
@@ -304,7 +308,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         for (std::size_t index{}; index < count; ++index) {
             auto const field{fields[index].member};
-            if (fields[index].direct) {
+            if (fields[index].kind != ArgumentKind::excluded && !fields[index].storage.value) {
                 initializers.push_back(designated_initializer(
                     records.member_name[field],
                     template_call(member_name(named("take"), "template operator()"),
