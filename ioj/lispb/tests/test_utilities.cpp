@@ -31,7 +31,7 @@ auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
     auto output{check_export(ctx, analyzed)};
     RETURN_IF_ERROR(output);
     ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, analyzed.graph, analyzed.semantic};
-    return lowerer.lower_modules(std::move(*output));
+    return lowerer.lower_modules(std::move(*output), analyzed.exports);
 }
 
 auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<AnalyzedSchema> {

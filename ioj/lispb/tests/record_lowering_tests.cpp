@@ -1,8 +1,8 @@
+#include "../src/s7_export.h"
 #include "test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/generator.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -50,7 +50,8 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
         auto const analyzed{
             analyze_source(ctx,
                            std::format(R"((export-cpp (header "Inputs.h" Bindings Mapping))
- (enum-array Bindings :index Mapping :value NativeInt (projections (s7 :tag "bindings")))
+ (enum-array Bindings :index Mapping :value NativeInt)
+ (export-s7 Bindings)
  (enum Mapping :enum-array true (value First :serialized-name "{}") (value Second)))",
                                        name))};
         ASSERT_FALSE(analyzed);
@@ -63,63 +64,53 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
 TEST(RecordLowering, RegistersEachFieldVectorOnce) {
     TestContext ctx;
     auto const analyzed{analyze_ok(ctx, R"(
-      (s7-constructors "constructors.scm")
-      (record First
-        (member x NativeInt)
-        (member cache bool :default false (s7 :exclude true))
-        (member y NativeInt)
-        (projections (s7 :tag "shared" :positional true)))
-      (record Second
-        (member active bool :default 'default)
-        (constructor 'all)
-        (projections (s7 :tag "second")))
-      (record Special
-        (member active bool :default true)
-        (constructor)
-        (projections (s7 :tag "special" :constructor false))))")};
+      (export-s7 :constructors "constructors.scm")
+      (record First (member x NativeInt) (member y NativeInt))
+      (record Second (member active bool :default 'default) (constructor 'all))
+      (record Special (member active bool :default true) (constructor))
+      (export-s7 (First :tag "shared" :form 'positional) Second (Special :constructor false)))")};
 
-    auto const output{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.exports).value()};
     expect_contains_all(output,
-                        {"(export second shared)",
-                         "(define shared (ioj-constructor :shared #(:x :y) #t))",
+                        {"(define shared (ioj-constructor :shared #(:x :y) #t))",
                          "(define second (ioj-constructor :second #(:active) #f))",
                          "(ioj-register-record :special #(:active))"});
     EXPECT_FALSE(output.contains("(define special "));
     EXPECT_FALSE(output.contains("(ioj-register-record :shared"));
-    EXPECT_FALSE(output.contains("(lambda"));
 }
 
 TEST(RecordLowering, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
     for (auto const members : {"(member x I32) (member y I32) (constructor y x)",
-                               "(member x I32 :default 1) (constructor)",
-                               "(member x I32 :default 1 (s7 :exclude true)) (constructor x)"}) {
+                               "(member x I32 :default 1) (constructor)"}) {
         SCOPED_TRACE(members);
         TestContext ctx;
         auto const analyzed{analyze_ok(ctx,
                                        std::format(R"(
-            (record Config {} (projections (s7 :tag "config")))
+            (record Config {}) (export-s7 Config)
             (export-cpp (header "Records.h" Config)))",
                                                    members))};
         EXPECT_FALSE(render_ok(ctx, analyzed).empty());
 
-        auto const result{scheme_constructors(ctx.diagnostics, analyzed.graph)};
+        auto const result{scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.exports)};
         ASSERT_FALSE(result);
         EXPECT_EQ(ctx.diagnostics.kind(result.error()), DiagnosticKind::unsupported_s7_constructor);
         EXPECT_TRUE(ctx.diagnostics.message(result.error()).contains("Config"));
     }
 }
 
-TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
+TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothExports) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
       (export-cpp (header "Inputs.h" (namespace ioj Bindings Mapping)))
-        (enum-array Bindings :index Mapping :value NativeInt
-          (projections (s7 :tag "bindings")))
+        (enum-array Bindings :index Mapping :value NativeInt)
+ (export-s7 Bindings)
         (enum Mapping :enum-array true
           (value Pause :serialized-name "General.Pause" :groups (general))
           (value Boost :serialized-name "Flight.Boost")))")};
 
-    auto const constructors{scheme_constructors(ctx.diagnostics, analyzed.graph).value()};
+    auto const constructors{
+        scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.exports).value()};
     EXPECT_TRUE(constructors.contains(
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
     EXPECT_FALSE(constructors.contains("(ioj-register-record :bindings"));
@@ -180,16 +171,16 @@ class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, GetParam())};
-    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph));
+    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.exports));
 }
 
-INSTANTIATE_TEST_SUITE_P(RecordLowering,
-                         InvalidConstructorTags,
-                         testing::Values(R"((record Bad (projections (s7 :tag "a) (bad"))))",
-                                         R"((record First (projections (s7 :tag "shared")))
-           (record Second (projections (s7 :tag "shared" :constructor false))))",
-                                         R"((record First (projections (s7 :tag "expr")))
-           (record Second (projections (s7 :tag "copy-with"))))"));
+INSTANTIATE_TEST_SUITE_P(
+    RecordLowering,
+    InvalidConstructorTags,
+    testing::Values(
+        R"((record Bad) (export-s7 (Bad :tag "a) (bad")))",
+        R"((record First) (record Second) (export-s7 (First :tag "shared") (Second :tag "shared" :constructor false)))",
+        R"((record First) (record Second) (export-s7 (First :tag "expr") (Second :tag "copy-with")))"));
 
 class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
@@ -220,13 +211,13 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
         auto const analyzed{
             analyze_ok(ctx,
                        std::format(R"((export-cpp (header "Records.h" (namespace example Config)))
-                (record Config (member max_speed Real :default 2.) {}))",
+                (record Config (member max_speed Real :default 2.)) {})",
                                    options))};
         auto const output{render_ok(ctx, analyzed)};
         return output;
     }};
     auto const ordinary{render("")};
-    auto const reader{render("(projections (s7 :tag config))")};
+    auto const reader{render("(export-s7 Config)")};
     ASSERT_EQ(ordinary.size(), 1u);
     EXPECT_FALSE(ordinary.front().content.contains("RecordSchema"));
     EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
@@ -234,34 +225,30 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};
 
-TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
+TEST_P(InvalidRecordReader, RejectsInvalidExportsFieldsAndBounds) {
     TestContext ctx;
     auto const analyzed{analyze_source(
         ctx, std::format(R"((export-cpp (header "Records.h" Config)) {})", GetParam()))};
     EXPECT_FALSE(analyzed && lower_graph(ctx, *analyzed));
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    RecordLowering,
-    InvalidRecordReader,
-    testing::Values(
-        "(record Config (member Max-Speed NativeInt) (member Max_Speed NativeInt) (projections "
-        "(s7 :tag config)))",
-        "(record Config (projections (s7)))",
-        "(record Config (projections (s7 :tag a) (s7 :tag b)))",
-        "(enum Config (value A) (projections (s7 :tag key)))",
-        "(record Config (member x NativeInt) (constructor))",
-        "(record Config (member x NativeInt (s7 :exclude true)))",
-        "(record Config (constructor) (constructor))",
-        "(record Config (member x NativeInt) (constructor x x))",
-        "(record Config (constructor missing))",
-        "(record Config (member x NativeInt :default 'default))",
-        R"((record Config (member value NativeInt :minimum 4 :maximum 2)
-            (projections (s7 :tag config))))",
-        R"((record Config (member value NativeInt :minimum "1;bad")
-            (projections (s7 :tag config))))",
-        R"((record Config (member value NativeInt :minimum -9223372036854775809)
-            (projections (s7 :tag config))))"));
+INSTANTIATE_TEST_SUITE_P(RecordLowering,
+                         InvalidRecordReader,
+                         testing::Values("(record Config (member Max-Speed NativeInt) (member "
+                                         "Max_Speed NativeInt)) (export-s7 Config)",
+                                         "(record Config) (export-s7 Config Config)",
+                                         "(enum Config (value A)) (export-s7 Config)",
+                                         "(record Config (member x NativeInt) (constructor))",
+                                         "(record Config (constructor) (constructor))",
+                                         "(record Config (member x NativeInt) (constructor x x))",
+                                         "(record Config (constructor missing))",
+                                         "(record Config (member x NativeInt :default 'default))",
+                                         R"((record Config (member value NativeInt))
+            (export-s7 (Config (field value :minimum 4 :maximum 2))))",
+                                         R"((record Config (member value NativeInt))
+            (export-s7 (Config (field value :minimum "1;bad"))))",
+                                         R"((record Config (member value NativeInt))
+            (export-s7 (Config (field value :minimum -9223372036854775809))))"));
 
 TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
     TestContext ctx;

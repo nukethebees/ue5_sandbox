@@ -27,7 +27,6 @@
 #include <ioj/settings/game_graphics_preset.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_settings.h>
-#include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -249,7 +248,6 @@ TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
             changed);
     }
 
-    changed.video.overall_quality = graphics_preset(changed);
     auto const saved{save_user_settings(path, changed, config->defaults)};
     ASSERT_TRUE(saved) << saved.error();
     auto const loaded{read_user_settings(sources, scripts, path, desktop)};
@@ -301,19 +299,6 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
         incompatible.error().contains("preferences.controls.bindings.Flight.Boost.KeyboardMouse"))
         << incompatible.error();
     EXPECT_TRUE(incompatible.error().contains("Incompatible input device")) << incompatible.error();
-}
-
-TEST(IojSettings, ExcludedOverallQualityDoesNotCreateVideoOverrides) {
-    TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "preferences.scm"};
-    GameSettingsState const defaults{};
-    auto personal{defaults};
-    personal.video.overall_quality = GameGraphicsPreset::High;
-
-    ASSERT_TRUE(save_user_settings(path, personal, defaults));
-    auto const source{read_file(path)};
-    ASSERT_TRUE(source);
-    EXPECT_TRUE(source->contains("(copy-with defaults)"));
 }
 
 TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {

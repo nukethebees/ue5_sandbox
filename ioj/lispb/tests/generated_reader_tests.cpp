@@ -3,7 +3,8 @@
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
-#include <ReaderDependency_reader.h>
+#include <ReadableRecords_reader.h>
+#include <ReaderDependency.h>
 #include <Records_reader.h>
 
 #include <type_traits>
@@ -53,15 +54,6 @@ TEST(GeneratedS7Reader, ReadsEmptyRecursiveAndCrossModuleRecords) {
     EXPECT_PRED_FORMAT2(structurally_equal,
                         (ReadableChild{.name = *ioj::NonEmptyString::try_make("nested")}),
                         dependency->child);
-}
-
-TEST(GeneratedS7Reader, ExcludedNativeFieldsOccupyNoSerializedSlot) {
-    auto const result{read_source<WeaponSettings>("#(:weapon 23 7.5)")};
-    ASSERT_TRUE(result);
-    EXPECT_EQ(result->damage, 23);
-    EXPECT_EQ(result->turn_rate, 7.5f);
-    EXPECT_EQ(result->asset_distance, 9.f);
-    EXPECT_FALSE(read_source<WeaponSettings>("#(:weapon 23 7.5 9)"));
 }
 
 TEST(GeneratedS7Reader, PreservesExactIntegerBounds) {

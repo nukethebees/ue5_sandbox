@@ -57,31 +57,25 @@
   (member move bool :enum-accessor (Action Move))
   (member kill bool :enum-accessor (Action Kill)))
 (enum ReaderEnum :helpers (traits to-serialized-string) (value Mixed :serialized-name "MixedCase"))
-(record EmptyReadable (projections (s7 :tag "empty")))
-(record EmptyPositional (projections (s7 :tag "empty-position" :positional true)))
+(record EmptyReadable)
+(record EmptyPositional)
 (record PositionalChild
   :generate-member-names true
   (member name reader_nonempty_string)
-  (member count NativeInt :nonnegative true)
-  (projections (s7 :tag "position" :positional true)))
+  (member count NativeInt))
 (record DefaultReadable
   :generate-member-names true
   (member count NativeInt :default 2)
   (member maybe fixture_optional_int :default 7)
-  (constructor count)
-  (projections (s7 :tag "default")))
+  (constructor count))
 (record RecursiveReadable
   :generate-member-names true
-  (member children reader_recursive :default #cpp{}cpp#)
-  (projections (s7 :tag "recursive")))
-(record BoundedInteger
-  (member value Int64 :minimum -9223372036854775808 :maximum 9223372036854775806)
-  (projections (s7 :tag "integer")))
+  (member children reader_recursive :default #cpp{}cpp#))
+(record BoundedInteger (member value Int64))
 (record ReadableChild
   :generate-member-names true
   (member name reader_nonempty_string)
-  (member count NativeInt :default 2 :nonnegative true)
-  (projections (s7 :tag "child")))
+  (member count NativeInt :default 2))
 (record ReadableRecord
   :generate-member-names true
   (member child ReadableChild)
@@ -89,44 +83,38 @@
   (member points reader_points :default #cpp{}cpp#)
   (member enabled bool :default true)
   (member maybe fixture_optional_int :default 7)
-  (member scale Float32 :default 1f32 :positive true :finite true :minimum 0.5 :maximum 5)
+  (member scale Float32 :default 1f32)
   (member offset NativeInt :default 1)
   (member title reader_string :default "untitled")
-  (member mode EPlainFixture :default #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#)
-  (projections (s7 :tag "record")))
+  (member mode EPlainFixture :default #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#))
 
-(record ReaderDependency (member child ReadableChild) (projections (s7 :tag "dependent")))
+(record ReaderDependency (member child ReadableChild))
 
 (integer-scalar ReaderHealth :bit-width 8 :minimum 0 :maximum 100)
-(record ScalarSettings
-  (member health ReaderHealth :minimum 10 :maximum 90)
-  (projections (s7 :tag "scalar")))
+(record ScalarSettings (member health ReaderHealth))
 (record ApiPair :generate-member-names true (member x Float32) (member y Float32))
 (record FormerVisitorNames
   :generate-member-names true
   (member count NativeInt)
   (member field_name NativeInt))
-(record EmptySettings :generate-member-names true (projections (s7 :tag "empty-settings")))
+(record EmptySettings :generate-member-names true)
 (record WeaponSettings
   :generate-member-names true
-  (member damage NativeInt :default 5 :nonnegative true)
+  (member damage NativeInt :default 5)
   (member turn_rate Float32 :default 2f32)
-  (member asset_distance Float32 :default 9f32 (s7 :exclude true))
-  (constructor damage)
-  (projections (s7 :tag "weapon")))
+  (member asset_distance Float32 :default 9f32)
+  (constructor damage))
 (record ActorSettings
   :generate-member-names true
   (member max_health NativeInt :default 100)
   (member weapon WeaponSettings :default #cpp{}cpp#)
-  (member optional_limit fixture_optional_int :default 3)
-  (projections (s7 :tag "actor")))
+  (member optional_limit fixture_optional_int :default 3))
 
 (record SettingsTarget
   :generate-member-names true
   (member first ActorSettings :default #cpp{}cpp#)
   (member second ActorSettings :default #cpp{}cpp#)
-  (member external_value NativeInt :default 0)
-  (projections (s7 :tag "settings")))
+  (member external_value NativeInt :default 0))
 
 (enum EPlainFixture
   :enum-array true
@@ -212,10 +200,7 @@
   (member serial CheckedValue_serialEncoding)
   (member state DomainState))
 
-(record CrossSettings
-  :generate-member-names true
-  (member actor ActorSettings :default #cpp{}cpp#)
-  (projections (s7 :tag "cross")))
+(record CrossSettings :generate-member-names true (member actor ActorSettings :default #cpp{}cpp#))
 (record Uninitialized (member value NativeInt))
 (record ValueDefaults
   :comparison equality
@@ -272,6 +257,24 @@
 (integer-scalar LookupByte :bit-width 8)
 (integer-scalar CustomByte :bit-width 8)
 (packed-record PackedLookup (member packed_insert LookupByte) (member packed_extract LookupByte))
+
+(export-s7
+  (EmptyReadable :tag "empty")
+  (EmptyPositional :tag "empty-position" :form 'positional)
+  (PositionalChild :tag "position" :form 'positional (field count :nonnegative true))
+  (DefaultReadable :tag "default")
+  (RecursiveReadable :tag "recursive")
+  (BoundedInteger
+    :tag "integer"
+    (field value :minimum -9223372036854775808 :maximum 9223372036854775806))
+  (ReadableChild :tag "child" (field count :nonnegative true))
+  (ReadableRecord :tag "record" (field scale :positive true :finite true :minimum 0.5 :maximum 5))
+  (ReaderDependency :tag "dependent")
+  (ScalarSettings :tag "scalar" (field health :minimum 10 :maximum 90)) EmptySettings
+  (WeaponSettings :tag "weapon" (field damage :nonnegative true))
+  (ActorSettings :tag "actor")
+  (SettingsTarget :tag "settings")
+  (CrossSettings :tag "cross"))
 
 (export-cpp
   (header "GroupedEnums.h"

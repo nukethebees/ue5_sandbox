@@ -1,5 +1,6 @@
 #pragma once
 #include "../src/cpp_requests.h"
+#include "../src/s7_export.h"
 
 #include <lispb/error_or.h>
 #include <lispb/semantic_model.h>
@@ -13,6 +14,7 @@ struct AnalyzedSchema {
     TypeGraph graph;
     SemanticModel semantic;
     cpp::Requests cpp;
+    S7Exports exports;
 };
 
 auto analyze_module_source(TestContext& compiler, SourceFileId file) -> ErrorOr<AnalyzedSchema>;

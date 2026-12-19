@@ -46,7 +46,7 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     apply_settings(*source, data.collision.grid_spec, data);
     ASSERT_EQ(data.fighter_launch_points.size(), 1u);
     EXPECT_EQ(data.fighter_launch_points.front().direction, (Vector3f{0.f, 1.f, 0.f}));
-    EXPECT_EQ(data.turrets.fire_point_offset, (Vector3f{20.f, 0.f, 30.f}));
+    EXPECT_EQ(data.turret_fire_point_offset, (Vector3f{20.f, 0.f, 30.f}));
     EXPECT_EQ(data.column_launch_count, 0u);
 
     source->entity_geometry.fighter_launch_points.clear();

@@ -32,8 +32,7 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Analy
                             analyzed->cpp};
     RETURN_IF_ERROR(analyzer.bind_file(file, forms.items(*roots)));
 
-    StringId constructors_path{};
-    RETURN_IF_ERROR(analyzer.analyze(constructors_path));
+    RETURN_IF_ERROR(analyzer.analyze(analyzed->exports));
     return analyzed;
 }
 }

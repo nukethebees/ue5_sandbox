@@ -73,7 +73,8 @@ TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
     state.begin(applied, applied);
     ASSERT_TRUE(state.set_setting(GameSetting::OverallQuality, GameGraphicsPreset::High));
     auto expected{applied};
-    expected.video.overall_quality = GameGraphicsPreset::High;
+    EXPECT_EQ(state.value<GameGraphicsPreset>(GameSetting::OverallQuality),
+              GameGraphicsPreset::High);
     expected.video.view_distance_quality = GameQualityLevel::High;
     expected.video.aa_quality = GameQualityLevel::High;
     expected.video.shadow_quality = GameQualityLevel::High;
@@ -86,7 +87,8 @@ TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
     EXPECT_EQ(state.pending(), expected);
     ASSERT_TRUE(state.set_setting(GameSetting::ShadowQuality, GameQualityLevel::Medium));
     expected.video.shadow_quality = GameQualityLevel::Medium;
-    expected.video.overall_quality = GameGraphicsPreset::Custom;
+    EXPECT_EQ(state.value<GameGraphicsPreset>(GameSetting::OverallQuality),
+              GameGraphicsPreset::Custom);
     EXPECT_EQ(state.pending(), expected);
     ASSERT_TRUE(state.set_setting(GameSetting::OverallQuality, GameGraphicsPreset::Custom));
     EXPECT_EQ(state.pending(), expected);

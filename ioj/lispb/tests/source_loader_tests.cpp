@@ -84,9 +84,9 @@ INSTANTIATE_TEST_SUITE_P(
         InvalidSourceCase{"QuotedInteger", R"((record Value (member x I32 :default "7")))"},
         InvalidSourceCase{"IntegerOverflow",
                           R"((record Value (member x I32 :default 2147483648)))"},
-        InvalidSourceCase{
-            "ReversedMixedBounds",
-            R"((record Value (member x Double :minimum 9007199254740993 :maximum 9007199254740992.0)))"},
+        InvalidSourceCase{"ReversedMixedBounds",
+                          R"((record Value (member x Double))
+            (export-s7 (Value (field x :minimum 9007199254740993 :maximum 9007199254740992.0))))"},
         InvalidSourceCase{"WrongRawTag",
                           R"((record Value (member x NativeInt :default #s7{1}s7#)))"}),
     [](auto const& info) { return info.param.name; });
@@ -142,11 +142,6 @@ INSTANTIATE_TEST_SUITE_P(
     EnumOptions,
     SourceLoaderInvalidDeclaration,
     testing::Values(InvalidSourceCase{"EnumBackingType", "(enum State std::uint8_t (value Idle))"},
-                    InvalidSourceCase{"CppStorage",
-                                      "(enum State (value Idle) (projections (cpp :storage U8)))"},
-                    InvalidSourceCase{
-                        "AutoStorage",
-                        "(integer-scalar Index :bit-width 24 (projections (cpp :storage Auto)))"},
                     InvalidSourceCase{"NonListHelpers",
                                       R"((enum State :helpers traits (value Idle :value 0)))"}),
     [](auto const& info) { return info.param.name; });

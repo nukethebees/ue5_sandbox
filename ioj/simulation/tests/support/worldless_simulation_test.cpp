@@ -27,7 +27,9 @@ auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData 
     data.fighter_launch_points = fixture.data.fighter_launch_points;
     data.column_launch_count = fixture.data.column_launch_count;
     data.fighters = fixture.data.fighters;
+    data.fighter_fire_point_distance = fixture.data.fighter_fire_point_distance;
     data.turrets = fixture.data.turrets;
+    data.turret_fire_point_offset = fixture.data.turret_fire_point_offset;
     data.collision.entity_bounds = fixture.data.collision.entity_bounds;
     data.collision.grid_spec = fixture.data.collision.grid_spec;
     data.tick_memory_capacity_bytes = fixture.data.tick_memory_capacity_bytes;
