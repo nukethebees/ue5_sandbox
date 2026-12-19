@@ -65,15 +65,29 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
       (s7-constructors "constructors.scm")
-      (record First (projections (s7 :tag "shared")))
-      (record Second (projections (s7 :tag "second")))
+      (integer-scalar Count :minimum 3 :maximum 10 (code missing :value 0))
+      (record First
+        (member x NativeInt)
+        (member inner Second :default 'default)
+        (member y NativeInt)
+        (constructor y x)
+        (projections (s7 :tag "shared" :positional true)))
+      (record Second
+        (member count Count :default 'default)
+        (member active bool :default 'default)
+        (constructor)
+        (projections (s7 :tag "second" :positional true)))
       (record Special (projections (s7 :tag "special" :constructor false))))")};
     auto const output{
         scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
     EXPECT_TRUE(output.contains("(export second shared)"));
-    EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
-    EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
-    EXPECT_TRUE(output.contains("(ioj-constructor :special"));
+    expect_contains_all(output,
+                        {"(ioj-register-record :shared #(:x :inner :y))",
+                         "(define shared (ioj-constructor :shared #(:y :x) #t ",
+                         "(vector :shared (vector-ref $args 2) (second) (vector-ref $args 1))",
+                         "(define second (ioj-constructor :second #() #t ",
+                         "(vector :second 3 #f)",
+                         "(ioj-register-record :special #())"});
     EXPECT_FALSE(output.contains("(define special "));
 }
 
@@ -89,8 +103,10 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
 
     auto const constructors{
         scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic).value()};
-    EXPECT_TRUE(constructors.contains(
-        "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
+    expect_contains_all(
+        constructors,
+        {"(ioj-register-record :bindings #(:General.Pause :Flight.Boost))",
+         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f #f))"});
 
     auto const files{render_ok(ctx, analyzed)};
     ASSERT_EQ(files.size(), 1u);
@@ -151,13 +167,18 @@ TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     EXPECT_FALSE(scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.semantic));
 }
 
-INSTANTIATE_TEST_SUITE_P(RecordLowering,
-                         InvalidConstructorTags,
-                         testing::Values(R"((record Bad (projections (s7 :tag "a) (bad"))))",
-                                         R"((record First (projections (s7 :tag "shared")))
+INSTANTIATE_TEST_SUITE_P(
+    RecordLowering,
+    InvalidConstructorTags,
+    testing::Values(R"((record Bad (projections (s7 :tag "a) (bad"))))",
+                    R"((record First (projections (s7 :tag "shared")))
            (record Second (projections (s7 :tag "shared" :constructor false))))",
-                                         R"((record First (projections (s7 :tag "expr")))
-           (record Second (projections (s7 :tag "copy-with"))))"));
+                    R"((record First (projections (s7 :tag "expr")))
+           (record Second (projections (s7 :tag "copy-with"))))",
+                    R"((record Config (member x NativeInt (s7 :exclude true)) (constructor x)
+                         (projections (s7 :tag a))))",
+                    R"((record Config (member x NativeInt :default #cpp{}cpp#) (constructor)
+                         (projections (s7 :tag a))))"));
 
 class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
@@ -218,19 +239,12 @@ INSTANTIATE_TEST_SUITE_P(
         "(record Config (projections (s7)))",
         "(record Config (projections (s7 :tag a) (s7 :tag b)))",
         "(enum Config (value A) (projections (s7 :tag key)))",
-        "(record Config (constructor))",
+        "(record Config (member x NativeInt) (constructor))",
         "(record Config (member x NativeInt (s7 :exclude true)))",
-        "(record Config (constructor) (constructor) (projections (s7 :tag a)))",
-        "(record Config (member x NativeInt) (constructor x x) (projections (s7 :tag a)))",
-        "(record Config (constructor missing) (projections (s7 :tag a)))",
-        R"((record Config (member x NativeInt (s7 :exclude true)) (constructor x)
-                         (projections (s7 :tag a))))",
-        R"((record Config (member x NativeInt :default #cpp{}cpp#) (constructor)
-                         (projections (s7 :tag a))))",
-        R"((record Config (member x NativeInt :default 'default)
-                         (projections (s7 :tag a))))",
-        R"((record Config (member x NativeInt :default 1) (constructor)
-                         (projections (s7 :tag a :positional true))))",
+        "(record Config (constructor) (constructor))",
+        "(record Config (member x NativeInt) (constructor x x))",
+        "(record Config (constructor missing))",
+        "(record Config (member x NativeInt :default 'default))",
         R"((record Config (member value NativeInt :minimum 4 :maximum 2)
             (projections (s7 :tag config))))",
         R"((record Config (member value NativeInt :minimum "1;bad")
@@ -246,7 +260,7 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
                               std::string{members} + ")");
     };
     EXPECT_TRUE(lower_graph(ctx, record("(member value Real)")));
-    auto const files{render_ok(ctx, record(""))};
+    auto const files{render_ok(ctx, record("(constructor)"))};
     ASSERT_EQ(files.size(), 1U);
     EXPECT_TRUE(files.front().content.contains("struct Record"));
 }
