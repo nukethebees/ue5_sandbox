@@ -201,23 +201,25 @@ class SoaLowering : public CppIRBuilder {
         NodeListBuilder body;
         std::vector<Syntax> arguments;
 
-        for (auto const& column : soas.columns[schema]) {
-            auto const member{column.path.back()};
-            auto const name{ctx.text(soas.column_name[member])};
-            auto const receiver{
-                column.path.size() == 1
-                    ? named("source")
-                    : named(column.name.substr(0, column.name.size() - name.size()) + "view")};
-            if (is_valid(soas.nested(member))) {
-                body.add(
-                    variable("auto const&", column.name + "_view", member_call(receiver, name)));
-            } else {
-                children.add(constexpr_member(std_types().size_t,
-                                              store_text(column.name + "_column"),
-                                              literal(arguments.size())));
-                arguments.push_back(member_call(receiver, name));
+        auto emit =
+            [&](auto&& self, TypeId table, std::string const& prefix, auto receiver) -> void {
+            for (auto member : soas.members(table)) {
+                auto const name{ctx.text(soas.column_name[member])};
+                auto const path{prefix + name};
+                auto const access{member_call(receiver, name)};
+                if (auto const child{soas.nested(member)}; is_valid(child)) {
+                    auto const local{path + "_view"};
+                    body.add(variable("auto const&", local, access));
+                    self(self, child, path + "_", named(local));
+                } else {
+                    children.add(constexpr_member(std_types().size_t,
+                                                  store_text(path + "_column"),
+                                                  literal(arguments.size())));
+                    arguments.push_back(access);
+                }
             }
-        }
+        };
+        emit(emit, schema, "", named("source"));
 
         body.add(return_stmt(call(this->name("func"), arguments)));
         FunctionDefinition const function{

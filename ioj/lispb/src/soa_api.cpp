@@ -77,27 +77,44 @@ class SoaApiLowering : public CppIRBuilder {
             result.add(add_function(function));
         }
 
-        if (soas.mapped[schema]) {
+        auto writable = [&](auto&& self, TypeId table) -> bool {
+            if (!is_valid(soas.equivalent_type.type(table))) {
+                return false;
+            }
+
+            for (auto member : soas.members(table)) {
+                if (!soas.column_equivalent_member[member].value) {
+                    return false;
+                }
+
+                if (auto const child{soas.nested(member)}; is_valid(child) && !self(self, child)) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
+
+        if (writable(writable, schema)) {
             result.add(using_declaration(store_text("writable_equivalent"),
                                          named_type("equivalent_type")));
             std::vector<Syntax> values;
 
-            for (auto const& column : soas.columns[schema]) {
-                if (is_valid(soas.nested(column.path.back()))) {
-                    continue;
-                }
-
-                auto value{named("value")};
-
-                for (auto member : column.path) {
-                    value = member_access(value, soas.column_equivalent_member[member]);
+            auto expand = [&](auto&& self, TypeId table, auto receiver) -> void {
+                for (auto member : soas.members(table)) {
+                    auto value{member_access(receiver, soas.column_equivalent_member[member])};
                     if (soas.column_equivalent_accessor[member]) {
                         value = call(value);
                     }
-                }
 
-                values.push_back(value);
-            }
+                    if (auto const child{soas.nested(member)}; is_valid(child)) {
+                        self(self, child, value);
+                    } else {
+                        values.push_back(value);
+                    }
+                }
+            };
+            expand(expand, schema, named("value"));
 
             FunctionDefinition const function{
                 .name = this->name("equivalent_values"),

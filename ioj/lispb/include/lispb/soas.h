@@ -1,23 +1,19 @@
 #pragma once
 
 #include <lispb/declaration_indices.h>
+#include <lispb/error_or.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_range.h>
+#include <lispb/strings.h>
 #include <lispb/type_expressions.h>
 
 #include <cstdint>
 #include <string>
-#include <vector>
 
 namespace lispb {
-
-struct TableColumn {
-    std::string name;
-    std::vector<SoaColumnId> path;
-};
 
 struct Soas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::table>;
@@ -40,14 +36,25 @@ struct Soas {
     /* **************************************** */
     auto members(TypeId id) const { return declaration_ids<SoaColumnId>(member_ranges[id]); }
 
+    auto visit_names(Strings const& strings,
+                     TypeId table,
+                     auto const& visit,
+                     std::string const& prefix = {}) const -> DiagnosticId {
+        using Result = DiagnosticId;
+        for (auto member : members(table)) {
+            auto name{prefix};
+            name += strings.view(column_name[member]);
+            auto const child{nested(member)};
+            RETURN_IF_ERROR(visit(name, member, child));
+            if (is_valid(child)) {
+                RETURN_IF_ERROR(visit_names(strings, child, visit, name + "_"));
+            }
+        }
+        return {};
+    }
+
     Column<ioj::IndexSpan> member_ranges;
     TypeExpressions<Indexing> equivalent_type;
-
-    /* **************************************** */
-    // Resolved tables
-    /* **************************************** */
-    Column<std::vector<TableColumn>> columns;
-    Column<std::uint8_t> mapped;
 
     /* **************************************** */
     // Columns

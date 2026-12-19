@@ -80,7 +80,7 @@ struct SchemaAnalyzer {
     auto enum_array_field_names(TypeId enumeration) -> ErrorOr<std::vector<StringId>>;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
-    auto resolve_table(TypeId type, auto follow) -> DiagnosticId;
+    auto resolve_table(TypeId type) -> DiagnosticId;
     auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 

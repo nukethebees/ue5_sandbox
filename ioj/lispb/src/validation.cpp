@@ -512,14 +512,18 @@ class Validator {
                     std::format("Table '{}' column name", schema_name)));
             }
 
-            for (auto const& column : soas.columns[schema]) {
-                auto const& name{column.name};
-                if (name == "column_count" || name.contains("__") || name.back() == '_') {
-                    return diagnostics_.add<
-                        DiagnosticKind::single_allocation_leaf_would_generate_reserved_identifiers>(
-                        {}, name);
-                }
-            }
+            RETURN_IF_ERROR(soas.visit_names(
+                strings_,
+                schema,
+                [&](std::string const& name, SoaColumnId, TypeId) -> DiagnosticId {
+                    if (name == "column_count" || name.contains("__") || name.ends_with('_')) {
+                        return diagnostics_
+                            .add<DiagnosticKind::
+                                     single_allocation_leaf_would_generate_reserved_identifiers>(
+                                {}, name);
+                    }
+                    return {};
+                }));
 
             if (mapped_members != 0 && mapped_members != soas.member_ranges[schema].count) {
                 return diagnostics_

@@ -139,6 +139,8 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
             }
             return {};
         }
+        case LanguageKeyword::table:
+            return resolve_table(type);
         case LanguageKeyword::tagged_union:
             return validate_tagged_union(type);
         case LanguageKeyword::record:
@@ -182,7 +184,13 @@ auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
         auto follow = [&](TypeId next) { return self(self, next); };
 
         if (edges == Edges::tables) {
-            RETURN_IF_ERROR(resolve_table(type, follow));
+            if (type.kind() == LanguageKeyword::table) {
+                for (auto member : graph.soas.members(type)) {
+                    if (auto const child{graph.soas.nested(member)}; is_valid(child)) {
+                        RETURN_IF_ERROR(follow(child));
+                    }
+                }
+            }
         } else {
             RETURN_IF_ERROR(aggregate_edges(type, follow));
         }
@@ -203,30 +211,8 @@ auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    if (type.kind() != LanguageKeyword::table) {
-        return {};
-    }
-
-    auto& soas{graph.soas};
-    auto& mapped{soas.mapped[type]};
-    mapped = is_valid(soas.equivalent_type.type(type));
-
-    std::set<std::string> leaves;
-    auto append = [&](TableColumn column) -> DiagnosticId {
-        auto const member{column.path.back()};
-        auto const& name{column.name};
-        if (!is_valid(soas.nested(member)) && !leaves.insert(name).second) {
-            return diagnostics.add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>(
-                {}, name);
-        }
-
-        soas.columns[type].push_back(std::move(column));
-        return {};
-    };
-
+auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
+    auto const& soas{graph.soas};
     for (auto member : soas.members(type)) {
         auto const name{soas.column_name[member]};
         auto const start{soas.member_ranges[type].offset};
@@ -236,23 +222,19 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, std::format("Table '{}' columns", str(graph.name(type))), str(name));
         }
-
-        mapped &= soas.column_equivalent_member[member].value != 0;
-        auto const child{soas.nested(member)};
-        RETURN_IF_ERROR(append({str(name), {member}}));
-        if (is_valid(child)) {
-            RETURN_IF_ERROR(follow(child));
-            mapped &= soas.mapped[child];
-
-            for (auto const& leaf : soas.columns[child]) {
-                TableColumn column{std::format("{}_{}", str(name), leaf.name), {member}};
-                column.path.append_range(leaf.path);
-                RETURN_IF_ERROR(append(std::move(column)));
-            }
-        }
     }
 
-    return {};
+    std::set<std::string> leaves;
+    return soas.visit_names(
+        diagnostics.strings(),
+        type,
+        [&](std::string const& name, SoaColumnId, TypeId child) -> DiagnosticId {
+            if (!is_valid(child) && !leaves.insert(name).second) {
+                return diagnostics
+                    .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>({}, name);
+            }
+            return {};
+        });
 }
 
 auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
@@ -398,8 +380,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::table: {
             auto& rows{soas};
 
-            detail::append_defaults(
-                rows.member_ranges, rows.equivalent_type, rows.columns, rows.mapped);
+            detail::append_defaults(rows.member_ranges, rows.equivalent_type);
             break;
         }
         case LanguageKeyword::integer_scalar:
