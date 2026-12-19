@@ -16,7 +16,6 @@
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>

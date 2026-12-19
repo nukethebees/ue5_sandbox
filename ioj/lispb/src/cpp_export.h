@@ -2,7 +2,6 @@
 #include "cpp_requests.h"
 
 #include <lispb/cpp/indices.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
 #include <lispb/index.h>
 #include <lispb/indexed_column.h>

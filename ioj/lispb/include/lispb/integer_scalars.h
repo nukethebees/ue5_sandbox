@@ -8,7 +8,6 @@
 #include <lispb/schema_range.h>
 
 #include <cstdint>
-#include <vector>
 
 namespace lispb {
 

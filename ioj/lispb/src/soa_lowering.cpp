@@ -13,7 +13,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
 #include <lispb/soas.h>

@@ -2,12 +2,10 @@
 #include "cpp_export.h"
 
 #include <lispb/cpp/indices.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
 #include <lispb/schema_indices.h>
 
 #include <string>
-#include <string_view>
 
 namespace lispb {
 class SemanticModel;

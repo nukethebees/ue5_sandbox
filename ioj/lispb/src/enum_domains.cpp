@@ -6,6 +6,7 @@
 #include <lispb/enums.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
+#include <lispb/schema_range.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -14,7 +15,6 @@
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <span>
 
 namespace lispb {
 

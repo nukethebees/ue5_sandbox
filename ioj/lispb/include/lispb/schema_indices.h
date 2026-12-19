@@ -1,20 +1,13 @@
 #pragma once
 
-#include <lispb/index.h>
 #include <lispb/language_keyword.h>
 
 #include <algorithm>
 #include <cassert>
 #include <compare>
-#include <cstddef>
 #include <cstdint>
 
 namespace lispb {
-
-struct DeclarationTag;
-class TypeGraph;
-
-using DeclarationId = Index<DeclarationTag>;
 
 class TypeId {
   public:
@@ -46,10 +39,6 @@ class TypeId {
     std::uint32_t value_{UINT32_MAX};
 };
 static_assert(sizeof(TypeId) == 4);
-
-[[nodiscard]] constexpr auto is_valid(DeclarationId const id) -> bool {
-    return id.value != 0;
-}
 
 [[nodiscard]] constexpr auto is_valid(TypeId const id) -> bool {
     return id != TypeId{};

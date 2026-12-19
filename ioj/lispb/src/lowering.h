@@ -4,16 +4,9 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/indices.h>
-#include <lispb/declaration_indices.h>
-#include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/indices.h>
-#include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/soas.h>
 
-#include <map>
-#include <optional>
 #include <span>
 #include <vector>
 

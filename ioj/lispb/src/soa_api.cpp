@@ -9,9 +9,7 @@
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/indices.h>
-#include <lispb/schema_range.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>

@@ -2,7 +2,6 @@
 #include "cpp_requests.h"
 
 #include <lispb/bit_width.h>
-#include <lispb/declaration_indices.h>
 #include <lispb/error_or.h>
 #include <lispb/fields.h>
 #include <lispb/forms.h>
@@ -12,7 +11,6 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>

@@ -17,16 +17,6 @@ struct OneBasedIndex {
     }
 };
 
-template <typename Id, std::uint32_t InvalidValue>
-struct ZeroBasedIndex {
-    using id_type = Id;
-
-    static constexpr auto offset(Id const id) noexcept -> std::uint32_t {
-        assert(id.value != InvalidValue);
-        return id.value;
-    }
-};
-
 template <typename Id, auto ExpectedKind>
 struct TaggedIndex {
     using id_type = Id;

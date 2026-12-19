@@ -16,6 +16,7 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_range.h>
 #include <lispb/semantic_model.h>
 #include <lispb/soas.h>
 #include <lispb/sources.h>

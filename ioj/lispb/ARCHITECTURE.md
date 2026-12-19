@@ -15,7 +15,8 @@ flowchart LR
     Types --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> Path["Constructor path"]
-    Graph & Semantic --> Scheme["Scheme and documentation"]
+    Graph & Semantic --> Scheme["Scheme constructors"]
+    Graph --> Reference["Scheme reference"]
     Path --> Scheme
     Graph & Semantic --> Export["C++ export"]
     Requests --> Export
@@ -36,8 +37,8 @@ flowchart LR
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own type registration, names, declarations, resolved tables and logical widths indexed by `TypeId`. |
-| Semantic model | Own initializer values and declarations indexed by their individual IDs. Both models use logical IDs for relationships. |
+| Type graph | Own registered types, names, declaration ranges, resolved arguments and logical widths. |
+| Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Traverse declared members and payloads to check dependencies and generated names. |
@@ -71,8 +72,9 @@ flowchart TD
     Path --> Scheme
     Requests -->|Move file options, post targets and fragments| Export
     Graph & Semantic --> Export["C++ representations and emission decisions"]
-    Graph & Semantic --> Scheme["Scheme and documentation"]
-    Caller -->|Reference path and root tags| Scheme
+    Graph & Semantic --> Scheme["Scheme constructors"]
+    Graph --> Reference["Scheme reference"]
+    Caller -->|Reference path and root tags| Reference
     Export --> IR["C++ IR"]
     Graph & Semantic --> IR
     IR -->|Move out| Result["Caller owns artifacts"]
@@ -108,7 +110,7 @@ flowchart TD
 ```
 
 `ErrorOr<T>` carries a value or a constrained nonzero failure. Constructing a failure from
-zero terminates through `ioj::require`. Propagation uses the enclosing function or lambda’s local
+zero terminates through `ioj::require`. Propagation uses the enclosing function or lambda's local
 `Result` alias and evaluates its argument once. Recovery loops return
 their first error after recording independent failures.
 
@@ -134,16 +136,24 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ```mermaid
 flowchart LR
-    Types["Record members and union cases"] --> Widths["Logical widths by type ID"]
+    Types["TypeGraph"] --> Members["Direct record members with type expressions"]
+    Types --> Tags["Discriminator enum and payload types paired by ordinal"]
+    Members & Tags --> Widths["Logical widths by type ID"]
     Types --> Export
-    Types --> Fields["Walk members with offsets, prefixes and active cases"]
+    Members & Tags --> Fields["Walk members with offsets, prefixes and active cases"]
     Widths --> Fields
     Fields --> IR["C++ IR"]
     Domains["Integer ranges and enum codes"] --> Fields
-    Types --> Keys["Resolve constructor arguments and inline boolean fields"]
+    Members --> Keys["Resolve constructor arguments and inline boolean fields"]
     Keys --> Readers["Readers, constructors and documentation"]
     Defaults["Representable C++ initializers"] --> IR
-    Columns["Column paths"] --> Views["Owner and view operations"] --> IR
+    Types --> Columns["Direct table columns"]
+    Columns --> Walk["Visit plain nested tables in declaration order"]
+    Walk --> Names["Validate generated names"]
+    Walk --> Views["Layout, views and equivalent values"] --> IR
+    Types --> Groups["Authored group memberships and range requests"]
+    Groups --> Ordered["Declaration order with aliases"] --> IR
+    Groups --> Distinct["Distinct codes in numeric order"] --> IR
     Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> IR
 ```
 
