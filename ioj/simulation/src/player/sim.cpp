@@ -58,8 +58,8 @@ void Sim::initialise(PlayerSpawnData const& spawn,
         clock.duration_to_tick_period(Duration::make(config_.laser.fire_cooldown));
     missile_cooldown_period_ = clock.duration_to_tick_period(Duration::make(missile_cooldown));
 
-    state_.physical.transform = spawn.transform;
-    state_.presentation.body_transform = spawn.body_transform;
+    presentation_.spawn_scale = spawn.transform.scale;
+    presentation_.body_transform = spawn.body_transform;
     left_socket = spawn.left_socket;
     right_socket = spawn.right_socket;
     middle_socket = spawn.middle_socket;
@@ -71,11 +71,20 @@ void Sim::initialise(PlayerSpawnData const& spawn,
                          spawn.health.health,
                          {&unique_entity_id, 1});
     tables.healths()[team_agent_index(unique_entity_id)] = spawn.health.health;
-    state_.physical.velocity = Vector3f{};
-    state_.resources.thrust_energy = config_.thrust_energy_max;
-    state_.controller = {};
-    state_.controller.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
-    reset_speed_responses(state_);
+    if (sim::is_alive(spawn.health.health)) {
+        constexpr auto type{EntityType::PlayerShip};
+        tables.append(type, unique_entity_id.index(), 1);
+        auto const motion{tables.motion(type)};
+        motion.locations().set(0, spawn.transform.location);
+        motion.velocities().set(0, Vector3f{});
+        tables.orientations(type).set(0, spawn.transform.rotation);
+    } else {
+        presentation_.final_transform = spawn.transform;
+    }
+
+    resources_.thrust_energy = config_.thrust_energy_max;
+    controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
+    reset_speed_responses(0.f);
 
     set_laser_mode(LaserFiringState::idle);
     switch (spawn.laser_trigger_mode) {
@@ -95,8 +104,6 @@ void Sim::initialise(PlayerSpawnData const& spawn,
             break;
         }
     }
-
-    planned_state_ = state_;
 }
 Sim::Sim(std::pmr::memory_resource& memory)
     : input_queue_{memory}
@@ -115,21 +122,23 @@ void Sim::prepare_tick(float const dt) {
     if (missile_cooldown_ > 0) {
         --missile_cooldown_;
     }
-    state_.controller.elapsed_since_spawn += dt;
+    controller_.elapsed_since_spawn += dt;
 }
 
 // Thinking
-void Sim::think(float const dt, PlayerEvents& events) {
-    planned_state_ = state_;
-    auto& state{planned_state_};
+void Sim::think(float const dt, EntityTables const& tables, PlayerEvents& events) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
+    constexpr auto type{EntityType::PlayerShip};
+    auto const velocity{tables.motion(type).velocities()[0]};
+    auto const forward{rotate_vector(tables.orientations(type)[0], Vector3f{1.f, 0.f, 0.f})};
+    auto const speed{dot(velocity, forward)};
 
-    apply_inputs(state, events);
-    update_boost_brake(dt, state, events);
-    update_body_orientation(dt, state);
-    update_movement(dt, state);
+    apply_inputs(speed, events);
+    update_boost_brake(dt, speed, events);
+    update_body_orientation(dt);
+    update_laser_firing();
 }
-void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
+void Sim::apply_inputs(float speed, PlayerEvents& events) {
     auto const input{input_queue_.view()};
     flight_intent_.pitch = input.pitch;
     flight_intent_.yaw = input.yaw;
@@ -168,32 +177,11 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
                 continue;
         }
 
-        update_propulsion_action(state, events);
+        update_propulsion_action(speed, events);
     }
 
     input_queue_.clear_events();
 }
-void Sim::generate_fire_commands() {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::generate_fire_commands");
-    update_laser_firing();
-}
-
-// Action
-void Sim::apply_movement(ActionInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
-    state_ = planned_state_;
-    if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
-        missile_cooldown_ == 0) {
-        missile_cooldown_ = missile_cooldown_period_;
-        auto const socket{get_middle_socket()};
-        inputs.missiles.request_launch(
-            Vector3f{socket.location}, socket.forward(), unique_entity_id);
-    }
-    if (std::exchange(fire_requested_, false)) {
-        materialize_fire_command(inputs);
-    }
-}
-
 // Resolution
 void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
 
@@ -226,7 +214,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
         inputs.deaths.add(killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown,
                           unique_entity_id,
                           killer,
-                          Vector3f{state_.physical.transform.location});
+                          tables.locations(EntityType::PlayerShip)[0]);
     }
 }
 
@@ -234,67 +222,98 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
 // Movement
 /* **************************************** */
 
-void Sim::reset_speed_responses(PlayerSimulationState& state) const noexcept {
-    auto& controller{state.controller};
-    auto const speed{
-        static_cast<float>(dot(state.physical.velocity, state.physical.transform.forward()))};
-    auto const target{controller.effective_action == BoostBrakeState::Boost ? config_.boost_speed
-                                                                            : config_.cruise_speed};
-    controller.speed_response.reset(
+void Sim::reset_speed_responses(float speed) {
+    auto const target{controller_.effective_action == BoostBrakeState::Boost
+                          ? config_.boost_speed
+                          : config_.cruise_speed};
+    controller_.speed_response.reset(
         config_.response_settling_time, config_.response_damping_ratio, speed, target);
-    controller.brake_response.reset(
+    controller_.brake_response.reset(
         config_.response_settling_time, config_.response_damping_ratio, 0.f, 1.f);
 }
 
-void Sim::update_movement(float const dt, PlayerSimulationState& state) const noexcept {
-    auto& physical{state.physical};
-    auto& controller{state.controller};
+// Action
+void Sim::apply_movement(ActionInputs const inputs) {
+    SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
+    constexpr auto type{EntityType::PlayerShip};
+    auto const dt{inputs.dt};
+    auto const motion{inputs.tables.motion(type)};
+    auto const orientations{inputs.tables.orientations(type)};
+    auto velocity{motion.velocities()[0]};
+    Transform3f world{orientations[0], motion.locations()[0], presentation_.spawn_scale};
+
     auto const pitch{static_cast<double>(flight_intent_.pitch * config_.turn_rate) * dt};
     auto const yaw{static_cast<double>(flight_intent_.yaw * config_.turn_rate) * dt};
-    physical.transform.rotation =
-        physical.transform.rotation * to_quaternion(Rotator3d{pitch, yaw, 0.0});
-    normalize(physical.transform.rotation);
-    auto rotation{physical.transform.rotator()};
-    if (controller.elapsed_since_spawn < config_.roll_level_delay) {
-        controller.roll_angle = static_cast<float>(rotation.roll);
+    world.rotation = world.rotation * to_quaternion(Rotator3d{pitch, yaw, 0.0});
+    normalize(world.rotation);
+    auto rotation{world.rotator()};
+    if (controller_.elapsed_since_spawn < config_.roll_level_delay) {
+        controller_.roll_angle = static_cast<float>(rotation.roll);
     } else {
         auto const step{config_.roll_level_rate * dt};
-        controller.roll_angle =
-            std::clamp(0.f, controller.roll_angle - step, controller.roll_angle + step);
-        rotation.roll = controller.roll_angle;
+        controller_.roll_angle =
+            std::clamp(0.f, controller_.roll_angle - step, controller_.roll_angle + step);
+        rotation.roll = controller_.roll_angle;
     }
 
-    physical.transform.rotation = to_quaternion(rotation);
+    world.rotation = to_quaternion(rotation);
 
-    auto const action{controller.effective_action};
-    auto const forward{physical.transform.forward()};
+    auto const action{controller_.effective_action};
+    auto const forward{world.forward()};
     auto const limit{action == BoostBrakeState::Boost ? config_.boost_speed.get()
                                                       : config_.cruise_speed.get()};
     if (action == BoostBrakeState::Brake || action == BoostBrakeState::EmergencyBrake) {
-        auto const speed{static_cast<float>(size(physical.velocity))};
+        auto const speed{static_cast<float>(size(velocity))};
         if (speed > config_.brake_speed) {
-            auto const engagement{std::clamp(controller.brake_response.update(dt), 0.f, 1.f)};
+            auto const engagement{std::clamp(controller_.brake_response.update(dt), 0.f, 1.f)};
             auto const deceleration{action == BoostBrakeState::EmergencyBrake
                                         ? config_.emergency_brake_deceleration
                                         : config_.brake_deceleration};
-            physical.velocity =
-                physical.velocity *
-                (std::max(config_.brake_speed.get(), speed - deceleration * engagement * dt) /
-                 speed);
+            velocity = velocity * (std::max(config_.brake_speed.get(),
+                                            speed - deceleration * engagement * dt) /
+                                   speed);
         }
     } else {
-        auto const speed{std::clamp(controller.speed_response.update(dt), 0.f, limit)};
-        physical.velocity +=
-            forward * (speed - static_cast<float>(dot(physical.velocity, forward)));
+        auto const speed{std::clamp(controller_.speed_response.update(dt), 0.f, limit)};
+        velocity += forward * (speed - static_cast<float>(dot(velocity, forward)));
     }
 
-    physical.velocity = forward * std::min(size(physical.velocity), limit);
-    physical.transform.location += physical.velocity * dt;
+    velocity = forward * std::min(size(velocity), limit);
+    world.location += velocity * dt;
+    motion.locations().set(0, world.location);
+    motion.velocities().set(0, velocity);
+    orientations.set(0, world.rotation);
+
+    if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
+        missile_cooldown_ == 0) {
+        missile_cooldown_ = missile_cooldown_period_;
+        auto const socket{middle_socket * presentation_.body_transform * world};
+        inputs.missiles.request_launch(socket.location, socket.forward(), unique_entity_id);
+    }
+    if (!std::exchange(fire_requested_, false)) {
+        return;
+    }
+
+    switch (laser_mode) {
+        case ShipLaserMode::Single: {
+            std::array const points{middle_socket * presentation_.body_transform * world};
+            fire_lasers_from(inputs, velocity, points);
+            break;
+        }
+        case ShipLaserMode::Double:
+        case ShipLaserMode::Hyper: {
+            std::array const points{left_socket * presentation_.body_transform * world,
+                                    right_socket * presentation_.body_transform * world};
+            fire_lasers_from(inputs, velocity, points);
+            break;
+        }
+        default:
+            fatal_error("Unhandled player laser mode.");
+    }
 }
 
-void Sim::update_body_orientation(float const dt, PlayerSimulationState& state) {
-    auto& presentation{state.presentation};
-    auto const current_rotation{presentation.body_transform.rotator()};
+void Sim::update_body_orientation(float const dt) {
+    auto const current_rotation{presentation_.body_transform.rotator()};
     auto const target_pitch{flight_intent_.pitch * config_.pitch_angle_max};
     auto const new_pitch{player_movement::interpolate_to(
         current_rotation.pitch, target_pitch, dt, config_.pitch_speed)};
@@ -308,16 +327,14 @@ void Sim::update_body_orientation(float const dt, PlayerSimulationState& state) 
     auto const roll_speed{std::max(config_.turn_bank_speed, std::abs(turn_speed))};
     auto const new_roll{
         player_movement::interpolate_to(current_rotation.roll, turn_target, dt, roll_speed)};
-    presentation.body_transform.rotation = to_quaternion(Rotator3d{new_pitch, new_yaw, new_roll});
+    presentation_.body_transform.rotation = to_quaternion(Rotator3d{new_pitch, new_yaw, new_roll});
 }
 
-void Sim::update_boost_brake(float const dt, PlayerSimulationState& state, PlayerEvents& events) {
-    auto& controller{state.controller};
-    auto& resources{state.resources};
-    update_propulsion_action(state, events);
+void Sim::update_boost_brake(float const dt, float speed, PlayerEvents& events) {
+    update_propulsion_action(speed, events);
 
     auto energy_change{config_.energy_recharge.get()};
-    switch (controller.effective_action) {
+    switch (controller_.effective_action) {
         case BoostBrakeState::None:
             break;
         case BoostBrakeState::Brake:
@@ -331,18 +348,18 @@ void Sim::update_boost_brake(float const dt, PlayerSimulationState& state, Playe
             break;
     }
 
-    resources.thrust_change_rate = energy_change * config_.thrust_energy_max;
-    resources.thrust_energy += dt * resources.thrust_change_rate;
-    resources.thrust_energy =
-        std::clamp<float>(resources.thrust_energy, 0.f, config_.thrust_energy_max);
-    if (resources.thrust_energy <= 0.f) {
-        update_propulsion_action(state, events);
+    resources_.thrust_change_rate = energy_change * config_.thrust_energy_max;
+    resources_.thrust_energy += dt * resources_.thrust_change_rate;
+    resources_.thrust_energy =
+        std::clamp<float>(resources_.thrust_energy, 0.f, config_.thrust_energy_max);
+    if (resources_.thrust_energy <= 0.f) {
+        update_propulsion_action(speed, events);
     }
 }
 
-void Sim::update_propulsion_action(PlayerSimulationState& state, PlayerEvents& events) {
-    auto const has_energy = [&state](float const drain) {
-        return drain == 0.f || state.resources.thrust_energy > 0.f;
+void Sim::update_propulsion_action(float speed, PlayerEvents& events) {
+    auto const has_energy = [this](float const drain) {
+        return drain == 0.f || resources_.thrust_energy > 0.f;
     };
     auto action{BoostBrakeState::None};
     if (flight_intent_.held.emergency_brake() && has_energy(config_.brake_energy_drain)) {
@@ -355,16 +372,16 @@ void Sim::update_propulsion_action(PlayerSimulationState& state, PlayerEvents& e
     }
 
     if (action == BoostBrakeState::Boost &&
-        state.controller.effective_action != BoostBrakeState::Boost) {
+        controller_.effective_action != BoostBrakeState::Boost) {
         events.push_back(PlayerEventKind::BoostStarted);
     } else if (action != BoostBrakeState::Boost &&
-               state.controller.effective_action == BoostBrakeState::Boost) {
+               controller_.effective_action == BoostBrakeState::Boost) {
         events.push_back(PlayerEventKind::BoostStopped);
     }
 
-    if (action != state.controller.effective_action) {
-        state.controller.effective_action = action;
-        reset_speed_responses(state);
+    if (action != controller_.effective_action) {
+        controller_.effective_action = action;
+        reset_speed_responses(speed);
     }
 }
 
@@ -402,29 +419,8 @@ void Sim::fire_laser() {
     laser_cooldown_ = laser_cooldown_period_;
 }
 
-void Sim::materialize_fire_command(ActionInputs const inputs) {
-    switch (laser_mode) {
-        case ShipLaserMode::Single: {
-            std::array<Transform3f, 1> const fire_points{
-                (middle_socket * state_.presentation.body_transform * state_.physical.transform)};
-            fire_lasers_from(inputs, fire_points);
-            break;
-        }
-        case ShipLaserMode::Double:
-        case ShipLaserMode::Hyper: {
-            std::array<Transform3f, 2> const fire_points{
-                left_socket * state_.presentation.body_transform * state_.physical.transform,
-                right_socket * state_.presentation.body_transform * state_.physical.transform};
-            fire_lasers_from(inputs, fire_points);
-            break;
-        }
-        default: {
-            fatal_error("Unhandled player laser mode.");
-        }
-    }
-}
-
 void Sim::fire_lasers_from(ActionInputs const inputs,
+                           Vector3f velocity,
                            std::span<Transform3f const> const fire_points) {
     auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
     auto const laser_columns{inputs.laser_simulation.append_spawn_requests(laser_count)};
@@ -438,13 +434,15 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
         auto const& socket{fire_points[i]};
         set_vector(locations, i, Vector3f{socket.location} + socket.forward() * laser_clearance_cm);
         rotations.set(i, socket.rotation);
-        set_vector(base_velocities, i, Vector3f{state_.physical.velocity});
+        set_vector(base_velocities, i, velocity);
     }
 
     std::ranges::fill(laser_columns.damages(), config_.laser.damage);
     std::ranges::fill(laser_columns.speeds(), config_.laser.projectile_speed);
     std::ranges::fill(laser_columns.max_distances(), config_.laser.max_distance);
-    std::ranges::fill(laser_columns.sources(), LaserSource{inputs.team, EntityType::PlayerShip});
+    std::ranges::fill(laser_columns.sources(),
+                      LaserSource{inputs.tables.teams()[team_agent_index(unique_entity_id)],
+                                  EntityType::PlayerShip});
     std::ranges::fill(laser_columns.instigator_ids(), unique_entity_id);
 }
 
@@ -464,17 +462,10 @@ auto Sim::is_alive(EntityTables const& tables) const -> bool {
            sim::is_alive(tables.healths()[team_agent_index(unique_entity_id)]);
 }
 
-auto Sim::speed() const noexcept -> float {
-    return static_cast<float>(size(state_.physical.velocity));
-}
-
 auto Sim::energy() const -> float {
-    return state_.resources.thrust_energy / config_.thrust_energy_max;
+    return resources_.thrust_energy / config_.thrust_energy_max;
 }
 
-auto Sim::get_middle_socket() const -> Transform3f {
-    return middle_socket * state_.presentation.body_transform * state_.physical.transform;
-}
 auto Sim::laser_effective_range() const noexcept -> float {
     return config_.laser.max_distance;
 }

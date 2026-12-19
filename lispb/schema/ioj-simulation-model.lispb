@@ -30,8 +30,6 @@
   (value ResolutionCommit)
   (value BetweenTicks))
 
-(enum TickPlayerShipState (value NotPresent) (value PresentAlive) (value PresentDead))
-
 (enum TraceEntityFilter (value None) (value ExcludeFighters))
 
 (record AvoidanceFrame
@@ -113,11 +111,6 @@
   (member attack_retry_cooldown settings_nonnegative_float :default 0.15f32)
   (finite-float los_check_buffer 100f32))
 
-(record PhysicalMovementState
-  :generate-member-names true
-  (member transform ioj_transform3f :default #cpp{}cpp#)
-  (member velocity ioj_vector_3f :default #cpp{}cpp#))
-
 (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake))
 
 (record PlayerFlightIntent
@@ -141,13 +134,10 @@
 
 (record PlayerPresentationState
   :generate-member-names true
-  (member body_transform ioj_transform3f :default #cpp{}cpp#))
-
-(record PlayerSimulationState
-  (member physical PhysicalMovementState :default #cpp{}cpp#)
-  (member controller FlightControllerState :default #cpp{}cpp#)
-  (member resources PlayerResourceState :default #cpp{}cpp#)
-  (member presentation PlayerPresentationState :default #cpp{}cpp#))
+  (member body_transform ioj_transform3f :default #cpp{}cpp#)
+  (member spawn_scale ioj_vector_3f :default #cpp{1.f, 1.f, 1.f}cpp#)
+  (member final_transform ioj_transform3f :default #cpp{}cpp#)
+  (member final_velocity ioj_vector_3f :default #cpp{}cpp#))
 
 (record LaserSource
   :comparison equality
@@ -206,8 +196,6 @@
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim LevelState))
   (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
     (namespace ioj::sim SimulationPhase))
-  (header "ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
-    (namespace ioj::sim TickPlayerShipState))
   (header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
     (namespace ioj::sim::collision TraceEntityFilter))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
@@ -229,8 +217,6 @@
     (namespace ioj::sim OverlapResponseConfig))
   (header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
     (namespace ioj::sim FighterSimConfig))
-  (header "ioj/simulation/include/ioj/sim/player/physical_movement_state.h"
-    (namespace ioj::sim::player PhysicalMovementState))
   (header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
     (namespace ioj::sim::player PlayerHeldControls))
   (header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
@@ -241,8 +227,6 @@
     (namespace ioj::sim::player PlayerResourceState))
   (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
     (namespace ioj::sim::player PlayerPresentationState))
-  (header "ioj/simulation/include/ioj/sim/player/player_simulation_state.h"
-    (namespace ioj::sim::player PlayerSimulationState))
   (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace ioj::sim LaserSource))
   (header "ioj/core/include/ioj/index_span.h" (namespace ioj IndexSpan))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"

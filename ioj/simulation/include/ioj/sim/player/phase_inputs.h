@@ -1,12 +1,7 @@
 #pragma once
-#include <ioj/levels/team.h>
-#include <ioj/sim/player/player_events.h>
-
-namespace ioj {
-class FrameMemoryResource;
-}
 
 namespace ioj::sim {
+struct EntityTables;
 class DamageQueue;
 class Missiles;
 struct EntityDeathInfo;
@@ -19,9 +14,9 @@ struct Sim;
 namespace ioj::sim::player {
 struct ActionInputs {
     lasers::Sim& laser_simulation;
-    PlayerEvents& events;
     Missiles& missiles;
-    Team team;
+    EntityTables& tables;
+    float dt;
 };
 
 struct ResolutionInputs {

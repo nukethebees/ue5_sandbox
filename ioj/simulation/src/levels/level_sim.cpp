@@ -186,13 +186,7 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
 
     while (clock_.try_tick()) {
         auto const tick_period{static_cast<float>(clock_.tick_period())};
-        if (!player_ship_simulation_) {
-            advance_tick<TickPlayerShipState::NotPresent>(tick_period);
-        } else if (player_ship_simulation_->is_alive(entity_tables_)) {
-            advance_tick<TickPlayerShipState::PresentAlive>(tick_period);
-        } else {
-            advance_tick<TickPlayerShipState::PresentDead>(tick_period);
-        }
+        advance_tick(tick_period);
 
         frame_events_.ticks.push_back(
             {frame_events_.deaths.num(),
@@ -212,9 +206,12 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
 /* **************************************** */
 // Tick phases
 /* **************************************** */
-template <TickPlayerShipState PlayerState>
 void LevelSim::advance_tick(float const tick_period) {
     SANDBOX_PROFILE_SCOPE("LevelSim::advance_tick");
+    auto* const ship{player_ship_simulation_ && player_ship_simulation_->is_alive(entity_tables_)
+                         ? &*player_ship_simulation_
+                         : nullptr};
+
     {
         fighters::PreparationInterface fighters_phase{fighters_simulation_};
         turrets::PreparationInterface turrets_phase{turrets_simulation_};
@@ -230,8 +227,8 @@ void LevelSim::advance_tick(float const tick_period) {
         missiles_.commit_launches(entity_ledger_, entity_tables_);
         lasers_phase.commit_spawns({clock_});
 
-        if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-            player::PreparationInterface{*player_ship_simulation_}.prepare_tick(tick_period);
+        if (ship) {
+            player::PreparationInterface{*ship}.prepare_tick(tick_period);
         }
         fighters_phase.prepare_tick();
         turrets_phase.prepare_tick();
@@ -299,13 +296,9 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 turrets_phase.think(turret_inputs);
                 fighters_phase.think(fighter_inputs);
-                if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-                    player::ThinkingInterface{*player_ship_simulation_}.think(tick_period,
-                                                                              frame_events_.player);
-                }
-
-                if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-                    player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands();
+                if (ship) {
+                    player::ThinkingInterface{*ship}.think(
+                        tick_period, entity_tables_, frame_events_.player);
                 }
                 entity_tables_.update_orientations();
                 fighters_phase.generate_fire_commands(fighter_inputs);
@@ -336,14 +329,10 @@ void LevelSim::advance_tick(float const tick_period) {
                     explosions_.resolve(spatial_queries_, damage_queue_, frame_events_.explosions);
                 }
 
-                if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-                    auto const player_id{player_ship_simulation_->unique_entity_id};
+                if (ship) {
                     player::ActionInputs const inputs{
-                        lasers_simulation_,
-                        frame_events_.player,
-                        missiles_,
-                        entity_tables_.teams()[team_agent_index(player_id)]};
-                    player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
+                        lasers_simulation_, missiles_, entity_tables_, tick_period};
+                    player::ActionInterface{*ship}.apply_movement(inputs);
                 }
 
                 {
@@ -392,10 +381,10 @@ void LevelSim::advance_tick(float const tick_period) {
                 turrets::ResolutionInputs const turret_inputs{
                     entity_tables_, damage_queue_, turret_removals, deaths};
 
-                if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
+                if (ship) {
                     player::ResolutionInputs const inputs{damage_queue_, deaths};
-                    player::ResolutionInterface{*player_ship_simulation_}.resolve_damage_events(
-                        inputs, entity_tables_);
+                    player::ResolutionInterface{*ship}.resolve_damage_events(inputs,
+                                                                             entity_tables_);
                 }
                 capital_ships_phase.resolve_damage_events(capital_inputs);
                 auto const first_fighter{deaths.num()};

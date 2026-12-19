@@ -21,8 +21,8 @@
 (phase-interface ThinkingInterface player_sim
   (method think Void
     (parameter dt (type-ref Float32 :const true))
-    (parameter events (type-ref PlayerEvents :form reference)))
-  (method generate_fire_commands Void))
+    (parameter tables (type-ref EntityTables :const true :form reference))
+    (parameter events (type-ref PlayerEvents :form reference))))
 
 (phase-interface ActionInterface player_sim
   (method apply_movement Void (parameter inputs (type-ref player_action_inputs :const true))))

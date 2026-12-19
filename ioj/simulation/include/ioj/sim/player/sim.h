@@ -7,12 +7,11 @@
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
 #include <ioj/sim/player/phase_inputs.h>
-#include <ioj/sim/player/physical_movement_state.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/player_flight_intent.h>
 #include <ioj/sim/player/player_presentation_state.h>
+#include <ioj/sim/player/player_resource_state.h>
 #include <ioj/sim/player/player_sim_config.h>
-#include <ioj/sim/player/player_simulation_state.h>
 #include <ioj/sim/player/ship_laser_mode.h>
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/player/trigger_mode.h>
@@ -71,13 +70,10 @@ struct Sim {
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
-    auto physical_state() const noexcept -> PhysicalMovementState const& { return state_.physical; }
-    auto controller_state() const noexcept -> FlightControllerState const& {
-        return state_.controller;
-    }
+    auto controller_state() const noexcept -> FlightControllerState const& { return controller_; }
 
     auto presentation_state() const noexcept -> PlayerPresentationState const& {
-        return state_.presentation;
+        return presentation_;
     }
 
     /* **************************************** */
@@ -87,9 +83,7 @@ struct Sim {
     [[nodiscard]] auto health(EntityTables const& tables) const -> ShipHealth;
     [[nodiscard]] auto is_alive(EntityTables const& tables) const -> bool;
 
-    auto speed() const noexcept -> float;
     auto energy() const -> float;
-    auto get_middle_socket() const -> Transform3f;
     auto laser_effective_range() const noexcept -> float;
 
     /* **************************************** */
@@ -119,19 +113,18 @@ struct Sim {
                     SimClock const& clock,
                     float missile_cooldown);
     void prepare_tick(float dt);
-    void think(float dt, PlayerEvents& events);
+    void think(float dt, EntityTables const& tables, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
-    void generate_fire_commands();
     void resolve_damage_events(ResolutionInputs inputs, EntityTables& tables);
 
     /* **************************************** */
     // Movement
     /* **************************************** */
-    void reset_speed_responses(PlayerSimulationState& state) const noexcept;
-    void update_movement(float dt, PlayerSimulationState& state) const noexcept;
-    void update_body_orientation(float dt, PlayerSimulationState& state);
-    void update_boost_brake(float dt, PlayerSimulationState& state, PlayerEvents& events);
-    void update_propulsion_action(PlayerSimulationState& state, PlayerEvents& events);
+    void reset_speed_responses(float speed);
+    void update_body_orientation(float dt);
+    void apply_inputs(float speed, PlayerEvents& events);
+    void update_boost_brake(float dt, float speed, PlayerEvents& events);
+    void update_propulsion_action(float speed, PlayerEvents& events);
 
     /* **************************************** */
     // Weapons
@@ -139,13 +132,9 @@ struct Sim {
     void set_laser_mode(LaserFiringState mode) noexcept;
     void update_laser_firing();
     void fire_laser();
-    void materialize_fire_command(ActionInputs inputs);
-    void fire_lasers_from(ActionInputs inputs, std::span<Transform3f const> fire_points);
-
-    /* **************************************** */
-    // Health
-    /* **************************************** */
-    void apply_inputs(PlayerSimulationState& state, PlayerEvents& events);
+    void fire_lasers_from(ActionInputs inputs,
+                          Vector3f velocity,
+                          std::span<Transform3f const> fire_points);
 
     /* **************************************** */
     // Dependencies and internal state
@@ -153,8 +142,9 @@ struct Sim {
     friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
         ResolutionInterface, sim::LevelSim;
 
-    PlayerSimulationState state_{};
-    PlayerSimulationState planned_state_{};
+    FlightControllerState controller_{};
+    PlayerResourceState resources_{};
+    PlayerPresentationState presentation_{};
     PlayerFlightIntent flight_intent_{};
     bool fire_requested_{};
     enum class SecondaryFire : std::uint8_t { Idle, Requested };

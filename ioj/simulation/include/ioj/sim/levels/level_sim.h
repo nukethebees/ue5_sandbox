@@ -18,7 +18,6 @@
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
-#include <ioj/sim/levels/tick_player_ship_state.h>
 #include <ioj/sim/mines/mines.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/player/player_events.h>
@@ -132,7 +131,6 @@ struct LevelSim {
     /* **************************************** */
     // Tick phases
     /* **************************************** */
-    template <TickPlayerShipState PlayerState>
     void advance_tick(float tick_period);
 
     void detect_and_handle_overlaps(FrameMemoryResource& scratch);
