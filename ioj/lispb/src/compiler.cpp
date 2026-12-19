@@ -2,6 +2,7 @@
 
 #include "cpp_requests.h"
 #include "documentation.h"
+#include "s7_export.h"
 #include "schema_analysis.h"
 #include "validation.h"
 
@@ -112,8 +113,8 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     RETURN_IF_ERROR(evaluator.check_imports(names));
 
-    StringId constructors_path{};
-    RETURN_IF_ERROR(analysis.analyze(constructors_path));
+    S7Exports exports;
+    RETURN_IF_ERROR(analysis.analyze(exports));
 
     cpp::CppTypes types{strings_};
     auto output{
@@ -132,9 +133,15 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::FileFormatter formatter{diagnostics_, path_base};
     RETURN_IF_ERROR(formatter.format_files(compilation.artifacts));
 
-    RETURN_IF_ERROR(generate_constructors(diagnostics_, compilation, graph, constructors_path));
+    if (exports.constructors_path.value) {
+        auto constructors{scheme_constructors(diagnostics_, graph, exports)};
+        RETURN_IF_ERROR(constructors);
+        compilation.artifacts.push_back(
+            {strings_.view(exports.constructors_path), std::move(*constructors)});
+    }
+
     RETURN_IF_ERROR(generate_documentation(
-        diagnostics_, compilation, graph, documentation_path, documentation_roots));
+        diagnostics_, compilation, graph, exports, documentation_path, documentation_roots));
 
     return ok<Result>(std::move(compilation));
 }

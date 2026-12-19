@@ -1,19 +1,20 @@
 #include "documentation.h"
 
+#include "s7_export.h"
+
 #include <lispb/compilation.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <span>
 #include <string>
@@ -26,21 +27,23 @@ namespace {
 
 auto documentation_roots(Diagnostics& diagnostics,
                          TypeGraph const& graph,
-                         std::span<std::string_view const> roots) -> ErrorOr<std::vector<TypeId>> {
-    using Result = ErrorOr<std::vector<TypeId>>;
+                         S7Exports const& exports,
+                         std::span<std::string_view const> roots)
+    -> ErrorOr<std::vector<std::uint32_t>> {
+    using Result = ErrorOr<std::vector<std::uint32_t>>;
 
     auto& strings{diagnostics.strings()};
-    std::vector<TypeId> records;
+    std::vector<std::uint32_t> records;
 
     for (auto const name : roots) {
-        auto const root{strings.find(name)};
         auto const before{records.size()};
 
-        for (auto const type : graph.types()) {
-            auto const row{type.index()};
-            if (type.kind() == lispb::LanguageKeyword::record && graph.records.s7_projection[row] &&
-                graph.records.s7_projection[row]->tag == root) {
-                records.push_back(type);
+        auto const count{exports.types.size()};
+        for (std::uint32_t row{}; row < count; ++row) {
+            if (exports.types[row].kind() == LanguageKeyword::record &&
+                exports.tag(strings, graph, row) == name) {
+                records.push_back(row);
+                break;
             }
         }
 
@@ -53,35 +56,33 @@ auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vector<TypeId> records)
-    -> std::string {
+auto scheme_reference(Strings const& strings,
+                      TypeGraph const& graph,
+                      S7Exports const& exports,
+                      std::vector<std::uint32_t> records) -> std::string {
     std::string result{"# Scheme settings reference\n"};
 
     for (std::size_t index{}; index < records.size(); ++index) {
-        auto const type{records[index]};
-
-        auto const row{type.index()};
+        auto const row{records[index]};
+        auto const type{exports.types[row]};
         result += "\n## `";
-        result += strings.view(graph.records.s7_projection[row]->tag);
+        result += exports.tag(strings, graph, row);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
         for (auto const member : graph.records.members(type)) {
-            if (graph.records.member_s7[member].flags.exclude()) {
-                continue;
-            }
-
             auto const key{scheme_field_name(strings, graph.records.member_name[member])};
             auto const member_type{graph.records.member_type.type(member)};
 
-            result += graph.records.s7_projection[row]->positional ? "| `" : "| `:";
+            result += exports.flags[row].positional() ? "| `" : "| `:";
             result += key + "` | `";
             result += strings.view(graph.name(member_type));
             result += "` |";
 
-            if (member_type.kind() == LanguageKeyword::record &&
-                graph.records.s7_projection[member_type.index()] &&
-                !std::ranges::contains(records, member_type)) {
-                records.push_back(member_type);
+            if (member_type.kind() == LanguageKeyword::record) {
+                if (auto const nested{exports.find(member_type)};
+                    nested && !std::ranges::contains(records, *nested)) {
+                    records.push_back(*nested);
+                }
             }
 
             if (member_type.kind() == LanguageKeyword::enum_) {
@@ -102,34 +103,19 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
 
 } // namespace
 
-auto generate_constructors(Diagnostics& diagnostics,
-                           Compilation& compilation,
-                           TypeGraph const& graph,
-                           StringId path) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    if (path.value) {
-        auto constructors{cpp::scheme_constructors(diagnostics, graph)};
-        RETURN_IF_ERROR(constructors);
-        compilation.artifacts.push_back(
-            {diagnostics.strings().view(path), std::move(*constructors)});
-    }
-
-    return {};
-}
-
 auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             TypeGraph const& graph,
+                            S7Exports const& exports,
                             std::filesystem::path const& path,
                             std::span<std::string_view const> roots) -> DiagnosticId {
     using Result = DiagnosticId;
 
     if (!path.empty()) {
-        auto records{documentation_roots(diagnostics, graph, roots)};
+        auto records{documentation_roots(diagnostics, graph, exports, roots)};
         RETURN_IF_ERROR(records);
         compilation.artifacts.push_back(
-            {path, scheme_reference(diagnostics.strings(), graph, std::move(*records))});
+            {path, scheme_reference(diagnostics.strings(), graph, exports, std::move(*records))});
     }
 
     return {};

@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/s7_export_flags.h>
 #include <lispb/s7_field_flags.h>
@@ -45,4 +46,7 @@ struct S7Exports {
 
     InitializerValues bounds;
 };
+
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exports const& exports)
+    -> ErrorOr<std::string>;
 }
