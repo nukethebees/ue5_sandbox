@@ -30,7 +30,7 @@
   (member created_at profile_timestamp :default #cpp{}cpp#))
 
 (profile-record ProfileSnapshot
-  (:tag "profile" :reader-includes ("ioj/profiles/score_record_reader.h"))
+  (:tag "profile")
   (member version UInt32 :default #cpp{ioj::profiles::save_version}cpp#)
   (member metadata ProfileMetadata)
   (member score_records profile_score_records :default #cpp{}cpp#))

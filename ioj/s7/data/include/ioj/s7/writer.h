@@ -30,9 +30,7 @@ void for_each_record_field(auto&& visit, T const& value, auto const&... others) 
     constexpr auto& names{RecordSchema<T>::field_names};
     static constexpr auto const& [... indices]{field_indices<names.size()>};
     template for (constexpr auto index : {indices...}) {
-        if constexpr (!names[index].empty()) {
-            visit(names[index], record_field<index>(value), record_field<index>(others)...);
-        }
+        visit(names[index], record_field<index>(value), record_field<index>(others)...);
     }
 }
 

@@ -6,14 +6,15 @@
 #include <ioj/files.h>
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_id.h>
-#include <ioj/profiles/profile_selection_reader.h>
-#include <ioj/profiles/profile_snapshot_reader.h>
+#include <ioj/profiles/profile_selection.h>
+#include <ioj/profiles/profile_snapshot.h>
 #include <ioj/profiles/save_version.h>
 #include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/interpreter_options.h>
 #include <ioj/s7/read_mode.h>
 #include <ioj/s7/reader.h>
+#include <ioj/s7/record_reader.h>
 #include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
 
