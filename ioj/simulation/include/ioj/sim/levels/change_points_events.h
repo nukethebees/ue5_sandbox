@@ -4,7 +4,6 @@
 #pragma once
 
 #include "ioj/levels/team.h"
-#include "ioj/points.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -13,6 +12,7 @@
 #include "ioj/soa/storage.h"
 
 #include <cstddef>
+#include <cstdint>
 namespace ioj::sim {
 namespace change_points_events {
 struct Schema;
@@ -21,7 +21,7 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<PointsChange, Team>;
+using Columns = soa_storage_detail::SchemaColumns<std::int16_t, Team>;
 using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
@@ -55,7 +55,7 @@ struct CompactView
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace change_points_events
 // Columns (2 logical, 2 physical):
-// deltas: ioj::PointsChange
+// deltas: std::int16_t
 // teams: ioj::Team
 struct ChangePointsEvents
     : soa_storage_detail::OwnerRowOperations<

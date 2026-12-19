@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/kill_count.h"
 #include "ioj/math_types.h"
 #include "ioj/sim/entities/entity_life_state.h"
 #include "ioj/sim/sim_tick.h"
@@ -15,6 +14,7 @@
 #include "ioj/soa/storage.h"
 
 #include <cstddef>
+#include <cstdint>
 namespace ioj::sim {
 namespace entity_history {
 struct Schema;
@@ -23,7 +23,7 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<KillCount, LifeState, SimTick, Vector3f>;
+using Columns = soa_storage_detail::SchemaColumns<std::uint32_t, LifeState, SimTick, Vector3f>;
 using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
@@ -62,7 +62,7 @@ struct CompactView
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace entity_history
 // Columns (4 logical, 4 physical):
-// kills: ioj::KillCount
+// kills: std::uint32_t
 // life_state: ioj::sim::LifeState
 // death_ticks: ioj::sim::SimTick
 // death_locations: Vector3f

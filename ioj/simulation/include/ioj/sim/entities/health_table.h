@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ioj/sim/entities/health.h"
+#include "ioj/sim/entities/health_type.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -20,7 +20,7 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<::ioj::sim::Health>;
+using Columns = soa_storage_detail::SchemaColumns<Health>;
 using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
@@ -52,7 +52,7 @@ struct CompactView
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace health_table
 // Columns (1 logical, 1 physical):
-// values: ::ioj::sim::Health
+// values: ioj::sim::Health
 struct HealthTable
     : soa_storage_detail::OwnerRowOperations<
           HealthTable,

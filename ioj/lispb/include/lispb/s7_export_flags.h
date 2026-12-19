@@ -8,30 +8,20 @@
 #include <compare>
 #include <cstdint>
 namespace lispb {
-struct S7ExportFlags : ioj::PackedValueBase<S7ExportFlags, ioj::PackedStorage<std::uint8_t, 2>{}> {
+struct S7ExportFlags : ioj::PackedValueBase<S7ExportFlags, ioj::PackedStorage<std::uint8_t, 1>{}> {
   public:
-    using Base = ioj::PackedValueBase<S7ExportFlags, ioj::PackedStorage<std::uint8_t, 2>{}>;
+    using Base = ioj::PackedValueBase<S7ExportFlags, ioj::PackedStorage<std::uint8_t, 1>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> positional_layout{};
-    static constexpr ioj::PackedField<storage_type, bool, 1, 1> registration_only_layout{};
     constexpr S7ExportFlags() noexcept = default;
-    constexpr explicit S7ExportFlags(bool const positional_value,
-                                     bool const registration_only_value) noexcept
-        : Base{static_cast<storage_type>(
-              ioj::packed_pack<decltype(positional_layout)>(positional_value) |
-              ioj::packed_pack<decltype(registration_only_layout)>(registration_only_value))} {}
+    constexpr explicit S7ExportFlags(bool const positional_value) noexcept
+        : Base{ioj::packed_pack<decltype(positional_layout)>(positional_value)} {}
     [[nodiscard]] constexpr auto operator<=>(S7ExportFlags const&) const noexcept = default;
     [[nodiscard]] constexpr bool positional() const noexcept {
         return extract<decltype(positional_layout)>();
     }
     constexpr void set_positional(bool const value) noexcept {
         insert<decltype(positional_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool registration_only() const noexcept {
-        return extract<decltype(registration_only_layout)>();
-    }
-    constexpr void set_registration_only(bool const value) noexcept {
-        insert<decltype(registration_only_layout)>(value);
     }
 };
 static_assert(ioj::valid_packed_value_layout<S7ExportFlags>());
