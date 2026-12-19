@@ -197,10 +197,8 @@ class CppIRBuilder {
 
     NodeId include_dependencies() { return ir_.include_dependencies(); }
 
-    NodeId forward_declaration(Syntax name,
-                               TemplateId declaration = {},
-                               StringId export_specifier = {}) {
-        return ir_.forward_declaration(name, declaration, export_specifier);
+    NodeId forward_declaration(Syntax name, TemplateId declaration = {}) {
+        return ir_.forward_declaration(name, declaration);
     }
 
     NodeId using_declaration(StringId name, CppTypeId type) {
@@ -219,16 +217,14 @@ class CppIRBuilder {
 
     NodeId enumeration(StringId name,
                        CppTypeId underlying_type,
-                       std::span<EnumeratorDefinition const> values,
-                       StringId export_specifier = {}) {
-        return ir_.enumeration(name, underlying_type, values, export_specifier);
+                       std::span<EnumeratorDefinition const> values) {
+        return ir_.enumeration(name, underlying_type, values);
     }
 
     NodeId enumeration(StringId name,
                        CppTypeId underlying_type,
-                       std::initializer_list<EnumeratorDefinition> values,
-                       StringId export_specifier = {}) {
-        return ir_.enumeration(name, underlying_type, values, export_specifier);
+                       std::initializer_list<EnumeratorDefinition> values) {
+        return ir_.enumeration(name, underlying_type, values);
     }
 
     NodeId namespace_node(StringId name, std::span<NodeId const> children) {

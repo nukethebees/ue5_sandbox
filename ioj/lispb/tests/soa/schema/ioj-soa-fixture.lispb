@@ -29,10 +29,7 @@
   :equivalent-type ApiPair
   (column xs Float32 :equivalent-member x)
   (column ys Float32 :equivalent-member y))
-(table ApiOwner
-  :export-specifier IOJ_SOA_FIXTURE_API
-  (column values Float32)
-  (column positions ApiCoordinates))
+(table ApiOwner (column values Float32) (column positions ApiCoordinates))
 (table EquivalentOwner
   :equivalent-type ApiPair
   (column xs Float32 :equivalent-member x)
@@ -46,7 +43,6 @@
 
 (export-cpp
   (header "include/soa/types.hpp"
-    :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
     (namespace ioj::soa_fixture Counts Pair Node First Second PointerB PointerA MixedRecord
       MixedRows Envelope PairRows Vectors OddPairs VectorGroups SingleRows SingleAlignmentRows
       ApiPair ApiCoordinates ApiOwner EquivalentOwner ApiReference AccessorOwner)))

@@ -113,9 +113,7 @@ class RecordLowering : public CppIRBuilder {
         members.append(lower_posts(ctx, record_id));
 
         auto const created_record{
-            add_record({.name = this->name(store_text(name)),
-                        .children = members.build(),
-                        .export_specifier = records.export_specifier[record_id]})};
+            add_record({.name = this->name(store_text(name)), .children = members.build()})};
         return created_record;
     }
 };

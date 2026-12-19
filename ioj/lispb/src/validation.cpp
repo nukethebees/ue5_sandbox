@@ -145,10 +145,6 @@ class Validator {
         return {};
     }
 
-    auto check_specifier(StringId id) -> DiagnosticId {
-        return id.value ? require_identifier(view(id), "export specifier") : DiagnosticId{};
-    }
-
     auto require_identifier(std::string_view value, std::string const& ctx) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -266,7 +262,6 @@ class Validator {
 
         auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
 
-        RETURN_IF_ERROR(check_specifier(records.export_specifier[record]));
         if (records.packed[record] &&
             (records.generate_member_names[record] || records.constraint_policy[record])) {
             return diagnostics_
@@ -392,7 +387,6 @@ class Validator {
             auto const ctx{std::format("SOA '{}'", schema_name)};
             RETURN_IF_ERROR(
                 require_identifier(soa_namespace_name(schema_name), ctx + " namespace"));
-            RETURN_IF_ERROR(check_specifier(soas.export_specifier[schema]));
 
             if (soas.members[schema].empty()) {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
@@ -530,8 +524,6 @@ class Validator {
                         break;
                     }
                     case LanguageKeyword::tagged_union:
-                        RETURN_IF_ERROR(
-                            check_specifier(graph_.tagged_unions.export_specifier[value]));
                         for (auto child : graph_.tagged_unions.cases[value]) {
                             auto const& children{semantic_.children};
                             if (is_valid(children.type.type(child))) {

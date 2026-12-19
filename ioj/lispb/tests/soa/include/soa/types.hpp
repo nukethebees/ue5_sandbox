@@ -19,7 +19,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#define IOJ_SOA_FIXTURE_API
 namespace ioj::soa_fixture {
 struct Node;
 struct Second;
@@ -719,12 +718,11 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(source.values(), positions_view.xs(), positions_view.ys());
     }
 };
-struct IOJ_SOA_FIXTURE_API CompactConstView
-    : soa_storage_detail::CompactView<Schema, Layout, true> {
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct IOJ_SOA_FIXTURE_API CompactView
+struct CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
@@ -734,7 +732,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (2 logical, 3 physical):
 // values: float
 // positions: ioj::soa_fixture::ApiPair (2 x float)
-struct IOJ_SOA_FIXTURE_API ApiOwner
+struct ApiOwner
     : soa_storage_detail::OwnerRowOperations<
           ApiOwner,
           soa::Owner<api_owner::CompactView, api_owner::CompactConstView>> {

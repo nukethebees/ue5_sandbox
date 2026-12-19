@@ -94,8 +94,6 @@
     (equivalent_constructor "equivalent-constructor" (schema_soa_properties))
     (equivalent_member "equivalent-member" (schema_soa_member_properties))
     (equivalent_type "equivalent-type" (schema_soa_properties))
-    (export_specifier "export-specifier"
-      (schema_soa_properties schema_record_properties schema_tagged_union_properties))
     (finite "finite" (schema_record_member_properties))
     (format "format" (float_properties))
     (generate_member_names "generate-member-names" (schema_record_properties))

@@ -112,7 +112,6 @@ struct SchemaAnalyzer {
                          LanguageKeyword key,
                          StringReader read = &SchemaAnalyzer::text_id)
         -> ErrorOr<std::optional<StringId>>;
-    auto analyze_export_specifier(Fields const& fields) -> ErrorOr<StringId>;
     auto string_list(FormId form, std::string_view purpose, StringReader read)
         -> ErrorOr<std::vector<StringId>>;
     auto optional_list(Fields const& fields,

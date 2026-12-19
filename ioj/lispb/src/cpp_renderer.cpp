@@ -1870,13 +1870,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 template_prefix(ir_.forward_declaration_nodes_.template_declaration[i]));
 
             output += "struct ";
-
-            if (auto const specifier{ir_.forward_declaration_nodes_.export_specifier[i]};
-                specifier.value != 0) {
-                text(specifier);
-                output += ' ';
-            }
-
             RETURN_IF_ERROR(expr(ir_.forward_declaration_nodes_.name[i]));
 
             output += ';';
@@ -1947,14 +1940,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::enum_: {
-            output += "enum class";
-
-            if (auto const specifier{ir_.enum_nodes_.export_specifier[i]}; specifier.value != 0) {
-                output += ' ';
-                output += ir_.strings.view(specifier);
-            }
-
-            output += ' ';
+            output += "enum class ";
             text(ir_.enum_nodes_.name[i]);
 
             if (auto const underlying{ir_.enum_nodes_.underlying_type[i]};
@@ -1987,14 +1973,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         }
         case NodeKind::struct_: {
             RETURN_IF_ERROR(template_prefix(ir_.struct_nodes_.template_declaration[i]));
-            output += "struct";
-
-            if (auto const specifier{ir_.struct_nodes_.export_specifier[i]}; specifier.value != 0) {
-                output += ' ';
-                output += ir_.strings.view(specifier);
-            }
-
-            output += ' ';
+            output += "struct ";
             RETURN_IF_ERROR(expr(ir_.struct_nodes_.name[i]));
 
             bool first{true};

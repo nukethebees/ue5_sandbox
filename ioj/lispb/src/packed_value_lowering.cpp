@@ -137,24 +137,14 @@ class PackedEmitter : public CppIRBuilder {
             inherited.push_back(text(name));
         }
 
-        auto const kind{type_.kind()};
-        StringId export_specifier{};
-
-        if (kind == LanguageKeyword::record) {
-            export_specifier = context_.graph.records.export_specifier[type_];
-        } else if (kind == LanguageKeyword::tagged_union) {
-            export_specifier = context_.graph.tagged_unions.export_specifier[type_];
-        }
-
         auto const record_id{add_record({.name = this->name(text(name_)),
                                          .children = members,
                                          .bases = {base_alias},
-                                         .export_specifier = export_specifier,
                                          .dependencies = dependencies_})};
         context_.ir.set_scope_bindings(record_id, inherited);
 
         return Nodes{
-            forward_declaration(name(name_), {}, export_specifier),
+            forward_declaration(name(name_)),
             namespace_node(text("detail"), detail_members),
             record_id,
             static_assertion(external_template_call(

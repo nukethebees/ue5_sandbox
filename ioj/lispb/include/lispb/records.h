@@ -37,7 +37,6 @@ struct Records {
     Column<std::optional<std::uint32_t>> bits;
     ListColumn<ResolvedChildId, Indexing> members;
     Column<std::vector<RecordGroup>> groups;
-    Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> comparison;
 };
 

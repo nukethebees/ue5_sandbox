@@ -337,21 +337,19 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.arguments,
                                     rows.s7_projection,
                                     rows.members,
-                                    rows.groups,
-                                    rows.export_specifier);
+                                    rows.groups);
             break;
         }
         case LanguageKeyword::tagged_union: {
             auto& rows{tagged_unions};
 
-            detail::append_defaults(rows.tag, rows.cases, rows.export_specifier);
+            detail::append_defaults(rows.tag, rows.cases);
             break;
         }
         case LanguageKeyword::table: {
             auto& rows{soas};
 
             detail::append_defaults(rows.members,
-                                    rows.export_specifier,
                                     rows.equivalent_type,
                                     rows.equivalent_constructor,
                                     rows.direct,

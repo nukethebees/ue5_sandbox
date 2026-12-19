@@ -212,12 +212,10 @@ auto CppIR::include_dependencies() -> NodeId {
     return ir_detail::node(NodeKind::include_dependencies, 0);
 }
 
-auto CppIR::forward_declaration(Syntax name, TemplateId declaration, StringId export_specifier)
-    -> NodeId {
+auto CppIR::forward_declaration(Syntax name, TemplateId declaration) -> NodeId {
     auto const index{forward_declaration_nodes_.name.size()};
     forward_declaration_nodes_.name.push_back(name);
     forward_declaration_nodes_.template_declaration.push_back(declaration);
-    forward_declaration_nodes_.export_specifier.push_back(export_specifier);
 
     return ir_detail::node(NodeKind::forward_declaration, index);
 }
@@ -257,8 +255,7 @@ auto CppIR::constexpr_member(CppTypeId type, StringId name, Syntax initializer) 
 
 auto CppIR::enumeration(StringId name,
                         CppTypeId underlying_type,
-                        std::span<EnumeratorDefinition const> values,
-                        StringId export_specifier) -> NodeId {
+                        std::span<EnumeratorDefinition const> values) -> NodeId {
     ioj::IndexSpan const range{static_cast<std::uint32_t>(enum_nodes_.enumerator_name.size()),
                                static_cast<std::uint32_t>(values.size())};
     for (auto const& value : values) {
@@ -270,7 +267,6 @@ auto CppIR::enumeration(StringId name,
     enum_nodes_.name.push_back(name);
     enum_nodes_.underlying_type.push_back(underlying_type);
     enum_nodes_.values.push_back(range);
-    enum_nodes_.export_specifier.push_back(export_specifier);
 
     return ir_detail::node(NodeKind::enum_, index);
 }
@@ -281,7 +277,6 @@ auto CppIR::add_record(RecordDefinition const& definition) -> NodeId {
     struct_nodes_.children.push_back(save_nodes(definition.children));
     struct_nodes_.bases.push_back(save_types(definition.bases));
     struct_nodes_.template_declaration.push_back(definition.template_declaration);
-    struct_nodes_.export_specifier.push_back(definition.export_specifier);
     struct_nodes_.dependencies.push_back(save_dependencies(definition.dependencies));
 
     return ir_detail::node(NodeKind::struct_, index);

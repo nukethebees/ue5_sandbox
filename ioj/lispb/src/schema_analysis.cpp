@@ -155,17 +155,6 @@ auto SchemaAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, 
     return ok<Result>(*id);
 }
 
-auto SchemaAnalyzer::analyze_export_specifier(Fields const& fields) -> ErrorOr<StringId> {
-    using Result = ErrorOr<StringId>;
-
-    auto const value{fields.optional(P::export_specifier)};
-    if (!value) {
-        return ok<Result>(StringId{});
-    }
-
-    return symbol(*value, "export specifier");
-}
-
 auto SchemaAnalyzer::string_list(FormId form, std::string_view purpose, StringReader read)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
@@ -414,7 +403,6 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     auto& records{graph.soas};
 
     records.members.set(record_id, members);
-    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
 
     auto equivalent_type_result{optional_type(*fields, P::equivalent_type)};
     RETURN_IF_ERROR(equivalent_type_result);
@@ -895,7 +883,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                          unsigned_integer(*invalid, "invalid value"));
     }
 
-    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
     records.comparison[record_id] = comparison;
     ASSIGN_OR_RETURN(records.constraint_policy[record_id],
                      optional_string(*fields, P::constraint_policy, &SchemaAnalyzer::symbol));
@@ -908,16 +895,11 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
 auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto fields{read_fields(form,
-                            LanguageKeyword::tagged_union,
-                            1,
-                            is_schema_tagged_union_properties,
-                            is_schema_tagged_union_declarations)};
+    auto fields{read_fields(
+        form, LanguageKeyword::tagged_union, 1, nullptr, is_schema_tagged_union_declarations)};
     RETURN_IF_ERROR(fields);
 
     auto& unions{graph.tagged_unions};
-
-    ASSIGN_OR_RETURN(unions.export_specifier[id], analyze_export_specifier(*fields));
 
     std::optional<FormId> tag_form;
     std::vector<ResolvedChildId> cases;

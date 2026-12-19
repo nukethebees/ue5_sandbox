@@ -152,9 +152,7 @@ class CppIR {
     auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::public_) -> NodeId;
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
-    auto forward_declaration(Syntax name,
-                             TemplateId declaration = {},
-                             StringId export_specifier = {}) -> NodeId;
+    auto forward_declaration(Syntax name, TemplateId declaration = {}) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
 
@@ -165,14 +163,11 @@ class CppIR {
 
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
-                     std::span<EnumeratorDefinition const> values,
-                     StringId export_specifier = {}) -> NodeId;
+                     std::span<EnumeratorDefinition const> values) -> NodeId;
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
-                     std::initializer_list<EnumeratorDefinition> values,
-                     StringId export_specifier = {}) -> NodeId {
-        return enumeration(
-            name, underlying_type, std::span<EnumeratorDefinition const>{values}, export_specifier);
+                     std::initializer_list<EnumeratorDefinition> values) -> NodeId {
+        return enumeration(name, underlying_type, std::span<EnumeratorDefinition const>{values});
     }
 
     auto add_record(RecordDefinition const& definition) -> NodeId;

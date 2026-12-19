@@ -138,11 +138,9 @@ class SoaLowering : public CppIRBuilder {
             NodeListBuilder children;
             children.add(using_import(named_type("implementation_type::implementation_type")));
 
-            auto const record_id{
-                add_record({.name = this->name(store_text(name)),
-                            .children = children.build(),
-                            .bases = {base},
-                            .export_specifier = ctx.graph.soas.export_specifier[schema]})};
+            auto const record_id{add_record({.name = this->name(store_text(name)),
+                                             .children = children.build(),
+                                             .bases = {base}})};
             result.add(record_id).append(view_validation_nodes(name));
         }
 
@@ -150,7 +148,6 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_container(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& soas{ctx.graph.soas};
         auto const owner_name{ctx.graph.name(schema)};
         auto const scope{schema_namespace(ctx, schema)};
 
@@ -162,10 +159,8 @@ class SoaLowering : public CppIRBuilder {
         auto const base{soa_row_operations(ctx, SoaReceiver::owner, ctx.text(owner_name), owner)};
         children.add(using_import(named_type("implementation_type::implementation_type")));
 
-        auto const created_record{add_record({.name = this->name(owner_name),
-                                              .children = children.build(),
-                                              .bases = {base},
-                                              .export_specifier = soas.export_specifier[schema]})};
+        auto const created_record{add_record(
+            {.name = this->name(owner_name), .children = children.build(), .bases = {base}})};
 
         return created_record;
     }
