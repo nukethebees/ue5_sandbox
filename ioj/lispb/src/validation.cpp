@@ -11,7 +11,6 @@
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
-#include <lispb/packed_integer_value.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
@@ -259,14 +258,6 @@ class Validator {
             }
 
             auto const initializer{records.member_initializer[member]};
-            if (initializer.kind == InitializerKind::integer &&
-                records.member_type[member].type.kind() == LanguageKeyword::external_type) {
-                auto const number{semantic_.initializers.integers[initializer.index]};
-                if (number.negative && !packed_integer_fits(number, 64, true)) {
-                    return diagnostics_.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
-                }
-            }
-
             if (initializer.kind == InitializerKind::target &&
                 view(semantic_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
                     std::string::npos) {

@@ -123,7 +123,7 @@ struct SchemaAnalyzer {
     auto analyze_record(TypeId id, FormId form, LanguageKeyword kind) -> DiagnosticId;
     auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_scalar(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_normal_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
     auto read_integer_domain(FormId form, Fields const& fields, TypeId type) -> DiagnosticId;
 };
 

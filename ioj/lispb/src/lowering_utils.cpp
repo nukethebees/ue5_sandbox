@@ -48,12 +48,9 @@ auto lower_initializer(CppIR& ir, InitializerValues const& values, SchemaInitial
         case InitializerKind::float32:
             return ir.literal(values.float32_values[index]);
         case InitializerKind::float64:
-
             return ir.literal(values.float64_values[index]);
         case InitializerKind::boolean:
             return ir.literal(index != 0);
-        case InitializerKind::string:
-            return ir.string_literal(values.texts[index]);
         case InitializerKind::type_default:
             return ir.init_list({});
         case InitializerKind::target:

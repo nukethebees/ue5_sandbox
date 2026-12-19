@@ -41,8 +41,6 @@
     "Enum string table exceeds uint32_t offsets")
   (diagnostic diagnostic_no_arguments clang_format_failed_for_generated_output
     "clang-format failed for generated output")
-  (diagnostic diagnostic_no_arguments cpp_initializer_is_below_int64_min
-    "C++ initializer is below INT64_MIN")
   (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
     "expected a scalar initializer or #cpp expression")
   (diagnostic diagnostic_no_arguments enum_description_must_fit_on_one_comment_line

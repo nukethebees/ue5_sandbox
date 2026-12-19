@@ -128,11 +128,6 @@ auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) ->
                     return {};
                 }
                 break;
-            case LanguageKeyword::external_type:
-                if (!propagate) {
-                    return {};
-                }
-                break;
             default:
                 break;
         }

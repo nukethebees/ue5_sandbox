@@ -327,8 +327,6 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Schema
         case ValueKind::float64:
             return ok<Result>(
                 add(InitializerKind::float64, values.float64_values, evaluator.float64(id)));
-        case ValueKind::string:
-            return ok<Result>(add(InitializerKind::string, values.texts, evaluator.string(id)));
         case ValueKind::boolean:
             return ok<Result>(SchemaInitializer{InitializerKind::boolean,
                                                 static_cast<std::uint32_t>(evaluator.boolean(id))});
@@ -338,12 +336,14 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Schema
                 return ok<Result>(SchemaInitializer{InitializerKind::type_default});
             }
 
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::expected_a_scalar_initializer_or_cpp_expression>(
-                    forms.token_span(tokens, *form)));
+            break;
+        case ValueKind::string:
+            break;
     }
 
-    std::unreachable();
+    return err<Result>(
+        diagnostics.add<DiagnosticKind::expected_a_scalar_initializer_or_cpp_expression>(
+            forms.token_span(tokens, *form)));
 }
 
 auto SchemaAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
@@ -881,7 +881,9 @@ auto SchemaAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form)
     return {};
 }
 
-auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId {
+auto SchemaAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId {
+    using Result = DiagnosticId;
+
     auto const [form, kind]{item};
 
     switch (kind) {
@@ -891,6 +893,15 @@ auto SchemaAnalyzer::analyze_normal_declaration(TypeId type, ClassifiedForm item
             return analyze_enum(type, form, type, graph.enums.enumerator_name.size());
         case LanguageKeyword::enum_array:
             return analyze_enum_array(type, form);
+        case LanguageKeyword::floating_point: {
+            auto fields{read_fields(form, kind, 1, is_float_properties)};
+            RETURN_IF_ERROR(fields);
+            auto format{fields->required(diagnostics, P::format)};
+            RETURN_IF_ERROR(format);
+            ASSIGN_OR_RETURN(graph.float_formats[type.index()],
+                             keyword(*format, "floating-point format", is_schema_float_format));
+            return {};
+        }
         case LanguageKeyword::integer_scalar:
             return analyze_integer_scalar(type, form);
         case LanguageKeyword::record:
@@ -1021,7 +1032,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
         auto binding{claim_cpp_export(name)};
         RETURN_IF_ERROR(binding);
         auto const type{*binding};
-        if (type.kind() == P::external_type || type.kind() == P::floating_point) {
+        if (type.kind() == P::floating_point) {
             return err<Result>(diagnostics.add<DiagnosticKind::invalid_export>(
                 forms.token_span(tokens, name), "C++", sources.strings().view(graph.name(type))));
         }
@@ -1048,20 +1059,7 @@ auto SchemaAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
 
         file = entry.source;
         graph.names_[graph.index(type)] = entry.name;
-        auto const kind{entry.keyword};
-        if (kind == P::external_type) {
-            auto fields{read_fields(entry.form, kind, 1)};
-            RETURN_IF_ERROR(fields);
-        } else if (kind == P::floating_point) {
-            auto fields{read_fields(entry.form, P::floating_point, 1, is_float_properties)};
-            RETURN_IF_ERROR(fields);
-            auto format{fields->required(diagnostics, P::format)};
-            RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(graph.float_formats[type.index()],
-                             keyword(*format, "floating-point format", is_schema_float_format));
-        } else {
-            RETURN_IF_ERROR(analyze_normal_declaration(type, {entry.form, kind}));
-        }
+        RETURN_IF_ERROR(analyze_declaration(type, {entry.form, entry.keyword}));
     }
 
     RETURN_IF_ERROR(finalize());

@@ -13,7 +13,6 @@ enum class InitializerKind : std::uint8_t {
     float32,
     float64,
     boolean,
-    string,
     target,
     type_default
 };
