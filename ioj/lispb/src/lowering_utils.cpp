@@ -7,6 +7,7 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/indices.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 

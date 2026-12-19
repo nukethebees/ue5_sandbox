@@ -637,15 +637,14 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
                                            bool projected) -> ErrorOr<ResolvedChildId> {
     using Result = ErrorOr<ResolvedChildId>;
 
-    auto fields{read_fields(
-        form,
-        LanguageKeyword::member,
-        2,
-        packed
-            ? +[](LanguageKeyword
-                      key) { return key != P::default_ && is_schema_record_member_properties(key); }
-            : is_schema_record_member_properties,
-        is_schema_member_declarations)};
+    auto const packed_property = [](LanguageKeyword key) noexcept {
+        return key != P::default_ && is_schema_record_member_properties(key);
+    };
+    auto fields{read_fields(form,
+                            LanguageKeyword::member,
+                            2,
+                            packed ? +packed_property : is_schema_record_member_properties,
+                            is_schema_member_declarations)};
     RETURN_IF_ERROR(fields);
 
     std::optional<bool> exclude;
