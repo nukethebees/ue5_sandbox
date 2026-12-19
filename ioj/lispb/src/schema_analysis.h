@@ -66,7 +66,7 @@ struct SchemaAnalyzer {
     };
 
     std::map<TypeId, RecordConstructor> constructors;
-    std::vector<TypeId> aggregate_order;
+
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
@@ -81,6 +81,7 @@ struct SchemaAnalyzer {
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
     auto resolve_table(TypeId type, auto follow) -> DiagnosticId;
+    auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
     auto export_binding(FormId form, bool claim = true) -> ErrorOr<TypeId>;

@@ -15,7 +15,6 @@ target_sources(lispb
     src/include.cpp
     src/node_list_builder.cpp
     src/render_state.cpp
-    src/bit_layout.cpp
     src/child_occurrences.cpp
     src/complete_dependencies.cpp
     src/cpp_export.cpp

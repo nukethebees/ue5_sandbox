@@ -47,10 +47,7 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
         RETURN_IF_ERROR(resolve_definition(type));
     }
 
-    RETURN_IF_ERROR(check_cycles(Edges::aggregate));
-    ASSIGN_OR_RETURN(graph.bit_layouts_,
-                     resolve_bit_layouts(diagnostics, graph, semantic.children, aggregate_order));
-    return {};
+    return check_cycles(Edges::aggregate);
 }
 
 auto SchemaAnalyzer::str(StringId id) const -> std::string {
@@ -193,7 +190,7 @@ auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
 
         path.pop_back();
         if (edges == Edges::aggregate) {
-            aggregate_order.push_back(type);
+            RETURN_IF_ERROR(resolve_width(type));
         }
 
         state = 2;
@@ -253,6 +250,72 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
         }
     }
 
+    return {};
+}
+
+auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
+    auto& width{graph.bit_widths_[graph.index(type)]};
+    auto const& children{semantic.children};
+    auto const child_width = [&](ResolvedChildId id) {
+        auto const ref{children.type[id]};
+        return ref.plain() ? graph.bit_width(ref.type) : 0U;
+    };
+
+    switch (type.kind()) {
+        case LanguageKeyword::bool_:
+            width = 1;
+            break;
+        case LanguageKeyword::integer_scalar:
+            width = graph.integer_scalars.bit_width[type].get();
+            break;
+        case LanguageKeyword::enum_:
+            width = graph.enums.metadata.width()[Enums::Indexing::offset(type)];
+            break;
+        case LanguageKeyword::record: {
+            for (auto member : graph.records.members[type]) {
+                auto const bits{child_width(member)};
+                if (!bits || bits > UINT32_MAX - width) {
+                    width = 0;
+                    break;
+                }
+                width += bits;
+            }
+
+            if (!width && graph.records.packed[type]) {
+                return diagnostics
+                    .add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
+                        {}, str(graph.name(type)));
+            }
+            break;
+        }
+        case LanguageKeyword::tagged_union: {
+            auto const& unions{graph.tagged_unions};
+            std::uint32_t payload{};
+            for (auto member : unions.cases[type]) {
+                if (!is_valid(children.type.type(member))) {
+                    continue;
+                }
+                auto const bits{child_width(member)};
+                if (!bits) {
+                    return diagnostics
+                        .add<DiagnosticKind::tagged_union_payload_has_no_fixed_width_encoding>(
+                            {}, str(children.name[member]), str(graph.name(type)));
+                }
+                payload = std::max(payload, bits);
+            }
+
+            auto const tag{child_width(unions.tag[type])};
+            if (payload > 64 - tag) {
+                return diagnostics.add<
+                    DiagnosticKind::tagged_union_discriminator_and_payload_exceed_the_encoding>(
+                    {}, str(graph.name(type)));
+            }
+            width = tag + payload;
+            break;
+        }
+        default:
+            break;
+    }
     return {};
 }
 
@@ -354,6 +417,7 @@ void TypeGraph::finish_registration() {
         offset += count;
     }
     names_.resize(types_.size());
+    bit_widths_.resize(types_.size());
 }
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {

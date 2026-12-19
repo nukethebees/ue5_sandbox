@@ -1,6 +1,5 @@
 #pragma once
 
-#include <lispb/bit_layout.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/indexed_column.h>
@@ -34,7 +33,7 @@ class TypeGraph {
     Soas soas;
     TaggedUnions tagged_unions;
 
-    auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
+    auto bit_width(TypeId id) const -> std::uint32_t { return bit_widths_[index(id)]; }
 
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
@@ -47,7 +46,7 @@ class TypeGraph {
     auto register_type(LanguageKeyword kind) -> TypeId;
     void finish_registration();
 
-    std::vector<BitLayout> bit_layouts_;
+    std::vector<std::uint32_t> bit_widths_;
 
     std::array<std::uint32_t, 256> bases_{};
     std::vector<TypeId> types_;

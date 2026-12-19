@@ -11,8 +11,6 @@
 
 (packed-record S7FieldFlags (packed-flags exclude nonzero positive nonnegative finite nonempty))
 
-(packed-record BitPlacementFlags (member discriminator bool) (member alternative bool))
-
 (table CompilationFiles
   (column names string_id)
   (column tokens index_span)
@@ -40,5 +38,4 @@
   (header "enum_tables.h"
     :prelude ("#include <optional>")
     (namespace lispb EnumMetadata EnumGroups))
-  (header "s7_field_flags.h" (namespace lispb S7FieldFlags))
-  (header "bit_placement_flags.h" (namespace lispb BitPlacementFlags)))
+  (header "s7_field_flags.h" (namespace lispb S7FieldFlags)))
