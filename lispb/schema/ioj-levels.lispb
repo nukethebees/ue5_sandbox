@@ -7,16 +7,14 @@
   (member target_entity_ids ioj_entity_ids :default #cpp{}cpp#)
   (member offset_direction ioj_vector_3f :default #cpp{}cpp#)
   (member distance Float64 :default 0.0)
-  (constructor 'all)
-  (projections (s7 :tag "camera")))
+  (constructor 'all))
 
 (record CampaignDefinition
   :generate-member-names true
   (member id ioj_campaign_id :default #cpp{}cpp#)
   (member title ioj_string :default #cpp{}cpp#)
   (member level_ids ioj_level_ids :default #cpp{}cpp#)
-  (constructor 'all)
-  (projections (s7 :tag "campaign")))
+  (constructor 'all))
 
 (enum Team
   :helpers (to-string traits to-serialized-string formatter)
@@ -100,6 +98,8 @@
   (value DuplicateCampaignId)
   (value UnavailableLevel)
   (value UnlockCycle))
+
+(export-s7 (LevelCameraDefinition :tag "camera") (CampaignDefinition :tag "campaign"))
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/level_camera_definition.h"

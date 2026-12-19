@@ -5,7 +5,7 @@
 (import common-scalars Float32 Float64 UInt8 UInt32 Int32)
 (import ioj-entity-id EntityId)
 (import packed-flags packed-flags)
-(import s7-settings-records finite-float s7-settings-record)
+(import settings-records settings-record)
 (import sandbox-types
   ioj_cell_coord
   ioj_flight_response
@@ -54,8 +54,7 @@
 
 (record CollisionGridSpec (member dimensions ioj_cell_coord) (member cell_dimensions ioj_vector_3f))
 
-(s7-settings-record WorldAABB
-  (:tag "world-aabb")
+(settings-record WorldAABB
   (member min ioj_vector_3f :default #cpp{}cpp#)
   (member max ioj_vector_3f :default #cpp{}cpp#))
 
@@ -67,25 +66,21 @@
   (member minimum_ratio Float32 :default 0.4f32)
   (member desired_ratio Float32 :default 0.5f32)
   (member maximum_ratio Float32 :default 0.6f32)
-  (constructor 'all)
-  (projections (s7 :tag "attack-distance-band")))
+  (constructor 'all))
 
-(s7-settings-record LaserWeaponSimConfig
-  (:tag "laser")
+(settings-record LaserWeaponSimConfig
   (member damage Int32 :default 5)
   (member projectile_speed settings_positive_float :default 10000f32)
   (member max_distance settings_positive_float :default 10000f32)
   (member fire_cooldown settings_nonnegative_float :default 0.33f32))
 
-(s7-settings-record LaserSimConfig
-  (:tag "laser-projectiles")
+(settings-record LaserSimConfig
   (member n_preallocated_instances settings_nonnegative_int :default 5000))
 
-(s7-settings-record OverlapResponseConfig
-  (:tag "collision-grid")
+(settings-record OverlapResponseConfig
   (member damage_per_overlap_detection settings_positive_int :default 50)
-  (member level_size ioj_vector_3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp# :finite true)
-  (member cell_size ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp# :finite true))
+  (member level_size ioj_vector_3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp#)
+  (member cell_size ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp#))
 
 (record FighterSimConfig
   :comparison equality
@@ -93,8 +88,8 @@
   (member max_live_auto_spawned_fighters settings_nonnegative_int :default 2000)
   (member fire_dot_product_threshold settings_dot_product :default 0.95f32)
   (member attack_distance_band AttackDistanceBand :default #cpp{}cpp#)
-  (finite-float speed 2000f32)
-  (finite-float turn_speed_unitless 1f32)
+  (member speed Float32 :default 2000f32)
+  (member turn_speed_unitless Float32 :default 1f32)
   (member avoidance_clear_update_frequency settings_positive_float :default 2f32)
   (member avoidance_update_frequency settings_positive_float :default 5f32)
   (member avoidance_active_update_frequency settings_positive_float :default 12f32)
@@ -108,9 +103,8 @@
   (member laser LaserWeaponSimConfig :default #cpp{}cpp#)
   (member health settings_positive_health :default #cpp{Health{50}}cpp#)
   (member attack_retry_cooldown settings_nonnegative_float :default 0.15f32)
-  (finite-float los_check_buffer 100f32)
-  (constructor 'all)
-  (projections (s7 :tag "fighters")))
+  (member los_check_buffer Float32 :default 100f32)
+  (constructor 'all))
 
 (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake))
 
@@ -174,6 +168,20 @@
   (value FireSecondaryPressed))
 
 (enum PlayerEventKind (value BoostStarted) (value BoostStopped))
+
+(export-s7 WorldAABB
+  (AttackDistanceBandValue :tag "attack-distance-band")
+  (LaserWeaponSimConfig :tag "laser")
+  (LaserSimConfig :tag "laser-projectiles")
+  (OverlapResponseConfig
+    :tag "collision-grid"
+    (field level_size :finite true)
+    (field cell_size :finite true))
+  (FighterSimConfig
+    :tag "fighters"
+    (field speed :finite true)
+    (field turn_speed_unitless :finite true)
+    (field los_check_buffer :finite true)))
 
 (export-cpp
   (map AttackDistanceBand "ioj::settings::AttackDistanceBand"

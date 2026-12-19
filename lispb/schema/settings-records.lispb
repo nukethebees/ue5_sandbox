@@ -1,0 +1,3 @@
+(defmacro settings-record
+  (name &rest body)
+  `(record ,name :comparison equality :generate-member-names true ,@body (constructor 'all)))

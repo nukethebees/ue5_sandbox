@@ -157,7 +157,7 @@ set(sandbox_code
   ${schema}/ioj-entity-type.lispb
   ${schema}/ioj-entity-id.lispb
   ${schema}/packed-flags.lispb
-  ${schema}/s7-settings-records.lispb
+  ${schema}/settings-records.lispb
   ${schema}/sandbox-types.lispb
   ${schema}/fighter-navigation-types.lispb
   ${schema}/ioj-simulation-enums.lispb

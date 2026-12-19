@@ -7,7 +7,7 @@
   FighterSimConfig
   OverlapResponseConfig)
 (import common-scalars Float32 Int32)
-(import s7-settings-records finite-float s7-settings-record)
+(import settings-records settings-record)
 (import sandbox-types
   geometry_launch_points
   geometry_quaternion
@@ -24,21 +24,18 @@
 
 (define default-entity-limit 200000)
 
-(s7-settings-record EntityLimits
-  (:tag "entity-limits")
+(settings-record EntityLimits
   (member turrets settings_positive_int :default default-entity-limit)
   (member capital_ships settings_positive_int :default default-entity-limit)
   (member fighters settings_positive_int :default default-entity-limit)
   (member mines settings_positive_int :default default-entity-limit)
   (member missiles settings_positive_int :default default-entity-limit))
 
-(s7-settings-record TickSettings
-  (:tag "tick")
+(settings-record TickSettings
   (member tick_rate settings_frequency :default 60.0)
   (member time_scale settings_positive_double :default 1.0))
 
-(s7-settings-record PlayerSimConfig
-  (:tag "player-ship")
+(settings-record PlayerSimConfig
   (member thrust_energy_max settings_positive_float :default 1f32)
   (member cruise_speed settings_nonnegative_float :default 12000f32)
   (member boost_speed settings_nonnegative_float :default 30000f32)
@@ -53,64 +50,53 @@
   (member boost_energy_drain settings_nonnegative_float :default 0.25f32)
   (member brake_energy_drain settings_nonnegative_float :default (/ 1f32 6f32))
   (member energy_recharge settings_nonnegative_float :default (/ 1f32 7f32))
-  (finite-float pitch_angle_max 30f32)
-  (finite-float pitch_speed 3f32)
-  (finite-float yaw_angle_max 30f32)
-  (finite-float yaw_speed 3f32)
-  (finite-float turn_bank_angle_max 30f32)
-  (finite-float turn_bank_speed 2f32)
+  (member pitch_angle_max Float32 :default 30f32)
+  (member pitch_speed Float32 :default 3f32)
+  (member yaw_angle_max Float32 :default 30f32)
+  (member yaw_speed Float32 :default 3f32)
+  (member turn_bank_angle_max Float32 :default 30f32)
+  (member turn_bank_speed Float32 :default 2f32)
   (member laser LaserWeaponSimConfig :default #cpp{}cpp#)
   (member health settings_positive_health :default #cpp{Health{1000}}cpp#)
   (member laser_mode ShipLaserMode :default #cpp{ShipLaserMode::Single}cpp#)
   (member laser_trigger_mode ShipTriggerMode :default #cpp{ShipTriggerMode::FullAuto}cpp#))
 
-(s7-settings-record CapitalShipSimConfig
-  (:tag "capital-ships")
-  (finite-float spawn_delay 5f32)
+(settings-record CapitalShipSimConfig
+  (member spawn_delay Float32 :default 5f32)
   (member max_health settings_positive_health :default #cpp{Health{5000}}cpp#))
 
 (record TurretSimConfig
   :comparison equality
   :generate-member-names true
-  (finite-float detection_radius 3000f32)
+  (member detection_radius Float32 :default 3000f32)
   (member target_refresh_frequency settings_positive_float :default 5f32)
   (member laser LaserWeaponSimConfig :default #cpp{}cpp#)
   (member max_health settings_positive_health :default #cpp{Health{20}}cpp#)
-  (constructor 'all)
-  (projections (s7 :tag "turrets")))
+  (constructor 'all))
 
-(s7-settings-record HudSettings
-  (:tag "hud")
+(settings-record HudSettings
   (member player_status_update_period hud_update_period :default 0.25f32)
   (member entity_count_update_period hud_update_period :default 0.25f32))
 
-(s7-settings-record MeshBounds
-  (:tag "mesh-bounds")
+(settings-record MeshBounds
   (member centre ioj_vector_3f :default #cpp{}cpp#)
   (member half_extents ioj_vector_3f :default #cpp{}cpp#))
-(s7-settings-record FighterLaunchPoint
-  (:tag "launch-point")
-  (member position ioj_vector_3f :default #cpp{}cpp# :finite true)
-  (member direction ioj_vector_3f :default #cpp{1.f, 0.f, 0.f}cpp# :finite true))
-(s7-settings-record AttachmentTransform
-  (:tag "attachment-transform")
+(settings-record FighterLaunchPoint
+  (member position ioj_vector_3f :default #cpp{}cpp#)
+  (member direction ioj_vector_3f :default #cpp{1.f, 0.f, 0.f}cpp#))
+(settings-record AttachmentTransform
   (member location ioj_vector_3f :default #cpp{}cpp#)
   (member rotation geometry_quaternion :default #cpp{0., 0., 0., 1.}cpp#)
   (member scale ioj_vector_3f :default #cpp{1., 1., 1.}cpp#))
 
-(s7-settings-record CapitalShipDefinition
-  (:tag "capital-ship-definition")
-  (member launch_point_pattern ioj_string :default #cpp{}cpp#))
-(s7-settings-record TurretDefinition
-  (:tag "turret-definition")
-  (member fire_point ioj_vector_3f :default #cpp{0.f, 0.f, 1560.f}cpp# :finite true))
-(s7-settings-record EntityDefinitions
-  (:tag "entity-definitions")
+(settings-record CapitalShipDefinition (member launch_point_pattern ioj_string :default #cpp{}cpp#))
+(settings-record TurretDefinition
+  (member fire_point ioj_vector_3f :default #cpp{0.f, 0.f, 1560.f}cpp#))
+(settings-record EntityDefinitions
   (member capital_ship CapitalShipDefinition :default #cpp{}cpp#)
   (member turret TurretDefinition :default #cpp{}cpp#))
 
-(s7-settings-record EntityGeometry
-  (:tag "entity-geometry")
+(settings-record EntityGeometry
   (member player_ship MeshBounds :default #cpp{}cpp#)
   (member capital_ship MeshBounds :default #cpp{}cpp#)
   (member fighter MeshBounds :default #cpp{}cpp#)
@@ -124,20 +110,17 @@
   (member player_middle_socket AttachmentTransform :default #cpp{}cpp#)
   (member player_right_socket AttachmentTransform :default #cpp{}cpp#))
 
-(s7-settings-record Explosion
-  (:tag "explosion")
+(settings-record Explosion
   (member damage Int32 :default 250)
   (member radius settings_positive_float :default 5000f32))
-(s7-settings-record Mines (:tag "mines") (member explosion Explosion :default #cpp{}cpp#))
-(s7-settings-record Missiles
-  (:tag "missiles")
+(settings-record Mines (member explosion Explosion :default #cpp{}cpp#))
+(settings-record Missiles
   (member explosion Explosion :default #cpp{250, ioj::PositiveFinite<float>{3000.f}}cpp#)
   (member projectile_speed settings_positive_float :default 50000f32)
   (member lifetime settings_positive_float :default 120f32)
   (member fire_cooldown settings_nonnegative_float :default 1f32))
 
-(s7-settings-record SettingsValues
-  (:tag "settings")
+(settings-record SettingsValues
   (member entity_definitions EntityDefinitions :default #cpp{}cpp#)
   (member entity_geometry EntityGeometry :default #cpp{}cpp#)
   (member entity_limits EntityLimits :default #cpp{}cpp#)
@@ -153,6 +136,27 @@
   (member hud HudSettings :default #cpp{}cpp#)
   (member presentation Presentation :default #cpp{}cpp#)
   (member starfield Settings :default #cpp{}cpp#))
+
+(export-s7 EntityLimits
+  (TickSettings :tag "tick")
+  (PlayerSimConfig
+    :tag "player-ship"
+    (field pitch_angle_max :finite true)
+    (field pitch_speed :finite true)
+    (field yaw_angle_max :finite true)
+    (field yaw_speed :finite true)
+    (field turn_bank_angle_max :finite true)
+    (field turn_bank_speed :finite true))
+  (CapitalShipSimConfig :tag "capital-ships" (field spawn_delay :finite true))
+  (TurretSimConfig :tag "turrets" (field detection_radius :finite true))
+  (HudSettings :tag "hud") MeshBounds
+  (FighterLaunchPoint
+    :tag "launch-point"
+    (field position :finite true)
+    (field direction :finite true)) AttachmentTransform CapitalShipDefinition
+  (TurretDefinition (field fire_point :finite true)) EntityDefinitions EntityGeometry Explosion
+  Mines Missiles
+  (SettingsValues :tag "settings"))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings EntityLimits))

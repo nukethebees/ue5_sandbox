@@ -1,6 +1,6 @@
 (import common-scalars Float32 Int32)
 (import player-input FlightBindings)
-(import s7-settings-records s7-settings-record)
+(import settings-records settings-record)
 (import sandbox-types int_point settings_positive_float)
 (import serialized-values serialized-values)
 
@@ -31,17 +31,15 @@
 
 (record ScreenResolution
   :comparison equality
-  (member width Int32 :default 0 :positive true)
-  (member height Int32 :default 0 :positive true)
-  (constructor 'all)
-  (projections (s7 :tag "resolution" :positional true)))
+  (member width Int32 :default 0)
+  (member height Int32 :default 0)
+  (constructor 'all))
 
 (record ObserverSettings
   :comparison equality
   (member max_speed settings_positive_float :default 500000f32)
   (member speed_step settings_positive_float :default 5000f32)
-  (constructor 'all)
-  (projections (s7 :tag "observer")))
+  (constructor 'all))
 (record ApplicationSettings
   :comparison equality
   (member unlock_all_levels bool :default false)
@@ -49,19 +47,18 @@
   (member print_save_data bool :default false)
   (member frame_log_footer bool :default false)
   (member observer ObserverSettings :default #cpp{}cpp#)
-  (constructor 'all)
-  (projections (s7 :tag "application")))
+  (constructor 'all))
 
 (record VideoSettings
   :comparison equality
   :generate-member-names true
-  (member resolution int_point :default #cpp{}cpp# (s7 :allow-none true))
+  (member resolution int_point :default #cpp{}cpp#)
   (member window_mode GameWindowMode :default #cpp{}cpp#)
   (member vsync bool :default false)
   (member bloom bool :default false)
   (member motion_blur bool :default false)
-  (member frame_rate_limit Float32 :default 0f32 :finite true :minimum 0)
-  (member resolution_scale Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
+  (member frame_rate_limit Float32 :default 0f32)
+  (member resolution_scale Float32 :default 0f32)
   (member view_distance_quality GameQualityLevel :default #cpp{}cpp#)
   (member aa_method GameAntiAliasingMethod :default #cpp{}cpp#)
   (member aa_quality GameQualityLevel :default #cpp{}cpp#)
@@ -72,33 +69,53 @@
   (member texture_quality GameQualityLevel :default #cpp{}cpp#)
   (member effects_quality GameQualityLevel :default #cpp{}cpp#)
   (member shading_quality GameQualityLevel :default #cpp{}cpp#)
-  (constructor 'all)
-  (projections
-    (s7 :tag "video-settings" :reader-includes ("ioj/settings/screen_resolution_reader.h"))))
+  (constructor 'all))
 
-(s7-settings-record AudioSettings
-  (:tag "audio-settings")
-  (member master_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member music_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member sfx_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
-  (member ui_volume Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
+(settings-record AudioSettings
+  (member master_volume Float32 :default 0f32)
+  (member music_volume Float32 :default 0f32)
+  (member sfx_volume Float32 :default 0f32)
+  (member ui_volume Float32 :default 0f32))
 
-(s7-settings-record ControlsSettings
-  (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
-  (member mouse_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
-  (member gamepad_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
-  (member gamepad_turn_dead_zone Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
+(settings-record ControlsSettings
+  (member mouse_turn_sensitivity Float32 :default 0f32)
+  (member gamepad_turn_sensitivity Float32 :default 0f32)
+  (member gamepad_turn_dead_zone Float32 :default 0f32)
   (member invert_mouse_pitch bool :default false)
   (member invert_mouse_yaw bool :default false)
   (member invert_gamepad_pitch bool :default false)
   (member invert_gamepad_yaw bool :default false)
   (member bindings FlightBindings :default #cpp{}cpp#))
 
-(s7-settings-record GameSettingsState
-  (:tag "user-settings")
+(settings-record GameSettingsState
   (member video VideoSettings :default #cpp{}cpp#)
   (member audio AudioSettings :default #cpp{}cpp#)
   (member controls ControlsSettings :default #cpp{}cpp#))
+
+(export-s7
+  (ScreenResolution
+    :tag "resolution"
+    :form 'positional
+    (field width :positive true)
+    (field height :positive true))
+  (ObserverSettings :tag "observer")
+  (ApplicationSettings :tag "application")
+  (VideoSettings
+    :reader-includes ("ioj/settings/screen_resolution_reader.h")
+    (field resolution :allow-none true)
+    (field frame_rate_limit :finite true :minimum 0)
+    (field resolution_scale :finite true :minimum 50 :maximum 100))
+  (AudioSettings
+    (field master_volume :finite true :minimum 0 :maximum 1)
+    (field music_volume :finite true :minimum 0 :maximum 1)
+    (field sfx_volume :finite true :minimum 0 :maximum 1)
+    (field ui_volume :finite true :minimum 0 :maximum 1))
+  (ControlsSettings
+    :reader-includes ("ioj/settings/binding_value_reader.h")
+    (field mouse_turn_sensitivity :finite true :minimum 0.01 :maximum 2.0)
+    (field gamepad_turn_sensitivity :finite true :minimum 0.25 :maximum 2.0)
+    (field gamepad_turn_dead_zone :finite true :minimum 0.0 :maximum 0.5))
+  (GameSettingsState :tag "user-settings"))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/launch_display_mode.h" (namespace ioj LaunchDisplayMode))

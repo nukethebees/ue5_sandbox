@@ -1,1 +1,1 @@
-(s7-constructors "LevelScripts/Libraries/generated-constructors.scm")
+(export-s7 :constructors "LevelScripts/Libraries/generated-constructors.scm")
