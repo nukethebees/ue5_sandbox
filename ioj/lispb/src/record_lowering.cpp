@@ -40,7 +40,7 @@ class RecordLowering : public CppIRBuilder {
             auto const constrained{template_type(
                 named_type("ioj::ConstrainedValue",
                            NameOrigin::global,
-                           {dependency("ioj::ConstrainedValue", "ioj/constrained_value.h")}),
+                           {store_text("ioj/constrained_value.h")}),
                 {named_type(name + "Value"), reference_type(intern_type(ctx.text(*policy)))})};
             result.header.push_back(using_declaration(ctx.graph.name(schema), constrained));
         }
@@ -79,8 +79,8 @@ class RecordLowering : public CppIRBuilder {
                                  lispb::LanguageKeyword::three_way};
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
-                .return_type = three_way ? intern_type("auto", {dependency("auto", "compare")})
-                                         : std_types().bool_,
+                .return_type =
+                    three_way ? intern_type("auto", {store_text("compare")}) : std_types().bool_,
                 .parameters = {parameter(name + " const&", "")},
                 .implementation = {.kind = FunctionImplementationKind::defaulted},
                 .receiver = FunctionReceiver::const_};

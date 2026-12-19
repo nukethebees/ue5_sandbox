@@ -31,7 +31,7 @@ CppTypes::CppTypes(Strings& strings)
 
 void CppTypes::initialise_standard_types() {
     auto library = [&](std::string_view name, std::string_view header) {
-        return named(name, NameOrigin::global, {dependency(name, header)});
+        return named(name, NameOrigin::global, {strings_.intern(header)});
     };
 
     std = {
@@ -67,7 +67,7 @@ auto CppTypes::strings() const -> Strings& {
 }
 
 auto CppTypes::append(StringId const spelling,
-                      std::span<TypeDependencyId const> const dependencies,
+                      std::span<StringId const> const dependencies,
                       CppTypeShape const shape) -> CppTypeId {
     assert(spellings_.size() < std::numeric_limits<std::uint32_t>::max());
     assert(dependency_uses_.size() + dependencies.size() <=
@@ -81,8 +81,8 @@ auto CppTypes::append(StringId const spelling,
         auto const begin{dependency_uses_.data()};
         auto const end{begin + dependency_uses_.size()};
         auto const within_store{!dependency_uses_.empty() &&
-                                !std::less<TypeDependencyId const*>{}(dependencies.data(), begin) &&
-                                std::less<TypeDependencyId const*>{}(dependencies.data(), end)};
+                                !std::less<StringId const*>{}(dependencies.data(), begin) &&
+                                std::less<StringId const*>{}(dependencies.data(), end)};
         if (within_store) {
             auto const offset{static_cast<std::size_t>(dependencies.data() - begin)};
             dependency_uses_.resize(dependency_uses_.size() + dependencies.size());
@@ -105,7 +105,7 @@ auto CppTypes::append(StringId const spelling,
 }
 
 auto CppTypes::find(StringId const spelling,
-                    std::span<TypeDependencyId const> const dependencies,
+                    std::span<StringId const> const dependencies,
                     CppTypeShape const shape) const -> std::optional<CppTypeId> {
     auto const [begin, end]{types_by_spelling_.equal_range(spelling.value)};
 
@@ -132,18 +132,18 @@ auto CppTypes::find(StringId const spelling,
     return std::nullopt;
 }
 
-auto CppTypes::intern(std::string_view const spelling,
-                      std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+auto CppTypes::intern(std::string_view const spelling, std::span<StringId const> const dependencies)
+    -> CppTypeId {
     return intern_shape(spelling, dependencies, {});
 }
 
 auto CppTypes::intern(std::string_view const spelling,
-                      std::initializer_list<TypeDependencyId> const dependencies) -> CppTypeId {
+                      std::initializer_list<StringId> const dependencies) -> CppTypeId {
     return intern(spelling, std::span{dependencies});
 }
 
 auto CppTypes::intern_shape(std::string_view const spelling,
-                            std::span<TypeDependencyId const> const dependencies,
+                            std::span<StringId const> const dependencies,
                             CppTypeShape const shape) -> CppTypeId {
     auto const name{strings_.intern(spelling)};
     if (auto const found{find(name, dependencies, shape)}) {
@@ -153,14 +153,14 @@ auto CppTypes::intern_shape(std::string_view const spelling,
     return append(name, dependencies, shape);
 }
 
-auto CppTypes::named(std::string_view const spelling,
-                     std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+auto CppTypes::named(std::string_view const spelling, std::span<StringId const> const dependencies)
+    -> CppTypeId {
     return named(spelling, NameOrigin::enclosing, dependencies);
 }
 
 auto CppTypes::named(std::string_view const spelling,
                      NameOrigin const origin,
-                     std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+                     std::span<StringId const> const dependencies) -> CppTypeId {
     // Keep explicitly global references explicitly global.
     if (spelling.starts_with("::")) {
         return intern(spelling, dependencies);
@@ -209,7 +209,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
 
     std::string spelling;
     bool has_spelling{true};
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
 
     for (auto const part : parts) {
         assert(part.text.value == 0 || part.type.value == 0);
@@ -247,19 +247,18 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     return result;
 }
 
-auto CppTypes::decltype_type(Syntax const operand,
-                             std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+auto CppTypes::decltype_type(Syntax const operand, std::span<StringId const> const dependencies)
+    -> CppTypeId {
     assert(operand);
     return intern_shape("", dependencies, {.form = CppTypeForm::decltype_, .operand = operand});
 }
 
-auto CppTypes::closure_type(Expr lambda, std::span<TypeDependencyId const> dependencies)
-    -> CppTypeId {
+auto CppTypes::closure_type(Expr lambda, std::span<StringId const> dependencies) -> CppTypeId {
     return intern_shape("", dependencies, {.form = CppTypeForm::closure, .operand = lambda});
 }
 
-auto CppTypes::template_type(Syntax const expression,
-                             std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
+auto CppTypes::template_type(Syntax const expression, std::span<StringId const> const dependencies)
+    -> CppTypeId {
     assert(expression.kind() == SyntaxKind::template_id);
     return intern_shape(
         "", dependencies, {.form = CppTypeForm::template_id, .operand = expression});
@@ -360,8 +359,7 @@ auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const>
     return compose(parts, element_type);
 }
 
-auto CppTypes::with_dependencies(CppTypeId const base,
-                                 std::span<TypeDependencyId const> const dependencies)
+auto CppTypes::with_dependencies(CppTypeId const base, std::span<StringId const> const dependencies)
     -> CppTypeId {
     return intern_shape(spelling(base), dependencies, shapes_[base.value - 1]);
 }
@@ -414,50 +412,11 @@ auto CppTypes::spelling_id(CppTypeId const type) const -> StringId {
     return spellings_[type.value - 1];
 }
 
-auto CppTypes::dependencies(CppTypeId const type) const -> std::span<TypeDependencyId const> {
+auto CppTypes::dependencies(CppTypeId const type) const -> std::span<StringId const> {
     assert(type.value != 0 && type.value <= spellings_.size());
 
     auto const range{dependencies_[type.value - 1]};
     return std::span{dependency_uses_}.subspan(range.offset, range.count);
-}
-
-auto CppTypes::dependency(std::string_view const spelling,
-                          std::optional<std::string_view> const header) -> TypeDependencyId {
-    // Preserve the second input if interning the first grows shared character storage.
-    auto const header_text{header ? std::string{*header} : std::string{}};
-    auto const name{strings_.intern(spelling)};
-    auto const include{strings_.intern(header_text)};
-    auto const header_key{header ? include.value : std::numeric_limits<std::uint32_t>::max()};
-    auto const key{static_cast<std::uint64_t>(name.value) << 32 | header_key};
-    if (auto const found{dependency_index_.find(key)}; found != dependency_index_.end()) {
-        return found->second;
-    }
-
-    assert(dependency_spellings_.size() < std::numeric_limits<std::uint32_t>::max());
-
-    auto const result{
-        TypeDependencyId{static_cast<std::uint32_t>(dependency_spellings_.size() + 1)}};
-    dependency_spellings_.push_back(name);
-    dependency_headers_.push_back(include);
-    dependency_has_headers_.push_back(header.has_value());
-    dependency_index_.emplace(key, result);
-
-    return result;
-}
-
-auto CppTypes::dependency_spelling(TypeDependencyId const dependency) const -> std::string_view {
-    assert(dependency.value != 0 && dependency.value <= dependency_spellings_.size());
-    return strings_.view(dependency_spellings_[dependency.value - 1]);
-}
-
-auto CppTypes::dependency_header(TypeDependencyId const dependency) const
-    -> std::optional<std::string_view> {
-    assert(dependency.value != 0 && dependency.value <= dependency_spellings_.size());
-
-    auto const header{dependency_headers_[dependency.value - 1]};
-    return dependency_has_headers_[dependency.value - 1] == 0
-             ? std::nullopt
-             : std::optional{strings_.view(header)};
 }
 
 } // namespace lispb::cpp

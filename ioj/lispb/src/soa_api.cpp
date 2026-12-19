@@ -40,8 +40,7 @@ class SoaApiLowering : public CppIRBuilder {
                                                              : "ViewRowOperations"};
         return template_type(named_type("ioj::soa_storage_detail::" + std::string{operations},
                                         NameOrigin::global,
-                                        {dependency(operations,
-                                                    receiver == SoaReceiver::owner
+                                        {store_text(receiver == SoaReceiver::owner
                                                         ? "ioj/single_allocation/operations.h"
                                                         : "ioj/single_allocation/view.h")}),
                              {named_type(type_name), base});

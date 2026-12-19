@@ -127,7 +127,7 @@ auto CppRenderer::render(CppFileId file) -> ErrorOr<std::string> {
 
     state_.clear();
     auto const file_nodes{ir_.files.nodes(file)};
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
 
     for (auto const node : file_nodes) {
         ir_.collect_dependencies(node, dependencies);
@@ -136,11 +136,10 @@ auto CppRenderer::render(CppFileId file) -> ErrorOr<std::string> {
     std::vector<std::string_view> paths;
 
     for (auto const dependency : dependencies) {
-        if (auto const header{ir_.types.dependency_header(dependency)}) {
-            auto const place{std::ranges::lower_bound(paths, *header)};
-            if (place == paths.end() || *place != *header) {
-                paths.insert(place, *header);
-            }
+        auto const header{ir_.strings.view(dependency)};
+        auto const place{std::ranges::lower_bound(paths, header)};
+        if (place == paths.end() || *place != header) {
+            paths.insert(place, header);
         }
     }
 

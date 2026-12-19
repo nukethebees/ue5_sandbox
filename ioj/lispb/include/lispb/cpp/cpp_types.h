@@ -37,26 +37,25 @@ class CppTypes {
     auto standard_types() const -> StandardTypes const& { return std; }
 
     // Reuse a complete metadata match; equal spellings alone never identify types.
-    auto intern(std::string_view spelling, std::span<TypeDependencyId const> dependencies = {})
+    auto intern(std::string_view spelling, std::span<StringId const> dependencies = {})
         -> CppTypeId;
-    auto intern(std::string_view spelling, std::initializer_list<TypeDependencyId> dependencies)
+    auto intern(std::string_view spelling, std::initializer_list<StringId> dependencies)
         -> CppTypeId;
 
     // Resolve names from the enclosing scope unless a global origin is supplied.
-    auto named(std::string_view spelling, std::span<TypeDependencyId const> dependencies = {})
-        -> CppTypeId;
-    auto named(std::string_view spelling, std::initializer_list<TypeDependencyId> dependencies)
+    auto named(std::string_view spelling, std::span<StringId const> dependencies = {}) -> CppTypeId;
+    auto named(std::string_view spelling, std::initializer_list<StringId> dependencies)
         -> CppTypeId {
-        return named(spelling, std::span<TypeDependencyId const>{dependencies});
+        return named(spelling, std::span<StringId const>{dependencies});
     }
 
     auto named(std::string_view spelling,
                NameOrigin origin,
-               std::span<TypeDependencyId const> dependencies = {}) -> CppTypeId;
+               std::span<StringId const> dependencies = {}) -> CppTypeId;
     auto named(std::string_view spelling,
                NameOrigin origin,
-               std::initializer_list<TypeDependencyId> dependencies) -> CppTypeId {
-        return named(spelling, origin, std::span<TypeDependencyId const>{dependencies});
+               std::initializer_list<StringId> dependencies) -> CppTypeId {
+        return named(spelling, origin, std::span<StringId const>{dependencies});
     }
 
     // Structure a simple qualified identifier at an authored type boundary; otherwise retain it
@@ -76,39 +75,30 @@ class CppTypes {
         return template_type(primary, std::span<CppTypeId const>{arguments});
     }
 
-    auto with_dependencies(CppTypeId base, std::span<TypeDependencyId const> dependencies)
-        -> CppTypeId;
+    auto with_dependencies(CppTypeId base, std::span<StringId const> dependencies) -> CppTypeId;
 
     // Expression-dependent types have no spelling until rendered in their enclosing scope.
     auto spelling(CppTypeId type) const -> std::string_view;
     auto unqualified_type(CppTypeId type) const -> CppTypeId;
     auto integer_type(CppTypeId type) const -> IntegerType;
     auto spelling_id(CppTypeId type) const -> StringId;
-    auto dependencies(CppTypeId type) const -> std::span<TypeDependencyId const>;
-
-    auto dependency(std::string_view spelling,
-                    std::optional<std::string_view> header = std::nullopt) -> TypeDependencyId;
-    auto dependency_spelling(TypeDependencyId dependency) const -> std::string_view;
-    auto dependency_header(TypeDependencyId dependency) const -> std::optional<std::string_view>;
+    auto dependencies(CppTypeId type) const -> std::span<StringId const>;
 
   private:
     friend CppIR, CppRenderer;
-    auto decltype_type(Syntax operand, std::span<TypeDependencyId const> dependencies) -> CppTypeId;
-    auto closure_type(Expr lambda, std::span<TypeDependencyId const> dependencies) -> CppTypeId;
-    auto template_type(Syntax expression, std::span<TypeDependencyId const> dependencies)
-        -> CppTypeId;
+    auto decltype_type(Syntax operand, std::span<StringId const> dependencies) -> CppTypeId;
+    auto closure_type(Expr lambda, std::span<StringId const> dependencies) -> CppTypeId;
+    auto template_type(Syntax expression, std::span<StringId const> dependencies) -> CppTypeId;
     void initialise_standard_types();
     auto compose(std::span<CppTypePart const> parts,
                  CppTypeId initializer_element_type,
                  CppTypeId unqualified_type = {}) -> CppTypeId;
-    auto append(StringId spelling,
-                std::span<TypeDependencyId const> dependencies,
-                CppTypeShape shape) -> CppTypeId;
-    auto find(StringId spelling,
-              std::span<TypeDependencyId const> dependencies,
-              CppTypeShape shape) const -> std::optional<CppTypeId>;
+    auto append(StringId spelling, std::span<StringId const> dependencies, CppTypeShape shape)
+        -> CppTypeId;
+    auto find(StringId spelling, std::span<StringId const> dependencies, CppTypeShape shape) const
+        -> std::optional<CppTypeId>;
     auto intern_shape(std::string_view spelling,
-                      std::span<TypeDependencyId const> dependencies,
+                      std::span<StringId const> dependencies,
                       CppTypeShape shape) -> CppTypeId;
 
     Strings& strings_;
@@ -117,12 +107,8 @@ class CppTypes {
     std::vector<StringId> name_components_;
     std::vector<CppTypePart> parts_;
     std::vector<ioj::IndexSpan> dependencies_;
-    std::vector<TypeDependencyId> dependency_uses_;
+    std::vector<StringId> dependency_uses_;
     std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;
-    std::vector<StringId> dependency_spellings_;
-    std::vector<StringId> dependency_headers_;
-    std::vector<std::uint8_t> dependency_has_headers_;
-    std::unordered_map<std::uint64_t, TypeDependencyId> dependency_index_;
 
   public:
     StandardTypes std;

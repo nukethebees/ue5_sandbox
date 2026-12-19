@@ -28,11 +28,9 @@ class EnumArrayLowering : public CppIRBuilder {
         auto const& arrays{ctx.graph.enum_arrays};
         auto const index{ctx.resolve(arrays.index_type[array])};
         auto const value{ctx.resolve(arrays.value_type[array])};
-        auto const alias{
-            template_type(named_type("ioj::EnumArray",
-                                     NameOrigin::global,
-                                     {dependency("ioj::EnumArray", "ioj/enum_array.h")}),
-                          {value, index})};
+        auto const alias{template_type(
+            named_type("ioj::EnumArray", NameOrigin::global, {store_text("ioj/enum_array.h")}),
+            {value, index})};
         DeclarationEmission emission{.header = {using_declaration(ctx.graph.name(array), alias)}};
         auto const& s7{arrays.s7_projection[array]};
         if (!s7) {
@@ -40,11 +38,10 @@ class EnumArrayLowering : public CppIRBuilder {
         }
 
         auto const array_type{named_type(ctx.spelling(array), NameOrigin::global)};
-        auto const projection{template_type(
-            named_type("ioj::s7::EnumArrayProjection",
-                       NameOrigin::global,
-                       {dependency("ioj::s7::EnumArrayProjection", "ioj/s7/record_projection.h")}),
-            {index})};
+        auto const projection{template_type(named_type("ioj::s7::EnumArrayProjection",
+                                                       NameOrigin::global,
+                                                       {store_text("ioj/s7/record_projection.h")}),
+                                            {index})};
 
         std::vector<Syntax> names;
 
@@ -64,7 +61,7 @@ class EnumArrayLowering : public CppIRBuilder {
             .children = schema.build(),
             .bases = {projection},
             .template_declaration = template_specialization(),
-            .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
+            .dependencies = {store_text("ioj/s7/record_schema.h")},
         })};
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
 

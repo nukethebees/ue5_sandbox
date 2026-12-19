@@ -208,12 +208,10 @@ class CppIR {
     auto raw_lines(std::span<StringId const> lines) -> NodeId;
 
     // Refer to a local name. Use type_reference with structured CppTypes for qualified symbols.
-    auto name(std::string_view value, std::span<TypeDependencyId const> dependencies = {})
-        -> Syntax;
-    auto name(StringId value, std::span<TypeDependencyId const> dependencies = {}) -> Syntax;
-    auto name(std::string_view value, std::initializer_list<TypeDependencyId> dependencies)
-        -> Syntax {
-        return name(value, std::span<TypeDependencyId const>{dependencies});
+    auto name(std::string_view value, std::span<StringId const> dependencies = {}) -> Syntax;
+    auto name(StringId value, std::span<StringId const> dependencies = {}) -> Syntax;
+    auto name(std::string_view value, std::initializer_list<StringId> dependencies) -> Syntax {
+        return name(value, std::span<StringId const>{dependencies});
     }
 
     auto reference(Syntax symbol, CppTypeId type) -> Expr;
@@ -222,11 +220,10 @@ class CppIR {
     auto expression_type(Expr expression) const -> CppTypeId;
     auto authored_fragment(std::string_view value) -> Syntax;
     auto authored_fragment(StringId value) -> Syntax;
-    auto named(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) -> Expr;
-    auto named(StringId value, std::span<TypeDependencyId const> dependencies = {}) -> Expr;
-    auto named(std::string_view value, std::initializer_list<TypeDependencyId> dependencies)
-        -> Expr {
-        return named(value, std::span<TypeDependencyId const>{dependencies});
+    auto named(std::string_view value, std::span<StringId const> dependencies = {}) -> Expr;
+    auto named(StringId value, std::span<StringId const> dependencies = {}) -> Expr;
+    auto named(std::string_view value, std::initializer_list<StringId> dependencies) -> Expr {
+        return named(value, std::span<StringId const>{dependencies});
     }
 
     auto literal(auto&& value) -> Expr {
@@ -350,9 +347,9 @@ class CppIR {
         return init_list(std::span<Syntax const>{elements});
     }
 
-    void collect_dependencies(Syntax syntax, std::vector<TypeDependencyId>& result) const;
-    void collect_dependencies(Expr expr, std::vector<TypeDependencyId>& result) const;
-    void collect_dependencies(NodeId node, std::vector<TypeDependencyId>& result) const;
+    void collect_dependencies(Syntax syntax, std::vector<StringId>& result) const;
+    void collect_dependencies(Expr expr, std::vector<StringId>& result) const;
+    void collect_dependencies(NodeId node, std::vector<StringId>& result) const;
     void for_each_child(NodeId node, auto&& visit) const;
 
     // Describe all bindings introduced by raw content or inherited bases in this scope.
@@ -369,7 +366,7 @@ class CppIR {
     template <ir::NumericLiteralValue Value>
     auto numeric_literal(Value number) -> Expr;
 
-    void collect_dependencies(TemplateId declaration, std::vector<TypeDependencyId>& result) const;
+    void collect_dependencies(TemplateId declaration, std::vector<StringId>& result) const;
 
     ir::TypeTemplateParameters type_template_parameters_;
     ir::ValueTemplateParameters value_template_parameters_;
@@ -380,11 +377,11 @@ class CppIR {
 
     auto save_exprs(std::span<Syntax const> values) -> ioj::IndexSpan;
     auto save_types(std::span<CppTypeId const> values) -> ioj::IndexSpan;
-    auto save_dependencies(std::span<TypeDependencyId const> values) -> ioj::IndexSpan;
+    auto save_dependencies(std::span<StringId const> values) -> ioj::IndexSpan;
     auto nodes(ioj::IndexSpan range) const -> std::span<NodeId const>;
     auto exprs(ioj::IndexSpan range) const -> std::span<Syntax const>;
     auto type_list(ioj::IndexSpan range) const -> std::span<CppTypeId const>;
-    auto dependency_list(ioj::IndexSpan range) const -> std::span<TypeDependencyId const>;
+    auto dependency_list(ioj::IndexSpan range) const -> std::span<StringId const>;
 
     std::unordered_map<std::uint32_t, std::vector<StringId>> scope_bindings_;
     std::vector<FunctionParameterId> parameter_references_;
@@ -399,7 +396,7 @@ class CppIR {
     std::vector<CppTypeId> scope_name_owners_;
     std::vector<StringId> scope_name_members_;
     std::vector<CppTypeId> type_references_;
-    std::vector<TypeDependencyId> dependencies_;
+    std::vector<StringId> dependencies_;
 
     ir::RawNodes raw_nodes_;
     ir::RawLines raw_lines_nodes_;

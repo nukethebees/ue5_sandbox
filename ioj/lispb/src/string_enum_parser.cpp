@@ -210,11 +210,10 @@ class StringEnumParserLowering : public CppIRBuilder {
     auto indexed_parser_body(Expr input,
                              std::string_view enum_type,
                              std::span<StringEnumEntry const> entries) -> Nodes {
-        auto const lookup{template_id(
-            type_reference(named_type("ioj::try_parse_enum",
-                                      NameOrigin::global,
-                                      {dependency("ioj::try_parse_enum", "ioj/parse_enum.h")})),
-            {type_reference(named_type(enum_type))})};
+        auto const lookup{template_id(type_reference(named_type("ioj::try_parse_enum",
+                                                                NameOrigin::global,
+                                                                {store_text("ioj/parse_enum.h")})),
+                                      {type_reference(named_type(enum_type))})};
         std::vector<Syntax> names;
         names.reserve(entries.size());
 

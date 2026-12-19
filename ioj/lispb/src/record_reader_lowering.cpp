@@ -90,7 +90,7 @@ class RecordReaderLowering : public CppIRBuilder {
             .children = schema.build(),
             .bases = bases,
             .template_declaration = template_specialization(),
-            .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
+            .dependencies = {store_text("ioj/s7/record_schema.h")},
         })};
 
         for (auto const& include : ctx.output.reader_includes.at(record)) {
@@ -145,7 +145,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const descriptor{[&](std::string_view type) {
             auto const symbol{"ioj::s7::" + std::string{type}};
             return named_type(
-                symbol, NameOrigin::global, {dependency(symbol, "ioj/s7/record_projection.h")});
+                symbol, NameOrigin::global, {store_text("ioj/s7/record_projection.h")});
         }};
         std::vector<CppTypeId> descriptors;
 

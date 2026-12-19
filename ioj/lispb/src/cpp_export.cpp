@@ -113,8 +113,7 @@ auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId 
         type = types.decorate(type, "", suffix);
     }
     if (group.value && rep.header.value && group != rep.header) {
-        auto const dependency{types.dependency(
-            types.spelling(rep.type), types.strings().view(headers[rep.header].include_path))};
+        auto const dependency{headers[rep.header].include_path};
         type = types.with_dependencies(type, std::span{&dependency, 1});
     }
 
@@ -137,9 +136,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
     for (auto const& [id, mapping] : requests.mappings) {
         auto const name{text(mapping.spelling)};
-        std::vector<TypeDependencyId> includes;
+        std::vector<StringId> includes;
         if (mapping.header.value) {
-            includes.push_back(types.dependency(name, text(mapping.header)));
+            includes.push_back(mapping.header);
         }
 
         if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {

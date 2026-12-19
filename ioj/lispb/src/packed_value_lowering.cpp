@@ -58,9 +58,8 @@ class PackedEmitter : public CppIRBuilder {
 
         Nodes detail_members;
         auto default_value{intern_type("0")};
-        auto const base{named_type("ioj::PackedValueBase",
-                                   NameOrigin::global,
-                                   {dependency("ioj::PackedValueBase", "ioj/packed_value.h")})};
+        auto const base{named_type(
+            "ioj::PackedValueBase", NameOrigin::global, {store_text("ioj/packed_value.h")})};
         auto const storage_type{std_types().integer(storage_bits(layout))};
 
         if (layout.default_raw_value.value_or(0) != 0) {
@@ -72,11 +71,10 @@ class PackedEmitter : public CppIRBuilder {
             default_value = default_symbol;
         }
 
-        auto const descriptor{
-            template_type(named_type("ioj::PackedStorage",
-                                     NameOrigin::global,
-                                     {dependency("ioj::PackedStorage", "ioj/packed_value.h")}),
-                          {storage_type, intern_type(std::to_string(*layout.encoded_bits))})};
+        auto const descriptor{template_type(
+            named_type(
+                "ioj::PackedStorage", NameOrigin::global, {store_text("ioj/packed_value.h")}),
+            {storage_type, intern_type(std::to_string(*layout.encoded_bits))})};
         auto const storage{compose_type({{.type = descriptor},
                                          {.text = text("{")},
                                          {.type = default_value},
@@ -93,7 +91,7 @@ class PackedEmitter : public CppIRBuilder {
             text("packed_integer_tag"),
             named_type(scalar_owner() ? "ioj::packed::ScalarTag" : "ioj::packed::IntegerTag",
                        NameOrigin::global,
-                       {dependency("ioj::PackedStorage", "ioj/packed_value.h")})));
+                       {store_text("ioj/packed_value.h")})));
 
         std::vector<CppTypeId> types(layout.placements.size());
         packed_members(types);
@@ -204,7 +202,7 @@ class PackedEmitter : public CppIRBuilder {
 
     void append_dependencies(LoweringContext& ctx,
                              BitPlacement const& placement,
-                             std::vector<TypeDependencyId>& dependencies) {
+                             std::vector<StringId>& dependencies) {
         auto const owner{is_valid(placement.parent)
                              ? bit_layout().placements[placement.parent.value].type
                              : type_};
@@ -247,7 +245,7 @@ class PackedEmitter : public CppIRBuilder {
     auto stored_value() -> Expr { return named("value_"); }
 
     auto external(std::string_view name, std::string_view header) -> Syntax {
-        return type_reference(named_type(name, NameOrigin::global, {dependency(name, header)}));
+        return type_reference(named_type(name, NameOrigin::global, {store_text(header)}));
     }
 
     auto invoke(std::string_view name, std::initializer_list<Syntax> args = {}) -> Expr {
@@ -394,9 +392,8 @@ class PackedEmitter : public CppIRBuilder {
                 {init_list({cast(decoded, integer(lower)), cast(decoded, integer(upper))})});
         }
 
-        auto const packed{named_type("ioj::PackedField",
-                                     NameOrigin::global,
-                                     {dependency("ioj::PackedField", "ioj/packed_value.h")})};
+        auto const packed{
+            named_type("ioj::PackedField", NameOrigin::global, {store_text("ioj/packed_value.h")})};
         auto const descriptor{template_type(
             packed,
             {type("storage_type"),
@@ -474,8 +471,8 @@ class PackedEmitter : public CppIRBuilder {
             auto const decoded{!defaulted && !equality};
             FunctionDefinition const fn{
                 .name = this->name(equality ? "operator==" : "operator<=>"),
-                .return_type = equality ? std_types().bool_
-                                        : intern_type("auto", {dependency("auto", "compare")}),
+                .return_type =
+                    equality ? std_types().bool_ : intern_type("auto", {store_text("compare")}),
                 .parameters = {parameter(owner, decoded ? "other" : "")},
                 .implementation =
                     decoded ? FunctionImplementation{.kind = FunctionImplementationKind::body,
@@ -1066,7 +1063,7 @@ class PackedEmitter : public CppIRBuilder {
     Nodes functions_;
     Nodes private_functions_;
 
-    std::vector<TypeDependencyId> dependencies_;
+    std::vector<StringId> dependencies_;
     std::set<std::string> constants_;
     std::map<std::string, Validation> checks_;
     std::map<std::string, CppTypeId> field_value_types_;

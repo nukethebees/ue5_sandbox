@@ -89,11 +89,11 @@ auto CppIR::type_list(ioj::IndexSpan range) const -> std::span<CppTypeId const> 
     return ir::range_values(type_references_, range);
 }
 
-auto CppIR::save_dependencies(std::span<TypeDependencyId const> values) -> ioj::IndexSpan {
+auto CppIR::save_dependencies(std::span<StringId const> values) -> ioj::IndexSpan {
     return ir::save_range(dependencies_, values);
 }
 
-auto CppIR::dependency_list(ioj::IndexSpan range) const -> std::span<TypeDependencyId const> {
+auto CppIR::dependency_list(ioj::IndexSpan range) const -> std::span<StringId const> {
     return ir::range_values(dependencies_, range);
 }
 
@@ -210,8 +210,7 @@ auto CppIR::include(StringId path, IncludeStyle style) -> NodeId {
 }
 
 auto CppIR::assertion(Expr condition) -> NodeId {
-    return macro_statement(name("assert", {types.dependency("assert", "cassert")}),
-                           {parenthesized(condition)});
+    return macro_statement(name("assert", {strings.intern("cassert")}), {parenthesized(condition)});
 }
 
 auto CppIR::include_dependencies() -> NodeId {
@@ -396,17 +395,17 @@ auto CppIR::lambda(std::span<FunctionParameterId const> parameters, ioj::IndexSp
     lambda_exprs_.parameters.push_back(ir::save_range(parameter_references_, parameters));
     lambda_exprs_.body.push_back(body);
 
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
     collect_dependencies(result, dependencies);
 
     return finish_expression(result, types.closure_type(result, dependencies));
 }
 
-auto CppIR::name(std::string_view value, std::span<TypeDependencyId const> dependencies) -> Syntax {
+auto CppIR::name(std::string_view value, std::span<StringId const> dependencies) -> Syntax {
     return name(strings.intern(value), dependencies);
 }
 
-auto CppIR::name(StringId value, std::span<TypeDependencyId const> dependencies) -> Syntax {
+auto CppIR::name(StringId value, std::span<StringId const> dependencies) -> Syntax {
     assert(!strings.view(value).contains("::"));
 
     auto const index{static_cast<std::uint32_t>(named_exprs_.spelling.size())};
@@ -416,11 +415,11 @@ auto CppIR::name(StringId value, std::span<TypeDependencyId const> dependencies)
     return {SyntaxKind::name, index};
 }
 
-auto CppIR::named(std::string_view value, std::span<TypeDependencyId const> dependencies) -> Expr {
+auto CppIR::named(std::string_view value, std::span<StringId const> dependencies) -> Expr {
     return dependent_reference(name(value, dependencies));
 }
 
-auto CppIR::named(StringId value, std::span<TypeDependencyId const> dependencies) -> Expr {
+auto CppIR::named(StringId value, std::span<StringId const> dependencies) -> Expr {
     return dependent_reference(name(value, dependencies));
 }
 
@@ -656,7 +655,7 @@ auto CppIR::type_reference(CppTypeId type) -> Syntax {
 }
 
 auto CppIR::decltype_type(Expr const operand) -> CppTypeId {
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
     collect_dependencies(operand, dependencies);
 
     return types.decltype_type(operand, dependencies);
@@ -665,7 +664,7 @@ auto CppIR::decltype_type(Expr const operand) -> CppTypeId {
 auto CppIR::template_type(CppTypeId const primary, std::span<Syntax const> const arguments)
     -> CppTypeId {
     auto const expression{template_id(type_reference(primary), arguments)};
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
     collect_dependencies(expression, dependencies);
 
     return types.template_type(expression, dependencies);
@@ -729,8 +728,8 @@ void CppIR::set_scope_bindings(NodeId node, std::span<StringId const> names) {
 /* **************************************** */
 // Traversal and dependencies
 /* **************************************** */
-void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& result) const {
-    auto append = [&](std::span<TypeDependencyId const> values) {
+void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) const {
+    auto append = [&](std::span<StringId const> values) {
         result.insert(result.end(), values.begin(), values.end());
     };
 
@@ -848,9 +847,9 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
     for_each_child(node, [&](NodeId child) { collect_dependencies(child, result); });
 }
 
-void CppIR::collect_dependencies(Expr expr, std::vector<TypeDependencyId>& result) const {
+void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const {
     auto const index{expr.index()};
-    auto append = [&](std::span<TypeDependencyId const> values) {
+    auto append = [&](std::span<StringId const> values) {
         result.insert(result.end(), values.begin(), values.end());
     };
 
@@ -931,8 +930,7 @@ void CppIR::collect_dependencies(Expr expr, std::vector<TypeDependencyId>& resul
     }
 }
 
-void CppIR::collect_dependencies(TemplateId declaration,
-                                 std::vector<TypeDependencyId>& result) const {
+void CppIR::collect_dependencies(TemplateId declaration, std::vector<StringId>& result) const {
     if (!declaration) {
         return;
     }
@@ -976,7 +974,7 @@ auto CppIR::finish_expression(Expr expression, CppTypeId type) -> Expr {
 }
 
 auto CppIR::dependent_expression(Expr expression) -> Expr {
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
     collect_dependencies(expression, dependencies);
 
     return finish_expression(expression, types.decltype_type(expression, dependencies));
@@ -993,7 +991,7 @@ auto CppIR::reference(Syntax symbol, CppTypeId type) -> Expr {
 }
 
 auto CppIR::dependent_reference(Syntax symbol) -> Expr {
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
     collect_dependencies(symbol, dependencies);
 
     return reference(symbol, types.decltype_type(symbol, dependencies));
@@ -1022,9 +1020,9 @@ auto CppIR::member_name(Expr object, StringId member) -> Syntax {
     return {SyntaxKind::member_name, index};
 }
 
-void CppIR::collect_dependencies(Syntax syntax, std::vector<TypeDependencyId>& result) const {
+void CppIR::collect_dependencies(Syntax syntax, std::vector<StringId>& result) const {
     auto const index{syntax.index()};
-    auto append = [&](std::span<TypeDependencyId const> dependencies) {
+    auto append = [&](std::span<StringId const> dependencies) {
         result.insert(result.end(), dependencies.begin(), dependencies.end());
     };
 

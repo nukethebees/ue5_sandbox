@@ -79,11 +79,10 @@ class GroupLowering : public CppIRBuilder {
             auto const form{ref.form};
             if (form == LanguageKeyword::reference || form == LanguageKeyword::rvalue_reference ||
                 ref.is_const) {
-                type = template_type(
-                    named_type("std::remove_reference_t",
-                               NameOrigin::global,
-                               {dependency("std::remove_reference_t", "type_traits")}),
-                    {type});
+                type = template_type(named_type("std::remove_reference_t",
+                                                NameOrigin::global,
+                                                {store_text("type_traits")}),
+                                     {type});
             }
 
             return GroupField{decorate_type(type, "", read_only ? " const&" : "&"),
@@ -100,9 +99,8 @@ class GroupLowering : public CppIRBuilder {
         }
 
         auto const proxy{template_type(
-            named_type("ioj::PackedFieldRef",
-                       NameOrigin::global,
-                       {dependency("ioj::PackedFieldRef", "ioj/packed_value.h")}),
+            named_type(
+                "ioj::PackedFieldRef", NameOrigin::global, {store_text("ioj/packed_value.h")}),
             {type_reference(read_only ? decorate_type(owner_type, "", " const") : owner_type),
              address_of(scope_name(owner_type, path.accessor)),
              address_of(scope_name(owner_type, "set_" + path.accessor))})};

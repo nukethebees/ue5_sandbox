@@ -16,7 +16,7 @@ struct RecordDefinition {
     std::vector<CppTypeId> bases;
     TemplateId template_declaration{};
     StringId export_specifier{};
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<StringId> dependencies;
 };
 
 }

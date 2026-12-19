@@ -21,35 +21,31 @@ class CppIRBuilder {
 
     StandardTypes const& std_types() const { return ir_.types.standard_types(); }
 
-    CppTypeId intern_type(std::string_view spelling,
-                          std::span<TypeDependencyId const> dependencies = {}) {
+    CppTypeId intern_type(std::string_view spelling, std::span<StringId const> dependencies = {}) {
         return ir_.types.intern(spelling, dependencies);
     }
 
-    CppTypeId intern_type(std::string_view spelling,
-                          std::initializer_list<TypeDependencyId> dependencies) {
+    CppTypeId intern_type(std::string_view spelling, std::initializer_list<StringId> dependencies) {
         return ir_.types.intern(spelling, dependencies);
     }
 
-    CppTypeId named_type(std::string_view spelling,
-                         std::span<TypeDependencyId const> dependencies = {}) {
+    CppTypeId named_type(std::string_view spelling, std::span<StringId const> dependencies = {}) {
         return ir_.types.named(spelling, dependencies);
     }
 
-    CppTypeId named_type(std::string_view spelling,
-                         std::initializer_list<TypeDependencyId> dependencies) {
+    CppTypeId named_type(std::string_view spelling, std::initializer_list<StringId> dependencies) {
         return ir_.types.named(spelling, dependencies);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          NameOrigin origin,
-                         std::span<TypeDependencyId const> dependencies = {}) {
+                         std::span<StringId const> dependencies = {}) {
         return ir_.types.named(spelling, origin, dependencies);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          NameOrigin origin,
-                         std::initializer_list<TypeDependencyId> dependencies) {
+                         std::initializer_list<StringId> dependencies) {
         return ir_.types.named(spelling, origin, dependencies);
     }
 
@@ -91,13 +87,8 @@ class CppIRBuilder {
 
     StringId type_spelling_id(CppTypeId type) const { return ir_.types.spelling_id(type); }
 
-    std::span<TypeDependencyId const> type_dependencies(CppTypeId type) const {
+    std::span<StringId const> type_dependencies(CppTypeId type) const {
         return ir_.types.dependencies(type);
-    }
-
-    TypeDependencyId dependency(std::string_view spelling,
-                                std::optional<std::string_view> header = std::nullopt) {
-        return ir_.types.dependency(spelling, header);
     }
 
     NodeId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }
@@ -288,15 +279,15 @@ class CppIRBuilder {
 
     NodeId raw_lines(std::span<StringId const> lines) { return ir_.raw_lines(lines); }
 
-    Syntax name(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) {
+    Syntax name(std::string_view value, std::span<StringId const> dependencies = {}) {
         return ir_.name(value, dependencies);
     }
 
-    Syntax name(StringId value, std::span<TypeDependencyId const> dependencies = {}) {
+    Syntax name(StringId value, std::span<StringId const> dependencies = {}) {
         return ir_.name(value, dependencies);
     }
 
-    Syntax name(std::string_view value, std::initializer_list<TypeDependencyId> dependencies) {
+    Syntax name(std::string_view value, std::initializer_list<StringId> dependencies) {
         return ir_.name(value, dependencies);
     }
 
@@ -320,15 +311,15 @@ class CppIRBuilder {
 
     Expr literal(CppTypeId type, std::string_view spelling) { return ir_.literal(type, spelling); }
 
-    Expr named(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) {
+    Expr named(std::string_view value, std::span<StringId const> dependencies = {}) {
         return ir_.named(value, dependencies);
     }
 
-    Expr named(StringId value, std::span<TypeDependencyId const> dependencies = {}) {
+    Expr named(StringId value, std::span<StringId const> dependencies = {}) {
         return ir_.named(value, dependencies);
     }
 
-    Expr named(std::string_view value, std::initializer_list<TypeDependencyId> dependencies) {
+    Expr named(std::string_view value, std::initializer_list<StringId> dependencies) {
         return ir_.named(value, dependencies);
     }
 
