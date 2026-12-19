@@ -1,5 +1,5 @@
 (import "Libraries/constructors.scm" entity-limits mines explosion missiles tick player-ship laser
-  laser-projectiles capital-ships fighters attack-distance-band turrets collision-grid)
+  laser-sim-config capital-ship-sim-config fighters attack-distance-band-value turrets overlap-response-config)
 (export default-entity-limits default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid default-mines default-missiles)
 
 (import "Libraries/units.scm" q Hz m/s m/s^2 deg/s s deg km ms m)
@@ -59,11 +59,11 @@
       :fire-cooldown (q 150 ms))))
 
 (define default-laser-projectiles
-  (laser-projectiles
+  (laser-sim-config
     :n-preallocated-instances 50000))
 
 (define default-capital-ships
-  (capital-ships
+  (capital-ship-sim-config
     :spawn-delay (q 5 s)
     :max-health 5000))
 
@@ -71,7 +71,7 @@
   (fighters
     :max-live-auto-spawned-fighters 2000
     :fire-dot-product-threshold 0.95
-    :attack-distance-band (attack-distance-band
+    :attack-distance-band (attack-distance-band-value
       :minimum-ratio 0.4 :desired-ratio 0.5 :maximum-ratio 0.6)
     :speed (q 45 m/s)
     :turn-speed-unitless 1
@@ -106,7 +106,7 @@
       :fire-cooldown (q 330 ms))))
 
 (define default-collision-grid
-  (collision-grid
+  (overlap-response-config
     :level-size (vector (q 20 km) (q 20 km) (q 1 km))
     :cell-size (vector (q 50 m) (q 50 m) (q 200 m))
     :damage-per-overlap-detection 50))

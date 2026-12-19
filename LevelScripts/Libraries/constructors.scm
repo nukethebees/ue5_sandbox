@@ -1,25 +1,25 @@
 (import "Libraries/generated-constructors.scm"
-        aiming-cursor attachment-transform attack-distance-band audio-settings bright-star capital-ships
-        capital-ships-presentation collision-grid collision-visualization controls-settings
-        dust-lane entity-limits explosion-effect fighters-presentation flight-bindings
-        galactic-band galactic-core galactic-haze generation laser-projectiles launch-point
-        mesh-bounds mine (minefield strict-minefield) nebular-knot player-ship-presentation
-        resolution space-dust spark-range star starfield stellar-cluster team-colours
-        turrets-presentation twinkle user-settings (video-settings strict-video-settings)
+        aiming-cursor attachment-transform attack-distance-band-value audio-settings bright-star-settings capital-ship-sim-config
+        capital-presentation overlap-response-config collision-visualization controls-settings
+        dust-lane-settings entity-limits explosion-effect fighter-presentation flight-bindings
+        galactic-band-settings galactic-core-settings galactic-haze-settings generation-settings laser-sim-config fighter-launch-point
+        mesh-bounds mine-placement (minefield strict-minefield) nebular-knot-settings player-presentation
+        screen-resolution space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings team-colours
+        turret-presentation twinkle-settings game-settings-state (video-settings strict-video-settings)
         world-aabb)
 (import "Libraries/records.scm" ioj-constructor ioj-logic-record ioj-register-record)
 
-(export aiming-cursor application attachment-transform attack-distance-band audio-settings bright-star
-        camera campaign capital-ship-definition capital-ships capital-ships-presentation catalog
-        collision-grid collision-visualization controls-settings dust-lane entity
+(export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings
+        camera campaign capital-ship-definition capital-ship-sim-config capital-presentation catalog
+        overlap-response-config collision-visualization controls-settings dust-lane-settings entity
         entity-definitions entity-geometry entity-limits entity-overlay explosion
-        explosion-effect fighters fighters-presentation flight-bindings galactic-band
-        galactic-core galactic-haze generation gpu-sparks hud impact-sparks laser
-        laser-projectiles laser-projectiles-presentation launch-point level level-completed
-        mesh-bounds mine minefield mines missiles nebular-knot observer player-ship
-        player-ship-presentation presentation profile profile-metadata resolution score
-        selection settings soft-target space-dust spark-range star starfield stellar-cluster
-        team-colours tick turret-definition turrets turrets-presentation twinkle user-settings
+        explosion-effect fighters fighter-presentation flight-bindings galactic-band-settings
+        galactic-core-settings galactic-haze-settings generation-settings gpu-sparks hud impact-sparks laser
+        laser-sim-config laser-projectiles-presentation fighter-launch-point level level-completed
+        mesh-bounds mine-placement minefield mines missiles nebular-knot-settings observer player-ship
+        player-presentation presentation profile profile-metadata screen-resolution score
+        selection settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
+        team-colours tick turret-definition turrets turret-presentation twinkle-settings game-settings-state
         video-settings world-aabb)
 
 (ioj-register-record :entity-destroyed #(:entity))

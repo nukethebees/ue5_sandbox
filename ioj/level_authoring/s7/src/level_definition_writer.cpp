@@ -20,7 +20,7 @@ auto serialize_entity_geometry(settings::EntityGeometry const& geometry) -> std:
 (export entity-geometry)
 (define entity-geometry {})
 )SCM",
-        geometry.fighter_launch_points.empty() ? "" : " launch-point",
+        geometry.fighter_launch_points.empty() ? "" : " fighter-launch-point",
         lispb::SExprRenderer{ir}.render(form));
 }
 
@@ -78,7 +78,7 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
 
     form.field("static-collision", s7::write(ir, level.static_collision));
     if (!level.mines.empty()) {
-        constructors += " mine";
+        constructors += " mine-placement";
         form.field("mines", s7::write(ir, level.mines));
     }
     if (!level.minefields.empty()) {

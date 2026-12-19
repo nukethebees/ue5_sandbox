@@ -1,9 +1,9 @@
 (import "Libraries/constructors.scm" hud explosion-effect presentation team-colours aiming-cursor
-  collision-visualization gpu-sparks player-ship-presentation space-dust
-  laser-projectiles-presentation impact-sparks spark-range turrets-presentation
-  fighters-presentation capital-ships-presentation entity-overlay soft-target starfield generation
-  star galactic-band stellar-cluster dust-lane bright-star twinkle galactic-haze galactic-core
-  nebular-knot)
+  collision-visualization gpu-sparks player-presentation space-dust-tuning
+  laser-projectiles-presentation impact-sparks spark-range-endpoints turret-presentation
+  fighter-presentation capital-presentation entity-overlay soft-target starfield-settings generation-settings
+  star-settings galactic-band-settings stellar-cluster-settings dust-lane-settings bright-star-settings twinkle-settings galactic-haze-settings galactic-core-settings
+  nebular-knot-settings)
 (import "Libraries/records.scm" copy-with colour)
 (export default-hud default-presentation default-starfield)
 
@@ -50,9 +50,9 @@
       :maximum-length-pixels 128)
     :fighter-debug-locations #f
     :turret-debug-entities #f
-    :player-ship (player-ship-presentation
+    :player-ship (player-presentation
       :engine-colour (colour "#0000FF")
-      :space-dust (space-dust
+      :space-dust (space-dust-tuning
         :enabled #t
         :particle-count 96
         :random-seed 1337
@@ -74,20 +74,20 @@
     :laser-projectiles (laser-projectiles-presentation
       :impact-sparks (impact-sparks
         :count 16
-        :speed (spark-range :min (q 30 m/s) :max (q 100 m/s))
-        :lifetime (spark-range :min (q 80 ms) :max (q 250 ms))
-        :size (spark-range :min (q 4 cm) :max (q 12 cm))
+        :speed (spark-range-endpoints :min (q 30 m/s) :max (q 100 m/s))
+        :lifetime (spark-range-endpoints :min (q 80 ms) :max (q 250 ms))
+        :size (spark-range-endpoints :min (q 4 cm) :max (q 12 cm))
         :intensity 20
         :spread-angle-degrees 90
         :streak-time (q 25 ms))
       :min-cull-distance 0
       :max-cull-distance (q 500 m))
-    :turrets (turrets-presentation
+    :turrets (turret-presentation
       :debug-status-text-offset (vector 0 0 (q 5 m))
       :death-explosion (copy-with default-explosion (:radius (q 20 m)) (:duration (q 1 s))))
-    :fighters (fighters-presentation
+    :fighters (fighter-presentation
       :death-explosion default-explosion)
-    :capital-ships (capital-ships-presentation
+    :capital-ships (capital-presentation
       :n-small-explosions 18
       :time-between-explosions (/ (q 500 ms) 17)
       :large-explosion-delay (q 150 ms)
@@ -123,40 +123,40 @@
         :fade-out-duration (q 150 ms)))))
 
 (define default-starfield
-  (starfield
-    :generation (generation
+  (starfield-settings
+    :generation (generation-settings
       :star-count 10000
       :random-seed 1337)
-    :star (star
+    :star (star-settings
       :scale 1
       :size-multiplier 1
       :global-brightness 8
       :colour-variation-strength 0.35
       :parallax-strength 0.01)
-    :galactic-band (galactic-band
+    :galactic-band (galactic-band-settings
       :strength 0.65
       :width-degrees 15)
-    :stellar-cluster (stellar-cluster
+    :stellar-cluster (stellar-cluster-settings
       :strength 0.12
       :width-degrees 4)
-    :dust-lane (dust-lane
+    :dust-lane (dust-lane-settings
       :strength 0.9
       :width-degrees 5
       :irregularity 0.7)
-    :bright-star (bright-star
+    :bright-star (bright-star-settings
       :fraction 0.01
       :size-multiplier 1.75
       :brightness-multiplier 2
       :shape-strength 0.25)
-    :twinkle (twinkle
+    :twinkle (twinkle-settings
       :strength 0.1
       :speed 0.35)
-    :galactic-haze (galactic-haze
+    :galactic-haze (galactic-haze-settings
       :strength 0.15
       :width-degrees 18)
-    :galactic-core (galactic-core
+    :galactic-core (galactic-core-settings
       :strength 0.65
       :width-degrees 32)
-    :nebular-knot (nebular-knot
+    :nebular-knot (nebular-knot-settings
       :strength 0.18
       :size-degrees 9)))

@@ -1,10 +1,10 @@
-(import "Libraries/constructors.scm" user-settings video-settings audio-settings)
+(import "Libraries/constructors.scm" game-settings-state video-settings audio-settings)
 (export preferences)
 (import "Settings/default-controls.scm" default-controls)
 
 ; Omit resolution to use the desktop size.
 (define preferences
-  (user-settings
+  (game-settings-state
     :video (video-settings
       :window-mode 'borderless
       :vsync #f
