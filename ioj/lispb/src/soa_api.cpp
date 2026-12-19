@@ -59,10 +59,7 @@ class SoaApiLowering : public CppIRBuilder {
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
 
-            auto const constructor{soas.equivalent_constructor[schema]};
-            auto const value{constructor
-                                 ? call(reference_type(intern_type(ctx.text(*constructor))), args)
-                                 : init_list(args, named_type("equivalent_type"))};
+            auto const value{init_list(args, named_type("equivalent_type"))};
             FunctionDefinition const function{
                 .name = this->name("operator[]"),
                 .return_type = named_type("equivalent_type"),

@@ -91,7 +91,6 @@
     (enum_array "enum-array" (schema_enum_properties schema_declaration declaration_form))
     (index "index" (schema_enum_array_properties))
     (equivalent_accessor "equivalent-accessor" (schema_soa_member_properties))
-    (equivalent_constructor "equivalent-constructor" (schema_soa_properties))
     (equivalent_member "equivalent-member" (schema_soa_member_properties))
     (equivalent_type "equivalent-type" (schema_soa_properties))
     (finite "finite" (schema_record_member_properties))

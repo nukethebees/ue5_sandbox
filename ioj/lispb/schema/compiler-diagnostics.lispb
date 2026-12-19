@@ -94,8 +94,6 @@
     "Packed record does not support native record member names or constraints")
   (diagnostic diagnostic_no_arguments record_initializer_must_be_a_brace_initializer_expression_list
     "Record initializer must be a brace initializer expression list")
-  (diagnostic diagnostic_no_arguments soa_equivalent_constructor_requires_an_equivalent_type
-    "SOA equivalent constructor requires an equivalent type")
   (diagnostic diagnostic_no_arguments soa_equivalent_member_mapping_requires_an_equivalent_type
     "SOA equivalent member mapping requires an equivalent type")
   (diagnostic diagnostic_no_arguments soa_equivalent_accessor_requires_a_member_mapping

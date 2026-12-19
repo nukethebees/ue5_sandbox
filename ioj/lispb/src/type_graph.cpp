@@ -349,12 +349,8 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
         case LanguageKeyword::table: {
             auto& rows{soas};
 
-            detail::append_defaults(rows.members,
-                                    rows.equivalent_type,
-                                    rows.equivalent_constructor,
-                                    rows.direct,
-                                    rows.columns,
-                                    rows.mapped);
+            detail::append_defaults(
+                rows.members, rows.equivalent_type, rows.direct, rows.columns, rows.mapped);
             break;
         }
         case LanguageKeyword::integer_scalar:

@@ -392,13 +392,6 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
             }
 
-            if (soas.equivalent_constructor[schema] &&
-                !is_valid(soas.equivalent_type.type(schema))) {
-                return diagnostics_
-                    .add<DiagnosticKind::soa_equivalent_constructor_requires_an_equivalent_type>(
-                        {});
-            }
-
             auto mapped_members{std::size_t{}};
 
             for (auto const member : soas.members[schema]) {

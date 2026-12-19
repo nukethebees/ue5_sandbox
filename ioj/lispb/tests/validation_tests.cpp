@@ -407,18 +407,16 @@ TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {
 INSTANTIATE_TEST_SUITE_P(
     Validation,
     IncompleteEquivalentType,
-    testing::Values(
-        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs Real :equivalent-member x))"},
-        InvalidSchemaTextCase{
-            "MissingMember",
-            "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
-            ":equivalent-accessor true))"},
-        InvalidSchemaTextCase{
-            "UnmappedMember",
-            "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
-            ":equivalent-member x) (column ys Real))"},
-        InvalidSchemaTextCase{"ConstructorWithoutType",
-                              "(table Rows :equivalent-constructor make_pair (column xs Real))"}),
+    testing::Values(InvalidSchemaTextCase{"MissingType",
+                                          "(table Rows (column xs Real :equivalent-member x))"},
+                    InvalidSchemaTextCase{
+                        "MissingMember",
+                        "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
+                        ":equivalent-accessor true))"},
+                    InvalidSchemaTextCase{
+                        "UnmappedMember",
+                        "(external-type Pair) (table Rows :equivalent-type Pair (column xs Real "
+                        ":equivalent-member x) (column ys Real))"}),
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace

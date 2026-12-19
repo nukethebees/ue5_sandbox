@@ -407,8 +407,6 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     auto equivalent_type_result{optional_type(*fields, P::equivalent_type)};
     RETURN_IF_ERROR(equivalent_type_result);
     records.equivalent_type.set(record_id, *equivalent_type_result);
-    ASSIGN_OR_RETURN(records.equivalent_constructor[record_id],
-                     optional_string(*fields, P::equivalent_constructor));
 
     return {};
 }

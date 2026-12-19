@@ -42,7 +42,6 @@ struct Soas {
     /* **************************************** */
     ListColumn<SoaColumnId, Indexing> members;
     TypeExpressions<Indexing> equivalent_type;
-    Column<std::optional<StringId>> equivalent_constructor;
 
     /* **************************************** */
     // Resolved tables
