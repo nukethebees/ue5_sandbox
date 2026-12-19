@@ -12,7 +12,6 @@ target_sources(ioj-soa-tests
   PRIVATE
     tests.cpp
     resolved_view_tests.cpp
-    src/types.cpp
 )
 set_source_files_properties(resolved_view_tests.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 target_include_directories(ioj-soa-tests

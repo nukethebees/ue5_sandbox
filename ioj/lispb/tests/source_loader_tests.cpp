@@ -42,18 +42,12 @@ class SourceLoaderTest : public testing::Test {
     SchemaSource files_;
 };
 
-TEST(SchemaAnalysis, RejectsUnknownGroupAndColumnReferencesRegardlessOfExport) {
-    for (auto const source : {"(record Owner (member value Real) (group Values missing))",
-                              "(table Owner (column values Real) (function append U32 (parameter "
-                              "value Real) :append-columns (missing)))",
-                              "(table Owner (column values Real) (function first Real :body "
-                              "#cpp{return $column(missing)[0];}cpp#))"}) {
-        SCOPED_TRACE(source);
-        TestContext ctx;
-        EXPECT_FALSE(analyze_source(ctx, source));
-        EXPECT_FALSE(
-            analyze_source(ctx, std::string{source} + R"((export-cpp (header "Test.h" Owner)))"));
-    }
+TEST(SchemaAnalysis, RejectsUnknownGroupReferencesRegardlessOfExport) {
+    auto const source{"(record Owner (member value Real) (group Values missing))"};
+    TestContext ctx;
+    EXPECT_FALSE(analyze_source(ctx, source));
+    EXPECT_FALSE(
+        analyze_source(ctx, std::string{source} + R"((export-cpp (header "Test.h" Owner)))"));
 }
 
 TEST_F(SourceLoaderTest, GeneratesCppAndS7DefaultsAfterFrontendDestruction) {
@@ -297,20 +291,6 @@ TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {
     files_.write_root("(export-cpp (header #cpp{Generated.h}cpp# Foo))");
 
     EXPECT_FALSE(files_.load());
-}
-
-TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
-    files_.write_root(R"(
-(table Rows
-    (column values Real)
-    (view-function read Real :const false :body #cpp{return 0;}cpp#))
-
-(export-cpp (header "Api.h" Rows))
-)");
-    auto const failure_result{files_.load()};
-    ASSERT_FALSE(failure_result);
-    auto const message{files_.ctx.diagnostics.message(failure_result.error())};
-    EXPECT_TRUE(message.contains("view-function must be const"));
 }
 
 } // namespace

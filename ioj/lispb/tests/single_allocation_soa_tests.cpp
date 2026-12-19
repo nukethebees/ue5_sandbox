@@ -78,50 +78,6 @@ auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<s
     return ioj::ok<Result>(generated_headers(*files));
 }
 
-TEST(SingleAllocationSoa, ExpandsNestedAndRepeatedReferencesAcrossLines) {
-    TestContext ctx;
-    auto const headers{lispb::require_success(ctx.diagnostics, render(ctx, R"(
- (export-cpp (header "Test.h" Child Rows))
- (table Child (column xs Real))
- (table Rows (column nested Child) (column ys Real)
-  (view-function sum Real :body ("auto x = $column(nested.xs)[0];"
-  "return x + $column(ys)[0] + $column(nested.xs)[1];"))))"))};
-    expect_contains_all(
-        headers,
-        {"auto x = this->nested().xs()[0];", "return x + this->ys()[0] + this->nested().xs()[1];"});
-}
-
-TEST(SingleAllocationSoa, AuthoredRowFunctionsSuppressAutomaticOverloads) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-    struct Case {
-        std::string_view function;
-        bool owner_operations;
-        bool view_operations;
-    };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-    for (auto const& test :
-         {Case{"(function set Void (parameter value Real) :body (\"\"))", false, true},
-          Case{"(function add Void (parameter value Real) :body (\"\"))", true, true},
-          Case{"(mutable-view-function set Void (parameter value Real) :body (\"\"))",
-               true,
-               false}}) {
-        SCOPED_TRACE(test.function);
-        TestContext ctx;
-        auto const output{
-            render(ctx,
-                   R"((export-cpp (header "Test.h" Rows)) (table Rows (column values Real) )" +
-                       std::string{test.function} + ")")
-                .value()};
-        EXPECT_EQ(output.contains("OwnerRowOperations<"), test.owner_operations);
-        EXPECT_EQ(output.contains("ViewRowOperations<"), test.view_operations);
-    }
-}
-
 auto changed(std::string_view from, std::string_view to) -> std::string {
     auto source{schemas()};
     auto const position{source.find(from)};

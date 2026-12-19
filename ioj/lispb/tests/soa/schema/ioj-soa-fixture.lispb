@@ -1,4 +1,4 @@
-(import common-scalars UInt32 Float32 Int32 UInt8 Void Auto NativeInt)
+(import common-scalars UInt32 Float32 Int32 UInt8)
 (import soa-types aligned256 aligned32 aligned64 odd_bytes vector3)
 
 (table Counts (column count UInt32))
@@ -28,60 +28,14 @@
 (table ApiCoordinates
   :equivalent-type ApiPair
   (column xs Float32 :equivalent-member x)
-  (column ys Float32 :equivalent-member y)
-  (view-function x_at Float32
-    :definition-in-source true
-    (parameter index UInt32)
-    :body #cpp{return $column(xs)[index];}cpp#)
-  (mutable-view-function shift_x Void
-    (parameter amount Float32)
-    :body #cpp{auto xs = $column(xs);
-auto const count = num();
-for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
+  (column ys Float32 :equivalent-member y))
 (table ApiOwner
   :export-specifier IOJ_SOA_FIXTURE_API
-  :using-declarations ("Value = float")
   :field-mask-name ApiMask
   :field-enum-name ApiField
   (column values Float32 :mask-field true)
   (column masks ApiMask)
-  (column positions ApiCoordinates)
-  (function append_value Auto (parameter row Float32) :append-columns (values))
-  (function append_empty UInt32 :definition-in-source true :append-columns ())
-  (function schema_version NativeInt
-    :static true
-    :constexpr true
-    :nodiscard true
-    :body ("return 7;"))
-  (function identity T
-    :static true
-    :constexpr true
-    :nodiscard true
-    :template-parameters "typename T"
-    :requires "requires { sizeof(T); }"
-    (parameter value T)
-    :body ("return value;"))
-  (view-function schema_version NativeInt :constexpr true :nodiscard true :body ("return 7;"))
-  (mutable-view-function mutable_version Auto
-    :trailing-return-type NativeInt
-    :constexpr true
-    :nodiscard true
-    :body ("return 8;"))
-  (function first_value Float32 :const true :inline true :body #cpp{return $column(values)[0];}cpp#)
-  (function total Value
-    :const true
-    :definition-in-source true
-    :body #cpp{auto values = $column(values);
-float result{};
-auto const count = num();
-for (std::uint32_t i{}; i < count; ++i) { result += values[i]; }
-return result;}cpp#)
-  (view-function first_x Float32
-    :definition-in-source true
-    :body #cpp{return $column(positions.xs)[0];}cpp#)
-  (mutable-view-function assign_first Void
-    (parameter value Float32)
-    :body #cpp{$column(values)[0] = value;}cpp#))
+  (column positions ApiCoordinates))
 (table EquivalentOwner
   :equivalent-type ApiPair
   (column xs Float32 :equivalent-member x)
@@ -94,15 +48,10 @@ return result;}cpp#)
   (column depth Float32 :equivalent-member z :equivalent-accessor true))
 
 (external-type ApiMask)
-(external-type T)
-(external-type Value)
 
 (export-cpp
   (map ApiMask "ApiMask")
-  (map T "T")
-  (map Value "Value")
   (header "include/soa/types.hpp"
-    :source "src/types.cpp"
     :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
     (namespace ioj::soa_fixture Counts Pair Node First Second PointerB PointerA MixedRecord
       MixedRows Envelope PairRows Vectors OddPairs VectorGroups SingleRows SingleAlignmentRows

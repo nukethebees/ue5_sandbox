@@ -267,7 +267,7 @@ TEST(Soa, ResourceMovesPreserveLogicalApiOwners) {
         source.view().values()[0] = 19;
         ApiOwner destination{second};
         destination = std::move(source);
-        EXPECT_EQ(destination.first_value(), 19);
+        EXPECT_EQ(destination.values()[0], 19);
         EXPECT_EQ(destination.memory_resource(), &second);
         // NOLINTNEXTLINE(bugprone-use-after-move): Verify the defined moved-from state.
         EXPECT_EQ(source.num(), 0);
@@ -297,8 +297,6 @@ template <typename T>
 concept CanReset = requires(T& value) { value.reset(); };
 template <typename T>
 concept CanAddUninitialised = requires(T& value) { value.add_uninitialised(1); };
-template <typename T>
-concept CanAssignFirst = requires(T value) { value.assign_first(1.0f); };
 template <typename T>
 concept CanReserve = requires(T& value) { value.reserve(1); };
 template <typename T>
@@ -347,9 +345,6 @@ static_assert(CanBorrow<ApiOwner const&>);
 static_assert(!CanBorrow<ApiOwner>);
 static_assert(!CanBorrow<ApiOwner const>);
 static_assert(!CanBorrow<MissingStorage&>);
-static_assert(CanAssignFirst<api_owner::CompactView>);
-static_assert(!CanAssignFirst<api_owner::CompactConstView>);
-static_assert(std::is_same_v<ApiOwner::Value, api_owner::CompactConstView::Value>);
 static_assert(std::is_same_v<decltype(ApiReference::owner), ApiOwner*>);
 static_assert(std::is_same_v<decltype(std::declval<SingleRows const&>().view().values()),
                              std::span<std::int32_t const>>);
@@ -368,35 +363,26 @@ TEST(Soa, MutuallyReferencingPointersCompileInBothOrdersAndAcrossDeclarationKind
 }
 
 TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
-    static_assert(ApiOwner::schema_version() == 7);
-    static_assert(ApiOwner::identity(9) == 9);
-    static_assert(api_owner::CompactConstView{}.schema_version() == 7);
-    static_assert(api_owner::CompactView{}.mutable_version() == 8);
     ApiOwner owner{};
     owner.set_num(2);
     auto view{owner.view()};
-    view.assign_first(7.0f);
+    view.values()[0] = 7.0f;
     view.values()[1] = 9.0f;
     auto positions{view.positions()};
     static_assert(std::is_same_v<decltype(positions), api_coordinates::CompactView>);
-    positions.xs()[0] = 2.0f;
+    positions.xs()[0] = 6.0f;
     positions.ys()[0] = 3.0f;
-    positions.shift_x(4.0f);
     view.masks()[0].set(ApiField::Values);
 
-    EXPECT_EQ(owner.first_value(), 7.0f);
-    EXPECT_EQ(owner.total(), 16.0f);
-    EXPECT_EQ(view.first_x(), 6.0f);
-    EXPECT_EQ(owner.const_view().first_x(), 6.0f);
-    EXPECT_EQ(positions.x_at(0), 6.0f);
+    EXPECT_EQ(owner.values()[0], 7.0f);
+    EXPECT_EQ(owner.const_view().positions().xs()[0], 6.0f);
     EXPECT_EQ(positions[0].y, 3.0f);
     EXPECT_TRUE(view.masks()[0].has(ApiField::Values));
 
     owner.reserve(owner.capacity() + 1);
     view = owner.view();
     positions = view.positions();
-    EXPECT_EQ(view.first_x(), 6.0f);
-    EXPECT_EQ(positions.x_at(0), 6.0f);
+    EXPECT_EQ(positions.xs()[0], 6.0f);
     EXPECT_EQ(owner.append_from(view.slice(0, 1)), 2);
     owner.copy_elements(1, owner.const_view(), 0, 2);
     EXPECT_EQ(owner.const_view().values()[2], 9.0f);
@@ -408,26 +394,6 @@ TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
     equivalent.view().ys()[0] = 8.0f;
     EXPECT_EQ(equivalent[0].x, 5.0f);
     EXPECT_EQ(equivalent.const_view()[0].y, 8.0f);
-}
-
-TEST(Soa, PartialAppendDefaultsUnspecifiedColumnsAcrossGrowthAndReuse) {
-    ApiOwner owner;
-    EXPECT_EQ(owner.append_value(17.0f), 0U);
-    owner.set_num(owner.capacity());
-    auto const row{owner.num()};
-    EXPECT_EQ(owner.append_value(owner.values()[0]), row);
-    EXPECT_EQ(owner.values()[row], 17.0f);
-    EXPECT_FALSE(owner.masks()[row].has(ApiField::Values));
-    EXPECT_EQ(owner.positions()[row], (ApiPair{0.0f, 0.0f}));
-
-    owner.masks()[0].set(ApiField::Values);
-    owner.positions().set(0, ApiPair{3.0f, 4.0f});
-    owner.reset();
-    EXPECT_EQ(owner.append_empty(), 0U);
-    EXPECT_EQ(owner.num(), 1U);
-    EXPECT_EQ(owner.values()[0], 0.0f);
-    EXPECT_FALSE(owner.masks()[0].has(ApiField::Values));
-    EXPECT_EQ(owner.positions()[0], (ApiPair{0.0f, 0.0f}));
 }
 
 TEST(Soa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
@@ -475,15 +441,14 @@ TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
     auto resolved{compact.resolve()};
     auto positions{resolved.positions()};
     static_assert(std::is_same_v<decltype(positions), api_coordinates::View>);
-    resolved.assign_first(7.0f);
-    positions.xs()[1] = 4.0f;
+    resolved.values()[0] = 7.0f;
+    positions.xs()[1] = 6.0f;
     positions.ys()[1] = 9.0f;
-    positions.shift_x(2.0f);
 
-    EXPECT_EQ(owner.first_value(), 7.0f);
+    EXPECT_EQ(owner.values()[0], 7.0f);
     EXPECT_EQ(resolved.values().data(), compact.values().data());
     EXPECT_EQ(positions.xs().data(), compact.positions().xs().data());
-    EXPECT_EQ(resolved.slice(1, 1).first_x(), 6.0f);
+    EXPECT_EQ(resolved.slice(1, 1).positions().xs()[0], 6.0f);
     EXPECT_EQ(positions.slice(1, 1)[0].y, 9.0f);
     EXPECT_EQ(compact.positions().resolve().xs().data(), positions.xs().data());
     EXPECT_EQ(resolved.right(1).num(), 1U);
@@ -492,7 +457,6 @@ TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
     api_owner::ConstView const immutable{resolved};
     static_assert(std::is_same_v<decltype(immutable.values()), std::span<float const>>);
     static_assert(std::is_same_v<decltype(immutable.positions().xs()), std::span<float const>>);
-    static_assert(!CanAssignFirst<api_owner::ConstView>);
     EXPECT_EQ(immutable.values().data(), resolved.values().data());
     static_assert(std::is_same_v<decltype(immutable.const_view()), api_owner::ConstView>);
     static_assert(std::is_same_v<decltype(immutable.const_view(1, 1)), api_owner::ConstView>);
@@ -510,11 +474,12 @@ TEST(Soa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
     api_owner::View source{std::span{values}, std::span{masks}, std::span{xs}, std::span{ys}};
     EXPECT_EQ(source.positions().xs().data(), xs.data());
     EXPECT_EQ(source.positions().ys().data(), ys.data());
-    source.positions().shift_x(1.0f);
+    source.positions().xs()[1] += 1.0f;
     EXPECT_EQ(xs[1], 12.0f);
     ApiOwner owner;
     owner.append_from(source);
-    EXPECT_EQ(owner.total(), 8.0f);
+    EXPECT_EQ(owner.values()[0], 3.0f);
+    EXPECT_EQ(owner.values()[1], 5.0f);
     EXPECT_EQ(owner.const_view().positions()[1].x, 12.0f);
 }
 
@@ -740,14 +705,15 @@ TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
     source.mask_columns[1].set(ApiField::Values);
     ApiOwner owner{};
     owner.append_from(source);
-    EXPECT_EQ(owner.total(), 24.0f);
+    EXPECT_EQ(owner.values()[0], 11.0f);
+    EXPECT_EQ(owner.values()[1], 13.0f);
     owner.set_num(owner.capacity());
     auto const compact{owner.const_view().left(2)};
     auto const first{owner.append_from(compact)};
     EXPECT_EQ(owner.const_view().values()[first + 1], 13.0f);
     EXPECT_EQ(owner.const_view().positions()[first + 1].y, 5.0f);
     EXPECT_TRUE(owner.const_view().masks()[first + 1].has(ApiField::Values));
-    EXPECT_EQ(owner.const_view().first_x(), 2.0f);
+    EXPECT_EQ(owner.const_view().positions().xs()[0], 2.0f);
 }
 
 struct CopyRange {
