@@ -13,7 +13,6 @@ target_sources(lispb
     src/environment_guard.cpp
     src/environments.cpp
     src/include.cpp
-    src/modules.cpp
     src/node_list_builder.cpp
     src/render_context.cpp
     src/render_state.cpp

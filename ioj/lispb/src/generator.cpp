@@ -17,7 +17,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/modules.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
@@ -233,10 +232,10 @@ auto scheme_constructors(Diagnostics& diagnostics,
                       exports + ")\n\n" + source);
 }
 
-auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<ModuleId>> {
-    using Result = ErrorOr<std::vector<ModuleId>>;
+auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileId>> {
+    using Result = ErrorOr<std::vector<CppFileId>>;
     ModuleLowering emitter{ir};
-    std::vector<ModuleId> result;
+    std::vector<CppFileId> result;
     detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output)};
     for (auto const& header : ctx.output.headers) {
         ++ctx.header.value;
@@ -286,25 +285,6 @@ auto ModuleLowerer::lower_modules(CppExport output) -> ErrorOr<std::vector<Modul
     return ok<Result>(std::move(result));
 }
 
-auto ModuleRenderer::schema_files(std::span<ModuleId const> modules) -> std::vector<CppFileId> {
-    std::vector<CppFileId> result;
-
-    for (auto const module : modules) {
-        auto const row{ir.modules.index(module)};
-
-        for (auto const file : {ir.modules.header[row], ir.modules.source[row]}) {
-            if (file.value) {
-                auto& flags{ir.files.flags[ir.files.index(file)]};
-                flags.set_clang_format_off(false);
-                flags.set_format_generated(true);
-                result.push_back(file);
-            }
-        }
-    }
-
-    return result;
-}
-
 auto ModuleRenderer::render_files(std::span<CppFileId const> files)
     -> ErrorOr<std::vector<GeneratedFile>> {
     using Result = ErrorOr<std::vector<GeneratedFile>>;
@@ -330,11 +310,6 @@ auto ModuleRenderer::render_files(std::span<CppFileId const> files)
     }
 
     return ok<Result>(std::move(result));
-}
-
-auto ModuleRenderer::render_modules(std::span<ModuleId const> modules)
-    -> ErrorOr<std::vector<GeneratedFile>> {
-    return render_files(schema_files(modules));
 }
 
 auto FileFormatter::format_files(std::span<GeneratedFile> files) -> DiagnosticId {

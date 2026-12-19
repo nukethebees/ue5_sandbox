@@ -475,15 +475,6 @@ auto SchemaAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<cpp
 
     cpp::FileOptions file_options;
     ASSIGN_OR_RETURN(file_options.header, text_id(fields.positional(0), "header path"));
-    file_options.name = file_options.header;
-
-    if (auto source{fields.optional(P::source)}) {
-        ASSIGN_OR_RETURN(file_options.source, text_id(*source, "source"));
-        if (!file_options.source.value) {
-            return err<Result>(diagnostics.add<DiagnosticKind::module_source_must_not_be_empty>(
-                {}, str(file_options.name)));
-        }
-    }
 
     ASSIGN_OR_RETURN(file_options.prelude_lines, cpp_lines_or(fields, P::prelude));
     ASSIGN_OR_RETURN(file_options.epilogue_lines, cpp_lines_or(fields, P::epilogue));
@@ -1321,7 +1312,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
                 forms.token_span(tokens, form), "namespace"));
         }
 
-        ASSIGN_OR_RETURN(settings->namespace_name, analyze_namespace(body[1], settings->name));
+        ASSIGN_OR_RETURN(settings->namespace_name, analyze_namespace(body[1], settings->header));
         names = body.subspan(2);
     }
 

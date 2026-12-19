@@ -1,7 +1,6 @@
 #include "declaration_emission.h"
 #include "lowering.h"
 #include "lowering_context.h"
-#include "lowering_utils.h"
 #include "record_reader_lowering.h"
 
 #include <lispb/cpp/cpp_file_definition.h>
@@ -9,7 +8,6 @@
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/include_style.h>
-#include <lispb/cpp/modules.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
@@ -32,35 +30,27 @@ class ModuleAssembler : public CppIRBuilder {
 
     auto assemble_module(LoweringContext& ctx,
                          FileOptions const& settings,
-                         std::span<DeclarationEmission> emissions) -> std::vector<ModuleId> {
+                         std::span<DeclarationEmission> emissions) -> std::vector<CppFileId> {
         auto const has_output{
             std::ranges::any_of(emissions, [](DeclarationEmission const& emission) {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
                        !emission.header_immediate_global.empty() ||
-                       !emission.header_global.empty() || !emission.source.empty() ||
-                       !emission.reader_declarations.empty();
+                       !emission.header_global.empty() || !emission.reader_declarations.empty();
             })};
         if (!has_output) {
             return {};
         }
 
         auto header{node_list()};
-        auto source{node_list()};
         header.add(include_dependencies(), 2);
 
         if (!settings.prelude_lines.empty()) {
             header.add(raw_lines(settings.prelude_lines), 2);
         }
 
-        if (settings.source.value) {
-            source.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted), 2);
-            source.add(include_dependencies(), 2);
-        }
-
         bool format_generated{};
         auto header_declarations{node_list()};
         auto header_sections{node_list()};
-        auto source_definitions{node_list()};
         auto header_global{node_list()};
         auto reader_declarations{node_list()};
         std::vector<StringId> reader_includes{store_text("ioj/s7/record_reader.h")};
@@ -81,7 +71,6 @@ class ModuleAssembler : public CppIRBuilder {
             has_header = false;
         };
 
-        bool has_source{};
         bool has_header_global{};
 
         for (auto& emission : emissions) {
@@ -119,20 +108,10 @@ class ModuleAssembler : public CppIRBuilder {
                 has_header_global = true;
             }
 
-            if (!emission.source.empty()) {
-                if (has_source) {
-                    source_definitions.new_lines(2);
-                }
-
-                source_definitions.append(std::move(emission.source));
-                has_source = true;
-            }
-
             format_generated = format_generated || emission.format_generated;
         }
 
         flush_header_declarations();
-        auto source_nodes{source_definitions.build()};
         header.append(header_sections.build());
         header.append(header_global.build());
 
@@ -140,32 +119,17 @@ class ModuleAssembler : public CppIRBuilder {
             header.add(raw_lines(settings.epilogue_lines), 2);
         }
 
-        if (settings.namespace_name.value) {
-            if (!source_nodes.empty()) {
-                source.add(namespace_node(settings.namespace_name, std::move(source_nodes)));
-            }
-        } else {
-            source.append(std::move(source_nodes));
-        }
-
         CppFileFlags file_flags;
         file_flags.set_clang_format_off(!format_generated);
         file_flags.set_format_generated(format_generated);
         auto const header_file{
             add_file({.path = settings.header, .nodes = header.build(), .flags = file_flags})};
-        CppFileId source_file;
-
-        if (auto const path{settings.source}; path.value) {
-            file_flags.set_pragma_once(false);
-            source_file = add_file({.path = path, .nodes = source.build(), .flags = file_flags});
-        }
-
-        std::vector<ModuleId> modules{append_module(settings.name, header_file, source_file)};
+        std::vector<CppFileId> files{header_file};
 
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
             auto reader{node_list()};
-            reader.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
+            reader.add(include(ctx.output.headers[ctx.header].include_path, IncludeStyle::quoted));
             reader.add(include_dependencies());
 
             for (auto const include_value : reader_includes) {
@@ -178,11 +142,10 @@ class ModuleAssembler : public CppIRBuilder {
             auto const file{add_file({.path = store_text(reader_path),
                                       .nodes = reader.build(),
                                       .flags = CppFileDefinition::formatted_header})};
-            modules.push_back(
-                append_module(store_text(ctx.text(settings.name) + "Reader"), file, {}));
+            files.push_back(file);
         }
 
-        return modules;
+        return files;
     }
 };
 
@@ -190,7 +153,7 @@ class ModuleAssembler : public CppIRBuilder {
 
 auto assemble_module(LoweringContext& ctx,
                      FileOptions const& settings,
-                     std::span<DeclarationEmission> emissions) -> std::vector<ModuleId> {
+                     std::span<DeclarationEmission> emissions) -> std::vector<CppFileId> {
     return ModuleAssembler{ctx.ir}.assemble_module(ctx, settings, emissions);
 }
 

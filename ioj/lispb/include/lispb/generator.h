@@ -27,17 +27,13 @@ struct ModuleLowerer {
     TypeGraph const& graph;
     SemanticModel const& semantic;
 
-    auto lower_modules(CppExport output) -> ErrorOr<std::vector<ModuleId>>;
+    auto lower_modules(CppExport output) -> ErrorOr<std::vector<CppFileId>>;
 };
 
 struct ModuleRenderer {
     Diagnostics& diagnostics;
     CppIR& ir;
 
-    auto render_modules(std::span<ModuleId const> modules) -> ErrorOr<std::vector<GeneratedFile>>;
-
-  private:
-    auto schema_files(std::span<ModuleId const> modules) -> std::vector<CppFileId>;
     auto render_files(std::span<CppFileId const> files) -> ErrorOr<std::vector<GeneratedFile>>;
 };
 

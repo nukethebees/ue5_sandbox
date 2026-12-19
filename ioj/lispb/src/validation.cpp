@@ -185,17 +185,15 @@ class Validator {
     auto validate_settings(cpp::FileOptions const& settings) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        RETURN_IF_ERROR(require_value(text(settings.name), "Module name"));
-
         if (text(settings.header).empty()) {
             return diagnostics_.add<DiagnosticKind::module_header_must_not_be_empty>(
-                {}, text(settings.name));
+                {}, text(settings.header));
         }
 
         if (settings.namespace_name.value) {
             RETURN_IF_ERROR(require_qualified_identifier(
                 settings.namespace_name,
-                std::format("Module '{}' namespace", text(settings.name))));
+                std::format("Module '{}' namespace", text(settings.header))));
         }
 
         return {};
@@ -588,7 +586,7 @@ class Validator {
                 if (!local_generated_names.insert(generated_name).second || soa_collision ||
                     helper_collision || namespace_collision) {
                     return diagnostics_.add<DiagnosticKind::generated_cpp_name_collision_in_module>(
-                        {}, text(settings.name), text(generated_name));
+                        {}, text(settings.header), text(generated_name));
                 }
             }
 
@@ -656,13 +654,9 @@ class Validator {
         for (auto const& header : output.headers) {
             auto const& file{header.file};
             RETURN_IF_ERROR(validate_settings(file));
-            for (auto path : {file.header, file.source}) {
-                if (path.value &&
-                    !output_paths.insert(output_path_key(std::filesystem::path{text(path)}))
-                         .second) {
-                    return diagnostics_.add<DiagnosticKind::duplicate_generated_output_path>(
-                        {}, text(path));
-                }
+            auto const path{text(file.header)};
+            if (!output_paths.insert(output_path_key(std::filesystem::path{path})).second) {
+                return diagnostics_.add<DiagnosticKind::duplicate_generated_output_path>({}, path);
             }
             RETURN_IF_ERROR(validate_output(header, generated_names, types));
         }

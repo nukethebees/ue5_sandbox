@@ -29,10 +29,6 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     return result;
 }
 
-auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> std::string {
-    return module_include_path(ctx.text(settings.header));
-}
-
 auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
     auto const& members{ctx.semantic.children};
     auto const element{ctx.resolve(members.type[member])};

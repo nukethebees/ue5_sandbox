@@ -21,7 +21,7 @@ namespace lispb::cpp::detail {
 
 auto assemble_module(LoweringContext& ctx,
                      FileOptions const& settings,
-                     std::span<DeclarationEmission> emissions) -> std::vector<ModuleId>;
+                     std::span<DeclarationEmission> emissions) -> std::vector<CppFileId>;
 auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
 auto lower_packed_value(LoweringContext& ctx, TypeId semantic_type) -> DeclarationEmission;
 auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission>;

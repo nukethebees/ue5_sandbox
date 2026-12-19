@@ -256,8 +256,6 @@
   (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
   (diagnostic diagnostic_string module_header_must_not_be_empty
     "Module '{}' header must not be empty")
-  (diagnostic diagnostic_string module_source_must_not_be_empty
-    "Module '{}' source must not be empty")
   (diagnostic diagnostic_string requires_a_boolean_initializer "{} requires a boolean initializer")
   (diagnostic diagnostic_string requires_an_integer_initializer "{} requires an integer initializer")
   (diagnostic diagnostic_string integer_initializer_is_out_of_range

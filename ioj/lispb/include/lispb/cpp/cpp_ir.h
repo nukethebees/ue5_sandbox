@@ -46,7 +46,6 @@
 #include <lispb/cpp/literals.h>
 #include <lispb/cpp/member_exprs.h>
 #include <lispb/cpp/member_initializers.h>
-#include <lispb/cpp/modules.h>
 #include <lispb/cpp/names.h>
 #include <lispb/cpp/namespaces.h>
 #include <lispb/cpp/node_id.h>
@@ -122,7 +121,6 @@ class CppIR {
     Strings& strings;
     CppTypes& types;
     CppFiles files;
-    Modules modules;
 
     auto node_list() -> NodeListBuilder { return NodeListBuilder{*this}; }
     auto store_text(std::string_view value) -> StringId;

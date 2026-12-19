@@ -120,7 +120,6 @@
     (s7_constructors "s7-constructors" (reserved_macro_name declaration_form))
     (sentinel "sentinel" (schema_enumerator_properties))
     (serialized_name "serialized-name" (schema_enumerator_properties))
-    (source "source" (cpp_header_properties))
     (rvalue_reference "rvalue-reference" (type_form))
     (tag "tag"
       (schema_tagged_union_declarations schema_s7_projection_properties schema_s7_array_properties))

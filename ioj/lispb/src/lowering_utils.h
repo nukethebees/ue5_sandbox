@@ -29,5 +29,4 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
 auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId;
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;
 
-auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> std::string;
 }

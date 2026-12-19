@@ -12,9 +12,7 @@ namespace lispb::cpp {
 auto module_include_path(std::string_view header) -> std::string;
 
 struct FileOptions {
-    StringId name;
     StringId header;
-    StringId source;
     StringId namespace_name;
     std::vector<StringId> prelude_lines;
     std::vector<StringId> epilogue_lines;

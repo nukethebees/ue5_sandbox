@@ -119,11 +119,11 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, graph, semantic};
-    auto const modules{lowerer.lower_modules(std::move(*output))};
-    RETURN_IF_ERROR(modules);
+    auto const headers{lowerer.lower_modules(std::move(*output))};
+    RETURN_IF_ERROR(headers);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};
-    auto rendered{renderer.render_modules(*modules)};
+    auto rendered{renderer.render_files(*headers)};
     RETURN_IF_ERROR(rendered);
 
     Compilation compilation;

@@ -16,7 +16,6 @@ struct DeclarationEmission {
     Nodes header_prefix;
     Nodes header;
     Nodes header_immediate_global;
-    Nodes source;
     Nodes header_global;
     Nodes reader_declarations;
     std::vector<StringId> reader_includes;

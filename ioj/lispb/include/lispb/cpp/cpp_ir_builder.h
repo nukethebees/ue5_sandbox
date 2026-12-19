@@ -140,10 +140,6 @@ class CppIRBuilder {
 
     void merge_adjacent_namespaces(CppFileId file) { ir_.merge_adjacent_namespaces(file); }
 
-    ModuleId append_module(StringId name, CppFileId header = {}, CppFileId source = {}) {
-        return ir_.modules.append(name, header, source);
-    }
-
     std::string_view text_view(StringId id) const { return ir_.strings.view(id); }
 
     StringId store_text(std::string_view value) { return ir_.store_text(value); }
