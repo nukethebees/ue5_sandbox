@@ -50,7 +50,7 @@ TEST(Lowering, EncodedFieldDoesNotRequireTheStandaloneScalarDefinition) {
 }
 
 TEST(Lowering, OrdersByValueMembersIndependentlyOfPointerRequestOrder) {
-    for (auto order : {"A B", "B A"}) {
+    for (auto order : {"a b", "b a"}) {
         SCOPED_TRACE(order);
         TestContext ctx;
         auto const analyzed{analyze_ok(ctx,
@@ -184,7 +184,7 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
 )")};
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.message(analyzed.error()),
-              "Enum 'State' formatter requires the to-string helper");
+              "Enum 'state' formatter requires the to-string helper");
 }
 
 } // namespace

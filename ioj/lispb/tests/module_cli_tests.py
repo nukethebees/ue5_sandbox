@@ -129,7 +129,7 @@ class ModuleTests(unittest.TestCase):
         for conflict in ["(import right value)", "(record value)",
                          "(defmacro declare () '(record value)) (declare)"]:
             with self.subTest(conflict=conflict):
-                self.write("entry", f"(import left Value) {conflict}")
+                self.write("entry", f"(import left value) {conflict}")
                 self.invoke("--compile", "entry", "left", "right", error="duplicate binding 'value'")
 
     def test_evaluated_bounds_and_widths_match_literal_layout(self):
@@ -137,10 +137,10 @@ class ModuleTests(unittest.TestCase):
             self.write("values", f"""
                 (define low -2)
                 (define high 3)
-                (integer-scalar Q :signed true :bit-width 8 :minimum {low} :maximum {high})
-                (integer-scalar Index :signed false :bit-width {width})
-                (packed-record Flags (member index Index))
-                (export-cpp (header "Values.h" Q Index Flags))
+                (integer-scalar q :signed true :bit-width 8 :minimum {low} :maximum {high})
+                (integer-scalar index :signed false :bit-width {width})
+                (packed-record flags (member index index))
+                (export-cpp (header "Values.h" q index flags))
             """)
             self.invoke("--compile", "values")
             return (self.root / "Values.h").read_bytes()

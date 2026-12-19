@@ -233,7 +233,7 @@ TEST(Validation, RejectsInvalidEnumDefinitions) {
         K::EnumDomainOverflow);
     expect_invalid_schema("(enum mode (value value) (value value))", K::ContainsDuplicateName);
     expect_invalid_schema(R"((enum mode (value bad.name)) (export-cpp (header "Mode.h" mode)))",
-                          K::MustBeACppIdentifier);
+                          K::InvalidLogicalIdentifier);
 }
 
 struct EnumValueCase {
@@ -276,17 +276,17 @@ INSTANTIATE_TEST_SUITE_P(
     Validation,
     EnumDomainValidation,
     testing::Values(
-        EnumDomainCase{"InsufficientUnsignedWidth", 2, {{"Zero", 0}, {"Seven", 7}}, {}},
-        EnumDomainCase{"SufficientUnsignedWidth", 3, {{"Zero", 0}, {"Seven", 7}}, "std::uint8_t"},
-        EnumDomainCase{"InsufficientSignedWidth", 3, {{"Negative", -1}, {"Seven", 7}}, {}},
-        EnumDomainCase{"SufficientSignedWidth", 4, {{"Negative", -1}, {"Seven", 7}}, "std::int8_t"},
-        EnumDomainCase{"ByteLimit", std::nullopt, {{"Maximum", 255}}, "std::uint8_t"},
-        EnumDomainCase{"AboveByteLimit", std::nullopt, {{"Maximum", 256}}, "std::uint16_t"},
+        EnumDomainCase{"InsufficientUnsignedWidth", 2, {{"zero", 0}, {"seven", 7}}, {}},
+        EnumDomainCase{"SufficientUnsignedWidth", 3, {{"zero", 0}, {"seven", 7}}, "std::uint8_t"},
+        EnumDomainCase{"InsufficientSignedWidth", 3, {{"negative", -1}, {"seven", 7}}, {}},
+        EnumDomainCase{"SufficientSignedWidth", 4, {{"negative", -1}, {"seven", 7}}, "std::int8_t"},
+        EnumDomainCase{"ByteLimit", std::nullopt, {{"maximum", 255}}, "std::uint8_t"},
+        EnumDomainCase{"AboveByteLimit", std::nullopt, {{"maximum", 256}}, "std::uint16_t"},
         EnumDomainCase{
-            "SignedByteLimits", std::nullopt, {{"Minimum", -128}, {"Maximum", 127}}, "std::int8_t"},
+            "SignedByteLimits", std::nullopt, {{"minimum", -128}, {"maximum", 127}}, "std::int8_t"},
         EnumDomainCase{"AboveSignedByteLimit",
                        std::nullopt,
-                       {{"Minimum", -128}, {"Maximum", 128}},
+                       {{"minimum", -128}, {"maximum", 128}},
                        "std::int16_t"}),
     [](testing::TestParamInfo<EnumDomainCase> const& info) { return info.param.name; });
 
@@ -297,11 +297,11 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
         K kind;
     };
     for (auto test :
-         {Case{":minimum 0 :maximum 7 :bit-width 3 (code Invalid :value 8)",
+         {Case{":minimum 0 :maximum 7 :bit-width 3 (code invalid :value 8)",
                K::BitWidthIsSmallerThanTheRequiredBits},
           Case{":minimum -1 :maximum 10", K::UnsignedDomainContainsANegativeValue},
-          Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::HasDuplicateCode},
-          Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::HasDuplicateCodeValue}}) {
+          Case{":bit-width 4 (code a :value 0) (code a :value 1)", K::HasDuplicateCode},
+          Case{":bit-width 4 (code a :value 0) (code b :value 0)", K::HasDuplicateCodeValue}}) {
         TestContext ctx;
         auto parsed{
             analyze_source(ctx, std::format("(integer-scalar index :signed false {})", test.body))};

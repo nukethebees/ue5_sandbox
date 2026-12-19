@@ -91,7 +91,7 @@ TEST(RecordLowering, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
         auto const result{scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.exports)};
         ASSERT_FALSE(result);
         EXPECT_EQ(ctx.diagnostics.kind(result.error()), DiagnosticKind::UnsupportedS7Constructor);
-        EXPECT_TRUE(ctx.diagnostics.message(result.error()).contains("Config"));
+        EXPECT_TRUE(ctx.diagnostics.message(result.error()).contains("config"));
     }
 }
 
