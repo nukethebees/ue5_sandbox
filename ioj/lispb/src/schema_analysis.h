@@ -123,7 +123,7 @@ struct SchemaAnalyzer {
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<SchemaInitializer>;
 
-    auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
+    auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId>;
     auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;

@@ -363,8 +363,8 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
     std::unreachable();
 }
 
-auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
-    using Result = ErrorOr<SoaColumnId>;
+auto SchemaAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
+    using Result = DiagnosticId;
 
     auto fields{read_fields(form, LanguageKeyword::column, 2, is_schema_soa_member_properties)};
     RETURN_IF_ERROR(fields);
@@ -377,12 +377,15 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
     RETURN_IF_ERROR(type_result);
     soas.column_type.set(column, *type_result);
 
-    ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
-                     optional_string(*fields, P::equivalent_member, &SchemaAnalyzer::symbol));
+    if (auto const mapping{fields->optional(P::equivalent_member)}) {
+        ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
+                         symbol(*mapping, "equivalent-member"));
+    }
+
     ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
                      boolean_or(*fields, P::equivalent_accessor));
 
-    return ok<Result>(column);
+    return {};
 }
 
 auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> DiagnosticId {
@@ -392,21 +395,20 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
         form, LanguageKeyword::table, 1, is_schema_soa_properties, is_schema_soa_declarations)};
     RETURN_IF_ERROR(fields);
 
-    std::vector<SoaColumnId> members;
+    auto& soas{graph.soas};
+    auto const start{soas.column_name.size()};
 
     for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::column) {
-            ASSIGN_OR_RETURN(members.emplace_back(), analyze_column(declaration));
+            RETURN_IF_ERROR(analyze_column(declaration));
         }
     }
 
-    auto& records{graph.soas};
-
-    records.members.set(record_id, members);
+    soas.member_ranges[record_id] = declaration_range(start, soas.column_name.size());
 
     auto equivalent_type_result{optional_type(*fields, P::equivalent_type)};
     RETURN_IF_ERROR(equivalent_type_result);
-    records.equivalent_type.set(record_id, *equivalent_type_result);
+    soas.equivalent_type.set(record_id, *equivalent_type_result);
 
     return {};
 }

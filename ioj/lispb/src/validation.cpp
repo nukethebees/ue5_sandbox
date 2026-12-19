@@ -479,14 +479,14 @@ class Validator {
             RETURN_IF_ERROR(
                 require_identifier(soa_namespace_name(schema_name), ctx + " namespace"));
 
-            if (soas.members[schema].empty()) {
+            if (soas.members(schema).empty()) {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
             }
 
             auto mapped_members{std::size_t{}};
 
-            for (auto const member : soas.members[schema]) {
-                if (soas.column_equivalent_member[member]) {
+            for (auto const member : soas.members(schema)) {
+                if (soas.column_equivalent_member[member].value) {
                     ++mapped_members;
                     if (!is_valid(soas.equivalent_type.type(schema))) {
                         return diagnostics_
@@ -521,7 +521,7 @@ class Validator {
                 }
             }
 
-            if (mapped_members != 0 && mapped_members != soas.direct[schema].size()) {
+            if (mapped_members != 0 && mapped_members != soas.member_ranges[schema].count) {
                 return diagnostics_
                     .add<DiagnosticKind::soa_equivalent_member_mappings_must_cover_every_column>(
                         {});

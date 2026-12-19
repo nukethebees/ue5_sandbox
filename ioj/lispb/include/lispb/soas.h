@@ -9,8 +9,6 @@
 #include <lispb/type_expressions.h>
 
 #include <cstdint>
-#include <map>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,13 +38,14 @@ struct Soas {
     /* **************************************** */
     // Tables
     /* **************************************** */
-    ListColumn<SoaColumnId, Indexing> members;
+    auto members(TypeId id) const { return declaration_ids<SoaColumnId>(member_ranges[id]); }
+
+    Column<ioj::IndexSpan> member_ranges;
     TypeExpressions<Indexing> equivalent_type;
 
     /* **************************************** */
     // Resolved tables
     /* **************************************** */
-    Column<std::map<StringId, SoaColumnId>> direct;
     Column<std::vector<TableColumn>> columns;
     Column<std::uint8_t> mapped;
 
@@ -55,7 +54,7 @@ struct Soas {
     /* **************************************** */
     MemberColumn<StringId> column_name;
     TypeExpressions<ColumnIndexing> column_type;
-    MemberColumn<std::optional<StringId>> column_equivalent_member;
+    MemberColumn<StringId> column_equivalent_member;
     MemberColumn<std::uint8_t> column_equivalent_accessor;
 };
 

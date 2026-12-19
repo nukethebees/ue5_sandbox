@@ -54,7 +54,7 @@ class SoaApiLowering : public CppIRBuilder {
             result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(equivalent)));
             std::vector<Syntax> args;
 
-            for (auto member : soas.members[schema]) {
+            for (auto member : soas.members(schema)) {
                 auto const name{ctx.text(soas.column_name[member])};
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
@@ -90,7 +90,7 @@ class SoaApiLowering : public CppIRBuilder {
                 auto value{named("value")};
 
                 for (auto member : column.path) {
-                    value = member_access(value, *soas.column_equivalent_member[member]);
+                    value = member_access(value, soas.column_equivalent_member[member]);
                     if (soas.column_equivalent_accessor[member]) {
                         value = call(value);
                     }

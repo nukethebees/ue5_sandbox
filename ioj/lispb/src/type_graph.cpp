@@ -227,14 +227,17 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
         return {};
     };
 
-    for (auto member : soas.members[type]) {
+    for (auto member : soas.members(type)) {
         auto const name{soas.column_name[member]};
-        if (!soas.direct[type].emplace(name, member).second) {
+        auto const start{soas.member_ranges[type].offset};
+        auto const previous{std::span{soas.column_name}.subspan(
+            start, Soas::ColumnIndexing::offset(member) - start)};
+        if (std::ranges::contains(previous, name)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, std::format("Table '{}' columns", str(graph.name(type))), str(name));
         }
 
-        mapped &= soas.column_equivalent_member[member].has_value();
+        mapped &= soas.column_equivalent_member[member].value != 0;
         auto const child{soas.nested(member)};
         RETURN_IF_ERROR(append({str(name), {member}}));
         if (is_valid(child)) {
@@ -396,7 +399,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             auto& rows{soas};
 
             detail::append_defaults(
-                rows.members, rows.equivalent_type, rows.direct, rows.columns, rows.mapped);
+                rows.member_ranges, rows.equivalent_type, rows.columns, rows.mapped);
             break;
         }
         case LanguageKeyword::integer_scalar:

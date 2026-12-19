@@ -251,7 +251,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 break;
             case K::table: {
                 auto const& soas{graph.soas};
-                for (auto column : soas.members[owner]) {
+                for (auto column : soas.members(owner)) {
                     RETURN_IF_ERROR(bind(soas.column_type[column],
                                          "member " + text(soas.column_name[column]),
                                          Use::member));

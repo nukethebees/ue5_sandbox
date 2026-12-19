@@ -51,7 +51,7 @@ class SoaLowering : public CppIRBuilder {
         views.append(emit_compact_views(ctx, schema));
         header.add(namespace_node(namespace_name, views.build()));
 
-        auto const count{soas.members[schema].size()};
+        auto const count{soas.members(schema).size()};
         header.add(
             line_comment(std::format("Columns ({} logical, {} physical):", count, physical_count)));
         describe_columns(ctx, schema, header, "");
@@ -73,7 +73,7 @@ class SoaLowering : public CppIRBuilder {
                           std::string const& indent) {
         auto const& soas{ctx.graph.soas};
 
-        for (auto member : soas.members[schema]) {
+        for (auto member : soas.members(schema)) {
             auto label{indent + ctx.text(soas.column_name[member]) + ":"};
             auto const child{soas.nested(member)};
             if (!is_valid(child)) {
@@ -84,7 +84,7 @@ class SoaLowering : public CppIRBuilder {
 
             if (auto const equivalent{soas.equivalent_type[child]}; is_valid(equivalent.type)) {
                 label += std::format(" {}", type_spelling(ctx.resolve(equivalent)));
-                auto const fields{soas.members[child]};
+                auto const fields{soas.members(child)};
                 std::string scalar;
 
                 for (auto field : fields) {
@@ -172,7 +172,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& soas{ctx.graph.soas};
         std::vector<CppTypeId> types;
 
-        for (auto member : soas.members[schema]) {
+        for (auto member : soas.members(schema)) {
             if (auto const child{soas.nested(member)}; is_valid(child)) {
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
@@ -243,7 +243,7 @@ class SoaLowering : public CppIRBuilder {
         NodeListBuilder children;
         std::size_t index{};
 
-        for (auto member : soas.members[schema]) {
+        for (auto member : soas.members(schema)) {
             auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
@@ -277,7 +277,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& soas{ctx.graph.soas};
         std::vector<StringId> deps;
 
-        for (auto member : soas.members[schema]) {
+        for (auto member : soas.members(schema)) {
             auto const child{soas.nested(member)};
             if (!is_valid(child)) {
                 continue;
