@@ -8,7 +8,6 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <unordered_set>
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
@@ -58,54 +57,25 @@ void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint3
     }
 }
 
-auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bool {
-    if (victims.empty()) {
-        return true;
-    }
-
-    auto const type{victims.front().entity_type()};
-    if (!victims.front().is_valid()) {
-        return false;
-    }
-
-    auto const dense{ids(type)};
-    auto const lookup{rows(type)};
-    std::unordered_set<EntityId> seen{};
-    seen.reserve(victims.size());
-
-    for (auto const id : victims) {
-        if (id.entity_type() != type || !is_entity_identity_offset(id)) {
-            return false;
-        }
-        auto const row{lookup[id.index()]};
-        if (row >= dense.size() || dense[row] != id) {
-            return false;
-        }
-
-        auto const insertion{seen.insert(id)};
-        if (!insertion.second) {
-            return false;
-        }
-    }
-    return true;
-}
-
 void EntityTables::remove(std::span<EntityId const> victims) {
-    assert(valid_removals(victims));
     if (victims.empty()) {
         return;
     }
 
+    assert(victims.front().is_valid());
     auto const type{victims.front().entity_type()};
     auto dense{ids_by_row_.view(type).entity_ids()};
     auto lookup{std::span{ids_to_dense_row_indices_}.subspan(entity_identity_offsets[type],
                                                              entity_lifetime_capacities[type])};
-    // A subspan of our dense IDs must be consumed from the back before a swap overwrites it.
-    auto const aliases_dense{victims.data() == &dense[lookup[victims.front().index()]]};
-    auto const count{victims.size()};
-    for (std::size_t i{}; i < count; ++i) {
-        auto const id{victims[aliases_dense ? count - 1 - i : i]};
+
+    for (auto const id : victims) {
+        assert(id.entity_type() == type);
+        assert(is_entity_identity_offset(id));
+
         auto const row{lookup[id.index()]};
+        assert(row < dense.size());
+        assert(dense[row] == id);
+
         if (is_moving(type)) {
             motion_.remove_at_swap(type, row);
         } else {

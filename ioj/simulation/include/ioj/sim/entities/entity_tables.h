@@ -63,14 +63,15 @@ struct EntityTables {
 
     // Require a nonempty range of newly issued, kind-local lifetime indices.
     void append(EntityType type, std::uint32_t first_index, std::uint32_t count);
+
+    // Victims may be empty. Otherwise, IDs must be unique, live and of one entity type.
+    // The span must not alias this table's storage.
     void remove(std::span<EntityId const> victims);
 
     void update_orientations();
     void integrate_motion(float dt);
 
   private:
-    auto valid_removals(std::span<EntityId const> victims) const -> bool;
-
     // Lifetime ID slots.
     tasks::ExecutorTable executors_;
     std::pmr::vector<std::uint32_t> ids_to_dense_row_indices_;
