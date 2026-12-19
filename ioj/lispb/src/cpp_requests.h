@@ -34,5 +34,7 @@ struct HeaderRequest {
 struct Requests {
     std::map<TypeId, Mapping> mappings;
     std::vector<HeaderRequest> headers;
+    std::vector<TypeId> post_targets;
+    std::vector<StringId> post_fragments;
 };
 }

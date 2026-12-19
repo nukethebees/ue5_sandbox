@@ -149,6 +149,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     auto& strings{types.strings()};
     auto text = [&](StringId name) { return std::string{strings.view(name)}; };
 
+    post_targets = std::move(requests.post_targets);
+    post_fragments = std::move(requests.post_fragments);
+
     representations[TypeId::boolean()] = {types.std.bool_, {}};
 
     for (auto const& [id, mapping] : requests.mappings) {

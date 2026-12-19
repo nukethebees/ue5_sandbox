@@ -121,6 +121,8 @@ class RecordLowering : public CppIRBuilder {
             members.add(instance_member(type, record_members.name[member], default_syntax), 1);
         }
 
+        members.append(lower_posts(ctx, record_id));
+
         auto const created_record{
             add_record({.name = this->name(store_text(name)),
                         .children = members.build(),

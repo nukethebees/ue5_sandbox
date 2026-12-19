@@ -89,7 +89,7 @@ struct SchemaAnalyzer {
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
     auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<TypeId>>;
 
-    auto export_binding(FormId form) -> ErrorOr<TypeId>;
+    auto export_binding(FormId form, bool claim = true) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_external(FormId form, TypeId id) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;

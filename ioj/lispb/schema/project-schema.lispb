@@ -54,6 +54,7 @@
     (import_names "import" (reserved_macro_name file_form))
     (export_cpp "export-cpp" (reserved_macro_name declaration_form))
     (map "map" (reserved_macro_name cpp_exports))
+    (post "post" (cpp_exports))
     (floating_point "floating-point" (reserved_macro_name declaration_form schema_declaration))
     (external_type "external-type" (reserved_macro_name declaration_form schema_declaration))
     (bool_ "bool" (reserved_macro_name))

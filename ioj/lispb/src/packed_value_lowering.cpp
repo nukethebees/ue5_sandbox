@@ -2,6 +2,7 @@
 #include "enum_accessor_lowering.h"
 #include "lowering.h"
 #include "lowering_context.h"
+#include "lowering_utils.h"
 #include "record_group_lowering.h"
 #include <ioj/min_max_formatter.h>
 
@@ -130,6 +131,8 @@ class PackedEmitter : public CppIRBuilder {
             members.push_back(lines(1));
             append(members, private_functions_);
         }
+
+        members.append_range(lower_posts(context_, type_));
 
         std::vector<StringId> inherited;
 

@@ -1337,7 +1337,7 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
     return {};
 }
 
-auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
+auto SchemaAnalyzer::export_binding(FormId form, bool claim) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
     auto name{symbol(form, "exported type")};
@@ -1348,7 +1348,7 @@ auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    if (!assigned.insert(binding->type).second) {
+    if (claim && !assigned.insert(binding->type).second) {
         return err<Result>(diagnostics.add<DiagnosticKind::duplicate_cpp_export>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
@@ -1506,6 +1506,30 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
             for (auto const& child : fields->declarations()) {
                 if (child.keyword == P::map) {
                     RETURN_IF_ERROR(analyze_map(child.form));
+                } else if (child.keyword == P::post) {
+                    auto post{read_fields(child.form, P::post, 2)};
+                    RETURN_IF_ERROR(post);
+                    auto target{export_binding(post->positional(0), false)};
+                    RETURN_IF_ERROR(target);
+                    if (target->kind() != P::record && target->kind() != P::integer_scalar &&
+                        target->kind() != P::tagged_union) {
+                        return diagnostics.add<DiagnosticKind::invalid_cpp_export>(
+                            forms.token_span(tokens, child.form),
+                            sources.strings().view(graph.name(*target)));
+                    }
+
+                    auto const fragment{post->positional(1)};
+                    auto const token{forms.token(fragment)};
+                    if (tokens.kind(token) != TokenKind::raw_literal ||
+                        tokens.keyword(token) != P::cpp) {
+                        return diagnostics.add<DiagnosticKind::requires_a_cpp_raw_literal_got>(
+                            forms.token_span(tokens, fragment),
+                            P::post,
+                            tokens.tag(sources.strings(), token));
+                    }
+
+                    requests.post_targets.push_back(*target);
+                    requests.post_fragments.push_back(tokens.text_id(token));
                 } else {
                     ASSIGN_OR_RETURN(requests.headers.emplace_back(), analyze_header(child.form));
                 }

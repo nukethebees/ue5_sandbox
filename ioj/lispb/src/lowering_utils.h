@@ -35,6 +35,7 @@ auto lower_schema_function(LoweringContext& ctx,
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax;
 auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId;
+auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;
 
 auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> std::string;
 auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)
