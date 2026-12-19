@@ -46,7 +46,7 @@ struct CppExport {
     auto owner(TypeId id) const -> HeaderId { return representation(id).header; }
     auto mapped(TypeId id) const -> bool {
         auto const rep{representation(id)};
-        return rep.type.value && !rep.header.value;
+        return rep.type != CppTypeId{} && !rep.header.value;
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
     auto resolve(Diagnostics& diagnostics,

@@ -288,7 +288,7 @@ auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> N
 
 auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     assert(definition.name);
-    assert(definition.kind != FunctionKind::ordinary || definition.return_type.value != 0);
+    assert(definition.kind != FunctionKind::ordinary || definition.return_type != CppTypeId{});
 
     auto const index{functions_.name.size()};
     functions_.name.push_back(definition.name);
@@ -537,7 +537,7 @@ auto CppIR::scope_name(CppTypeId owner, std::string_view member) -> Syntax {
 }
 
 auto CppIR::scope_name(CppTypeId owner, StringId member) -> Syntax {
-    assert(owner.value != 0);
+    assert(owner != CppTypeId{});
 
     auto const index{static_cast<std::uint32_t>(scope_name_owners_.size())};
     scope_name_owners_.push_back(owner);
@@ -600,7 +600,7 @@ auto CppIR::init_list(std::span<Syntax const> elements) -> Syntax {
 }
 
 auto CppIR::init_list(std::span<Syntax const> elements, CppTypeId type) -> Expr {
-    assert(type.value != 0);
+    assert(type != CppTypeId{});
 
     auto const result{
         expr_detail::handle(ExprKind::initializer_list, initializer_exprs_.type.size())};
@@ -622,7 +622,7 @@ auto CppIR::designated_initializer(StringId member, Syntax value) -> Syntax {
 }
 
 auto CppIR::type_reference(CppTypeId type) -> Syntax {
-    assert(type.value != 0);
+    assert(type != CppTypeId{});
     return {SyntaxKind::type_reference, type.value};
 }
 
@@ -647,7 +647,7 @@ auto CppIR::parenthesized(Expr expr) -> Expr {
         expr_detail::handle(ExprKind::parenthesized, parenthesized_exprs_.operand.size())};
     parenthesized_exprs_.operand.push_back(expr);
     auto const type{expression_type(expr)};
-    if (types.shapes_[type.value - 1].form == CppTypeForm::closure) {
+    if (types.shapes_[type.value].form == CppTypeForm::closure) {
         return finish_expression(result, type);
     }
 
@@ -767,7 +767,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             collect_dependencies(functions_.name[i], result);
             collect_dependencies(functions_.template_declaration[i], result);
 
-            if (functions_.return_type[i].value != 0) {
+            if (functions_.return_type[i] != CppTypeId{}) {
                 type(functions_.return_type[i]);
             }
 
@@ -785,7 +785,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             break;
         }
         case NodeKind::enum_:
-            if (enum_nodes_.underlying_type[i].value != 0) {
+            if (enum_nodes_.underlying_type[i] != CppTypeId{}) {
                 type(enum_nodes_.underlying_type[i]);
             }
 
@@ -916,13 +916,13 @@ auto CppIR::expression_type(Expr expression) const -> CppTypeId {
     assert(expression.index() < types_for_kind.size());
 
     auto const type{types_for_kind[expression.index()]};
-    assert(type.value != 0);
+    assert(type != CppTypeId{});
 
     return type;
 }
 
 auto CppIR::finish_expression(Expr expression, CppTypeId type) -> Expr {
-    assert(type.value != 0);
+    assert(type != CppTypeId{});
 
     auto& types_for_kind{expression_types_[expression.kind()]};
     if (types_for_kind.size() <= expression.index()) {

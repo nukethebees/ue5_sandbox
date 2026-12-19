@@ -92,7 +92,7 @@ auto CppTypes::append(StringId const spelling,
         }
     }
 
-    auto const result{CppTypeId{static_cast<std::uint32_t>(spellings_.size() + 1)}};
+    auto const result{CppTypeId{static_cast<std::uint32_t>(spellings_.size())}};
     spellings_.push_back(spelling);
     shapes_.push_back(shape);
     dependencies_.push_back(range);
@@ -108,8 +108,7 @@ auto CppTypes::find(StringId const spelling,
 
     for (auto current{begin}; current != end; ++current) {
         auto const candidate{current->second};
-        auto const index{candidate.value - 1};
-        auto const candidate_shape{shapes_[index]};
+        auto const candidate_shape{shapes_[candidate.value]};
         if (candidate_shape.form != shape.form || candidate_shape.origin != shape.origin ||
             candidate_shape.operand != shape.operand || candidate_shape.owner != shape.owner ||
             candidate_shape.member != shape.member ||
@@ -188,7 +187,7 @@ auto CppTypes::named(std::string_view const spelling,
         begin = separator + 2;
     } while (true);
     auto const result{intern_shape(name, dependencies, shape)};
-    if (shapes_[result.value - 1].parts.offset != shape.parts.offset) {
+    if (shapes_[result.value].parts.offset != shape.parts.offset) {
         name_components_.resize(shape.parts.offset);
     }
 
@@ -209,9 +208,9 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     std::vector<StringId> dependencies;
 
     for (auto const part : parts) {
-        assert(part.text.value == 0 || part.type.value == 0);
+        assert(part.text.value == 0 || part.type == CppTypeId{});
 
-        if (part.type.value != 0) {
+        if (part.type != CppTypeId{}) {
             auto const part_spelling{this->spelling(part.type)};
             has_spelling = has_spelling && !part_spelling.empty();
             spelling += part_spelling;
@@ -237,7 +236,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
                              .unqualified_type = unqualified_type};
     parts_.insert(parts_.end(), parts.begin(), parts.end());
     auto const result{intern_shape(spelling, dependencies, shape)};
-    if (shapes_[result.value - 1].parts.offset != shape.parts.offset) {
+    if (shapes_[result.value].parts.offset != shape.parts.offset) {
         parts_.resize(shape.parts.offset);
     }
 
@@ -262,7 +261,7 @@ auto CppTypes::template_type(Syntax const expression, std::span<StringId const> 
 }
 
 auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
-    if (shapes_[type.value - 1].form != CppTypeForm::raw) {
+    if (shapes_[type.value].form != CppTypeForm::raw) {
         return type;
     }
 
@@ -288,7 +287,7 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
     }
 
     auto const structured{named(name, NameOrigin::global)};
-    return intern_shape(name, dependencies(type), shapes_[structured.value - 1]);
+    return intern_shape(name, dependencies(type), shapes_[structured.value]);
 }
 
 auto CppTypes::decorate(CppTypeId const base,
@@ -358,7 +357,7 @@ auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const>
 
 auto CppTypes::with_dependencies(CppTypeId const base, std::span<StringId const> const dependencies)
     -> CppTypeId {
-    return intern_shape(spelling(base), dependencies, shapes_[base.value - 1]);
+    return intern_shape(spelling(base), dependencies, shapes_[base.value]);
 }
 
 auto CppTypes::spelling(CppTypeId const type) const -> std::string_view {
@@ -366,17 +365,17 @@ auto CppTypes::spelling(CppTypeId const type) const -> std::string_view {
 }
 
 auto CppTypes::unqualified_type(CppTypeId const type) const -> CppTypeId {
-    if (type.value == 0) {
+    if (type == CppTypeId{}) {
         return type;
     }
 
-    auto const base{shapes_[type.value - 1].unqualified_type};
-    return base.value != 0 ? base : type;
+    auto const base{shapes_[type.value].unqualified_type};
+    return base != CppTypeId{} ? base : type;
 }
 
 auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
     auto const base{unqualified_type(type)};
-    if (base.value == 0) {
+    if (base == CppTypeId{}) {
         return {};
     }
 
@@ -405,14 +404,14 @@ auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
 }
 
 auto CppTypes::spelling_id(CppTypeId const type) const -> StringId {
-    assert(type.value != 0 && type.value <= spellings_.size());
-    return spellings_[type.value - 1];
+    assert(type.value < spellings_.size());
+    return spellings_[type.value];
 }
 
 auto CppTypes::dependencies(CppTypeId const type) const -> std::span<StringId const> {
-    assert(type.value != 0 && type.value <= spellings_.size());
+    assert(type.value < spellings_.size());
 
-    auto const range{dependencies_[type.value - 1]};
+    auto const range{dependencies_[type.value]};
     return std::span{dependency_uses_}.subspan(range.offset, range.count);
 }
 

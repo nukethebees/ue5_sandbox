@@ -101,7 +101,7 @@ auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool 
 auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
     -> CppTypeId {
     auto const rep{representation(expression.type)};
-    if (!rep.type.value) {
+    if (rep.type == CppTypeId{}) {
         return {};
     }
 
@@ -205,7 +205,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             auto const nested{owner.kind() == K::table && use == Use::member &&
                               target.kind() == K::table && ref.plain()};
             auto const encoded{use == Use::encoded};
-            if (group.value && !rep.type.value && !encoded && !nested) {
+            if (group.value && rep.type == CppTypeId{} && !encoded && !nested) {
                 return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
                     {}, text(graph.name(target)), label);
             }

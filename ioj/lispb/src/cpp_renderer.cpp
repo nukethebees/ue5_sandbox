@@ -194,9 +194,9 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    assert(type.value != 0 && type.value <= ir_.types.shapes_.size());
+    assert(type.value < ir_.types.shapes_.size());
 
-    auto const shape{ir_.types.shapes_[type.value - 1]};
+    auto const shape{ir_.types.shapes_[type.value]};
     if (shape.form == CppTypeForm::closure) {
         return diagnostics_
             .add<DiagnosticKind::an_unnamed_closure_type_must_be_named_through_its_owning>({});
@@ -230,7 +230,7 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
     } else {
         for (auto const part :
              std::span{ir_.types.parts_}.subspan(shape.parts.offset, shape.parts.count)) {
-            if (part.type.value != 0) {
+            if (part.type != CppTypeId{}) {
                 RETURN_IF_ERROR(append_type(output, part.type, ctx));
 
             } else {
@@ -245,7 +245,7 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
 auto CppRenderer::alias_scope(SymbolBinding alias) -> ErrorOr<EnvironmentId> {
     using Result = ErrorOr<EnvironmentId>;
 
-    auto const shape{ir_.types.shapes_[alias.aliased_type.value - 1]};
+    auto const shape{ir_.types.shapes_[alias.aliased_type.value]};
     if (shape.form != CppTypeForm::named) {
         return ok<Result>(EnvironmentId{});
     }
@@ -259,7 +259,7 @@ auto CppRenderer::alias_scope(SymbolBinding alias) -> ErrorOr<EnvironmentId> {
         return ok<Result>(EnvironmentId{});
     }
 
-    if (resolved.symbol.aliased_type.value != 0) {
+    if (resolved.symbol.aliased_type != CppTypeId{}) {
         return alias_scope(resolved.symbol);
     }
 
@@ -290,7 +290,7 @@ auto CppRenderer::resolve_name(std::span<StringId const> components,
 
     while (result.prefix_size < count) {
         auto scope{result.symbol.introduced_scope};
-        if (result.symbol.aliased_type.value != 0) {
+        if (result.symbol.aliased_type != CppTypeId{}) {
             ASSIGN_OR_RETURN(scope, alias_scope(result.symbol));
         }
 
@@ -501,7 +501,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                                          ir_.using_declaration_nodes_.type[i]);
                 } else {
                     auto const type{ir_.using_declaration_nodes_.type[i]};
-                    auto const shape{ir_.types.shapes_[type.value - 1]};
+                    auto const shape{ir_.types.shapes_[type.value]};
                     assert(shape.form == CppTypeForm::named && shape.parts.count > 1);
 
                     auto const components{std::span{ir_.types.name_components_}.subspan(
@@ -512,7 +512,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                     auto const qualifier{*resolve_name_result};
                     auto const inherited_constructor{
                         qualifier.prefix_size == components.size() - 1 &&
-                        qualifier.symbol.aliased_type.value != 0 &&
+                        qualifier.symbol.aliased_type != CppTypeId{} &&
                         components.back() == components[components.size() - 2]};
                     if (!inherited_constructor) {
                         auto target_result{resolve_name(components, shape.origin, environment)};
@@ -611,11 +611,11 @@ auto CppRenderer::type_symbol(CppTypeId type, EnvironmentId environment) -> Erro
     using Result = ErrorOr<SymbolBinding>;
 
     type = ir_.types.unqualified_type(type);
-    if (type.value == 0) {
+    if (type == CppTypeId{}) {
         return ok<Result>(SymbolBinding{});
     }
 
-    auto const shape{ir_.types.shapes_[type.value - 1]};
+    auto const shape{ir_.types.shapes_[type.value]};
     if (shape.form == CppTypeForm::named) {
         auto const components{
             std::span{ir_.types.name_components_}.subspan(shape.parts.offset, shape.parts.count)};
@@ -656,7 +656,7 @@ auto CppRenderer::value_symbol(Syntax value) -> ErrorOr<SymbolBinding> {
         auto const owner{*type_symbol_result};
         auto scope{owner.introduced_scope};
 
-        if (owner.aliased_type.value) {
+        if (owner.aliased_type != CppTypeId{}) {
             ASSIGN_OR_RETURN(scope, alias_scope(owner));
         }
 
@@ -703,14 +703,14 @@ auto CppRenderer::destination_type(CppTypeId type, EnvironmentId environment)
     using Result = ErrorOr<TypeDestination>;
 
     type = ir_.types.unqualified_type(type);
-    if (type.value == 0 || ir_.types.integer_type(type).is_valid()) {
+    if (type == CppTypeId{} || ir_.types.integer_type(type).is_valid()) {
         return ok<Result>(TypeDestination{type, environment});
     }
 
     auto symbol_result{type_symbol(type, environment)};
     RETURN_IF_ERROR(symbol_result);
     auto const symbol{*symbol_result};
-    if (symbol.aliased_type.value != 0) {
+    if (symbol.aliased_type != CppTypeId{}) {
         return destination_type(symbol.aliased_type, symbol.declaring_scope);
     }
 
@@ -725,7 +725,7 @@ auto CppRenderer::value_destination(Expr value) -> ErrorOr<TypeDestination> {
         RETURN_IF_ERROR(value_symbol_result);
         auto declaration_destination_result{declaration_destination(*value_symbol_result)};
         RETURN_IF_ERROR(declaration_destination_result);
-        if (auto const type{*declaration_destination_result}; type.type.value != 0) {
+        if (auto const type{*declaration_destination_result}; type.type != CppTypeId{}) {
             return ok<Result>(type);
         }
     } else if (value.kind() == ExprKind::subscript) {
@@ -733,9 +733,9 @@ auto CppRenderer::value_destination(Expr value) -> ErrorOr<TypeDestination> {
             value_destination(ir_.subscript_exprs_.object[value.index()])};
         RETURN_IF_ERROR(value_destination_result);
         auto const object_type{*value_destination_result};
-        if (object_type.type.value != 0) {
+        if (object_type.type != CppTypeId{}) {
             return destination_type(
-                ir_.types.shapes_[object_type.type.value - 1].initializer_element_type,
+                ir_.types.shapes_[object_type.type.value].initializer_element_type,
                 object_type.scope);
         }
     }
@@ -775,8 +775,8 @@ auto promoted_integer_type(IntegerType type) -> IntegerType {
 auto CppRenderer::brace_integer_type(CppTypeId type, EnvironmentId scope) -> ErrorOr<IntegerType> {
     using Result = ErrorOr<IntegerType>;
 
-    auto const shape{ir_.types.shapes_[type.value - 1]};
-    if (shape.unqualified_type.value != 0) {
+    auto const shape{ir_.types.shapes_[type.value]};
+    if (shape.unqualified_type != CppTypeId{}) {
         return ok<Result>(IntegerType{});
     }
 
@@ -787,7 +787,7 @@ auto CppRenderer::brace_integer_type(CppTypeId type, EnvironmentId scope) -> Err
     auto symbol_result{type_symbol(type, scope)};
     RETURN_IF_ERROR(symbol_result);
     auto const symbol{*symbol_result};
-    if (symbol.aliased_type.value != 0) {
+    if (symbol.aliased_type != CppTypeId{}) {
         return brace_integer_type(symbol.aliased_type, symbol.declaring_scope);
     }
 
@@ -1019,7 +1019,7 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> ErrorOr<std::vector
     RETURN_IF_ERROR(symbol_result);
     auto symbol{*symbol_result};
 
-    while (symbol.aliased_type.value != 0) {
+    while (symbol.aliased_type != CppTypeId{}) {
         ASSIGN_OR_RETURN(symbol, type_symbol(symbol.aliased_type, symbol.declaring_scope));
     }
 
@@ -1109,10 +1109,9 @@ auto CppRenderer::append_initializer_list(std::string& output,
     auto const values{ir_.exprs(elements)};
     ASSIGN_OR_RETURN(destination, destination_type(destination.type, destination.scope));
     auto element_type{destination};
-    if (element_type.type.value != 0) {
-        if (auto const type{
-                ir_.types.shapes_[element_type.type.value - 1].initializer_element_type};
-            type.value != 0) {
+    if (element_type.type != CppTypeId{}) {
+        if (auto const type{ir_.types.shapes_[element_type.type.value].initializer_element_type};
+            type != CppTypeId{}) {
             ASSIGN_OR_RETURN(element_type, destination_type(type, destination.scope));
         }
     }
@@ -1819,7 +1818,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::using_declaration:
             if (ir_.using_declaration_nodes_.name[i].value == 0) {
                 auto const imported{ir_.using_declaration_nodes_.type[i]};
-                auto const shape{ir_.types.shapes_[imported.value - 1]};
+                auto const shape{ir_.types.shapes_[imported.value]};
                 auto const components{std::span{ir_.types.name_components_}.subspan(
                     shape.parts.offset, shape.parts.count)};
                 auto target_result{resolve_name(components, shape.origin, state_.current)};
@@ -1886,7 +1885,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             text(ir_.enum_nodes_.name[i]);
 
             if (auto const underlying{ir_.enum_nodes_.underlying_type[i]};
-                underlying.value != 0 && !ir_.types.spelling(underlying).empty()) {
+                underlying != CppTypeId{} && !ir_.types.spelling(underlying).empty()) {
                 output += " : ";
                 RETURN_IF_ERROR(type(underlying));
             }

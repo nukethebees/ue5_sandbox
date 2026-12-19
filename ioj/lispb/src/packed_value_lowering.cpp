@@ -288,7 +288,7 @@ class PackedEmitter : public CppIRBuilder {
             minimum = graph_.integer_scalars.minimum_value[row];
             maximum = graph_.integer_scalars.maximum_value[row];
         } else if (logical.kind() == LanguageKeyword::enum_) {
-            if (!context_.output.representation(logical).type.value) {
+            if (context_.output.representation(logical).type == CppTypeId{}) {
                 if (auto const range{graph_.enums.contiguous[row]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
@@ -510,7 +510,8 @@ class PackedEmitter : public CppIRBuilder {
                 std::vector<Predicate> checks;
                 for (auto const id : enumerators) {
                     auto const enumerator{context_.text(domains.enumerator_name[id])};
-                    auto const projected{context_.output.representation(scalar).type.value != 0};
+                    auto const projected{context_.output.representation(scalar).type !=
+                                         CppTypeId{}};
                     auto const enumerator_value{
                         projected ? scope_member(decoded, enumerator)
                                   : cast(decoded, integer(domains.enumerator_code[id]))};
@@ -567,7 +568,8 @@ class PackedEmitter : public CppIRBuilder {
             scalar_domain(logical, bits, value(), scalar_owner() ? "" : name, decoded)};
         Predicate width;
         if (checked && !domain) {
-            if (logical.kind() == K::enum_ && context_.output.representation(logical).type.value) {
+            if (logical.kind() == K::enum_ &&
+                context_.output.representation(logical).type != CppTypeId{}) {
                 width = binary(BinaryOperator::less_equal,
                                call(std_types().to_underlying, {value()}),
                                member_access(named(layout), "value_mask"));
@@ -593,7 +595,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto tag_code(TypeId tag, std::uint32_t id) -> Expr {
-        if (context_.output.representation(tag).type.value) {
+        if (context_.output.representation(tag).type != CppTypeId{}) {
             return scope_member(value_type(tag), graph_.enums.enumerator_name[id]);
         }
         return cast(value_type(tag), integer(graph_.enums.enumerator_code[id]));
