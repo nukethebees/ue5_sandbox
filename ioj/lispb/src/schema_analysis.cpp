@@ -46,7 +46,7 @@ using P = LanguageKeyword;
 
 static auto canonical_name(Strings& strings, StringId id) -> StringId {
     auto const text{strings.view(id)};
-    if (!text.contains('-') || text == "operator-" || text == "operator-=") {
+    if (!text.contains('-')) {
         return id;
     }
 
@@ -297,29 +297,6 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
         forms.token_span(tokens, name_form), strings.view(text)));
 }
 
-auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
-    -> ErrorOr<std::vector<TypeId>> {
-    using Result = ErrorOr<std::vector<TypeId>>;
-
-    auto names{optional_list(fields, key, &SchemaAnalyzer::symbol)};
-    RETURN_IF_ERROR(names);
-    std::vector<TypeId> ids;
-
-    for (auto name : *names) {
-        auto const binding{evaluator.lookup(file, name)};
-        if (!binding || !is_valid(binding->type)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::has_unknown_dependency>(
-                forms.token_span(tokens, *fields.optional(key)),
-                to_serialized_string(key),
-                sources.strings().view(name)));
-        }
-
-        ids.push_back(binding->type);
-    }
-
-    return ok<Result>(std::move(ids));
-}
-
 auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword context)
     -> ErrorOr<std::optional<SchemaInitializer>> {
     using Result = ErrorOr<std::optional<SchemaInitializer>>;
@@ -395,81 +372,6 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
     }
 
     std::unreachable();
-}
-
-auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId> {
-    using Result = ErrorOr<ParameterId>;
-
-    auto fields{read_fields(form, LanguageKeyword::parameter, 2, is_schema_parameter_properties)};
-    RETURN_IF_ERROR(fields);
-
-    auto& functions{semantic.functions};
-    auto const parameter_id{functions.append_parameter()};
-
-    auto type_result{analyze_type_expression(fields->positional(1))};
-    RETURN_IF_ERROR(type_result);
-    functions.parameter_type.set(parameter_id, *type_result);
-    ASSIGN_OR_RETURN(functions.parameter_name[parameter_id],
-                     symbol(fields->positional(0), "parameter name"));
-    ASSIGN_OR_RETURN(functions.parameter_default_value[parameter_id],
-                     analyze_initializer(*fields, P::parameter));
-    ASSIGN_OR_RETURN(functions.parameter_is_pack[parameter_id], boolean_or(*fields, P::pack));
-
-    return ok<Result>(parameter_id);
-}
-
-auto SchemaAnalyzer::analyze_function(FormId const form, P head) -> ErrorOr<FunctionId> {
-    using Result = ErrorOr<FunctionId>;
-
-    auto fields{
-        read_fields(form, head, 2, is_schema_function_properties, is_schema_callable_declarations)};
-    RETURN_IF_ERROR(fields);
-
-    std::vector<ParameterId> parameters;
-
-    for (auto item : fields->declarations()) {
-        ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(item.form));
-    }
-
-    auto& records{semantic.functions};
-    auto const record_id{records.append()};
-
-    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "function name"));
-    auto return_type_result{analyze_type_expression(fields->positional(1))};
-    RETURN_IF_ERROR(return_type_result);
-    records.return_type.set(record_id, *return_type_result);
-    records.parameters.set(record_id, parameters);
-
-    ASSIGN_OR_RETURN(records.is_static[record_id], boolean_or(*fields, P::static_));
-    ASSIGN_OR_RETURN(records.is_const[record_id], boolean_or(*fields, P::const_));
-    ASSIGN_OR_RETURN(records.is_noexcept[record_id], boolean_or(*fields, P::noexcept_));
-
-    auto body_lines_result{cpp_lines_or(*fields, P::body)};
-    RETURN_IF_ERROR(body_lines_result);
-    auto body_lines{std::move(*body_lines_result)};
-    if (fields->optional(P::body).has_value() && body_lines.empty()) {
-        body_lines.emplace_back();
-    }
-
-    records.body_lines.set(record_id, body_lines);
-
-    auto dependencies_result{dependencies(*fields, P::dependencies)};
-    RETURN_IF_ERROR(dependencies_result);
-    records.dependencies.set(record_id, *dependencies_result);
-    auto trailing_return_type_result{optional_type(*fields, P::trailing_return_type)};
-    RETURN_IF_ERROR(trailing_return_type_result);
-    records.trailing_return_type.set(record_id, *trailing_return_type_result);
-    ASSIGN_OR_RETURN(records.is_inline[record_id], boolean_or(*fields, P::inline_));
-    ASSIGN_OR_RETURN(records.definition_in_source[record_id],
-                     boolean_or(*fields, P::definition_in_source));
-
-    ASSIGN_OR_RETURN(records.template_parameters[record_id],
-                     optional_string(*fields, P::template_parameters));
-    ASSIGN_OR_RETURN(records.requires_clause[record_id], optional_string(*fields, P::requires_));
-    ASSIGN_OR_RETURN(records.is_constexpr[record_id], boolean_or(*fields, P::constexpr_));
-    ASSIGN_OR_RETURN(records.is_nodiscard[record_id], boolean_or(*fields, P::nodiscard));
-
-    return ok<Result>(record_id);
 }
 
 auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaColumnId> {
@@ -960,7 +862,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
         }
     }
 
-    std::vector<FunctionId> functions;
     std::vector<ResolvedChildId> members;
     std::vector<PendingGroup> groups;
 
@@ -975,9 +876,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     members.reserve(fields->declarations().size());
 
     for (auto const [declaration, nested_head] : fields->declarations()) {
-        if (nested_head == LanguageKeyword::function) {
-            ASSIGN_OR_RETURN(functions.emplace_back(), analyze_function(declaration, nested_head));
-        } else if (nested_head == LanguageKeyword::member) {
+        if (nested_head == LanguageKeyword::member) {
             ASSIGN_OR_RETURN(members.emplace_back(),
                              analyze_record_member(declaration, packed, projected));
         } else if (nested_head == P::constructor) {
@@ -1045,7 +944,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                      optional_string(*fields, P::constraint_policy, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.generate_member_names[record_id],
                      boolean_or(*fields, P::generate_member_names));
-    records.functions.set(record_id, functions);
 
     return {};
 }

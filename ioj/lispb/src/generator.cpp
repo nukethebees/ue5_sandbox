@@ -69,7 +69,6 @@ class ModuleLowering : public CppIRBuilder {
                                         TypeGraph const& graph,
                                         CppExport const& output) -> detail::DeclarationEmission {
         auto decls{node_list()};
-        auto prefix{node_list()};
 
         auto const& forwards{output.headers[header].forwards};
         if (forwards.empty()) {
@@ -82,23 +81,10 @@ class ModuleLowering : public CppIRBuilder {
                 continue;
             }
 
-            auto const kind{it->second};
-            auto const owner{output.owner(node)};
-            auto const namespace_name{output.headers[owner].file.namespace_name};
-            auto declaration{forward_declaration(name(graph.name(node)), kind)};
-
-            if (owner == header) {
-                decls.add(declaration);
-            } else if (!namespace_name.value) {
-                prefix.add(declaration);
-            } else {
-                auto children{node_list()};
-                children.add(declaration);
-                prefix.add(namespace_node(namespace_name, children.build()));
-            }
+            decls.add(forward_declaration(name(graph.name(node)), it->second));
         }
 
-        return {.header_prefix = prefix.build(), .header = decls.build()};
+        return {.header = decls.build()};
     }
 };
 

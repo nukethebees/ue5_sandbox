@@ -3,25 +3,16 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/function_flags.h>
-#include <lispb/cpp/function_receiver.h>
-#include <lispb/cpp/function_trailing_return_placement.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 
 #include <cstddef>
-#include <optional>
-#include <span>
 #include <string>
-#include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lispb::cpp::detail {
 
@@ -42,109 +33,18 @@ auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> 
     return module_include_path(ctx.text(settings.header));
 }
 
-auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)
-    -> std::vector<TypeDependencyId> {
-    std::vector<TypeDependencyId> result;
-
-    for (auto name : names) {
-        result.append_range(ctx.ir.types.dependencies(ctx.output.representations.at(name).type));
+auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
+    auto const& members{ctx.semantic.children};
+    auto const element{ctx.resolve(members.type[member])};
+    auto const count{members.count[member]};
+    if (!count) {
+        return element;
     }
 
-    return result;
+    auto& types{ctx.ir.types};
+    return types.template_type(types.standard_types().array,
+                               {element, types.intern(std::to_string(*count))});
 }
-
-namespace {
-
-class FunctionLowering : public CppIRBuilder {
-  public:
-    explicit FunctionLowering(CppIR& ir)
-        : CppIRBuilder{ir} {}
-
-    /* **************************************** */
-    // Lowering
-    /* **************************************** */
-    auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
-        auto const& members{ctx.semantic.children};
-        auto const element{ctx.resolve(members.type[member])};
-        auto const count{members.count[member]};
-        if (!count) {
-            return element;
-        }
-
-        return template_type(std_types().array, {element, intern_type(std::to_string(*count))});
-    }
-
-    auto lower_schema_function(LoweringContext& ctx,
-                               TypeId owner,
-                               lispb::FunctionId schema,
-                               std::optional<Nodes> body,
-                               bool inline_header_definition) -> FunctionDefinition {
-        auto const& decls{ctx.semantic};
-        auto const& functions{decls.functions};
-        auto const use{function_use(decls, owner, schema)};
-        std::vector<FunctionParameterId> parameters;
-
-        for (auto const parameter_id : functions.parameters[schema]) {
-            auto const default_value{functions.parameter_default_value[parameter_id]};
-            auto type{ctx.resolve(functions.parameter_type[parameter_id],
-                                  parameter_use(use, default_value.has_value()))};
-
-            if (functions.parameter_is_pack[parameter_id]) {
-                type = decorate_type(type, "", "...");
-            }
-
-            Syntax default_syntax{};
-            if (default_value) {
-                default_syntax = lower_initializer(ctx, *default_value, type);
-            }
-
-            parameters.push_back(
-                parameter(type, functions.parameter_name[parameter_id], default_syntax));
-        }
-
-        auto const define_in_header{
-            !functions.definition_in_source[schema] &&
-            (functions.is_inline[schema] || !functions.body_lines[schema].empty())};
-        auto const trailing{functions.trailing_return_type[schema]};
-        auto const return_type{
-            ctx.resolve(is_valid(trailing.type) ? trailing : functions.return_type[schema], use)};
-        auto const template_parameters{functions.template_parameters[schema]};
-        auto const constraint{functions.requires_clause[schema]};
-
-        FunctionFlags flags;
-        flags.set_is_constexpr(functions.is_constexpr[schema] != 0);
-        flags.set_is_inline(inline_header_definition && !functions.definition_in_source[schema]
-                                ? define_in_header
-                                : functions.is_inline[schema] != 0);
-        flags.set_is_nodiscard(functions.is_nodiscard[schema] != 0);
-        flags.set_define_in_header(define_in_header);
-
-        return FunctionDefinition{
-            .name = this->name(functions.name[schema]),
-            .return_type = return_type,
-            .return_syntax =
-                is_valid(trailing.type) ? ReturnSyntax::trailing : ReturnSyntax::direct,
-            .parameters = std::move(parameters),
-            .implementation = {.kind = FunctionImplementationKind::body,
-                               .body = body ? std::move(*body)
-                                            : Nodes{raw_lines(
-                                                  functions.body_lines[schema],
-                                                  schema_dependencies(
-                                                      ctx, functions.dependencies[schema]))}},
-            .exception_specification = {.kind = functions.is_noexcept[schema]
-                                                  ? FunctionExceptionKind::noexcept_
-                                                  : FunctionExceptionKind::potentially_throwing},
-            .receiver = functions.is_static[schema] ? FunctionReceiver::static_
-                      : functions.is_const[schema]  ? FunctionReceiver::const_
-                                                    : FunctionReceiver::unqualified,
-            .flags = flags,
-            .template_declaration =
-                template_parameters ? raw_template_declaration(*template_parameters) : TemplateId{},
-            .requires_clause = constraint ? raw_expr(std_types().bool_, *constraint) : Expr{}};
-    }
-};
-
-} // namespace
 
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax {
@@ -187,19 +87,6 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
     }
 
     std::unreachable();
-}
-
-auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
-    return FunctionLowering{ctx.ir}.lower_member_type(ctx, member);
-}
-
-auto lower_schema_function(LoweringContext& ctx,
-                           TypeId owner,
-                           lispb::FunctionId schema,
-                           std::optional<Nodes> body,
-                           bool inline_header_definition) -> FunctionDefinition {
-    return FunctionLowering{ctx.ir}.lower_schema_function(
-        ctx, owner, schema, std::move(body), inline_header_definition);
 }
 
 } // namespace lispb::cpp::detail

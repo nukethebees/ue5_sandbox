@@ -30,7 +30,7 @@ struct LoweringContext {
     CppExport output;
 
     auto spelling(TypeId type) const -> std::string;
-    auto resolve(TypeExpression expression, Use use = Use::ordinary) const -> CppTypeId;
+    auto resolve(TypeExpression expression) const -> CppTypeId;
     auto text(StringId value) const -> std::string;
 
     auto optional_text(std::optional<StringId> value) const -> std::optional<std::string>;

@@ -87,7 +87,6 @@ struct SchemaAnalyzer {
     auto check_cycles(Edges edges) -> DiagnosticId;
     auto resolve_table(TypeId type, auto follow) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
-    auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<TypeId>>;
 
     auto export_binding(FormId form, bool claim = true) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
@@ -128,8 +127,6 @@ struct SchemaAnalyzer {
     auto analyze_type_expression(FormId form) -> ErrorOr<TypeExpression>;
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<std::optional<SchemaInitializer>>;
-    auto analyze_parameter(FormId form) -> ErrorOr<ParameterId>;
-    auto analyze_function(FormId form, LanguageKeyword head) -> ErrorOr<FunctionId>;
 
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;

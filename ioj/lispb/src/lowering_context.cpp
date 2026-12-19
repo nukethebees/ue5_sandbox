@@ -18,8 +18,8 @@ auto LoweringContext::spelling(TypeId type) const -> std::string {
     return std::string{ir.types.spelling(output.representations.at(type).type)};
 }
 
-auto LoweringContext::resolve(TypeExpression expression, Use use) const -> CppTypeId {
-    return output.lower_type(ir.types, expression, header, use);
+auto LoweringContext::resolve(TypeExpression expression) const -> CppTypeId {
+    return output.lower_type(ir.types, expression, header);
 }
 
 auto LoweringContext::text(StringId value) const -> std::string {

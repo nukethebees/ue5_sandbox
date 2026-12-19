@@ -102,7 +102,7 @@
   (diagnostic diagnostic_no_arguments expected_a_positive_integer "expected a positive integer")
   (diagnostic diagnostic_no_arguments
     packed_record_does_not_support_native_record_member_names_constraints
-    "Packed record does not support native record member names, constraints, or methods")
+    "Packed record does not support native record member names or constraints")
   (diagnostic diagnostic_no_arguments record_initializer_must_be_a_brace_initializer_expression_list
     "Record initializer must be a brace initializer expression list")
   (diagnostic diagnostic_no_arguments soa_equivalent_constructor_requires_an_equivalent_type
@@ -254,22 +254,6 @@
   (diagnostic diagnostic_string conflicting_scalar_descriptions_for_cpp_type
     "Conflicting scalar descriptions for C++ type '{}'")
   (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
-  (diagnostic diagnostic_string must_not_be_blank "{} must not be blank")
-  (diagnostic diagnostic_string has_a_non_defaulted_parameter_after_a_defaulted_one
-    "{} has a non-defaulted parameter after a defaulted one")
-  (diagnostic diagnostic_string constexpr_function_requires_a_generated_header_body
-    "{} constexpr function requires a generated header body")
-  (diagnostic diagnostic_string must_not_be_both_static_and_const
-    "{} must not be both static and const")
-  (diagnostic diagnostic_string must_not_be_both_inline_and_defined_in_the_source
-    "{} must not be both inline and defined in the source")
-  (diagnostic diagnostic_string function_templates_must_be_defined_in_the_header
-    "{} function templates must be defined in the header")
-  (diagnostic diagnostic_string trailing_return_type_requires_an_auto_return
-    "{} trailing return type requires an auto return")
-  (diagnostic diagnostic_string nodiscard_function_must_not_return_void
-    "{} nodiscard function must not return void")
-  (diagnostic diagnostic_string duplicate_signature "Duplicate {} signature")
   (diagnostic diagnostic_string module_header_must_not_be_empty
     "Module '{}' header must not be empty")
   (diagnostic diagnostic_string module_source_must_not_be_empty
@@ -313,10 +297,6 @@
   (diagnostic diagnostic_string packed_member_bounds_belong_to_its_scalar_definition
     "{} packed member bounds belong to its scalar definition")
   (diagnostic diagnostic_string count_must_be_greater_than_zero "{} count must be greater than zero")
-  (diagnostic diagnostic_string collides_with_a_member_or_owning_type
-    "{} collides with a member or owning type")
-  (diagnostic diagnostic_string requires_an_ordinary_header_method_or_bodyless_declaration
-    "{} requires an ordinary header method or bodyless declaration")
   (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
     "Tagged union '{}' needs unique nonnegative numeric tag codes")
   (diagnostic diagnostic_string minimum_exceeds_maximum "{} minimum exceeds maximum")
@@ -427,7 +407,6 @@
   (diagnostic diagnostic_string_string must_be_a_qualified_cpp_identifier
     "{} must be a qualified C++ identifier: {}")
   (diagnostic diagnostic_string_string contains_duplicate_name "{} contains duplicate name: {}")
-  (diagnostic diagnostic_string_string has_unknown_dependency "{} has unknown dependency: {}")
   (diagnostic diagnostic_string_string value_requires_a_serialized_name
     "{} value '{}' requires a serialized name")
   (diagnostic diagnostic_string_string count_does_not_name_an_enum_value

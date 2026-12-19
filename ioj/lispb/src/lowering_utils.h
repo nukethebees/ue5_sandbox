@@ -6,17 +6,14 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/error_or.h>
-#include <lispb/functions.h>
 #include <lispb/indices.h>
 #include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
 #include <lispb/syntax_indices.h>
 
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace lispb::cpp::detail {
 
@@ -27,17 +24,10 @@ auto enum_strings_specialization(LoweringContext& ctx,
                                  std::string_view category,
                                  std::span<std::string const> names) -> ErrorOr<NodeId>;
 
-auto lower_schema_function(LoweringContext& ctx,
-                           TypeId owner,
-                           lispb::FunctionId schema,
-                           std::optional<Nodes> body = std::nullopt,
-                           bool inline_header_definition = false) -> FunctionDefinition;
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax;
 auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId;
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;
 
 auto source_include(LoweringContext const& ctx, FileOptions const& settings) -> std::string;
-auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)
-    -> std::vector<TypeDependencyId>;
 }

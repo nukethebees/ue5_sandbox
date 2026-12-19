@@ -39,7 +39,6 @@ struct Records {
     Column<std::vector<RecordGroup>> groups;
     Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> comparison;
-    ListColumn<FunctionId, Indexing> functions;
 };
 
 }

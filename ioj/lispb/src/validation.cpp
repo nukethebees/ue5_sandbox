@@ -12,7 +12,6 @@
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
-#include <lispb/functions.h>
 #include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
@@ -64,10 +63,6 @@ class Validator {
 
     auto view(lispb::StringId id) const -> std::string_view { return strings_.view(id); }
 
-    auto require_non_blank_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
-        return require_non_blank_value(view(id), ctx);
-    }
-
     auto require_qualified_identifier(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_qualified_identifier(view(id), ctx);
     }
@@ -75,18 +70,6 @@ class Validator {
     auto require_value(std::string_view value, std::string const& ctx) -> DiagnosticId {
         if (value.empty()) {
             return diagnostics_.add<DiagnosticKind::must_not_be_empty>({}, ctx);
-        }
-
-        return {};
-    }
-
-    auto require_non_blank_value(std::string_view value, std::string const& ctx) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        RETURN_IF_ERROR(require_value(value, ctx));
-
-        if (value.find_first_not_of(" \t\r\n") == std::string_view::npos) {
-            return diagnostics_.add<DiagnosticKind::must_not_be_blank>({}, ctx);
         }
 
         return {};
@@ -199,137 +182,6 @@ class Validator {
         return {};
     }
 
-    auto parameter_type_names(std::span<ParameterId const> parameters,
-                              cpp::CppTypes& types,
-                              std::string const& ctx,
-                              bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
-        using Result = ErrorOr<std::vector<std::string>>;
-
-        auto const& functions{semantic_.functions};
-        std::set<StringId> names;
-        std::vector<std::string> type_names;
-        bool has_default{};
-
-        for (auto const parameter : parameters) {
-            auto const name{text(functions.parameter_name[parameter])};
-            RETURN_IF_ERROR(require_identifier(name, ctx));
-            if (!names.insert(functions.parameter_name[parameter]).second) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
-                    {}, ctx + " parameters", name));
-            }
-
-            type_names.push_back(std::string{
-                types.spelling(output.lower_type(types, functions.parameter_type[parameter]))});
-            if (functions.parameter_default_value[parameter].has_value()) {
-                auto const initializer{*functions.parameter_default_value[parameter]};
-                RETURN_IF_ERROR(validate_initializer(types,
-                                                     initializer,
-                                                     functions.parameter_type[parameter],
-                                                     std::format("{} parameter {}", ctx, name),
-                                                     emit_cpp));
-
-                if (initializer.kind == InitializerKind::target) {
-                    RETURN_IF_ERROR(require_non_blank_value(
-                        semantic_.initializers.texts[initializer.index],
-                        std::format("{} parameter '{}' default", ctx, name)));
-                }
-
-                has_default = true;
-            } else if (has_default) {
-                return err<Result>(
-                    diagnostics_
-                        .add<DiagnosticKind::has_a_non_defaulted_parameter_after_a_defaulted_one>(
-                            {}, ctx));
-            }
-        }
-
-        return ok<Result>(std::move(type_names));
-    }
-
-    auto signature(lispb::StringId name,
-                   std::vector<std::string> const& parameter_types,
-                   bool const is_const) -> std::string {
-        std::string result{text(name) + "("};
-
-        for (auto const& type : parameter_types) {
-            result.append(type).push_back(';');
-        }
-
-        result.append(is_const ? ") const" : ")");
-        return result;
-    }
-
-    auto validate_function(lispb::FunctionId const& function,
-                           cpp::CppTypes& types,
-                           std::string const& ctx,
-                           std::set<std::string>& signatures,
-                           bool emit_cpp = true) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& functions{semantic_.functions};
-
-        if (functions.is_constexpr[function] &&
-            (functions.body_lines[function].empty() || functions.definition_in_source[function])) {
-            return diagnostics_
-                .add<DiagnosticKind::constexpr_function_requires_a_generated_header_body>({}, ctx);
-        }
-
-        if (functions.is_static[function] && functions.is_const[function]) {
-            return diagnostics_.add<DiagnosticKind::must_not_be_both_static_and_const>({}, ctx);
-        }
-
-        if (functions.is_inline[function] && functions.definition_in_source[function]) {
-            return diagnostics_
-                .add<DiagnosticKind::must_not_be_both_inline_and_defined_in_the_source>({}, ctx);
-        }
-
-        if (functions.template_parameters[function] && functions.definition_in_source[function]) {
-            return diagnostics_
-                .add<DiagnosticKind::function_templates_must_be_defined_in_the_header>({}, ctx);
-        }
-
-        if (functions.template_parameters[function]) {
-            RETURN_IF_ERROR(require_non_blank_value(*functions.template_parameters[function],
-                                                    std::format("{} template parameters", ctx)));
-        }
-
-        if (functions.requires_clause[function]) {
-            RETURN_IF_ERROR(require_non_blank_value(*functions.requires_clause[function],
-                                                    std::format("{} requires clause", ctx)));
-        }
-
-        auto const return_type{functions.return_type[function]};
-
-        auto const trailing{functions.trailing_return_type[function]};
-        if (is_valid(trailing.type)) {
-            if (types.spelling(output.lower_type(types, return_type)) != "auto") {
-                return diagnostics_
-                    .add<DiagnosticKind::trailing_return_type_requires_an_auto_return>({}, ctx);
-            }
-        }
-
-        auto const effective_return{is_valid(trailing.type) ? trailing : return_type};
-        auto const base{output.representation(effective_return.type).type};
-        auto const is_void{base.value && types.spelling(base) == "void"};
-        if (functions.is_nodiscard[function] && effective_return.by_value() && is_void) {
-            return diagnostics_.add<DiagnosticKind::nodiscard_function_must_not_return_void>({},
-                                                                                             ctx);
-        }
-
-        auto parameter_type_names_result{
-            parameter_type_names(functions.parameters[function], types, ctx, emit_cpp)};
-        RETURN_IF_ERROR(parameter_type_names_result);
-        if (!signatures
-                 .insert(signature(functions.name[function],
-                                   std::move(*parameter_type_names_result),
-                                   functions.is_const[function]))
-                 .second) {
-            return diagnostics_.add<DiagnosticKind::duplicate_signature>({}, ctx);
-        }
-
-        return {};
-    }
-
     auto validate_settings(cpp::FileOptions const& settings) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -413,14 +265,12 @@ class Validator {
 
         auto const& records{graph_.records};
         auto const& members{semantic_.children};
-        auto const& functions{semantic_.functions};
 
         auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
 
         RETURN_IF_ERROR(check_specifier(records.export_specifier[record]));
         if (records.packed[record] &&
-            (records.generate_member_names[record] || records.constraint_policy[record] ||
-             !records.functions[record].empty())) {
+            (records.generate_member_names[record] || records.constraint_policy[record])) {
             return diagnostics_
                 .add<DiagnosticKind::
                          packed_record_does_not_support_native_record_member_names_constraints>({});
@@ -473,40 +323,8 @@ class Validator {
             }
         }
 
-        std::set<StringId> function_names;
-        std::set<std::string> signatures;
-
-        for (auto const function : records.functions[record]) {
-            function_names.insert(functions.name[function]);
-            auto const function_name{text(functions.name[function])};
-            auto const ctx{std::format("{} function '{}'", record_context, function_name)};
-
-            if (function_name != "operator[]" && function_name != "operator+" &&
-                function_name != "operator-" && function_name != "operator+=" &&
-                function_name != "operator-=") {
-                RETURN_IF_ERROR(require_identifier(function_name, ctx));
-            }
-
-            if (function_name == text(graph_.name(record)) ||
-                fields.direct.contains(functions.name[function])) {
-                return diagnostics_.add<DiagnosticKind::collides_with_a_member_or_owning_type>({},
-                                                                                               ctx);
-            }
-
-            RETURN_IF_ERROR(
-                validate_function(function, types, ctx, signatures, !records.packed[record]));
-
-            if (functions.definition_in_source[function] ||
-                functions.template_parameters[function] || functions.requires_clause[function]) {
-                return diagnostics_.add<
-                    DiagnosticKind::requires_an_ordinary_header_method_or_bodyless_declaration>(
-                    {}, ctx);
-            }
-        }
-
         auto const used = [&](std::string_view name) {
-            auto const id{strings_.find(name)};
-            return fields.direct.contains(id) || function_names.contains(id);
+            return fields.direct.contains(strings_.find(name));
         };
 
         if (records.generate_member_names[record] && used("member_names")) {
@@ -530,7 +348,6 @@ class Validator {
         }
 
         auto names{fields.direct};
-        names.merge(function_names);
         names.insert(graph_.name(record));
 
         if (records.packed[record]) {

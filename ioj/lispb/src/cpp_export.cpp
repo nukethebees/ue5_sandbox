@@ -93,19 +93,7 @@ auto check_complete(Diagnostics& diagnostics,
 }
 }
 
-auto function_use(SemanticModel const& semantic, TypeId owner, lispb::FunctionId function) -> Use {
-    auto const& functions{semantic.functions};
-    auto const declaration{owner.kind() == K::record && (functions.definition_in_source[function] ||
-                                                         functions.body_lines[function].empty())};
-    return declaration ? Use::declaration : Use::definition;
-}
-
-auto parameter_use(Use function, bool has_default) -> Use {
-    return has_default ? Use::complete : function;
-}
-
-auto
-    CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group, Use use) const
+auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
     -> CppTypeId {
     auto const rep{representation(expression.type)};
     if (!rep.type.value) {
@@ -130,8 +118,7 @@ auto
     if (!suffix.empty()) {
         type = types.decorate(type, "", suffix);
     }
-    if (group.value && rep.header.value && group != rep.header &&
-        !(use == Use::declaration && headers[group].forwards.contains(expression.type))) {
+    if (group.value && rep.header.value && group != rep.header) {
         auto const dependency{types.dependency(
             types.spelling(rep.type), types.strings().view(headers[rep.header].include_path))};
         type = types.with_dependencies(type, std::span{&dependency, 1});
@@ -197,6 +184,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
     }
 
+    enum class Use { ordinary, member, encoded };
     std::vector<lispb::detail::TypeDependencyEdge> edges;
     std::vector<lispb::detail::TypeDependencyEdge> complete;
     for (auto owner : graph.types()) {
@@ -212,9 +200,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         Use use = Use::ordinary) -> DiagnosticId {
             auto const target{ref.type};
             auto const rep{representation(target)};
-            auto const function{use == Use::declaration || use == Use::definition ||
-                                use == Use::complete};
-            auto const signature{owner.kind() == K::record && function};
             auto const nested{owner.kind() == K::table && use == Use::member &&
                               target.kind() == K::table && ref.plain()};
             auto const encoded{use == Use::encoded};
@@ -224,57 +209,20 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
 
             auto const forward{forward_kind(target.kind())};
-            auto const eligible{rep.header.value && forward != K::none && use != Use::complete &&
-                                ((signature && use == Use::declaration) || !ref.by_value())};
-            auto const cross{eligible && signature && use == Use::declaration};
-            if (group.value && eligible && (group == rep.header || cross)) {
+            auto const eligible{rep.header.value && forward != K::none && !ref.by_value()};
+            if (group.value && eligible && group == rep.header) {
                 headers[group].forwards.emplace(target, forward);
             }
 
-            if (target != owner && (owner.kind() != K::table || !function)) {
+            if (target != owner) {
                 edges.emplace_back(row, target);
             }
             if (group.value && rep.header.value && !eligible &&
-                ((signature && target != owner) || owner.kind() == K::enum_array ||
-                 (owner.kind() == K::record && !signature && !encoded) ||
+                (owner.kind() == K::enum_array || (owner.kind() == K::record && !encoded) ||
                  (owner.kind() == K::table && use == Use::member))) {
                 complete.emplace_back(row, target);
             }
 
-            return {};
-        };
-
-        auto check = [&](std::span<TypeId const> ids) -> DiagnosticId {
-            for (auto id : ids) {
-                if (!requests.mappings.contains(id) || !requests.mappings.at(id).header.value) {
-                    return diagnostics.add<DiagnosticKind::has_unknown_dependency>(
-                        {}, text(graph.name(owner)), text(graph.name(id)));
-                }
-            }
-            return {};
-        };
-        auto const& functions{semantic.functions};
-        auto methods = [&](std::span<lispb::FunctionId const> ids,
-                           std::string_view label) -> DiagnosticId {
-            std::size_t index{};
-            for (auto id : ids) {
-                auto where{std::format("{} {}", label, text(functions.name[id]))};
-                where += std::format(" [{}]", index);
-                ++index;
-                auto const use{function_use(semantic, owner, id)};
-                RETURN_IF_ERROR(bind(functions.return_type[id], where + " return", use));
-                for (auto parameter : functions.parameters[id]) {
-                    RETURN_IF_ERROR(
-                        bind(functions.parameter_type[parameter],
-                             where + " parameter " + text(functions.parameter_name[parameter]),
-                             parameter_use(
-                                 use, functions.parameter_default_value[parameter].has_value())));
-                }
-                if (auto trailing{functions.trailing_return_type[id]}; is_valid(trailing.type)) {
-                    RETURN_IF_ERROR(bind(trailing, where + " trailing return", use));
-                }
-                RETURN_IF_ERROR(check(functions.dependencies[id]));
-            }
             return {};
         };
 
@@ -294,7 +242,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         RETURN_IF_ERROR(bind(key, label + " enum accessor"));
                     }
                 }
-                RETURN_IF_ERROR(methods(graph.records.functions[owner], "function"));
                 break;
             case K::table: {
                 auto const& soas{graph.soas};

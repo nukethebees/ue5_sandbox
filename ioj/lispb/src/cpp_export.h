@@ -51,10 +51,6 @@ struct PackedProjection {
     std::vector<BitFactory> factories;
 };
 
-enum class Use { ordinary, member, encoded, declaration, definition, complete };
-auto function_use(SemanticModel const& semantic, TypeId owner, lispb::FunctionId function) -> Use;
-auto parameter_use(Use function, bool has_default) -> Use;
-
 struct ResolvedHeader {
     FileOptions file;
     StringId include_path;
@@ -77,10 +73,8 @@ struct CppExport {
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
 
-    auto lower_type(CppTypes& types,
-                    TypeExpression expression,
-                    HeaderId owner = {},
-                    Use use = Use::ordinary) const -> CppTypeId;
+    auto lower_type(CppTypes& types, TypeExpression expression, HeaderId owner = {}) const
+        -> CppTypeId;
     auto representation(TypeId id) const -> Representation {
         auto const it{representations.find(id)};
         return it == representations.end() ? Representation{} : it->second;
