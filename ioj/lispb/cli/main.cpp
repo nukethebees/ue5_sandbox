@@ -21,7 +21,7 @@ using namespace lispb;
 auto usage() -> int {
     std::println(stderr,
                  "usage: lispb --<compile|check> <output-root> "
-                 "[--reference <path> <tag>...] -- <source>...\n       lispb fmt all <file>");
+                 "-- <source>...\n       lispb fmt all <file>");
     return 2;
 }
 
@@ -48,7 +48,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
         return err<Result>(diagnostics.add<DiagnosticKind::unknown_action>({}, action));
     }
 
-    if (argc < 5 || !*argv[2]) {
+    if (argc < 5 || !*argv[2] || std::string_view{argv[3]} != "--") {
         return ok<Result>(usage());
     }
 
@@ -62,29 +62,8 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
     PublicationOptions const publication{.path_base = base,
                                          .output_root = (base / argv[2]).lexically_normal()};
 
-    int i{3};
-    std::filesystem::path reference;
-    std::vector<std::string_view> roots;
-    if (i < argc && std::string_view{argv[i]} == "--reference") {
-        if (++i == argc || !*argv[i] || std::string_view{argv[i]}.starts_with("--")) {
-            return ok<Result>(usage());
-        }
-
-        reference = argv[i++];
-        while (i < argc && !std::string_view{argv[i]}.starts_with("--")) {
-            roots.emplace_back(argv[i++]);
-        }
-        if (roots.empty()) {
-            return ok<Result>(usage());
-        }
-    }
-
-    if (i + 1 >= argc || std::string_view{argv[i]} != "--") {
-        return ok<Result>(usage());
-    }
-
-    std::vector<std::filesystem::path> sources{argv + i + 1, argv + argc};
-    auto compiled{compiler.compile(sources, base, reference, roots)};
+    std::vector<std::filesystem::path> sources{argv + 4, argv + argc};
+    auto compiled{compiler.compile(sources, base)};
     RETURN_IF_ERROR(compiled);
 
     if (action == "--check") {

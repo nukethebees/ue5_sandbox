@@ -73,7 +73,6 @@ lispb_unity_group(sources
 )
 lispb_unity_group(driver
   src/compiler.cpp
-  src/documentation.cpp
 )
 lispb_unity_group(publication
   src/format_generated.cpp
@@ -152,8 +151,7 @@ set(compiler_language
   ${compiler_schema}/project-schema.lispb
 )
 set(sandbox_code
-  .
-  --reference LevelScripts/Settings/REFERENCE.md settings application user-settings spark-range attack-distance-band --
+  . --
   ${schema}/common-scalars.lispb
   ${schema}/index-span.lispb
   ${schema}/ioj-entity-type.lispb

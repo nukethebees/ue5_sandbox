@@ -1,7 +1,6 @@
 #include <lispb/compiler.h>
 
 #include "cpp_requests.h"
-#include "documentation.h"
 #include "s7_export.h"
 #include "schema_analysis.h"
 #include "validation.h"
@@ -32,7 +31,6 @@
 #include <limits>
 #include <span>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace lispb {
@@ -69,10 +67,7 @@ void Compiler::reset_compilation() {
 }
 
 auto Compiler::compile(std::span<std::filesystem::path const> sources,
-                       std::filesystem::path const& path_base,
-                       std::filesystem::path const& documentation_path,
-                       std::span<std::string_view const> documentation_roots)
-    -> ErrorOr<Compilation> {
+                       std::filesystem::path const& path_base) -> ErrorOr<Compilation> {
     using Result = ErrorOr<Compilation>;
     reset_compilation();
 
@@ -139,9 +134,6 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         compilation.artifacts.push_back(
             {strings_.view(exports.constructors_path), std::move(*constructors)});
     }
-
-    RETURN_IF_ERROR(generate_documentation(
-        diagnostics_, compilation, graph, exports, documentation_path, documentation_roots));
 
     return ok<Result>(std::move(compilation));
 }

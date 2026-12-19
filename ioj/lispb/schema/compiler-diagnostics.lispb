@@ -156,7 +156,6 @@
     "Packed enum members require an unsigned encoding: {}")
   (diagnostic diagnostic_string tagged_union_discriminator_and_payload_exceed_the_encoding
     "Tagged union discriminator and payload exceed the encoding: {}")
-  (diagnostic diagnostic_string unknown_documentation_root "Unknown documentation root: {}")
   (diagnostic diagnostic_string unknown_top_level_lispb_declaration
     "unknown top-level LispB declaration '{}'")
   (diagnostic diagnostic_string cpp_complete_definition_dependency_cycle

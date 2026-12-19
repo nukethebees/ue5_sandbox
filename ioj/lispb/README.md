@@ -28,8 +28,6 @@ Each file defines a module named by its exact filename stem, unique within the c
 
 Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 
-Use `--reference <file> <tag>...` before `--` to generate a Scheme reference from the named records and their nested records.
-
 | Operation | Result |
 |---|---|
 | `--check` | Report missing or changed artifacts without writing them. |
@@ -60,7 +58,7 @@ Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an o
 
 Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
-Record member defaults accept LispB scalars and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. A quoted string is a string value.
+Record member defaults accept numbers, booleans and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. The evaluator supports strings, but a string cannot initialize a record member.
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
@@ -77,13 +75,13 @@ duplicate. Literal strings and native C++ expressions keep their original text.
 | `tagged-union` | A tag followed by space for the largest case |
 | `table` | A single-allocation collection of rows stored by column |
 
-Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. Declare native types with `external-type`. Each `map` supplies a C++ representation for a declared type. See [common scalars](../../lispb/schema/common-scalars.lispb) for shared numeric types.
+Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. A `map` supplies a native spelling and optional include for a logical declaration. Only a `header` owns a definition for the dependency walk. Leave a type unexported to use it only in the schema. See [common scalars](../../lispb/schema/common-scalars.lispb) for shared numeric types.
 
 ```lisp
 (integer-scalar UInt8 :bit-width 8)
 (floating-point Float32 :format ieee754-binary32)
 (integer-scalar GridCellCount :bit-width 32)
-(external-type Point)
+(record Point (member x Float32) (member y Float32))
 
 (export-cpp
   (map UInt8 "std::uint8_t" :header "cstdint")
@@ -94,7 +92,7 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
 
 Floating-point declarations support `ieee754-binary32` and `ieee754-binary64`. Analysis rounds numeric member initializers to the declared precision, converts integers directly and preserves signed floating-point zero. A value outside the destination range is an error even without an export. Neither format provides a packed width.
 
-Recognized C++ scalar mappings must match the logical category. Integer storage must match signedness and cover the declared width, including named codes. Map binary32 to `float` and binary64 to `double`. LispB trusts project type names and aliases. The C++ compiler checks their compatibility and the initializers of external types.
+Recognized C++ scalar mappings must match the logical category. Integer storage must match signedness and cover the declared width, including named codes. Map binary32 to `float` and binary64 to `double`. LispB trusts project type names and aliases. The C++ compiler checks their compatibility.
 
 Where a type is expected, a bare name such as `Point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
 
@@ -147,7 +145,7 @@ Every ordinary record has one constructor, even without an export. All parameter
 
 An initializer on a parameter still applies to native aggregate initialization. Generated C++ records remain aggregates and support designated initialization.
 
-Use `:default 'default` to request the type's default explicitly. For `bool` this gives false. Floating-point values use zero. Integers use the value closest to zero in the declared range, ignoring named codes. An ordinary record must have a zero-argument constructor. Other types, including external types, pointers and references, do not support propagation. Use `:default #cpp{}cpp#` for native empty braces.
+Use `:default 'default` to request the type's default explicitly. For `bool` this gives false. Floating-point values use zero. Integers use the value closest to zero in the declared range, ignoring named codes. An ordinary record must have a zero-argument constructor. Other types, including pointers and references, do not support propagation. Use `:default #cpp{}cpp#` for native empty braces.
 
 ## S7 records and settings
 
@@ -173,7 +171,6 @@ Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules a
 | `:tag "item"` | Override the tag and function name. |
 | `:form 'named` | Require keyword arguments (the default). |
 | `:form 'positional` | Require arguments in declaration order. |
-| `:constructor false` | Register the fields only. |
 | `:reader-includes ("game/id_reader.h")` | Supply dependencies for custom readers. |
 | `(field count :minimum 0 :maximum 10)` | Check inclusive numeric bounds on a declared member. |
 

@@ -16,7 +16,6 @@ flowchart LR
     Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> S7["S7Exports"]
     Graph & S7 --> Scheme["Scheme constructors"]
-    Graph & S7 --> Reference["Scheme reference"]
     Graph & Semantic --> Export["C++ export"]
     Requests --> Export
     Export -->|Validated requests and representations| Lowering["Lower each declaration once"]
@@ -47,10 +46,10 @@ flowchart LR
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | S7 export | Bind after logical resolution. Store type IDs, optional tag overrides, flags, reader includes and field ranges in parallel columns. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
-| C++ export | Assign representations, header owners and include paths. Validate names, required representations, nested table ownership, packed widths and invalid storage values. |
+| C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Unexported declarations remain logical only. Validate names, required representations, nested table ownership, packed widths and invalid storage values. |
 | Lowering | Resolve emitted types, collect same-header forward declarations and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
 | Header assembly | Prepend forward declarations and use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
-| Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate the supplied documentation roots before rendering the reference. |
+| Generation | Render IR to text and own C++ literal syntax and suffixes. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
 
 ## Ownership and diagnostics
@@ -79,8 +78,6 @@ flowchart TD
     Requests -->|Move file options, declarations and posts| Export
     Graph & Semantic --> Export["Validated C++ representations and ownership"]
     Graph & S7 --> Scheme["Scheme constructors"]
-    Graph & S7 --> Reference["Scheme reference"]
-    Caller -->|Reference path and root tags| Reference
     Export & Graph & Semantic --> Lowering["Traversal state and per-header emissions"]
     Lowering & S7 --> IR["C++ IR"]
     IR -->|Move out| Result["Caller owns artifacts"]
@@ -159,11 +156,9 @@ flowchart LR
     IR --> Includes["Collect include paths during rendering"]
     Domains["Integer ranges and enum codes"] --> Fields
     S7["S7Exports"] & Members --> Schema["One field per member in declaration order"]
-    Schema --> Reference["Scheme reference"]
-    Schema --> Register["Register record fields"]
     Types --> Selection["Resolved constructor member IDs in parameter order"]
     Selection & Schema --> Constructors["Require every member in order for Scheme constructors"]
-    Register & Constructors --> Public["Public Scheme conveniences"]
+    Constructors --> Public["Public Scheme conveniences"]
     Schema & Export --> Metadata["RecordSchema and serialized enum keys"] --> IR
     S7 --> Rules["Sparse checks and allow-none ordinals"] --> Readers["Specialized readers"] --> IR
     Payloads["SemanticModel initializer payloads"] --> Defaults

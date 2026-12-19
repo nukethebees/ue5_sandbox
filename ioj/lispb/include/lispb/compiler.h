@@ -9,7 +9,6 @@
 
 #include <filesystem>
 #include <span>
-#include <string_view>
 
 namespace lispb {
 class Compiler {
@@ -27,10 +26,7 @@ class Compiler {
     auto expansions() -> MacroExpansions& { return expansions_; }
     auto expansions() const -> MacroExpansions const& { return expansions_; }
     auto compile(std::span<std::filesystem::path const> sources,
-                 std::filesystem::path const& path_base,
-                 std::filesystem::path const& documentation_path = {},
-                 std::span<std::string_view const> documentation_roots = {})
-        -> ErrorOr<Compilation>;
+                 std::filesystem::path const& path_base) -> ErrorOr<Compilation>;
 
   private:
     auto load_files(std::span<StringId> names,
