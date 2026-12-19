@@ -46,76 +46,73 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     tagged_union = 28,
     value = 29,
     form = 30,
-    ieee754_binary16 = 31,
-    ieee754_binary32 = 32,
-    ieee754_binary64 = 33,
-    signed_ = 34,
-    none = 35,
-    equality = 36,
-    three_way = 37,
-    bit_width = 38,
-    case_ = 39,
-    enum_accessor = 40,
-    comparison = 41,
-    const_ = 42,
-    default_ = 43,
-    description = 44,
-    display_name = 45,
-    enum_array = 46,
-    index = 47,
-    equivalent_accessor = 48,
-    equivalent_member = 49,
-    equivalent_type = 50,
-    finite = 51,
-    format = 52,
-    generate_member_names = 53,
-    header = 54,
-    helpers = 55,
-    invalid_value = 56,
-    maximum = 57,
-    minimum = 58,
-    namespace_ = 59,
-    nonempty = 60,
-    nonnegative = 61,
-    nonzero = 62,
-    positive = 63,
-    prelude = 64,
-    epilogue = 65,
-    s7_constructors = 66,
-    serialized_name = 67,
-    rvalue_reference = 68,
-    tag = 69,
-    groups = 70,
-    contiguous_groups = 71,
-    to_string = 72,
-    to_display_string = 73,
-    to_serialized_string = 74,
-    try_parse_serialized = 75,
-    traits = 76,
-    formatter = 77,
-    cycle_next = 78,
-    cycle_previous = 79,
-    public_ = 80,
-    private_ = 81,
-    type_ref = 82,
-    member = 83,
-    column = 84,
-    projections = 85,
-    cpp = 86,
-    s7 = 87,
-    exclude = 88,
-    allow_none = 89,
-    all = 90,
-    constructor = 91,
-    positional = 92,
-    reader_includes = 93,
-    code = 94,
-    pointer = 95,
-    reference = 96,
-    line_length = 97,
-    indent_width = 98,
-    true_ = 99,
-    false_ = 100,
+    ieee754_binary32 = 31,
+    ieee754_binary64 = 32,
+    signed_ = 33,
+    none = 34,
+    equality = 35,
+    three_way = 36,
+    bit_width = 37,
+    case_ = 38,
+    enum_accessor = 39,
+    comparison = 40,
+    const_ = 41,
+    default_ = 42,
+    description = 43,
+    display_name = 44,
+    enum_array = 45,
+    index = 46,
+    equivalent_accessor = 47,
+    equivalent_member = 48,
+    equivalent_type = 49,
+    finite = 50,
+    format = 51,
+    generate_member_names = 52,
+    header = 53,
+    helpers = 54,
+    invalid_value = 55,
+    maximum = 56,
+    minimum = 57,
+    namespace_ = 58,
+    nonnegative = 59,
+    positive = 60,
+    prelude = 61,
+    epilogue = 62,
+    s7_constructors = 63,
+    serialized_name = 64,
+    rvalue_reference = 65,
+    tag = 66,
+    groups = 67,
+    contiguous_groups = 68,
+    to_string = 69,
+    to_display_string = 70,
+    to_serialized_string = 71,
+    try_parse_serialized = 72,
+    traits = 73,
+    formatter = 74,
+    cycle_next = 75,
+    cycle_previous = 76,
+    public_ = 77,
+    private_ = 78,
+    type_ref = 79,
+    member = 80,
+    column = 81,
+    projections = 82,
+    cpp = 83,
+    s7 = 84,
+    exclude = 85,
+    allow_none = 86,
+    all = 87,
+    constructor = 88,
+    positional = 89,
+    reader_includes = 90,
+    code = 91,
+    pointer = 92,
+    reference = 93,
+    line_length = 94,
+    indent_width = 95,
+    true_ = 96,
+    false_ = 97,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -401,12 +398,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'n': {
-                    if (value == "nonzero") {
-                        return LanguageKeyword::nonzero;
-                    }
-                    return std::nullopt;
-                }
                 case 'p': {
                     if (value == "prelude") {
                         return LanguageKeyword::prelude;
@@ -450,12 +441,6 @@ using ioj::to_serialized_string;
                 case 'f': {
                     if (value == "for/list") {
                         return LanguageKeyword::for_list;
-                    }
-                    return std::nullopt;
-                }
-                case 'n': {
-                    if (value == "nonempty") {
-                        return LanguageKeyword::nonempty;
                     }
                     return std::nullopt;
                 }
@@ -651,35 +636,19 @@ using ioj::to_serialized_string;
             return std::nullopt;
         }
         case 16ULL: {
-            switch (static_cast<unsigned char>(value[0ULL])) {
-                case 'i': {
-                    if (value == "ieee754-binary16") {
-                        return LanguageKeyword::ieee754_binary16;
-                    }
-                    if (value == "ieee754-binary32") {
-                        return LanguageKeyword::ieee754_binary32;
-                    }
-                    if (value == "ieee754-binary64") {
-                        return LanguageKeyword::ieee754_binary64;
-                    }
-                    return std::nullopt;
-                }
-                case 'r': {
-                    if (value == "rvalue-reference") {
-                        return LanguageKeyword::rvalue_reference;
-                    }
-                    return std::nullopt;
-                }
-                case 'u': {
-                    if (value == "unquote-splicing") {
-                        return LanguageKeyword::unquote_splicing;
-                    }
-                    return std::nullopt;
-                }
-                default: {
-                    return std::nullopt;
-                }
+            if (value == "unquote-splicing") {
+                return LanguageKeyword::unquote_splicing;
             }
+            if (value == "ieee754-binary32") {
+                return LanguageKeyword::ieee754_binary32;
+            }
+            if (value == "ieee754-binary64") {
+                return LanguageKeyword::ieee754_binary64;
+            }
+            if (value == "rvalue-reference") {
+                return LanguageKeyword::rvalue_reference;
+            }
+            return std::nullopt;
         }
         case 17ULL: {
             if (value == "equivalent-member") {
@@ -915,12 +884,10 @@ inline constexpr std::array<LanguageKeyword, 2ULL>
 [[nodiscard]] constexpr bool is_schema_type_ref_properties(LanguageKeyword const value) noexcept {
     return value == LanguageKeyword::form || value == LanguageKeyword::const_;
 }
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_float_format_values{
-    LanguageKeyword::ieee754_binary16,
-    LanguageKeyword::ieee754_binary32,
-    LanguageKeyword::ieee754_binary64};
+inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_float_format_values{
+    LanguageKeyword::ieee754_binary32, LanguageKeyword::ieee754_binary64};
 [[nodiscard]] constexpr bool is_schema_float_format(LanguageKeyword const value) noexcept {
-    return value >= LanguageKeyword::ieee754_binary16 && value <= LanguageKeyword::ieee754_binary64;
+    return value >= LanguageKeyword::ieee754_binary32 && value <= LanguageKeyword::ieee754_binary64;
 }
 inline constexpr std::array<LanguageKeyword, 4ULL>
     language_keyword_schema_integer_scalar_properties_values{LanguageKeyword::signed_,
@@ -966,15 +933,13 @@ inline constexpr std::array<LanguageKeyword, 2ULL>
     is_schema_tagged_union_declarations(LanguageKeyword const value) noexcept {
     return value == LanguageKeyword::case_ || value == LanguageKeyword::tag;
 }
-inline constexpr std::array<LanguageKeyword, 9ULL>
+inline constexpr std::array<LanguageKeyword, 7ULL>
     language_keyword_schema_record_member_properties_values{LanguageKeyword::enum_accessor,
                                                             LanguageKeyword::default_,
                                                             LanguageKeyword::finite,
                                                             LanguageKeyword::maximum,
                                                             LanguageKeyword::minimum,
-                                                            LanguageKeyword::nonempty,
                                                             LanguageKeyword::nonnegative,
-                                                            LanguageKeyword::nonzero,
                                                             LanguageKeyword::positive};
 [[nodiscard]] constexpr bool
     is_schema_record_member_properties(LanguageKeyword const value) noexcept {
@@ -989,11 +954,7 @@ inline constexpr std::array<LanguageKeyword, 9ULL>
 
         case LanguageKeyword::minimum:
 
-        case LanguageKeyword::nonempty:
-
         case LanguageKeyword::nonnegative:
-
-        case LanguageKeyword::nonzero:
 
         case LanguageKeyword::positive:
             return true;
@@ -1143,24 +1104,24 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "list\000splice\000gensym\000define\000defmacro\000import\000export-"
     "cpp\000map\000post\000floating-point\000external-type\000bool\000include\000&"
     "rest\000enum\000integer-scalar\000record\000packed-record\000table\000tagged-"
-    "union\000value\000form\000ieee754-binary16\000ieee754-binary32\000ieee754-"
+    "union\000value\000form\000ieee754-binary32\000ieee754-"
     "binary64\000signed\000none\000equality\000three-way\000bit-width\000case\000enum-"
     "accessor\000comparison\000const\000default\000description\000display-name\000enum-"
     "array\000index\000equivalent-accessor\000equivalent-member\000equivalent-"
     "type\000finite\000format\000generate-member-names\000header\000helpers\000invalid-"
-    "value\000maximum\000minimum\000namespace\000nonempty\000nonnegative\000nonzero\000positive\000"
-    "prelude\000epilogue\000s7-constructors\000serialized-name\000rvalue-"
-    "reference\000tag\000groups\000contiguous-groups\000to-string\000to-display-string\000to-"
-    "serialized-string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
+    "value\000maximum\000minimum\000namespace\000nonnegative\000positive\000prelude\000epilogue\000"
+    "s7-constructors\000serialized-name\000rvalue-reference\000tag\000groups\000contiguous-"
+    "groups\000to-string\000to-display-string\000to-serialized-string\000try-parse-"
+    "serialized\000traits\000formatter\000cycle-next\000cycle-"
     "previous\000public\000private\000type-"
     "ref\000member\000column\000projections\000cpp\000s7\000exclude\000allow-"
     "none\000all\000constructor\000positional\000reader-"
     "includes\000code\000pointer\000reference\000line-length\000indent-width\000true\000false",
-    std::array<std::uint16_t, 102>{
+    std::array<std::uint16_t, 99>{
         0,   2,   4,   6,   8,   14,  25,  33,  50,  54,  63,  70,  77,  84,  93,  100, 111,
         115, 120, 135, 149, 154, 162, 168, 173, 188, 195, 209, 215, 228, 234, 239, 256, 273,
-        290, 297, 302, 311, 321, 331, 336, 350, 361, 367, 375, 387, 400, 411, 417, 437, 455,
-        471, 478, 485, 507, 514, 522, 536, 544, 552, 562, 571, 583, 591, 600, 608, 617, 633,
-        649, 666, 670, 677, 695, 705, 723, 744, 765, 772, 782, 793, 808, 815, 823, 832, 839,
-        846, 858, 862, 865, 873, 884, 888, 900, 911, 927, 932, 940, 950, 962, 975, 980, 986}}};
+        280, 285, 294, 304, 314, 319, 333, 344, 350, 358, 370, 383, 394, 400, 420, 438, 454,
+        461, 468, 490, 497, 505, 519, 527, 535, 545, 557, 566, 574, 583, 599, 615, 632, 636,
+        643, 661, 671, 689, 710, 731, 738, 748, 759, 774, 781, 789, 798, 805, 812, 824, 828,
+        831, 839, 850, 854, 866, 877, 893, 898, 906, 916, 928, 941, 946, 952}}};
 } // namespace ioj

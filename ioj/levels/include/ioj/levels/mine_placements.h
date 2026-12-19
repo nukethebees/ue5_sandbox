@@ -38,7 +38,7 @@ struct Minefield {
     Vector3f position{};
     MinefieldShape shape{};
     Vector3f half_extents{};
-    float radius{0};
+    float radius{0.0f};
     std::uint32_t count{0};
 };
 } // namespace ioj::levels
