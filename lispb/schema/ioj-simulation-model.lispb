@@ -1,23 +1,16 @@
 (import index-span IndexSpan)
 (import ioj-entity-type EntityType)
 (import ioj-levels Team)
-(import ioj-simulation-enums BoostBrakeState)
 (import fighter-navigation-types NavigationRiskTier)
-(import common-scalars Float32 Float64 UInt8 UInt32 Int32)
+(import common-scalars Float32 UInt8 UInt32 Int32)
 (import ioj-entity-id EntityId)
 (import packed-flags packed-flags)
 (import settings-records settings-record)
 (import sandbox-types
   ioj_cell_coord
-  ioj_flight_response
   ioj_transform3f
   ioj_vector_3f
-  settings_dot_product
-  settings_neighbour_threshold
-  settings_nonnegative_float
   settings_nonnegative_int
-  settings_positive_float
-  settings_positive_health
   settings_positive_int)
 
 (enum LevelState (value Uninitialised) (value Paused) (value Running) (value Stopped))
@@ -59,8 +52,6 @@
   (member min ioj_vector_3f :default #cpp{}cpp#)
   (member max ioj_vector_3f :default #cpp{}cpp#))
 
-(external-type AttackDistanceBand)
-
 (record AttackDistanceBandValue
   :generate-member-names true
   :comparison equality
@@ -68,12 +59,6 @@
   (member desired_ratio Float32 :default 0.5f32)
   (member maximum_ratio Float32 :default 0.6f32)
   (constructor 'all))
-
-(settings-record LaserWeaponSimConfig
-  (member damage Int32 :default 5)
-  (member projectile_speed settings_positive_float :default 10000f32)
-  (member max_distance settings_positive_float :default 10000f32)
-  (member fire_cooldown settings_nonnegative_float :default 0.33f32))
 
 (settings-record LaserSimConfig
   (member n_preallocated_instances settings_nonnegative_int :default 5000))
@@ -83,30 +68,6 @@
   (member level_size ioj_vector_3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp#)
   (member cell_size ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp#))
 
-(record FighterSimConfig
-  :comparison equality
-  :generate-member-names true
-  (member max_live_auto_spawned_fighters settings_nonnegative_int :default 2000)
-  (member fire_dot_product_threshold settings_dot_product :default 0.95f32)
-  (member attack_distance_band AttackDistanceBand :default #cpp{}cpp#)
-  (member speed Float32 :default 2000f32)
-  (member turn_speed_unitless Float32 :default 1f32)
-  (member avoidance_clear_update_frequency settings_positive_float :default 2f32)
-  (member avoidance_update_frequency settings_positive_float :default 5f32)
-  (member avoidance_active_update_frequency settings_positive_float :default 12f32)
-  (member avoidance_immediate_update_frequency settings_positive_float :default 30f32)
-  (member avoidance_lookahead_time settings_nonnegative_float :default 1f32)
-  (member avoidance_clearance_buffer settings_nonnegative_float :default 100f32)
-  (member separation_radius settings_positive_float :default 2000f32)
-  (member separation_strength settings_nonnegative_float :default 1f32)
-  (member steering_memory_duration settings_nonnegative_float :default 0.75f32)
-  (member dense_traffic_neighbour_threshold settings_neighbour_threshold :default 4)
-  (member laser LaserWeaponSimConfig :default #cpp{}cpp#)
-  (member health settings_positive_health :default #cpp{Health{50}}cpp#)
-  (member attack_retry_cooldown settings_nonnegative_float :default 0.15f32)
-  (member los_check_buffer Float32 :default 100f32)
-  (constructor 'all))
-
 (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake))
 
 (record PlayerFlightIntent
@@ -115,13 +76,6 @@
   (member yaw Float32 :default 0f32)
   (member accelerator Float32 :default 0f32)
   (member held PlayerHeldControls :default #cpp{}cpp#))
-
-(record FlightControllerState
-  (member speed_response ioj_flight_response :default #cpp{}cpp#)
-  (member brake_response ioj_flight_response :default #cpp{}cpp#)
-  (member roll_angle Float32 :default 0f32)
-  (member elapsed_since_spawn Float64 :default 0.0)
-  (member effective_action BoostBrakeState :default #cpp{}cpp#))
 
 (record PlayerResourceState
   :generate-member-names true
@@ -167,21 +121,13 @@
 
 (export-s7 WorldAABB
   (AttackDistanceBandValue :tag "attack-distance-band")
-  (LaserWeaponSimConfig :tag "laser")
   (LaserSimConfig :tag "laser-projectiles")
   (OverlapResponseConfig
     :tag "collision-grid"
     (field level_size :finite true)
-    (field cell_size :finite true))
-  (FighterSimConfig
-    :tag "fighters"
-    (field speed :finite true)
-    (field turn_speed_unitless :finite true)
-    (field los_check_buffer :finite true)))
+    (field cell_size :finite true)))
 
 (export-cpp
-  (map AttackDistanceBand "ioj::settings::AttackDistanceBand"
-    :header "ioj/settings/attack_distance_band.h")
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim LevelState))
   (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
     (namespace ioj::sim SimulationPhase))
@@ -195,20 +141,14 @@
   (header "ioj/levels/include/ioj/world_aabb.h" (namespace ioj WorldAABB))
   (header "ioj/levels/include/ioj/settings/attack_distance_band_value.h"
     (namespace ioj::settings AttackDistanceBandValue))
-  (header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
-    (namespace ioj::sim LaserWeaponSimConfig))
   (header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
     (namespace ioj::sim LaserSimConfig))
   (header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
     (namespace ioj::sim OverlapResponseConfig))
-  (header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
-    (namespace ioj::sim FighterSimConfig))
   (header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
     (namespace ioj::sim::player PlayerHeldControls))
   (header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
     (namespace ioj::sim::player PlayerFlightIntent))
-  (header "ioj/simulation/include/ioj/sim/player/flight_controller_state.h"
-    (namespace ioj::sim::player FlightControllerState))
   (header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
     (namespace ioj::sim::player PlayerResourceState))
   (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
