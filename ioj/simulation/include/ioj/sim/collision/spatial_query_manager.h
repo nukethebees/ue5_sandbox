@@ -162,20 +162,17 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Static grid
     /* **************************************** */
-    void rebuild_static_grid(collision::WorldAABBs bounds, std::pmr::memory_resource& scratch);
     [[nodiscard]] auto static_aabb_indices_for_cell(collision::CellIndex cell_index) const noexcept
         -> std::span<AabbIndex const>;
 
     /* **************************************** */
     // Entity grid and overlaps
     /* **************************************** */
-    void begin_entity_grid();
     // Allocate output rows before binding the writer; keep storage fixed until writing finishes.
     void write_entity_bounds(collision::entity_cell_data::View const& output,
                              collision::EntityAabbRow output_row,
                              EntityId id,
                              WorldAABB bounds);
-    void finish_entity_grid();
 
     auto count_overlaps(WorldAABB const& query_bounds,
                         collision::CellCoordBounds cells,

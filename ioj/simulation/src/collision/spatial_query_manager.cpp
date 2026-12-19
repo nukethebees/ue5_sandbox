@@ -399,11 +399,6 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
 /* **************************************** */
 void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
                                                std::pmr::memory_resource& scratch) {
-    rebuild_static_grid(std::move(bounds), scratch);
-}
-
-void SpatialQueryManager::rebuild_static_grid(collision::WorldAABBs bounds,
-                                              std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::rebuild_static_grid");
 
     static_aabbs_ = std::move(bounds);
@@ -495,7 +490,18 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     using enum EntityType;
     constexpr std::array types{PlayerShip, Mine, Missile, CapitalShip, Turret, Fighter};
 
-    begin_entity_grid();
+    {
+        SANDBOX_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
+
+        for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
+            auto const cell_index{encoded_cell_index.value()};
+            dynamic_cell_counts_[static_cast<std::size_t>(cell_index)] = 0;
+        }
+
+        dynamic_non_empty_cell_indices_.clear();
+        entity_cell_data_.reset();
+    }
+
     auto const healths{tables.healths()};
     std::uint64_t max_entity_count{};
     for (auto const type : types) {
@@ -545,19 +551,72 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     }
 
     entity_cell_data_.set_num(output_row);
-    finish_entity_grid();
-}
 
-void SpatialQueryManager::begin_entity_grid() {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
+    auto const spec{grid_spec()};
+    auto const row_stride{spec.dimensions.x()};
+    auto const plane_stride{row_stride * spec.dimensions.y()};
+    {
+        SANDBOX_PROFILE_SCOPE("calculate entity cell offsets");
 
-    for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
-        auto const cell_index{encoded_cell_index.value()};
-        dynamic_cell_counts_[static_cast<std::size_t>(cell_index)] = 0;
+        CellEntryOffset entry_count{};
+        for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
+            auto const cell_index{encoded_cell_index.value()};
+            auto const element{static_cast<std::size_t>(cell_index)};
+            entry_count += dynamic_cell_counts_[element];
+            dynamic_cell_offsets_[element] = entry_count;
+        }
+
+        dynamic_aabbs_.reset();
+        dynamic_aabbs_.add_uninitialised(entry_count);
+        dynamic_entities_.resize(static_cast<std::size_t>(entry_count));
     }
 
-    dynamic_non_empty_cell_indices_.clear();
-    entity_cell_data_.reset();
+    {
+        SANDBOX_PROFILE_SCOPE("scatter entities");
+
+        auto const entity_cell_data{entity_cell_data_.const_view()};
+        auto const entity_count{entity_cell_data.num()};
+
+        auto const aabb_output{dynamic_aabbs_.view()};
+        auto const min_points{entity_cell_data.min_points().resolve()};
+        auto const max_points{entity_cell_data.max_points().resolve()};
+        auto const min_cells{entity_cell_data.min_cells().resolve()};
+        auto const max_cells{entity_cell_data.max_cells().resolve()};
+        auto const output_min_points{aabb_output.min_points().resolve()};
+        auto const output_max_points{aabb_output.max_points().resolve()};
+        auto const entity_ids{entity_cell_data.entity_ids()};
+
+        // Fill from each cell's end in reverse to preserve entity order and restore start offsets.
+        for (auto remaining{entity_count}; remaining > 0; --remaining) {
+            auto const entity_index{remaining - 1};
+            auto const min_cell{min_cells[entity_index]};
+            auto const max_cell{max_cells[entity_index]};
+            auto const min_point{min_points[entity_index]};
+            auto const max_point{max_points[entity_index]};
+
+            auto plane_index{min_cell.x() + min_cell.y() * row_stride +
+                             min_cell.z() * plane_stride};
+            auto const max_x{max_cell.x()};
+            auto const max_y{max_cell.y()};
+            auto const max_z{max_cell.z()};
+            for (auto z{min_cell.z()}; z <= max_z; ++z) {
+                auto row_index{plane_index};
+                for (auto y{min_cell.y()}; y <= max_y; ++y) {
+                    auto cell_index{row_index};
+                    for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
+                        auto const destination{
+                            --dynamic_cell_offsets_[static_cast<std::size_t>(cell_index)]};
+                        dynamic_entities_[static_cast<std::size_t>(destination)] =
+                            entity_ids[entity_index];
+                        output_min_points.set(destination, min_point);
+                        output_max_points.set(destination, max_point);
+                    }
+                    row_index += row_stride;
+                }
+                plane_index += plane_stride;
+            }
+        }
+    }
 }
 
 void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View const& output,
@@ -604,74 +663,6 @@ void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View 
             row_index += row_stride;
         }
         plane_index += plane_stride;
-    }
-}
-
-void SpatialQueryManager::finish_entity_grid() {
-    auto const spec{grid_spec()};
-    auto const row_stride{spec.dimensions.x()};
-    auto const plane_stride{row_stride * spec.dimensions.y()};
-    {
-        SANDBOX_PROFILE_SCOPE("calculate entity cell offsets");
-
-        CellEntryOffset entry_count{};
-        for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
-            auto const cell_index{encoded_cell_index.value()};
-            auto const element{static_cast<std::size_t>(cell_index)};
-            entry_count += dynamic_cell_counts_[element];
-            dynamic_cell_offsets_[element] = entry_count;
-        }
-
-        dynamic_aabbs_.reset();
-        dynamic_aabbs_.add_uninitialised(entry_count);
-        dynamic_entities_.resize(static_cast<std::size_t>(entry_count));
-    }
-
-    {
-        SANDBOX_PROFILE_SCOPE("scatter entities");
-
-        auto const entity_cell_data{entity_cell_data_.const_view()};
-        auto const entity_count{entity_cell_data.num()};
-
-        auto const output{dynamic_aabbs_.view()};
-        auto const min_points{entity_cell_data.min_points().resolve()};
-        auto const max_points{entity_cell_data.max_points().resolve()};
-        auto const min_cells{entity_cell_data.min_cells().resolve()};
-        auto const max_cells{entity_cell_data.max_cells().resolve()};
-        auto const output_min_points{output.min_points().resolve()};
-        auto const output_max_points{output.max_points().resolve()};
-        auto const entity_ids{entity_cell_data.entity_ids()};
-
-        // Fill from each cell's end in reverse to preserve entity order and restore start offsets.
-        for (auto remaining{entity_count}; remaining > 0; --remaining) {
-            auto const entity_index{remaining - 1};
-            auto const min_cell{min_cells[entity_index]};
-            auto const max_cell{max_cells[entity_index]};
-            auto const min_point{min_points[entity_index]};
-            auto const max_point{max_points[entity_index]};
-
-            auto plane_index{min_cell.x() + min_cell.y() * row_stride +
-                             min_cell.z() * plane_stride};
-            auto const max_x{max_cell.x()};
-            auto const max_y{max_cell.y()};
-            auto const max_z{max_cell.z()};
-            for (auto z{min_cell.z()}; z <= max_z; ++z) {
-                auto row_index{plane_index};
-                for (auto y{min_cell.y()}; y <= max_y; ++y) {
-                    auto cell_index{row_index};
-                    for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                        auto const destination{
-                            --dynamic_cell_offsets_[static_cast<std::size_t>(cell_index)]};
-                        dynamic_entities_[static_cast<std::size_t>(destination)] =
-                            entity_ids[entity_index];
-                        output_min_points.set(destination, min_point);
-                        output_max_points.set(destination, max_point);
-                    }
-                    row_index += row_stride;
-                }
-                plane_index += plane_stride;
-            }
-        }
     }
 }
 
