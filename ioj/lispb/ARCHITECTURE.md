@@ -13,7 +13,7 @@ flowchart LR
     Order --> Graph["TypeGraph with packed layouts"]
     Types --> Semantic["SemanticModel"]
     Types --> Binding["Bind output names to logical IDs"]
-    Binding --> Requests["C++ mappings, headers and settings"]
+    Binding --> Requests["C++ mappings and headers"]
     Binding --> Path["Constructor path"]
     Graph & Semantic --> Scheme["Scheme and documentation"]
     Path --> Scheme
@@ -36,8 +36,8 @@ flowchart LR
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups, append columns and body references. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |
-| Semantic model | Own declarations indexed by their individual IDs, initializer values and resolved setting paths. Both models use logical IDs for relationships. |
-| Output binding | Resolve imported and local names to logical IDs. Preserve request order within headers and settings. |
+| Semantic model | Own initializer values and declarations indexed by their individual IDs. Both models use logical IDs for relationships. |
+| Output binding | Resolve imported and local names to logical IDs. Preserve request order within headers. |
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
 | C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
 | Lowering | Consume the completed export, immutable type graph and semantic model. Decorate interned C++ types in the context of each use and build typed IR. |
@@ -141,7 +141,6 @@ flowchart LR
     Groups --> Bind
     Accessors --> Bind
     Bind --> IR["C++ IR"]
-    Fields --> Settings["Bound settings and controls"] --> IR
     Fields --> Keys["Constructor positions, defaults and reader flags"]
     Keys --> Readers["Readers, constructors and documentation"]
     Defaults["Representable C++ initializers"] --> IR

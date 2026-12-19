@@ -70,14 +70,6 @@
     "only one S7 projection is permitted")
   (diagnostic diagnostic_no_arguments enum_description_must_fit_on_one_comment_line
     "enum description must fit on one comment line")
-  (diagnostic diagnostic_no_arguments declare_the_settings_storage_record_before_the_settings_module
-    "Declare the settings storage record before the settings module")
-  (diagnostic diagnostic_no_arguments setting_requires_exactly_one_control_declaration
-    "setting requires exactly one control declaration")
-  (diagnostic diagnostic_no_arguments setting_category_has_no_matching_state_record_member
-    "Setting category has no matching state record member")
-  (diagnostic diagnostic_no_arguments setting_has_no_matching_state_record_member
-    "Setting has no matching state record member")
   (diagnostic diagnostic_no_arguments member_s7_requires_an_s7_projection
     "member s7 requires an S7 projection")
   (diagnostic diagnostic_no_arguments only_one_member_s7_form_is_permitted
@@ -379,25 +371,6 @@
     "{} reference targets cannot have target validation")
   (diagnostic diagnostic_string target_member_collides_with_bind
     "{} target member collides with bind")
-  (diagnostic diagnostic_string must_have_a_source_output "{} must have a source output")
-  (diagnostic diagnostic_string must_have_categories "{} must have categories")
-  (diagnostic diagnostic_string must_have_settings "{} must have settings")
-  (diagnostic diagnostic_string range_requires_min_max_and_step
-    "{} range requires min, max, and step")
-  (diagnostic diagnostic_string has_an_invalid_range "{} has an invalid range")
-  (diagnostic diagnostic_string non_range_control_has_range_values
-    "{} non-range control has range values")
-  (diagnostic diagnostic_string choice_requires_an_options_provider
-    "{} choice requires an options provider")
-  (diagnostic diagnostic_string custom_control_requires_custom_row
-    "{} custom control requires custom_row")
-  (diagnostic diagnostic_string non_custom_control_has_custom_row
-    "{} non-custom control has custom_row")
-  (diagnostic diagnostic_string toggle_value_type_must_be_bool "{} toggle value type must be bool")
-  (diagnostic diagnostic_string float_range_value_type_must_be_float
-    "{} float range value type must be float")
-  (diagnostic diagnostic_string integer_range_value_type_must_be_std_int32_t
-    "{} integer range value type must be std::int32_t")
   (diagnostic diagnostic_string function_deleted_function_cannot_be_an_out_of_line_definition
     "Function '{}' deleted function cannot be an out-of-line definition")
   (diagnostic diagnostic_string duplicate_binding "duplicate binding '{}'")
@@ -430,7 +403,6 @@
   (diagnostic diagnostic_string_keyword incompatible_operand "incompatible operand {} for {}")
 
   (diagnostic diagnostic_string_magnitude has_duplicate_code_value "{} has duplicate code value: {}")
-  (diagnostic diagnostic_string_magnitude expected_float_got_integer "{} requires a float, got {}")
 
   (diagnostic diagnostic_string_string tagged_union_payload_has_no_fixed_width_encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")
@@ -519,13 +491,9 @@
     "{} append column must name a direct array member: {}")
   (diagnostic diagnostic_string_string method_collides_with_a_generated_member
     "{} method '{}' collides with a generated member")
-  (diagnostic diagnostic_string_string has_duplicate_category "{} has duplicate category: {}")
-  (diagnostic diagnostic_string_string has_duplicate_setting "{} has duplicate setting: {}")
-  (diagnostic diagnostic_string_string has_unknown_category "{} has unknown category: {}")
   (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
     "Generated C++ name collision in module '{}': {}")
   (diagnostic diagnostic_string_string must_be_an_integer_got "{} must be an integer, got {}")
-  (diagnostic diagnostic_string_string requires_a_float_got "{} requires a float, got {}")
   (diagnostic diagnostic_string_string unknown_keyword "unknown {} '{}'")
   (diagnostic diagnostic_string_string unterminated_raw_literal_expected
     "unterminated raw literal '#{}{{'; expected '{}'")
