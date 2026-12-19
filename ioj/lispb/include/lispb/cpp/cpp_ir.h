@@ -2,12 +2,10 @@
 #include <ioj/enum_array.h>
 #include <ioj/index_span.h>
 
-#include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/access_specifiers.h>
 #include <lispb/cpp/assignments.h>
 #include <lispb/cpp/binary_exprs.h>
 #include <lispb/cpp/binary_operator.h>
-#include <lispb/cpp/block_comments.h>
 #include <lispb/cpp/block_id.h>
 #include <lispb/cpp/blocks.h>
 #include <lispb/cpp/calls.h>
@@ -35,7 +33,6 @@
 #include <lispb/cpp/initializer_exprs.h>
 #include <lispb/cpp/instance_members.h>
 #include <lispb/cpp/lambda_exprs.h>
-#include <lispb/cpp/line_breaks.h>
 #include <lispb/cpp/line_comments.h>
 #include <lispb/cpp/literals.h>
 #include <lispb/cpp/member_exprs.h>
@@ -44,7 +41,6 @@
 #include <lispb/cpp/namespaces.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
-#include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/parameters.h>
 #include <lispb/cpp/parenthesized_exprs.h>
 #include <lispb/cpp/raw_exprs.h>
@@ -114,13 +110,10 @@ class CppIR {
     CppTypes& types;
     CppFiles files;
 
-    auto node_list() -> NodeListBuilder { return NodeListBuilder{*this}; }
     auto store_text(std::string_view value) -> StringId;
 
     auto line_comment(StringId text) -> NodeId;
     auto line_comment(std::string_view text) -> NodeId;
-    auto block_comment(StringId text) -> NodeId;
-    auto block_comment(std::string_view text) -> NodeId;
 
     auto block(std::span<NodeId const> children) -> BlockId;
     auto block(std::initializer_list<NodeId> children) -> BlockId {
@@ -187,8 +180,7 @@ class CppIR {
     auto static_assertion(Expr condition, StringId message = {}) -> NodeId;
     auto assertion(Expr condition) -> NodeId;
 
-    auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::public_,
-                AccessIndentation indentation = AccessIndentation::outdented) -> NodeId;
+    auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::public_) -> NodeId;
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
     auto forward_declaration(Syntax name,
@@ -252,9 +244,6 @@ class CppIR {
     auto raw(StringId value) -> NodeId;
     auto raw_lines(std::span<StringId const> lines) -> NodeId;
     auto raw(std::string_view value) -> NodeId;
-
-    // Require a positive formatting count.
-    auto lines(int count) -> NodeId;
 
     // Refer to a local name. Use type_reference with structured CppTypes for qualified symbols.
     auto name(std::string_view value, std::span<TypeDependencyId const> dependencies = {})
@@ -437,8 +426,7 @@ class CppIR {
     auto unary(UnaryOperator operation, Expr operand) -> Expr;
     auto address_of(Syntax symbol) -> Expr;
     auto subscript(Expr object, Expr index) -> Expr;
-    auto binary(BinaryOperator operation, Expr left, Expr right, bool line_break_after = false)
-        -> Expr;
+    auto binary(BinaryOperator operation, Expr left, Expr right) -> Expr;
 
     auto type_reference(CppTypeId type) -> Syntax;
     auto decltype_type(Expr operand) -> CppTypeId;
@@ -526,7 +514,6 @@ class CppIR {
     ir::RawLines raw_lines_nodes_;
     std::vector<StringId> raw_lines_;
     ir::LineComments line_comment_nodes_;
-    ir::BlockComments block_comment_nodes_;
 
     ir::Blocks block_nodes_;
     ir::IfStmts if_stmt_nodes_;
@@ -539,7 +526,6 @@ class CppIR {
     ir::Variables variable_declaration_stmt_nodes_;
     ir::StaticAssertions static_assert_nodes_;
 
-    ir::LineBreaks new_lines_nodes_;
     ir::AccessSpecifiers access_specifier_nodes_;
     ir::Includes include_nodes_;
     ir::ForwardDeclarations forward_declaration_nodes_;

@@ -16,7 +16,6 @@
 #include <algorithm>
 #include <span>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace lispb::cpp::detail {
@@ -30,51 +29,34 @@ class ModuleAssembler : public CppIRBuilder {
     auto assemble_module(LoweringContext& ctx,
                          FileOptions const& settings,
                          std::span<DeclarationEmission> emissions) -> std::vector<CppFileId> {
-        auto const has_output{
-            std::ranges::any_of(emissions, [](DeclarationEmission const& emission) {
-                return !emission.header.empty() || !emission.header_prefix.empty() ||
-                       !emission.header_immediate_global.empty() ||
-                       !emission.header_global.empty() || !emission.reader_declarations.empty();
-            })};
-        if (!has_output) {
-            return {};
-        }
-
-        auto header{node_list()};
-        header.add(include_dependencies(), 2);
+        NodeListBuilder header;
+        header.add(include_dependencies());
 
         if (!settings.prelude_lines.empty()) {
-            header.add(raw_lines(settings.prelude_lines), 2);
+            header.add(raw_lines(settings.prelude_lines));
         }
 
-        auto header_declarations{node_list()};
-        auto header_sections{node_list()};
-        auto header_global{node_list()};
-        auto reader_declarations{node_list()};
+        NodeListBuilder header_declarations;
+        NodeListBuilder header_sections;
+        NodeListBuilder header_global;
+        NodeListBuilder reader_declarations;
         std::vector<StringId> reader_includes{store_text("ioj/s7/record_reader.h")};
-        bool has_header{};
 
         auto flush_header_declarations = [&] {
-            if (!has_header) {
+            auto nodes{header_declarations.build()};
+            if (nodes.empty()) {
                 return;
             }
 
-            auto nodes{header_declarations.build()};
             if (auto const namespace_name{settings.namespace_name}; namespace_name.value) {
                 header_sections.add(namespace_node(namespace_name, nodes));
             } else {
                 header_sections.append(nodes);
             }
-
-            has_header = false;
         };
 
-        bool has_header_global{};
-
-        for (auto& emission : emissions) {
-            if (!emission.reader_declarations.empty()) {
-                reader_declarations.append(std::move(emission.reader_declarations)).new_lines(2);
-            }
+        for (auto const& emission : emissions) {
+            reader_declarations.append(emission.reader_declarations);
 
             for (auto const include_value : emission.reader_includes) {
                 if (std::ranges::find(reader_includes, include_value) == reader_includes.end()) {
@@ -82,29 +64,15 @@ class ModuleAssembler : public CppIRBuilder {
                 }
             }
 
-            header.append(std::move(emission.header_prefix));
-            if (!emission.header.empty()) {
-                if (has_header) {
-                    header_declarations.new_lines(2);
-                }
-
-                header_declarations.append(std::move(emission.header));
-                has_header = true;
-            }
+            header.append(emission.header_prefix);
+            header_declarations.append(emission.header);
 
             if (!emission.header_immediate_global.empty()) {
                 flush_header_declarations();
-                header_sections.new_lines(2).append(emission.header_immediate_global).new_lines(2);
+                header_sections.append(emission.header_immediate_global);
             }
 
-            if (!emission.header_global.empty()) {
-                if (has_header_global) {
-                    header_global.new_lines(2);
-                }
-
-                header_global.append(std::move(emission.header_global));
-                has_header_global = true;
-            }
+            header_global.append(emission.header_global);
         }
 
         flush_header_declarations();
@@ -112,14 +80,14 @@ class ModuleAssembler : public CppIRBuilder {
         header.append(header_global.build());
 
         if (!settings.epilogue_lines.empty()) {
-            header.add(raw_lines(settings.epilogue_lines), 2);
+            header.add(raw_lines(settings.epilogue_lines));
         }
 
         std::vector<CppFileId> files{add_file({.path = settings.header, .nodes = header.build()})};
 
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
-            auto reader{node_list()};
+            NodeListBuilder reader;
             reader.add(include(ctx.output.headers[ctx.header].include_path, IncludeStyle::quoted));
             reader.add(include_dependencies());
 
@@ -127,7 +95,6 @@ class ModuleAssembler : public CppIRBuilder {
                 reader.add(include(include_value, IncludeStyle::quoted));
             }
 
-            reader.new_lines(2);
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
             auto const reader_path{record_reader_header_path(ctx.text(settings.header))};
             files.push_back(add_file({.path = store_text(reader_path), .nodes = reader.build()}));

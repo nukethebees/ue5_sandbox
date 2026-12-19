@@ -88,7 +88,7 @@ class StringEnumParserLowering : public CppIRBuilder {
 
     auto comparisons(Expr const input, Entries const& entries, std::size_t const prefix_size = 0)
         -> Nodes {
-        auto body{node_list()};
+        NodeListBuilder body;
         if (entries.empty()) {
             body.add(expr_stmt(static_cast_expr(std_types().void_, input)));
         }
@@ -175,19 +175,16 @@ class StringEnumParserLowering : public CppIRBuilder {
             return comparisons(input, all);
         }
 
-        auto body{node_list()};
+        NodeListBuilder body;
         auto const prefix{common_prefix(all)};
         auto suffix{input};
 
         if (!prefix.empty()) {
             body.add(if_stmt(unary(UnaryOperator::logical_not,
                                    member_call(input, "starts_with", {string_literal(prefix)})),
-                             block({return_stmt(type_reference(std_types().nullopt))})),
-                     2);
-            body.add(variable("auto const",
-                              "suffix",
-                              member_call(input, "substr", {literal(prefix.size())})),
-                     2);
+                             block({return_stmt(type_reference(std_types().nullopt))})));
+            body.add(variable(
+                "auto const", "suffix", member_call(input, "substr", {literal(prefix.size())})));
             suffix = named("suffix");
         }
 

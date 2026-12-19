@@ -39,32 +39,27 @@ class SoaLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
-        auto header{node_list()};
+        NodeListBuilder header;
         auto const masks{field_mask_nodes(ctx, schema)};
-        if (!masks.empty()) {
-            header.new_lines(2).append(masks).new_lines(2);
-        }
+        header.append(masks);
 
         auto const& soas{ctx.graph.soas};
         auto const namespace_name{store_text(soa_namespace_name(ctx.text(ctx.graph.name(schema))))};
-        auto views{node_list()};
-        auto declarations{node_list()};
+        NodeListBuilder views;
+        NodeListBuilder declarations;
 
-        declarations.add(forward_declaration(name("Schema"))).new_lines(1);
+        declarations.add(forward_declaration(name("Schema")));
         auto const resolved{emit_resolved_views(ctx, schema, declarations)};
-        views.append(declarations.build()).new_lines(2).append(resolved).new_lines(2);
+        views.append(declarations.build()).append(resolved);
 
         auto const physical_count{emit_layout(ctx, schema, views)};
-        views.new_lines(2);
+
         views.append(emit_compact_views(ctx, schema));
         header.add(namespace_node(namespace_name, views.build()));
 
-        header.new_lines(2).append(section_header("Owner")).new_lines(1);
         auto const count{soas.members[schema].size()};
-        header
-            .add(line_comment(
-                std::format("Columns ({} logical, {} physical):", count, physical_count)))
-            .new_lines(1);
+        header.add(
+            line_comment(std::format("Columns ({} logical, {} physical):", count, physical_count)));
         describe_columns(ctx, schema, header, "");
         header.add(emit_container(ctx, schema));
 
@@ -88,10 +83,8 @@ class SoaLowering : public CppIRBuilder {
             auto label{indent + ctx.text(soas.column_name[member]) + ":"};
             auto const child{soas.nested(member)};
             if (!is_valid(child)) {
-                result
-                    .add(line_comment(std::format(
-                        "{} {}", label, type_spelling(ctx.resolve(soas.column_type[member])))))
-                    .new_lines(1);
+                result.add(line_comment(std::format(
+                    "{} {}", label, type_spelling(ctx.resolve(soas.column_type[member])))));
                 continue;
             }
 
@@ -116,57 +109,47 @@ class SoaLowering : public CppIRBuilder {
                 }
 
                 if (!scalar.empty()) {
-                    result
-                        .add(
-                            line_comment(std::format("{} ({} x {})", label, fields.size(), scalar)))
-                        .new_lines(1);
+                    result.add(
+                        line_comment(std::format("{} ({} x {})", label, fields.size(), scalar)));
                     continue;
                 }
             }
 
-            result.add(line_comment(label)).new_lines(1);
+            result.add(line_comment(label));
             describe_columns(ctx, child, result, indent + "  ");
         }
     }
 
     auto emit_resolved_views(LoweringContext& ctx, TypeId schema, NodeListBuilder& declarations)
         -> Nodes {
-        auto result{node_list()};
+        NodeListBuilder result;
         result
             .add(using_import(
                 named_type("ioj::soa_storage_detail::ColumnReceiver", NameOrigin::global)))
-            .new_lines(2)
-            .append(section_header("Columns"))
-            .new_lines(1)
             .add(schema_columns(ctx, schema))
-            .new_lines(1)
             .add(using_declaration(store_text("Pointers"), named_type("Columns::pointers")))
-            .new_lines(2)
             .add(schema_node(ctx, schema))
-            .new_lines(2)
             .append(emit_pointer_views(ctx, schema, declarations));
 
         return result.build();
     }
 
     auto emit_compact_views(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto result{node_list()};
-        result.append(section_header("Compact views")).new_lines(1);
+        NodeListBuilder result;
 
         for (bool const is_const : {true, false}) {
             std::string const name{is_const ? "CompactConstView" : "CompactView"};
             auto const receiver{is_const ? SoaReceiver::const_view : SoaReceiver::mutable_view};
             auto const base{view_base(ctx, schema, receiver, name, false)};
-            auto children{node_list()};
-            children.add(using_import(named_type("implementation_type::implementation_type")))
-                .new_lines(1);
+            NodeListBuilder children;
+            children.add(using_import(named_type("implementation_type::implementation_type")));
 
             auto const record_id{
                 add_record({.name = this->name(store_text(name)),
                             .children = children.build(),
                             .bases = {base},
                             .export_specifier = ctx.graph.soas.export_specifier[schema]})};
-            result.add(record_id).new_lines(1).append(view_validation_nodes(name)).new_lines(1);
+            result.add(record_id).append(view_validation_nodes(name));
         }
 
         return result.build();
@@ -177,15 +160,14 @@ class SoaLowering : public CppIRBuilder {
         auto const owner_name{ctx.graph.name(schema)};
         auto const scope{schema_namespace(ctx, schema)};
 
-        auto children{node_list()};
+        NodeListBuilder children;
         auto const owner{template_type(
             named_type(
                 "ioj::soa::Owner", NameOrigin::global, {dependency("Owner", "ioj/soa/storage.h")}),
             {named_type(scope + "::CompactView", NameOrigin::global),
              named_type(scope + "::CompactConstView", NameOrigin::global)})};
         auto const base{soa_row_operations(ctx, SoaReceiver::owner, ctx.text(owner_name), owner)};
-        children.add(using_import(named_type("implementation_type::implementation_type")))
-            .new_lines(1);
+        children.add(using_import(named_type("implementation_type::implementation_type")));
 
         auto const created_record{add_record({.name = this->name(owner_name),
                                               .children = children.build(),
@@ -198,26 +180,6 @@ class SoaLowering : public CppIRBuilder {
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
-    auto adjacent(Nodes const& nodes) -> Nodes {
-        auto result{node_list()};
-        auto const count{nodes.size()};
-
-        for (std::size_t index{}; index < count; ++index) {
-            result.add(nodes[index]);
-            if (index + 1 < count) {
-                result.new_lines(1);
-            }
-        }
-
-        return result.build();
-    }
-
-    auto section_header(std::string_view title) -> Nodes {
-        return adjacent({block_comment("****************************************"),
-                         line_comment(title),
-                         block_comment("****************************************")});
-    }
-
     auto schema_columns(LoweringContext& ctx, TypeId schema) -> NodeId {
         auto const& soas{ctx.graph.soas};
         std::vector<CppTypeId> types;
@@ -248,8 +210,8 @@ class SoaLowering : public CppIRBuilder {
             {named_type("ioj::single_allocation_layout::ColumnLayouts",
                         NameOrigin::global,
                         {dependency("ColumnLayouts", "ioj/single_allocation/layout.h")})})};
-        auto children{node_list()};
-        auto body{node_list()};
+        NodeListBuilder children;
+        NodeListBuilder body;
         std::vector<Syntax> arguments;
 
         for (auto const& column : soas.columns[schema]) {
@@ -263,10 +225,6 @@ class SoaLowering : public CppIRBuilder {
                 body.add(
                     variable("auto const&", column.name + "_view", member_call(receiver, name)));
             } else {
-                if (!arguments.empty()) {
-                    children.new_lines(1);
-                }
-
                 children.add(constexpr_member(std_types().size_t,
                                               store_text(column.name + "_column"),
                                               literal(arguments.size())));
@@ -284,18 +242,18 @@ class SoaLowering : public CppIRBuilder {
             .template_declaration =
                 template_declaration({type_template_parameter(store_text("Columns")),
                                       type_template_parameter(store_text("Func"))})};
-        children.new_lines(1).add(add_function(function));
+        children.add(add_function(function));
         auto const layout{add_record({.name = this->name(store_text("Layout")),
                                       .children = children.build(),
                                       .bases = {base}})};
-        views.append(section_header("Layout")).new_lines(1).add(layout);
+        views.add(layout);
 
         return arguments.size();
     }
 
     auto schema_node(LoweringContext& ctx, TypeId schema) -> NodeId {
         auto const& soas{ctx.graph.soas};
-        auto children{node_list()};
+        NodeListBuilder children;
         std::size_t index{};
 
         for (auto member : soas.members[schema]) {
@@ -309,7 +267,7 @@ class SoaLowering : public CppIRBuilder {
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = {return_stmt(access)}}};
-            children.add(add_function(accessor)).new_lines(1);
+            children.add(add_function(accessor));
             ++index;
         }
 
@@ -377,24 +335,22 @@ class SoaLowering : public CppIRBuilder {
     auto emit_pointer_views(LoweringContext& ctx, TypeId schema, NodeListBuilder& declarations)
         -> Nodes {
         for (auto view_name : {"View", "ConstView", "CompactView", "CompactConstView"}) {
-            declarations.add(forward_declaration(name(view_name))).new_lines(1);
+            declarations.add(forward_declaration(name(view_name)));
         }
 
-        auto result{node_list()};
-        result.append(section_header("Views")).new_lines(1);
+        NodeListBuilder result;
 
         for (bool const is_const : {true, false}) {
             std::string const name{is_const ? "ConstView" : "View"};
             auto const receiver{is_const ? SoaReceiver::const_view : SoaReceiver::mutable_view};
             auto const base{view_base(ctx, schema, receiver, name, true)};
-            auto wrapper{node_list()};
-            wrapper.add(using_import(named_type("implementation_type::implementation_type")))
-                .new_lines(1);
+            NodeListBuilder wrapper;
+            wrapper.add(using_import(named_type("implementation_type::implementation_type")));
 
             auto const type{add_record({.name = this->name(store_text(name)),
                                         .children = wrapper.build(),
                                         .bases = {base}})};
-            result.add(type).new_lines(1);
+            result.add(type);
         }
 
         return result.build();
@@ -483,7 +439,7 @@ class SoaLowering : public CppIRBuilder {
                                      NameOrigin::global,
                                      {dependency("ioj::FieldMask", "ioj/field_mask.h")}),
                           {type_reference(enum_type), field_count})};
-        auto children{node_list()};
+        NodeListBuilder children;
         children.add(using_declaration(store_text("Base"), base))
             .add(using_import(named_type("Base::Base")));
 
@@ -518,16 +474,15 @@ class SoaLowering : public CppIRBuilder {
                 .exception_kind = FunctionExceptionKind::noexcept_,
                 .receiver = FunctionReceiver::static_,
                 .flags = FunctionDefinition::nodiscard_constexpr};
-            children.new_lines(1).add(add_function(function));
+            children.add(add_function(function));
         }
 
         auto const mask{add_record(
             {.name = this->name(mask_name), .children = children.build(), .bases = {base}})};
 
         auto const mask_type{named_type(ctx.text(mask_name))};
-        auto result{node_list()};
+        NodeListBuilder result;
         result.add(enumeration(*soas.field_enum_name[schema], uint8_type, values))
-            .new_lines(1)
             .add(mask)
             .add(static_assertion(binary(BinaryOperator::equal,
                                          sizeof_type(mask_type),

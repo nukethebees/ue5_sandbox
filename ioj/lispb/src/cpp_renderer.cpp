@@ -3,7 +3,6 @@
 #include <ioj/index_span.h>
 #include <ioj/is_any.h>
 
-#include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
@@ -126,10 +125,9 @@ auto binary_precedence(BinaryOperator operation) -> int {
 /* **************************************** */
 // Entry points
 /* **************************************** */
-CppRenderer::CppRenderer(CppIR const& ir, Diagnostics& diagnostics, std::string_view indent_text)
+CppRenderer::CppRenderer(CppIR const& ir, Diagnostics& diagnostics)
     : ir_{ir}
-    , diagnostics_{diagnostics}
-    , indent_text_{indent_text} {}
+    , diagnostics_{diagnostics} {}
 
 auto CppRenderer::render(Expr expr, RenderContext const& ctx) -> ErrorOr<std::string> {
 
@@ -196,7 +194,7 @@ auto CppRenderer::render(CppFileId file) -> ErrorOr<std::string> {
 
     if (!file_nodes.empty()) {
         output += "\n\n";
-        RETURN_IF_ERROR(append_nodes(output, file_nodes, ctx, 1));
+        RETURN_IF_ERROR(append_nodes(output, file_nodes, ctx));
     }
 
     while (!output.empty() && output.back() == '\n') {
@@ -208,42 +206,17 @@ auto CppRenderer::render(CppFileId file) -> ErrorOr<std::string> {
     return ok<Result>(std::move(output));
 }
 
-auto CppRenderer::render_nodes(std::span<NodeId const> values,
-                               RenderContext const& ctx,
-                               int newlines) -> ErrorOr<std::string> {
+auto CppRenderer::render_nodes(std::span<NodeId const> values, RenderContext const& ctx)
+    -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     state_.clear();
     RETURN_IF_ERROR(initialize_environments(values));
 
     std::string output;
-    RETURN_IF_ERROR(append_nodes(output, values, ctx, newlines));
+    RETURN_IF_ERROR(append_nodes(output, values, ctx));
 
     return ok<Result>(std::move(output));
-}
-
-/* **************************************** */
-// Formatting
-/* **************************************** */
-void CppRenderer::append_indent(std::string& output, RenderContext const& ctx) const {
-    for (int level{}; level < ctx.indent_level; ++level) {
-        output += indent_text_;
-    }
-}
-
-void CppRenderer::append_indented(std::string& output,
-                                  std::string_view text,
-                                  RenderContext const& ctx) const {
-    bool line_start{true};
-
-    for (auto const character : text) {
-        if (line_start && character != '\n') {
-            append_indent(output, ctx);
-        }
-
-        output += character;
-        line_start = character == '\n';
-    }
 }
 
 /* **************************************** */
@@ -961,33 +934,6 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
     }
 }
 
-auto CppRenderer::is_numeric_initializer(Syntax const value) const -> bool {
-    if (value.kind() != SyntaxKind::expression) {
-        return false;
-    }
-
-    auto const expr{value.expression()};
-    auto const index{expr.index()};
-
-    switch (expr.kind()) {
-        case ExprKind::literal: {
-            auto const type{ir_.expression_type(expr)};
-            return type == ir_.types.std.f32 || type == ir_.types.std.f64 ||
-                   ir_.types.integer_type(type).is_valid();
-        }
-        case ExprKind::f32_literal:
-        case ExprKind::f64_literal:
-            return true;
-        case ExprKind::parenthesized:
-            return is_numeric_initializer(ir_.parenthesized_exprs_.operand[index]);
-        case ExprKind::unary:
-            return ir_.unary_exprs_.operation[index] == UnaryOperator::negate &&
-                   is_numeric_initializer(ir_.unary_exprs_.operand[index]);
-        default:
-            return integer_constant(expr).has_value();
-    }
-}
-
 auto CppRenderer::append_integer_constant(std::string& output,
                                           IntegerConstant const value,
                                           IntegerEmission const emission,
@@ -1248,7 +1194,6 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> ErrorOr<std::vector
             case NodeKind::using_declaration:
             case NodeKind::constexpr_member:
             case NodeKind::line_comment:
-            case NodeKind::new_lines:
             case NodeKind::static_assert_:
                 break;
             default:
@@ -1305,8 +1250,7 @@ auto CppRenderer::append_initializer(std::string& output,
 auto CppRenderer::append_initializer_list(std::string& output,
                                           ioj::IndexSpan const elements,
                                           TypeDestination destination,
-                                          RenderContext const& ctx,
-                                          bool const followed_by_semicolon) -> DiagnosticId {
+                                          RenderContext const& ctx) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const values{ir_.exprs(elements)};
@@ -1335,9 +1279,12 @@ auto CppRenderer::append_initializer_list(std::string& output,
         }
     }
 
-    auto append_element = [&](std::size_t member_index,
-                              RenderContext const& element_ctx) -> DiagnosticId {
-        using Result = DiagnosticId;
+    output += '{';
+    auto const count{values.size()};
+    for (std::size_t member_index{}; member_index < count; ++member_index) {
+        if (member_index != 0) {
+            output += ", ";
+        }
 
         auto const element{values[member_index]};
         auto type{element_type};
@@ -1368,105 +1315,20 @@ auto CppRenderer::append_initializer_list(std::string& output,
             type = {};
         }
 
-        return append_initializer(output, value, type, element_ctx, 1);
-    };
-
-    return append_braced_list(output, values, ctx, followed_by_semicolon, append_element);
+        RETURN_IF_ERROR(append_initializer(output, value, type, ctx, 1));
+    }
+    output += '}';
+    return {};
 }
 
 auto CppRenderer::append_wrapped_initializer(std::string& output,
                                              Syntax value,
                                              TypeDestination destination,
-                                             RenderContext const& ctx,
-                                             bool followed_by_semicolon) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    // Authored C++ can supply the entire contents of the braces, including a final comma.
-    if (value.kind() == SyntaxKind::authored_fragment) {
-        output += '{';
-        RETURN_IF_ERROR(append_expr(output, value, ctx));
-
-        output += '}';
-        return {};
-    }
-
-    auto append_single = [&](std::size_t, RenderContext const& element_ctx) -> DiagnosticId {
-        return append_initializer(output, value, destination, element_ctx);
-    };
-
-    return append_braced_list(
-        output, std::span{&value, 1}, ctx, followed_by_semicolon, append_single);
-}
-
-auto CppRenderer::append_braced_list(std::string& output,
-                                     std::span<Syntax const> const values,
-                                     RenderContext const& ctx,
-                                     bool const followed_by_semicolon,
-                                     auto append_element) -> DiagnosticId {
+                                             RenderContext const& ctx) -> DiagnosticId {
     using Result = DiagnosticId;
 
     output += '{';
-    auto const count{values.size()};
-    if (count == 0) {
-        output += '}';
-
-        return {};
-    }
-
-    constexpr std::size_t column_limit{100};
-    auto const list_begin{output.size()};
-    auto const line_begin{output.rfind('\n') + 1};
-    auto const fixed_width{list_begin - line_begin + 1 + followed_by_semicolon};
-    auto const element_ctx{ctx.indent()};
-    auto const numeric{count > 1 && std::ranges::all_of(values, [this](Syntax value) {
-                           return is_numeric_initializer(value);
-                       })};
-    auto row_begin{list_begin};
-    std::string compact;
-    bool fits{true};
-
-    // Render each element once at its expanded indentation so nested lists fit their own lines.
-    for (std::size_t index{}; index < count; ++index) {
-        auto const separator{output.size()};
-        output += '\n';
-        append_indent(output, element_ctx);
-        auto const begin{output.size()};
-        RETURN_IF_ERROR(append_element(index, element_ctx));
-
-        auto const text{std::string_view{output}.substr(begin)};
-        if (fits) {
-            if (index != 0) {
-                compact += ", ";
-            }
-
-            fits = !text.contains('\n') &&
-                   (count == 1 || fixed_width + compact.size() + text.size() <= column_limit);
-            if (fits) {
-                compact += text;
-            }
-        }
-
-        auto const comma{!numeric || index + 1 < count};
-        if (numeric && index != 0 &&
-            separator - row_begin + 1 + text.size() + comma <= column_limit) {
-            output.replace(separator, begin - separator, 1, ' ');
-        } else {
-            row_begin = separator + 1;
-        }
-
-        if (comma) {
-            output += ',';
-        }
-    }
-
-    if (fits) {
-        output.resize(list_begin);
-        output += compact;
-    } else {
-        output += '\n';
-        append_indent(output, ctx);
-    }
-
+    RETURN_IF_ERROR(append_initializer(output, value, destination, ctx));
     output += '}';
     return {};
 }
@@ -1604,11 +1466,6 @@ auto CppRenderer::append_expr(std::string& output,
             output += to_serialized_string(operation);
             output += ' ';
 
-            if (ir_.binary_exprs_.line_break_after[index]) {
-                output.pop_back();
-                output += "\n    ";
-            }
-
             RETURN_IF_ERROR(append_operand(ir_.binary_exprs_.right[index], true));
 
             break;
@@ -1694,12 +1551,11 @@ auto CppRenderer::append_expr(std::string& output,
 
             if (!body.empty()) {
                 output += '\n';
-                auto body_context{ctx.indent()};
+                auto body_context{ctx};
                 body_context.return_destination = {};
-                RETURN_IF_ERROR(append_nodes(output, body, body_context, 1));
+                RETURN_IF_ERROR(append_nodes(output, body, body_context));
 
                 output += '\n';
-                append_indent(output, ctx);
             }
 
             output += '}';
@@ -1897,19 +1753,17 @@ auto CppRenderer::signature(std::uint32_t index,
     }
 
     if (auto const clause{function.requires_clause}) {
-        output += "\n    requires ";
+        output += " requires ";
         RETURN_IF_ERROR(append_expr(output, clause, ctx));
     }
 
     if (implementation.kind == FunctionImplementationKind::body) {
         auto const initializers{implementation.initializers};
         auto const count{initializers.size()};
-        auto initializer_ctx{ctx};
-        initializer_ctx.indent_level = 1;
 
         for (std::size_t m{}; m < count; ++m) {
             auto const row{initializers[m].value};
-            output += m == 0 ? "\n    : " : "\n    , ";
+            output += m == 0 ? " : " : ", ";
             output += ir_.strings.view(ir_.initializers_.member[row]);
             auto const member{
                 state.environments.lookup_local(enclosing, ir_.initializers_.member[row])};
@@ -1918,8 +1772,8 @@ auto CppRenderer::signature(std::uint32_t index,
                 ASSIGN_OR_RETURN(type, declaration_destination(member.symbol));
             }
 
-            RETURN_IF_ERROR(append_wrapped_initializer(
-                output, ir_.initializers_.value[row], type, initializer_ctx, false));
+            RETURN_IF_ERROR(
+                append_wrapped_initializer(output, ir_.initializers_.value[row], type, ctx));
         }
     }
 
@@ -1946,16 +1800,8 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
     EnvironmentGuard const scope_guard{state.current, state.current};
     auto const enclosing{state.current};
     auto const i{node.index()};
-    auto indent = [&] { append_indent(output, ctx); };
-    auto write = [&](std::string_view text) { append_indented(output, text, ctx); };
-    auto write_prefix = [&](std::string_view text) {
-        indent();
-        output += text;
-    };
-
     auto close = [&](std::string_view text) {
         output += '\n';
-        indent();
         output += text;
     };
 
@@ -1969,7 +1815,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         RETURN_IF_ERROR(block_environment_result);
         EnvironmentGuard const guard{state.current, *block_environment_result};
 
-        return append_nodes(output, ir_.nodes(children), ctx.indent(), 1);
+        return append_nodes(output, ir_.nodes(children), ctx);
     };
 
     auto template_prefix = [&](TemplateId declaration) -> DiagnosticId {
@@ -1979,7 +1825,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             ASSIGN_OR_RETURN(
                 state.current,
                 state.environments.append(diagnostics_, state.current, EnvironmentKind::template_));
-            indent();
             RETURN_IF_ERROR(append_template(output, declaration, ctx));
 
             output += '\n';
@@ -1989,7 +1834,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
     };
 
     auto include = [&](std::string_view path, bool system) {
-        write_prefix("#include ");
+        output += "#include ";
         output += system ? '<' : '"';
         output += path;
         output += system ? '>' : '"';
@@ -2000,15 +1845,13 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             return append_initializer_list(output,
                                            ir_.initializer_exprs_.elements[value.index()],
                                            {destination, state_.current},
-                                           ctx,
-                                           true);
+                                           ctx);
         }
 
-        return append_wrapped_initializer(output, value, {destination, state_.current}, ctx, true);
+        return append_wrapped_initializer(output, value, {destination, state_.current}, ctx);
     };
 
     auto member = [&](auto const& members, std::string_view prefix) {
-        indent();
         output += prefix;
         type(members.type[i]);
         output += ' ';
@@ -2023,7 +1866,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
     switch (node.kind()) {
         case NodeKind::raw:
-            write(ir_.strings.view(ir_.raw_nodes_.text[i]));
+            output += ir_.strings.view(ir_.raw_nodes_.text[i]);
             break;
         case NodeKind::raw_lines: {
             auto const range{ir_.raw_lines_nodes_.lines[i]};
@@ -2034,31 +1877,25 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                     output += '\n';
                 }
 
-                write(ir_.strings.view(ir_.raw_lines_[line]));
+                output += ir_.strings.view(ir_.raw_lines_[line]);
             }
             break;
         }
         case NodeKind::line_comment:
-            write("// " + std::string{ir_.strings.view(ir_.line_comment_nodes_.text[i])});
-            break;
-        case NodeKind::block_comment:
-            write(std::format("/* {} */",
-                              std::string{ir_.strings.view(ir_.block_comment_nodes_.text[i])}));
+            output += "// " + std::string{ir_.strings.view(ir_.line_comment_nodes_.text[i])};
             break;
         case NodeKind::block: {
-            write("{");
+            output += "{";
             output += '\n';
             ASSIGN_OR_RETURN(state.current,
                              block_environment(ir_.nodes(ir_.block_nodes_.children[i])));
-            RETURN_IF_ERROR(
-                append_nodes(output, ir_.nodes(ir_.block_nodes_.children[i]), ctx.indent(), 1));
+            RETURN_IF_ERROR(append_nodes(output, ir_.nodes(ir_.block_nodes_.children[i]), ctx));
 
             close("}");
             break;
         }
         case NodeKind::if_stmt: {
             auto branch{i};
-            indent();
 
             for (;;) {
                 output += ir_.if_stmt_nodes_.is_constexpr[branch] ? "if constexpr (" : "if (";
@@ -2091,10 +1928,8 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::for_stmt: {
             auto const initializer{ir_.for_stmt_nodes_.initializer[i]};
             ASSIGN_OR_RETURN(state.current, block_environment(std::span{&initializer, 1}));
-            write_prefix("for (");
-            auto initializer_context{ctx};
-            initializer_context.indent_level = 0;
-            RETURN_IF_ERROR(append_node(output, initializer, initializer_context));
+            output += "for (";
+            RETURN_IF_ERROR(append_node(output, initializer, ctx));
 
             output += ' ';
             RETURN_IF_ERROR(expr(ir_.for_stmt_nodes_.condition[i]));
@@ -2109,7 +1944,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::switch_stmt: {
-            write_prefix("switch (");
+            output += "switch (";
             RETURN_IF_ERROR(expr(ir_.switch_stmt_nodes_.condition[i]));
 
             output += ") {";
@@ -2117,7 +1952,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
             for (auto const case_id : ir::range_values(ir_.case_references_, range)) {
                 output += '\n';
-                indent();
                 if (auto const label{ir_.cases_.label[case_id.value]}) {
                     output += "case ";
                     RETURN_IF_ERROR(expr(*label));
@@ -2140,22 +1974,20 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::break_stmt:
-            write("break;");
+            output += "break;";
             break;
         case NodeKind::expr_stmt:
-            indent();
             RETURN_IF_ERROR(expr(ir_.expr_stmt_nodes_.expr[i]));
 
             output += ';';
             break;
         case NodeKind::declaration_macro:
-            indent();
             RETURN_IF_ERROR(expr(ir_.declaration_macros_[i]));
 
             output += ';';
             break;
         case NodeKind::return_stmt:
-            write_prefix("return");
+            output += "return";
             if (auto const value{ir_.return_stmt_nodes_.expr[i]}) {
                 output += ' ';
                 RETURN_IF_ERROR(append_initializer(output, *value, ctx.return_destination, ctx));
@@ -2164,7 +1996,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             output += ';';
             break;
         case NodeKind::assignment_stmt: {
-            indent();
             RETURN_IF_ERROR(expr(ir_.assignment_stmt_nodes_.target[i]));
 
             output += " = ";
@@ -2180,7 +2011,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             auto const& variables{ir_.variable_declaration_stmt_nodes_};
             RETURN_IF_ERROR(template_prefix(variables.template_declaration[i]));
 
-            indent();
             auto const flags{variables.flags[i]};
             if (flags.is_inline()) {
                 output += "inline ";
@@ -2207,7 +2037,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::static_assert_:
-            write_prefix("static_assert(");
+            output += "static_assert(";
             RETURN_IF_ERROR(expr(ir_.static_assert_nodes_.condition[i]));
 
             if (auto const message{ir_.strings.view(ir_.static_assert_nodes_.message[i])};
@@ -2219,17 +2049,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
             output += ");";
             break;
-        case NodeKind::new_lines:
-            output.append(static_cast<std::size_t>(ir_.new_lines_nodes_.count[i]), '\n');
-            break;
         case NodeKind::access_specifier: {
-            auto const begin{output.size()};
-            indent();
-            if (ir_.access_specifier_nodes_.indentation[i] == AccessIndentation::outdented &&
-                output.size() - begin >= 2) {
-                output.resize(output.size() - 2);
-            }
-
             output += to_serialized_string(ir_.access_specifier_nodes_.access[i]);
             output += ':';
             break;
@@ -2266,7 +2086,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             RETURN_IF_ERROR(
                 template_prefix(ir_.forward_declaration_nodes_.template_declaration[i]));
 
-            indent();
             output += "struct ";
 
             if (auto const specifier{ir_.forward_declaration_nodes_.export_specifier[i]};
@@ -2294,7 +2113,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                     break;
                 }
 
-                write_prefix("using ");
+                output += "using ";
                 RETURN_IF_ERROR(
                     append_name(output, components.first(components.size() - 1), shape.origin));
 
@@ -2306,7 +2125,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
             RETURN_IF_ERROR(template_prefix(ir_.using_declaration_nodes_.template_declaration[i]));
 
-            write_prefix("using ");
+            output += "using ";
             text(ir_.using_declaration_nodes_.name[i]);
             output += " = ";
             RETURN_IF_ERROR(type(ir_.using_declaration_nodes_.type[i]));
@@ -2327,7 +2146,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             EnvironmentId function_environment;
             auto signature_result{signature(i, ctx, function_environment)};
             RETURN_IF_ERROR(signature_result);
-            write(std::move(*signature_result));
+            output += *signature_result;
             auto const implementation{function.implementation};
             if (implementation.kind != FunctionImplementationKind::body) {
                 output += ';';
@@ -2342,13 +2161,13 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                              destination_type(function.return_type, function_environment));
 
             output += " {\n";
-            RETURN_IF_ERROR(append_nodes(output, body, body_context.indent(), 1));
+            RETURN_IF_ERROR(append_nodes(output, body, body_context));
 
             close("}");
             break;
         }
         case NodeKind::enum_: {
-            write_prefix("enum");
+            output += "enum";
             if (ir_.enum_nodes_.scoped[i]) {
                 output += " class";
             }
@@ -2372,8 +2191,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             auto const end{range.end()};
 
             for (auto e{range.offset}; e < end; ++e) {
-                append_indented(
-                    output, ir_.strings.view(ir_.enum_nodes_.enumerator_name[e]), ctx.indent());
+                text(ir_.enum_nodes_.enumerator_name[e]);
 
                 if (auto const initializer{ir_.enum_nodes_.enumerator_initializer[e]}) {
                     output += " = ";
@@ -2395,14 +2213,13 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 RETURN_IF_ERROR(template_prefix(parameters));
 
                 if (auto const clause{ir_.struct_nodes_.requires_clause[i]}) {
-                    write_prefix("    requires ");
+                    output += "    requires ";
                     RETURN_IF_ERROR(expr(clause));
 
                     output += '\n';
                 }
             }
 
-            indent();
             output += to_serialized_string(ir_.struct_nodes_.record_kind[i]);
 
             if (auto const specifier{ir_.struct_nodes_.export_specifier[i]}; specifier.value != 0) {
@@ -2422,23 +2239,20 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 first = false;
             }
 
-            auto member_context{ctx.indent()};
             state.current = state.node_environments.at(RenderState::node_key(node, enclosing));
             output += " {\n";
-            RETURN_IF_ERROR(
-                append_nodes(output, ir_.nodes(ir_.struct_nodes_.children[i]), member_context, 2));
+            RETURN_IF_ERROR(append_nodes(output, ir_.nodes(ir_.struct_nodes_.children[i]), ctx));
 
             close("};");
             break;
         }
         case NodeKind::namespace_: {
             std::string const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
-            write_prefix("namespace ");
+            output += "namespace ";
             output += name;
             output += name.empty() ? "{\n" : " {\n";
             state.current = state.node_environments.at(RenderState::node_key(node, enclosing));
-            RETURN_IF_ERROR(
-                append_nodes(output, ir_.nodes(ir_.namespace_nodes_.children[i]), ctx, 2));
+            RETURN_IF_ERROR(append_nodes(output, ir_.nodes(ir_.namespace_nodes_.children[i]), ctx));
 
             close("} // namespace");
             if (!name.empty()) {
@@ -2456,25 +2270,15 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
 auto CppRenderer::append_nodes(std::string& output,
                                std::span<NodeId const> values,
-                               RenderContext const& ctx,
-                               int newlines) -> DiagnosticId {
+                               RenderContext const& ctx) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const start{output.size()};
 
     for (auto const node : values) {
-        if (node.kind() == NodeKind::new_lines) {
-            while (output.size() > start && output.back() == '\n') {
-                output.pop_back();
-            }
-
-            output.append(static_cast<std::size_t>(ir_.new_lines_nodes_.count[node.index()]), '\n');
-            continue;
-        }
-
         auto const before_separator{output.size()};
         if (output.size() != start && output.back() != '\n') {
-            output.append(static_cast<std::size_t>(newlines), '\n');
+            output += '\n';
         }
 
         auto const before_node{output.size()};

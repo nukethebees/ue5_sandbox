@@ -59,7 +59,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
 
-        auto schema{node_list()};
+        NodeListBuilder schema;
         schema.add(
             constexpr_member(std_types().string_view, store_text("tag"), string_literal(s7.tag)));
 
@@ -100,18 +100,18 @@ class RecordReaderLowering : public CppIRBuilder {
                     : store_text(record_reader_header_path(ctx.text(include.header))));
         }
 
-        auto declarations{node_list()};
+        NodeListBuilder declarations;
         if (requirements.allows_none) {
-            declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
+            declarations.add(array_member("allows_none", std_types().size_t, absent));
         }
 
         if (!requirements.checked.empty()) {
             emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));
-            declarations.add(field_checks(ctx, fields, requirements.checked), 2);
+            declarations.add(field_checks(ctx, fields, requirements.checked));
         }
 
         if (requirements.construct) {
-            declarations.add(construction(ctx, fields), 2);
+            declarations.add(construction(ctx, fields));
         }
 
         auto children{declarations.build()};
@@ -272,7 +272,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
         }
 
-        auto body{node_list()};
+        NodeListBuilder body;
 
         for (auto const& group : groups) {
             auto const predicates{enum_group_predicates(

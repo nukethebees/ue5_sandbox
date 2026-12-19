@@ -4,6 +4,7 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/record_fields.h>
 #include <lispb/schema_indices.h>
@@ -27,7 +28,7 @@ class GroupLowering : public CppIRBuilder {
         , ctx_{ctx} {}
 
     auto emit(TypeId record, CppTypeId self) -> Nodes {
-        auto result{node_list()};
+        NodeListBuilder result;
         auto const& declarations{ctx_.semantic};
 
         for (auto const& group : ctx_.output.groups.at(record)) {
@@ -35,17 +36,17 @@ class GroupLowering : public CppIRBuilder {
 
             for (auto const read_only : {false, true}) {
                 auto const& view_name{read_only ? group.const_view : group.view};
-                auto members{node_list()};
+                NodeListBuilder members;
                 std::vector<Syntax> initializers;
 
                 for (auto const& path : group.fields) {
                     auto const field{lower_field(path, self, read_only)};
                     members.add(
-                        instance_member(field.type, declarations.children.name[path.member]), 1);
+                        instance_member(field.type, declarations.children.name[path.member]));
                     initializers.push_back(field.initializer);
                 }
 
-                result.add(add_record({.name = name(view_name), .children = members.build()}), 2);
+                result.add(add_record({.name = name(view_name), .children = members.build()}));
                 FunctionDefinition const method{
                     .name = unpack,
                     .return_type = named_type(view_name),
@@ -55,7 +56,7 @@ class GroupLowering : public CppIRBuilder {
                     .receiver =
                         read_only ? FunctionReceiver::const_lvalue : FunctionReceiver::lvalue,
                     .flags = FunctionDefinition::nodiscard_constexpr};
-                result.add(add_function(method), 2);
+                result.add(add_function(method));
             }
 
             // A const lvalue receiver alone also accepts temporaries.
@@ -63,8 +64,7 @@ class GroupLowering : public CppIRBuilder {
                 add_function({.name = unpack,
                               .return_type = std_types().void_,
                               .implementation = {.kind = FunctionImplementationKind::deleted},
-                              .receiver = FunctionReceiver::const_rvalue}),
-                2);
+                              .receiver = FunctionReceiver::const_rvalue}));
         }
 
         return result.build();

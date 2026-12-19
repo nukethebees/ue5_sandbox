@@ -52,7 +52,7 @@ class EnumArrayLowering : public CppIRBuilder {
             names.push_back(string_literal(field));
         }
 
-        auto schema{node_list()};
+        NodeListBuilder schema;
         schema.add(
             constexpr_member(std_types().string_view, store_text("tag"), string_literal(s7->tag)));
         auto const fields{

@@ -136,8 +136,6 @@ class CppIRBuilder {
         return ir_.template_call(callee, template_arguments, arguments);
     }
 
-    NodeListBuilder node_list() { return ir_.node_list(); }
-
     std::string_view text_view(StringId id) const { return ir_.strings.view(id); }
 
     StringId store_text(std::string_view value) { return ir_.store_text(value); }
@@ -145,10 +143,6 @@ class CppIRBuilder {
     NodeId line_comment(StringId text) { return ir_.line_comment(text); }
 
     NodeId line_comment(std::string_view text) { return ir_.line_comment(text); }
-
-    NodeId block_comment(StringId text) { return ir_.block_comment(text); }
-
-    NodeId block_comment(std::string_view text) { return ir_.block_comment(text); }
 
     BlockId block(std::span<NodeId const> children) { return ir_.block(children); }
 
@@ -233,9 +227,8 @@ class CppIRBuilder {
 
     NodeId assertion(Expr condition) { return ir_.assertion(condition); }
 
-    NodeId access(LanguageKeyword value = lispb::LanguageKeyword::public_,
-                  AccessIndentation indentation = AccessIndentation::outdented) {
-        return ir_.access(value, indentation);
+    NodeId access(LanguageKeyword value = lispb::LanguageKeyword::public_) {
+        return ir_.access(value);
     }
 
     NodeId include(StringId path, IncludeStyle style = IncludeStyle::inferred) {
@@ -334,8 +327,6 @@ class CppIRBuilder {
     NodeId raw_lines(std::span<StringId const> lines) { return ir_.raw_lines(lines); }
 
     NodeId raw(std::string_view value) { return ir_.raw(value); }
-
-    NodeId lines(int count) { return ir_.lines(count); }
 
     Syntax name(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) {
         return ir_.name(value, dependencies);
@@ -482,8 +473,8 @@ class CppIRBuilder {
 
     Expr subscript(Expr object, Expr index) { return ir_.subscript(object, index); }
 
-    Expr binary(BinaryOperator operation, Expr left, Expr right, bool line_break_after = false) {
-        return ir_.binary(operation, left, right, line_break_after);
+    Expr binary(BinaryOperator operation, Expr left, Expr right) {
+        return ir_.binary(operation, left, right);
     }
 
     Syntax type_reference(CppTypeId type) { return ir_.type_reference(type); }

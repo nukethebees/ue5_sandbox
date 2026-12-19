@@ -99,36 +99,28 @@ class PackedEmitter : public CppIRBuilder {
         packed_members(types);
 
         if (type_.kind() == LanguageKeyword::record) {
-            append(functions_, lower_enum_accessors(context_, type_, types));
-            append(functions_, lower_record_groups(context_, type_, type(name_)));
+            functions_.append_range(lower_enum_accessors(context_, type_, types));
+            functions_.append_range(lower_record_groups(context_, type_, type(name_)));
         }
 
         Nodes members{access()};
-        members.push_back(lines(1));
-        append(members, metadata_);
+        members.append_range(metadata_);
         auto const count{layout.placements.size()};
 
         for (std::size_t index{}; index < count; ++index) {
             if (!field_metadata_[index].empty()) {
-                members.push_back(lines(2));
                 members.push_back(line_comment(layout.placements[index].path));
-                members.push_back(lines(1));
-                append(members, field_metadata_[index]);
+                members.append_range(field_metadata_[index]);
             }
         }
 
-        for (auto const* group : {&constructors_, &operators_, &functions_}) {
-            if (!group->empty()) {
-                members.push_back(lines(2));
-                append(members, *group);
-            }
-        }
+        members.append_range(constructors_);
+        members.append_range(operators_);
+        members.append_range(functions_);
 
         if (!private_functions_.empty()) {
-            members.push_back(lines(2));
             members.push_back(access(lispb::LanguageKeyword::private_));
-            members.push_back(lines(1));
-            append(members, private_functions_);
+            members.append_range(private_functions_);
         }
 
         members.append_range(lower_posts(context_, type_));
@@ -239,19 +231,6 @@ class PackedEmitter : public CppIRBuilder {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-
-    void append(Nodes& target, Nodes const& source) {
-        bool first{true};
-
-        for (auto const node : source) {
-            if (!first) {
-                target.push_back(lines(1));
-            }
-
-            target.push_back(node);
-            first = node.kind() == NodeKind::new_lines;
-        }
-    }
 
     auto text(std::string_view value) -> StringId { return store_text(value); }
 
@@ -807,10 +786,6 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         for (auto id : context_.output.packed.at(type_).accessors) {
-            if (!functions_.empty()) {
-                functions_.push_back(lines(2));
-            }
-
             accessor(id.value);
         }
     }

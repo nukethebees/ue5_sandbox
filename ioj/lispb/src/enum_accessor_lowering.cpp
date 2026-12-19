@@ -4,6 +4,7 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/node_list_builder.h>
 #include <lispb/enums.h>
 #include <lispb/semantic_model.h>
 #include <lispb/type_graph.h>
@@ -50,10 +51,10 @@ class EnumAccessorLowering : public CppIRBuilder {
             }
         }
 
-        auto functions{node_list()};
+        NodeListBuilder functions;
 
         for (auto setter : {false, true}) {
-            functions.add(keyed_function(ctx, groups, layout, values, setter), 2);
+            functions.add(keyed_function(ctx, groups, layout, values, setter));
         }
 
         for (auto const& [key, group] : groups) {
@@ -62,7 +63,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                     return type_spelling(values[field.position]) == type_spelling(value);
                 })) {
                 for (auto setter : {false, true}) {
-                    functions.add(runtime_function(ctx, group, value, setter), 2);
+                    functions.add(runtime_function(ctx, group, value, setter));
                 }
             }
         }

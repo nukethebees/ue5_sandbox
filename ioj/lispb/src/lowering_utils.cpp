@@ -21,7 +21,6 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     auto const count{ctx.output.post_targets.size()};
     for (std::size_t index{}; index < count; ++index) {
         if (ctx.output.post_targets[index] == type) {
-            result.push_back(ctx.ir.lines(2));
             result.push_back(ctx.ir.raw(ctx.output.post_fragments[index]));
         }
     }

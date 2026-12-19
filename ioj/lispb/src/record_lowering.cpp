@@ -58,7 +58,7 @@ class RecordLowering : public CppIRBuilder {
         auto const& record_members{ctx.semantic.children};
         auto const name{ctx.text(ctx.graph.name(record_id)) +
                         (records.constraint_policy[record_id] ? "Value" : "")};
-        auto members{node_list()};
+        NodeListBuilder members;
         members.append(lower_record_groups(ctx, record_id, named_type(name)));
 
         if (records.generate_member_names[record_id]) {
@@ -71,8 +71,7 @@ class RecordLowering : public CppIRBuilder {
             auto const array_type{template_type(
                 std_types().array,
                 {std_types().string_view, intern_type(std::to_string(names.size()))})};
-            members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)),
-                        2);
+            members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)));
         }
 
         if (records.comparison[record_id] != lispb::LanguageKeyword::none) {
@@ -86,7 +85,6 @@ class RecordLowering : public CppIRBuilder {
                 .implementation = {.kind = FunctionImplementationKind::defaulted},
                 .receiver = FunctionReceiver::const_};
             members.add(add_function(comparison));
-            members.new_lines(2);
         }
 
         std::vector<CppTypeId> types;
@@ -109,7 +107,7 @@ class RecordLowering : public CppIRBuilder {
                 default_syntax = lower_initializer(ctx, initializer, type);
             }
 
-            members.add(instance_member(type, record_members.name[member], default_syntax), 1);
+            members.add(instance_member(type, record_members.name[member], default_syntax));
         }
 
         members.append(lower_posts(ctx, record_id));

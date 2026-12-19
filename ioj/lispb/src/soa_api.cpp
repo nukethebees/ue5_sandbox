@@ -50,11 +50,10 @@ class SoaApiLowering : public CppIRBuilder {
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& soas{ctx.graph.soas};
-        auto result{node_list()};
+        NodeListBuilder result;
 
         if (auto const equivalent{soas.equivalent_type[schema]}; is_valid(equivalent.type)) {
-            result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(equivalent)))
-                .new_lines(1);
+            result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(equivalent)));
             std::vector<Syntax> args;
 
             for (auto member : soas.members[schema]) {
@@ -81,14 +80,12 @@ class SoaApiLowering : public CppIRBuilder {
                                                      member_call(named("self"), "view")),
                                             return_stmt(value)}},
             };
-            result.add(add_function(function)).new_lines(1);
+            result.add(add_function(function));
         }
 
         if (soas.mapped[schema]) {
-            result
-                .add(using_declaration(store_text("writable_equivalent"),
-                                       named_type("equivalent_type")))
-                .new_lines(1);
+            result.add(using_declaration(store_text("writable_equivalent"),
+                                         named_type("equivalent_type")));
             std::vector<Syntax> values;
 
             for (auto const& column : soas.columns[schema]) {
@@ -119,7 +116,7 @@ class SoaApiLowering : public CppIRBuilder {
                                    .body = {return_stmt(call(this->name("func"), values))}},
                 .receiver = FunctionReceiver::static_,
             };
-            result.add(add_function(function)).new_lines(1);
+            result.add(add_function(function));
         }
 
         return result.build();

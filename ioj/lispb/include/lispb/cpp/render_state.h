@@ -6,7 +6,7 @@
 #include <unordered_map>
 
 namespace lispb::cpp {
-// Own lookup state for one emission; indentation contexts carry no lookup state.
+// Own lookup state for one emission.
 struct RenderState {
     Environments environments;
     EnvironmentId current{environments.global()};

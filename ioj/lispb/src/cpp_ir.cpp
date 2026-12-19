@@ -3,7 +3,6 @@
 #include <ioj/index_span.h>
 #include <ioj/is_any.h>
 
-#include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/enumerator_definition.h>
@@ -107,19 +106,8 @@ auto CppIR::line_comment(StringId text) -> NodeId {
     return ir_detail::node(NodeKind::line_comment, index);
 }
 
-auto CppIR::block_comment(StringId text) -> NodeId {
-    auto const index{block_comment_nodes_.text.size()};
-    block_comment_nodes_.text.push_back(text);
-
-    return ir_detail::node(NodeKind::block_comment, index);
-}
-
 auto CppIR::line_comment(std::string_view text) -> NodeId {
     return line_comment(strings.intern(text));
-}
-
-auto CppIR::block_comment(std::string_view text) -> NodeId {
-    return block_comment(strings.intern(text));
 }
 
 auto CppIR::block(std::span<NodeId const> children) -> BlockId {
@@ -245,10 +233,9 @@ auto CppIR::static_assertion(Expr condition, StringId message) -> NodeId {
     return ir_detail::node(NodeKind::static_assert_, index);
 }
 
-auto CppIR::access(lispb::LanguageKeyword value, AccessIndentation indentation) -> NodeId {
+auto CppIR::access(lispb::LanguageKeyword value) -> NodeId {
     auto const index{access_specifier_nodes_.access.size()};
     access_specifier_nodes_.access.push_back(value);
-    access_specifier_nodes_.indentation.push_back(indentation);
 
     return ir_detail::node(NodeKind::access_specifier, index);
 }
@@ -462,15 +449,6 @@ auto CppIR::member_initializer(StringId member, Syntax value) -> MemberInitializ
     initializers_.value.push_back(value);
 
     return result;
-}
-
-auto CppIR::lines(int count) -> NodeId {
-    assert(count > 0);
-
-    auto const index{new_lines_nodes_.count.size()};
-    new_lines_nodes_.count.push_back(count);
-
-    return ir_detail::node(NodeKind::new_lines, index);
 }
 
 auto CppIR::raw(std::string_view value) -> NodeId {
@@ -739,12 +717,11 @@ auto CppIR::address_of(Syntax symbol) -> Expr {
     return dependent_expression(result);
 }
 
-auto CppIR::binary(BinaryOperator operation, Expr left, Expr right, bool line_break_after) -> Expr {
+auto CppIR::binary(BinaryOperator operation, Expr left, Expr right) -> Expr {
     auto const result{expr_detail::handle(ExprKind::binary, binary_exprs_.operation.size())};
     binary_exprs_.operation.push_back(operation);
     binary_exprs_.left.push_back(left);
     binary_exprs_.right.push_back(right);
-    binary_exprs_.line_break_after.push_back(line_break_after);
 
     return dependent_expression(result);
 }

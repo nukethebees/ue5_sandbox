@@ -66,7 +66,7 @@ class ModuleLowering : public CppIRBuilder {
     auto generated_forward_declarations(HeaderId header,
                                         TypeGraph const& graph,
                                         CppExport const& output) -> detail::DeclarationEmission {
-        auto decls{node_list()};
+        NodeListBuilder decls;
 
         for (auto node : output.headers[header].forwards) {
             decls.add(forward_declaration(name(graph.name(node))));

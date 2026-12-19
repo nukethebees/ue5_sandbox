@@ -8,10 +8,7 @@
 
 namespace lispb::cpp {
 struct RenderContext {
-    int indent_level{0};
     std::span<std::vector<std::string> const> include_groups;
     TypeDestination return_destination{};
-
-    auto indent() const -> RenderContext;
 };
 }
