@@ -146,7 +146,7 @@ flowchart LR
     Widths --> Fields
     Fields --> IR["C++ IR"]
     Domains["Integer ranges and enum codes"] --> Fields
-    Members --> Projected["Visit each member or its inline packed fields in declaration order"]
+    Members --> Projected["Visit direct members in declaration order"]
     Projected --> Reference["Scheme reference"]
     Projected --> Readers["Reader metadata, construction and checks"] --> IR
     Projected --> Constructors["Validate and emit Scheme constructors"]

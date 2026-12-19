@@ -143,8 +143,6 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/sandbox-types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`.
 
-Use `:inline-members true` on a packed options member to expose its fields by name in the parent’s Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
-
 Omit `constructor` to require fields without a Scheme default. Positional records require every visible field.
 
 | Declaration | Required visible fields |
@@ -154,7 +152,7 @@ Omit `constructor` to require fields without a Scheme default. Positional record
 | `(constructor id count)` | Only `id` and `count` |
 | `(constructor all)` | Only the field named `all` |
 
-Quoted `'all` must be the sole argument. Use bare schema field names to select individual fields, including inline packed fields. Optional fields need a scalar or registered default and accept keyword overrides.
+Quoted `'all` must be the sole argument. Use bare schema member names to select individual fields. Optional fields need a scalar or registered default and accept keyword overrides.
 
 The top-level `(s7-constructors "LevelScripts/Libraries/constructors.scm")` form publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
 

@@ -18,21 +18,11 @@
 
 namespace lispb {
 
-enum class MemberVisibility : std::uint8_t { named, inline_members };
-
 struct Records {
     auto members(TypeId id) const {
         assert(id.kind() == LanguageKeyword::record);
         auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
-    }
-
-    auto fields(std::uint32_t member) const {
-        if (member_visibility[member] == MemberVisibility::inline_members) {
-            return members(member_type.type(member));
-        }
-
-        return std::views::iota(member, member + 1);
     }
 
     std::vector<std::uint8_t> generate_member_names;
@@ -45,7 +35,6 @@ struct Records {
 
     std::vector<StringId> member_name;
     TypeExpressions member_type;
-    std::vector<MemberVisibility> member_visibility;
     std::vector<StringId> member_accessor_key;
     std::vector<SchemaInitializer> member_initializer;
     std::vector<S7FieldOptions> member_s7;

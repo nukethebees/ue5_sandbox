@@ -45,13 +45,11 @@ auto generates_reader(LoweringContext const& ctx, HeaderId header) -> bool {
                 return true;
             }
 
-            for (auto const field : records.fields(member)) {
-                auto const& options{records.member_s7[field]};
-                if (!options.flags.exclude() &&
-                    (options.needs_check() ||
-                     allows_none(ctx.ir.strings, ctx.semantic, scheme_default(ctx.graph, field)))) {
-                    return true;
-                }
+            auto const& options{records.member_s7[member]};
+            if (!options.flags.exclude() &&
+                (options.needs_check() ||
+                 allows_none(ctx.ir.strings, ctx.semantic, scheme_default(ctx.graph, member)))) {
+                return true;
             }
         }
     }
@@ -168,9 +166,7 @@ class ModuleAssembler : public CppIRBuilder {
             }
 
             for (auto const member : records.members(type)) {
-                for (auto const field : records.fields(member)) {
-                    self(self, records.member_type.type(field));
-                }
+                self(self, records.member_type.type(member));
             }
         };
 

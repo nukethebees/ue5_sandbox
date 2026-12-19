@@ -50,8 +50,6 @@ struct SchemaAnalyzer {
 
     std::set<TypeId> assigned;
 
-    std::vector<FormId> constructor_forms;
-
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;

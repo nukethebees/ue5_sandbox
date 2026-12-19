@@ -2,7 +2,6 @@
 
 #include "declaration_emission.h"
 #include "lowering_context.h"
-#include "lowering_utils.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -48,34 +47,30 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
         NodeListBuilder checks;
-        bool projected{};
         bool construct{};
 
         for (auto const member : records.members(record)) {
             construct |= needs_construction(records, member);
-            for (auto const field : records.fields(member)) {
-                projected |= field != member;
-                auto const& options{records.member_s7[field]};
-                if (options.flags.exclude()) {
-                    names.push_back(string_literal(""));
-                    continue;
-                }
 
-                auto const ordinal{names.size()};
-                if (allows_none(ctx.ir.strings, ctx.semantic, scheme_default(ctx.graph, field))) {
-                    absent.push_back(literal(ordinal));
-                }
-
-                if (options.needs_check()) {
-                    auto const condition{
-                        binary(BinaryOperator::equal, named("I"), literal(ordinal))};
-                    auto const check{call(named("check"), constraint_arguments(options))};
-                    checks.add(if_stmt(condition, save_nodes({expr_stmt(check)}), true));
-                }
-
-                names.push_back(
-                    string_literal(scheme_field_name(ctx.ir.strings, records.member_name[field])));
+            auto const& options{records.member_s7[member]};
+            if (options.flags.exclude()) {
+                names.push_back(string_literal(""));
+                continue;
             }
+
+            auto const ordinal{names.size()};
+            if (allows_none(ctx.ir.strings, ctx.semantic, scheme_default(ctx.graph, member))) {
+                absent.push_back(literal(ordinal));
+            }
+
+            if (options.needs_check()) {
+                auto const condition{binary(BinaryOperator::equal, named("I"), literal(ordinal))};
+                auto const check{call(named("check"), constraint_arguments(options))};
+                checks.add(if_stmt(condition, save_nodes({expr_stmt(check)}), true));
+            }
+
+            names.push_back(
+                string_literal(scheme_field_name(ctx.ir.strings, records.member_name[member])));
         }
 
         schema.add(array_member("field_names", std_types().string_view, names));
@@ -84,15 +79,9 @@ class RecordReaderLowering : public CppIRBuilder {
                 constexpr_member(std_types().bool_, store_text("positional"), literal(true)));
         }
 
-        std::vector<CppTypeId> bases;
-        if (projected) {
-            bases.push_back(projection(ctx, value_type, record));
-        }
-
         auto const metadata{add_record({
             .name = template_id(name("RecordSchema"), {type_reference(value_type)}),
             .children = schema.build(),
-            .bases = bases,
             .template_declaration = template_specialization(),
             .dependencies = {store_text("ioj/s7/record_schema.h")},
         })};
@@ -134,36 +123,6 @@ class RecordReaderLowering : public CppIRBuilder {
     }
 
   private:
-    auto projection(LoweringContext& ctx, CppTypeId value_type, TypeId record) -> CppTypeId {
-        auto const& records{ctx.graph.records};
-        auto const descriptor{[&](std::string_view type) {
-            auto const symbol{"ioj::s7::" + std::string{type}};
-            return named_type(
-                symbol, NameOrigin::global, {store_text("ioj/s7/record_projection.h")});
-        }};
-        std::vector<CppTypeId> descriptors;
-
-        for (auto const member : records.members(record)) {
-            for (auto const field : records.fields(member)) {
-                auto const name{records.member_name[field]};
-                if (member == field) {
-                    descriptors.push_back(template_type(
-                        descriptor("DirectField"), {address_of(scope_member(value_type, name))}));
-                    continue;
-                }
-
-                auto const owner{ctx.resolve(records.member_type[member])};
-                descriptors.push_back(template_type(
-                    descriptor("PackedFieldAccess"),
-                    {address_of(scope_member(owner, name)),
-                     address_of(scope_member(owner, "set_" + ctx.text(name))),
-                     address_of(scope_member(value_type, records.member_name[member]))}));
-            }
-        }
-
-        return template_type(descriptor("RecordProjection"), descriptors);
-    }
-
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
@@ -242,17 +201,14 @@ class RecordReaderLowering : public CppIRBuilder {
     auto construction(Records const& records, TypeId record) -> NodeId {
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};
-        std::size_t ordinal{};
+        std::size_t const start{records.member_ranges[record.index()].start()};
 
         for (auto const member : records.members(record)) {
-            for (auto const field : records.fields(member)) {
-                if (field == member && !records.member_s7[field].flags.exclude()) {
-                    initializers.push_back(designated_initializer(
-                        records.member_name[field],
-                        template_call(member_name(named("take"), "template operator()"),
-                                      {literal(ordinal)})));
-                }
-                ++ordinal;
+            if (!records.member_s7[member].flags.exclude()) {
+                initializers.push_back(designated_initializer(
+                    records.member_name[member],
+                    template_call(member_name(named("take"), "template operator()"),
+                                  {literal(member - start)})));
             }
         }
 

@@ -698,7 +698,6 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     auto const member{static_cast<std::uint32_t>(records.member_name.size())};
     detail::append_defaults(records.member_name,
                             records.member_type,
-                            records.member_visibility,
                             records.member_accessor_key,
                             records.member_initializer,
                             records.member_s7);
@@ -737,17 +736,6 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     if (!packed) {
         ASSIGN_OR_RETURN(records.member_initializer[member],
                          analyze_initializer(*fields, P::member));
-    }
-
-    auto boolean_or_result{boolean_or(*fields, P::inline_members)};
-    RETURN_IF_ERROR(boolean_or_result);
-    if (*boolean_or_result) {
-        if (exclude) {
-            return diagnostics.add<DiagnosticKind::member_s7_requires_a_named_field>(
-                forms.token_span(tokens, form));
-        }
-
-        records.member_visibility[member] = MemberVisibility::inline_members;
     }
 
     auto& s7{records.member_s7[member]};
@@ -847,6 +835,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     }
 
     auto const start{records.member_name.size()};
+    FormId constructor{};
 
     for (auto const [declaration, nested_head] : fields->declarations()) {
         if (nested_head == LanguageKeyword::member) {
@@ -857,7 +846,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                     forms.token_span(tokens, declaration));
             }
 
-            auto& constructor{constructor_forms[row]};
             if (constructor != FormId{}) {
                 return diagnostics.add<DiagnosticKind::duplicate_record_constructor>(
                     forms.token_span(tokens, declaration));
@@ -868,6 +856,9 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     }
 
     records.member_ranges[row] = declaration_range(start, records.member_name.size());
+    if (constructor != FormId{}) {
+        RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
+    }
 
     if (auto const invalid{fields->optional(P::invalid_value)}) {
         ASSIGN_OR_RETURN(records.invalid_value[row], unsigned_integer(*invalid, "invalid value"));
@@ -1272,7 +1263,6 @@ auto SchemaAnalyzer::analyze(StringId& constructors_path) -> DiagnosticId {
     using Result = DiagnosticId;
 
     graph.finish_registration();
-    constructor_forms.resize(graph.records.member_ranges.size());
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
     for (auto const& entry : evaluator.bindings()) {
         auto const type{entry.type};

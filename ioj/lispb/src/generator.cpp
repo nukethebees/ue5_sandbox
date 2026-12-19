@@ -170,27 +170,24 @@ auto scheme_constructors(Diagnostics& diagnostics,
         } else {
             auto const& records{graph.records};
             for (auto const member : records.members(type)) {
-                for (auto const field : records.fields(member)) {
-                    if (records.member_s7[field].flags.exclude()) {
-                        continue;
-                    }
-
-                    auto const name{records.member_name[field]};
-                    auto const key{scheme_field_name(diagnostics.strings(), name)};
-                    std::format_to(
-                        std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-
-                    auto const value{scheme_default(graph, field)};
-                    if (required_field(projection, name, value)) {
-                        defaults += " #f";
-                        continue;
-                    }
-
-                    has_defaults = true;
-                    auto const expression{
-                        scheme_expression(diagnostics.strings(), semantic.initializers, value)};
-                    std::format_to(std::back_inserter(defaults), " (lambda () {})", expression);
+                if (records.member_s7[member].flags.exclude()) {
+                    continue;
                 }
+
+                auto const name{records.member_name[member]};
+                auto const key{scheme_field_name(diagnostics.strings(), name)};
+                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+
+                auto const value{scheme_default(graph, member)};
+                if (required_field(projection, name, value)) {
+                    defaults += " #f";
+                    continue;
+                }
+
+                has_defaults = true;
+                auto const expression{
+                    scheme_expression(diagnostics.strings(), semantic.initializers, value)};
+                std::format_to(std::back_inserter(defaults), " (lambda () {})", expression);
             }
         }
 
