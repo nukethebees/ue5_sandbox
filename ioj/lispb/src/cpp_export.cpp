@@ -17,6 +17,7 @@
 #include <limits>
 #include <set>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -61,7 +62,7 @@ auto check_complete(Diagnostics& diagnostics,
         }
         if (state == 1) {
             auto name = [&](TypeId id) {
-                return types.spelling(output.representations.at(id).type);
+                return types.spelling(output.representation(graph, id).type);
             };
             std::string message;
             for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
@@ -95,15 +96,25 @@ auto storage_bits(std::uint32_t bits) -> std::uint32_t {
     return bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
 }
 
+auto CppExport::representation(TypeGraph const& graph, TypeId id) const -> Representation {
+    if (!is_valid(id)) {
+        return {};
+    }
+
+    return representations[graph.index(id)];
+}
+
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
-    return owner(type) != HeaderId{} &&
+    return owner(graph, type) != HeaderId{} &&
            (type.kind() == K::tagged_union || type.kind() == K::integer_scalar ||
             (type.kind() == K::record && graph.records.packed[type.index()]));
 }
 
-auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
-    -> CppTypeId {
-    auto const rep{representation(expression.type)};
+auto CppExport::lower_type(TypeGraph const& graph,
+                           CppTypes& types,
+                           TypeExpression expression,
+                           HeaderId group) const -> CppTypeId {
+    auto const rep{representation(graph, expression.type)};
     if (rep.type == CppTypeId{}) {
         return {};
     }
@@ -145,7 +156,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     post_targets = std::move(requests.post_targets);
     post_fragments = std::move(requests.post_fragments);
 
-    representations[TypeId::boolean()] = {types.std.bool_, {}};
+    representations.resize(graph.slot_count());
+    representations[graph.index(TypeId::boolean())] = {types.std.bool_, {}};
 
     for (auto const& [id, mapping] : requests.mappings) {
         auto const name{text(mapping.spelling)};
@@ -163,7 +175,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
         }
 
-        representations[id] = {types.intern(name, includes), {}};
+        representations[graph.index(id)] = {types.intern(name, includes), {}};
     }
 
     auto const header_count{requests.headers.size()};
@@ -180,12 +192,12 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             if (scope.value) {
                 name = strings.intern(std::format("{}::{}", text(scope), text(name)));
             }
-            representations[id] = {types.intern(text(name)), group};
+            representations[graph.index(id)] = {types.intern(text(name)), group};
         }
     }
 
     for (auto target : post_targets) {
-        if (owner(target) == HeaderId{}) {
+        if (owner(graph, target) == HeaderId{}) {
             return diagnostics.add<DiagnosticKind::missing_cpp_owner>(
                 {}, text(graph.name(target)), "post");
         }
@@ -200,13 +212,13 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             continue;
         }
 
-        auto const group{this->owner(owner)};
         auto const slot{graph.index(owner)};
+        auto const group{representations[slot].header};
         auto bind = [&](TypeExpression ref,
                         std::string_view label,
                         Use use = Use::ordinary) -> DiagnosticId {
             auto const target{ref.type};
-            auto const rep{representation(target)};
+            auto const rep{representation(graph, target)};
             auto const nested{owner.kind() == K::table && use == Use::member &&
                               target.kind() == K::table && ref.plain()};
             auto const encoded{use == Use::encoded};
@@ -281,7 +293,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         if (packed_owner(graph, owner)) {
             auto visit = [&](auto&& self, TypeId type, bool payload) -> void {
                 auto const typed{packed_owner(graph, type)};
-                if (type != owner && this->owner(type) != HeaderId{} &&
+                if (type != owner && this->owner(graph, type) != HeaderId{} &&
                     (type.kind() == K::enum_ ||
                      (typed && (payload || type.kind() != K::integer_scalar)))) {
                     complete.emplace_back(slot, type);
@@ -325,7 +337,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             for (auto targets : {dependencies.of(graph.index(declaration)),
                                  required.of(graph.index(declaration))}) {
                 for (auto node : targets) {
-                    if (this->owner(node) == group) {
+                    if (this->owner(graph, node) == group) {
                         self(self, node);
                     }
                 }

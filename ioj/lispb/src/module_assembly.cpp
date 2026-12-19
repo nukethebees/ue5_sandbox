@@ -155,7 +155,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return;
             }
 
-            auto const provider{ctx.output.owner(type)};
+            auto const provider{ctx.output.owner(ctx.graph, type)};
             if (provider != HeaderId{} && provider != ctx.header &&
                 generates_reader(ctx, provider)) {
                 add(store_text(record_reader_header_path(

@@ -154,8 +154,8 @@ class PackedEmitter : public CppIRBuilder {
 
     auto value_type(TypeId logical, bool payload = false) -> CppTypeId {
         if (typed(logical, payload) || logical == TypeId::boolean() ||
-            context_.output.mapped(logical) ||
-            (logical.kind() == K::enum_ && context_.output.owner(logical) != HeaderId{})) {
+            context_.output.mapped(graph_, logical) ||
+            (logical.kind() == K::enum_ && context_.output.owner(graph_, logical) != HeaderId{})) {
             return context_.resolve(TypeExpression{logical});
         }
         if (composite(logical.kind())) {
@@ -288,7 +288,7 @@ class PackedEmitter : public CppIRBuilder {
             minimum = graph_.integer_scalars.minimum_value[row];
             maximum = graph_.integer_scalars.maximum_value[row];
         } else if (logical.kind() == LanguageKeyword::enum_) {
-            if (context_.output.representation(logical).type == CppTypeId{}) {
+            if (context_.output.representation(graph_, logical).type == CppTypeId{}) {
                 if (auto const range{graph_.enums.contiguous[row]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
@@ -450,7 +450,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const row{scalar.index()};
             auto const signedness{scalars.signedness[row] != 0};
 
-            auto const mapped{context_.output.mapped(scalar)
+            auto const mapped{context_.output.mapped(graph_, scalar)
                                   ? fixed_width_integer(context_.spelling(scalar))
                                   : std::nullopt};
             auto const width{mapped ? static_cast<std::uint32_t>(bit_count(mapped->type.width()))
@@ -510,7 +510,7 @@ class PackedEmitter : public CppIRBuilder {
                 std::vector<Predicate> checks;
                 for (auto const id : enumerators) {
                     auto const enumerator{context_.text(domains.enumerator_name[id])};
-                    auto const projected{context_.output.representation(scalar).type !=
+                    auto const projected{context_.output.representation(graph_, scalar).type !=
                                          CppTypeId{}};
                     auto const enumerator_value{
                         projected ? scope_member(decoded, enumerator)
@@ -535,7 +535,7 @@ class PackedEmitter : public CppIRBuilder {
         }
         auto const row{logical.index()};
         if (logical.kind() == K::integer_scalar) {
-            if (context_.output.mapped(logical)) {
+            if (context_.output.mapped(graph_, logical)) {
                 auto const mapped{fixed_width_integer(context_.spelling(logical))};
                 if (mapped && static_cast<std::uint32_t>(bit_count(mapped->type.width())) > bits) {
                     return true;
@@ -569,7 +569,7 @@ class PackedEmitter : public CppIRBuilder {
         Predicate width;
         if (checked && !domain) {
             if (logical.kind() == K::enum_ &&
-                context_.output.representation(logical).type != CppTypeId{}) {
+                context_.output.representation(graph_, logical).type != CppTypeId{}) {
                 width = binary(BinaryOperator::less_equal,
                                call(std_types().to_underlying, {value()}),
                                member_access(named(layout), "value_mask"));
@@ -595,7 +595,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto tag_code(TypeId tag, std::uint32_t id) -> Expr {
-        if (context_.output.representation(tag).type != CppTypeId{}) {
+        if (context_.output.representation(graph_, tag).type != CppTypeId{}) {
             return scope_member(value_type(tag), graph_.enums.enumerator_name[id]);
         }
         return cast(value_type(tag), integer(graph_.enums.enumerator_code[id]));

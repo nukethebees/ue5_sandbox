@@ -203,7 +203,7 @@ class Validator {
             return {};
         }
 
-        auto const type{types.unqualified_type(output.lower_type(types, reference))};
+        auto const type{types.unqualified_type(output.lower_type(graph_, types, reference))};
         auto const integer{types.integer_type(type)};
         auto const& values{semantic_.initializers};
         auto const kind{initializer.kind};
