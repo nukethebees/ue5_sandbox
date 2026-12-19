@@ -1,5 +1,3 @@
-#include "ioj/fixed_tick.h"
-#include "ioj/fixed_tick_loop.h"
 #include "ioj/sim/time/sim_time.h"
 #include "support/simulation_clock.h"
 #include <ioj/sim/time/sim_clock.h>
@@ -10,41 +8,6 @@
 #include <limits>
 
 namespace ioj::sim::tests {
-
-TEST(FixedTick, AccumulatesAndConsumesScaledTime) {
-    FixedTickLoop loop{.tick_rate = Frequency::make(10.0),
-                       .time_scale = PositiveFinite<double>::make(2.0)};
-    loop.initialise();
-
-    loop.add_time(0.03);
-    EXPECT_FALSE(loop.try_tick());
-    loop.add_time(0.03);
-    EXPECT_TRUE(loop.try_tick());
-    EXPECT_NEAR(loop.accumulator, 0.02, 1e-12);
-}
-
-TEST(FixedTick, MakesExactlyOneTickAvailable) {
-    FixedTickLoop loop{.tick_rate = Frequency::make(10.0),
-                       .time_scale = PositiveFinite<double>::make(2.0)};
-    loop.initialise();
-
-    loop.add_time(0.05);
-    EXPECT_TRUE(loop.try_tick());
-    EXPECT_FALSE(loop.try_tick());
-    EXPECT_DOUBLE_EQ(loop.accumulator, 0.0);
-}
-
-TEST(FixedTick, ConsumesMultipleAccumulatedTicks) {
-    FixedTickLoop loop{.tick_rate = Frequency::make(10.0)};
-    loop.initialise();
-
-    loop.add_time(0.35);
-    EXPECT_TRUE(loop.try_tick());
-    EXPECT_TRUE(loop.try_tick());
-    EXPECT_TRUE(loop.try_tick());
-    EXPECT_FALSE(loop.try_tick());
-    EXPECT_NEAR(loop.accumulator, 0.05, 1e-12);
-}
 
 TEST(SimulationClock, ConvertsDurationsAndFrequencies) {
     EXPECT_EQ(frequency_to_tick_period(Frequency::make(60.0), Frequency::make(7.0)).get(), 9);

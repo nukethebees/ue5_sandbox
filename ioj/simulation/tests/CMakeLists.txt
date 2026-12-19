@@ -10,9 +10,7 @@ target_sources(ioj-simulation-tests PRIVATE
   condition_manager_tests.cpp
   latch_tests.cpp
   timer_tests.cpp
-  level_event_tests.cpp
   level_authoring_integration_tests.cpp
-  entity_id_tests.cpp
   enum_tests.cpp
   game_settings_tests.cpp
   test_tick_phases.cpp

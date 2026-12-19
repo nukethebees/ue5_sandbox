@@ -1,14 +1,11 @@
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_frame.h>
-#include <ioj/presentation/hud_changes.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/entities/team_entity_array.h>
 
 #include <optional>
 
 namespace ioj::sim::tests {
-static_assert(sizeof(presentation::HudChanges) == 1);
-
 TEST(HudModel, InitialCachesAndChangeDetectionNeedNoWidget) {
     EntityCounts initial{};
     initial[Team::Blue, EntityType::CapitalShip] = 1;

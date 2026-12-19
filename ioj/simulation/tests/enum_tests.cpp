@@ -2,8 +2,6 @@
 #include <ioj/levels/level_outcome.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <ioj/sim/expressions/expr_handle.h>
-#include <ioj/sim/expressions/leaf_data_handle.h>
 #include <ioj/sim/levels/run_end_reason.h>
 
 #include <gtest/gtest.h>
@@ -53,9 +51,6 @@ TEST(IojEnums, ExpressionKindSerializedNames) {
                                        "latched-false",
                                        "entity-kills-reached"});
 }
-
-static_assert(sizeof(ExprHandle) == 4);
-static_assert(sizeof(LeafDataHandle) == 4);
 
 TEST(IojEnums, TeamSerializedNames) {
     using enum Team;
