@@ -1,4 +1,3 @@
-(external-type cpp_ir)
 (external-type string_id)
 (external-type index_span)
 (external-type optional_string_id)
@@ -8,7 +7,6 @@
 (external-type optional_enumerator_range)
 
 (export-cpp
-  (map cpp_ir "lispb::cpp::CppIR" :header "lispb/cpp/cpp_ir.h")
   (map string_id "lispb::StringId" :header "lispb/indices.h")
   (map index_span "ioj::IndexSpan" :header "ioj/index_span.h")
   (map optional_string_id "std::optional<lispb::StringId>" :header "lispb/indices.h")

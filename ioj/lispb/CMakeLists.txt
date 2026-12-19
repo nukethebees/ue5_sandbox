@@ -159,9 +159,6 @@ set(compiler_ir
   ${schema}/packed-flags.lispb
   ${schema}/serialized-values.lispb
   ${compiler_schema}/compiler-ir-schema.lispb
-  ${compiler_schema}/compiler-types.lispb
-  ${schema}/common-scalars.lispb
-  ${compiler_schema}/cpp-ir-builder.lispb
 )
 set(compiler_tables
   compiler-schema ${compiler_output} ${inventories} --

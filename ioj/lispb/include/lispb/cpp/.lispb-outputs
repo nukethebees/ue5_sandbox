@@ -1,7 +1,6 @@
 lispb-outputs-v3
 binary_operator.h	compiler-ir
 cpp_file_flags.h	compiler-ir
-cpp_ir_builder.h	compiler-ir
 expr_kind.h	compiler-ir
 function_flags.h	compiler-ir
 integer_type.h	compiler-ir
