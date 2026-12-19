@@ -6,6 +6,7 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/function_parameter_view.h>
 #include <lispb/cpp/identifiers.h>
 #include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/switches.h>
@@ -25,6 +26,7 @@
 #include <cassert>
 #include <cstdint>
 #include <format>
+#include <map>
 #include <optional>
 #include <set>
 #include <span>
@@ -75,8 +77,9 @@ class PackedEmitter : public CppIRBuilder {
             constant("invalid_value",
                      type("storage_type"),
                      member_access(named("storage"), "default_raw_value"));
+        } else {
+            reserve_name("invalid_value");
         }
-
         if (scalar_owner()) {
             reserve_name("value_type");
         }
@@ -92,9 +95,7 @@ class PackedEmitter : public CppIRBuilder {
                                                FunctionReceiver::const_,
                                                {},
                                                {return_stmt(*all({base_valid, validity}))}));
-        }
-
-        if (!validity) {
+        } else {
             reserve_name("is_valid");
         }
 
@@ -290,7 +291,8 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     void reserve_name(std::string const& name) {
-        if (is_reserved_identifier(name) || !names_.insert(name).second) {
+        if (is_reserved_identifier(name) || overloads_.contains(name) ||
+            !names_.insert(name).second) {
             collision_ = name;
         }
     }
@@ -359,7 +361,16 @@ class PackedEmitter : public CppIRBuilder {
                        FunctionReceiver receiver,
                        std::span<FunctionParameterId const> parameters,
                        Nodes const& body) -> NodeId {
-        reserve_name(name);
+        std::vector<CppTypeId> signature;
+        for (auto parameter : parameters) {
+            signature.push_back(context_.ir.get_view(parameter).type);
+        }
+
+        if (is_reserved_identifier(name) || names_.contains(name) ||
+            !overloads_[name].insert(std::move(signature)).second) {
+            collision_ = name;
+        }
+
         FunctionFlags flags;
         flags.set_is_constexpr(true);
         flags.set_is_nodiscard(result != std_types().void_);
@@ -893,6 +904,7 @@ class PackedEmitter : public CppIRBuilder {
                                  "from_canonical_raw",
                                  "extract",
                                  "insert"};
+    std::map<std::string, std::set<std::vector<CppTypeId>>> overloads_;
     std::string collision_;
     Nodes metadata_;
     Nodes constructors_;
