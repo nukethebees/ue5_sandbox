@@ -73,7 +73,6 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:player-ship` | `settings_positive_int` | |
 | `:turrets` | `settings_positive_int` | |
 | `:capital-ships` | `settings_positive_int` | |
 | `:fighters` | `settings_positive_int` | |

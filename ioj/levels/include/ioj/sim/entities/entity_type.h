@@ -36,15 +36,24 @@ inline constexpr std::array<EntityType, 4ULL> entity_type_team_agent_values{
     return value <= EntityType::Fighter;
 }
 
-inline constexpr std::array<EntityType, 3ULL> entity_type_stationary_values{
-    EntityType::Turret,
-    EntityType::CapitalShip,
-    EntityType::Mine,
+inline constexpr std::array<EntityType, 3ULL> entity_type_moving_values{
+    EntityType::PlayerShip,
+    EntityType::Fighter,
+    EntityType::Missile,
 };
 
-[[nodiscard]] constexpr auto is_stationary(EntityType const value) noexcept -> bool {
-    return (value >= EntityType::Turret && value <= EntityType::CapitalShip) ||
-           value == EntityType::Mine;
+[[nodiscard]] constexpr auto is_moving(EntityType const value) noexcept -> bool {
+    return value == EntityType::PlayerShip || value == EntityType::Fighter ||
+           value == EntityType::Missile;
+}
+
+inline constexpr std::array<EntityType, 2ULL> entity_type_turning_values{
+    EntityType::PlayerShip,
+    EntityType::Fighter,
+};
+
+[[nodiscard]] constexpr auto is_turning(EntityType const value) noexcept -> bool {
+    return value == EntityType::PlayerShip || value == EntityType::Fighter;
 }
 
 inline constexpr std::array<EntityType, 3ULL> entity_type_fixed_orientation_values{
@@ -56,21 +65,6 @@ inline constexpr std::array<EntityType, 3ULL> entity_type_fixed_orientation_valu
 [[nodiscard]] constexpr auto is_fixed_orientation(EntityType const value) noexcept -> bool {
     return (value >= EntityType::Turret && value <= EntityType::CapitalShip) ||
            value == EntityType::Missile;
-}
-
-inline constexpr std::array<EntityType, 2ULL> entity_type_moving_values{
-    EntityType::Fighter,
-    EntityType::Missile,
-};
-
-[[nodiscard]] constexpr auto is_moving(EntityType const value) noexcept -> bool {
-    return value == EntityType::Fighter || value == EntityType::Missile;
-}
-
-inline constexpr std::array<EntityType, 1ULL> entity_type_turning_values{EntityType::Fighter};
-
-[[nodiscard]] constexpr auto is_turning(EntityType const value) noexcept -> bool {
-    return value == EntityType::Fighter;
 }
 
 } // namespace ioj::sim

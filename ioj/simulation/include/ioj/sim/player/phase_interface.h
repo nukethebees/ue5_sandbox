@@ -41,9 +41,9 @@ class ThinkingInterface {
     ThinkingInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void think(float const dt, PlayerEvents& events) { simulation_.think(dt, events); }
-
-    void generate_fire_commands() { simulation_.generate_fire_commands(); }
+    void think(float const dt, EntityTables const& tables, PlayerEvents& events) {
+        simulation_.think(dt, tables, events);
+    }
 
     friend sim::LevelSim;
     Sim& simulation_;

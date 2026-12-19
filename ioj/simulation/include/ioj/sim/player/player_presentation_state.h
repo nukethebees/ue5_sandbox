@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/math_types.h"
 #include "ioj/transform3f.h"
 
 #include <array>
@@ -10,8 +11,16 @@
 
 namespace ioj::sim::player {
 struct PlayerPresentationState {
-    static constexpr std::array<std::string_view, 1> member_names{"body_transform"};
+    static constexpr std::array<std::string_view, 4> member_names{
+        "body_transform",
+        "spawn_scale",
+        "final_transform",
+        "final_velocity",
+    };
 
     Transform3f body_transform{};
+    Vector3f spawn_scale{1.f, 1.f, 1.f};
+    Transform3f final_transform{};
+    Vector3f final_velocity{};
 };
 } // namespace ioj::sim::player

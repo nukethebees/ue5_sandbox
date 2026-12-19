@@ -25,7 +25,7 @@
 (ioj-constructor :entity-destroyed #(:entity) #t)
 (define entity-geometry (ioj-constructor :entity-geometry #(:player-ship :capital-ship :fighter :turret :missile :mine :fighter-launch-points :fighter-fire-point-distance :player-body :player-left-socket :player-middle-socket :player-right-socket) #f))
 (ioj-constructor :entity-kills-reached #(:entities :kills) #t)
-(define entity-limits (ioj-constructor :entity-limits #(:player-ship :turrets :capital-ships :fighters :mines :missiles) #f))
+(define entity-limits (ioj-constructor :entity-limits #(:turrets :capital-ships :fighters :mines :missiles) #f))
 (define entity-overlay (ioj-constructor :entity-overlay #(:background-colour :fill-colour :maximum-range :bar-size-pixels :screen-offset-pixels :minimum-bar-scale :maximum-bar-scale :inset-pixels :maximum-inset-height-ratio :soft-target) #f))
 (ioj-constructor :entity-reached-position #(:entity :position :radius) #t)
 (define explosion (ioj-constructor :explosion #(:damage :radius) #f))
