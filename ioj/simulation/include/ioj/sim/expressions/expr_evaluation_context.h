@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/player/player_spatial_data.h>
 
 #include <span>
 
@@ -19,7 +18,6 @@ struct ExprEvaluationContext {
     Timers const& timers;
     std::span<EntityId const> entities;
     EntityTables const& tables;
-    PlayerSpatialData player;
     FrameMemoryResource& scratch;
 };
 }

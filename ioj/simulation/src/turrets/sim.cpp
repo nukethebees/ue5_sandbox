@@ -188,7 +188,6 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     targets.set_num(count);
     EntityQueryScratch query{scratch_resource};
     gather_motion(inputs.tables,
-                  inputs.player,
                   query.prepare(target_ids),
                   entities.target_locations().resolve(),
                   entities.target_velocities().resolve(),
@@ -287,7 +286,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         }
 
         auto& current_target{current_targets[i]};
-        if (current_target.is_valid() && !contains_entity(rows, inputs.player.id, current_target)) {
+        if (current_target.is_valid() && !contains_entity(rows, current_target)) {
             current_target = {};
         }
 
@@ -296,7 +295,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const this_team{teams[team_agent_index(ids[i])]};
 
             auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                inputs.tables, inputs.player, turret_location, this_team, radius, target_capacity)};
+                inputs.tables, turret_location, this_team, radius, target_capacity)};
             if (target_count == 0) {
                 continue;
             }
@@ -325,12 +324,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #pragma clang diagnostic pop
 #endif
             gather_motion(inputs.tables,
-                          inputs.player,
                           group_entity_ids(target_ids, sorted, order),
                           candidate_locations_view);
 
             inputs.spatial_query_manager.trace_closest_lines(nullptr,
-                                                             {},
                                                              starts.const_view().resolve(),
                                                              candidate_locations_view.const_view(),
                                                              trace_hits.view());
@@ -411,7 +408,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
 
     trace_hits.set_num(candidate_count);
     inputs.spatial_query_manager.trace_closest_lines(
-        nullptr, {}, starts.const_view().resolve(), ends.const_view().resolve(), trace_hits.view());
+        nullptr, starts.const_view().resolve(), ends.const_view().resolve(), trace_hits.view());
 
     auto const hit_ids{trace_hits.entities()};
     std::uint32_t accepted_count{};

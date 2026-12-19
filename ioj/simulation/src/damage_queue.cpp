@@ -25,9 +25,7 @@ void DamageQueue::reserve_additional(std::size_t const count) {
     }
 }
 
-void DamageQueue::prepare(EntityTables const& tables,
-                          EntityId player_id,
-                          FrameMemoryResource* const scratch_resource) {
+void DamageQueue::prepare(EntityTables const& tables, FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("DamageQueue::prepare");
     spans_ = {};
     groups_ = {};
@@ -51,7 +49,7 @@ void DamageQueue::prepare(EntityTables const& tables,
         auto const id{ids[i]};
         assert(is_entity_identity_offset(id));
         auto const type{id.entity_type()};
-        auto const present{contains_entity(rows, player_id, id)};
+        auto const present{contains_entity(rows, id)};
         if (!present || amounts[i] == 0 ||
             (is_team_agent(type) && is_dead(healths[team_agent_index(id)]))) {
             continue;

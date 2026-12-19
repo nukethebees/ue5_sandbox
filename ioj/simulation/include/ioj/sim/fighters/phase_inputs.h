@@ -3,7 +3,6 @@
 #include <ioj/frame_array.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/sim_tick.h>
 #include <ioj/vectors3f.h>
 
@@ -43,7 +42,6 @@ struct PreparationInputs {
 
 struct ThinkingInputs {
     EntityTables& entity_tables;
-    PlayerSpatialData player;
     std::span<Team const> teams;
     vectors3f::ConstView locations;
     SimClock const& clock;

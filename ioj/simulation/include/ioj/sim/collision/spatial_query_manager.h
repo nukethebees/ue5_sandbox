@@ -26,10 +26,7 @@
 
 namespace ioj::sim {
 struct EntityTables;
-struct PlayerSpatialData;
-}
 
-namespace ioj::sim {
 // Thinking and pre-movement Action use the last published grid. Traces and sweeps
 // can hit retired bounds until the post-movement rebuild publishes new spawns.
 // Range queries resolve live IDs against current rows before reading motion views.
@@ -52,7 +49,6 @@ struct SpatialQueryManager {
     // Batched line queries
     /* **************************************** */
     void trace_closest_lines(EntityTables const* tables,
-                             EntityId player_id,
                              vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
                              TraceHits::CompactView out_hits) const;
@@ -67,14 +63,12 @@ struct SpatialQueryManager {
     // Scalar and entity queries
     /* **************************************** */
     auto collect_non_team_entities_in_range(EntityTables const& tables,
-                                            PlayerSpatialData const& player,
                                             Vector3f const& origin,
                                             Team team,
                                             float radius,
                                             std::span<EntityId> out_entities) const
         -> std::uint32_t;
     auto collect_entities_of_type_in_range(EntityTables const& tables,
-                                           PlayerSpatialData const& player,
                                            Vector3f const& origin,
                                            EntityType entity_type,
                                            float radius,
@@ -133,7 +127,7 @@ struct SpatialQueryManager {
     void set_static_collision(
         collision::WorldAABBs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
-    void refresh_spatial_index(EntityTables const& tables, PlayerSpatialData const& player);
+    void refresh_spatial_index(EntityTables const& tables);
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.
@@ -153,12 +147,10 @@ struct SpatialQueryManager {
                           vectors3f::ConstView end_locations,
                           TraceHits::CompactView hits,
                           Vector3f moving_half_extent,
-                          EntityTables const* tables,
-                          EntityId player_id) const;
+                          EntityTables const* tables) const;
 
     template <typename IncludeEntity>
     auto collect_entities_in_range(EntityTables const& tables,
-                                   PlayerSpatialData const& player,
                                    Vector3f origin,
                                    float radius,
                                    std::span<EntityId> out_entities,

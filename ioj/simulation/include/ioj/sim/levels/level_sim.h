@@ -119,7 +119,6 @@ struct LevelSim {
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
     auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
-    void refresh_spatial_index();
     friend LevelReadAccess;
 
     /* **************************************** */

@@ -4,12 +4,10 @@
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/entities/entity_death_info.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
 #include <ioj/sim/player/phase_interface.h>
-#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/sim/time/phase_checks.h>
@@ -84,7 +82,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
 
     event_manager_.dispatch_preparation(spawn_manager_, level_spawn_context());
 
-    refresh_spatial_index();
+    spatial_queries_.refresh_spatial_index(entity_tables_);
 
     frame_events_.clear(clock_.get_completed_ticks());
 
@@ -262,12 +260,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 spawn_manager_.queue_fighter_spawns(
                     tick_period, entity_tables_, spatial_queries_.local_entity_bounds());
 
-                turrets::ThinkingInputs const turret_inputs{entity_tables_,
-                                                            read_access().player_spatial_data(),
-                                                            clock_,
-                                                            spatial_queries_,
-                                                            lasers_simulation_,
-                                                            phase_memory};
+                turrets::ThinkingInputs const turret_inputs{
+                    entity_tables_, clock_, spatial_queries_, lasers_simulation_, phase_memory};
                 auto const fighters{fighters_simulation_.entities()};
                 auto const fighter_ids{fighters.entity_ids()};
                 auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
@@ -283,7 +277,6 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
-                    .player = read_access().player_spatial_data(),
                     .teams = entity_tables_.teams(),
                     .locations = fighter_locations.const_view().resolve(),
                     .clock = clock_,
@@ -321,7 +314,6 @@ void LevelSim::advance_tick(float const tick_period) {
                         damage_queue_,
                         spatial_queries_,
                         entity_tables_,
-                        read_access().player_spatial_data().id,
                         phase_memory,
                         laser_removals,
                     };
@@ -370,8 +362,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 auto& deaths{frame_events_.deaths};
                 auto const first_death{deaths.num()};
 
-                damage_queue_.prepare(
-                    entity_tables_, read_access().player_spatial_data().id, &phase_memory);
+                damage_queue_.prepare(entity_tables_, &phase_memory);
                 assert(std::ranges::all_of(damage_queue_.all_events().const_view().damage_amounts(),
                                            [](auto amount) { return amount >= 0; }));
 
@@ -415,7 +406,6 @@ void LevelSim::advance_tick(float const tick_period) {
                                       timers_,
                                       spawn_manager_.entity_ids(),
                                       entity_tables_,
-                                      read_access().player_spatial_data(),
                                       phase_memory});
                 event_manager_.collect_ready(conditions_);
             }
@@ -465,16 +455,12 @@ void LevelSim::advance_tick(float const tick_period) {
 // Spatial queries and collision damage
 /* **************************************** */
 
-void LevelSim::refresh_spatial_index() {
-    spatial_queries_.refresh_spatial_index(entity_tables_, read_access().player_spatial_data());
-}
-
 void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     assert(is_lookup_allowed(clock_));
 
     SANDBOX_PROFILE_SCOPE("Refresh spatial index and detect overlaps");
 
-    refresh_spatial_index();
+    spatial_queries_.refresh_spatial_index(entity_tables_);
 
     FrameArray<collision::OverlapEntryCount> counts{&scratch};
     spatial_queries_.detect_overlaps(counts);

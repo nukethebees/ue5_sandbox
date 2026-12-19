@@ -357,7 +357,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     auto const output{positions.view().resolve()};
 
     EntityQueryScratch query{&inputs.scratch};
-    gather_motion(inputs.tables, inputs.player, query.prepare({ids.data(), live_count}), output);
+    gather_motion(inputs.tables, query.prepare({ids.data(), live_count}), output);
 
     for (std::uint32_t row{}; row < live_count; ++row) {
         auto const leaf{live_leaves[row]};

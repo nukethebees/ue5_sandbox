@@ -42,7 +42,6 @@ void gather_run(EntityTables const& tables,
 }
 
 void gather_motion(EntityTables const& tables,
-                   PlayerSpatialData const& player,
                    EntityRuns const& batch,
                    vectors3f::View positions,
                    vectors3f::View velocities,
@@ -50,29 +49,22 @@ void gather_motion(EntityTables const& tables,
     auto const count{positions.num()};
     assert(count == batch.ids.size() && (velocities.is_empty() || velocities.num() == count));
     assert(found.empty() || found.size() == count);
-    auto const write_player{[&](std::uint32_t dest, bool live) {
-        positions.set(dest, live ? player.location : Vector3f{});
-        if (!velocities.is_empty()) {
-            velocities.set(dest, live ? player.velocity : Vector3f{});
-        }
-        if (!found.empty()) {
-            found[dest] = live;
-        }
-    }};
+
     std::uint32_t processed{};
     for (auto const& run : batch.populated()) {
-        auto const end{static_cast<std::uint32_t>(run.ids.size())};
-        if (run.type == EntityType::PlayerShip) {
-            for (std::uint32_t i{}; i < end; ++i) {
-                write_player(run.caller_index(i), run.ids[i] == player.id);
-            }
-        } else {
-            gather_run(tables, run, positions, velocities, found);
-        }
-        processed += end;
+        gather_run(tables, run, positions, velocities, found);
+        processed += static_cast<std::uint32_t>(run.ids.size());
     }
+
     for (auto i{processed}; i < count; ++i) {
-        write_player(batch.output_row(i), false);
+        auto const dest{batch.output_row(i)};
+        positions.set(dest, Vector3f{});
+        if (!velocities.is_empty()) {
+            velocities.set(dest, Vector3f{});
+        }
+        if (!found.empty()) {
+            found[dest] = false;
+        }
     }
 }
 

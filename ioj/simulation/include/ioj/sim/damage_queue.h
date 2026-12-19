@@ -34,9 +34,7 @@ class DamageQueue {
         spans_ = {};
         groups_ = {};
     }
-    void prepare(EntityTables const& tables,
-                 EntityId player_id,
-                 FrameMemoryResource* scratch_resource);
+    void prepare(EntityTables const& tables, FrameMemoryResource* scratch_resource);
     auto events_for(EntityType type) const -> DamageBatch {
         auto const span{spans_[type]};
         auto const group{groups_[type]};

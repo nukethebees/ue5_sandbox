@@ -6,7 +6,6 @@
 #include <ioj/frame_array.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid.h>
-#include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/collision/collision_types.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/collision/grid_traversal.h>
@@ -16,7 +15,6 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
-#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/world_aabb.h>
@@ -50,7 +48,6 @@ auto SpatialQueryManager::cell_entities(collision::CellCoord const cell_coord) c
 
 template <typename IncludeEntity>
 auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
-                                                    PlayerSpatialData const& player,
                                                     Vector3f const origin,
                                                     float const radius,
                                                     std::span<EntityId> const out_entities,
@@ -73,9 +70,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
     auto const rows{tables.rows()};
     EnumArray<vectors3f::ConstView, EntityType> locations;
     for (auto const type : EnumTraits<EntityType>::values) {
-        if (type != EntityType::PlayerShip) {
-            locations[type] = tables.locations(type);
-        }
+        locations[type] = tables.locations(type);
     }
     auto const radius_squared{radius * radius};
     auto* const first{out_entities.data()};
@@ -96,7 +91,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!contains_entity(rows, player.id, id) || !include_entity(id)) {
+                    if (!contains_entity(rows, id) || !include_entity(id)) {
                         continue;
                     }
 
@@ -107,9 +102,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
 
                     auto const type{id.entity_type()};
                     auto const position{
-                        type == EntityType::PlayerShip
-                            ? player.location
-                            : locations[type][rows[entity_identity_offsets[type] + id.index()]]};
+                        locations[type][rows[entity_identity_offsets[type] + id.index()]]};
                     if (size_squared(position - origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {
@@ -143,14 +136,13 @@ SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const
 // Batched line queries
 /* **************************************** */
 void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
-                                              EntityId player_id,
                                               vectors3f::ConstView const start_locations,
                                               vectors3f::ConstView const end_locations,
                                               TraceHits::CompactView const out_hits) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     trace_aabbs_impl<TraceKind::Line, collision::TraceEntityFilter::None>(
-        start_locations, end_locations, out_hits, {}, tables, player_id);
+        start_locations, end_locations, out_hits, {}, tables);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(
@@ -166,11 +158,11 @@ void SpatialQueryManager::sweep_closest_aabbs(
     switch (entity_filter) {
         case collision::TraceEntityFilter::None:
             trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::None>(
-                start_locations, end_locations, out_hits, moving_half_extent, nullptr, {});
+                start_locations, end_locations, out_hits, moving_half_extent, nullptr);
             return;
         case collision::TraceEntityFilter::ExcludeFighters:
             trace_aabbs_impl<TraceKind::Sweep, collision::TraceEntityFilter::ExcludeFighters>(
-                start_locations, end_locations, out_hits, moving_half_extent, nullptr, {});
+                start_locations, end_locations, out_hits, moving_half_extent, nullptr);
             return;
     }
 }
@@ -180,8 +172,7 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
                                            vectors3f::ConstView const end_locations,
                                            TraceHits::CompactView const hits,
                                            Vector3f const moving_half_extent,
-                                           EntityTables const* const tables,
-                                           EntityId player_id) const {
+                                           EntityTables const* const tables) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
 
     auto const trace_count{start_locations.num()};
@@ -255,7 +246,7 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
                 auto const aabb_offset{entity_storage_.cell_offsets[element]};
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const id{entities[entity_index]};
-                    if (tables && !contains_entity(rows, player_id, id)) {
+                    if (tables && !contains_entity(rows, id)) {
                         continue;
                     }
                     if constexpr (EntityFilter == collision::TraceEntityFilter::ExcludeFighters) {
@@ -353,7 +344,6 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 /* **************************************** */
 auto SpatialQueryManager::collect_non_team_entities_in_range(
     EntityTables const& tables,
-    PlayerSpatialData const& player,
     Vector3f const& origin,
     Team const team,
     float const radius,
@@ -368,16 +358,14 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
-        return collect_entities_in_range(
-            tables, player, origin, radius, out_entities, [&](EntityId id) {
-                return !is_team_agent(id.entity_type()) || teams[team_agent_index(id)] != team;
-            });
+        return collect_entities_in_range(tables, origin, radius, out_entities, [&](EntityId id) {
+            return !is_team_agent(id.entity_type()) || teams[team_agent_index(id)] != team;
+        });
     }
 }
 
 auto SpatialQueryManager::collect_entities_of_type_in_range(
     EntityTables const& tables,
-    PlayerSpatialData const& player,
     Vector3f const& origin,
     EntityType const entity_type,
     float const radius,
@@ -389,15 +377,10 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
         return 0;
     }
 
-    return collect_entities_in_range(tables,
-                                     player,
-                                     origin,
-                                     radius,
-                                     out_entities,
-                                     [entity_type, ignored_entity](EntityId const id) {
-                                         return id != ignored_entity &&
-                                                id.entity_type() == entity_type;
-                                     });
+    return collect_entities_in_range(
+        tables, origin, radius, out_entities, [entity_type, ignored_entity](EntityId const id) {
+            return id != ignored_entity && id.entity_type() == entity_type;
+        });
 }
 
 void SpatialQueryManager::are_spheres_in_bounds(
@@ -423,24 +406,24 @@ void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
     static_storage_.rebuild(spec_, std::move(bounds), scratch);
 }
 
-void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables,
-                                                PlayerSpatialData const& player) {
+void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
     using enum EntityType;
-    std::array const batches{
-        collision::collision_batch(tables, Mine),
-        collision::collision_batch(tables, Missile),
-        collision::collision_batch(tables, CapitalShip),
-        collision::collision_batch(tables, Turret),
-        collision::collision_batch(tables, Fighter),
-    };
+    constexpr std::array types{PlayerShip, Mine, Missile, CapitalShip, Turret, Fighter};
 
     begin_entity_grid();
     auto& storage{entity_storage_};
     auto const healths{tables.healths()};
-    std::uint64_t max_entity_count{player.id.is_valid() ? 1u : 0u};
-    for (auto const& batch : batches) {
-        max_entity_count += batch.ids.size();
+    std::uint64_t max_entity_count{};
+    for (auto const type : types) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
+        max_entity_count += tables.ids(type).size();
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     }
 
     assert(max_entity_count <= collision::EntityCellData::max_capacity);
@@ -448,29 +431,33 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables,
     auto const output{storage.rebuild_entity_data.view().resolve()};
     collision::EntityAabbRow output_row{};
 
-    auto const append{[&](EntityId id, Vector3f location, Quaternion4f orientation) {
-        auto const type{id.entity_type()};
-        write_entity_bounds(
-            output,
-            output_row++,
-            id,
-            collision::make_entity_world_bounds(entity_aabbs_, type, location, orientation));
-    }};
-
-    if (player.id.is_valid()) {
-        append(player.id, player.location, player.orientation);
-    }
-    for (auto const& batch : batches) {
-        auto const count{batch.ids.size()};
-        assert(count == batch.locations.num());
+    for (auto const type : types) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
+        auto const ids{tables.ids(type)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+        auto const locations{tables.locations(type)};
+        auto const orientations{is_turning(type) || is_fixed_orientation(type)
+                                    ? tables.orientations(type)
+                                    : quaternion4fs::ConstView{}};
+        auto const count{ids.size()};
+        assert(count == locations.num());
         for (std::uint32_t i{}; i < count; ++i) {
-            auto const id{batch.ids[i]};
-            if (is_team_agent(id.entity_type()) && is_dead(healths[team_agent_index(id)])) {
+            auto const id{ids[i]};
+            if (is_team_agent(type) && is_dead(healths[team_agent_index(id)])) {
                 continue;
             }
-            append(id,
-                   batch.locations[i],
-                   batch.orientations.is_empty() ? Quaternion4f{} : batch.orientations[i]);
+
+            auto const orientation{orientations.is_empty() ? Quaternion4f{} : orientations[i]};
+            write_entity_bounds(output,
+                                output_row++,
+                                id,
+                                collision::make_entity_world_bounds(
+                                    entity_aabbs_, type, locations[i], orientation));
         }
     }
 

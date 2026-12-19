@@ -40,8 +40,7 @@
 namespace ioj::sim::fighters {
 
 static auto is_instruction_complete(tasks::Instruction const instruction,
-                                    std::span<std::uint32_t const> rows,
-                                    EntityId player_id) -> bool {
+                                    std::span<std::uint32_t const> rows) -> bool {
     switch (instruction.kind()) {
         case tasks::InstructionKind::Idle:
         case tasks::InstructionKind::MoveTo:
@@ -49,7 +48,7 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
             // TODO: Check MoveTo arrival; keep Idle incomplete.
             return false;
         case tasks::InstructionKind::Kill:
-            return !contains_entity(rows, player_id, instruction.kill());
+            return !contains_entity(rows, instruction.kill());
         default:
             assert(false && "Invalid instruction kind");
             break;
@@ -213,8 +212,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
 
     auto const count{data.num()};
     for (std::uint32_t row{}; row < count; ++row) {
-        if (target_ids[row].is_valid() &&
-            !contains_entity(rows, inputs.player.id, target_ids[row])) {
+        if (target_ids[row].is_valid() && !contains_entity(rows, target_ids[row])) {
             target_ids[row] = {};
         }
 
@@ -229,7 +227,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
 
         auto& current_instruction{executors.current_instructions[index]};
         auto const instruction{manager.instruction(current_instruction)};
-        if (is_instruction_complete(instruction, rows, inputs.player.id)) {
+        if (is_instruction_complete(instruction, rows)) {
             clear_task_intent(row, inputs.locations);
             advance_instruction(current_instruction);
             continue;
@@ -538,7 +536,6 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
         auto const fighter_id{entity_ids[fighter_index]};
         auto const n_nearby{
             inputs.spatial_query_manager.collect_entities_of_type_in_range(inputs.entity_tables,
-                                                                           inputs.player,
                                                                            fighter_location,
                                                                            EntityType::Fighter,
                                                                            separation_radius,
@@ -899,7 +896,6 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     targets.set_num(count);
     EntityQueryScratch query{scratch_resource};
     gather_motion(inputs.entity_tables,
-                  inputs.player,
                   query.prepare(target_ids),
                   data.target_locations().resolve(),
                   data.target_velocities().resolve(),
@@ -1011,7 +1007,6 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
 
     trace_hits.set_num(firing_count);
     inputs.spatial_query_manager.trace_closest_lines(nullptr,
-                                                     {},
                                                      line_of_sight_starts.const_view().resolve(),
                                                      line_of_sight_ends.const_view().resolve(),
                                                      trace_hits.view());

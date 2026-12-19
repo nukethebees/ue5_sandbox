@@ -197,7 +197,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 
         auto const hits{trace_results.slice(begin, trace_count)};
         inputs.spatial_query_manager.trace_closest_lines(
-            &inputs.tables, inputs.player_id, trace_locations, ends.const_view(), hits);
+            &inputs.tables, trace_locations, ends.const_view(), hits);
     });
 
     auto const trace_hits{hit_storage.const_view()};
