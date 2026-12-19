@@ -11,18 +11,11 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct LeafDataHandle;
-namespace detail {
-using LeafDataHandleBase = PackedValueBase<LeafDataHandle, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct LeafDataHandle : detail::LeafDataHandleBase {
+struct LeafDataHandle : PackedValueBase<LeafDataHandle, PackedStorage<std::uint32_t, 28>{}> {
   public:
-    // Storage
-    using Base = detail::LeafDataHandleBase;
+    using Base = PackedValueBase<LeafDataHandle, PackedStorage<std::uint32_t, 28>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // index
     static constexpr PackedField<storage_type, LeafDataIndex, 0, 24> index_layout{};
-    // kind
     static constexpr PackedField<storage_type, ExprKind, 24, 4> kind_layout{};
     constexpr LeafDataHandle() noexcept = default;
     constexpr explicit LeafDataHandle(LeafDataIndex const index_value,
@@ -34,13 +27,7 @@ struct LeafDataHandle : detail::LeafDataHandleBase {
     }
     [[nodiscard]] constexpr auto operator<=>(LeafDataHandle const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(LeafDataIndex const value) noexcept {
-        return static_cast<storage_type>(value) <= index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
-        return value <= kind_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+        return value <= index_layout.value_mask;
     }
     [[nodiscard]] constexpr LeafDataIndex index() const noexcept {
         return extract<decltype(index_layout)>();
@@ -49,12 +36,18 @@ struct LeafDataHandle : detail::LeafDataHandleBase {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
+    [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
     [[nodiscard]] constexpr ExprKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     constexpr void set_kind(ExprKind const value) noexcept {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
 static_assert(valid_packed_value_layout<LeafDataHandle>());

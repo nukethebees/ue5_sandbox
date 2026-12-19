@@ -8,21 +8,15 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct Health;
-namespace detail {
-using HealthBase = PackedValueBase<Health, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct Health : detail::HealthBase {
+struct Health : PackedValueBase<Health, PackedStorage<std::uint32_t, 32>{}> {
   public:
-    // Storage
-    using Base = detail::HealthBase;
+    using Base = PackedValueBase<Health, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::int32_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr Health() noexcept = default;
     constexpr explicit Health(value_type const value) noexcept
-        : Base{static_cast<storage_type>(value)} {}
+        : Base{packed_pack<decltype(value_layout)>(value)} {}
     [[nodiscard]] constexpr auto operator<=>(Health const& other) const noexcept {
         return value() <=> other.value();
     }

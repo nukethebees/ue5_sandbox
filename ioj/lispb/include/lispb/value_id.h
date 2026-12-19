@@ -28,18 +28,11 @@ inline constexpr MinMax<lispb::ValueKind> enum_range<lispb::ValueKind>{lispb::Va
                                                                        lispb::ValueKind::syntax};
 } // namespace ioj
 namespace lispb {
-struct ValueId;
-namespace detail {
-using ValueIdBase = ioj::PackedValueBase<ValueId, ioj::PackedStorage<std::uint64_t, 64>{0}>;
-} // namespace detail
-struct ValueId : detail::ValueIdBase {
+struct ValueId : ioj::PackedValueBase<ValueId, ioj::PackedStorage<std::uint64_t, 35>{}> {
   public:
-    // Storage
-    using Base = detail::ValueIdBase;
+    using Base = ioj::PackedValueBase<ValueId, ioj::PackedStorage<std::uint64_t, 35>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    // index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
-    // kind
     static constexpr ioj::PackedField<storage_type, ValueKind, 32, 3> kind_layout{};
     constexpr ValueId() noexcept = default;
     constexpr explicit ValueId(std::uint32_t const index_value, ValueKind const kind_value) noexcept
@@ -48,17 +41,14 @@ struct ValueId : detail::ValueIdBase {
         assert((is_valid_kind(kind_value)));
     }
     [[nodiscard]] constexpr auto operator<=>(ValueId const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_kind(ValueKind const value) noexcept {
-        return value <= kind_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
-    }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
         insert<decltype(index_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool is_valid_kind(ValueKind const value) noexcept {
+        return value <= kind_layout.range.max;
     }
     [[nodiscard]] constexpr ValueKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
@@ -66,6 +56,9 @@ struct ValueId : detail::ValueIdBase {
     constexpr void set_kind(ValueKind const value) noexcept {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
 static_assert(ioj::valid_packed_value_layout<ValueId>());

@@ -18,22 +18,13 @@ struct ObserverSettings {
     ioj::PositiveFinite<float> max_speed{5e+05f};
     ioj::PositiveFinite<float> speed_step{5000.0f};
 };
-struct ApplicationFlags;
-namespace detail {
-using ApplicationFlagsBase = PackedValueBase<ApplicationFlags, PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct ApplicationFlags : detail::ApplicationFlagsBase {
+struct ApplicationFlags : PackedValueBase<ApplicationFlags, PackedStorage<std::uint8_t, 4>{}> {
   public:
-    // Storage
-    using Base = detail::ApplicationFlagsBase;
+    using Base = PackedValueBase<ApplicationFlags, PackedStorage<std::uint8_t, 4>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // unlock_all_levels
     static constexpr PackedField<storage_type, bool, 0, 1> unlock_all_levels_layout{};
-    // start_levels_paused
     static constexpr PackedField<storage_type, bool, 1, 1> start_levels_paused_layout{};
-    // print_save_data
     static constexpr PackedField<storage_type, bool, 2, 1> print_save_data_layout{};
-    // frame_log_footer
     static constexpr PackedField<storage_type, bool, 3, 1> frame_log_footer_layout{};
     constexpr ApplicationFlags() noexcept = default;
     constexpr explicit ApplicationFlags(bool const unlock_all_levels_value,

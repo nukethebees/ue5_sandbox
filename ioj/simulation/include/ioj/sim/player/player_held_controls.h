@@ -8,21 +8,12 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim::player {
-struct PlayerHeldControls;
-namespace detail {
-using PlayerHeldControlsBase =
-    PackedValueBase<PlayerHeldControls, PackedStorage<std::uint8_t, 3>{0}>;
-} // namespace detail
-struct PlayerHeldControls : detail::PlayerHeldControlsBase {
+struct PlayerHeldControls : PackedValueBase<PlayerHeldControls, PackedStorage<std::uint8_t, 3>{}> {
   public:
-    // Storage
-    using Base = detail::PlayerHeldControlsBase;
+    using Base = PackedValueBase<PlayerHeldControls, PackedStorage<std::uint8_t, 3>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // boost
     static constexpr PackedField<storage_type, bool, 0, 1> boost_layout{};
-    // brake
     static constexpr PackedField<storage_type, bool, 1, 1> brake_layout{};
-    // emergency_brake
     static constexpr PackedField<storage_type, bool, 2, 1> emergency_brake_layout{};
     constexpr PlayerHeldControls() noexcept = default;
     constexpr explicit PlayerHeldControls(bool const boost_value,

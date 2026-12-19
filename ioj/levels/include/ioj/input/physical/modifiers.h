@@ -8,32 +8,18 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::host {
-struct Modifiers;
-namespace detail {
-using ModifiersBase = PackedValueBase<Modifiers, PackedStorage<std::uint16_t, 16>{0}>;
-} // namespace detail
-struct Modifiers : detail::ModifiersBase {
+struct Modifiers : PackedValueBase<Modifiers, PackedStorage<std::uint16_t, 9>{}> {
   public:
-    // Storage
-    using Base = detail::ModifiersBase;
+    using Base = PackedValueBase<Modifiers, PackedStorage<std::uint16_t, 9>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // left_shift
     static constexpr PackedField<storage_type, bool, 0, 1> left_shift_layout{};
-    // right_shift
     static constexpr PackedField<storage_type, bool, 1, 1> right_shift_layout{};
-    // left_control
     static constexpr PackedField<storage_type, bool, 2, 1> left_control_layout{};
-    // right_control
     static constexpr PackedField<storage_type, bool, 3, 1> right_control_layout{};
-    // left_alt
     static constexpr PackedField<storage_type, bool, 4, 1> left_alt_layout{};
-    // right_alt
     static constexpr PackedField<storage_type, bool, 5, 1> right_alt_layout{};
-    // left_command
     static constexpr PackedField<storage_type, bool, 6, 1> left_command_layout{};
-    // right_command
     static constexpr PackedField<storage_type, bool, 7, 1> right_command_layout{};
-    // caps_lock
     static constexpr PackedField<storage_type, bool, 8, 1> caps_lock_layout{};
     constexpr Modifiers() noexcept = default;
     constexpr explicit Modifiers(bool const left_shift_value,

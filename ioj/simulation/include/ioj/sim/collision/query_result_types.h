@@ -9,16 +9,10 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct TraceHit;
-namespace detail {
-using TraceHitBase = PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{0}>;
-} // namespace detail
-struct TraceHit : detail::TraceHitBase {
+struct TraceHit : PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{}> {
   public:
-    // Storage
-    using Base = detail::TraceHitBase;
+    using Base = PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr TraceHit() noexcept = default;
@@ -28,7 +22,7 @@ struct TraceHit : detail::TraceHitBase {
     }
     [[nodiscard]] constexpr auto operator<=>(TraceHit const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
+        return value <= value_layout.value_mask;
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();

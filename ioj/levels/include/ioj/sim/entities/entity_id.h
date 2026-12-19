@@ -10,21 +10,12 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct EntityId;
-namespace detail {
-inline constexpr std::uint32_t entity_id_default_raw_value{4294967295ULL};
-using EntityIdBase =
-    PackedValueBase<EntityId, PackedStorage<std::uint32_t, 32>{entity_id_default_raw_value}>;
-} // namespace detail
-struct EntityId : detail::EntityIdBase {
+struct EntityId : PackedValueBase<EntityId, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::EntityIdBase;
+    using Base = PackedValueBase<EntityId, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
-    // entity_type
     static constexpr PackedField<storage_type, EntityType, 24, 8> entity_type_layout{};
     constexpr EntityId() noexcept = default;
     constexpr explicit EntityId(std::uint32_t const index_value,
@@ -34,17 +25,11 @@ struct EntityId : detail::EntityIdBase {
               packed_pack<decltype(entity_type_layout)>(entity_type_value))} {
         assert((is_valid_index(index_value)));
         assert((is_valid_entity_type(entity_type_value)));
-        assert((value_ != invalid_value));
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(EntityId const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return static_cast<storage_type>(value) <= index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr bool is_valid_entity_type(EntityType const value) noexcept {
-        return value <= entity_type_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_entity_type(extract<decltype(entity_type_layout)>());
+        return value <= index_layout.value_mask;
     }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
@@ -53,12 +38,18 @@ struct EntityId : detail::EntityIdBase {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
+    [[nodiscard]] static constexpr bool is_valid_entity_type(EntityType const value) noexcept {
+        return value <= entity_type_layout.range.max;
+    }
     [[nodiscard]] constexpr EntityType entity_type() const noexcept {
         return extract<decltype(entity_type_layout)>();
     }
     constexpr void set_entity_type(EntityType const value) noexcept {
         assert((is_valid_entity_type(value)));
         insert<decltype(entity_type_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_entity_type(extract<decltype(entity_type_layout)>());
     }
 };
 static_assert(valid_packed_value_layout<EntityId>());

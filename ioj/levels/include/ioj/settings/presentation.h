@@ -21,18 +21,11 @@
 #include <cstdint>
 #include <string_view>
 namespace ioj::settings {
-struct DebugVisibility;
-namespace detail {
-using DebugVisibilityBase = PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{0}>;
-} // namespace detail
-struct DebugVisibility : detail::DebugVisibilityBase {
+struct DebugVisibility : PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{}> {
   public:
-    // Storage
-    using Base = detail::DebugVisibilityBase;
+    using Base = PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // fighter_debug_locations
     static constexpr PackedField<storage_type, bool, 0, 1> fighter_debug_locations_layout{};
-    // turret_debug_entities
     static constexpr PackedField<storage_type, bool, 1, 1> turret_debug_entities_layout{};
     constexpr DebugVisibility() noexcept = default;
     constexpr explicit DebugVisibility(bool const fighter_debug_locations_value,

@@ -9,25 +9,18 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim::tasks {
-struct InstructionHandle;
-namespace detail {
-inline constexpr std::uint32_t instruction_handle_default_raw_value{4294967295ULL};
-using InstructionHandleBase =
-    PackedValueBase<InstructionHandle,
-                    PackedStorage<std::uint32_t, 32>{instruction_handle_default_raw_value}>;
-} // namespace detail
-struct InstructionHandle : detail::InstructionHandleBase {
+struct InstructionHandle
+    : PackedValueBase<InstructionHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::InstructionHandleBase;
+    using Base =
+        PackedValueBase<InstructionHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
     constexpr InstructionHandle() noexcept = default;
     constexpr explicit InstructionHandle(std::uint32_t const index_value) noexcept
-        : Base{index_value} {
-        assert((value_ != invalid_value));
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(InstructionHandle const&) const noexcept = default;
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {

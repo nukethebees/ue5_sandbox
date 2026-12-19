@@ -26,22 +26,13 @@ inline constexpr MinMax<lispb::cpp::IntegerWidth> enum_range<lispb::cpp::Integer
     lispb::cpp::IntegerWidth::bits_8, lispb::cpp::IntegerWidth::bits_64};
 } // namespace ioj
 namespace lispb::cpp {
-struct IntegerType;
-namespace detail {
-inline constexpr std::uint8_t integer_type_default_raw_value{255ULL};
-using IntegerTypeBase =
-    ioj::PackedValueBase<IntegerType,
-                         ioj::PackedStorage<std::uint8_t, 8>{integer_type_default_raw_value}>;
-} // namespace detail
-struct IntegerType : detail::IntegerTypeBase {
+struct IntegerType
+    : ioj::PackedValueBase<IntegerType, ioj::PackedStorage<std::uint8_t, 8>{255ULL}> {
   public:
-    // Storage
-    using Base = detail::IntegerTypeBase;
+    using Base = ioj::PackedValueBase<IntegerType, ioj::PackedStorage<std::uint8_t, 8>{255ULL}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // width
     static constexpr ioj::PackedField<storage_type, IntegerWidth, 0, 7> width_layout{};
-    // is_signed
     static constexpr ioj::PackedField<storage_type, bool, 7, 1> is_signed_layout{};
     constexpr IntegerType() noexcept = default;
     constexpr explicit IntegerType(IntegerWidth const width_value,
@@ -50,14 +41,11 @@ struct IntegerType : detail::IntegerTypeBase {
               ioj::packed_pack<decltype(width_layout)>(width_value) |
               ioj::packed_pack<decltype(is_signed_layout)>(is_signed_value))} {
         assert((is_valid_width(width_value)));
-        assert((value_ != invalid_value));
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(IntegerType const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_width(IntegerWidth const value) noexcept {
         return value >= width_layout.range.min && value <= width_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_width(extract<decltype(width_layout)>());
     }
     [[nodiscard]] constexpr IntegerWidth width() const noexcept {
         return extract<decltype(width_layout)>();
@@ -71,6 +59,9 @@ struct IntegerType : detail::IntegerTypeBase {
     }
     constexpr void set_is_signed(bool const value) noexcept {
         insert<decltype(is_signed_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_width(extract<decltype(width_layout)>());
     }
 };
 static_assert(ioj::valid_packed_value_layout<IntegerType>());

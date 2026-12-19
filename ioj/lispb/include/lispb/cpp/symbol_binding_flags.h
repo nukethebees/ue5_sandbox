@@ -8,17 +8,11 @@
 #include <compare>
 #include <cstdint>
 namespace lispb::cpp {
-struct SymbolBindingFlags;
-namespace detail {
-using SymbolBindingFlagsBase =
-    ioj::PackedValueBase<SymbolBindingFlags, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct SymbolBindingFlags : detail::SymbolBindingFlagsBase {
+struct SymbolBindingFlags
+    : ioj::PackedValueBase<SymbolBindingFlags, ioj::PackedStorage<std::uint8_t, 1>{}> {
   public:
-    // Storage
-    using Base = detail::SymbolBindingFlagsBase;
+    using Base = ioj::PackedValueBase<SymbolBindingFlags, ioj::PackedStorage<std::uint8_t, 1>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    // overloaded
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> overloaded_layout{};
     constexpr SymbolBindingFlags() noexcept = default;
     constexpr explicit SymbolBindingFlags(bool const overloaded_value) noexcept

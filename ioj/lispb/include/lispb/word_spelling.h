@@ -8,18 +8,11 @@
 #include <compare>
 #include <cstdint>
 namespace lispb {
-struct WordSpelling;
-namespace detail {
-using WordSpellingBase = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct WordSpelling : detail::WordSpellingBase {
+struct WordSpelling : ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 2>{}> {
   public:
-    // Storage
-    using Base = detail::WordSpellingBase;
+    using Base = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 2>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    // macro_name
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> macro_name_layout{};
-    // generated_name
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> generated_name_layout{};
     constexpr WordSpelling() noexcept = default;
     constexpr explicit WordSpelling(bool const macro_name_value,

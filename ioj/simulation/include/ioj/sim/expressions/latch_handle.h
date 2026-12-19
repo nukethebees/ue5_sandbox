@@ -9,24 +9,16 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct LatchHandle;
-namespace detail {
-inline constexpr std::uint32_t latch_handle_default_raw_value{4294967295ULL};
-using LatchHandleBase =
-    PackedValueBase<LatchHandle, PackedStorage<std::uint32_t, 32>{latch_handle_default_raw_value}>;
-} // namespace detail
-struct LatchHandle : detail::LatchHandleBase {
+struct LatchHandle : PackedValueBase<LatchHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::LatchHandleBase;
+    using Base = PackedValueBase<LatchHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
     constexpr LatchHandle() noexcept = default;
     constexpr explicit LatchHandle(std::uint32_t const index_value) noexcept
-        : Base{index_value} {
-        assert((value_ != invalid_value));
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(LatchHandle const&) const noexcept = default;
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {

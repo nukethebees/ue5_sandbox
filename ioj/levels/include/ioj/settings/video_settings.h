@@ -17,21 +17,13 @@
 #include <cstdint>
 #include <string_view>
 namespace ioj {
-struct VideoSettingsBitOptions;
-namespace detail {
-using VideoSettingsBitOptionsBase =
-    PackedValueBase<VideoSettingsBitOptions, PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
+struct VideoSettingsBitOptions
+    : PackedValueBase<VideoSettingsBitOptions, PackedStorage<std::uint8_t, 3>{}> {
   public:
-    // Storage
-    using Base = detail::VideoSettingsBitOptionsBase;
+    using Base = PackedValueBase<VideoSettingsBitOptions, PackedStorage<std::uint8_t, 3>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // vsync
     static constexpr PackedField<storage_type, bool, 0, 1> vsync_layout{};
-    // bloom
     static constexpr PackedField<storage_type, bool, 1, 1> bloom_layout{};
-    // motion_blur
     static constexpr PackedField<storage_type, bool, 2, 1> motion_blur_layout{};
     constexpr VideoSettingsBitOptions() noexcept = default;
     constexpr explicit VideoSettingsBitOptions(bool const vsync_value,

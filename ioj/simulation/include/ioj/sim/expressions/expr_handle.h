@@ -10,21 +10,12 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct ExprHandle;
-namespace detail {
-inline constexpr std::uint32_t expr_handle_default_raw_value{4294967295ULL};
-using ExprHandleBase =
-    PackedValueBase<ExprHandle, PackedStorage<std::uint32_t, 32>{expr_handle_default_raw_value}>;
-} // namespace detail
-struct ExprHandle : detail::ExprHandleBase {
+struct ExprHandle : PackedValueBase<ExprHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::ExprHandleBase;
+    using Base = PackedValueBase<ExprHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 28> index_layout{};
-    // kind
     static constexpr PackedField<storage_type, ExprKind, 28, 4> kind_layout{};
     constexpr ExprHandle() noexcept = default;
     constexpr explicit ExprHandle(std::uint32_t const index_value,
@@ -33,17 +24,11 @@ struct ExprHandle : detail::ExprHandleBase {
                                          packed_pack<decltype(kind_layout)>(kind_value))} {
         assert((is_valid_index(index_value)));
         assert((is_valid_kind(kind_value)));
-        assert((value_ != invalid_value));
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(ExprHandle const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return static_cast<storage_type>(value) <= index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
-        return value <= kind_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+        return value <= index_layout.value_mask;
     }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
@@ -52,12 +37,18 @@ struct ExprHandle : detail::ExprHandleBase {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
+    [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
     [[nodiscard]] constexpr ExprKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     constexpr void set_kind(ExprKind const value) noexcept {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
 static_assert(valid_packed_value_layout<ExprHandle>());

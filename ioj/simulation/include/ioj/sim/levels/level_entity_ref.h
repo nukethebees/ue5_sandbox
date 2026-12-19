@@ -9,25 +9,17 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct LevelEntityRef;
-namespace detail {
-inline constexpr std::uint32_t level_entity_ref_default_raw_value{4294967295ULL};
-using LevelEntityRefBase =
-    PackedValueBase<LevelEntityRef,
-                    PackedStorage<std::uint32_t, 32>{level_entity_ref_default_raw_value}>;
-} // namespace detail
-struct LevelEntityRef : detail::LevelEntityRefBase {
+struct LevelEntityRef
+    : PackedValueBase<LevelEntityRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::LevelEntityRefBase;
+    using Base = PackedValueBase<LevelEntityRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
     constexpr LevelEntityRef() noexcept = default;
     constexpr explicit LevelEntityRef(std::uint32_t const index_value) noexcept
-        : Base{index_value} {
-        assert((value_ != invalid_value));
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(LevelEntityRef const&) const noexcept = default;
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {

@@ -13,25 +13,18 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj {
-struct ExplosionStyleIndex;
-namespace detail {
-inline constexpr std::uint32_t explosion_style_index_default_raw_value{4294967295ULL};
-using ExplosionStyleIndexBase =
-    PackedValueBase<ExplosionStyleIndex,
-                    PackedStorage<std::uint32_t, 32>{explosion_style_index_default_raw_value}>;
-} // namespace detail
-struct ExplosionStyleIndex : detail::ExplosionStyleIndexBase {
+struct ExplosionStyleIndex
+    : PackedValueBase<ExplosionStyleIndex, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::ExplosionStyleIndexBase;
+    using Base =
+        PackedValueBase<ExplosionStyleIndex, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
     constexpr ExplosionStyleIndex() noexcept = default;
     constexpr explicit ExplosionStyleIndex(std::uint32_t const index_value) noexcept
-        : Base{index_value} {
-        assert((value_ != invalid_value));
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(ExplosionStyleIndex const&) const noexcept = default;
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {

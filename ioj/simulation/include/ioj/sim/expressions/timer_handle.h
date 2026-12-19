@@ -9,24 +9,16 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct TimerHandle;
-namespace detail {
-inline constexpr std::uint32_t timer_handle_default_raw_value{4294967295ULL};
-using TimerHandleBase =
-    PackedValueBase<TimerHandle, PackedStorage<std::uint32_t, 32>{timer_handle_default_raw_value}>;
-} // namespace detail
-struct TimerHandle : detail::TimerHandleBase {
+struct TimerHandle : PackedValueBase<TimerHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::TimerHandleBase;
+    using Base = PackedValueBase<TimerHandle, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
     constexpr TimerHandle() noexcept = default;
     constexpr explicit TimerHandle(std::uint32_t const index_value) noexcept
-        : Base{index_value} {
-        assert((value_ != invalid_value));
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(TimerHandle const&) const noexcept = default;
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {

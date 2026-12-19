@@ -29,17 +29,10 @@ inline constexpr MinMax<sim::fighters::NavigationRiskTier>
                                                   sim::fighters::NavigationRiskTier::Immediate};
 } // namespace ioj
 namespace ioj::sim::fighters {
-struct NavigationRiskCode;
-namespace detail {
-using NavigationRiskCodeBase =
-    PackedValueBase<NavigationRiskCode, PackedStorage<std::uint8_t, 2>{0}>;
-} // namespace detail
-struct NavigationRiskCode : detail::NavigationRiskCodeBase {
+struct NavigationRiskCode : PackedValueBase<NavigationRiskCode, PackedStorage<std::uint8_t, 2>{}> {
   public:
-    // Storage
-    using Base = detail::NavigationRiskCodeBase;
+    using Base = PackedValueBase<NavigationRiskCode, PackedStorage<std::uint8_t, 2>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr NavigationRiskCode() noexcept = default;
@@ -49,7 +42,7 @@ struct NavigationRiskCode : detail::NavigationRiskCodeBase {
     }
     [[nodiscard]] constexpr auto operator<=>(NavigationRiskCode const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
+        return value <= value_layout.value_mask;
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
@@ -60,22 +53,16 @@ struct NavigationRiskCode : detail::NavigationRiskCodeBase {
     }
 };
 static_assert(valid_packed_value_layout<NavigationRiskCode>());
-struct NavigationScanCount;
-namespace detail {
-using NavigationScanCountBase =
-    PackedValueBase<NavigationScanCount, PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct NavigationScanCount : detail::NavigationScanCountBase {
+struct NavigationScanCount
+    : PackedValueBase<NavigationScanCount, PackedStorage<std::uint8_t, 8>{}> {
   public:
-    // Storage
-    using Base = detail::NavigationScanCountBase;
+    using Base = PackedValueBase<NavigationScanCount, PackedStorage<std::uint8_t, 8>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr NavigationScanCount() noexcept = default;
     constexpr explicit NavigationScanCount(value_type const value) noexcept
-        : Base{value} {}
+        : Base{packed_pack<decltype(value_layout)>(value)} {}
     [[nodiscard]] constexpr auto operator<=>(NavigationScanCount const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
     [[nodiscard]] constexpr value_type value() const noexcept {
@@ -86,16 +73,10 @@ struct NavigationScanCount : detail::NavigationScanCountBase {
     }
 };
 static_assert(valid_packed_value_layout<NavigationScanCount>());
-struct AvoidanceChoice;
-namespace detail {
-using AvoidanceChoiceBase = PackedValueBase<AvoidanceChoice, PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct AvoidanceChoice : detail::AvoidanceChoiceBase {
+struct AvoidanceChoice : PackedValueBase<AvoidanceChoice, PackedStorage<std::uint8_t, 8>{}> {
   public:
-    // Storage
-    using Base = detail::AvoidanceChoiceBase;
+    using Base = PackedValueBase<AvoidanceChoice, PackedStorage<std::uint8_t, 8>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::int8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{
         {value_type{0}, value_type{7}}};
@@ -103,7 +84,7 @@ struct AvoidanceChoice : detail::AvoidanceChoiceBase {
     static constexpr value_type stop_movement{value_type{-2}};
     constexpr AvoidanceChoice() noexcept = default;
     constexpr explicit AvoidanceChoice(value_type const value) noexcept
-        : Base{static_cast<storage_type>(value)} {
+        : Base{packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
     [[nodiscard]] constexpr auto operator<=>(AvoidanceChoice const& other) const noexcept {
@@ -114,15 +95,15 @@ struct AvoidanceChoice : detail::AvoidanceChoiceBase {
         return (value >= value_layout.range.min && value <= value_layout.range.max) ||
                value == direct_movement || value == stop_movement;
     }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
-    }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
         assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
 static_assert(valid_packed_value_layout<AvoidanceChoice>());

@@ -14,17 +14,11 @@
 #include <cstdint>
 #include <string_view>
 namespace ioj {
-struct SpaceDustVisibility;
-namespace detail {
-using SpaceDustVisibilityBase =
-    PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{0}>;
-} // namespace detail
-struct SpaceDustVisibility : detail::SpaceDustVisibilityBase {
+struct SpaceDustVisibility
+    : PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{}> {
   public:
-    // Storage
-    using Base = detail::SpaceDustVisibilityBase;
+    using Base = PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // enabled
     static constexpr PackedField<storage_type, bool, 0, 1> enabled_layout{};
     constexpr SpaceDustVisibility() noexcept = default;
     constexpr explicit SpaceDustVisibility(bool const enabled_value) noexcept

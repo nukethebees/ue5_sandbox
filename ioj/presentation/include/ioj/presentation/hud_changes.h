@@ -8,20 +8,12 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::presentation {
-struct HudChanges;
-namespace detail {
-using HudChangesBase = PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 3>{0}>;
-} // namespace detail
-struct HudChanges : detail::HudChangesBase {
+struct HudChanges : PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 3>{}> {
   public:
-    // Storage
-    using Base = detail::HudChangesBase;
+    using Base = PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 3>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // entity_counts
     static constexpr PackedField<storage_type, bool, 0, 1> entity_counts_layout{};
-    // player_status
     static constexpr PackedField<storage_type, bool, 1, 1> player_status_layout{};
-    // player_flight
     static constexpr PackedField<storage_type, bool, 2, 1> player_flight_layout{};
     constexpr HudChanges() noexcept = default;
     constexpr explicit HudChanges(bool const entity_counts_value,

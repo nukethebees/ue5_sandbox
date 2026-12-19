@@ -13,20 +13,12 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-#include <utility>
 namespace ioj {
-struct PlayerResets;
-namespace detail {
-using PlayerResetsBase = PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 2>{0}>;
-} // namespace detail
-struct PlayerResets : detail::PlayerResetsBase {
+struct PlayerResets : PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 2>{}> {
   public:
-    // Storage
-    using Base = detail::PlayerResetsBase;
+    using Base = PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 2>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // preferences
     static constexpr PackedField<storage_type, bool, 0, 1> preferences_layout{};
-    // profiles
     static constexpr PackedField<storage_type, bool, 1, 1> profiles_layout{};
     constexpr PlayerResets() noexcept = default;
     constexpr explicit PlayerResets(bool const preferences_value,
@@ -80,23 +72,17 @@ inline constexpr MinMax<ApplicationError> enum_range<ApplicationError>{
     ApplicationError::LocateFiles, ApplicationError::UnexpectedException};
 } // namespace ioj
 namespace ioj {
-struct LevelIndex;
-namespace detail {
-using LevelIndexBase = PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>{0}>;
-} // namespace detail
-struct LevelIndex : detail::LevelIndexBase {
+struct LevelIndex : PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>{}> {
   public:
-    // Storage
-    using Base = detail::LevelIndexBase;
+    using Base = PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint16_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{
         {value_type{0}, value_type{65534}}};
     static constexpr value_type invalid{value_type{65535}};
     constexpr LevelIndex() noexcept = default;
     constexpr explicit LevelIndex(value_type const value) noexcept
-        : Base{value} {}
+        : Base{packed_pack<decltype(value_layout)>(value)} {}
     [[nodiscard]] constexpr auto operator<=>(LevelIndex const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
     [[nodiscard]] constexpr value_type value() const noexcept {
@@ -107,20 +93,13 @@ struct LevelIndex : detail::LevelIndexBase {
     }
 };
 static_assert(valid_packed_value_layout<LevelIndex>());
-struct LevelHandle;
-namespace detail {
-using LevelHandleBase = PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct LevelHandle : detail::LevelHandleBase {
+struct LevelHandle : PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 32>{}> {
   public:
-    // Storage
-    using Base = detail::LevelHandleBase;
+    using Base = PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // index
     static constexpr PackedField<storage_type, std::uint16_t, 0, 16> index_layout{
         {std::uint16_t{0}, std::uint16_t{65534}}};
     static constexpr std::uint16_t index_invalid{std::uint16_t{65535}};
-    // generation
     static constexpr PackedField<storage_type, std::uint16_t, 16, 16> generation_layout{};
     constexpr LevelHandle() noexcept = default;
     constexpr explicit LevelHandle(std::uint16_t const index_value,
@@ -143,17 +122,11 @@ struct LevelHandle : detail::LevelHandleBase {
     }
 };
 static_assert(valid_packed_value_layout<LevelHandle>());
-struct LaunchRequestIndex;
-namespace detail {
-using LaunchRequestIndexBase =
-    PackedValueBase<LaunchRequestIndex, PackedStorage<std::uint32_t, 29>{0}>;
-} // namespace detail
-struct LaunchRequestIndex : detail::LaunchRequestIndexBase {
+struct LaunchRequestIndex
+    : PackedValueBase<LaunchRequestIndex, PackedStorage<std::uint32_t, 29>{}> {
   public:
-    // Storage
-    using Base = detail::LaunchRequestIndexBase;
+    using Base = PackedValueBase<LaunchRequestIndex, PackedStorage<std::uint32_t, 29>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint32_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr LaunchRequestIndex() noexcept = default;
@@ -163,7 +136,7 @@ struct LaunchRequestIndex : detail::LaunchRequestIndexBase {
     }
     [[nodiscard]] constexpr auto operator<=>(LaunchRequestIndex const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
+        return value <= value_layout.value_mask;
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
@@ -174,16 +147,10 @@ struct LaunchRequestIndex : detail::LaunchRequestIndexBase {
     }
 };
 static_assert(valid_packed_value_layout<LaunchRequestIndex>());
-struct ErrorHandle;
-namespace detail {
-using ErrorHandleBase = PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{0}>;
-} // namespace detail
-struct ErrorHandle : detail::ErrorHandleBase {
+struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{}> {
   public:
-    // Storage
-    using Base = detail::ErrorHandleBase;
+    using Base = PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint32_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr ErrorHandle() noexcept = default;
@@ -193,7 +160,7 @@ struct ErrorHandle : detail::ErrorHandleBase {
     }
     [[nodiscard]] constexpr auto operator<=>(ErrorHandle const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
+        return value <= value_layout.value_mask;
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
@@ -223,34 +190,68 @@ inline constexpr MinMax<LoopControl> enum_range<LoopControl>{LoopControl::Launch
                                                              LoopControl::Navigate};
 } // namespace ioj
 namespace ioj {
-struct ApplicationWork;
-namespace detail {
-using ApplicationWorkBase = PackedValueBase<ApplicationWork, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct ApplicationWork : detail::ApplicationWorkBase {
+struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uint32_t, 32>{}> {
   public:
-    // Storage
-    using Base = detail::ApplicationWorkBase;
+    using Base = PackedValueBase<ApplicationWork, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // kind
     static constexpr PackedField<storage_type, LoopControl, 0, 3> kind_layout{};
-    // launch
     static constexpr PackedField<storage_type, storage_type, 3, 29> launch_layout{};
-    // recover_to_main_menu
     static constexpr PackedField<storage_type, storage_type, 3, 29> recover_to_main_menu_layout{};
-    // close_settings_prompt
     static constexpr PackedField<storage_type, SettingsPromptResult, 3, 2>
         close_settings_prompt_layout{};
-    // navigate
     static constexpr PackedField<storage_type, storage_type, 3, 6> navigate_layout{};
     constexpr ApplicationWork() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationWork const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {
-        return std::to_underlying(value) <= kind_layout.value_mask;
+        return value <= kind_layout.range.max;
+    }
+    [[nodiscard]] constexpr LoopControl kind() const noexcept {
+        return extract<decltype(kind_layout)>();
+    }
+    [[nodiscard]] constexpr LaunchRequestIndex launch() const noexcept {
+        assert((extract<decltype(kind_layout)>() == LoopControl::Launch));
+        return LaunchRequestIndex::from_raw(
+            static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
+    }
+    [[nodiscard]] constexpr ErrorHandle recover_to_main_menu() const noexcept {
+        assert((extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu));
+        return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
+            extract<decltype(recover_to_main_menu_layout)>()));
     }
     [[nodiscard]] static constexpr bool
         is_valid_close_settings_prompt(SettingsPromptResult const value) noexcept {
         return value <= close_settings_prompt_layout.range.max;
+    }
+    [[nodiscard]] constexpr SettingsPromptResult close_settings_prompt() const noexcept {
+        assert((extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt));
+        return extract<decltype(close_settings_prompt_layout)>();
+    }
+    [[nodiscard]] constexpr MenuDestination navigate() const noexcept {
+        assert((extract<decltype(kind_layout)>() == LoopControl::Navigate));
+        return MenuDestination::from_raw(
+            static_cast<MenuDestination::storage_type>(extract<decltype(navigate_layout)>()));
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() &&
+               ((extract<decltype(kind_layout)>() == LoopControl::Launch &&
+                 LaunchRequestIndex::from_raw(static_cast<LaunchRequestIndex::storage_type>(
+                                                  extract<decltype(launch_layout)>()))
+                     .is_valid()) ||
+                extract<decltype(kind_layout)>() == LoopControl::ReturnToMainMenu ||
+                extract<decltype(kind_layout)>() == LoopControl::Quit ||
+                extract<decltype(kind_layout)>() == LoopControl::Ready ||
+                extract<decltype(kind_layout)>() == LoopControl::Completed ||
+                (extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu &&
+                 ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
+                                           extract<decltype(recover_to_main_menu_layout)>()))
+                     .is_valid()) ||
+                (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
+                 is_valid_close_settings_prompt(
+                     extract<decltype(close_settings_prompt_layout)>())) ||
+                (extract<decltype(kind_layout)>() == LoopControl::Navigate &&
+                 MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
+                                               extract<decltype(navigate_layout)>()))
+                     .is_valid()));
     }
     [[nodiscard]] static constexpr ApplicationWork
         make_launch(LaunchRequestIndex const launch_value) noexcept {
@@ -259,6 +260,22 @@ struct ApplicationWork : detail::ApplicationWorkBase {
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(LoopControl::Launch) |
                                       packed_pack<decltype(launch_layout)>(
                                           static_cast<storage_type>(launch_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr ApplicationWork make_return_to_main_menu() noexcept {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ReturnToMainMenu))};
+        return result;
+    }
+    [[nodiscard]] static constexpr ApplicationWork make_quit() noexcept {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit))};
+        return result;
+    }
+    [[nodiscard]] static constexpr ApplicationWork make_ready() noexcept {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready))};
+        return result;
+    }
+    [[nodiscard]] static constexpr ApplicationWork make_completed() noexcept {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Completed))};
         return result;
     }
     [[nodiscard]] static constexpr ApplicationWork
@@ -286,76 +303,6 @@ struct ApplicationWork : detail::ApplicationWorkBase {
                                       packed_pack<decltype(navigate_layout)>(
                                           static_cast<storage_type>(navigate_value.raw_value()))))};
         return result;
-    }
-    [[nodiscard]] static constexpr ApplicationWork make_return_to_main_menu() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ReturnToMainMenu))};
-        return result;
-    }
-    [[nodiscard]] static constexpr ApplicationWork make_quit() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit))};
-        return result;
-    }
-    [[nodiscard]] static constexpr ApplicationWork make_ready() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready))};
-        return result;
-    }
-    [[nodiscard]] static constexpr ApplicationWork make_completed() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Completed))};
-        return result;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        if (!Base::is_valid()) {
-            return false;
-        }
-        switch (kind()) {
-            case LoopControl::Launch:
-                return LaunchRequestIndex::from_raw(static_cast<LaunchRequestIndex::storage_type>(
-                                                        extract<decltype(launch_layout)>()))
-                    .is_valid();
-            case LoopControl::RecoverToMainMenu:
-                return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
-                                                 extract<decltype(recover_to_main_menu_layout)>()))
-                    .is_valid();
-            case LoopControl::CloseSettingsPrompt:
-                return is_valid_close_settings_prompt(
-                    extract<decltype(close_settings_prompt_layout)>());
-            case LoopControl::Navigate:
-                return MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
-                                                     extract<decltype(navigate_layout)>()))
-                    .is_valid();
-            case LoopControl::ReturnToMainMenu:
-
-            case LoopControl::Quit:
-
-            case LoopControl::Ready:
-
-            case LoopControl::Completed:
-                return true;
-            default:
-                return false;
-        }
-    }
-    [[nodiscard]] constexpr LoopControl kind() const noexcept {
-        return extract<decltype(kind_layout)>();
-    }
-    [[nodiscard]] constexpr LaunchRequestIndex launch() const noexcept {
-        assert((kind() == LoopControl::Launch));
-        return LaunchRequestIndex::from_raw(
-            static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
-    }
-    [[nodiscard]] constexpr ErrorHandle recover_to_main_menu() const noexcept {
-        assert((kind() == LoopControl::RecoverToMainMenu));
-        return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
-            extract<decltype(recover_to_main_menu_layout)>()));
-    }
-    [[nodiscard]] constexpr SettingsPromptResult close_settings_prompt() const noexcept {
-        assert((kind() == LoopControl::CloseSettingsPrompt));
-        return extract<decltype(close_settings_prompt_layout)>();
-    }
-    [[nodiscard]] constexpr MenuDestination navigate() const noexcept {
-        assert((kind() == LoopControl::Navigate));
-        return MenuDestination::from_raw(
-            static_cast<MenuDestination::storage_type>(extract<decltype(navigate_layout)>()));
     }
 };
 static_assert(valid_packed_value_layout<ApplicationWork>());

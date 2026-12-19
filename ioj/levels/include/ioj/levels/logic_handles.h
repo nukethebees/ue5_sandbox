@@ -71,22 +71,13 @@ inline constexpr MinMax<levels::EffectKind> enum_range<levels::EffectKind>{
     levels::EffectKind::Win, levels::EffectKind::StartTimer};
 } // namespace ioj
 namespace ioj::levels {
-struct ExpressionRef;
-namespace detail {
-inline constexpr std::uint32_t expression_ref_default_raw_value{4294967295ULL};
-using ExpressionRefBase =
-    PackedValueBase<ExpressionRef,
-                    PackedStorage<std::uint32_t, 32>{expression_ref_default_raw_value}>;
-} // namespace detail
-struct ExpressionRef : detail::ExpressionRefBase {
+struct ExpressionRef
+    : PackedValueBase<ExpressionRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::ExpressionRefBase;
+    using Base = PackedValueBase<ExpressionRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 28> index_layout{};
-    // kind
     static constexpr PackedField<storage_type, ExprKind, 28, 4> kind_layout{};
     constexpr ExpressionRef() noexcept = default;
     constexpr explicit ExpressionRef(std::uint32_t const index_value,
@@ -95,17 +86,11 @@ struct ExpressionRef : detail::ExpressionRefBase {
                                          packed_pack<decltype(kind_layout)>(kind_value))} {
         assert((is_valid_index(index_value)));
         assert((is_valid_kind(kind_value)));
-        assert((value_ != invalid_value));
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(ExpressionRef const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return static_cast<storage_type>(value) <= index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
-        return value <= kind_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+        return value <= index_layout.value_mask;
     }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
@@ -113,6 +98,9 @@ struct ExpressionRef : detail::ExpressionRefBase {
     constexpr void set_index(std::uint32_t const value) noexcept {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
+        return value <= kind_layout.range.max;
     }
     [[nodiscard]] constexpr ExprKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
@@ -121,23 +109,17 @@ struct ExpressionRef : detail::ExpressionRefBase {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
     }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+    }
 };
 static_assert(valid_packed_value_layout<ExpressionRef>());
-struct EffectRef;
-namespace detail {
-inline constexpr std::uint32_t effect_ref_default_raw_value{4294967295ULL};
-using EffectRefBase =
-    PackedValueBase<EffectRef, PackedStorage<std::uint32_t, 32>{effect_ref_default_raw_value}>;
-} // namespace detail
-struct EffectRef : detail::EffectRefBase {
+struct EffectRef : PackedValueBase<EffectRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
-    // Storage
-    using Base = detail::EffectRefBase;
+    using Base = PackedValueBase<EffectRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 29> index_layout{};
-    // kind
     static constexpr PackedField<storage_type, EffectKind, 29, 3> kind_layout{};
     constexpr EffectRef() noexcept = default;
     constexpr explicit EffectRef(std::uint32_t const index_value,
@@ -146,17 +128,11 @@ struct EffectRef : detail::EffectRefBase {
                                          packed_pack<decltype(kind_layout)>(kind_value))} {
         assert((is_valid_index(index_value)));
         assert((is_valid_kind(kind_value)));
-        assert((value_ != invalid_value));
+        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(EffectRef const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return static_cast<storage_type>(value) <= index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr bool is_valid_kind(EffectKind const value) noexcept {
-        return value <= kind_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+        return value <= index_layout.value_mask;
     }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
@@ -165,12 +141,18 @@ struct EffectRef : detail::EffectRefBase {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
+    [[nodiscard]] static constexpr bool is_valid_kind(EffectKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
     [[nodiscard]] constexpr EffectKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     constexpr void set_kind(EffectKind const value) noexcept {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
 static_assert(valid_packed_value_layout<EffectRef>());

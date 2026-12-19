@@ -8,19 +8,11 @@
 #include <compare>
 #include <cstdint>
 namespace lispb::cpp {
-struct VariableFlags;
-namespace detail {
-using VariableFlagsBase =
-    ioj::PackedValueBase<VariableFlags, ioj::PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct VariableFlags : detail::VariableFlagsBase {
+struct VariableFlags : ioj::PackedValueBase<VariableFlags, ioj::PackedStorage<std::uint8_t, 2>{}> {
   public:
-    // Storage
-    using Base = detail::VariableFlagsBase;
+    using Base = ioj::PackedValueBase<VariableFlags, ioj::PackedStorage<std::uint8_t, 2>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    // is_inline
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> is_inline_layout{};
-    // is_constexpr
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> is_constexpr_layout{};
     constexpr VariableFlags() noexcept = default;
     constexpr explicit VariableFlags(bool const is_inline_value,

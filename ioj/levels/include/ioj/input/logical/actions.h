@@ -11,7 +11,6 @@
 #include <array>
 #include <cassert>
 #include <compare>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -318,68 +317,36 @@ template <>
 inline constexpr MinMax<FlightAxis> enum_range<FlightAxis>{FlightAxis::None, FlightAxis::Yaw};
 } // namespace ioj
 namespace ioj {
-struct DigitalActions;
-namespace detail {
-using DigitalActionsBase = PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct DigitalActions : detail::DigitalActionsBase {
+struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 27>{}> {
   public:
-    // Storage
-    using Base = detail::DigitalActionsBase;
+    using Base = PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 27>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // pause
     static constexpr PackedField<storage_type, bool, 0, 1> pause_layout{};
-    // boost
     static constexpr PackedField<storage_type, bool, 1, 1> boost_layout{};
-    // brake
     static constexpr PackedField<storage_type, bool, 2, 1> brake_layout{};
-    // emergency_brake
     static constexpr PackedField<storage_type, bool, 3, 1> emergency_brake_layout{};
-    // fire
     static constexpr PackedField<storage_type, bool, 4, 1> fire_layout{};
-    // fire_secondary
     static constexpr PackedField<storage_type, bool, 5, 1> fire_secondary_layout{};
-    // hold_to_steer
     static constexpr PackedField<storage_type, bool, 6, 1> hold_to_steer_layout{};
-    // observer_right
     static constexpr PackedField<storage_type, bool, 7, 1> observer_right_layout{};
-    // observer_left
     static constexpr PackedField<storage_type, bool, 8, 1> observer_left_layout{};
-    // observer_forward
     static constexpr PackedField<storage_type, bool, 9, 1> observer_forward_layout{};
-    // observer_backward
     static constexpr PackedField<storage_type, bool, 10, 1> observer_backward_layout{};
-    // observer_up
     static constexpr PackedField<storage_type, bool, 11, 1> observer_up_layout{};
-    // observer_down
     static constexpr PackedField<storage_type, bool, 12, 1> observer_down_layout{};
-    // observer_fast
     static constexpr PackedField<storage_type, bool, 13, 1> observer_fast_layout{};
-    // observer_toggle_look
     static constexpr PackedField<storage_type, bool, 14, 1> observer_toggle_look_layout{};
-    // menu_up
     static constexpr PackedField<storage_type, bool, 15, 1> menu_up_layout{};
-    // menu_down
     static constexpr PackedField<storage_type, bool, 16, 1> menu_down_layout{};
-    // menu_left
     static constexpr PackedField<storage_type, bool, 17, 1> menu_left_layout{};
-    // menu_right
     static constexpr PackedField<storage_type, bool, 18, 1> menu_right_layout{};
-    // menu_next
     static constexpr PackedField<storage_type, bool, 19, 1> menu_next_layout{};
-    // menu_previous
     static constexpr PackedField<storage_type, bool, 20, 1> menu_previous_layout{};
-    // menu_accept
     static constexpr PackedField<storage_type, bool, 21, 1> menu_accept_layout{};
-    // menu_back
     static constexpr PackedField<storage_type, bool, 22, 1> menu_back_layout{};
-    // benchmark_next
     static constexpr PackedField<storage_type, bool, 23, 1> benchmark_next_layout{};
-    // benchmark_activate
     static constexpr PackedField<storage_type, bool, 24, 1> benchmark_activate_layout{};
-    // benchmark_toggle
     static constexpr PackedField<storage_type, bool, 25, 1> benchmark_toggle_layout{};
-    // benchmark_end
     static constexpr PackedField<storage_type, bool, 26, 1> benchmark_end_layout{};
     constexpr DigitalActions() noexcept = default;
     constexpr explicit DigitalActions(bool const pause_value,
@@ -590,274 +557,123 @@ struct DigitalActions : detail::DigitalActionsBase {
     constexpr void set_benchmark_end(bool const value) noexcept {
         insert<decltype(benchmark_end_layout)>(value);
     }
-    template <auto Key>
-    constexpr decltype(auto) get(this auto const& self)
-        requires std::same_as<decltype(Key), DigitalAction>
-    {
-        if constexpr (Key == DigitalAction::Pause) {
-            return self.pause();
-        } else if constexpr (Key == DigitalAction::Boost) {
-            return self.boost();
-        } else if constexpr (Key == DigitalAction::Brake) {
-            return self.brake();
-        } else if constexpr (Key == DigitalAction::EmergencyBrake) {
-            return self.emergency_brake();
-        } else if constexpr (Key == DigitalAction::Fire) {
-            return self.fire();
-        } else if constexpr (Key == DigitalAction::FireSecondary) {
-            return self.fire_secondary();
-        } else if constexpr (Key == DigitalAction::HoldToSteer) {
-            return self.hold_to_steer();
-        } else if constexpr (Key == DigitalAction::ObserverRight) {
-            return self.observer_right();
-        } else if constexpr (Key == DigitalAction::ObserverLeft) {
-            return self.observer_left();
-        } else if constexpr (Key == DigitalAction::ObserverForward) {
-            return self.observer_forward();
-        } else if constexpr (Key == DigitalAction::ObserverBackward) {
-            return self.observer_backward();
-        } else if constexpr (Key == DigitalAction::ObserverUp) {
-            return self.observer_up();
-        } else if constexpr (Key == DigitalAction::ObserverDown) {
-            return self.observer_down();
-        } else if constexpr (Key == DigitalAction::ObserverFast) {
-            return self.observer_fast();
-        } else if constexpr (Key == DigitalAction::ObserverToggleLook) {
-            return self.observer_toggle_look();
-        } else if constexpr (Key == DigitalAction::MenuUp) {
-            return self.menu_up();
-        } else if constexpr (Key == DigitalAction::MenuDown) {
-            return self.menu_down();
-        } else if constexpr (Key == DigitalAction::MenuLeft) {
-            return self.menu_left();
-        } else if constexpr (Key == DigitalAction::MenuRight) {
-            return self.menu_right();
-        } else if constexpr (Key == DigitalAction::MenuNext) {
-            return self.menu_next();
-        } else if constexpr (Key == DigitalAction::MenuPrevious) {
-            return self.menu_previous();
-        } else if constexpr (Key == DigitalAction::MenuAccept) {
-            return self.menu_accept();
-        } else if constexpr (Key == DigitalAction::MenuBack) {
-            return self.menu_back();
-        } else if constexpr (Key == DigitalAction::BenchmarkNext) {
-            return self.benchmark_next();
-        } else if constexpr (Key == DigitalAction::BenchmarkActivate) {
-            return self.benchmark_activate();
-        } else if constexpr (Key == DigitalAction::BenchmarkToggle) {
-            return self.benchmark_toggle();
-        } else if constexpr (Key == DigitalAction::BenchmarkEnd) {
-            return self.benchmark_end();
-        } else {
-            static_assert(false, "Unsupported enum accessor key");
-        }
-    }
-    template <auto Key>
-    constexpr void set(this auto& self, auto&& value)
-        requires std::same_as<decltype(Key), DigitalAction>
-    {
-        if constexpr (Key == DigitalAction::Pause) {
-            self.set_pause(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::Boost) {
-            self.set_boost(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::Brake) {
-            self.set_brake(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::EmergencyBrake) {
-            self.set_emergency_brake(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::Fire) {
-            self.set_fire(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::FireSecondary) {
-            self.set_fire_secondary(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::HoldToSteer) {
-            self.set_hold_to_steer(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverRight) {
-            self.set_observer_right(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverLeft) {
-            self.set_observer_left(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverForward) {
-            self.set_observer_forward(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverBackward) {
-            self.set_observer_backward(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverUp) {
-            self.set_observer_up(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverDown) {
-            self.set_observer_down(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverFast) {
-            self.set_observer_fast(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::ObserverToggleLook) {
-            self.set_observer_toggle_look(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuUp) {
-            self.set_menu_up(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuDown) {
-            self.set_menu_down(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuLeft) {
-            self.set_menu_left(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuRight) {
-            self.set_menu_right(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuNext) {
-            self.set_menu_next(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuPrevious) {
-            self.set_menu_previous(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuAccept) {
-            self.set_menu_accept(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::MenuBack) {
-            self.set_menu_back(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::BenchmarkNext) {
-            self.set_benchmark_next(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::BenchmarkActivate) {
-            self.set_benchmark_activate(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::BenchmarkToggle) {
-            self.set_benchmark_toggle(static_cast<decltype(value)&&>(value));
-        } else if constexpr (Key == DigitalAction::BenchmarkEnd) {
-            self.set_benchmark_end(static_cast<decltype(value)&&>(value));
-        } else {
-            static_assert(false, "Unsupported enum accessor key");
-        }
-    }
-    constexpr decltype(auto) get(this auto const& self, DigitalAction key) {
+    [[nodiscard]] constexpr bool get(DigitalAction key) const noexcept {
         switch (key) {
             case DigitalAction::Pause:
-                return self.template get<DigitalAction::Pause>();
+                return pause();
             case DigitalAction::Boost:
-                return self.template get<DigitalAction::Boost>();
+                return boost();
             case DigitalAction::Brake:
-                return self.template get<DigitalAction::Brake>();
+                return brake();
             case DigitalAction::EmergencyBrake:
-                return self.template get<DigitalAction::EmergencyBrake>();
+                return emergency_brake();
             case DigitalAction::Fire:
-                return self.template get<DigitalAction::Fire>();
+                return fire();
             case DigitalAction::FireSecondary:
-                return self.template get<DigitalAction::FireSecondary>();
+                return fire_secondary();
             case DigitalAction::HoldToSteer:
-                return self.template get<DigitalAction::HoldToSteer>();
+                return hold_to_steer();
             case DigitalAction::ObserverRight:
-                return self.template get<DigitalAction::ObserverRight>();
+                return observer_right();
             case DigitalAction::ObserverLeft:
-                return self.template get<DigitalAction::ObserverLeft>();
+                return observer_left();
             case DigitalAction::ObserverForward:
-                return self.template get<DigitalAction::ObserverForward>();
+                return observer_forward();
             case DigitalAction::ObserverBackward:
-                return self.template get<DigitalAction::ObserverBackward>();
+                return observer_backward();
             case DigitalAction::ObserverUp:
-                return self.template get<DigitalAction::ObserverUp>();
+                return observer_up();
             case DigitalAction::ObserverDown:
-                return self.template get<DigitalAction::ObserverDown>();
+                return observer_down();
             case DigitalAction::ObserverFast:
-                return self.template get<DigitalAction::ObserverFast>();
+                return observer_fast();
             case DigitalAction::ObserverToggleLook:
-                return self.template get<DigitalAction::ObserverToggleLook>();
+                return observer_toggle_look();
             case DigitalAction::MenuUp:
-                return self.template get<DigitalAction::MenuUp>();
+                return menu_up();
             case DigitalAction::MenuDown:
-                return self.template get<DigitalAction::MenuDown>();
+                return menu_down();
             case DigitalAction::MenuLeft:
-                return self.template get<DigitalAction::MenuLeft>();
+                return menu_left();
             case DigitalAction::MenuRight:
-                return self.template get<DigitalAction::MenuRight>();
+                return menu_right();
             case DigitalAction::MenuNext:
-                return self.template get<DigitalAction::MenuNext>();
+                return menu_next();
             case DigitalAction::MenuPrevious:
-                return self.template get<DigitalAction::MenuPrevious>();
+                return menu_previous();
             case DigitalAction::MenuAccept:
-                return self.template get<DigitalAction::MenuAccept>();
+                return menu_accept();
             case DigitalAction::MenuBack:
-                return self.template get<DigitalAction::MenuBack>();
+                return menu_back();
             case DigitalAction::BenchmarkNext:
-                return self.template get<DigitalAction::BenchmarkNext>();
+                return benchmark_next();
             case DigitalAction::BenchmarkActivate:
-                return self.template get<DigitalAction::BenchmarkActivate>();
+                return benchmark_activate();
             case DigitalAction::BenchmarkToggle:
-                return self.template get<DigitalAction::BenchmarkToggle>();
+                return benchmark_toggle();
             case DigitalAction::BenchmarkEnd:
-                return self.template get<DigitalAction::BenchmarkEnd>();
+                return benchmark_end();
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();
         }
     }
-    constexpr void set(this auto& self, DigitalAction key, bool value) {
+    constexpr void set(DigitalAction key, bool value) noexcept {
         switch (key) {
             case DigitalAction::Pause:
-                return self.template set<DigitalAction::Pause>(
-                    static_cast<decltype(value)&&>(value));
+                return set_pause(value);
             case DigitalAction::Boost:
-                return self.template set<DigitalAction::Boost>(
-                    static_cast<decltype(value)&&>(value));
+                return set_boost(value);
             case DigitalAction::Brake:
-                return self.template set<DigitalAction::Brake>(
-                    static_cast<decltype(value)&&>(value));
+                return set_brake(value);
             case DigitalAction::EmergencyBrake:
-                return self.template set<DigitalAction::EmergencyBrake>(
-                    static_cast<decltype(value)&&>(value));
+                return set_emergency_brake(value);
             case DigitalAction::Fire:
-                return self.template set<DigitalAction::Fire>(
-                    static_cast<decltype(value)&&>(value));
+                return set_fire(value);
             case DigitalAction::FireSecondary:
-                return self.template set<DigitalAction::FireSecondary>(
-                    static_cast<decltype(value)&&>(value));
+                return set_fire_secondary(value);
             case DigitalAction::HoldToSteer:
-                return self.template set<DigitalAction::HoldToSteer>(
-                    static_cast<decltype(value)&&>(value));
+                return set_hold_to_steer(value);
             case DigitalAction::ObserverRight:
-                return self.template set<DigitalAction::ObserverRight>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_right(value);
             case DigitalAction::ObserverLeft:
-                return self.template set<DigitalAction::ObserverLeft>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_left(value);
             case DigitalAction::ObserverForward:
-                return self.template set<DigitalAction::ObserverForward>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_forward(value);
             case DigitalAction::ObserverBackward:
-                return self.template set<DigitalAction::ObserverBackward>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_backward(value);
             case DigitalAction::ObserverUp:
-                return self.template set<DigitalAction::ObserverUp>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_up(value);
             case DigitalAction::ObserverDown:
-                return self.template set<DigitalAction::ObserverDown>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_down(value);
             case DigitalAction::ObserverFast:
-                return self.template set<DigitalAction::ObserverFast>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_fast(value);
             case DigitalAction::ObserverToggleLook:
-                return self.template set<DigitalAction::ObserverToggleLook>(
-                    static_cast<decltype(value)&&>(value));
+                return set_observer_toggle_look(value);
             case DigitalAction::MenuUp:
-                return self.template set<DigitalAction::MenuUp>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_up(value);
             case DigitalAction::MenuDown:
-                return self.template set<DigitalAction::MenuDown>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_down(value);
             case DigitalAction::MenuLeft:
-                return self.template set<DigitalAction::MenuLeft>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_left(value);
             case DigitalAction::MenuRight:
-                return self.template set<DigitalAction::MenuRight>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_right(value);
             case DigitalAction::MenuNext:
-                return self.template set<DigitalAction::MenuNext>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_next(value);
             case DigitalAction::MenuPrevious:
-                return self.template set<DigitalAction::MenuPrevious>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_previous(value);
             case DigitalAction::MenuAccept:
-                return self.template set<DigitalAction::MenuAccept>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_accept(value);
             case DigitalAction::MenuBack:
-                return self.template set<DigitalAction::MenuBack>(
-                    static_cast<decltype(value)&&>(value));
+                return set_menu_back(value);
             case DigitalAction::BenchmarkNext:
-                return self.template set<DigitalAction::BenchmarkNext>(
-                    static_cast<decltype(value)&&>(value));
+                return set_benchmark_next(value);
             case DigitalAction::BenchmarkActivate:
-                return self.template set<DigitalAction::BenchmarkActivate>(
-                    static_cast<decltype(value)&&>(value));
+                return set_benchmark_activate(value);
             case DigitalAction::BenchmarkToggle:
-                return self.template set<DigitalAction::BenchmarkToggle>(
-                    static_cast<decltype(value)&&>(value));
+                return set_benchmark_toggle(value);
             case DigitalAction::BenchmarkEnd:
-                return self.template set<DigitalAction::BenchmarkEnd>(
-                    static_cast<decltype(value)&&>(value));
+                return set_benchmark_end(value);
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();

@@ -41,32 +41,47 @@ inline constexpr MinMax<MenuDestinationKind> enum_range<MenuDestinationKind>{
     MenuDestinationKind::None, MenuDestinationKind::PauseItem};
 } // namespace ioj
 namespace ioj {
-struct MenuDestination;
-namespace detail {
-using MenuDestinationBase = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{0}>;
-} // namespace detail
-struct MenuDestination : detail::MenuDestinationBase {
+struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}> {
   public:
-    // Storage
-    using Base = detail::MenuDestinationBase;
+    using Base = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // kind
     static constexpr PackedField<storage_type, MenuDestinationKind, 0, 2> kind_layout{};
-    // page
     static constexpr PackedField<storage_type, MainMenuItem, 2, 4> page_layout{};
-    // pause_item
     static constexpr PackedField<storage_type, host::PauseMenuItem, 2, 3> pause_item_layout{};
     constexpr MenuDestination() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(MenuDestination const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(MenuDestinationKind const value) noexcept {
         return value <= kind_layout.range.max;
     }
+    [[nodiscard]] constexpr MenuDestinationKind kind() const noexcept {
+        return extract<decltype(kind_layout)>();
+    }
     [[nodiscard]] static constexpr bool is_valid_page(MainMenuItem const value) noexcept {
         return value <= page_layout.range.max;
+    }
+    [[nodiscard]] constexpr MainMenuItem page() const noexcept {
+        assert((extract<decltype(kind_layout)>() == MenuDestinationKind::Page));
+        return extract<decltype(page_layout)>();
     }
     [[nodiscard]] static constexpr bool
         is_valid_pause_item(host::PauseMenuItem const value) noexcept {
         return value <= pause_item_layout.range.max;
+    }
+    [[nodiscard]] constexpr host::PauseMenuItem pause_item() const noexcept {
+        assert((extract<decltype(kind_layout)>() == MenuDestinationKind::PauseItem));
+        return extract<decltype(pause_item_layout)>();
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() &&
+               (extract<decltype(kind_layout)>() == MenuDestinationKind::None ||
+                (extract<decltype(kind_layout)>() == MenuDestinationKind::Page &&
+                 is_valid_page(extract<decltype(page_layout)>())) ||
+                (extract<decltype(kind_layout)>() == MenuDestinationKind::PauseItem &&
+                 is_valid_pause_item(extract<decltype(pause_item_layout)>())));
+    }
+    [[nodiscard]] static constexpr MenuDestination make_none() noexcept {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(MenuDestinationKind::None))};
+        return result;
     }
     [[nodiscard]] static constexpr MenuDestination
         make_page(MainMenuItem const page_value) noexcept {
@@ -83,36 +98,6 @@ struct MenuDestination : detail::MenuDestinationBase {
             packed_pack<decltype(kind_layout)>(MenuDestinationKind::PauseItem) |
             packed_pack<decltype(pause_item_layout)>(pause_item_value)))};
         return result;
-    }
-    [[nodiscard]] static constexpr MenuDestination make_none() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(MenuDestinationKind::None))};
-        return result;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        if (!Base::is_valid()) {
-            return false;
-        }
-        switch (kind()) {
-            case MenuDestinationKind::Page:
-                return is_valid_page(extract<decltype(page_layout)>());
-            case MenuDestinationKind::PauseItem:
-                return is_valid_pause_item(extract<decltype(pause_item_layout)>());
-            case MenuDestinationKind::None:
-                return true;
-            default:
-                return false;
-        }
-    }
-    [[nodiscard]] constexpr MenuDestinationKind kind() const noexcept {
-        return extract<decltype(kind_layout)>();
-    }
-    [[nodiscard]] constexpr MainMenuItem page() const noexcept {
-        assert((kind() == MenuDestinationKind::Page));
-        return extract<decltype(page_layout)>();
-    }
-    [[nodiscard]] constexpr host::PauseMenuItem pause_item() const noexcept {
-        assert((kind() == MenuDestinationKind::PauseItem));
-        return extract<decltype(pause_item_layout)>();
     }
 };
 static_assert(valid_packed_value_layout<MenuDestination>());

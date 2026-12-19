@@ -10,18 +10,11 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct EventHandle;
-namespace detail {
-using EventHandleBase = PackedValueBase<EventHandle, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct EventHandle : detail::EventHandleBase {
+struct EventHandle : PackedValueBase<EventHandle, PackedStorage<std::uint32_t, 32>{}> {
   public:
-    // Storage
-    using Base = detail::EventHandleBase;
+    using Base = PackedValueBase<EventHandle, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 29> index_layout{};
-    // kind
     static constexpr PackedField<storage_type, EventKind, 29, 3> kind_layout{};
     constexpr EventHandle() noexcept = default;
     constexpr explicit EventHandle(std::uint32_t const index_value,
@@ -33,13 +26,7 @@ struct EventHandle : detail::EventHandleBase {
     }
     [[nodiscard]] constexpr auto operator<=>(EventHandle const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return static_cast<storage_type>(value) <= index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr bool is_valid_kind(EventKind const value) noexcept {
-        return value <= kind_layout.range.max;
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+        return value <= index_layout.value_mask;
     }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
@@ -48,12 +35,18 @@ struct EventHandle : detail::EventHandleBase {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
+    [[nodiscard]] static constexpr bool is_valid_kind(EventKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
     [[nodiscard]] constexpr EventKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     constexpr void set_kind(EventKind const value) noexcept {
         assert((is_valid_kind(value)));
         insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
 static_assert(valid_packed_value_layout<EventHandle>());

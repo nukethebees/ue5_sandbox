@@ -8,22 +8,13 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-struct WindowInputEvents;
-namespace detail {
-using WindowInputEventsBase = PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 4>{0}>;
-} // namespace detail
-struct WindowInputEvents : detail::WindowInputEventsBase {
+struct WindowInputEvents : PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 4>{}> {
   public:
-    // Storage
-    using Base = detail::WindowInputEventsBase;
+    using Base = PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 4>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // close_requested
     static constexpr PackedField<storage_type, bool, 0, 1> close_requested_layout{};
-    // viewport_changed
     static constexpr PackedField<storage_type, bool, 1, 1> viewport_changed_layout{};
-    // display_changed
     static constexpr PackedField<storage_type, bool, 2, 1> display_changed_layout{};
-    // keyboard_changed
     static constexpr PackedField<storage_type, bool, 3, 1> keyboard_changed_layout{};
     constexpr WindowInputEvents() noexcept = default;
     constexpr explicit WindowInputEvents(bool const close_requested_value,

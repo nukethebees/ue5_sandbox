@@ -8,55 +8,30 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-struct CpuSimdCapabilities;
-namespace detail {
-using CpuSimdCapabilitiesBase =
-    PackedValueBase<CpuSimdCapabilities, PackedStorage<std::uint32_t, 32>{0}>;
-} // namespace detail
-struct CpuSimdCapabilities : detail::CpuSimdCapabilitiesBase {
+struct CpuSimdCapabilities
+    : PackedValueBase<CpuSimdCapabilities, PackedStorage<std::uint32_t, 20>{}> {
   public:
-    // Storage
-    using Base = detail::CpuSimdCapabilitiesBase;
+    using Base = PackedValueBase<CpuSimdCapabilities, PackedStorage<std::uint32_t, 20>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // available
     static constexpr PackedField<storage_type, bool, 0, 1> available_layout{};
-    // sse
     static constexpr PackedField<storage_type, bool, 1, 1> sse_layout{};
-    // sse2
     static constexpr PackedField<storage_type, bool, 2, 1> sse2_layout{};
-    // sse3
     static constexpr PackedField<storage_type, bool, 3, 1> sse3_layout{};
-    // ssse3
     static constexpr PackedField<storage_type, bool, 4, 1> ssse3_layout{};
-    // sse4_1
     static constexpr PackedField<storage_type, bool, 5, 1> sse4_1_layout{};
-    // sse4_2
     static constexpr PackedField<storage_type, bool, 6, 1> sse4_2_layout{};
-    // sse4a
     static constexpr PackedField<storage_type, bool, 7, 1> sse4a_layout{};
-    // avx
     static constexpr PackedField<storage_type, bool, 8, 1> avx_layout{};
-    // avx2
     static constexpr PackedField<storage_type, bool, 9, 1> avx2_layout{};
-    // avx_vnni
     static constexpr PackedField<storage_type, bool, 10, 1> avx_vnni_layout{};
-    // avx512_f
     static constexpr PackedField<storage_type, bool, 11, 1> avx512_f_layout{};
-    // avx512_cd
     static constexpr PackedField<storage_type, bool, 12, 1> avx512_cd_layout{};
-    // avx512_bw
     static constexpr PackedField<storage_type, bool, 13, 1> avx512_bw_layout{};
-    // avx512_dq
     static constexpr PackedField<storage_type, bool, 14, 1> avx512_dq_layout{};
-    // avx512_vl
     static constexpr PackedField<storage_type, bool, 15, 1> avx512_vl_layout{};
-    // amx_tile
     static constexpr PackedField<storage_type, bool, 16, 1> amx_tile_layout{};
-    // amx_bf16
     static constexpr PackedField<storage_type, bool, 17, 1> amx_bf16_layout{};
-    // amx_int8
     static constexpr PackedField<storage_type, bool, 18, 1> amx_int8_layout{};
-    // amx_fp16
     static constexpr PackedField<storage_type, bool, 19, 1> amx_fp16_layout{};
     constexpr CpuSimdCapabilities() noexcept = default;
     constexpr explicit CpuSimdCapabilities(bool const available_value,

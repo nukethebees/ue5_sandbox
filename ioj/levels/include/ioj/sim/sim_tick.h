@@ -8,21 +8,15 @@
 #include <compare>
 #include <cstdint>
 namespace ioj::sim {
-struct SimTick;
-namespace detail {
-using SimTickBase = PackedValueBase<SimTick, PackedStorage<std::uint64_t, 64>{0}>;
-} // namespace detail
-struct SimTick : detail::SimTickBase {
+struct SimTick : PackedValueBase<SimTick, PackedStorage<std::uint64_t, 64>{}> {
   public:
-    // Storage
-    using Base = detail::SimTickBase;
+    using Base = PackedValueBase<SimTick, PackedStorage<std::uint64_t, 64>{}>;
     using packed_integer_tag = packed::ScalarTag;
-    // value
     using value_type = std::uint64_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr SimTick() noexcept = default;
     constexpr explicit SimTick(value_type const value) noexcept
-        : Base{value} {}
+        : Base{packed_pack<decltype(value_layout)>(value)} {}
     [[nodiscard]] constexpr auto operator<=>(SimTick const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
     [[nodiscard]] constexpr value_type value() const noexcept {

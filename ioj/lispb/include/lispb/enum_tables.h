@@ -28,7 +28,6 @@ struct CompactView;
 struct CompactConstView;
 using ioj::soa_storage_detail::ColumnReceiver;
 using Columns = ioj::soa_storage_detail::SchemaColumns<std::optional<lispb::StringId>,
-                                                       EnumeratorId,
                                                        std::uint8_t,
                                                        SignedMagnitude,
                                                        std::optional<ioj::MinMax<std::uint64_t>>,
@@ -41,15 +40,14 @@ using Pointers = Columns::pointers;
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto description(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto count_value(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto width(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto minimum_value(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto contiguous(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
-    auto first(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
-    auto last(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
-    auto unique_codes(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
-    auto groups(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
-    auto enum_array(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
+    auto width(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto minimum_value(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto contiguous(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto first(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
+    auto last(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
+    auto unique_codes(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
+    auto groups(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
+    auto enum_array(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
 };
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
@@ -61,19 +59,17 @@ struct View
 };
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t description_column{0ULL};
-    static constexpr std::size_t count_value_column{1ULL};
-    static constexpr std::size_t width_column{2ULL};
-    static constexpr std::size_t minimum_value_column{3ULL};
-    static constexpr std::size_t contiguous_column{4ULL};
-    static constexpr std::size_t first_column{5ULL};
-    static constexpr std::size_t last_column{6ULL};
-    static constexpr std::size_t unique_codes_column{7ULL};
-    static constexpr std::size_t groups_column{8ULL};
-    static constexpr std::size_t enum_array_column{9ULL};
+    static constexpr std::size_t width_column{1ULL};
+    static constexpr std::size_t minimum_value_column{2ULL};
+    static constexpr std::size_t contiguous_column{3ULL};
+    static constexpr std::size_t first_column{4ULL};
+    static constexpr std::size_t last_column{5ULL};
+    static constexpr std::size_t unique_codes_column{6ULL};
+    static constexpr std::size_t groups_column{7ULL};
+    static constexpr std::size_t enum_array_column{8ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         return func(source.description(),
-                    source.count_value(),
                     source.width(),
                     source.minimum_value(),
                     source.contiguous(),
@@ -96,9 +92,8 @@ struct CompactView
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace enum_metadata
-// Columns (10 logical, 10 physical):
+// Columns (9 logical, 9 physical):
 // description: std::optional<lispb::StringId>
-// count_value: lispb::EnumeratorId
 // width: std::uint8_t
 // minimum_value: lispb::SignedMagnitude
 // contiguous: std::optional<ioj::MinMax<std::uint64_t>>

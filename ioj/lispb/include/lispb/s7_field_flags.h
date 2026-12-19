@@ -8,26 +8,15 @@
 #include <compare>
 #include <cstdint>
 namespace lispb {
-struct S7FieldFlags;
-namespace detail {
-using S7FieldFlagsBase = ioj::PackedValueBase<S7FieldFlags, ioj::PackedStorage<std::uint8_t, 6>{0}>;
-} // namespace detail
-struct S7FieldFlags : detail::S7FieldFlagsBase {
+struct S7FieldFlags : ioj::PackedValueBase<S7FieldFlags, ioj::PackedStorage<std::uint8_t, 6>{}> {
   public:
-    // Storage
-    using Base = detail::S7FieldFlagsBase;
+    using Base = ioj::PackedValueBase<S7FieldFlags, ioj::PackedStorage<std::uint8_t, 6>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    // exclude
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> exclude_layout{};
-    // nonzero
     static constexpr ioj::PackedField<storage_type, bool, 1, 1> nonzero_layout{};
-    // positive
     static constexpr ioj::PackedField<storage_type, bool, 2, 1> positive_layout{};
-    // nonnegative
     static constexpr ioj::PackedField<storage_type, bool, 3, 1> nonnegative_layout{};
-    // finite
     static constexpr ioj::PackedField<storage_type, bool, 4, 1> finite_layout{};
-    // nonempty
     static constexpr ioj::PackedField<storage_type, bool, 5, 1> nonempty_layout{};
     constexpr S7FieldFlags() noexcept = default;
     constexpr explicit S7FieldFlags(bool const exclude_value,

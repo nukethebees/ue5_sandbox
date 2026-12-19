@@ -13,23 +13,14 @@
 #include <cstdint>
 #include <string_view>
 namespace ioj {
-struct ControlSettingsBitOptions;
-namespace detail {
-using ControlSettingsBitOptionsBase =
-    PackedValueBase<ControlSettingsBitOptions, PackedStorage<std::uint8_t, 8>{0}>;
-} // namespace detail
-struct ControlSettingsBitOptions : detail::ControlSettingsBitOptionsBase {
+struct ControlSettingsBitOptions
+    : PackedValueBase<ControlSettingsBitOptions, PackedStorage<std::uint8_t, 4>{}> {
   public:
-    // Storage
-    using Base = detail::ControlSettingsBitOptionsBase;
+    using Base = PackedValueBase<ControlSettingsBitOptions, PackedStorage<std::uint8_t, 4>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    // invert_mouse_pitch
     static constexpr PackedField<storage_type, bool, 0, 1> invert_mouse_pitch_layout{};
-    // invert_mouse_yaw
     static constexpr PackedField<storage_type, bool, 1, 1> invert_mouse_yaw_layout{};
-    // invert_gamepad_pitch
     static constexpr PackedField<storage_type, bool, 2, 1> invert_gamepad_pitch_layout{};
-    // invert_gamepad_yaw
     static constexpr PackedField<storage_type, bool, 3, 1> invert_gamepad_yaw_layout{};
     constexpr ControlSettingsBitOptions() noexcept = default;
     constexpr explicit ControlSettingsBitOptions(bool const invert_mouse_pitch_value,
