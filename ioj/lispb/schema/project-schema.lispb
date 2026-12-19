@@ -129,7 +129,7 @@
     (cpp "cpp" ())
     (allow_none "allow-none" (s7_field_properties))
     (all "all" ())
-    (constructor "constructor" (s7_record_properties schema_record_declarations))
+    (constructor "constructor" (schema_record_declarations))
     (positional "positional" (s7_form))
     (reader_includes "reader-includes" (s7_record_properties))
     (code "code" (schema_integer_scalar_declarations))

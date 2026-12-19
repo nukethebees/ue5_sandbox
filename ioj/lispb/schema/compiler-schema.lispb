@@ -3,7 +3,7 @@
 
 (integer-scalar string_id :bit-width 32)
 
-(packed-record S7ExportFlags (packed-flags positional registration_only))
+(packed-record S7ExportFlags (packed-flags positional))
 (packed-record S7FieldFlags (packed-flags positive nonnegative finite allow_none))
 
 (table CompilationFiles (column names string_id) (column tokens IndexSpan) (column roots IndexSpan))
