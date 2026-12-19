@@ -1,7 +1,7 @@
 #include "test_context.h"
 #include "test_utilities.h"
 
-#include <lispb/generated_file.h>
+#include <lispb/text_artifact.h>
 
 #include <gtest/gtest.h>
 

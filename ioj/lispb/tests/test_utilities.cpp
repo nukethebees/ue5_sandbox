@@ -6,11 +6,11 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/schema_indices.h>
 #include <lispb/semantic_model.h>
 #include <lispb/strings.h>
+#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <optional>
@@ -74,8 +74,8 @@ auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_
     return std::nullopt;
 }
 auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<GeneratedFile>> {
-    using Result = ErrorOr<std::vector<GeneratedFile>>;
+    -> ErrorOr<std::vector<TextArtifact>> {
+    using Result = ErrorOr<std::vector<TextArtifact>>;
 
     auto headers{lower_graph(ctx, analyzed)};
     RETURN_IF_ERROR(headers);
@@ -88,7 +88,7 @@ auto analyze_ok(TestContext& ctx, std::string_view source, std::source_location 
     return require_success(ctx.diagnostics, analyze_source(ctx, source), location);
 }
 auto render_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
-    -> std::vector<GeneratedFile> {
+    -> std::vector<TextArtifact> {
     return require_success(ctx.diagnostics, render_graph(ctx, analyzed), location);
 }
 

@@ -4,9 +4,9 @@
 
 #include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
-#include <lispb/generated_file.h>
 #include <lispb/semantic_model.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -81,7 +81,7 @@ TEST(Validation, EnumStringTablesRequireUniqueCodes) {
                                       values)};
         auto parsed{analyze_source(ctx, source)};
         if (!parsed) {
-            return ioj::err<ErrorOr<std::vector<GeneratedFile>>>(parsed.error());
+            return ioj::err<ErrorOr<std::vector<TextArtifact>>>(parsed.error());
         }
         return render_graph(ctx, *parsed);
     };

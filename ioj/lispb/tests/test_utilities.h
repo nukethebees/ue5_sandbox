@@ -6,10 +6,10 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
-#include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/schema_indices.h>
 #include <lispb/strings.h>
+#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <optional>
@@ -27,7 +27,7 @@ auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_
     -> std::optional<TypeId>;
 
 auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<GeneratedFile>>;
+    -> ErrorOr<std::vector<TextArtifact>>;
 
 auto analyze_ok(TestContext& ctx,
                 std::string_view source,
@@ -35,6 +35,6 @@ auto analyze_ok(TestContext& ctx,
 auto render_ok(TestContext& ctx,
                AnalyzedSchema const& analyzed,
                std::source_location location = std::source_location::current())
-    -> std::vector<GeneratedFile>;
+    -> std::vector<TextArtifact>;
 
 }

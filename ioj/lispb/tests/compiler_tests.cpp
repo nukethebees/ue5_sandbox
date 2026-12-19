@@ -1,5 +1,6 @@
 #include "temporary_project.h"
 
+#include <lispb/compilation.h>
 #include <lispb/compiler.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
@@ -8,8 +9,8 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
-#include <string>
 #include <string_view>
+#include <utility>
 
 namespace lispb {
 namespace {
@@ -39,11 +40,11 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
 )");
     auto const compile_text = [&] {
         auto compiled{compiler.compile(sources, base).value()};
-        return std::string{compiled.text(compiled.artifacts.front())};
+        return std::move(compiled.artifacts.front().content);
     };
     auto const changed{compile_text()};
     EXPECT_EQ(strings.view(before_name), "Before");
-    EXPECT_TRUE(original.text(original.artifacts.front()).contains("struct Before"));
+    EXPECT_TRUE(original.artifacts.front().content.contains("struct Before"));
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
 
@@ -149,17 +150,18 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
                                    .output_root = files.path("generated")};
     auto const compiled{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(compiled.artifacts.size(), 2u);
-    ASSERT_EQ(publish(compiler.diagnostics(), compiled, publication).value, 0u);
+    ASSERT_EQ(publish(compiler.diagnostics(), compiled.artifacts, publication).value, 0u);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
     EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
 
     auto output{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(output.artifacts.size(), 2u);
-    EXPECT_TRUE(compare_artifacts(compiler.diagnostics(), output, publication).value().empty());
+    EXPECT_TRUE(
+        compare_artifacts(compiler.diagnostics(), output.artifacts, publication).value().empty());
 
     publication.output_root = files.path("collision");
-    output.add_text("Values.h", {});
-    auto failure{publish(compiler.diagnostics(), output, publication)};
+    output.artifacts.push_back({"Values.h", {}});
+    auto failure{publish(compiler.diagnostics(), output.artifacts, publication)};
     ASSERT_NE(failure.value, 0U);
     EXPECT_EQ(compiler.diagnostics().kind(failure),
               DiagnosticKind::duplicate_generated_output_path);
