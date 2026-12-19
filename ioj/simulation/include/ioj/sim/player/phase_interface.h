@@ -59,17 +59,4 @@ class ActionInterface {
     friend sim::LevelSim;
     Sim& simulation_;
 };
-
-class ResolutionInterface {
-  private:
-    ResolutionInterface(Sim& new_target)
-        : simulation_{new_target} {}
-
-    void resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
-        simulation_.resolve_damage_events(inputs, tables);
-    }
-
-    friend sim::LevelSim;
-    Sim& simulation_;
-};
 } // namespace ioj::sim::player

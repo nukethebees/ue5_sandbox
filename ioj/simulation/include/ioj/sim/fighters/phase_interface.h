@@ -59,19 +59,6 @@ class ActionInterface {
     Sim& simulation_;
 };
 
-class ResolutionInterface {
-  private:
-    ResolutionInterface(Sim& new_target)
-        : simulation_{new_target} {}
-
-    void resolve_damage_events(ResolutionInputs const inputs) {
-        simulation_.resolve_damage_events(inputs);
-    }
-
-    friend sim::LevelSim;
-    Sim& simulation_;
-};
-
 class ResolutionCommitInterface {
   private:
     ResolutionCommitInterface(Sim& new_target)
