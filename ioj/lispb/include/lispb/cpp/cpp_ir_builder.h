@@ -242,10 +242,6 @@ class CppIRBuilder {
         return ir_.parameter(type, name);
     }
 
-    MemberInitializerId member_initializer(StringId member, Syntax value) {
-        return ir_.member_initializer(member, value);
-    }
-
     NodeId add_function(FunctionDefinition const& definition) {
         return ir_.add_function(definition);
     }

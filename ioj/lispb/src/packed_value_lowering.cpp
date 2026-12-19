@@ -6,6 +6,7 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/member_initializers.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/declaration_indices.h>
 #include <lispb/declaration_schema.h>
@@ -18,6 +19,7 @@
 #include <lispb/type_graph.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -813,15 +815,16 @@ class PackedEmitter : public CppIRBuilder {
             functions_.push_back(
                 emit_function(factory, name_, FunctionReceiver::static_, params, body));
         } else {
-            constructors_.push_back(add_function(
-                {.name = name(name_),
-                 .kind = FunctionKind::explicit_constructor,
-                 .parameters = params,
-                 .implementation = {.kind = FunctionImplementationKind::body,
-                                    .body = body,
-                                    .initializers = {member_initializer(text("Base"), bits)}},
-                 .exception_kind = FunctionExceptionKind::noexcept_,
-                 .flags = FunctionDefinition::constexpr_function}));
+            std::array const initializers{MemberInitializer{text("Base"), bits}};
+            constructors_.push_back(
+                add_function({.name = name(name_),
+                              .kind = FunctionKind::explicit_constructor,
+                              .parameters = params,
+                              .implementation = {.kind = FunctionImplementationKind::body,
+                                                 .body = body,
+                                                 .initializers = initializers},
+                              .exception_kind = FunctionExceptionKind::noexcept_,
+                              .flags = FunctionDefinition::constexpr_function}));
         }
     }
 

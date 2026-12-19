@@ -1559,22 +1559,21 @@ auto CppRenderer::signature(std::uint32_t index,
     }
 
     if (implementation.kind == FunctionImplementationKind::body) {
-        auto const initializers{implementation.initializers};
-        auto const count{initializers.size()};
+        auto const members{implementation.initializer_members};
+        auto const values{implementation.initializer_values};
+        auto const count{members.size()};
 
         for (std::size_t m{}; m < count; ++m) {
-            auto const row{initializers[m].value};
+            auto const name{members[m]};
             output += m == 0 ? " : " : ", ";
-            output += ir_.strings.view(ir_.initializers_.member[row]);
-            auto const member{
-                state.environments.lookup_local(enclosing, ir_.initializers_.member[row])};
+            output += ir_.strings.view(name);
+            auto const member{state.environments.lookup_local(enclosing, name)};
             TypeDestination type{};
             if (member.status == LookupStatus::found) {
                 ASSIGN_OR_RETURN(type, declaration_destination(member.symbol));
             }
 
-            RETURN_IF_ERROR(
-                append_wrapped_initializer(output, ir_.initializers_.value[row], type, ctx));
+            RETURN_IF_ERROR(append_wrapped_initializer(output, values[m], type, ctx));
         }
     }
 

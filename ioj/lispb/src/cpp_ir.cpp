@@ -298,8 +298,15 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     auto const& implementation{definition.implementation};
     functions_.implementation.push_back(implementation.kind);
     functions_.body.push_back(save_nodes(implementation.body));
-    functions_.initializers.push_back(
-        ir::save_range(initializer_references_, std::span{implementation.initializers}));
+
+    auto const initializers{implementation.initializers};
+    functions_.initializers.push_back({static_cast<std::uint32_t>(initializers_.members.size()),
+                                       static_cast<std::uint32_t>(initializers.size())});
+
+    for (auto const& initializer : initializers) {
+        initializers_.members.push_back(initializer.member);
+        initializers_.values.push_back(initializer.value);
+    }
 
     functions_.exception_kind.push_back(definition.exception_kind);
     functions_.receiver.push_back(definition.receiver);
@@ -314,6 +321,7 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
 
 auto CppIR::get_view(FunctionId function) const -> FunctionView {
     auto const index{function.value};
+    auto const initializers{functions_.initializers[index]};
 
     return {
         .name = functions_.name[index],
@@ -322,8 +330,10 @@ auto CppIR::get_view(FunctionId function) const -> FunctionView {
         .parameters = ir::range_values(parameter_references_, functions_.parameters[index]),
         .implementation = {.kind = functions_.implementation[index],
                            .body = nodes(functions_.body[index]),
-                           .initializers = ir::range_values(initializer_references_,
-                                                            functions_.initializers[index])},
+                           .initializer_members =
+                               ir::range_values(initializers_.members, initializers),
+                           .initializer_values =
+                               ir::range_values(initializers_.values, initializers)},
         .exception_kind = functions_.exception_kind[index],
         .receiver = functions_.receiver[index],
         .flags = functions_.flags[index],
@@ -350,14 +360,6 @@ auto CppIR::parameter(CppTypeId type, std::string_view name) -> FunctionParamete
 
 auto CppIR::parameter(std::string_view type, std::string_view name) -> FunctionParameterId {
     return parameter(types.intern(type), strings.intern(name));
-}
-
-auto CppIR::member_initializer(StringId member, Syntax value) -> MemberInitializerId {
-    MemberInitializerId const result{static_cast<std::uint32_t>(initializers_.member.size())};
-    initializers_.member.push_back(member);
-    initializers_.value.push_back(value);
-
-    return result;
 }
 
 auto CppIR::raw(StringId value) -> NodeId {
@@ -777,8 +779,8 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
 
             auto const initializers{functions_.initializers[i]};
 
-            for (auto const initializer : ir::range_values(initializer_references_, initializers)) {
-                collect_dependencies(initializers_.value[initializer.value], result);
+            for (auto const value : ir::range_values(initializers_.values, initializers)) {
+                collect_dependencies(value, result);
             }
             break;
         }

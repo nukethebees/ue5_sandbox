@@ -5,11 +5,19 @@
 
 #include <vector>
 
-namespace lispb::cpp::ir {
+namespace lispb::cpp {
 
-struct MemberInitializers {
-    std::vector<StringId> member;
-    std::vector<Syntax> value;
+struct MemberInitializer {
+    StringId member;
+    Syntax value;
 };
 
-} // namespace lispb::cpp::ir
+namespace ir {
+
+struct MemberInitializers {
+    std::vector<StringId> members;
+    std::vector<Syntax> values;
+};
+
+} // namespace ir
+} // namespace lispb::cpp

@@ -181,7 +181,6 @@ class CppIR {
     auto parameter(CppTypeId type, StringId name = {}) -> FunctionParameterId;
     auto parameter(CppTypeId type, std::string_view name) -> FunctionParameterId;
     auto parameter(std::string_view type, std::string_view name = {}) -> FunctionParameterId;
-    auto member_initializer(StringId member, Syntax value) -> MemberInitializerId;
 
     auto raw(StringId value) -> NodeId;
     auto raw_lines(std::span<StringId const> lines) -> NodeId;
@@ -360,7 +359,6 @@ class CppIR {
 
     std::unordered_map<std::uint32_t, std::vector<StringId>> scope_bindings_;
     std::vector<FunctionParameterId> parameter_references_;
-    std::vector<MemberInitializerId> initializer_references_;
     std::vector<NodeId> children_;
     std::vector<Syntax> arguments_;
 
