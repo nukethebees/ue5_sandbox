@@ -2,6 +2,7 @@
 #include "test_utilities.h"
 #include <ioj/expected.h>
 
+#include <lispb/declaration_indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/generated_file.h>
 #include <lispb/semantic_model.h>
@@ -346,9 +347,10 @@ TEST(Validation, ResolvesHyphenatedMemberTypeToCanonicalName) {
     auto const limits{find_test_type(ctx.strings, graph, "Limits").value()};
     auto const speed{find_test_type(ctx.strings, graph, "Max_Speed").value()};
 
-    auto const& members{graph.records.members[limits]};
-    ASSERT_EQ(members.size(), 1U);
-    EXPECT_EQ(analyzed.semantic.children.type.type(members.front()), speed);
+    auto const range{graph.records.member_ranges[limits]};
+    ASSERT_EQ(range.count, 1U);
+    auto const member{RecordMemberId{range.offset + 1}};
+    EXPECT_EQ(graph.records.member_type.type(member), speed);
 }
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
