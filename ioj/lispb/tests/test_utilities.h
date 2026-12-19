@@ -32,10 +32,6 @@ auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
 auto analyze_ok(TestContext& ctx,
                 std::string_view source,
                 std::source_location location = std::source_location::current()) -> AnalyzedSchema;
-auto lower_ok(TestContext& ctx,
-              AnalyzedSchema const& analyzed,
-              std::source_location location = std::source_location::current())
-    -> std::vector<CppFileId>;
 auto render_ok(TestContext& ctx,
                AnalyzedSchema const& analyzed,
                std::source_location location = std::source_location::current())

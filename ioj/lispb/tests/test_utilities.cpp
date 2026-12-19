@@ -89,10 +89,6 @@ auto analyze_ok(TestContext& ctx, std::string_view source, std::source_location 
     -> AnalyzedSchema {
     return require_success(ctx.diagnostics, analyze_source(ctx, source), location);
 }
-auto lower_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
-    -> std::vector<CppFileId> {
-    return require_success(ctx.diagnostics, lower_graph(ctx, analyzed), location);
-}
 auto render_ok(TestContext& ctx, AnalyzedSchema const& analyzed, std::source_location location)
     -> std::vector<GeneratedFile> {
     return require_success(ctx.diagnostics, render_graph(ctx, analyzed), location);

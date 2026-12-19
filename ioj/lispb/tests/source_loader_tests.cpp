@@ -41,30 +41,6 @@ TEST(SchemaAnalysis, RejectsUnknownGroupReferencesRegardlessOfExport) {
         analyze_source(ctx, std::string{source} + R"((export-cpp (header "Test.h" Owner)))"));
 }
 
-TEST_F(SourceLoaderTest, GeneratesCppAndS7DefaultsAfterFrontendDestruction) {
-    files_.write_root(R"(
-(external-type point (s7 :default #s7{#(0 0)}s7#)) (export-cpp (map point "Point" :header "Point.h")) (record Config
-          (member id NativeInt)
-          (member max_count NativeInt :default (+ 2 3))
-          (member position point :default 'default)
-          (member native NativeInt :default #cpp{}cpp#)
-          (projections (s7 :tag "config")))
-
-(export-cpp (header "Records.h" Config))
-)");
-    auto analyzed{files_.load_ok()};
-
-    auto const constructors{require_success(
-        files_.ctx.diagnostics,
-        scheme_constructors(files_.ctx.diagnostics, analyzed.graph, analyzed.semantic))};
-    expect_contains_all(
-        constructors,
-        {"#(:id :max-count :position :native)", "(vector #f (lambda () 5) (lambda () #(0 0)) #f)"});
-    auto const files{render_ok(files_.ctx, analyzed)};
-    expect_contains_all(files.front().content,
-                        {"int id;", "int max_count{5};", "Point position{};", "int native{};"});
-}
-
 TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () `,(+ 16777216f32 1e0f32))

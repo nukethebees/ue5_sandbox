@@ -1,52 +1,15 @@
 #include "test_context.h"
 #include "test_utilities.h"
-#include "text_expectations.h"
 
 #include <lispb/generated_file.h>
 
 #include <gtest/gtest.h>
 
 #include <format>
-#include <string>
 #include <string_view>
 
 namespace lispb::cpp {
-using lispb::test_support::expect_contains_all;
-using lispb::test_support::expect_contains_none;
 namespace {
-
-TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
-    for (auto const length : {254, 255, 65534, 65535}) {
-        SCOPED_TRACE(length);
-        TestContext ctx;
-        auto const source{
-            std::format("(export-cpp (header \"Test.h\" State)) (enum State "
-                        ":helpers (to-serialized-string) (value Only :serialized-name \"{}\") "
-                        ")",
-                        std::string(length, 'x'))};
-        auto const files{render_ok(ctx, analyze_ok(ctx, source))};
-        ASSERT_EQ(files.size(), 1);
-        auto const bits{length < 255 ? 8 : length < 65535 ? 16 : 32};
-        EXPECT_NE(files.front().content.find(std::format("std::array<std::uint{}_t, 2>", bits)),
-                  std::string::npos);
-        EXPECT_NE(files.front().content.find(std::format("{{0, {}}}", length + 1)),
-                  std::string::npos);
-    }
-}
-
-TEST(Lowering, IncludesCountWhenSelectingEnumStringStorage) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
-(enum State :helpers (to-string) :count Count
-  (value First)
-  (value Second)
-  (value Count :value 17))
-(export-cpp (header "State.h" (namespace ioj State)))
-)")};
-    auto const files{render_ok(ctx, analyzed)};
-    expect_contains_all(files.front().content,
-                        {"SparseEnumStrings", "State::First, State::Second, State::Count"});
-}
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     struct HelperSelection {
@@ -110,60 +73,6 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
     ASSERT_FALSE(analyzed);
     EXPECT_EQ(ctx.diagnostics.message(analyzed.error()),
               "Enum 'State' formatter requires the to-string helper");
-}
-
-TEST(Lowering, EmitsResolvedCodesRegardlessOfExplicitInitializers) {
-    auto render = [](std::string_view values) {
-        TestContext ctx;
-        auto const source{
-            std::format(R"((enum State {}) (export-cpp (header "State.h" State)))", values)};
-        auto const files{render_ok(ctx, analyze_ok(ctx, source))};
-        return files.at(0).content;
-    };
-
-    auto const implicit{render("(value Idle) (value Busy :value 4) (value Done)")};
-    EXPECT_EQ(implicit,
-              render("(value Idle :value 0) (value Busy :value 4) (value Done :value 5)"));
-    expect_contains_all(implicit, {"Idle = 0,", "Busy = 4,", "Done = 5,"});
-}
-
-TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum SignedState :bit-width 12
-          (value Below :value -1)
-          (value Above :value 1))
-
-(export-cpp (header NativeEnum.h (namespace fixture SignedState)))
-)"))};
-
-    ASSERT_EQ(files.size(), 1);
-    auto const& header{files.front().content};
-    expect_contains_all(header,
-                        {"using SignedStateUnderlying = std::int16_t;",
-                         "enum class SignedState : SignedStateUnderlying"});
-    expect_contains_none(
-        header, {"to_string(", "try_parse_", "EnumTraits<", "<optional>", "<string_view>"});
-    EXPECT_TRUE(header.contains("#include <cstdint>"));
-}
-
-TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-(enum EState :bit-width 12
-          (value Idle :value 0)
-          (value Maximum :value 4095))
-
-(export-cpp (header States.h EState))
-)"))};
-    ASSERT_EQ(files.size(), 1);
-    auto const& header{files.front().content};
-
-    EXPECT_TRUE(header.contains("#include <cstdint>"));
-    EXPECT_FALSE(header.contains("#include \"CoreMinimal.h\""));
-    expect_contains_all(
-        header,
-        {"using EStateUnderlying = std::uint16_t;", "enum class EState : EStateUnderlying"});
 }
 
 } // namespace

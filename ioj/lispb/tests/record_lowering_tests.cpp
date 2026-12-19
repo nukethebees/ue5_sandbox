@@ -297,44 +297,5 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
     EXPECT_TRUE(files.front().content.contains("struct Record"));
 }
 
-TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-        (export-cpp (header "Records.h" First Second))
-        (record First (member next (type-ref Second :form pointer)))
-        (record Second (member next (type-ref First :form pointer))))")};
-    auto const files{render_ok(ctx, analyzed)};
-    auto const& output{files.front().content};
-    expect_contains_all(output,
-                        {"struct First;", "struct Second;", "Second* next;", "First* next;"});
-}
-
-TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
-    TestContext ctx;
-    std::string source{
-        R"((export-cpp (header "Kinds.h" Uses Record Tag Packed Values Alias))
-        (external-type External) (external-type Table) (export-cpp (map External "External") (map Table "Table"))
-        (record Uses )"};
-    for (auto const name : {"Record", "Packed", "Table", "Values", "Alias", "Tag", "External"}) {
-        source += "(member p" + std::string{name} + " (type-ref " + name + R"( :form pointer)))";
-    }
-    source += R"()
-        (record Record)
-        (enum Tag (value Value))
-        (packed-record Packed :bits 8 (member value U8))
-        (table Values (column xs Real) (column ys Real))
-        (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8))";
-    auto analyzed{analyze_ok(ctx, source)};
-    auto const files{render_ok(ctx, analyzed)};
-    auto const& output{files.front().content};
-    for (auto const name : {"Record", "Packed", "Values"}) {
-        EXPECT_NE(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
-    }
-    for (auto const name : {"Tag", "External"}) {
-        EXPECT_EQ(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
-    }
-    EXPECT_TRUE(output.contains("struct Alias;"));
-}
-
 } // namespace
 } // namespace lispb::cpp

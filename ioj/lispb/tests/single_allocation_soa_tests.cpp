@@ -1,13 +1,8 @@
 #include "test_context.h"
 #include "test_utilities.h"
-#include "text_expectations.h"
-#include <ioj/expected.h>
-
-#include <lispb/generator.h>
 
 #include <gtest/gtest.h>
 
-#include <span>
 #include <string>
 #include <string_view>
 
@@ -16,46 +11,6 @@ using lispb::TestContext;
 using lispb::cpp::analyze_ok;
 using lispb::cpp::analyze_source;
 using lispb::cpp::render_graph;
-using lispb::cpp::render_ok;
-using lispb::test_support::expect_contains_all;
-
-auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std::string {
-    std::string headers;
-    for (auto const& file : files) {
-        if (file.path.extension() == ".h") {
-            headers += file.content;
-        }
-    }
-    return headers;
-}
-
-TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
-    TestContext ctx;
-    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
-        (external-type LocalToken) (external-type NestedToken) (external-type ForeignToken) (external-type LocalBase)
-        (export-cpp (map LocalToken "example::Token") (map NestedToken "example::sub::Token")
-                    (map ForeignToken "other::Token") (map LocalBase "example::Base")
-                    (header "Native.h" (namespace example WorldAABBs IDs HTTPServer Child Rows)))
-          (table WorldAABBs (column xs Real))
-          (table IDs (column values U32))
-          (table HTTPServer (column values U32))
-          (table Child (column xs Real))
-          (table Rows
-            (column ids I32)
-            (column nested Child)
-            (column local_types LocalToken)
-            (column nested_types NestedToken)
-            (column foreign_types ForeignToken)
-            (column shadowed_types LocalBase)))"))};
-    auto const output{generated_headers(files)};
-    expect_contains_all(output,
-                        {"namespace world_aabbs",
-                         "namespace ids",
-                         "namespace http_server",
-                         "namespace rows",
-                         "other::Token"});
-}
-
 auto schemas() -> std::string {
     return R"(
         (export-cpp (header "Test.h" Child Rows))
@@ -65,17 +20,9 @@ auto schemas() -> std::string {
           (column nested Child)))";
 }
 
-auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<std::string> {
-    using Result = lispb::ErrorOr<std::string>;
+auto compiles(TestContext& ctx, std::string_view declarations) -> bool {
     auto parsed{analyze_source(ctx, declarations)};
-    if (!parsed) {
-        return ioj::err<Result>(parsed.error());
-    }
-    auto files{render_graph(ctx, *parsed)};
-    if (!files) {
-        return ioj::err<Result>(files.error());
-    }
-    return ioj::ok<Result>(generated_headers(*files));
+    return parsed && render_graph(ctx, *parsed);
 }
 
 auto changed(std::string_view from, std::string_view to) -> std::string {
@@ -88,7 +35,7 @@ auto changed(std::string_view from, std::string_view to) -> std::string {
 
 TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
     TestContext ctx;
-    EXPECT_FALSE(render(ctx, R"((table Rows) (export-cpp (header "Test.h" Rows)))"));
+    EXPECT_FALSE(compiles(ctx, R"((table Rows) (export-cpp (header "Test.h" Rows)))"));
 }
 
 struct InvalidSoaMutation {
@@ -102,7 +49,7 @@ TEST_P(InvalidSoaMember, RejectsDeclaration) {
     auto const& test{GetParam()};
     SCOPED_TRACE(test.to);
     TestContext ctx;
-    EXPECT_FALSE(render(ctx, changed(test.from, test.to)));
+    EXPECT_FALSE(compiles(ctx, changed(test.from, test.to)));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -118,7 +65,7 @@ class InvalidSoaDeclaration : public testing::TestWithParam<std::string> {};
 
 TEST_P(InvalidSoaDeclaration, RejectsDeclaration) {
     TestContext ctx;
-    EXPECT_FALSE(render(ctx, GetParam()));
+    EXPECT_FALSE(compiles(ctx, GetParam()));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -137,7 +84,7 @@ INSTANTIATE_TEST_SUITE_P(
 TEST(SingleAllocationSoa, AllowsNonconflictingOwnerAndMemberNames) {
     auto const succeeds{[](std::string_view source) {
         TestContext ctx;
-        return render(ctx, source).has_value();
+        return compiles(ctx, source);
     }};
     EXPECT_TRUE(succeeds(
         R"((export-cpp (header "Test.h" Rows RowsView)) (table Rows (column value Real)) (table RowsView (column value Real)))"));

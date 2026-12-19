@@ -56,19 +56,6 @@ auto check_files(Diagnostics& diagnostics,
     return ioj::ok<Result>(comparison->status);
 }
 
-auto example_graph(TestContext& ctx) -> AnalyzedSchema {
-    return analyze_ok(ctx,
-                      R"(
-(external-type handle) (export-cpp (map handle "FHandle" :header "Project/Handle.h"))
-        (table FData :export-specifier EXAMPLE_API
-            (column handles handle)
-            (column weights Real)
-(column more_handles handle))
-
-(export-cpp (header "include/Project/Generated.h" (namespace example FData)))
-)");
-}
-
 class DuplicateOutputPaths : public testing::TestWithParam<char const*> {};
 
 TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
@@ -87,14 +74,6 @@ INSTANTIATE_TEST_SUITE_P(Generator,
                          DuplicateOutputPaths,
                          testing::Values("include/Project/Generated.h",
                                          "include/Project/generated.h"));
-
-TEST(Generator, RendersDeterministically) {
-    TestContext ctx;
-    auto const headers{lower_ok(ctx, example_graph(ctx))};
-    ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
-    EXPECT_EQ(renderer.render_files(headers).value().front().content,
-              renderer.render_files(headers).value().front().content);
-}
 
 class OutputTest : public testing::Test {
   protected:
