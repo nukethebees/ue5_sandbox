@@ -49,9 +49,9 @@ class StringEnumParserLowering : public CppIRBuilder {
                                .body = indexed && entries.size() <= linear_limit
                                          ? indexed_parser_body(input, enum_type, entries)
                                          : parser_body(input, entries)},
-            .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
-        return header_function(add_function(function));
+            .exception_kind = FunctionExceptionKind::noexcept_,
+            .flags = FunctionDefinition::nodiscard_constexpr};
+        return add_function(function);
     }
 
   private:

@@ -57,10 +57,6 @@ class Environments {
     auto reference(Diagnostics& diagnostics,
                    EnvironmentId environment,
                    std::span<StringId const> name) -> ErrorOr<SymbolBinding>;
-    // Ignore unknown contents when locating an already registered owner scope.
-    // Return null when no such scope exists.
-    auto find_environment(EnvironmentId environment, std::span<StringId const> name) const
-        -> EnvironmentId;
 
   private:
     auto index(EnvironmentId environment) const -> std::size_t;

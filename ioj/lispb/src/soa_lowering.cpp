@@ -282,11 +282,10 @@ class SoaLowering : public CppIRBuilder {
             .parameters = {parameter("Columns const&", "source"), parameter("Func&&", "func")},
             .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
             .receiver = FunctionReceiver::static_,
-            .flags = FunctionDefinition::inline_header_definition,
             .template_declaration =
                 template_declaration({type_template_parameter(store_text("Columns")),
                                       type_template_parameter(store_text("Func"))})};
-        children.new_lines(1).add(header_function(add_function(function)));
+        children.new_lines(1).add(add_function(function));
         auto const layout{add_record({.name = this->name(store_text("Layout")),
                                       .children = children.build(),
                                       .bases = {base}})};
@@ -311,9 +310,8 @@ class SoaLowering : public CppIRBuilder {
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = {return_stmt(access)}},
-                .flags = FunctionDefinition::header_definition,
-                .formatting = {.body_layout = FunctionBodyLayout::compact}};
-            children.add(header_function(add_function(accessor))).new_lines(1);
+                .body_layout = FunctionBodyLayout::compact};
+            children.add(add_function(accessor)).new_lines(1);
             ++index;
         }
 
@@ -519,11 +517,11 @@ class SoaLowering : public CppIRBuilder {
                              static_cast_expr(int32_type,
                                               scope_member(enum_type, title_case_identifier(name))),
                              mask_index_expression(ctx, member))))}},
-                .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
+                .exception_kind = FunctionExceptionKind::noexcept_,
                 .receiver = FunctionReceiver::static_,
-                .flags = FunctionDefinition::nodiscard_constexpr_header_definition,
-                .formatting = {.body_layout = FunctionBodyLayout::compact}};
-            children.new_lines(1).add(header_function(add_function(function)));
+                .flags = FunctionDefinition::nodiscard_constexpr,
+                .body_layout = FunctionBodyLayout::compact};
+            children.new_lines(1).add(add_function(function));
         }
 
         auto const mask{add_record(

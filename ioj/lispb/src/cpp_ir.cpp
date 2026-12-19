@@ -9,30 +9,19 @@
 #include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_kind.h>
-#include <lispb/cpp/function_body_layout.h>
-#include <lispb/cpp/function_disposition_placement.h>
-#include <lispb/cpp/function_exception_id.h>
-#include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_implementation_id.h>
 #include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
-#include <lispb/cpp/function_opening_brace_placement.h>
-#include <lispb/cpp/function_receiver.h>
-#include <lispb/cpp/function_requires_placement.h>
-#include <lispb/cpp/function_template_placement.h>
-#include <lispb/cpp/function_trailing_return_placement.h>
 #include <lispb/cpp/include.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
 #include <lispb/cpp/range_storage.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_kind.h>
 #include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
-#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
@@ -131,14 +120,6 @@ auto CppIR::line_comment(std::string_view text) -> NodeId {
 
 auto CppIR::block_comment(std::string_view text) -> NodeId {
     return block_comment(strings.intern(text));
-}
-
-auto CppIR::line_directive(std::uint32_t line, std::string_view path) -> NodeId {
-    auto const index{line_directive_nodes_.line.size()};
-    line_directive_nodes_.line.push_back(line);
-    line_directive_nodes_.path.push_back(strings.intern(path));
-
-    return ir_detail::node(NodeKind::line_directive, index);
 }
 
 auto CppIR::block(std::span<NodeId const> children) -> BlockId {
@@ -396,11 +377,11 @@ auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> N
     return ir_detail::node(NodeKind::namespace_, index);
 }
 
-auto CppIR::add_function(FunctionDefinition const& definition) -> FunctionId {
+auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     assert(definition.name);
     assert(definition.kind != FunctionKind::ordinary || definition.return_type.value != 0);
 
-    FunctionId const result{static_cast<std::uint32_t>(functions_.name.size())};
+    auto const index{functions_.name.size()};
     functions_.name.push_back(definition.name);
     functions_.return_type.push_back(definition.return_type);
     functions_.return_syntax.push_back(definition.return_syntax);
@@ -418,30 +399,17 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> FunctionId {
     functions_.implementation.push_back(FunctionImplementationId{
         (static_cast<std::uint32_t>(implementation.kind) << 24) | body_index});
 
-    auto const exception{definition.exception_specification};
-    std::uint32_t exception_index{};
-    if (exception.kind == FunctionExceptionKind::conditional) {
-        assert(exception.condition);
-
-        exception_index = static_cast<std::uint32_t>(conditional_noexcept_.size());
-        conditional_noexcept_.push_back(exception.condition);
-    }
-
-    functions_.exception_specification.push_back(
-        FunctionExceptionId{(static_cast<std::uint32_t>(exception.kind) << 24) | exception_index});
-
+    functions_.exception_kind.push_back(definition.exception_kind);
     functions_.receiver.push_back(definition.receiver);
     functions_.flags.push_back(definition.flags);
-    functions_.export_specifier.push_back(definition.export_specifier);
     functions_.template_declaration.push_back(definition.template_declaration);
     functions_.requires_clause.push_back(definition.requires_clause);
-    functions_.formatting.push_back(definition.formatting);
+    functions_.body_layout.push_back(definition.body_layout);
 
     functions_.parameters.push_back(
         ir::save_range(parameter_references_, std::span{definition.parameters}));
-    functions_.dependencies.push_back(save_dependencies(definition.dependencies));
 
-    return result;
+    return ir_detail::node(NodeKind::function, index);
 }
 
 auto CppIR::get_view(FunctionId function) const -> FunctionView {
@@ -456,12 +424,6 @@ auto CppIR::get_view(FunctionId function) const -> FunctionView {
             ir::range_values(initializer_references_, function_bodies_.initializers[body_index]);
     }
 
-    auto const exception_id{functions_.exception_specification[index]};
-    FunctionExceptionSpecification exception{.kind = exception_id.kind()};
-    if (exception.kind == FunctionExceptionKind::conditional) {
-        exception.condition = conditional_noexcept_[exception_id.index()];
-    }
-
     return {
         .name = functions_.name[index],
         .return_type = functions_.return_type[index],
@@ -469,45 +431,34 @@ auto CppIR::get_view(FunctionId function) const -> FunctionView {
         .kind = functions_.kind[index],
         .parameters = ir::range_values(parameter_references_, functions_.parameters[index]),
         .implementation = implementation,
-        .exception_specification = exception,
+        .exception_kind = functions_.exception_kind[index],
         .receiver = functions_.receiver[index],
         .flags = functions_.flags[index],
-        .export_specifier = functions_.export_specifier[index],
         .template_declaration = functions_.template_declaration[index],
         .requires_clause = functions_.requires_clause[index],
-        .formatting = functions_.formatting[index],
-        .dependencies = dependency_list(functions_.dependencies[index]),
+        .body_layout = functions_.body_layout[index],
     };
 }
 
 auto CppIR::get_view(FunctionParameterId parameter) const -> FunctionParameterView {
     auto const index{parameter.value};
-    return {.type = parameters_.type[index],
-            .name = parameters_.name[index],
-            .default_value = parameters_.default_value[index]};
+    return {.type = parameters_.type[index], .name = parameters_.name[index]};
 }
 
-auto CppIR::parameter(CppTypeId type, StringId name, Syntax default_value) -> FunctionParameterId {
+auto CppIR::parameter(CppTypeId type, StringId name) -> FunctionParameterId {
     FunctionParameterId const result{static_cast<std::uint32_t>(parameters_.name.size())};
     parameters_.type.push_back(type);
     parameters_.name.push_back(name);
-    parameters_.default_value.push_back(default_value);
 
     return result;
 }
 
-auto CppIR::parameter(CppTypeId type, std::string_view name, Syntax default_value)
-    -> FunctionParameterId {
-    return parameter(type, strings.intern(name), default_value);
+auto CppIR::parameter(CppTypeId type, std::string_view name) -> FunctionParameterId {
+    return parameter(type, strings.intern(name));
 }
 
-auto CppIR::parameter(std::string_view type, std::string_view name, Syntax default_value)
-    -> FunctionParameterId {
-    return parameter(types.intern(type), strings.intern(name), default_value);
-}
-
-auto CppIR::member_initializer(StringId member, StringId value) -> MemberInitializerId {
-    return member_initializer(member, authored_fragment(value));
+auto CppIR::parameter(std::string_view type, std::string_view name) -> FunctionParameterId {
+    return parameter(types.intern(type), strings.intern(name));
 }
 
 auto CppIR::member_initializer(StringId member, Syntax value) -> MemberInitializerId {
@@ -516,36 +467,6 @@ auto CppIR::member_initializer(StringId member, Syntax value) -> MemberInitializ
     initializers_.value.push_back(value);
 
     return result;
-}
-
-auto CppIR::validate_function_node(Diagnostics& diagnostics, std::uint32_t index) const
-    -> DiagnosticId {
-    if (function_nodes_.owner[index] &&
-        functions_.implementation[function_nodes_.function[index].value].kind() ==
-            FunctionImplementationKind::deleted) {
-        return diagnostics
-            .add<DiagnosticKind::a_deleted_function_cannot_be_an_out_of_line_definition>({});
-    }
-
-    return {};
-}
-
-auto CppIR::function_node(FunctionId function,
-                          std::optional<CppTypeId> owner,
-                          bool declaration,
-                          bool header,
-                          std::optional<ReturnSyntax> return_syntax) -> NodeId {
-    assert(declaration ||
-           functions_.implementation[function.value].kind() != FunctionImplementationKind::none);
-
-    auto const index{function_nodes_.function.size()};
-    function_nodes_.function.push_back(function);
-    function_nodes_.owner.push_back(owner);
-    function_nodes_.declaration.push_back(declaration);
-    function_nodes_.is_header.push_back(header);
-    function_nodes_.return_syntax.push_back(return_syntax);
-
-    return ir_detail::node(NodeKind::function, index);
 }
 
 auto CppIR::lines(int count) -> NodeId {
@@ -557,50 +478,20 @@ auto CppIR::lines(int count) -> NodeId {
     return ir_detail::node(NodeKind::new_lines, index);
 }
 
-auto CppIR::declaration(FunctionId function) -> NodeId {
-    return function_node(function, {}, true, false, {});
+auto CppIR::raw(std::string_view value) -> NodeId {
+    return raw(strings.intern(value));
 }
 
-auto CppIR::header_function(FunctionId function) -> NodeId {
-    return function_node(
-        function, {}, !functions_.flags[function.value].define_in_header(), true, {});
-}
-
-auto CppIR::definition(FunctionId function,
-                       std::optional<CppTypeId> owner,
-                       std::optional<ReturnSyntax> syntax,
-                       bool header) -> NodeId {
-    return function_node(function, owner, false, header, syntax);
-}
-
-auto CppIR::raw(std::string_view value, std::span<TypeDependencyId const> dependencies) -> NodeId {
-    return raw(strings.intern(value), dependencies);
-}
-
-auto CppIR::raw(StringId value, std::span<TypeDependencyId const> dependencies) -> NodeId {
+auto CppIR::raw(StringId value) -> NodeId {
     auto const index{raw_nodes_.text.size()};
     raw_nodes_.text.push_back(value);
-    raw_nodes_.parts.push_back({});
-    raw_nodes_.dependencies.push_back(save_dependencies(dependencies));
 
     return ir_detail::node(NodeKind::raw, index);
 }
 
-auto CppIR::raw_parts(std::span<Syntax const> parts, std::span<TypeDependencyId const> dependencies)
-    -> NodeId {
-    auto const index{raw_nodes_.text.size()};
-    raw_nodes_.text.push_back({});
-    raw_nodes_.parts.push_back(save_exprs(parts));
-    raw_nodes_.dependencies.push_back(save_dependencies(dependencies));
-
-    return ir_detail::node(NodeKind::raw, index);
-}
-
-auto CppIR::raw_lines(std::span<StringId const> lines,
-                      std::span<TypeDependencyId const> dependencies) -> NodeId {
+auto CppIR::raw_lines(std::span<StringId const> lines) -> NodeId {
     auto const index{raw_lines_nodes_.lines.size()};
     raw_lines_nodes_.lines.push_back(ir::save_range(raw_lines_, lines));
-    raw_lines_nodes_.dependencies.push_back(save_dependencies(dependencies));
 
     return ir_detail::node(NodeKind::raw_lines, index);
 }
@@ -960,24 +851,18 @@ auto CppIR::template_id(Syntax callee, std::span<Syntax const> arguments) -> Syn
     return result;
 }
 
-auto CppIR::type_template_parameter(StringId name, CppTypeId default_type, bool pack)
-    -> TemplateParameterId {
+auto CppIR::type_template_parameter(StringId name) -> TemplateParameterId {
     auto const index{static_cast<std::uint32_t>(type_template_parameters_.name.size())};
     type_template_parameters_.name.push_back(name);
-    type_template_parameters_.default_type.push_back(default_type);
-    type_template_parameters_.pack.push_back(pack);
 
     return TemplateParameterId{(static_cast<std::uint32_t>(TemplateParameterKind::type) << 24) |
                                index};
 }
 
-auto CppIR::value_template_parameter(CppTypeId type, StringId name, Syntax default_value, bool pack)
-    -> TemplateParameterId {
+auto CppIR::value_template_parameter(CppTypeId type, StringId name) -> TemplateParameterId {
     auto const index{static_cast<std::uint32_t>(value_template_parameters_.name.size())};
     value_template_parameters_.type.push_back(type);
     value_template_parameters_.name.push_back(name);
-    value_template_parameters_.default_value.push_back(default_value);
-    value_template_parameters_.pack.push_back(pack);
 
     return TemplateParameterId{(static_cast<std::uint32_t>(TemplateParameterKind::value) << 24) |
                                index};
@@ -994,13 +879,6 @@ auto CppIR::template_declaration(std::span<TemplateParameterId const> parameters
 
 auto CppIR::template_specialization() -> TemplateId {
     return TemplateId{static_cast<std::uint32_t>(TemplateKind::explicit_specialization) << 24};
-}
-
-auto CppIR::raw_template_declaration(StringId parameters) -> TemplateId {
-    auto const index{static_cast<std::uint32_t>(templates_.authored_text.size())};
-    templates_.authored_text.push_back(parameters);
-
-    return TemplateId{(static_cast<std::uint32_t>(TemplateKind::authored_raw) << 24) | index};
 }
 
 void CppIR::set_scope_bindings(NodeId node, std::span<StringId const> names) {
@@ -1098,16 +976,6 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
     auto const i{node.index()};
 
     switch (node.kind()) {
-        case NodeKind::raw:
-            append(dependency_list(raw_nodes_.dependencies[i]));
-
-            for (auto const part : exprs(raw_nodes_.parts[i])) {
-                collect_dependencies(part, result);
-            }
-            break;
-        case NodeKind::raw_lines:
-            append(dependency_list(raw_lines_nodes_.dependencies[i]));
-            break;
         case NodeKind::static_assert_:
             collect_dependencies(static_assert_nodes_.condition[i], result);
             break;
@@ -1175,41 +1043,25 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
             collect_dependencies(constexpr_members_.initializer[i], result);
             break;
         case NodeKind::function: {
-            auto const id{function_nodes_.function[i].value};
-            if (auto const owner{function_nodes_.owner[i]}) {
-                type(*owner);
-            }
+            collect_dependencies(functions_.name[i], result);
+            collect_dependencies(functions_.template_declaration[i], result);
 
-            collect_dependencies(functions_.name[id], result);
-            collect_dependencies(functions_.template_declaration[id], result);
-
-            if (auto const clause{functions_.requires_clause[id]}) {
+            if (auto const clause{functions_.requires_clause[i]}) {
                 collect_dependencies(clause, result);
             }
 
-            if (functions_.return_type[id].value != 0) {
-                type(functions_.return_type[id]);
+            if (functions_.return_type[i].value != 0) {
+                type(functions_.return_type[i]);
             }
 
-            append(dependency_list(functions_.dependencies[id]));
-            if (auto const exception{functions_.exception_specification[id]};
-                exception.kind() == FunctionExceptionKind::conditional) {
-                collect_dependencies(conditional_noexcept_[exception.index()], result);
-            }
-
-            auto const range{functions_.parameters[id]};
+            auto const range{functions_.parameters[i]};
 
             for (auto const parameter : ir::range_values(parameter_references_, range)) {
                 type(parameters_.type[parameter.value]);
-                if (auto const value{parameters_.default_value[parameter.value]};
-                    value && (function_nodes_.declaration[i] || function_nodes_.is_header[i])) {
-                    collect_dependencies(value, result);
-                }
             }
 
-            auto const implementation{functions_.implementation[id]};
-            if (!function_nodes_.declaration[i] &&
-                implementation.kind() == FunctionImplementationKind::body) {
+            auto const implementation{functions_.implementation[i]};
+            if (implementation.kind() == FunctionImplementationKind::body) {
                 auto const initializers{function_bodies_.initializers[implementation.index()]};
 
                 for (auto const initializer :
@@ -1304,9 +1156,6 @@ void CppIR::collect_dependencies(Expr expr, std::vector<TypeDependencyId>& resul
             for (auto const parameter :
                  ir::range_values(parameter_references_, lambda_exprs_.parameters[index])) {
                 append(types.dependencies(parameters_.type[parameter.value]));
-                if (auto const value{parameters_.default_value[parameter.value]}) {
-                    collect_dependencies(value, result);
-                }
             }
 
             for (auto const child : nodes(lambda_exprs_.body[index])) {
@@ -1359,30 +1208,12 @@ void CppIR::collect_dependencies(TemplateId declaration,
         return;
     }
 
-    auto append_type = [&](CppTypeId type) {
-        if (type.value == 0) {
-            return;
-        }
-
-        auto const dependencies{types.dependencies(type)};
-        result.insert(result.end(), dependencies.begin(), dependencies.end());
-    };
-
     auto const range{templates_.parameters[declaration.index()]};
 
     for (auto const parameter : ir::range_values(template_parameter_references_, range)) {
-        auto const index{parameter.index()};
-
-        switch (parameter.kind()) {
-            case TemplateParameterKind::type:
-                append_type(type_template_parameters_.default_type[index]);
-                break;
-            case TemplateParameterKind::value:
-                append_type(value_template_parameters_.type[index]);
-                if (auto const value{value_template_parameters_.default_value[index]}) {
-                    collect_dependencies(value, result);
-                }
-                break;
+        if (parameter.kind() == TemplateParameterKind::value) {
+            result.append_range(
+                types.dependencies(value_template_parameters_.type[parameter.index()]));
         }
     }
 }

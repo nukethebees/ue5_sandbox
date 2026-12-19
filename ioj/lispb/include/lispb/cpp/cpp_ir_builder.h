@@ -294,16 +294,12 @@ class CppIRBuilder {
         return ir_.namespace_node(name, children);
     }
 
-    TemplateParameterId
-        type_template_parameter(StringId name, CppTypeId default_type = {}, bool pack = false) {
-        return ir_.type_template_parameter(name, default_type, pack);
+    TemplateParameterId type_template_parameter(StringId name) {
+        return ir_.type_template_parameter(name);
     }
 
-    TemplateParameterId value_template_parameter(CppTypeId type,
-                                                 StringId name = {},
-                                                 Syntax default_value = {},
-                                                 bool pack = false) {
-        return ir_.value_template_parameter(type, name, default_value, pack);
+    TemplateParameterId value_template_parameter(CppTypeId type, StringId name = {}) {
+        return ir_.value_template_parameter(type, name);
     }
 
     TemplateId template_declaration(std::span<TemplateParameterId const> parameters) {
@@ -316,74 +312,33 @@ class CppIRBuilder {
 
     TemplateId template_specialization() { return ir_.template_specialization(); }
 
-    TemplateId raw_template_declaration(StringId parameters) {
-        return ir_.raw_template_declaration(parameters);
+    FunctionParameterId parameter(CppTypeId type, StringId name = {}) {
+        return ir_.parameter(type, name);
     }
 
-    FunctionParameterId parameter(CppTypeId type, StringId name = {}, Syntax default_value = {}) {
-        return ir_.parameter(type, name, default_value);
+    FunctionParameterId parameter(CppTypeId type, std::string_view name) {
+        return ir_.parameter(type, name);
     }
 
-    FunctionParameterId
-        parameter(CppTypeId type, std::string_view name, Syntax default_value = {}) {
-        return ir_.parameter(type, name, default_value);
-    }
-
-    FunctionParameterId
-        parameter(std::string_view type, std::string_view name = {}, Syntax default_value = {}) {
-        return ir_.parameter(type, name, default_value);
-    }
-
-    MemberInitializerId member_initializer(StringId member, StringId value) {
-        return ir_.member_initializer(member, value);
+    FunctionParameterId parameter(std::string_view type, std::string_view name = {}) {
+        return ir_.parameter(type, name);
     }
 
     MemberInitializerId member_initializer(StringId member, Syntax value) {
         return ir_.member_initializer(member, value);
     }
 
-    FunctionId add_function(FunctionDefinition const& definition) {
+    NodeId add_function(FunctionDefinition const& definition) {
         return ir_.add_function(definition);
     }
 
-    auto add_functions(std::same_as<FunctionDefinition> auto const&... definitions) {
-        return ir_.add_functions(definitions...);
-    }
+    NodeId raw(StringId value) { return ir_.raw(value); }
 
-    NodeId raw(StringId value, std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.raw(value, dependencies);
-    }
+    NodeId raw_lines(std::span<StringId const> lines) { return ir_.raw_lines(lines); }
 
-    NodeId raw_parts(std::span<Syntax const> parts,
-                     std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.raw_parts(parts, dependencies);
-    }
-
-    NodeId raw_lines(std::span<StringId const> lines,
-                     std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.raw_lines(lines, dependencies);
-    }
-
-    NodeId raw(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) {
-        return ir_.raw(value, dependencies);
-    }
-
-    NodeId raw(std::string_view value, std::initializer_list<TypeDependencyId> dependencies) {
-        return ir_.raw(value, dependencies);
-    }
+    NodeId raw(std::string_view value) { return ir_.raw(value); }
 
     NodeId lines(int count) { return ir_.lines(count); }
-
-    NodeId declaration(FunctionId function) { return ir_.declaration(function); }
-
-    NodeId header_function(FunctionId function) { return ir_.header_function(function); }
-
-    NodeId definition(FunctionId function,
-                      std::optional<CppTypeId> owner = {},
-                      std::optional<ReturnSyntax> syntax = {},
-                      bool header = false) {
-        return ir_.definition(function, owner, syntax, header);
-    }
 
     Syntax name(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) {
         return ir_.name(value, dependencies);

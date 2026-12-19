@@ -11,17 +11,10 @@
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/expr_kind.h>
 #include <lispb/cpp/function_body_layout.h>
-#include <lispb/cpp/function_disposition_placement.h>
-#include <lispb/cpp/function_exception_id.h>
 #include <lispb/cpp/function_exception_kind.h>
-#include <lispb/cpp/function_implementation_id.h>
 #include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
-#include <lispb/cpp/function_opening_brace_placement.h>
 #include <lispb/cpp/function_receiver.h>
-#include <lispb/cpp/function_requires_placement.h>
-#include <lispb/cpp/function_template_placement.h>
-#include <lispb/cpp/function_trailing_return_placement.h>
 #include <lispb/cpp/include.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
@@ -81,22 +74,6 @@ auto components(Strings& strings, std::string const& name) -> std::vector<String
     return result;
 }
 
-auto untemplated(std::string_view name) -> std::string {
-    std::string result;
-    unsigned depth{};
-
-    for (auto const character : name) {
-        if (character == '<') {
-            ++depth;
-        } else if (character == '>' && depth != 0) {
-            --depth;
-        } else if (depth == 0) {
-            result += character;
-        }
-    }
-
-    return result;
-}
 }
 
 namespace expr_detail {
@@ -675,11 +652,8 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 }
                 break;
             case NodeKind::function:
-                if (!ir_.function_nodes_.owner[i]) {
-                    declare_name(environment,
-                                 ir_.get_view(ir_.function_nodes_.function[i]).name,
-                                 CppDeclarationId{ir_.function_nodes_.function[i]});
-                }
+                declare_name(
+                    environment, ir_.get_view(FunctionId{i}).name, CppDeclarationId{FunctionId{i}});
                 break;
             case NodeKind::raw:
             case NodeKind::raw_lines:
@@ -688,7 +662,6 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                                         ? ir_.strings.view(ir_.raw_nodes_.text[i])
                                         : std::string_view{}};
                     if ((!text.empty() && !text.starts_with("#include ")) ||
-                        (node.kind() == NodeKind::raw && ir_.raw_nodes_.parts[i].count != 0) ||
                         node.kind() == NodeKind::raw_lines) {
                         environments.mark_unknown(environment);
                     }
@@ -717,11 +690,6 @@ void CppRenderer::collect_template_parameters(EnvironmentId environment, Templat
         return;
     }
 
-    if (declaration.kind() == TemplateKind::authored_raw) {
-        state.environments.mark_unknown(environment);
-        return;
-    }
-
     auto const range{ir_.templates_.parameters[declaration.index()]};
 
     for (auto const parameter : ir::range_values(ir_.template_parameter_references_, range)) {
@@ -745,27 +713,6 @@ auto CppRenderer::block_environment(std::span<NodeId const> children, Environmen
     RETURN_IF_ERROR(collect_environment(environment, children));
 
     return ok<Result>(environment);
-}
-
-auto CppRenderer::record_environment(std::string_view owner) -> ErrorOr<EnvironmentId> {
-    using Result = ErrorOr<EnvironmentId>;
-
-    auto& state{state_};
-    auto const name{environment_detail::untemplated(owner)};
-    auto const components{environment_detail::components(ir_.strings, name)};
-    auto const parent{name.starts_with("::") ? state.environments.global() : state.current};
-    auto const found{state.environments.find_environment(parent, components)};
-    if (!found.is_null()) {
-        return ok<Result>(found);
-    }
-
-    auto unknown_result{
-        state.environments.append(diagnostics_, state.current, EnvironmentKind::record)};
-    RETURN_IF_ERROR(unknown_result);
-    auto const unknown{*unknown_result};
-    state.environments.mark_unknown(unknown);
-
-    return ok<Result>(unknown);
 }
 
 auto CppRenderer::initialize_environments(std::span<NodeId const> children) -> DiagnosticId {
@@ -1769,8 +1716,7 @@ auto CppRenderer::append_expr(std::string& output,
             RETURN_IF_ERROR(append_parameters(
                 output,
                 ir::range_values(ir_.parameter_references_, ir_.lambda_exprs_.parameters[index]),
-                ctx,
-                true));
+                ctx));
 
             auto const body{ir_.nodes(ir_.lambda_exprs_.body[index])};
             ASSIGN_OR_RETURN(state_.current, block_environment(body));
@@ -1815,10 +1761,7 @@ auto CppRenderer::append_template(std::string& output,
     auto const row{declaration.index()};
     output += keyword ? "template <" : "<";
 
-    if (declaration.kind() == TemplateKind::authored_raw) {
-        output += ir_.strings.view(ir_.templates_.authored_text[row]);
-        state_.environments.mark_unknown(state_.current);
-    } else if (declaration.kind() == TemplateKind::parameters) {
+    if (declaration.kind() == TemplateKind::parameters) {
         auto const range{ir_.templates_.parameters[row]};
         auto const end{range.end()};
 
@@ -1833,20 +1776,10 @@ auto CppRenderer::append_template(std::string& output,
             switch (parameter.kind()) {
                 case TemplateParameterKind::type: {
                     output += "typename";
-                    if (ir_.type_template_parameters_.pack[index]) {
-                        output += "...";
-                    }
-
                     auto const name{ir_.type_template_parameters_.name[index]};
                     if (name.value != 0) {
                         output += ' ';
                         output += ir_.strings.view(name);
-                    }
-
-                    auto const default_type{ir_.type_template_parameters_.default_type[index]};
-                    if (default_type.value != 0) {
-                        output += " = ";
-                        RETURN_IF_ERROR(append_type(output, default_type, ctx));
                     }
                     break;
                 }
@@ -1854,20 +1787,10 @@ auto CppRenderer::append_template(std::string& output,
                     RETURN_IF_ERROR(
                         append_type(output, ir_.value_template_parameters_.type[index], ctx));
 
-                    if (ir_.value_template_parameters_.pack[index]) {
-                        output += "...";
-                    }
-
                     auto const name{ir_.value_template_parameters_.name[index]};
                     if (name.value != 0) {
                         output += ' ';
                         output += ir_.strings.view(name);
-                    }
-
-                    if (auto const value{ir_.value_template_parameters_.default_value[index]}) {
-                        output += " = ";
-                        RETURN_IF_ERROR(append_initializer(
-                            output, value, ir_.value_template_parameters_.type[index], ctx));
                     }
                     break;
                 }
@@ -1888,8 +1811,7 @@ auto CppRenderer::append_template(std::string& output,
 
 auto CppRenderer::append_parameters(std::string& output,
                                     std::span<FunctionParameterId const> parameters,
-                                    RenderContext const& ctx,
-                                    bool defaults) -> DiagnosticId {
+                                    RenderContext const& ctx) -> DiagnosticId {
     using Result = DiagnosticId;
 
     output += '(';
@@ -1910,11 +1832,6 @@ auto CppRenderer::append_parameters(std::string& output,
             output += ir_.strings.view(name);
             state_.environments.declare(state_.current, name, CppDeclarationId{parameter});
         }
-
-        if (auto const value{view.default_value}; value && defaults) {
-            output += " = ";
-            RETURN_IF_ERROR(append_initializer(output, value, view.type, ctx));
-        }
     }
 
     output += ')';
@@ -1926,34 +1843,13 @@ auto CppRenderer::signature(std::uint32_t index,
                             EnvironmentId& environment) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto const& nodes{ir_.function_nodes_};
-    auto const function{ir_.get_view(nodes.function[index])};
-    auto const declaration{nodes.declaration[index] != 0};
-    auto const header{nodes.is_header[index] != 0};
-    auto const owner{nodes.owner[index]};
-    auto const format{function.formatting};
+    auto const function{ir_.get_view(FunctionId{index})};
     auto const implementation{function.implementation};
-
-    if (auto failure{ir_.validate_function_node(diagnostics_, index)}; failure.value) {
-        auto expression_result{expression(function.name, ctx)};
-        RETURN_IF_ERROR(expression_result);
-
-        return err<Result>(
-            diagnostics_.add_context<
-                DiagnosticKind::function_deleted_function_cannot_be_an_out_of_line_definition>(
-                {}, FailureId::make(failure), std::move(*expression_result)));
-    }
-
-    auto const return_syntax{nodes.return_syntax[index].value_or(function.return_syntax)};
     auto const receiver{function.receiver};
     std::string output;
 
     if (function.flags.is_nodiscard()) {
         output += "[[nodiscard]] ";
-    }
-
-    if (function.flags.is_noreturn()) {
-        output += "[[noreturn]] ";
     }
 
     auto& state{state_};
@@ -1970,11 +1866,7 @@ auto CppRenderer::signature(std::uint32_t index,
         RETURN_IF_ERROR(append_template(template_text, declaration, ctx));
     }
 
-    if (function.flags.is_inline() && header && (owner || !in_record_scope(enclosing))) {
-        output += "inline ";
-    }
-
-    if (receiver == FunctionReceiver::static_ && !owner) {
+    if (receiver == FunctionReceiver::static_) {
         output += "static ";
     }
 
@@ -1982,48 +1874,29 @@ auto CppRenderer::signature(std::uint32_t index,
         output += "constexpr ";
     }
 
-    auto const export_specifier{(declaration || header) ? function.export_specifier : StringId{}};
-    if (export_specifier.value != 0) {
-        output += ir_.strings.view(export_specifier);
-        output += ' ';
-    }
-
     if (function.kind == FunctionKind::ordinary) {
-        if (return_syntax == ReturnSyntax::trailing) {
+        if (function.return_syntax == ReturnSyntax::trailing) {
             output += "auto";
         } else {
             RETURN_IF_ERROR(append_type(output, function.return_type, ctx));
         }
 
         output += ' ';
-    } else if (function.kind == FunctionKind::explicit_constructor && !owner) {
+    } else if (function.kind == FunctionKind::explicit_constructor) {
         output += "explicit ";
-    }
-
-    if (owner) {
-        RETURN_IF_ERROR(append_type(output, *owner, ctx));
-
-        output += "::";
     }
 
     RETURN_IF_ERROR(append_expr(output, function.name, ctx));
 
-    state.current = enclosing;
-    if (owner) {
-        ASSIGN_OR_RETURN(state.current, record_environment(ir_.types.spelling(*owner)));
-    }
-
-    auto const owner_environment{state.current};
     auto function_environment_result{
-        state.environments.append(diagnostics_, state.current, EnvironmentKind::function)};
+        state.environments.append(diagnostics_, template_environment, EnvironmentKind::function)};
     RETURN_IF_ERROR(function_environment_result);
     auto const function_environment{*function_environment_result};
 
-    state.environments.import_symbols(function_environment, template_environment);
     state.current = function_environment;
     environment = function_environment;
 
-    RETURN_IF_ERROR(append_parameters(output, function.parameters, ctx, declaration || header));
+    RETURN_IF_ERROR(append_parameters(output, function.parameters, ctx));
 
     switch (receiver) {
         case FunctionReceiver::unqualified:
@@ -2038,58 +1911,27 @@ auto CppRenderer::signature(std::uint32_t index,
         case FunctionReceiver::const_lvalue:
             output += " const &";
             break;
-        case FunctionReceiver::rvalue:
-            output += " &&";
-            break;
         case FunctionReceiver::const_rvalue:
             output += " const &&";
             break;
     }
 
-    auto const exception{function.exception_specification};
-
-    switch (exception.kind) {
-        case FunctionExceptionKind::potentially_throwing:
-            break;
-        case FunctionExceptionKind::noexcept_:
-            output += " noexcept";
-            break;
-        case FunctionExceptionKind::conditional:
-            output += " noexcept(";
-            RETURN_IF_ERROR(append_expr(output, exception.condition, ctx));
-
-            output += ')';
-            break;
+    if (function.exception_kind == FunctionExceptionKind::noexcept_) {
+        output += " noexcept";
     }
 
-    if (function.kind == FunctionKind::ordinary && return_syntax == ReturnSyntax::trailing) {
-        output += format.trailing_return_placement == FunctionTrailingReturnPlacement::next_line
-                    ? "\n    -> "
-                    : " -> ";
+    if (function.kind == FunctionKind::ordinary &&
+        function.return_syntax == ReturnSyntax::trailing) {
+        output += " -> ";
         RETURN_IF_ERROR(append_type(output, function.return_type, ctx));
     }
 
     if (auto const clause{function.requires_clause}) {
-        auto value_result{expression(clause, ctx)};
-        RETURN_IF_ERROR(value_result);
-        auto const value{std::move(*value_result)};
-
-        switch (format.requires_placement) {
-            case FunctionRequiresPlacement::trailing_next_line:
-                output += "\n    requires ";
-                output += value;
-                break;
-            case FunctionRequiresPlacement::trailing_same_line:
-                output += " requires ";
-                output += value;
-                break;
-            case FunctionRequiresPlacement::before_signature:
-                output.insert(0, std::format("    requires {}\n", value));
-                break;
-        }
+        output += "\n    requires ";
+        RETURN_IF_ERROR(append_expr(output, clause, ctx));
     }
 
-    if (!declaration && implementation.kind == FunctionImplementationKind::body) {
+    if (implementation.kind == FunctionImplementationKind::body) {
         auto const initializers{implementation.initializers};
         auto const count{initializers.size()};
         auto initializer_ctx{ctx};
@@ -2100,7 +1942,7 @@ auto CppRenderer::signature(std::uint32_t index,
             output += m == 0 ? "\n    : " : "\n    , ";
             output += ir_.strings.view(ir_.initializers_.member[row]);
             auto const member{
-                state.environments.lookup_local(owner_environment, ir_.initializers_.member[row])};
+                state.environments.lookup_local(enclosing, ir_.initializers_.member[row])};
             TypeDestination type{};
             if (member.status == LookupStatus::found) {
                 ASSIGN_OR_RETURN(type, declaration_destination(member.symbol));
@@ -2112,15 +1954,13 @@ auto CppRenderer::signature(std::uint32_t index,
     }
 
     if (!template_text.empty()) {
-        template_text +=
-            format.template_placement == FunctionTemplatePlacement::same_line ? " " : "\n";
+        template_text += '\n';
         output.insert(0, template_text);
     }
 
     if (ioj::is_any(implementation.kind,
                     {FunctionImplementationKind::defaulted, FunctionImplementationKind::deleted})) {
-        output += format.disposition_placement == FunctionDispositionPlacement::next_line ? "\n= "
-                                                                                          : " = ";
+        output += " = ";
         output +=
             implementation.kind == FunctionImplementationKind::defaulted ? "default" : "delete";
     }
@@ -2212,18 +2052,9 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
     };
 
     switch (node.kind()) {
-        case NodeKind::raw: {
-            std::string rendered{ir_.strings.view(ir_.raw_nodes_.text[i])};
-            auto part_context{ctx};
-            part_context.indent_level = 0;
-
-            for (auto const part : ir_.exprs(ir_.raw_nodes_.parts[i])) {
-                RETURN_IF_ERROR(append_expr(rendered, part, part_context));
-            }
-
-            write(rendered);
+        case NodeKind::raw:
+            write(ir_.strings.view(ir_.raw_nodes_.text[i]));
             break;
-        }
         case NodeKind::raw_lines: {
             auto const range{ir_.raw_lines_nodes_.lines[i]};
             auto const end{range.end()};
@@ -2239,12 +2070,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         }
         case NodeKind::line_comment:
             write("// " + std::string{ir_.strings.view(ir_.line_comment_nodes_.text[i])});
-            break;
-        case NodeKind::line_directive:
-            std::format_to(
-                std::back_inserter(output), "#line {} \"", ir_.line_directive_nodes_.line[i]);
-            append_escaped_cpp_string(output, ir_.strings.view(ir_.line_directive_nodes_.path[i]));
-            output += '"';
             break;
         case NodeKind::block_comment:
             write(std::format("/* {} */",
@@ -2529,14 +2354,13 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::function: {
-            auto const function{ir_.get_view(ir_.function_nodes_.function[i])};
+            auto const function{ir_.get_view(FunctionId{i})};
             EnvironmentId function_environment;
             auto signature_result{signature(i, ctx, function_environment)};
             RETURN_IF_ERROR(signature_result);
             write(std::move(*signature_result));
             auto const implementation{function.implementation};
-            if (ir_.function_nodes_.declaration[i] ||
-                implementation.kind != FunctionImplementationKind::body) {
+            if (implementation.kind != FunctionImplementationKind::body) {
                 output += ';';
                 break;
             }
@@ -2544,26 +2368,18 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             auto const body{implementation.body};
             state.current = function_environment;
             ASSIGN_OR_RETURN(state.current, block_environment(body));
-            auto const format{function.formatting};
             auto body_context{ctx};
             ASSIGN_OR_RETURN(body_context.return_destination,
                              destination_type(function.return_type, function_environment));
 
-            if (format.body_layout == FunctionBodyLayout::compact) {
+            if (function.body_layout == FunctionBodyLayout::compact) {
                 body_context.indent_level = 0;
                 output += " { ";
                 RETURN_IF_ERROR(append_nodes(output, body, body_context, 1));
 
                 output += " }";
             } else {
-                if (format.opening_brace_placement ==
-                    FunctionOpeningBracePlacement::separate_line) {
-                    close("{");
-                } else {
-                    output += " {";
-                }
-
-                output += '\n';
+                output += " {\n";
                 RETURN_IF_ERROR(append_nodes(output, body, body_context.indent(), 1));
 
                 close("}");

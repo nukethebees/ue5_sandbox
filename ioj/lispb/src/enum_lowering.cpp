@@ -58,10 +58,10 @@ class EnumLowering : public CppIRBuilder {
             .return_syntax = ReturnSyntax::trailing,
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(literal(count))}},
-            .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = FunctionDefinition::nodiscard_constexpr_header_definition,
+            .exception_kind = FunctionExceptionKind::noexcept_,
+            .flags = FunctionDefinition::nodiscard_constexpr,
             .template_declaration = template_specialization()};
-        return header_function(add_function(function));
+        return add_function(function);
     }
 
     auto enum_strings_specialization(Diagnostics& diagnostics,
@@ -384,14 +384,14 @@ class EnumLowering : public CppIRBuilder {
             }
 
             result.add(
-                header_function(add_function(
+                add_function(
                     {.name = this->name("is_" + ctx.text(group)),
                      .return_type = std_types().bool_,
                      .return_syntax = ReturnSyntax::trailing,
                      .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
                      .implementation = {.kind = FunctionImplementationKind::body, .body = body},
-                     .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-                     .flags = FunctionDefinition::nodiscard_constexpr_header_definition})),
+                     .exception_kind = FunctionExceptionKind::noexcept_,
+                     .flags = FunctionDefinition::nodiscard_constexpr}),
                 2);
         }
 
@@ -489,9 +489,9 @@ class EnumLowering : public CppIRBuilder {
             .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {switch_stmt(named("value"), cases)}},
-            .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
-        return header_function(add_function(function));
+            .exception_kind = FunctionExceptionKind::noexcept_,
+            .flags = FunctionDefinition::nodiscard_constexpr};
+        return add_function(function);
     }
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {

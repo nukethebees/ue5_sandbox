@@ -8,7 +8,6 @@ namespace lispb::cpp::ir {
 
 struct RawLines {
     std::vector<ioj::IndexSpan> lines;
-    std::vector<ioj::IndexSpan> dependencies;
 };
 
 } // namespace lispb::cpp::ir

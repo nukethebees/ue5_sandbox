@@ -9,7 +9,6 @@ enum class FunctionReceiver : std::uint8_t {
     const_,
     lvalue,
     const_lvalue,
-    rvalue,
     const_rvalue,
     static_
 };

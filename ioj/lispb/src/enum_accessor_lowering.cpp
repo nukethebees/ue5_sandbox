@@ -95,7 +95,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                                                                      : "this auto&&",
                                                            "self")},
                                   .implementation = {.kind = FunctionImplementationKind::body},
-                                  .flags = FunctionDefinition::constexpr_header_definition};
+                                  .flags = FunctionDefinition::constexpr_function};
         return result;
     }
 
@@ -198,7 +198,7 @@ class EnumAccessorLowering : public CppIRBuilder {
             result.implementation.body = {types};
         }
 
-        return header_function(add_function(result));
+        return add_function(result);
     }
 
     auto runtime_function(LoweringContext& ctx,
@@ -234,7 +234,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                         false));
         result.implementation.body = {switch_stmt(named("key"), cases)};
 
-        return header_function(add_function(result));
+        return add_function(result);
     }
 
     std::uint8_t packed_;

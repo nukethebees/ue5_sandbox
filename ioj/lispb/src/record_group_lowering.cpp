@@ -51,20 +51,20 @@ class GroupLowering : public CppIRBuilder {
                     .return_type = named_type(view_name),
                     .implementation = {.kind = FunctionImplementationKind::body,
                                        .body = {return_stmt(init_list(initializers))}},
-                    .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
+                    .exception_kind = FunctionExceptionKind::noexcept_,
                     .receiver =
                         read_only ? FunctionReceiver::const_lvalue : FunctionReceiver::lvalue,
-                    .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
-                result.add(header_function(add_function(method)), 2);
+                    .flags = FunctionDefinition::nodiscard_constexpr};
+                result.add(add_function(method), 2);
             }
 
             // A const lvalue receiver alone also accepts temporaries.
-            result.add(header_function(add_function(
-                           {.name = unpack,
-                            .return_type = std_types().void_,
-                            .implementation = {.kind = FunctionImplementationKind::deleted},
-                            .receiver = FunctionReceiver::const_rvalue})),
-                       2);
+            result.add(
+                add_function({.name = unpack,
+                              .return_type = std_types().void_,
+                              .implementation = {.kind = FunctionImplementationKind::deleted},
+                              .receiver = FunctionReceiver::const_rvalue}),
+                2);
         }
 
         return result.build();

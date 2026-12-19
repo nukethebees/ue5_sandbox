@@ -89,7 +89,6 @@
   (value enum_)
   (value struct_)
   (value namespace_)
-  (value line_directive)
   (value for_stmt)
   (value declaration_macro))
 
@@ -108,9 +107,7 @@
   (member width IntegerWidth)
   (member is_signed bool))
 
-(packed-record FunctionFlags
-  :bits 8
-  (packed-flags is_constexpr is_inline is_nodiscard define_in_header is_noreturn))
+(packed-record FunctionFlags :bits 8 (packed-flags is_constexpr is_nodiscard))
 
 (packed-record CppFileFlags
   :bits 8

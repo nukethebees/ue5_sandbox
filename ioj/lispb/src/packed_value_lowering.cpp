@@ -442,21 +442,21 @@ class PackedEmitter : public CppIRBuilder {
                        std::span<FunctionParameterId const> parameters,
                        Nodes const& body,
                        bool constexpr_ = true) -> NodeId {
-        auto flags{FunctionDefinition::header_definition};
+        FunctionFlags flags;
         flags.set_is_constexpr(constexpr_);
         flags.set_is_nodiscard(result != std_types().void_);
 
-        return header_function(add_function({
+        return add_function({
             .name = this->name(name),
             .return_type = result,
             .return_syntax =
                 result == std_types().void_ ? ReturnSyntax::direct : ReturnSyntax::trailing,
             .parameters = {parameters.begin(), parameters.end()},
             .implementation = {.kind = FunctionImplementationKind::body, .body = body},
-            .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
+            .exception_kind = FunctionExceptionKind::noexcept_,
             .receiver = receiver,
             .flags = flags,
-        }));
+        });
     }
 
     auto emit_function(std::string const& name,
@@ -488,9 +488,9 @@ class PackedEmitter : public CppIRBuilder {
             .kind = FunctionKind::constructor,
             .implementation = {.kind = available ? FunctionImplementationKind::defaulted
                                                  : FunctionImplementationKind::deleted},
-            .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = FunctionDefinition::constexpr_header_definition};
-        return header_function(add_function(fn));
+            .exception_kind = FunctionExceptionKind::noexcept_,
+            .flags = FunctionDefinition::constexpr_function};
+        return add_function(fn);
     }
 
     void comparison(bool defaulted) {
@@ -514,10 +514,10 @@ class PackedEmitter : public CppIRBuilder {
                                                          invoke("value"),
                                                          member_call(named("other"), "value")))}}
                             : FunctionImplementation{.kind = FunctionImplementationKind::defaulted},
-                .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
+                .exception_kind = FunctionExceptionKind::noexcept_,
                 .receiver = FunctionReceiver::const_,
-                .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
-            operators_.push_back(header_function(add_function(fn)));
+                .flags = FunctionDefinition::nodiscard_constexpr};
+            operators_.push_back(add_function(fn));
         }
     }
 
@@ -1049,9 +1049,9 @@ class PackedEmitter : public CppIRBuilder {
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = body,
                                    .initializers = {member_initializer(text("Base"), encoded)}},
-                .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-                .flags = FunctionDefinition::constexpr_header_definition};
-            constructors_.push_back(header_function(add_function(ctor)));
+                .exception_kind = FunctionExceptionKind::noexcept_,
+                .flags = FunctionDefinition::constexpr_function};
+            constructors_.push_back(add_function(ctor));
         }
     }
 

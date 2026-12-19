@@ -113,8 +113,6 @@
     "SOA equivalent accessor requires a member mapping")
   (diagnostic diagnostic_no_arguments soa_equivalent_member_mappings_must_cover_every_column
     "SOA equivalent member mappings must cover every column")
-  (diagnostic diagnostic_no_arguments a_deleted_function_cannot_be_an_out_of_line_definition
-    "A deleted function cannot be an out-of-line definition")
   (diagnostic diagnostic_no_arguments an_unnamed_closure_type_must_be_named_through_its_owning
     "An unnamed closure type must be named through its owning declaration")
   (diagnostic diagnostic_no_arguments cpp_environment_id_capacity_exceeded
@@ -319,8 +317,6 @@
     "Member collides with compact view API: {}")
   (diagnostic diagnostic_string single_allocation_flattened_leaf_name_collision
     "Single-allocation flattened leaf name collision: {}")
-  (diagnostic diagnostic_string function_deleted_function_cannot_be_an_out_of_line_definition
-    "Function '{}' deleted function cannot be an out-of-line definition")
   (diagnostic diagnostic_string duplicate_binding "duplicate binding '{}'")
   (diagnostic diagnostic_string cyclic_definition "cyclic definition '{}'")
   (diagnostic diagnostic_string unbound_symbol "unbound symbol '{}'")

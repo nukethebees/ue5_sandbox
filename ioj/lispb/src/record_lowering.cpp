@@ -85,7 +85,7 @@ class RecordLowering : public CppIRBuilder {
                 .parameters = {parameter(name + " const&", "")},
                 .implementation = {.kind = FunctionImplementationKind::defaulted},
                 .receiver = FunctionReceiver::const_};
-            members.add(header_function(add_function(comparison)));
+            members.add(add_function(comparison));
             members.new_lines(2);
         }
 

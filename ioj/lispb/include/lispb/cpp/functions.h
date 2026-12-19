@@ -1,9 +1,9 @@
 #pragma once
 #include <ioj/index_span.h>
 
-#include <lispb/cpp/function_exception_id.h>
+#include <lispb/cpp/function_body_layout.h>
+#include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_flags.h>
-#include <lispb/cpp/function_formatting.h>
 #include <lispb/cpp/function_implementation_id.h>
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
@@ -24,14 +24,12 @@ struct Functions {
     std::vector<FunctionKind> kind;
     std::vector<ioj::IndexSpan> parameters;
     std::vector<FunctionImplementationId> implementation;
-    std::vector<FunctionExceptionId> exception_specification;
+    std::vector<FunctionExceptionKind> exception_kind;
     std::vector<FunctionReceiver> receiver;
     std::vector<FunctionFlags> flags;
-    std::vector<StringId> export_specifier;
     std::vector<TemplateId> template_declaration;
     std::vector<Expr> requires_clause;
-    std::vector<FunctionFormatting> formatting;
-    std::vector<ioj::IndexSpan> dependencies;
+    std::vector<FunctionBodyLayout> body_layout;
 };
 
 } // namespace lispb::cpp::ir

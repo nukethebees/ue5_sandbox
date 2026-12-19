@@ -80,8 +80,8 @@ class SoaApiLowering : public CppIRBuilder {
                                                      "columns",
                                                      member_call(named("self"), "view")),
                                             return_stmt(value)}},
-                .flags = FunctionDefinition::header_definition};
-            result.add(header_function(add_function(function))).new_lines(1);
+            };
+            result.add(add_function(function)).new_lines(1);
         }
 
         if (soas.mapped[schema]) {
@@ -118,8 +118,8 @@ class SoaApiLowering : public CppIRBuilder {
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = {return_stmt(call(this->name("func"), values))}},
                 .receiver = FunctionReceiver::static_,
-                .flags = FunctionDefinition::header_definition};
-            result.add(header_function(add_function(function))).new_lines(1);
+            };
+            result.add(add_function(function)).new_lines(1);
         }
 
         return result.build();

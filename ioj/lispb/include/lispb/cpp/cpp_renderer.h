@@ -76,7 +76,6 @@ class CppRenderer {
     void collect_template_parameters(EnvironmentId environment, TemplateId declaration);
     auto block_environment(std::span<NodeId const> children,
                            EnvironmentKind kind = EnvironmentKind::block) -> ErrorOr<EnvironmentId>;
-    auto record_environment(std::string_view owner) -> ErrorOr<EnvironmentId>;
     auto initialize_environments(std::span<NodeId const> children) -> DiagnosticId;
     auto type_symbol(CppTypeId type, EnvironmentId environment) -> ErrorOr<SymbolBinding>;
     auto value_symbol(Syntax value) -> ErrorOr<SymbolBinding>;
@@ -154,8 +153,7 @@ class CppRenderer {
                          bool keyword = true) -> DiagnosticId;
     auto append_parameters(std::string& output,
                            std::span<FunctionParameterId const> parameters,
-                           RenderContext const& ctx,
-                           bool defaults) -> DiagnosticId;
+                           RenderContext const& ctx) -> DiagnosticId;
     auto signature(std::uint32_t function_index,
                    RenderContext const& ctx,
                    EnvironmentId& environment) -> ErrorOr<std::string>;

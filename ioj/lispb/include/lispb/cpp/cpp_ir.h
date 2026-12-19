@@ -24,13 +24,8 @@
 #include <lispb/cpp/forward_declarations.h>
 #include <lispb/cpp/function_bodies.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/cpp/function_flags.h>
-#include <lispb/cpp/function_formatting.h>
 #include <lispb/cpp/function_implementation_kind.h>
-#include <lispb/cpp/function_kind.h>
-#include <lispb/cpp/function_nodes.h>
 #include <lispb/cpp/function_parameter_view.h>
-#include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/function_view.h>
 #include <lispb/cpp/functions.h>
 #include <lispb/cpp/if_stmts.h>
@@ -42,7 +37,6 @@
 #include <lispb/cpp/lambda_exprs.h>
 #include <lispb/cpp/line_breaks.h>
 #include <lispb/cpp/line_comments.h>
-#include <lispb/cpp/line_directives.h>
 #include <lispb/cpp/literals.h>
 #include <lispb/cpp/member_exprs.h>
 #include <lispb/cpp/member_initializers.h>
@@ -60,7 +54,6 @@
 #include <lispb/cpp/record_id.h>
 #include <lispb/cpp/record_view.h>
 #include <lispb/cpp/records.h>
-#include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/returns.h>
 #include <lispb/cpp/sizeof_exprs.h>
 #include <lispb/cpp/static_assertions.h>
@@ -81,7 +74,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 
-#include <array>
 #include <concepts>
 #include <cstdint>
 #include <initializer_list>
@@ -129,7 +121,6 @@ class CppIR {
     auto line_comment(std::string_view text) -> NodeId;
     auto block_comment(StringId text) -> NodeId;
     auto block_comment(std::string_view text) -> NodeId;
-    auto line_directive(std::uint32_t line, std::string_view path) -> NodeId;
 
     auto block(std::span<NodeId const> children) -> BlockId;
     auto block(std::initializer_list<NodeId> children) -> BlockId {
@@ -238,64 +229,33 @@ class CppIR {
         return namespace_node(name, std::span<NodeId const>{children});
     }
 
-    auto type_template_parameter(StringId name, CppTypeId default_type = {}, bool pack = false)
-        -> TemplateParameterId;
-    auto value_template_parameter(CppTypeId type,
-                                  StringId name = {},
-                                  Syntax default_value = {},
-                                  bool pack = false) -> TemplateParameterId;
+    auto type_template_parameter(StringId name) -> TemplateParameterId;
+    auto value_template_parameter(CppTypeId type, StringId name = {}) -> TemplateParameterId;
     auto template_declaration(std::span<TemplateParameterId const> parameters) -> TemplateId;
     auto template_declaration(std::initializer_list<TemplateParameterId> parameters) -> TemplateId {
         return template_declaration(std::span<TemplateParameterId const>{parameters});
     }
 
     auto template_specialization() -> TemplateId;
-    // Retain arbitrary parameter-list syntax authored by the source language.
-    auto raw_template_declaration(StringId parameters) -> TemplateId;
 
-    // Require a return type for ordinary functions; constructors and destructors omit it.
-    auto add_function(FunctionDefinition const& definition) -> FunctionId;
-    template <typename... Definitions>
-        requires (std::same_as<std::remove_cvref_t<Definitions>, FunctionDefinition> && ...)
-    auto add_functions(Definitions const&... definitions)
-        -> std::array<FunctionId, sizeof...(Definitions)> {
-        return {add_function(definitions)...};
-    }
+    auto add_function(FunctionDefinition const& definition) -> NodeId;
 
     // Views borrow storage; do not retain them across IR mutations.
     auto get_view(RecordId record) const -> RecordView;
     auto get_view(FunctionId function) const -> FunctionView;
     auto get_view(FunctionParameterId parameter) const -> FunctionParameterView;
 
-    auto parameter(CppTypeId type, StringId name = {}, Syntax default_value = {})
-        -> FunctionParameterId;
-    auto parameter(CppTypeId type, std::string_view name, Syntax default_value = {})
-        -> FunctionParameterId;
-    auto parameter(std::string_view type, std::string_view name = {}, Syntax default_value = {})
-        -> FunctionParameterId;
-    auto member_initializer(StringId member, StringId value) -> MemberInitializerId;
+    auto parameter(CppTypeId type, StringId name = {}) -> FunctionParameterId;
+    auto parameter(CppTypeId type, std::string_view name) -> FunctionParameterId;
+    auto parameter(std::string_view type, std::string_view name = {}) -> FunctionParameterId;
     auto member_initializer(StringId member, Syntax value) -> MemberInitializerId;
 
-    auto raw(StringId value, std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
-    // Interleave authored text fragments with structured substitutions at final emission.
-    auto raw_parts(std::span<Syntax const> parts,
-                   std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
-    auto raw_lines(std::span<StringId const> lines,
-                   std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
-    auto raw(std::string_view value, std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
-    auto raw(std::string_view value, std::initializer_list<TypeDependencyId> dependencies)
-        -> NodeId {
-        return raw(value, std::span<TypeDependencyId const>{dependencies});
-    }
+    auto raw(StringId value) -> NodeId;
+    auto raw_lines(std::span<StringId const> lines) -> NodeId;
+    auto raw(std::string_view value) -> NodeId;
 
     // Require a positive formatting count.
     auto lines(int count) -> NodeId;
-    auto declaration(FunctionId function) -> NodeId;
-    auto header_function(FunctionId function) -> NodeId;
-    auto definition(FunctionId function,
-                    std::optional<CppTypeId> owner = {},
-                    std::optional<ReturnSyntax> syntax = {},
-                    bool header = false) -> NodeId;
 
     // Refer to a local name. Use type_reference with structured CppTypes for qualified symbols.
     auto name(std::string_view value, std::span<TypeDependencyId const> dependencies = {})
@@ -542,14 +502,6 @@ class CppIR {
     ir::TemplateIdExprs template_id_exprs_;
     ir::ParenthesizedExprs parenthesized_exprs_;
 
-    auto validate_function_node(Diagnostics& diagnostics, std::uint32_t index) const
-        -> DiagnosticId;
-    auto function_node(FunctionId function,
-                       std::optional<CppTypeId> owner,
-                       bool declaration,
-                       bool header,
-                       std::optional<ReturnSyntax> return_syntax) -> NodeId;
-
     auto save_nodes(std::span<NodeId const> values) -> ioj::IndexSpan;
     auto save_exprs(std::span<Syntax const> values) -> ioj::IndexSpan;
     auto save_types(std::span<CppTypeId const> values) -> ioj::IndexSpan;
@@ -578,7 +530,6 @@ class CppIR {
     ir::RawLines raw_lines_nodes_;
     std::vector<StringId> raw_lines_;
     ir::LineComments line_comment_nodes_;
-    ir::LineDirectives line_directive_nodes_;
     ir::BlockComments block_comment_nodes_;
 
     ir::Blocks block_nodes_;
@@ -599,7 +550,6 @@ class CppIR {
     ir::UsingDeclarations using_declaration_nodes_;
     ir::InstanceMembers instance_members_;
     ir::ConstexprMembers constexpr_members_;
-    ir::FunctionNodes function_nodes_;
     ir::Enums enum_nodes_;
     ir::Records struct_nodes_;
     ir::Namespaces namespace_nodes_;
@@ -626,7 +576,6 @@ class CppIR {
     ir::SwitchCases cases_;
     ir::Functions functions_;
     ir::FunctionBodies function_bodies_;
-    std::vector<Expr> conditional_noexcept_;
 };
 
 void CppIR::for_each_child(NodeId node, auto&& visit) const {
@@ -649,9 +598,8 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
             visit_range(namespace_nodes_.children[i]);
             break;
         case NodeKind::function: {
-            auto const implementation{functions_.implementation[function_nodes_.function[i].value]};
-            if (!function_nodes_.declaration[i] &&
-                implementation.kind() == FunctionImplementationKind::body) {
+            auto const implementation{functions_.implementation[i]};
+            if (implementation.kind() == FunctionImplementationKind::body) {
                 visit_range(
                     block_nodes_.children[function_bodies_.block[implementation.index()].index()]);
             }

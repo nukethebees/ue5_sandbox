@@ -221,30 +221,4 @@ auto Environments::reference(Diagnostics& diagnostics,
     return ok<Result>(declare(environment, name.back(), declaration));
 }
 
-auto Environments::find_environment(EnvironmentId environment, std::span<StringId const> name) const
-    -> EnvironmentId {
-    assert(!name.empty());
-
-    SymbolBinding result;
-
-    for (auto current{environment}; !current.is_null(); current = parent(current)) {
-        result = find_local(current, name.front());
-        if (!result.declaration.is_null()) {
-            break;
-        }
-    }
-
-    auto const count{name.size()};
-
-    for (std::size_t component{1}; component < count; ++component) {
-        if (result.introduced_scope.is_null()) {
-            return {};
-        }
-
-        result = find_local(result.introduced_scope, name[component]);
-    }
-
-    return result.introduced_scope;
-}
-
 }

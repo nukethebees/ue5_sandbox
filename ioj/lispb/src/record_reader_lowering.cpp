@@ -293,16 +293,15 @@ class RecordReaderLowering : public CppIRBuilder {
                 condition, block({expr_stmt(call(named("check"), group.checks))}), {}, true));
         }
 
-        return header_function(add_function({
+        return add_function({
             .name = name("checks"),
             .return_type = std_types().void_,
             .parameters = {parameter("auto&&", "check")},
             .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
             .receiver = FunctionReceiver::static_,
-            .flags = FunctionDefinition::header_definition,
             .template_declaration = template_declaration(
                 {value_template_parameter(std_types().size_t, store_text("I"))}),
-        }));
+        });
     }
 
     auto construction(LoweringContext& ctx, std::span<RecordArgument const> fields) -> NodeId {
@@ -329,7 +328,7 @@ class RecordReaderLowering : public CppIRBuilder {
             {type_reference(value_type)},
             {named("ctx"), factory})};
 
-        return header_function(add_function({
+        return add_function({
             .name = name("construct"),
             .return_type =
                 template_type(named_type("ioj::s7::ReadResult", NameOrigin::global), {value_type}),
@@ -337,8 +336,7 @@ class RecordReaderLowering : public CppIRBuilder {
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(construct)}},
             .receiver = FunctionReceiver::static_,
-            .flags = FunctionDefinition::header_definition,
-        }));
+        });
     }
 };
 
