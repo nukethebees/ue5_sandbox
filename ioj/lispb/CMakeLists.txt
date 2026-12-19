@@ -224,12 +224,6 @@ set(sandbox_code
   ${schema}/level-definition.lispb
   ${schema}/batch-game.lispb
   ${schema}/sandbox-ismc.lispb
-  ${schema}/phase-interface.lispb
-  ${schema}/player-facades.lispb
-  ${schema}/lasers-facades.lispb
-  ${schema}/capital-ships-facades.lispb
-  ${schema}/fighters-facades.lispb
-  ${schema}/turrets-facades.lispb
   ${schema}/settings.lispb
   lispb/entries/sandbox-code.lispb
 )
