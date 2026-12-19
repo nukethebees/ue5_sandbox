@@ -1,6 +1,6 @@
-(import common-scalars u-int8 int32)
+(import common-scalars uint8 int32)
 
-(record odd-bytes (member first u-int8) (member second u-int8) (member third u-int8))
+(record odd-bytes (member first uint8) (member second uint8) (member third uint8))
 (record aligned32 (member value int32 :default 32))
 (record aligned64 (member value int32 :default 64))
 (record aligned256 (member value int32 :default 256))

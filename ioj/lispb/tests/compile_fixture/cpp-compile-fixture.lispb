@@ -1,4 +1,4 @@
-(import common-scalars float32 int64 int32 u-int8 u-int16)
+(import common-scalars float32 int64 int32 uint8 uint16)
 
 (enum action
   :bit-width 3
@@ -124,8 +124,8 @@
   (member high packed-byte-high-encoding))
 (integer-scalar network-header-version-encoding :bit-width 4)
 (packed-record network-header
-  (member length u-int16)
-  (member kind u-int8)
+  (member length uint16)
+  (member kind uint8)
   (member version network-header-version-encoding))
 (integer-scalar packed-wide-value-encoding :minimum 0 :maximum 18446744073709551615)
 (packed-record packed-wide (member value packed-wide-value-encoding))

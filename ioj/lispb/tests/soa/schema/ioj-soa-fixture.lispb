@@ -1,8 +1,8 @@
-(import common-scalars u-int32 float32 int32 u-int8)
+(import common-scalars uint32 float32 int32 uint8)
 (import soa-types aligned256 aligned32 aligned64 odd-bytes)
 (import sandbox-types ioj-vector-3f)
 
-(table counts (column count u-int32))
+(table counts (column count uint32))
 (record pair (member x float32) (member y float32))
 (record node (member next (type-ref node :form pointer)) (member weight float32))
 (record first (member other (type-ref second :form pointer)))
@@ -19,7 +19,7 @@
 (table vector-groups (column starts vectors) (column ends vectors))
 (table single-rows (column values int32) (column positions vectors) (column velocities vectors))
 (table single-alignment-rows
-  (column bytes u-int8)
+  (column bytes uint8)
   (column odd odd-pairs)
   (column aligned32 aligned32)
   (column nested vector-groups)
