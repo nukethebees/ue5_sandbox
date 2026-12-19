@@ -24,7 +24,7 @@ struct LevelDefinitionComponents {
     std::optional<LevelCameraDefinition> camera{};
     LogicDefinition logic{};
     std::vector<EntitySpawnDefinition> entities{};
-    std::vector<WorldAABB> static_collision{};
+    std::vector<WorldAabb> static_collision{};
     std::vector<MinePlacement> mines{};
     std::vector<Minefield> minefields{};
     settings::Settings settings{};

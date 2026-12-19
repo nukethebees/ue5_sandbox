@@ -174,7 +174,7 @@ namespace {
 void update_turn(FlightInputState const& flight,
                  LogicalInputState& state,
                  ControlsSettings const& controls) {
-    auto& turn{state.axes_2d[Axis2DAction::FlightTurn]};
+    auto& turn{state.axes_2d[Axis2dAction::FlightTurn]};
     if (state.held.hold_to_steer()) {
         auto direction{state.pointer_steering};
         direction.x() += flight.keyboard_turn.x();
@@ -263,7 +263,7 @@ void FlightInputState::axis(LogicalInputState& state,
     auto const strongest{std::abs(gamepad_acceleration) > std::abs(keyboard_mouse_acceleration)
                              ? gamepad_acceleration
                              : keyboard_mouse_acceleration};
-    state.axes_1d[Axis1DAction::Accelerate] = std::clamp(strongest, 0.f, 1.f);
+    state.axes_1d[Axis1dAction::Accelerate] = std::clamp(strongest, 0.f, 1.f);
     for (auto binding : flight_binding_details::stick_bindings) {
         if (controls.bindings[binding.mapping] == key) {
             (binding.component == FlightAxis::Yaw ? gamepad_turn.x() : gamepad_turn.y()) = position;
@@ -286,7 +286,7 @@ void FlightInputState::reset(LogicalInputState& state) {
     }
     *this = {};
     state.pointer_steering = {};
-    state.axes_1d[Axis1DAction::Accelerate] = {};
-    state.axes_2d[Axis2DAction::FlightTurn] = {};
+    state.axes_1d[Axis1dAction::Accelerate] = {};
+    state.axes_2d[Axis2dAction::FlightTurn] = {};
 }
 }

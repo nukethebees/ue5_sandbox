@@ -171,7 +171,7 @@ void InputSystem::release_context() {
     routed_buttons_.clear();
     repeat_delays_ = {};
     observer_.look = ObserverLookMode::Pointer;
-    state_.axes_2d[Axis2DAction::ObserverLookDelta] = {};
+    state_.axes_2d[Axis2dAction::ObserverLookDelta] = {};
 }
 void InputSystem::synchronize(InputRoute route, MenuInputMode mode) {
     if (mode != menu_mode_) {
@@ -437,7 +437,7 @@ void InputSystem::apply_motion(Vector2f delta) {
     if (route_.context == InputContext::Gameplay) {
         flight_.pointer(state_, delta, controls_);
     } else if (observer_.look == ObserverLookMode::Camera) {
-        auto& look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
+        auto& look{state_.axes_2d[Axis2dAction::ObserverLookDelta]};
         look.x() += delta.x();
         look.y() -= delta.y();
     }
@@ -557,7 +557,7 @@ void InputSystem::repeat_navigation(double seconds) {
 auto InputSystem::observer_input() const -> ObserverInput {
     assert(route_.context == InputContext::Observer);
     auto const& held{state_.held};
-    auto const look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
+    auto const look{state_.axes_2d[Axis2dAction::ObserverLookDelta]};
     auto const speed{std::min(observer_.speed * (held.observer_fast() ? 4.f : 1.f),
                               observer_settings_.max_speed.get())};
     return {float(held.observer_right() - held.observer_left()),
@@ -594,7 +594,7 @@ auto InputSystem::ship_input() -> sim::player::PlayerInputFrame {
                 break;
         }
     }
-    auto const turn{state_.axes_2d[Axis2DAction::FlightTurn]};
-    return {ship_events_, turn.y(), turn.x(), state_.axes_1d[Axis1DAction::Accelerate]};
+    auto const turn{state_.axes_2d[Axis2dAction::FlightTurn]};
+    return {ship_events_, turn.y(), turn.x(), state_.axes_1d[Axis1dAction::Accelerate]};
 }
 }

@@ -49,7 +49,7 @@ class LevelDefinition {
     }
     auto mines() const -> std::span<MinePlacement const> { return mines_; }
     auto minefields() const -> std::span<Minefield const> { return minefields_; }
-    [[nodiscard]] auto static_collision() const -> std::span<WorldAABB const> {
+    [[nodiscard]] auto static_collision() const -> std::span<WorldAabb const> {
         return static_collision_;
     }
     [[nodiscard]] auto settings() const -> settings::Settings const& { return settings_; }
@@ -65,7 +65,7 @@ class LevelDefinition {
     std::optional<LevelCameraDefinition> camera_;
     LogicDefinition logic_;
     std::vector<EntitySpawnDefinition> entities_;
-    std::vector<WorldAABB> static_collision_;
+    std::vector<WorldAabb> static_collision_;
     std::vector<MinePlacement> mines_;
     std::vector<Minefield> minefields_;
     settings::Settings settings_;

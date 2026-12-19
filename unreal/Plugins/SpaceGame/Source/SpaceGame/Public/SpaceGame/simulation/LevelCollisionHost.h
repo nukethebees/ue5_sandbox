@@ -25,7 +25,7 @@ struct SPACEGAME_API FLevelCollisionHost {
     static auto extract_entity_bounds(EntityMeshes const& meshes) -> FEntityBoundsExtractionResult;
     static auto exports_actor(AActor const& actor, FCollisionGridConfig const& config) -> bool;
     static auto export_static_collision(ULevel const& level, FCollisionGridConfig const& config)
-        -> std::expected<std::vector<WorldAABB>, FString>;
+        -> std::expected<std::vector<WorldAabb>, FString>;
 };
 }
 #endif

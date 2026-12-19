@@ -32,7 +32,7 @@ struct LevelInput {
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
     ioj::settings::Settings settings{};
     LogicDefinition logic{};
-    std::vector<ioj::WorldAABB> static_collision{};
+    std::vector<ioj::WorldAabb> static_collision{};
     std::vector<ioj::levels::MinePlacement> mines{};
     std::vector<ioj::levels::Minefield> minefields{};
     std::vector<ioj::levels::EntitySpawnDefinition> entities{};

@@ -45,16 +45,16 @@ void apply_rendering_effect(TCHAR const* default_feature_name,
 
 auto engine_anti_aliasing_method(GameAntiAliasingMethod const method) -> int32 {
     switch (method) {
-        case GameAntiAliasingMethod::FXAA: {
+        case GameAntiAliasingMethod::Fxaa: {
             return AAM_FXAA;
         }
-        case GameAntiAliasingMethod::TAA: {
+        case GameAntiAliasingMethod::Taa: {
             return AAM_TemporalAA;
         }
-        case GameAntiAliasingMethod::TSR: {
+        case GameAntiAliasingMethod::Tsr: {
             return AAM_TSR;
         }
-        case GameAntiAliasingMethod::SMAA: {
+        case GameAntiAliasingMethod::Smaa: {
             return AAM_SMAA;
         }
         default: {
@@ -70,7 +70,7 @@ void USpaceGameUserSettings::ApplyNonResolutionSettings() {
 
     set_console_variable(TEXT("r.AntiAliasingMethod"),
                          engine_anti_aliasing_method(anti_aliasing_method()));
-    if (anti_aliasing_method() == GameAntiAliasingMethod::SMAA) {
+    if (anti_aliasing_method() == GameAntiAliasingMethod::Smaa) {
         set_console_variable(TEXT("r.SMAA.Quality"), ScalabilityQuality.AntiAliasingQuality);
     }
     apply_rendering_effect(TEXT("r.DefaultFeature.Bloom"), TEXT("r.BloomQuality"), bloom_enabled_);

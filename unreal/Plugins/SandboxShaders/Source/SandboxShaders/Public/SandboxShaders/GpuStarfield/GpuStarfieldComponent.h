@@ -33,10 +33,11 @@ class SANDBOXSHADERS_API UGpuStarfieldComponent final : public UPrimitiveCompone
   public:
     UGpuStarfieldComponent();
 
-    auto settings() const noexcept -> starfield::Settings const& { return settings_; }
+    auto settings() const noexcept -> starfield::StarfieldSettings const& { return settings_; }
 
     // Settings must come from the validated native starfield resolver.
-    void apply_settings(starfield::Settings const& settings, FGpuStarfieldColours const& colours);
+    void apply_settings(starfield::StarfieldSettings const& settings,
+                        FGpuStarfieldColours const& colours);
 
     FPrimitiveSceneProxy* CreateSceneProxy() override;
     FBoxSphereBounds CalcBounds(FTransform const& local_to_world) const override;
@@ -47,7 +48,7 @@ class SANDBOXSHADERS_API UGpuStarfieldComponent final : public UPrimitiveCompone
     UPROPERTY()
     TObjectPtr<UMaterialInterface> material_;
 
-    starfield::Settings settings_;
+    starfield::StarfieldSettings settings_;
     FGpuStarfieldColours colours_;
     bool has_settings_{false};
 };

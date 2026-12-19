@@ -123,14 +123,14 @@ struct SpatialQueryManager {
     // Collision and spatial-index lifecycle
     /* **************************************** */
     void set_static_collision(
-        collision::WorldAABBs bounds,
+        collision::WorldAabbs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
     void refresh_spatial_index(EntityTables const& tables);
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
-    auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
+    auto static_collision_bounds() const -> collision::WorldAabbs::CompactConstView;
   private:
     using AabbIndex = std::uint16_t;
     using CellEntryOffset = std::uint32_t;
@@ -172,9 +172,9 @@ struct SpatialQueryManager {
     void write_entity_bounds(collision::entity_cell_data::View const& output,
                              collision::EntityAabbRow output_row,
                              EntityId id,
-                             WorldAABB bounds);
+                             WorldAabb bounds);
 
-    auto count_overlaps(WorldAABB const& query_bounds,
+    auto count_overlaps(WorldAabb const& query_bounds,
                         collision::CellCoordBounds cells,
                         EntityId ignored_entity) const -> collision::OverlapEntryCount;
 
@@ -194,14 +194,14 @@ struct SpatialQueryManager {
     std::pmr::vector<collision::CellIndex> dynamic_non_empty_cell_indices_;
 
     std::pmr::vector<EntityId> dynamic_entities_;
-    collision::WorldAABBs dynamic_aabbs_;
+    collision::WorldAabbs dynamic_aabbs_;
 
     collision::EntityCellData entity_cell_data_;
 
     /* **************************************** */
     // Static geometry
     /* **************************************** */
-    collision::WorldAABBs static_aabbs_;
+    collision::WorldAabbs static_aabbs_;
 
     std::pmr::vector<std::uint32_t> static_cell_offsets_;
     std::pmr::vector<AabbIndex> static_aabb_indices_;

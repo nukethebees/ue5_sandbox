@@ -12,6 +12,6 @@ void LogicalInputState::button(DigitalAction action, ButtonState edge) {
 
 void LogicalInputState::begin_frame() {
     transitions.clear();
-    axes_2d[Axis2DAction::ObserverLookDelta] = {};
+    axes_2d[Axis2dAction::ObserverLookDelta] = {};
 }
 }

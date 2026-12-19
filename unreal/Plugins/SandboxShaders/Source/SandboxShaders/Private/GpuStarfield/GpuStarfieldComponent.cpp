@@ -54,7 +54,7 @@ struct FGpuStarfieldRenderParameters {
     float render_haze{0.0f};
 };
 
-auto make_render_parameters(ioj::starfield::Settings const& settings,
+auto make_render_parameters(ioj::starfield::StarfieldSettings const& settings,
                             ioj::FGpuStarfieldColours const& colours)
     -> FGpuStarfieldRenderParameters {
     auto const& star{settings.star};
@@ -328,7 +328,7 @@ IMPLEMENT_GLOBAL_SHADER(FGpuStarfieldGenerationCS,
                         SF_Compute);
 
 void generate_stars(FRHICommandListImmediate& command_list,
-                    ioj::starfield::Settings const& settings,
+                    ioj::starfield::StarfieldSettings const& settings,
                     TRefCountPtr<FRDGPooledBuffer>& star_buffer) {
     FRDGBuilder graph{command_list};
     auto const count{settings.generation.star_count};
@@ -490,7 +490,7 @@ UGpuStarfieldComponent::UGpuStarfieldComponent() {
     }
 }
 
-void UGpuStarfieldComponent::apply_settings(starfield::Settings const& settings,
+void UGpuStarfieldComponent::apply_settings(starfield::StarfieldSettings const& settings,
                                             FGpuStarfieldColours const& colours) {
     auto const& generation{settings.generation};
     auto const& star{settings.star};

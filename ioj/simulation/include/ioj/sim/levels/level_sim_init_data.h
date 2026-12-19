@@ -35,7 +35,7 @@ struct LevelSimInitData {
         : level_events{memory}
         , conditions{memory}
         , timers{memory}
-        , collision{.static_bounds = collision::WorldAABBs{memory}} {}
+        , collision{.static_bounds = collision::WorldAabbs{memory}} {}
 
     settings::EntityLimits entity_limits{};
     settings::TickSettings clock_settings{};

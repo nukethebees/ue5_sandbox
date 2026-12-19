@@ -24,8 +24,8 @@ struct LogicalInputState {
 
     std::pmr::vector<ActionTransition> transitions;
     Vector2f pointer_steering{};
-    EnumArray<Vector2f, Axis2DAction> axes_2d;
-    EnumArray<float, Axis1DAction> axes_1d;
+    EnumArray<Vector2f, Axis2dAction> axes_2d;
+    EnumArray<float, Axis1dAction> axes_1d;
     DigitalActions held;
 };
 }

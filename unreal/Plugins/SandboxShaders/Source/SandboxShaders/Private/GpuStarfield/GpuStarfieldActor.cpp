@@ -71,7 +71,7 @@ void AGpuStarfieldActor::load_preview_settings() {
 
 #endif
 
-void AGpuStarfieldActor::set_starfield_settings(starfield::Settings const& settings) {
+void AGpuStarfieldActor::set_starfield_settings(starfield::StarfieldSettings const& settings) {
     starfield_component_->apply_settings(settings, colours);
 }
 

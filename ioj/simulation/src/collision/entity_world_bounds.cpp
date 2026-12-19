@@ -8,7 +8,7 @@ namespace ioj::sim::collision {
 auto make_entity_world_bounds(EntityAABBs const& bounds,
                               EntityType const type,
                               Vector3f const position,
-                              Quaternion4f const orientation) noexcept -> WorldAABB {
+                              Quaternion4f const orientation) noexcept -> WorldAabb {
     auto const centre{position + rotate_vector(orientation, bounds.centre(type))};
     auto const local_extent{bounds.half_extents(type)};
     auto const extent{abs(rotate_vector(orientation, Vector3f{local_extent.x(), 0.0f, 0.0f})) +

@@ -397,7 +397,7 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
 /* **************************************** */
 // Collision and spatial-index lifecycle
 /* **************************************** */
-void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
+void SpatialQueryManager::set_static_collision(collision::WorldAabbs bounds,
                                                std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::rebuild_static_grid");
 
@@ -622,7 +622,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
 void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View const& output,
                                               collision::EntityAabbRow const output_row,
                                               EntityId const id,
-                                              WorldAABB const bounds) {
+                                              WorldAabb const bounds) {
     auto const spec{grid_spec()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
@@ -666,7 +666,7 @@ void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View 
     }
 }
 
-auto SpatialQueryManager::count_overlaps(WorldAABB const& query_bounds,
+auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                                          collision::CellCoordBounds const cells,
                                          EntityId const ignored_entity) const
     -> collision::OverlapEntryCount {
@@ -783,7 +783,7 @@ auto SpatialQueryManager::entity_collision_bounds() const
 }
 
 auto SpatialQueryManager::static_collision_bounds() const
-    -> collision::WorldAABBs::CompactConstView {
+    -> collision::WorldAabbs::CompactConstView {
     return static_aabbs_.const_view();
 }
 

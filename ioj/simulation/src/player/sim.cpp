@@ -84,7 +84,7 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
     reset_speed_responses(0.f);
 
-    set_laser_mode(LaserFiringState::idle);
+    set_laser_mode(LaserFiringState::Idle);
     switch (spawn.laser_trigger_mode) {
         default: {
             fatal_error("Invalid player laser trigger mode.");
@@ -166,12 +166,12 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
                 secondary_fire_ = SecondaryFire::Requested;
                 continue;
             case PlayerInputKind::FirePressed:
-                set_laser_mode(LaserFiringState::burst);
+                set_laser_mode(LaserFiringState::Burst);
                 lasers_fired_this_burst = 0;
                 laser_cooldown_ = 0;
                 continue;
             case PlayerInputKind::FireReleased:
-                set_laser_mode(LaserFiringState::idle);
+                set_laser_mode(LaserFiringState::Idle);
                 continue;
         }
 
@@ -381,16 +381,16 @@ void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
 void Sim::update_laser_firing() {
     auto const cooldown_finished{laser_cooldown_ == 0};
     switch (laser_firing_mode) {
-        case LaserFiringState::idle: {
+        case LaserFiringState::Idle: {
             break;
         }
-        case LaserFiringState::burst: {
+        case LaserFiringState::Burst: {
             if (cooldown_finished) {
                 fire_laser();
                 laser_cooldown_ = laser_cooldown_period_;
 
                 if (lasers_fired_this_burst >= lasers_per_burst) {
-                    set_laser_mode(LaserFiringState::idle);
+                    set_laser_mode(LaserFiringState::Idle);
                 }
             }
             break;

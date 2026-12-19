@@ -50,7 +50,7 @@ struct SettingsValues {
     sim::OverlapResponseConfig collision_grid{};
     sim::HudSettings hud{};
     Presentation presentation{};
-    ioj::starfield::Settings starfield{};
+    ioj::starfield::StarfieldSettings starfield{};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

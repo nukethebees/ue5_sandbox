@@ -101,7 +101,7 @@ struct Sim {
     CooldownTicks missile_cooldown_{};
     std::int32_t lasers_fired_this_burst{0};
     std::int32_t lasers_per_burst{3};
-    LaserFiringState laser_firing_mode{LaserFiringState::idle};
+    LaserFiringState laser_firing_mode{LaserFiringState::Idle};
   private:
     /* **************************************** */
     // Tick phases

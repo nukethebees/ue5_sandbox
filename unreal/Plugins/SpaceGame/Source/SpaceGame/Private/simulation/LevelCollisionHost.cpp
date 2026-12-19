@@ -154,8 +154,8 @@ auto FLevelCollisionHost::exports_actor(AActor const& actor, FCollisionGridConfi
 
 auto FLevelCollisionHost::export_static_collision(ULevel const& level,
                                                   FCollisionGridConfig const& config)
-    -> std::expected<std::vector<WorldAABB>, FString> {
-    std::vector<WorldAABB> boxes;
+    -> std::expected<std::vector<WorldAabb>, FString> {
+    std::vector<WorldAabb> boxes;
     for (auto const& actor : level.Actors) {
         if (!IsValid(actor) || !exports_actor(*actor, config)) {
             continue;
@@ -197,7 +197,7 @@ auto FLevelCollisionHost::export_static_collision(ULevel const& level,
         }
     }
 
-    std::ranges::sort(boxes, {}, [](WorldAABB const& box) {
+    std::ranges::sort(boxes, {}, [](WorldAabb const& box) {
         return std::array{
             box.min.x(), box.min.y(), box.min.z(), box.max.x(), box.max.y(), box.max.z()};
     });

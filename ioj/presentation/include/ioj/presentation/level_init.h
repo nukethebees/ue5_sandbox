@@ -19,7 +19,7 @@ struct LevelPresentationSetup {
     levels::ControlContext control_context;
     levels::PresentationMode presentation_mode;
     settings::Presentation presentation;
-    starfield::Settings starfield;
+    starfield::StarfieldSettings starfield;
     EntityOverlayHealthMaximums health_maximums;
     std::int32_t laser_reserve;
 };

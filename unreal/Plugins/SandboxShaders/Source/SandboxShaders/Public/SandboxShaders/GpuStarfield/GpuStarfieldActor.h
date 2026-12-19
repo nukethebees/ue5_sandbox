@@ -17,7 +17,7 @@ class SANDBOXSHADERS_API AGpuStarfieldActor : public AActor {
   public:
     AGpuStarfieldActor();
 
-    void set_starfield_settings(starfield::Settings const& settings);
+    void set_starfield_settings(starfield::StarfieldSettings const& settings);
 
 #if WITH_EDITOR
     void PostRegisterAllComponents() override;
