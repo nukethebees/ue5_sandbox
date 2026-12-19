@@ -287,12 +287,12 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
 }
 
 auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword context)
-    -> ErrorOr<std::optional<SchemaInitializer>> {
-    using Result = ErrorOr<std::optional<SchemaInitializer>>;
+    -> ErrorOr<SchemaInitializer> {
+    using Result = ErrorOr<SchemaInitializer>;
 
     auto const form{fields.optional(P::default_)};
     if (!form) {
-        return ok<Result>(std::optional<SchemaInitializer>{});
+        return ok<Result>(SchemaInitializer{});
     }
 
     auto& values{semantic.initializers};
@@ -300,7 +300,7 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
 
-        return SchemaInitializer{kind, index, forms.span(tokens, *form)};
+        return SchemaInitializer{kind, index};
     };
 
     if (tokens.kind(forms.token(*form)) == TokenKind::raw_literal) {
@@ -340,13 +340,11 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword c
             return ok<Result>(add(InitializerKind::string, values.texts, evaluator.string(id)));
         case ValueKind::boolean:
             return ok<Result>(SchemaInitializer{InitializerKind::boolean,
-                                                static_cast<std::uint32_t>(evaluator.boolean(id)),
-                                                forms.span(tokens, *form)});
+                                                static_cast<std::uint32_t>(evaluator.boolean(id))});
         case ValueKind::syntax:
             if (context == P::member && forms.is_bare(tokens, evaluator.quoted(id)) &&
                 tokens.keyword(forms.token(evaluator.quoted(id))) == P::default_) {
-                return ok<Result>(
-                    SchemaInitializer{InitializerKind::type_default, 0, forms.span(tokens, *form)});
+                return ok<Result>(SchemaInitializer{InitializerKind::type_default});
             }
 
             if (context == P::s7) {
@@ -704,11 +702,7 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner,
     }
 
     if (!packed) {
-        auto value{analyze_initializer(*fields, P::member)};
-        RETURN_IF_ERROR(value);
-        if (*value) {
-            records.initializer[record_id] = **value;
-        }
+        ASSIGN_OR_RETURN(records.initializer[record_id], analyze_initializer(*fields, P::member));
     }
 
     auto boolean_or_result{boolean_or(*fields, P::inline_members)};
@@ -1199,12 +1193,12 @@ auto SchemaAnalyzer::analyze_external(FormId form, TypeId id) -> DiagnosticId {
         RETURN_IF_ERROR(options);
         auto value{analyze_initializer(*options, P::s7)};
         RETURN_IF_ERROR(value);
-        if (!*value) {
+        if (value->kind == InitializerKind::absent) {
             return diagnostics.add<DiagnosticKind::type_s7_requires_default>(
                 forms.token_span(tokens, child.form));
         }
 
-        default_value = **value;
+        default_value = *value;
     }
 
     return {};

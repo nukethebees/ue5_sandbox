@@ -2,7 +2,6 @@
 
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/source_span.h>
 
 #include <cstdint>
 #include <vector>
@@ -22,7 +21,6 @@ enum class InitializerKind : std::uint8_t {
 struct SchemaInitializer {
     InitializerKind kind{};
     std::uint32_t index{};
-    lispb::SourceSpan span{};
 };
 
 struct InitializerValues {

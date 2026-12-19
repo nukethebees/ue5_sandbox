@@ -121,7 +121,7 @@ struct SchemaAnalyzer {
 
     auto analyze_type_expression(FormId form) -> ErrorOr<TypeExpression>;
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
-        -> ErrorOr<std::optional<SchemaInitializer>>;
+        -> ErrorOr<SchemaInitializer>;
 
     auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
