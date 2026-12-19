@@ -112,14 +112,13 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     constructor = 94,
     positional = 95,
     reader_includes = 96,
-    group = 97,
-    code = 98,
-    pointer = 99,
-    reference = 100,
-    line_length = 101,
-    indent_width = 102,
-    true_ = 103,
-    false_ = 104,
+    code = 97,
+    pointer = 98,
+    reference = 99,
+    line_length = 100,
+    indent_width = 101,
+    true_ = 102,
+    false_ = 103,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -262,12 +261,6 @@ using ioj::to_serialized_string;
                 case 'f': {
                     if (value == "false") {
                         return LanguageKeyword::false_;
-                    }
-                    return std::nullopt;
-                }
-                case 'g': {
-                    if (value == "group") {
-                        return LanguageKeyword::group;
                     }
                     return std::nullopt;
                 }
@@ -1120,14 +1113,12 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
     is_schema_enum_helper_string_conversion(LanguageKeyword const value) noexcept {
     return value >= LanguageKeyword::to_string && value <= LanguageKeyword::to_serialized_string;
 }
-inline constexpr std::array<LanguageKeyword, 4ULL>
-    language_keyword_schema_record_declarations_values{LanguageKeyword::member,
-                                                       LanguageKeyword::projections,
-                                                       LanguageKeyword::constructor,
-                                                       LanguageKeyword::group};
+inline constexpr std::array<LanguageKeyword, 3ULL>
+    language_keyword_schema_record_declarations_values{
+        LanguageKeyword::member, LanguageKeyword::projections, LanguageKeyword::constructor};
 [[nodiscard]] constexpr bool is_schema_record_declarations(LanguageKeyword const value) noexcept {
     return value == LanguageKeyword::member || value == LanguageKeyword::projections ||
-           value == LanguageKeyword::constructor || value == LanguageKeyword::group;
+           value == LanguageKeyword::constructor;
 }
 inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_soa_declarations_values{
     LanguageKeyword::column};
@@ -1197,13 +1188,13 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "serialized-string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
     "previous\000public\000private\000type-"
     "ref\000member\000column\000projections\000cpp\000s7\000exclude\000all\000constructor\000positi"
-    "onal\000reader-includes\000group\000code\000pointer\000reference\000line-length\000indent-"
+    "onal\000reader-includes\000code\000pointer\000reference\000line-length\000indent-"
     "width\000true\000false",
-    std::array<std::uint16_t, 106>{
-        0,   2,   4,   6,   8,   14,  25,  33,  50,  54,  63,  70,  77,  84,   93,   100, 111, 115,
-        120, 135, 149, 154, 162, 168, 173, 188, 195, 209, 215, 228, 234, 239,  256,  273, 290, 297,
-        302, 311, 321, 331, 336, 341, 355, 366, 372, 378, 386, 398, 411, 422,  428,  448, 466, 482,
-        489, 496, 518, 525, 533, 548, 562, 570, 578, 588, 597, 609, 617, 626,  634,  643, 659, 668,
-        684, 701, 705, 712, 730, 740, 758, 779, 800, 807, 817, 828, 843, 850,  858,  867, 874, 881,
-        893, 897, 900, 908, 912, 924, 935, 951, 957, 962, 970, 980, 992, 1005, 1010, 1016}}};
+    std::array<std::uint16_t, 105>{
+        0,   2,   4,   6,   8,   14,  25,  33,  50,  54,  63,  70,  77,  84,   93,  100, 111, 115,
+        120, 135, 149, 154, 162, 168, 173, 188, 195, 209, 215, 228, 234, 239,  256, 273, 290, 297,
+        302, 311, 321, 331, 336, 341, 355, 366, 372, 378, 386, 398, 411, 422,  428, 448, 466, 482,
+        489, 496, 518, 525, 533, 548, 562, 570, 578, 588, 597, 609, 617, 626,  634, 643, 659, 668,
+        684, 701, 705, 712, 730, 740, 758, 779, 800, 807, 817, 828, 843, 850,  858, 867, 874, 881,
+        893, 897, 900, 908, 912, 924, 935, 951, 956, 964, 974, 986, 999, 1004, 1010}}};
 } // namespace ioj

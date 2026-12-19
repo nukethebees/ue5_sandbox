@@ -6,7 +6,6 @@
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
-#include <cctype>
 #include <cstddef>
 #include <format>
 #include <string>
@@ -72,26 +71,6 @@ auto snake_case_type_name(std::string_view const name, bool const strip_unreal_p
 
 auto soa_namespace_name(std::string_view name) -> std::string {
     return snake_case(name, true);
-}
-
-auto title_case_identifier(std::string_view const identifier) -> std::string {
-    std::string result;
-    result.reserve(identifier.size());
-    bool capitalize{true};
-
-    for (auto const character : identifier) {
-        if (character == '_') {
-            capitalize = true;
-            continue;
-        }
-
-        result.push_back(
-            capitalize ? static_cast<char>(std::toupper(static_cast<unsigned char>(character)))
-                       : character);
-        capitalize = false;
-    }
-
-    return result;
 }
 
 auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declaration)

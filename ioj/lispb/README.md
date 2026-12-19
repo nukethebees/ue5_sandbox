@@ -143,6 +143,8 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/sandbox-types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
 
+Use `:inline-members true` on a packed options member to expose its fields by name in the parent’s Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
+
 Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use schema field names, including flattened packed fields. Positional records require every visible field.
 
 The top-level `(s7-constructors "LevelScripts/Libraries/constructors.scm")` form publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
@@ -159,18 +161,6 @@ Each vector stores the tag followed by visible fields in declaration order. The 
 ```
 
 The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag`. [Flight bindings](../../lispb/schema/player-input.lispb)
-
-## Record groups
-
-`(group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)` generates `unpack_mouse()`. List existing fields in binding order. Groups may overlap. Each field keeps its original storage.
-
-```cpp
-auto [sensitivity, pitch, yaw]{controls.unpack_mouse()};
-sensitivity = 0.75f;
-pitch = true;
-```
-
-An ordinary field binds by reference. A mutable packed flag binds through a proxy that reads and writes its bit. Keep the bindings within the record’s lifetime. Use `:inline-members true` on a packed options member to expose its flags by name in parent groups and Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
 
 ## Packed values
 

@@ -7,7 +7,6 @@
 #include <lispb/error_or.h>
 #include <lispb/index.h>
 #include <lispb/indexed_column.h>
-#include <lispb/record_fields.h>
 #include <lispb/type_expressions.h>
 
 #include <map>
@@ -22,18 +21,6 @@ class TypeGraph;
 
 namespace lispb::cpp {
 class CppTypes;
-
-struct GroupFieldPath : RecordFieldPath {
-    std::string accessor;
-    TypeId logical_type;
-};
-
-struct ResolvedGroup {
-    std::string view;
-    std::string const_view;
-    std::string unpack;
-    std::vector<GroupFieldPath> fields;
-};
 
 struct ReaderInclude {
     StringId header;
@@ -68,7 +55,6 @@ struct CppExport {
     std::map<TypeId, Representation> representations;
     IndexedColumn<ResolvedHeader, OneBasedIndex<HeaderId>> headers;
     std::map<TypeId, PackedProjection> packed;
-    std::map<TypeId, std::vector<ResolvedGroup>> groups;
     std::map<TypeId, std::vector<ReaderInclude>> reader_includes;
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
@@ -103,8 +89,6 @@ struct CppExport {
 
 auto storage_bits(BitLayout const& layout) -> std::uint32_t;
 auto read_only(BitLayout const& layout, TypeId type, BitPlacement const& placement) -> bool;
-auto project_packed(Diagnostics& diagnostics,
-                    TypeGraph const& graph,
-                    SemanticModel const& semantic,
-                    CppExport& output) -> DiagnosticId;
+auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
+    -> DiagnosticId;
 }

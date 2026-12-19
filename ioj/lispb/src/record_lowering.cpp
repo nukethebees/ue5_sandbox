@@ -3,7 +3,6 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include "record_group_lowering.h"
 #include "record_reader_lowering.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -49,7 +48,6 @@ class RecordLowering : public CppIRBuilder {
         auto const& record_members{ctx.semantic.children};
         auto const name{ctx.text(ctx.graph.name(record_id))};
         NodeListBuilder members;
-        members.append(lower_record_groups(ctx, record_id, named_type(name)));
 
         if (records.generate_member_names[record_id]) {
             std::vector<Syntax> names;

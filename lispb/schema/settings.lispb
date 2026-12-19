@@ -103,9 +103,7 @@
   (member gamepad_turn_sensitivity Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
   (member gamepad_turn_dead_zone Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
   (member bit_options ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
-  (member bindings FlightBindings :default #cpp{}cpp#)
-  (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
-  (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw))
+  (member bindings FlightBindings :default #cpp{}cpp#))
 
 (s7-settings-record GameSettingsState
   (:tag "user-settings")

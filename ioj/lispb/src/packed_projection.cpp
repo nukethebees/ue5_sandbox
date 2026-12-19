@@ -5,7 +5,6 @@
 #include <lispb/enums.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -173,12 +172,9 @@ static auto validate_names(Diagnostics& diagnostics,
     return {};
 }
 
-auto project_packed(Diagnostics& diagnostics,
-                    TypeGraph const& graph,
-                    SemanticModel const& semantic,
-                    CppExport& output) -> DiagnosticId {
+auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
+    -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& children{semantic.children};
 
     for (auto& [type, projection] : output.packed) {
         auto const& layout{graph.bit_layout(type)};
@@ -287,29 +283,6 @@ auto project_packed(Diagnostics& diagnostics,
                         }
                     }
                 }
-            }
-        }
-
-        for (auto& group : output.groups[type]) {
-            for (auto& field : group.fields) {
-                if (!field.storage.value && !graph.records.packed[type]) {
-                    continue;
-                }
-
-                auto const owner{field.storage.value ? children.type.type(field.storage) : type};
-                auto const& layout{graph.bit_layout(owner)};
-                auto const found{layout.members.find(field.member)};
-                if (found == layout.members.end() || children.count[field.member] ||
-                    !output.addressable(layout.placements[found->second.offset]) ||
-                    layout.placements[found->second.offset].flags.discriminator()) {
-                    return diagnostics
-                        .add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
-                            {}, diagnostics.strings().view(children.name[field.member]));
-                }
-
-                auto const& placement{layout.placements[found->second.offset]};
-                field.accessor = placement.path;
-                field.logical_type = placement.type;
             }
         }
     }

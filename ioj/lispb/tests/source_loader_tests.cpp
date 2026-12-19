@@ -33,14 +33,6 @@ class SourceLoaderTest : public testing::Test {
     SchemaSource files_;
 };
 
-TEST(SchemaAnalysis, RejectsUnknownGroupReferencesRegardlessOfExport) {
-    auto const source{"(record Owner (member value Real) (group Values missing))"};
-    TestContext ctx;
-    EXPECT_FALSE(analyze_source(ctx, source));
-    EXPECT_FALSE(
-        analyze_source(ctx, std::string{source} + R"((export-cpp (header "Test.h" Owner)))"));
-}
-
 TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () `,(+ 16777216f32 1e0f32))

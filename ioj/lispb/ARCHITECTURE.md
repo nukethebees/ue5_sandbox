@@ -35,7 +35,7 @@ flowchart LR
 | Inputs | `SourceFileId` indexes `CompilationFiles` directly. Row zero is reserved. Intern all exact filename stems before lexing. |
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
-| Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, groups and table columns. |
+| Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own type registration, names, declarations, resolved tables and packed layouts indexed by `TypeId`. |
 | Semantic model | Own initializer values and declarations indexed by their individual IDs. Both models use logical IDs for relationships. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
@@ -136,10 +136,8 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 flowchart LR
     Domains["Integer and enum domains"] --> Cases["Ordered cases with enumerator IDs and codes"]
     Cases --> Layout["Placements and guards"]
-    Fields["Direct members and visible field paths"] --> Groups["Group names and ordered fields"]
-    Fields --> Accessors["Accessor groups by enum ID"]
+    Fields["Direct members and visible field paths"] --> Accessors["Accessor groups by enum ID"]
     Layout --> Bind["C++ visibility, accessors and factory inputs"]
-    Groups --> Bind
     Accessors --> Bind
     Bind --> IR["C++ IR"]
     Fields --> Keys["Constructor positions, defaults and reader flags"]

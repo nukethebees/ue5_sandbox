@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -102,26 +103,6 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     if (duplicate) {
         return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
             {}, record_name, diagnostics.strings().view(*duplicate));
-    }
-
-    if (auto it{pending_groups.find(record)}; it != pending_groups.end()) {
-        for (auto const& group : it->second) {
-            auto& resolved{graph.records.groups[record].emplace_back()};
-            resolved.name = group.name;
-            for (auto name : group.members) {
-                auto const path{result.find(name)};
-                if (!path) {
-                    return diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
-                        {}, str(group.name), str(name));
-                }
-                if (std::ranges::contains(
-                        resolved.members, path->member, &RecordFieldPath::member)) {
-                    return diagnostics.add<DiagnosticKind::record_group_repeats_field>(
-                        {}, str(group.name), str(name));
-                }
-                resolved.members.push_back(*path);
-            }
-        }
     }
 
     return records.s7_projection[record] ? resolve_record_arguments(record) : DiagnosticId{};

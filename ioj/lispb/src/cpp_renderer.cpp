@@ -1551,15 +1551,6 @@ auto CppRenderer::signature(std::uint32_t index,
         case FunctionReceiver::const_:
             output += " const";
             break;
-        case FunctionReceiver::lvalue:
-            output += " &";
-            break;
-        case FunctionReceiver::const_lvalue:
-            output += " const &";
-            break;
-        case FunctionReceiver::const_rvalue:
-            output += " const &&";
-            break;
     }
 
     if (function.exception_kind == FunctionExceptionKind::noexcept_) {

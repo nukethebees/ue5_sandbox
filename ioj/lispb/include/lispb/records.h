@@ -2,7 +2,6 @@
 
 #include <lispb/declaration_indices.h>
 #include <lispb/indexed_column.h>
-#include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/record_fields.h>
 #include <lispb/s7_projection.h>
@@ -15,11 +14,6 @@
 #include <vector>
 
 namespace lispb {
-
-struct RecordGroup {
-    StringId name;
-    std::vector<RecordFieldPath> members;
-};
 
 struct Records {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::record>;
@@ -35,7 +29,6 @@ struct Records {
     Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
     ListColumn<ResolvedChildId, Indexing> members;
-    Column<std::vector<RecordGroup>> groups;
     Column<lispb::LanguageKeyword> comparison;
 };
 

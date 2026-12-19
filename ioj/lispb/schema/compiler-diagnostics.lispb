@@ -76,7 +76,6 @@
   (diagnostic diagnostic_no_arguments duplicate_record_constructor "duplicate record constructor")
   (diagnostic diagnostic_no_arguments duplicate_constructor_argument
     "duplicate constructor argument")
-  (diagnostic diagnostic_no_arguments expected_group_name_member "expected (group Name member ...)")
   (diagnostic diagnostic_no_arguments tagged_union_has_more_than_one_tag
     "tagged union has more than one tag")
   (diagnostic diagnostic_no_arguments tagged_union_requires_at_least_one_case
@@ -216,8 +215,6 @@
     "enum-accessor cannot independently set packed discriminator: {}")
   (diagnostic diagnostic_string enum_accessor_needs_an_addressable_packed_member
     "enum-accessor needs an addressable packed member: {}")
-  (diagnostic diagnostic_string group_field_has_no_independent_packed_accessor
-    "group field '{}' has no independent packed accessor")
   (diagnostic diagnostic_string duplicate_module "duplicate module '{}'")
   (diagnostic diagnostic_string must_be_a_list "{} must be a list")
   (diagnostic diagnostic_string record_positional_constructor_must_require_every_field
@@ -354,10 +351,6 @@
     "Record '{}' has ambiguous field '{}'")
   (diagnostic diagnostic_string_string record_optional_field_has_no_default
     "Record '{}' optional field '{}' has no default")
-  (diagnostic diagnostic_string_string record_group_names_unknown_field
-    "Record group '{}' names unknown field '{}'")
-  (diagnostic diagnostic_string_string record_group_repeats_field
-    "Record group '{}' repeats field '{}'")
   (diagnostic diagnostic_string_string cannot_open "cannot open {} ({})")
   (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
   (diagnostic diagnostic_string_string missing_cpp_owner
@@ -374,8 +367,6 @@
     "{} value '{}' requires a serialized name")
   (diagnostic diagnostic_string_string count_does_not_name_an_enum_value
     "{} count '{}' does not name an enum value")
-  (diagnostic diagnostic_string_string conflicts_with_generated_or_declared_name
-    "{} conflicts with generated or declared name '{}'")
   (diagnostic diagnostic_string_string packed_s7_member_must_be_a_single_boolean
     "{} packed S7 member '{}' must be a single boolean")
   (diagnostic diagnostic_string_string unknown_accessor_enumerator

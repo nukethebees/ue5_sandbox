@@ -67,11 +67,6 @@ struct SchemaAnalyzer {
 
     std::map<TypeId, RecordConstructor> constructors;
     std::map<ResolvedChildId, StringId> accessor_keys;
-    struct PendingGroup {
-        StringId name;
-        std::vector<StringId> members;
-    };
-    std::map<TypeId, std::vector<PendingGroup>> pending_groups;
     std::vector<TypeId> aggregate_order;
   private:
     enum class Edges { tables, aggregate };

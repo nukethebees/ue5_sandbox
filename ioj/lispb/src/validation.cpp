@@ -327,40 +327,6 @@ class Validator {
             }
         }
 
-        auto const& groups{records.groups[record]};
-        if (groups.empty()) {
-            return {};
-        }
-
-        auto names{fields.direct};
-        names.insert(graph_.name(record));
-
-        if (records.packed[record]) {
-            names.insert(strings_.intern("Base"));
-        }
-
-        for (auto const& group : groups) {
-            auto const ctx{std::format("{} group '{}'", record_context, view(group.name))};
-            RETURN_IF_ERROR(require_identifier(view(group.name), ctx));
-            auto& resolved{output.groups[record].emplace_back()};
-            resolved.view = title_case_identifier(text(group.name));
-            resolved.const_view = "Const" + resolved.view;
-            resolved.unpack = "unpack_" + snake_case_type_name(resolved.view, false);
-
-            for (auto const& generated : {resolved.view, resolved.const_view, resolved.unpack}) {
-                RETURN_IF_ERROR(require_identifier(generated, ctx));
-                if (!names.insert(strings_.intern(generated)).second) {
-                    return diagnostics_
-                        .add<DiagnosticKind::conflicts_with_generated_or_declared_name>(
-                            {}, ctx, generated);
-                }
-            }
-
-            for (auto path : group.members) {
-                resolved.fields.push_back({path, {}, {}});
-            }
-        }
-
         return {};
     }
 
@@ -557,7 +523,7 @@ class Validator {
             }
             RETURN_IF_ERROR(validate_output(header, generated_names, types));
         }
-        return cpp::project_packed(diagnostics_, graph_, semantic_, output);
+        return cpp::project_packed(diagnostics_, graph_, output);
     }
 
   private:

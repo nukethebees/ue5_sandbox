@@ -335,8 +335,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.fields,
                                     rows.arguments,
                                     rows.s7_projection,
-                                    rows.members,
-                                    rows.groups);
+                                    rows.members);
             break;
         }
         case LanguageKeyword::tagged_union: {

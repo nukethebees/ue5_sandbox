@@ -140,7 +140,6 @@
     (constructor "constructor" (schema_s7_projection_properties schema_record_declarations))
     (positional "positional" (schema_s7_projection_properties))
     (reader_includes "reader-includes" (schema_s7_projection_properties))
-    (group "group" (schema_record_declarations))
     (code "code" (schema_integer_scalar_declarations))
     (pointer "pointer" (type_form))
     (reference "reference" (type_form))

@@ -180,11 +180,10 @@ void update_turn(FlightInputState const& flight,
         direction.x() += flight.keyboard_turn.x();
         direction.y() += flight.keyboard_turn.y();
         auto const scale{std::max(1.f, size(direction))};
-        auto const mouse{controls.unpack_mouse()};
-        turn.x() =
-            static_cast<float>(direction.x() / scale) * (mouse.invert_mouse_yaw ? -1.f : 1.f);
-        turn.y() =
-            static_cast<float>(direction.y() / scale) * (mouse.invert_mouse_pitch ? -1.f : 1.f);
+        turn.x() = static_cast<float>(direction.x() / scale) *
+                   (controls.bit_options.invert_mouse_yaw() ? -1.f : 1.f);
+        turn.y() = static_cast<float>(direction.y() / scale) *
+                   (controls.bit_options.invert_mouse_pitch() ? -1.f : 1.f);
     } else {
         turn.x() = apply_response(
             flight.gamepad_turn.x(), InputResponse::GamepadTurn, FlightAxis::Yaw, controls);

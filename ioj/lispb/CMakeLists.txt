@@ -35,7 +35,6 @@ target_sources(lispb
     src/packed_projection.cpp
     src/packed_value_lowering.cpp
     src/record_fields.cpp
-    src/record_group_lowering.cpp
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
     src/schema_analysis.cpp

@@ -806,7 +806,6 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     }
 
     std::vector<ResolvedChildId> members;
-    std::vector<PendingGroup> groups;
 
     auto& records{graph.records};
 
@@ -848,29 +847,10 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                 slot.span = forms.token_span(tokens, argument);
                 ASSIGN_OR_RETURN(slot.name, symbol(argument, "constructor argument"));
             }
-        } else if (nested_head == LanguageKeyword::group) {
-            auto const parts{forms.children(declaration)};
-            if (parts.size() < 3) {
-                return diagnostics.add<DiagnosticKind::expected_group_name_member>(
-                    forms.token_span(tokens, declaration));
-            }
-
-            std::vector<StringId> names;
-
-            for (auto const member : parts.subspan(2)) {
-                ASSIGN_OR_RETURN(names.emplace_back(), symbol(member, "record group member"));
-            }
-
-            auto identifier_result3{symbol(parts[1], "record group name")};
-            RETURN_IF_ERROR(identifier_result3);
-            groups.push_back({*identifier_result3, std::move(names)});
         }
     }
 
     records.members.set(record_id, members);
-    if (!groups.empty()) {
-        pending_groups.emplace(record_id, std::move(groups));
-    }
 
     if (auto const bits{fields->optional(P::bits)}) {
         ASSIGN_OR_RETURN(records.bits[record_id], width(*bits, "record bits"));

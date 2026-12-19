@@ -3,7 +3,6 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include "record_group_lowering.h"
 #include <ioj/min_max_formatter.h>
 
 #include <lispb/bit_layout.h>
@@ -98,7 +97,6 @@ class PackedEmitter : public CppIRBuilder {
 
         if (type_.kind() == LanguageKeyword::record) {
             functions_.append_range(lower_enum_accessors(context_, type_, types));
-            functions_.append_range(lower_record_groups(context_, type_, type(name_)));
         }
 
         Nodes members{access()};

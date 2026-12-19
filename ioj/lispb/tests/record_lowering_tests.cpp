@@ -61,26 +61,6 @@ TEST(RecordLowering, ResolvesSchemeArrayKeysBeforeEmission) {
     }
 }
 
-TEST(RecordLowering, KeepsAuthoredGroupOrderForPackedAndInlineFields) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx, R"(
- (export-cpp (header "Records.h" Flags Config))
-  (packed-record Flags (member ready bool) (member active bool)
-   (group State active ready))
-  (record Config (member flags Flags :inline-members true) (member count NativeInt)
-   (group Values count ready active)))")};
-    auto const files{render_ok(ctx, analyzed)};
-    auto const& header{files.front().content};
-    auto const state{header.find("struct State")};
-    auto const values{header.find("struct Values")};
-    ASSERT_NE(state, std::string::npos);
-    ASSERT_NE(values, std::string::npos);
-    EXPECT_LT(header.find(" active;", state), header.find(" ready;", state));
-    EXPECT_LT(header.find(" count;", values), header.find(" ready;", values));
-    EXPECT_LT(header.find(" ready;", values), header.find(" active;", values));
-    EXPECT_NE(header.find(" active;", values), std::string::npos);
-}
-
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     TestContext ctx;
     auto analyzed{analyze_ok(ctx, R"(
