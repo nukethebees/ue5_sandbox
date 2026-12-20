@@ -7,7 +7,7 @@
 
 #include <optional>
 
-namespace ioj::sim::collision {
+namespace ioj::sim {
 [[nodiscard]] constexpr auto grid_half_size(CollisionGridSpec const spec) noexcept -> Vector3f {
     return Vector3f{spec.dimensions} * spec.cell_dimensions * 0.5f;
 }

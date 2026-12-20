@@ -5,7 +5,7 @@
 #include "ioj/sim/entities/entity_type.h"
 #include "ioj/world_aabb.h"
 
-namespace ioj::sim::collision {
+namespace ioj::sim {
 struct EntityAABBs {
     constexpr void set_centre(EntityType const type, Vector3f const centre) noexcept {
         centre_xs_[type] = centre.x();
@@ -41,4 +41,4 @@ struct EntityAABBs {
                                             Vector3f position,
                                             Quaternion4f orientation) noexcept -> WorldAabb;
 [[nodiscard]] auto get_entity_radius(EntityAABBs const& bounds, EntityType type) noexcept -> float;
-} // namespace ioj::sim::collision
+} // namespace ioj::sim
