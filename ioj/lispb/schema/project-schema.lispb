@@ -11,6 +11,10 @@
   (value syntax))
 (packed-record value-id (member index uint32) (member kind value-kind))
 
+(enum expr-kind (value macro))
+(integer-scalar expr-idx :bit-width 24)
+(packed-record expr-id (member index expr-idx) (member kind expr-kind))
+
 (enum token-kind
   (value symbol)
   (value boolean)
@@ -140,6 +144,7 @@
 
 (export-cpp
   (header "value_id.h" (namespace lispb value-kind value-id))
+  (header "expr_id.h" (namespace lispb expr-kind expr-idx expr-id))
   (header "token_kind.h" (namespace lispb token-kind))
   (header "word_spelling.h" (namespace lispb word-spelling))
   (header "language_keyword.h" (namespace lispb language-keyword)))
