@@ -97,7 +97,7 @@ struct SpatialQueryManager {
         auto const [lower, upper]{to_cell_coord_bounds(spec, origin - extent, origin + extent)};
         auto const first{component_max(lower, CellCoord{})};
         auto const last{component_min(upper, spec.dimensions - 1)};
-        auto const bounds{dynamic_aabbs_.const_view()};
+        auto const bounds{aabbs_.const_view()};
         auto const mins{bounds.min_points().resolve()};
         auto const maxs{bounds.max_points().resolve()};
         auto const dimensions{spec.dimensions};
@@ -110,8 +110,8 @@ struct SpatialQueryManager {
             for (auto y{first.y()}; y <= max_y; ++y) {
                 for (auto x{first.x()}; x <= max_x; ++x) {
                     auto const cell{static_cast<std::size_t>(x + y * stride + z * plane)};
-                    auto const begin{dynamic_cell_offsets_[cell]};
-                    auto const end{begin + dynamic_cell_counts_[cell]};
+                    auto const begin{cell_offsets_[cell]};
+                    auto const end{begin + cell_counts_[cell]};
                     for (auto row{begin}; row < end; ++row) {
                         auto const index{static_cast<std::uint32_t>(row)};
                         auto const minimum{mins[index]};
@@ -121,7 +121,7 @@ struct SpatialQueryManager {
                         if (size_squared(origin - nearest) <= radius * radius &&
                             component_max(first, to_cell_coord(spec, minimum)) ==
                                 CellCoord{x, y, z}) {
-                            visit(dynamic_entities_[index]);
+                            visit(entities_[index]);
                         }
                     }
                 }
@@ -188,14 +188,14 @@ struct SpatialQueryManager {
     EntityTypeRadii entity_radii_{};
 
     /* **************************************** */
-    // Dynamic entities
+    // Entity grid
     /* **************************************** */
-    std::pmr::vector<CellEntryOffset> dynamic_cell_offsets_;
-    std::pmr::vector<CellEntryCount> dynamic_cell_counts_;
-    std::pmr::vector<CellIndex> dynamic_non_empty_cell_indices_;
+    std::pmr::vector<CellEntryOffset> cell_offsets_;
+    std::pmr::vector<CellEntryCount> cell_counts_;
+    std::pmr::vector<CellIndex> non_empty_cell_indices_;
 
-    std::pmr::vector<EntityId> dynamic_entities_;
-    WorldAabbs dynamic_aabbs_;
+    std::pmr::vector<EntityId> entities_;
+    WorldAabbs aabbs_;
 
     EntityCellData entity_cell_data_;
 };

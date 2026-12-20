@@ -289,13 +289,12 @@ auto SpatialQueryManager::cell_entities(CellCoord const cell_coord) const
     -> std::span<EntityId const> {
     assert(is_cell_coord_in_bounds(spec_, cell_coord));
     auto const element{static_cast<std::size_t>(to_index(spec_, cell_coord).value())};
-    auto const count{dynamic_cell_counts_[element]};
+    auto const count{cell_counts_[element]};
     if (count == 0) {
         return {};
     }
 
-    return std::span{dynamic_entities_}.subspan(
-        static_cast<std::size_t>(dynamic_cell_offsets_[element]), count);
+    return std::span{entities_}.subspan(static_cast<std::size_t>(cell_offsets_[element]), count);
 }
 
 template <typename IncludeEntity>
@@ -377,11 +376,11 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
                                          std::pmr::memory_resource& memory)
     : spec_{spec}
     , entity_aabbs_{entity_bounds}
-    , dynamic_cell_offsets_{num_cells(spec).value(), &memory}
-    , dynamic_cell_counts_{num_cells(spec).value(), &memory}
-    , dynamic_non_empty_cell_indices_{&memory}
-    , dynamic_entities_{&memory}
-    , dynamic_aabbs_{memory}
+    , cell_offsets_{num_cells(spec).value(), &memory}
+    , cell_counts_{num_cells(spec).value(), &memory}
+    , non_empty_cell_indices_{&memory}
+    , entities_{&memory}
+    , aabbs_{memory}
     , entity_cell_data_{memory} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = get_entity_radius(entity_bounds, type);
@@ -431,7 +430,7 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 
     auto const spec{grid_spec()};
     auto const max_cell_coord{spec.dimensions - 1};
-    auto const entity_aabbs{dynamic_aabbs_.const_view()};
+    auto const entity_aabbs{aabbs_.const_view()};
     auto const entity_min_points{entity_aabbs.min_points().resolve()};
     auto const entity_max_points{entity_aabbs.max_points().resolve()};
 
@@ -478,12 +477,12 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 
         auto const trace_cell{[&](CellIndex::value_type const cell_index) {
             auto const element{static_cast<std::size_t>(cell_index)};
-            auto const count{dynamic_cell_counts_[element]};
+            auto const count{cell_counts_[element]};
             auto const entity_count{static_cast<std::uint32_t>(count)};
             if (entity_count > 0) {
-                auto const entities{std::span{dynamic_entities_}.subspan(
-                    static_cast<std::size_t>(dynamic_cell_offsets_[element]), count)};
-                auto const aabb_offset{dynamic_cell_offsets_[element]};
+                auto const entities{std::span{entities_}.subspan(
+                    static_cast<std::size_t>(cell_offsets_[element]), count)};
+                auto const aabb_offset{cell_offsets_[element]};
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const id{entities[entity_index]};
                     if (tables && !contains_entity(rows, id)) {
@@ -635,12 +634,12 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     {
         SANDBOX_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
 
-        for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
+        for (auto const encoded_cell_index : non_empty_cell_indices_) {
             auto const cell_index{encoded_cell_index.value()};
-            dynamic_cell_counts_[static_cast<std::size_t>(cell_index)] = 0;
+            cell_counts_[static_cast<std::size_t>(cell_index)] = 0;
         }
 
-        dynamic_non_empty_cell_indices_.clear();
+        non_empty_cell_indices_.clear();
         entity_cell_data_.reset();
     }
 
@@ -701,16 +700,16 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         SANDBOX_PROFILE_SCOPE("calculate entity cell offsets");
 
         CellEntryOffset entry_count{};
-        for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
+        for (auto const encoded_cell_index : non_empty_cell_indices_) {
             auto const cell_index{encoded_cell_index.value()};
             auto const element{static_cast<std::size_t>(cell_index)};
-            entry_count += dynamic_cell_counts_[element];
-            dynamic_cell_offsets_[element] = entry_count;
+            entry_count += cell_counts_[element];
+            cell_offsets_[element] = entry_count;
         }
 
-        dynamic_aabbs_.reset();
-        dynamic_aabbs_.add_uninitialised(entry_count);
-        dynamic_entities_.resize(static_cast<std::size_t>(entry_count));
+        aabbs_.reset();
+        aabbs_.add_uninitialised(entry_count);
+        entities_.resize(static_cast<std::size_t>(entry_count));
     }
 
     {
@@ -719,7 +718,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         auto const entity_cell_data{entity_cell_data_.const_view()};
         auto const entity_count{entity_cell_data.num()};
 
-        auto const aabb_output{dynamic_aabbs_.view()};
+        auto const aabb_output{aabbs_.view()};
         auto const min_points{entity_cell_data.min_points().resolve()};
         auto const max_points{entity_cell_data.max_points().resolve()};
         auto const min_cells{entity_cell_data.min_cells().resolve()};
@@ -747,9 +746,8 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
                     auto cell_index{row_index};
                     for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
                         auto const destination{
-                            --dynamic_cell_offsets_[static_cast<std::size_t>(cell_index)]};
-                        dynamic_entities_[static_cast<std::size_t>(destination)] =
-                            entity_ids[entity_index];
+                            --cell_offsets_[static_cast<std::size_t>(cell_index)]};
+                        entities_[static_cast<std::size_t>(destination)] = entity_ids[entity_index];
                         output_min_points.set(destination, min_point);
                         output_max_points.set(destination, max_point);
                     }
@@ -793,9 +791,9 @@ void SpatialQueryManager::write_entity_bounds(entity_cell_data::View const& outp
         for (auto y{min_coord.y()}; y <= max_y; ++y) {
             auto cell_index{row_index};
             for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
-                auto& count{dynamic_cell_counts_[static_cast<std::size_t>(cell_index)]};
+                auto& count{cell_counts_[static_cast<std::size_t>(cell_index)]};
                 if (count == 0) {
-                    dynamic_non_empty_cell_indices_.emplace_back(
+                    non_empty_cell_indices_.emplace_back(
                         static_cast<CellIndex::value_type>(cell_index));
                 }
                 ++count;
@@ -823,7 +821,7 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                    query_bounds.max.z() >= candidate_min.z();
         }};
 
-    auto const entity_aabbs{dynamic_aabbs_.const_view()};
+    auto const entity_aabbs{aabbs_.const_view()};
     auto const entity_min_points{entity_aabbs.min_points().resolve()};
     auto const entity_max_points{entity_aabbs.max_points().resolve()};
 
@@ -841,10 +839,10 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
             auto cell_index{row_index};
             for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
                 auto const element{static_cast<std::size_t>(cell_index)};
-                auto const begin{dynamic_cell_offsets_[element]};
-                auto const end{begin + dynamic_cell_counts_[element]};
+                auto const begin{cell_offsets_[element]};
+                auto const end{begin + cell_counts_[element]};
                 for (auto row{begin}; row < end; ++row) {
-                    if (dynamic_entities_[row] == ignored_entity) {
+                    if (entities_[row] == ignored_entity) {
                         continue;
                     }
 
