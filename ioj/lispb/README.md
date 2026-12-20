@@ -35,7 +35,7 @@ Files can appear in any order and import from each other. Cyclic value definitio
 
 Both commands consider only the current compilation. Delete obsolete generated files when removing or renaming declarations.
 
-Immutable `(define name expression)` bindings allow arithmetic and forward references to other definitions. Definitions are evaluated before macro expansion. When an imported macro returns syntax, helper calls written in its template resolve in the defining file. Calls supplied as arguments resolve in the caller's file.
+Immutable `(define name expression)` bindings allow macro calls, arithmetic and forward references to other definitions. Each expression must expand to a single form. LispB expands macros across all files before registering and evaluating the definitions.
 
 ### Values and quotation
 
@@ -64,7 +64,9 @@ Record member defaults accept numbers, booleans and tagged C++ fragments such as
 
 ### Template macros
 
-Macros receive unevaluated syntax through positional parameters. A final `&rest` parameter collects the remaining arguments as a list. A macro body can look up only its parameters and `for/list` bindings. To use arithmetic or a defined value in an initializer, return the expression as syntax for ordinary evaluation after expansion.
+Macros receive unevaluated syntax through positional parameters. A final `&rest` parameter collects the remaining arguments as a list. A macro body can look up only its parameters and `for/list` bindings. To use arithmetic or a defined value in a definition or initializer, return the expression as syntax for ordinary evaluation after expansion.
+
+When an imported macro returns syntax, helper calls written in its template resolve in the defining file. Calls supplied as arguments resolve in the caller's file.
 
 ```lisp
 (defmacro fields (type &rest rows)
