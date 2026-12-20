@@ -1,7 +1,7 @@
 #include "cpp_export.h"
 
 #include <lispb/cpp/cpp_types.h>
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/records.h>

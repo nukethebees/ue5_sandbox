@@ -16,7 +16,7 @@ target_sources(lispb
     src/render_state.cpp
     src/cpp_export.cpp
     src/cpp_string.cpp
-    src/declaration_schema.cpp
+    src/declaration_names.cpp
     src/enum_domains.cpp
     src/enum_lowering.cpp
     src/enums.cpp

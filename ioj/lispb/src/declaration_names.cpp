@@ -1,4 +1,4 @@
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 
 #include <ioj/ascii.h>
 

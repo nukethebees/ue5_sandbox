@@ -12,7 +12,7 @@
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>

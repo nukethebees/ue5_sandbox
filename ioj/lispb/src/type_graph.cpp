@@ -3,7 +3,7 @@
 #include "semantic_analysis.h"
 #include "semantic_columns.h"
 
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>

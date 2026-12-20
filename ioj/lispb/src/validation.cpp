@@ -2,7 +2,7 @@
 
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/identifiers.h>
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>

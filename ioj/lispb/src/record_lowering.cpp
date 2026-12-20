@@ -9,7 +9,7 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/language_keyword.h>

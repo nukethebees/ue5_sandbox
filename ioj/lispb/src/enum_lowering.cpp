@@ -17,7 +17,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/switches.h>
-#include <lispb/declaration_schema.h>
+#include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
