@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 EXECUTABLE = Path(sys.argv.pop(1)).resolve()
+COMMON_SCALARS = Path(__file__).resolve().parents[3] / "lispb/schema/common-scalars.lispb"
 
 
 class ModuleTests(unittest.TestCase):
@@ -64,34 +65,33 @@ class ModuleTests(unittest.TestCase):
     def test_selective_imports_and_lexical_macro_scope(self):
         self.write("records", """
             (record player)
-            (integer-scalar byte :bit-width 8)
             (define max-players (+ base 1))
             (define base 3)
             (defmacro increment (value) `(splice (+ ,value 1)))
             (defmacro publish () '(record example))
             (defmacro helper () '(record private))
             (defmacro records (caller) `(splice (helper) ,caller))
-            (export-cpp (map byte "std::uint8_t" :header "cstdint")
-                        (header "Player.h" (namespace player player)))
+            (export-cpp (header "Player.h" (namespace player player)))
         """)
         self.write("foo", "(import records max-players)")
         self.invoke("--compile", "foo", "records")
         self.assertTrue((self.root / "Player.h").is_file())
         self.assertFalse((self.root / "Example.h").exists())
         self.write("foo", """
-            (import records publish records increment max-players byte)
+            (import records publish records increment max-players)
+            (import common-scalars uint8)
             (define capacity (increment max-players))
             (defmacro helper () '(record caller))
             (records (helper))
             (publish)
-            (defmacro number (value) `(record counts (member data byte :default ,value)))
+            (defmacro number (value) `(record counts (member data uint8 :default ,value)))
             (number capacity)
             (record player)
             (export-cpp (header "Example.h" example)
                         (header "Mix.h" private caller)
                         (header "Counts.h" (namespace game counts player)))
         """)
-        self.invoke("--compile", "foo", "records")
+        self.invoke("--compile", "foo", "records", COMMON_SCALARS)
         self.assertTrue((self.root / "Example.h").is_file())
         self.assertIn("Private", (self.root / "Mix.h").read_text())
         self.assertIn("Caller", (self.root / "Mix.h").read_text())
@@ -107,16 +107,15 @@ class ModuleTests(unittest.TestCase):
         """)
         self.write("caller", """
             (import provider default-size)
+            (import common-scalars uint8)
             (define size 3)
             (define capacity (default-size))
-            (integer-scalar byte :bit-width 8)
-            (record limits (member count byte :default capacity))
-            (export-cpp (map byte "std::uint8_t" :header "cstdint")
-                        (header "Limits.h" limits))
+            (record limits (member count uint8 :default capacity))
+            (export-cpp (header "Limits.h" limits))
         """)
-        self.invoke("--compile", "caller", "provider")
+        self.invoke("--compile", "caller", "provider", COMMON_SCALARS)
         self.assertIn("std::uint8_t count{7};", (self.root / "Limits.h").read_text())
-        self.invoke("--check", "provider", "caller")
+        self.invoke("--check", "provider", "caller", COMMON_SCALARS)
 
     def test_mutual_imports_with_macro_generated_declarations(self):
         self.write("user", """

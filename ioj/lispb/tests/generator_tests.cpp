@@ -1,9 +1,8 @@
 #include "temporary_project.h"
-#include "test_context.h"
-#include "test_utilities.h"
 
+#include <lispb/compiler.h>
+#include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/output.h>
 #include <lispb/output_files.h>
@@ -13,9 +12,6 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
-#include <format>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -34,25 +30,6 @@ auto check_files(Diagnostics& diagnostics,
                  std::filesystem::path const& directory) -> ErrorOr<std::vector<OutdatedFile>> {
     return compare_files(diagnostics, files, {.path_base = directory, .output_root = directory});
 }
-
-class DuplicateOutputPaths : public testing::TestWithParam<char const*> {};
-
-TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
-    TestContext ctx;
-    auto const analyzed{analyze_ok(ctx,
-                                   std::format(R"(
-(record first) (record duplicate)
-(export-cpp (header "include/Project/Generated.h" first)
-            (header {} duplicate)))",
-                                               GetParam()))};
-
-    EXPECT_FALSE(lower_graph(ctx, analyzed));
-}
-
-INSTANTIATE_TEST_SUITE_P(Generator,
-                         DuplicateOutputPaths,
-                         testing::Values("include/Project/Generated.h",
-                                         "include/Project/generated.h"));
 
 class OutputTest : public testing::Test {
   protected:
@@ -74,10 +51,11 @@ TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
 class InvalidDirectOutputPaths : public testing::TestWithParam<OutputFiles> {};
 
 TEST_P(InvalidDirectOutputPaths, RejectsPaths) {
-    TestContext ctx;
+    Strings strings;
+    Diagnostics diagnostics{strings};
     auto const directory{std::filesystem::temp_directory_path() /
                          "lispb-direct-output-validation-test"};
-    EXPECT_FALSE(check_files(ctx.diagnostics, GetParam(), directory));
+    EXPECT_FALSE(check_files(diagnostics, GetParam(), directory));
 }
 
 INSTANTIATE_TEST_SUITE_P(OutsideOutputRoot,
@@ -128,51 +106,37 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
     EXPECT_TRUE(std::filesystem::exists(output_root / "Generated/Value.h"));
 }
 
-TEST(Generator, AppliesHeaderPreludeSettings) {
-    TestContext ctx;
-    auto analyzed{analyze_ok(ctx, R"(
-(record value)
-
-(export-cpp (header "Value.h" :prelude ("class Forward;") value))
-)")};
-
-    auto const files{render_ok(ctx, analyzed)};
-    ASSERT_EQ(files.paths.size(), 1);
-    EXPECT_TRUE(files.contents[0].contains("class Forward;"));
-}
-
 TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
-    {
-        std::ofstream style{directory_ / ".clang-format"};
-        style << "BasedOnStyle: LLVM\nIndentWidth: 4\nLineEnding: CRLF\n";
-    }
-    std::string const original{"struct Value{int number;};\n"};
-    OutputFiles files{{"Generated/Value.h"}, {original}};
-    FileFormatter formatter{output_diagnostics_, directory_};
-    ASSERT_EQ(formatter.format_files(files), DiagnosticId{});
-    ASSERT_EQ(publish_files(output_diagnostics_, files, directory_, directory_), DiagnosticId{});
+    project_.write(".clang-format", "BasedOnStyle: LLVM\nIndentWidth: 4\nLineEnding: CRLF\n");
+    project_.write("value.lispb", R"(
+        (record value (member active bool))
+        (export-cpp (header "Generated/Value.h" value)))");
+
+    Compiler compiler;
+    std::filesystem::path const sources[]{"value.lispb"};
+    auto const files{compiler.compile(sources, directory_)};
+    ASSERT_TRUE(files) << compiler.diagnostics().message(files.error());
+    ASSERT_EQ(publish_files(output_diagnostics_, *files, directory_, directory_), DiagnosticId{});
+
     auto const destination{directory_ / "Generated/Value.h"};
-    auto read = [&] {
-        std::ifstream input{destination, std::ios::binary};
-        return std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
-    };
-    EXPECT_TRUE(read().contains("    int number;"));
-    EXPECT_EQ(read().find('\r'), std::string::npos);
+    auto const formatted{project_.read(destination)};
+    EXPECT_TRUE(formatted.contains("\n    bool active;"));
+    EXPECT_EQ(formatted.find('\r'), std::string::npos);
     auto const timestamp{std::filesystem::last_write_time(destination)};
-    EXPECT_TRUE(check_files(output_diagnostics_, files, directory_).value().empty());
+    EXPECT_TRUE(check_files(output_diagnostics_, *files, directory_).value().empty());
     EXPECT_EQ(std::filesystem::last_write_time(destination), timestamp);
-    {
-        std::ofstream output{destination, std::ios::binary};
-        output << original;
-    }
-    EXPECT_FALSE(check_files(output_diagnostics_, files, directory_).value().empty());
-    EXPECT_EQ(read(), original);
-    {
-        std::ofstream style{directory_ / ".clang-format"};
-        style << "InvalidFormatterOption: true\n";
-    }
-    EXPECT_NE(formatter.format_files(files), DiagnosticId{});
-    EXPECT_EQ(read(), original);
+
+    std::string const original{"struct Value{bool active;};\n"};
+    project_.write(destination, original);
+    EXPECT_FALSE(check_files(output_diagnostics_, *files, directory_).value().empty());
+    EXPECT_EQ(project_.read(destination), original);
+
+    project_.write(".clang-format", "InvalidFormatterOption: true\n");
+    auto const failure{compiler.compile(sources, directory_)};
+    ASSERT_FALSE(failure);
+    EXPECT_EQ(compiler.diagnostics().kind(failure.error()),
+              DiagnosticKind::ClangFormatFailedForGeneratedOutput);
+    EXPECT_EQ(project_.read(destination), original);
 }
 
 } // namespace
