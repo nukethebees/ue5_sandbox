@@ -19,7 +19,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     auto const player{fixture.owners.spawn(EntityType::PlayerShip)};
     auto const edge{fixture.owners.spawn(EntityType::CapitalShip, {100, 0, 0})};
     fixture.owners.spawn(EntityType::Turret, {100, 100, 0});
-    fixture.owners.refresh(fixture.queries);
+    fixture.owners.refresh(fixture.collision_grid);
 
     auto& memory{*std::pmr::new_delete_resource()};
     ExplosionSystem queue{memory};
@@ -28,7 +28,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
     queue.enqueue({{}, BlastKind::Missile, player});
     queue.enqueue({{}, BlastKind::Mine});
-    queue.resolve(fixture.queries, damage, events);
+    queue.resolve(fixture.collision_grid, damage, events);
     ASSERT_EQ(events.size(), 2U);
     auto const hits{damage.all_events().const_view()};
     ASSERT_EQ(hits.num(), 4U);
@@ -36,7 +36,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     EXPECT_EQ(std::ranges::count(ids, player), 2);
     EXPECT_EQ(std::ranges::count(ids, edge), 2);
 
-    queue.resolve(fixture.queries, damage, events);
+    queue.resolve(fixture.collision_grid, damage, events);
     EXPECT_EQ(events.size(), 2U);
 }
 

@@ -2,8 +2,8 @@
 #include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -36,8 +36,8 @@ struct CollisionAgentStorage {
         entity_tables.locations(type).set(entity_tables.rows(type)[id.index()], location);
     }
 
-    void refresh(SpatialQueryManager& queries) const {
-        queries.refresh_spatial_index(entity_tables);
+    void refresh(CollisionGrid& collision_grid) const {
+        collision_grid.refresh_spatial_index(entity_tables);
     }
 
     EntityLedger ledger;
@@ -54,7 +54,7 @@ inline auto make_uniform_bounds(Vector3f const half_extents) -> collision::Entit
 
 struct CollisionQueryFixture {
     CollisionAgentStorage owners;
-    SpatialQueryManager queries{
+    CollisionGrid collision_grid{
         collision::ValidCollisionGridSpec{{{8, 8, 8}, {100.f, 100.f, 100.f}}},
         make_uniform_bounds({10.f, 10.f, 10.f})};
 };

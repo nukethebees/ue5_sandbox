@@ -2,7 +2,7 @@
 #include "simulation_fixture.h"
 #include "worldless_simulation_test.h"
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/entity_world_bounds.h>
+#include <ioj/sim/collision/collision_geometry.h>
 #include <ioj/sim/levels/level_compilation.h>
 
 #include <gtest/gtest.h>

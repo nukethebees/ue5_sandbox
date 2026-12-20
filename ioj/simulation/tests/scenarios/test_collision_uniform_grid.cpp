@@ -1,7 +1,7 @@
 #include "../support/collision_agent_storage.h"
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/vectors3f.h>
@@ -36,8 +36,9 @@ struct TraceFixture {
                  Vector3f const fixture_cell_dims = trace_cell_dims,
                  std::span<EntityType const> const fixture_entity_types = {},
                  Rotator3f const rotation = Rotator3f{})
-        : queries{collision::ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims}),
-                  bounds} {
+        : collision_grid{
+              collision::ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims}),
+              bounds} {
         auto const count{static_cast<std::int32_t>(locations.size())};
         assert(fixture_entity_types.empty() ||
                static_cast<std::int32_t>(fixture_entity_types.size()) == count);
@@ -48,11 +49,11 @@ struct TraceFixture {
             handles.push_back(owners.spawn(type, locations[i], rotation));
         }
 
-        owners.refresh(queries);
+        owners.refresh(collision_grid);
     }
 
     tests::CollisionAgentStorage owners;
-    SpatialQueryManager queries;
+    CollisionGrid collision_grid;
     std::vector<EntityId> handles{};
 };
 
@@ -104,10 +105,10 @@ auto run_traces(TraceFixture const& fixture,
 
     TraceHits hits;
     hits.set_num(count);
-    fixture.queries.trace_closest_lines(nullptr,
-                                        trace_starts.const_view().resolve(),
-                                        trace_ends.const_view().resolve(),
-                                        hits.view());
+    fixture.collision_grid.trace_closest_lines(nullptr,
+                                               trace_starts.const_view().resolve(),
+                                               trace_ends.const_view().resolve(),
+                                               hits.view());
 
     return hits;
 }
@@ -127,10 +128,10 @@ auto run_sweeps(TraceFixture const& fixture,
 
     TraceHits hits;
     hits.set_num(count);
-    fixture.queries.sweep_closest_aabbs(trace_starts.const_view().resolve(),
-                                        trace_ends.const_view().resolve(),
-                                        moving_half_extent,
-                                        hits.view());
+    fixture.collision_grid.sweep_closest_aabbs(trace_starts.const_view().resolve(),
+                                               trace_ends.const_view().resolve(),
+                                               moving_half_extent,
+                                               hits.view());
     return hits;
 }
 
@@ -229,7 +230,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
         << "Sweep expands rotated world bounds";
 
     rotated.owners.orient(rotated.handles.front(), {});
-    rotated.owners.refresh(rotated.queries);
+    rotated.owners.refresh(rotated.collision_grid);
     auto const updated_hits{run_traces(rotated, rotated_starts, rotated_ends)};
     EXPECT_EQ(TraceHit{0}, updated_hits.const_view().hits()[0])
         << "Owner rotation update removes old rotated bounds";
@@ -480,7 +481,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     check_traces(fixture, initial_cases);
 
     fixture.owners.set_location(fixture.handles.front(), moved_location);
-    fixture.owners.refresh(fixture.queries);
+    fixture.owners.refresh(fixture.collision_grid);
     std::array<ExpectedTrace, 2> const moved_cases{{
         {"Moved entity is removed from old cells",
          initial_location - trace_delta,
@@ -587,7 +588,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     auto set_static_aabb{[&fixture](Vector3f const min_point, Vector3f const max_point) {
         collision::WorldAabbs static_aabbs;
         static_aabbs.add(min_point, max_point);
-        fixture.queries.set_static_collision(std::move(static_aabbs));
+        fixture.collision_grid.set_static_collision(std::move(static_aabbs));
     }};
     std::array<Vector3f, 1> const starts{{{{-200.f, 0.f, 0.f}}}};
     std::array<Vector3f, 1> const ends{{{{200.f, 0.f, 0.f}}}};
@@ -624,7 +625,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
                                  fighter_types};
     collision::WorldAabbs blocked_static_aabbs;
     blocked_static_aabbs.add({{50.f, -10.f, -10.f}}, {{70.f, 10.f, 10.f}});
-    fighter_fixture.queries.set_static_collision(std::move(blocked_static_aabbs));
+    fighter_fixture.collision_grid.set_static_collision(std::move(blocked_static_aabbs));
 
     auto const static_geometry_hits{
         run_sweeps(fighter_fixture, starts, ends, Vector3f{{20.f, 20.f, 20.f}})};
@@ -634,7 +635,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
         << "Fighter exclusion returns the static obstacle";
 
     set_static_aabb({{-60.f, -10.f, -10.f}}, {{-40.f, 10.f, 10.f}});
-    fixture.owners.refresh(fixture.queries);
+    fixture.owners.refresh(fixture.collision_grid);
     auto const rebuilt_static_hits{run_traces(fixture, starts, ends)};
     EXPECT_EQ(TraceHit{1}, rebuilt_static_hits.const_view().hits()[0]);
     EXPECT_FALSE(rebuilt_static_hits.const_view().entities()[0].is_valid())
