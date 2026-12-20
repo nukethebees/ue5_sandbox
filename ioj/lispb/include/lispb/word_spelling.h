@@ -8,30 +8,20 @@
 #include <compare>
 #include <cstdint>
 namespace lispb {
-struct WordSpelling : ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 2>{}> {
+struct WordSpelling : ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 1>{}> {
   public:
-    using Base = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 2>{}>;
+    using Base = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 1>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> logical_identifier_layout{};
-    static constexpr ioj::PackedField<storage_type, bool, 1, 1> generated_name_layout{};
     constexpr WordSpelling() noexcept = default;
-    constexpr explicit WordSpelling(bool const logical_identifier_value,
-                                    bool const generated_name_value) noexcept
-        : Base{static_cast<storage_type>(
-              ioj::packed_pack<decltype(logical_identifier_layout)>(logical_identifier_value) |
-              ioj::packed_pack<decltype(generated_name_layout)>(generated_name_value))} {}
+    constexpr explicit WordSpelling(bool const logical_identifier_value) noexcept
+        : Base{ioj::packed_pack<decltype(logical_identifier_layout)>(logical_identifier_value)} {}
     [[nodiscard]] constexpr auto operator<=>(WordSpelling const&) const noexcept = default;
     [[nodiscard]] constexpr bool logical_identifier() const noexcept {
         return extract<decltype(logical_identifier_layout)>();
     }
     constexpr void set_logical_identifier(bool const value) noexcept {
         insert<decltype(logical_identifier_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool generated_name() const noexcept {
-        return extract<decltype(generated_name_layout)>();
-    }
-    constexpr void set_generated_name(bool const value) noexcept {
-        insert<decltype(generated_name_layout)>(value);
     }
 };
 static_assert(ioj::valid_packed_value_layout<WordSpelling>());
