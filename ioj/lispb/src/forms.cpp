@@ -2,6 +2,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/indices.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
@@ -26,16 +27,25 @@ auto Forms::count() const -> std::uint32_t {
     return static_cast<std::uint32_t>(form_tokens_.size());
 }
 
-auto Forms::add_leaf(Tokens const& tokens, TokenId const token, ExpansionId const expansion)
-    -> FormId {
-    assert(form_tokens_.size() < std::numeric_limits<std::uint32_t>::max());
-    auto const id{FormId{count()}};
+auto Forms::add_form(TokenId const token,
+                     FormKind const kind,
+                     FormSpan const children,
+                     std::uint32_t const end_offset,
+                     ExpansionId const expansion) -> FormId {
+    auto const id{FormId{count(), kind}};
     form_tokens_.push_back(token);
-    form_child_spans_.push_back({});
-    form_end_offsets_.push_back(tokens.span(token).end_offset);
+    form_child_spans_.push_back(children);
+    form_end_offsets_.push_back(end_offset);
     form_expansions_.push_back(expansion);
 
     return id;
+}
+
+auto Forms::add_leaf(Tokens const& tokens,
+                     TokenId const token,
+                     FormKind const kind,
+                     ExpansionId const expansion) -> FormId {
+    return add_form(token, kind, {}, tokens.span(token).end_offset, expansion);
 }
 
 auto Forms::add_list(Tokens const& tokens,
@@ -44,23 +54,19 @@ auto Forms::add_list(Tokens const& tokens,
                      SourceSpan const closing) -> FormId {
     assert(tokens.kind(token) == TokenKind::LeftParenthesis);
 
-    auto const child_span{append_ids(children)};
-    auto const id{add_leaf(tokens, token, closing.expansion)};
-    form_child_spans_[id.value] = child_span;
-    form_end_offsets_[id.value] = closing.end_offset;
-
-    return id;
+    return add_form(
+        token, FormKind::List, append_ids(children), closing.end_offset, closing.expansion);
 }
 
 auto Forms::token(FormId const id) const -> TokenId {
-    assert(id.value < form_tokens_.size());
-    return form_tokens_[id.value];
+    assert(id.index() < form_tokens_.size());
+    return form_tokens_[id.index()];
 }
 
 auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     auto result{tokens.span(token(id))};
-    if (form_expansions_[id.value] != ExpansionId{}) {
-        result.expansion = form_expansions_[id.value];
+    if (auto const expansion{form_expansions_[id.index()]}; expansion != ExpansionId{}) {
+        result.expansion = expansion;
     }
 
     return result;
@@ -68,7 +74,7 @@ auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpa
 
 auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     auto result{token_span(tokens, id)};
-    result.end_offset = form_end_offsets_[id.value];
+    result.end_offset = form_end_offsets_[id.index()];
 
     return result;
 }
@@ -116,7 +122,7 @@ auto Forms::ids(FormSpan const span) const -> std::span<FormId const> {
 }
 
 auto Forms::children(FormId const id) const -> std::span<FormId const> {
-    return ids(form_child_spans_[id.value]);
+    return ids(form_child_spans_[id.index()]);
 }
 
 auto Forms::child(FormId const id, std::size_t const index) const -> FormId {

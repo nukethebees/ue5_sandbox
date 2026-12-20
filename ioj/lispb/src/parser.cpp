@@ -2,6 +2,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
@@ -16,6 +17,30 @@
 #include <utility>
 
 namespace lispb {
+namespace {
+
+auto leaf_kind(TokenKind const kind) -> FormKind {
+    switch (kind) {
+        case TokenKind::Symbol:
+            return FormKind::Symbol;
+        case TokenKind::Integer:
+            return FormKind::Integer;
+        case TokenKind::Float32:
+            return FormKind::Float32;
+        case TokenKind::Float64:
+            return FormKind::Float64;
+        case TokenKind::Boolean:
+            return FormKind::Boolean;
+        case TokenKind::String:
+            return FormKind::String;
+        case TokenKind::RawLiteral:
+            return FormKind::RawLiteral;
+        default:
+            std::unreachable();
+    }
+}
+
+}
 
 Parser::Parser(
     Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenSpan token_span)
@@ -77,11 +102,12 @@ auto Parser::form() -> ErrorOr<FormId> {
         auto const opening{tokens_.add(strings_, TokenKind::LeftParenthesis, text, span)};
         auto head{forms_.add_leaf(
             tokens_,
-            tokens_.add(strings_, TokenKind::Symbol, text, span, {}, tokens_.payload(token)))};
+            tokens_.add(strings_, TokenKind::Symbol, text, span, {}, tokens_.payload(token)),
+            FormKind::Symbol)};
         if (kind == TokenKind::PropertyPrefix) {
             auto const quote{strings_.intern(to_serialized_string(LanguageKeyword::Quote))};
-            auto const symbol{
-                forms_.add_leaf(tokens_, tokens_.add(strings_, TokenKind::Symbol, quote, span))};
+            auto const symbol{forms_.add_leaf(
+                tokens_, tokens_.add(strings_, TokenKind::Symbol, quote, span), FormKind::Symbol)};
             head = forms_.add_list(tokens_, opening, std::array{symbol, head}, span);
         }
 
@@ -90,7 +116,7 @@ auto Parser::form() -> ErrorOr<FormId> {
     }
 
     if (kind != TokenKind::LeftParenthesis) {
-        return ok<Result>(forms_.add_leaf(tokens_, token));
+        return ok<Result>(forms_.add_leaf(tokens_, token, leaf_kind(kind)));
     }
 
     auto const child_begin{children_.size()};

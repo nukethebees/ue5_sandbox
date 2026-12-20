@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/source_span.h>
@@ -20,8 +21,9 @@ class Strings;
 class Forms {
   public:
     [[nodiscard]] auto count() const -> std::uint32_t;
-    [[nodiscard]] auto add_leaf(Tokens const& tokens, TokenId token, ExpansionId expansion = {})
-        -> FormId;
+    [[nodiscard]] auto
+        add_leaf(Tokens const& tokens, TokenId token, FormKind kind, ExpansionId expansion = {})
+            -> FormId;
     [[nodiscard]] auto add_list(Tokens const& tokens,
                                 TokenId token,
                                 std::span<FormId const> children,
@@ -37,8 +39,13 @@ class Forms {
         -> std::string_view;
     [[nodiscard]] auto head_keyword(Tokens const& tokens, FormId id) const
         -> std::optional<LanguageKeyword>;
-    [[nodiscard]] auto is_list(Tokens const& tokens, FormId id) const -> bool;
-    [[nodiscard]] auto is_bare(Tokens const& tokens, FormId id) const -> bool;
+    [[nodiscard]] static constexpr auto is_list(FormId id) -> bool {
+        return id.kind() == FormKind::List;
+    }
+
+    [[nodiscard]] static constexpr auto is_bare(FormId id) -> bool {
+        return id.kind() == FormKind::Symbol;
+    }
 
     // Appending form IDs can invalidate views from ids() and children(). Retain FormId or FormSpan
     // across edits.
@@ -71,6 +78,12 @@ class Forms {
         -> ErrorOr<LanguageKeyword>;
 
   private:
+    [[nodiscard]] auto add_form(TokenId token,
+                                FormKind kind,
+                                FormSpan children,
+                                std::uint32_t end_offset,
+                                ExpansionId expansion) -> FormId;
+
     std::vector<TokenId> form_tokens_;
     std::vector<FormSpan> form_child_spans_;
     std::vector<std::uint32_t> form_end_offsets_;
