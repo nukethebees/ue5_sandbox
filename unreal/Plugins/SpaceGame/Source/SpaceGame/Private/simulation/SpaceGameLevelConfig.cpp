@@ -1,11 +1,8 @@
 #include "SpaceGame/simulation/SpaceGameLevelConfig.h"
 
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
-#include <SpaceGame/ships/player/TestSpaceShip.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
-
-#include <Engine/StaticMeshActor.h>
 
 #if WITH_EDITOR
 #include <Misc/DataValidation.h>
@@ -18,43 +15,8 @@ auto s7_level_config::load_canonical() -> USpaceGameLevelConfig* {
     return asset.LoadSynchronous();
 }
 
-namespace {
-auto collision_class_lists_are_valid(FCollisionGridConfig const& config) -> bool {
-    for (auto const actor_class : config.harvested_collision_actor_classes) {
-        if (!actor_class) {
-            return false;
-        }
-    }
-    for (auto const actor_class : config.omitted_collision_actor_classes) {
-        if (!actor_class) {
-            return false;
-        }
-    }
-
-    for (auto const harvested_class : config.harvested_collision_actor_classes) {
-        for (auto const omitted_class : config.omitted_collision_actor_classes) {
-            if (harvested_class->IsChildOf(omitted_class) ||
-                omitted_class->IsChildOf(harvested_class)) {
-                return false;
-            }
-        }
-    }
-
-    return true;
-}
-
-}
-
 FScenarioClassConfig::FScenarioClassConfig()
     : static_turret_proxy_class{ATestStaticTurretsProxy::StaticClass()} {}
-
-FCollisionGridConfig::FCollisionGridConfig()
-    : harvested_collision_actor_classes{AStaticMeshActor::StaticClass()}
-    , omitted_collision_actor_classes{ATestSpaceShip::StaticClass()} {}
-
-auto FCollisionGridConfig::is_valid() const noexcept -> bool {
-    return collision_class_lists_are_valid(*this);
-}
 
 auto USpaceGameLevelConfig::is_valid(bool const require_presentation) const noexcept -> bool {
     TArray<FString> errors;
@@ -84,8 +46,6 @@ void
     REQUIRE_CONFIG(presentation.laser_projectiles.max_cull_distance >=
                        presentation.laser_projectiles.min_cull_distance,
                    "laser_projectiles cull distance range is invalid");
-    REQUIRE_CONFIG(collision_class_lists_are_valid(collision_grid),
-                   "collision_grid static collision actor class lists are invalid or overlap");
 
 #undef REQUIRE_CONFIG
 }

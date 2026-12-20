@@ -11,7 +11,6 @@
 
 #include "SpaceGameLevelConfig.generated.h"
 
-class AActor;
 class UMaterialInterface;
 class UStaticMesh;
 namespace ioj {
@@ -43,21 +42,6 @@ struct SPACEGAME_API FScenarioClassConfig {
 
     UPROPERTY(EditAnywhere, Category = "Classes")
     TSubclassOf<ATestStaticTurretsProxy> static_turret_proxy_class{nullptr};
-};
-
-USTRUCT(BlueprintType)
-struct SPACEGAME_API FCollisionGridConfig {
-    GENERATED_BODY()
-
-    FCollisionGridConfig();
-
-    [[nodiscard]] auto is_valid() const noexcept -> bool;
-
-    UPROPERTY(EditAnywhere, Category = "Collision|Static Geometry")
-    TArray<TSubclassOf<AActor>> harvested_collision_actor_classes;
-
-    UPROPERTY(EditAnywhere, Category = "Collision|Static Geometry")
-    TArray<TSubclassOf<AActor>> omitted_collision_actor_classes;
 };
 
 UCLASS(BlueprintType)
@@ -106,9 +90,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FTurretConfig turrets;
-
-    UPROPERTY(EditAnywhere, Category = "Level")
-    FCollisionGridConfig collision_grid;
 
     UPROPERTY(EditAnywhere, Category = "Presentation", meta = (ShowOnlyInnerProperties))
     FEntityOverlaySettings entity_overlay;

@@ -373,13 +373,7 @@ auto collect_editor_scene(ULevel const& level,
     using Result = S7AuthoringResult<void>;
 
     using namespace s7_level_authoring_session_detail;
-    auto boxes{
-        FLevelCollisionHost::export_static_collision(level, document.level_config->collision_grid)};
-    if (!boxes) {
-        return ioj::err<Result>(std::move(boxes.error()));
-    }
 
-    input.static_collision = std::move(*boxes);
     input.entities.clear();
     input.mines.clear();
     input.minefields.clear();

@@ -11,8 +11,6 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/paths.h>
 #include <SpaceGame/mines/MineProxy.h>
-#include <SpaceGame/simulation/LevelCollisionHost.h>
-#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCore/PathConversion.h>
@@ -250,12 +248,6 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
 
     auto document{ioj::editor::find_level_authoring_document(*actor->GetLevel())};
     if (!document || !*document) {
-        return;
-    }
-
-    auto const* config{(*document)->level_config.Get()};
-    if (config && ioj::FLevelCollisionHost::exports_actor(*actor, config->collision_grid)) {
-        (*document)->set_needs_export(true);
         return;
     }
 

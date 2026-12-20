@@ -3,35 +3,20 @@
 #if WITH_EDITOR
 #include <ioj/expected.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <SandboxCoreEngine/actor_utils.h>
 #include <SandboxCoreEngine/strings.h>
 
-#include <ActorEditorUtils.h>
-#include <Components/InstancedStaticMeshComponent.h>
-#include <Components/PrimitiveComponent.h>
 #include <Engine/EngineTypes.h>
-#include <Engine/Level.h>
 #include <Engine/StaticMesh.h>
-#include <GameFramework/Actor.h>
 #include <Math/Transform.h>
 #include <PhysicsEngine/AggregateGeom.h>
 #include <PhysicsEngine/BodySetup.h>
-
-#include <algorithm>
-#include <array>
 
 namespace ioj {
 namespace {
 using EntityAABBs = sim::EntityAABBs;
 
-auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world) -> FBox {
-    auto const scale{local_to_world.GetScale3D()};
-    auto world_transform{local_to_world};
-    world_transform.RemoveScaling();
-
+auto get_aabb(FKAggregateGeom const& geometry) -> FBox {
     FBox aabb{ForceInit};
 
     for (auto const& collision_sphere : geometry.SphereElems) {
@@ -39,8 +24,9 @@ auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world)
             continue;
         }
 
-        auto const scaled_sphere{collision_sphere.GetFinalScaled(scale, FTransform::Identity)};
-        auto const centre{world_transform.TransformPosition(scaled_sphere.Center)};
+        auto const scaled_sphere{
+            collision_sphere.GetFinalScaled(FVector::OneVector, FTransform::Identity)};
+        auto const centre{scaled_sphere.Center};
         auto const extent{FVector{scaled_sphere.Radius}};
         aabb += FBox{centre - extent, centre + extent};
     }
@@ -50,11 +36,11 @@ auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world)
             continue;
         }
 
-        auto scaled_box{collision_box.GetFinalScaled(scale, FTransform::Identity)};
+        auto scaled_box{collision_box.GetFinalScaled(FVector::OneVector, FTransform::Identity)};
         auto box_transform{scaled_box.GetTransform()};
         box_transform.SetScale3D(FVector::OneVector);
         scaled_box.SetTransform(box_transform);
-        aabb += scaled_box.CalcAABB(world_transform, 1.f);
+        aabb += scaled_box.CalcAABB(FTransform::Identity, 1.f);
     }
 
     for (auto const& collision_capsule : geometry.SphylElems) {
@@ -62,8 +48,9 @@ auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world)
             continue;
         }
 
-        auto const scaled_capsule{collision_capsule.GetFinalScaled(scale, FTransform::Identity)};
-        aabb += scaled_capsule.CalcAABB(world_transform, 1.f);
+        auto const scaled_capsule{
+            collision_capsule.GetFinalScaled(FVector::OneVector, FTransform::Identity)};
+        aabb += scaled_capsule.CalcAABB(FTransform::Identity, 1.f);
     }
 
     for (auto const& collision_convex : geometry.ConvexElems) {
@@ -71,7 +58,7 @@ auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world)
             continue;
         }
 
-        aabb += collision_convex.CalcAABB(world_transform, scale);
+        aabb += collision_convex.CalcAABB(FTransform::Identity, FVector::OneVector);
     }
 
     return aabb;
@@ -87,7 +74,7 @@ auto get_aabb(UStaticMesh const& mesh) -> FBox {
         return FBox{ForceInit};
     }
 
-    return get_aabb(body_setup->AggGeom, FTransform::Identity);
+    return get_aabb(body_setup->AggGeom);
 }
 
 void clear_aabb(EntityAABBs& aabbs, sim::EntityType const type) {
@@ -122,13 +109,6 @@ void set_mesh_aabb(EntityAABBs& aabbs,
     aabbs.set_centre(type, Vector3f{centre.X, centre.Y, centre.Z});
     aabbs.set_half_extents(type, Vector3f{half_extents.X, half_extents.Y, half_extents.Z});
 }
-
-auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
-    return !geometry.TaperedCapsuleElems.IsEmpty() || !geometry.LevelSetElems.IsEmpty() ||
-           !geometry.SkinnedLevelSetElems.IsEmpty() || !geometry.MLLevelSetElems.IsEmpty() ||
-           !geometry.SkinnedTriangleMeshElems.IsEmpty();
-}
-
 }
 
 auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
@@ -144,64 +124,6 @@ auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
         return ioj::err<FEntityBoundsExtractionResult>(MoveTemp(errors));
     }
     return result;
-}
-auto FLevelCollisionHost::exports_actor(AActor const& actor, FCollisionGridConfig const& config)
-    -> bool {
-    return !FActorEditorUtils::IsABuilderBrush(&actor) &&
-           !actor_is_any(actor, config.omitted_collision_actor_classes) &&
-           actor_is_any(actor, config.harvested_collision_actor_classes);
-}
-
-auto FLevelCollisionHost::export_static_collision(ULevel const& level,
-                                                  FCollisionGridConfig const& config)
-    -> std::expected<std::vector<WorldAabb>, FString> {
-    std::vector<WorldAabb> boxes;
-    for (auto const& actor : level.Actors) {
-        if (!IsValid(actor) || !exports_actor(*actor, config)) {
-            continue;
-        }
-
-        TInlineComponentArray<UPrimitiveComponent*> components;
-        actor->GetComponents(components);
-        for (auto* component : components) {
-            if (!IsValid(component) || component->Mobility != EComponentMobility::Static ||
-                !component->IsQueryCollisionEnabled()) {
-                continue;
-            }
-
-            auto const* body{component->GetBodySetup()};
-            if (!IsValid(body)) {
-                continue;
-            }
-
-            if (component->IsA<UInstancedStaticMeshComponent>() ||
-                body->CollisionTraceFlag == CTF_UseComplexAsSimple ||
-                has_unsupported_geometry(body->AggGeom)) {
-                return std::unexpected{FString::Printf(TEXT("Unsupported static collision on %s"),
-                                                       *component->GetPathName())};
-            }
-
-            auto const bounds{get_aabb(body->AggGeom, component->GetComponentTransform())};
-            if (!bounds.IsValid) {
-                continue;
-            }
-
-            FVector3f const min{bounds.Min};
-            FVector3f const max{bounds.Max};
-            if (min.ContainsNaN() || max.ContainsNaN()) {
-                return std::unexpected{FString::Printf(TEXT("Non-finite static collision on %s"),
-                                                       *component->GetPathName())};
-            }
-
-            boxes.push_back({{min.X, min.Y, min.Z}, {max.X, max.Y, max.Z}});
-        }
-    }
-
-    std::ranges::sort(boxes, {}, [](WorldAabb const& box) {
-        return std::array{
-            box.min.x(), box.min.y(), box.min.z(), box.max.x(), box.max.y(), box.max.z()};
-    });
-    return boxes;
 }
 }
 #endif
