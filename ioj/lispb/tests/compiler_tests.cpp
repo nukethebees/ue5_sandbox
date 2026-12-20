@@ -405,7 +405,7 @@ TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
               "  expanded at entry.lispb:2:1");
 }
 
-TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
+TEST(Compiler, RoutesExpandedDeclarationsFromOneModuleToBothOutputs) {
     test_support::TemporaryProject files{"compiler", "mixed"};
     files.write("macros.lispb", "(defmacro keep (value) value)");
     files.write("mixed.lispb", R"(
