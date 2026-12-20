@@ -2,7 +2,6 @@
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
-#include <lispb/module_lookups.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/value_id.h>
@@ -15,14 +14,19 @@
 #include <vector>
 
 namespace lispb {
+struct ModuleLookups;
+
 class Evaluator {
   public:
-    Evaluator(Diagnostics& diagnostics, Tokens const& tokens, Forms const& forms)
+    Evaluator(Diagnostics& diagnostics,
+              Tokens const& tokens,
+              Forms const& forms,
+              ModuleLookups const& module_lookups)
         : diagnostics_{diagnostics}
         , tokens_{tokens}
-        , forms_{forms} {}
+        , forms_{forms}
+        , module_lookups_{module_lookups} {}
 
-    auto module_lookups() -> ModuleLookups& { return module_lookups_; }
     auto evaluate_definitions(std::uint32_t count) -> DiagnosticId;
     auto evaluate(FormId form) -> ErrorOr<ValueId>;
 
@@ -65,7 +69,7 @@ class Evaluator {
     Diagnostics& diagnostics_;
     Tokens const& tokens_;
     Forms const& forms_;
-    ModuleLookups module_lookups_;
+    ModuleLookups const& module_lookups_;
     std::vector<Definition> definitions_;
 
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax)> origins_;

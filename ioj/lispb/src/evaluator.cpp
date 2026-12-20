@@ -4,6 +4,7 @@
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
+#include <lispb/module_lookups.h>
 #include <lispb/strings.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>

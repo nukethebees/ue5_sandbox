@@ -140,20 +140,23 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         ASSIGN_OR_RETURN(root_form_spans[row], parser.parse());
     }
 
-    Evaluator evaluator{diagnostics_, tokens, forms};
-    auto& module_lookups{evaluator.module_lookups()};
+    ModuleLookups module_lookups;
     RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, module_lookups));
 
     auto definition_count{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, module_lookups)};
     RETURN_IF_ERROR(definition_count);
+
+    Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
     RETURN_IF_ERROR(evaluator.evaluate_definitions(*definition_count));
 
     TypeGraph graph;
     cpp::Requests requests;
-    SemanticAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, graph, requests};
+    SemanticAnalyzer analysis{
+        diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
     for (std::uint32_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row])));
+        RETURN_IF_ERROR(
+            analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row]), module_lookups));
     }
 
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));

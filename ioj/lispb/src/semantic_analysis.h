@@ -24,6 +24,7 @@
 
 namespace lispb {
 class Evaluator;
+struct ModuleLookups;
 struct S7Exports;
 
 struct SemanticAnalyzer {
@@ -31,13 +32,16 @@ struct SemanticAnalyzer {
     Sources const& sources;
     Tokens const& tokens;
     Forms const& forms;
+    ModuleLookups const& module_lookups;
     Evaluator& evaluator;
     TypeGraph& graph;
     cpp::Requests& requests;
 
     SourceFileId file{};
 
-    auto bind_file(SourceFileId owner, std::span<FormId const> expanded_ids) -> DiagnosticId;
+    auto bind_file(SourceFileId owner,
+                   std::span<FormId const> expanded_ids,
+                   ModuleLookups& bindings) -> DiagnosticId;
     auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports) -> DiagnosticId;
 
     std::set<TypeId> assigned;

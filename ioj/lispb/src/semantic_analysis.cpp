@@ -885,8 +885,9 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
     }
 }
 
-auto SemanticAnalyzer::bind_file(SourceFileId owner, std::span<FormId const> expanded_ids)
-    -> DiagnosticId {
+auto SemanticAnalyzer::bind_file(SourceFileId owner,
+                                 std::span<FormId const> expanded_ids,
+                                 ModuleLookups& bindings) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto form : expanded_ids) {
@@ -909,8 +910,8 @@ auto SemanticAnalyzer::bind_file(SourceFileId owner, std::span<FormId const> exp
             graph.tagged_unions.tags[type.index()] = tag;
         }
 
-        RETURN_IF_ERROR(evaluator.module_lookups().bind(
-            diagnostics, tokens, forms, owner, *name, form, *word, type.index()));
+        RETURN_IF_ERROR(
+            bindings.bind(diagnostics, tokens, forms, owner, *name, form, *word, type.index()));
     }
 
     return {};
@@ -921,7 +922,6 @@ auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> Erro
 
     auto name{symbol(form, purpose)};
     RETURN_IF_ERROR(name);
-    auto const& module_lookups{evaluator.module_lookups()};
     auto const row{module_lookups.lookup(tokens, file, *name)};
     if (!row || !is_type_declaration(module_lookups.declaration_kinds[*row])) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
@@ -1023,7 +1023,6 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Expo
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
 
-    auto const& module_lookups{evaluator.module_lookups()};
     auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
         auto const word{module_lookups.declaration_kinds[row]};
