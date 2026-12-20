@@ -8,7 +8,7 @@
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/entity_geometry.h>
 #include <ioj/sim/levels/simulation_settings.h>
 #include <SpaceGame/mines/MineProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>

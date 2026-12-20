@@ -3,7 +3,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include <ioj/levels/level_definition.h>
 #include <ioj/settings/presentation_styles.h>
-#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/entity_geometry.h>
 #include <SpaceGamePresentation/entities/TestTeam.h>
 #include <SpaceGamePresentation/simulation/CollisionOverlay.h>
 

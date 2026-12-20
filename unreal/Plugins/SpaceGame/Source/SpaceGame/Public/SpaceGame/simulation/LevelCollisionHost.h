@@ -1,6 +1,6 @@
 #pragma once
 #if WITH_EDITOR
-#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/entity_geometry.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/world_aabb.h>
 #include <SpaceGameSimulation/levels/LevelStartErrors.h>
