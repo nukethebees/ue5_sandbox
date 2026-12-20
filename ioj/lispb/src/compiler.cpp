@@ -162,9 +162,9 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
     TypeGraph graph;
     cpp::Requests requests;
-    [[maybe_unused]] Interpreter interpreter{};
     SemanticAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
+    [[maybe_unused]] Interpreter interpreter{exprs, analysis};
 
     RETURN_IF_ERROR(analysis.bind_definitions(root_form_spans, module_lookups));
     RETURN_IF_ERROR(evaluator.evaluate_definitions());

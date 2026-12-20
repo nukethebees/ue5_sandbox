@@ -1,5 +1,12 @@
 #pragma once
 
 namespace lispb {
-class Interpreter {};
+class Exprs;
+struct SemanticAnalyzer;
+
+class Interpreter {
+  public:
+    Exprs& exprs;
+    SemanticAnalyzer& analysis;
+};
 }
