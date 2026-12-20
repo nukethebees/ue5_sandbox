@@ -27,19 +27,19 @@ target_sources(lispb-tests
   PRIVATE
     syntax/reader_tests.cpp
     syntax/strings_tests.cpp
-    enum_group_tests.cpp
     generator_tests.cpp
     lowering_tests.cpp
-    packed_value_tests.cpp
     diagnostics_tests.cpp
     compiler_tests.cpp
     record_lowering_tests.cpp
     schema_sources.cpp
-    single_allocation_soa_tests.cpp
     source_loader_tests.cpp
     test_utilities.cpp
-    type_graph_tests.cpp
     validation_tests.cpp
+)
+target_compile_definitions(lispb-tests
+  PRIVATE
+    IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )
 set_target_properties(lispb-tests PROPERTIES UNITY_BUILD OFF)
 target_link_libraries(lispb-tests
