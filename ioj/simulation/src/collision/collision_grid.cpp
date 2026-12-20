@@ -1,15 +1,12 @@
-#include "ioj/sim/collision/spatial_query_manager.h"
+#include "ioj/sim/collision/collision_grid.h"
 
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/collision_grid.h>
-#include <ioj/sim/collision/collision_types.h>
-#include <ioj/sim/collision/entity_world_bounds.h>
-#include <ioj/sim/collision/grid_traversal.h>
-#include <ioj/sim/collision/query_result_types.h>
+#include <ioj/sim/collision/collision_data.h>
+#include <ioj/sim/collision/collision_geometry.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -28,12 +25,88 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <limits>
 #include <memory_resource>
 #include <utility>
 
+namespace ioj::sim::collision {
+namespace {
+/* **************************************** */
+// Grid traversal
+/* **************************************** */
+class GridTraversal {
+  public:
+    GridTraversal() noexcept = default;
+    [[nodiscard]] static auto create(ValidCollisionGridSpec spec,
+                                     Vector3f start,
+                                     Vector3f end,
+                                     GridTraversal& result) noexcept -> bool;
+    [[nodiscard]] auto current_cell() const noexcept -> CellCoord;
+    [[nodiscard]] auto advance() noexcept -> bool;
+  private:
+    static constexpr float no_axis_crossing_t{std::numeric_limits<float>::infinity()};
+
+    CellCoord current_cell_;
+    CellCoord dimensions_;
+    CellCoord steps_;
+    Vector3f next_t_;
+    Vector3f t_deltas_;
+};
+
+auto GridTraversal::create(ValidCollisionGridSpec const grid,
+                           Vector3f const start,
+                           Vector3f const end,
+                           GridTraversal& result) noexcept -> bool {
+    auto const spec{grid.get()};
+    if (!is_position_in_bounds(grid_half_size(spec), start)) {
+        return false;
+    }
+
+    result.dimensions_ = spec.dimensions;
+    result.current_cell_ = component_min(to_cell_coord(spec, start), spec.dimensions - 1);
+    auto const delta{end - start};
+    auto const cell_min{to_cell_min(spec, result.current_cell_)};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (delta[axis] == 0.0f) {
+            result.steps_[axis] = 0;
+            result.next_t_[axis] = no_axis_crossing_t;
+            result.t_deltas_[axis] = no_axis_crossing_t;
+            continue;
+        }
+
+        result.steps_[axis] = delta[axis] > 0.0f ? 1 : -1;
+        auto const next_boundary{cell_min[axis] +
+                                 (result.steps_[axis] > 0 ? spec.cell_dimensions[axis] : 0.0f)};
+        result.next_t_[axis] = (next_boundary - start[axis]) / delta[axis];
+        result.t_deltas_[axis] = spec.cell_dimensions[axis] / std::abs(delta[axis]);
+    }
+    return true;
+}
+auto GridTraversal::current_cell() const noexcept -> CellCoord {
+    return current_cell_;
+}
+auto GridTraversal::advance() noexcept -> bool {
+    auto const next_t{std::min({next_t_.x(), next_t_.y(), next_t_.z()})};
+    if (next_t > 1.0f) {
+        return false;
+    }
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (next_t_[axis] == next_t) {
+            current_cell_[axis] += steps_[axis];
+            if (current_cell_[axis] < 0 || current_cell_[axis] >= dimensions_[axis]) {
+                return false;
+            }
+            next_t_[axis] += t_deltas_[axis];
+        }
+    }
+    return true;
+}
+} // namespace
+} // namespace ioj::sim::collision
+
 namespace ioj::sim {
 
-auto SpatialQueryManager::cell_entities(collision::CellCoord const cell_coord) const
+auto CollisionGrid::cell_entities(collision::CellCoord const cell_coord) const
     -> std::span<EntityId const> {
     assert(collision::is_cell_coord_in_bounds(spec_, cell_coord));
     auto const element{static_cast<std::size_t>(collision::to_index(spec_, cell_coord).value())};
@@ -47,11 +120,11 @@ auto SpatialQueryManager::cell_entities(collision::CellCoord const cell_coord) c
 }
 
 template <typename IncludeEntity>
-auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
-                                                    Vector3f const origin,
-                                                    float const radius,
-                                                    std::span<EntityId> const out_entities,
-                                                    IncludeEntity&& include_entity) const
+auto CollisionGrid::collect_entities_in_range(EntityTables const& tables,
+                                              Vector3f const origin,
+                                              float const radius,
+                                              std::span<EntityId> const out_entities,
+                                              IncludeEntity&& include_entity) const
     -> std::uint32_t {
     auto const absolute_radius{std::abs(radius)};
     auto const radius_extent{Vector3f{absolute_radius, absolute_radius, absolute_radius}};
@@ -118,11 +191,11 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
 }
 
 /* **************************************** */
-// Construction and setup
+// Construction and access
 /* **************************************** */
-SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const spec,
-                                         collision::EntityAABBs const& entity_bounds,
-                                         std::pmr::memory_resource& memory)
+CollisionGrid::CollisionGrid(collision::ValidCollisionGridSpec const spec,
+                             collision::EntityAABBs const& entity_bounds,
+                             std::pmr::memory_resource& memory)
     : spec_{spec}
     , entity_aabbs_{entity_bounds}
     , dynamic_cell_offsets_{collision::num_cells(spec).value(), &memory}
@@ -139,23 +212,31 @@ SpatialQueryManager::SpatialQueryManager(collision::ValidCollisionGridSpec const
     }
 }
 
+auto CollisionGrid::entity_type_radius(EntityType const entity_type) const noexcept -> float {
+    return entity_radii_[entity_type];
+}
+
+auto CollisionGrid::entity_type_radii() const noexcept -> EntityTypeRadii const& {
+    return entity_radii_;
+}
+
 /* **************************************** */
 // Batched line queries
 /* **************************************** */
-void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
-                                              vectors3f::ConstView const start_locations,
-                                              vectors3f::ConstView const end_locations,
-                                              TraceHits::CompactView const out_hits) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
+void CollisionGrid::trace_closest_lines(EntityTables const* const tables,
+                                        vectors3f::ConstView const start_locations,
+                                        vectors3f::ConstView const end_locations,
+                                        TraceHits::CompactView const out_hits) const {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::trace_closest_lines");
 
     trace_aabbs_impl<TraceKind::Line>(start_locations, end_locations, out_hits, {}, tables);
 }
 
-void SpatialQueryManager::sweep_closest_aabbs(vectors3f::ConstView const start_locations,
-                                              vectors3f::ConstView const end_locations,
-                                              Vector3f const moving_half_extent,
-                                              TraceHits::CompactView const out_hits) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
+void CollisionGrid::sweep_closest_aabbs(vectors3f::ConstView const start_locations,
+                                        vectors3f::ConstView const end_locations,
+                                        Vector3f const moving_half_extent,
+                                        TraceHits::CompactView const out_hits) const {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::sweep_closest_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
 
@@ -163,13 +244,13 @@ void SpatialQueryManager::sweep_closest_aabbs(vectors3f::ConstView const start_l
         start_locations, end_locations, out_hits, moving_half_extent, nullptr);
 }
 
-template <SpatialQueryManager::TraceKind Kind>
-void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_locations,
-                                           vectors3f::ConstView const end_locations,
-                                           TraceHits::CompactView const hits,
-                                           Vector3f const moving_half_extent,
-                                           EntityTables const* const tables) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
+template <CollisionGrid::TraceKind Kind>
+void CollisionGrid::trace_aabbs_impl(vectors3f::ConstView const start_locations,
+                                     vectors3f::ConstView const end_locations,
+                                     TraceHits::CompactView const hits,
+                                     Vector3f const moving_half_extent,
+                                     EntityTables const* const tables) const {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::trace_aabbs_impl");
 
     auto const trace_count{start_locations.num()};
     assert(trace_count == end_locations.num());
@@ -338,13 +419,13 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 /* **************************************** */
 // Scalar and entity queries
 /* **************************************** */
-auto SpatialQueryManager::collect_non_team_entities_in_range(
-    EntityTables const& tables,
-    Vector3f const& origin,
-    Team const team,
-    float const radius,
-    std::span<EntityId> const out_entities) const -> std::uint32_t {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_non_team_entities_in_range");
+auto CollisionGrid::collect_non_team_entities_in_range(EntityTables const& tables,
+                                                       Vector3f const& origin,
+                                                       Team const team,
+                                                       float const radius,
+                                                       std::span<EntityId> const out_entities) const
+    -> std::uint32_t {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::collect_non_team_entities_in_range");
 
     if (out_entities.empty()) {
         return 0;
@@ -352,22 +433,21 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
 
     auto const teams{tables.teams()};
     {
-        SANDBOX_PROFILE_SCOPE(
-            "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
+        SANDBOX_PROFILE_SCOPE("Sandbox::CollisionGrid::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(tables, origin, radius, out_entities, [&](EntityId id) {
             return !is_team_agent(id.entity_type()) || teams[team_agent_index(id)] != team;
         });
     }
 }
 
-auto SpatialQueryManager::collect_entities_of_type_in_range(
-    EntityTables const& tables,
-    Vector3f const& origin,
-    EntityType const entity_type,
-    float const radius,
-    EntityId const ignored_entity,
-    std::span<EntityId> const out_entities) const -> std::uint32_t {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_entities_of_type_in_range");
+auto CollisionGrid::collect_entities_of_type_in_range(EntityTables const& tables,
+                                                      Vector3f const& origin,
+                                                      EntityType const entity_type,
+                                                      float const radius,
+                                                      EntityId const ignored_entity,
+                                                      std::span<EntityId> const out_entities) const
+    -> std::uint32_t {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::collect_entities_of_type_in_range");
 
     if (out_entities.empty()) {
         return 0;
@@ -379,27 +459,19 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
         });
 }
 
-void SpatialQueryManager::are_spheres_in_bounds(
+void CollisionGrid::are_spheres_in_bounds(
     vectors3f::ConstView const centres,
     float const radius,
     std::span<collision::SphereInBoundsResult> const out_results) const {
     collision::are_spheres_in_bounds(spec_, centres, radius, out_results);
 }
 
-auto SpatialQueryManager::entity_type_radius(EntityType const entity_type) const noexcept -> float {
-    return entity_radii_[entity_type];
-}
-
-auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii const& {
-    return entity_radii_;
-}
-
 /* **************************************** */
 // Collision and spatial-index lifecycle
 /* **************************************** */
-void SpatialQueryManager::set_static_collision(collision::WorldAabbs bounds,
-                                               std::pmr::memory_resource& scratch) {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::rebuild_static_grid");
+void CollisionGrid::set_static_collision(collision::WorldAabbs bounds,
+                                         std::pmr::memory_resource& scratch) {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::rebuild_static_grid");
 
     static_aabbs_ = std::move(bounds);
     std::ranges::fill(static_cell_offsets_, 0u);
@@ -478,20 +550,20 @@ void SpatialQueryManager::set_static_collision(collision::WorldAabbs bounds,
     }
 }
 
-auto SpatialQueryManager::static_aabb_indices_for_cell(
+auto CollisionGrid::static_aabb_indices_for_cell(
     collision::CellIndex const cell_index) const noexcept -> std::span<AabbIndex const> {
     auto const cell{static_cast<std::size_t>(cell_index.value())};
     auto const begin{static_cell_offsets_[cell]};
     return std::span{static_aabb_indices_}.subspan(begin, static_cell_offsets_[cell + 1] - begin);
 }
 
-void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
+void CollisionGrid::refresh_spatial_index(EntityTables const& tables) {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::refresh_spatial_index");
     using enum EntityType;
     constexpr std::array types{PlayerShip, Mine, Missile, CapitalShip, Turret, Fighter};
 
     {
-        SANDBOX_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
+        SANDBOX_PROFILE_SCOPE("CollisionGrid::begin_entity_grid");
 
         for (auto const encoded_cell_index : dynamic_non_empty_cell_indices_) {
             auto const cell_index{encoded_cell_index.value()};
@@ -619,10 +691,10 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     }
 }
 
-void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View const& output,
-                                              collision::EntityAabbRow const output_row,
-                                              EntityId const id,
-                                              WorldAabb const bounds) {
+void CollisionGrid::write_entity_bounds(collision::entity_cell_data::View const& output,
+                                        collision::EntityAabbRow const output_row,
+                                        EntityId const id,
+                                        WorldAabb const bounds) {
     auto const spec{grid_spec()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
@@ -666,9 +738,9 @@ void SpatialQueryManager::write_entity_bounds(collision::entity_cell_data::View 
     }
 }
 
-auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
-                                         collision::CellCoordBounds const cells,
-                                         EntityId const ignored_entity) const
+auto CollisionGrid::count_overlaps(WorldAabb const& query_bounds,
+                                   collision::CellCoordBounds const cells,
+                                   EntityId const ignored_entity) const
     -> collision::OverlapEntryCount {
     collision::OverlapEntryCount dynamic_count{};
     bool overlaps_static{};
@@ -752,8 +824,8 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
     return dynamic_count + (overlaps_static ? 1u : 0u);
 }
 
-void SpatialQueryManager::detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
+void CollisionGrid::detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const {
+    SANDBOX_PROFILE_SCOPE("CollisionGrid::detect_overlaps");
 
     auto const bounds{entity_collision_bounds()};
     auto const entity_count{bounds.num()};
@@ -777,13 +849,11 @@ void SpatialQueryManager::detect_overlaps(FrameArray<collision::OverlapEntryCoun
     });
 }
 
-auto SpatialQueryManager::entity_collision_bounds() const
-    -> collision::EntityCellData::CompactConstView {
+auto CollisionGrid::entity_collision_bounds() const -> collision::EntityCellData::CompactConstView {
     return entity_cell_data_.const_view();
 }
 
-auto SpatialQueryManager::static_collision_bounds() const
-    -> collision::WorldAabbs::CompactConstView {
+auto CollisionGrid::static_collision_bounds() const -> collision::WorldAabbs::CompactConstView {
     return static_aabbs_.const_view();
 }
 

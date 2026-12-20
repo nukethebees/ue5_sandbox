@@ -16,7 +16,7 @@ class DamageQueue;
 struct EntityTables;
 struct LaserHitDetails;
 struct SimClock;
-struct SpatialQueryManager;
+struct CollisionGrid;
 }
 
 namespace ioj::sim::lasers {
@@ -31,7 +31,7 @@ struct ActionInputs {
     LaserHitDetails& impacts;
     float dt;
     DamageQueue& damage_queue;
-    SpatialQueryManager const& spatial_query_manager;
+    CollisionGrid const& collision_grid;
     EntityTables const& tables;
     FrameMemoryResource& scratch_resource;
     std::pmr::vector<LaserIndex>& pending_removals;

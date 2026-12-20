@@ -6,7 +6,7 @@
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
@@ -523,12 +523,12 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
         auto const fighter_location{vector_at(locations, fighter_index)};
         auto const fighter_id{entity_ids[fighter_index]};
         auto const n_nearby{
-            inputs.spatial_query_manager.collect_entities_of_type_in_range(inputs.entity_tables,
-                                                                           fighter_location,
-                                                                           EntityType::Fighter,
-                                                                           separation_radius,
-                                                                           fighter_id,
-                                                                           nearby_fighters)};
+            inputs.collision_grid.collect_entities_of_type_in_range(inputs.entity_tables,
+                                                                    fighter_location,
+                                                                    EntityType::Fighter,
+                                                                    separation_radius,
+                                                                    fighter_id,
+                                                                    nearby_fighters)};
         ++scratch.counters.separation_query_count;
         scratch.counters.separation_candidate_count += n_nearby;
 
@@ -730,18 +730,17 @@ void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
     }
     auto const moving_half_extent{Vector3f{clearance, clearance, clearance}};
     scratch.line_of_sight_results.set_num(trace_count);
-    inputs.spatial_query_manager.are_spheres_in_bounds(
+    inputs.collision_grid.are_spheres_in_bounds(
         scratch.line_of_sight_ends.const_view().resolve(),
         clearance,
         {scratch.line_of_sight_results.data(),
          static_cast<std::size_t>(scratch.line_of_sight_results.num())});
     scratch.trace_hits.set_num(trace_count);
     // Fighters contribute soft steering; solid entities (including the parent capital) block.
-    inputs.spatial_query_manager.sweep_closest_aabbs(
-        scratch.line_of_sight_starts.const_view().resolve(),
-        scratch.line_of_sight_ends.const_view().resolve(),
-        moving_half_extent,
-        scratch.trace_hits.view());
+    inputs.collision_grid.sweep_closest_aabbs(scratch.line_of_sight_starts.const_view().resolve(),
+                                              scratch.line_of_sight_ends.const_view().resolve(),
+                                              moving_half_extent,
+                                              scratch.trace_hits.view());
     scratch.counters.hard_trace_count += trace_count;
 }
 void Sim::select_navigation_alternatives(NavigationScratch& scratch,
@@ -893,7 +892,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
         }
         auto const id{target_ids[index]};
         target_radii[index] =
-            id.is_valid() ? inputs.spatial_query_manager.entity_type_radius(id.entity_type()) : 0.f;
+            id.is_valid() ? inputs.collision_grid.entity_type_radius(id.entity_type()) : 0.f;
     }
 }
 
@@ -992,10 +991,10 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     }
 
     trace_hits.set_num(firing_count);
-    inputs.spatial_query_manager.trace_closest_lines(nullptr,
-                                                     line_of_sight_starts.const_view().resolve(),
-                                                     line_of_sight_ends.const_view().resolve(),
-                                                     trace_hits.view());
+    inputs.collision_grid.trace_closest_lines(nullptr,
+                                              line_of_sight_starts.const_view().resolve(),
+                                              line_of_sight_ends.const_view().resolve(),
+                                              trace_hits.view());
 
     auto const hit_flags{trace_hits.hits()};
     for (auto remaining{firing_count}; remaining > 0; --remaining) {

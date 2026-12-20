@@ -8,6 +8,7 @@ set(simulation_sources
   src/damage_queue.cpp
   src/batch_operations.cpp
   src/collision/collision_geometry.cpp
+  src/collision/collision_grid.cpp
   src/deterministic_bias.cpp
   src/combat_statistics.cpp
   src/fighters/fighter_navigation.cpp
@@ -20,12 +21,10 @@ set(simulation_sources
   src/missiles/missiles.cpp
   src/mines/mines.cpp
   src/time/sim_time.cpp
-  src/collision/spatial_query_manager.cpp
   src/step_response.cpp
   src/tasks/task_manager.cpp
   src/tasks/executor_table.cpp
   src/capital_ships/sim.cpp
-  src/collision/grid_traversal.cpp
   src/fighters/runtime_config.cpp
   src/fighters/sim.cpp
   src/lasers/sim.cpp

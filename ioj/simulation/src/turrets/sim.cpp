@@ -9,7 +9,7 @@
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
@@ -283,7 +283,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const turret_location{locations[spatial_rows[ids[i].index()]]};
             auto const this_team{teams[team_agent_index(ids[i])]};
 
-            auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
+            auto const target_count{inputs.collision_grid.collect_non_team_entities_in_range(
                 inputs.tables, turret_location, this_team, radius, target_capacity)};
             if (target_count == 0) {
                 continue;
@@ -316,10 +316,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                           group_entity_ids(target_ids, sorted, order),
                           candidate_locations_view);
 
-            inputs.spatial_query_manager.trace_closest_lines(nullptr,
-                                                             starts.const_view().resolve(),
-                                                             candidate_locations_view.const_view(),
-                                                             trace_hits.view());
+            inputs.collision_grid.trace_closest_lines(nullptr,
+                                                      starts.const_view().resolve(),
+                                                      candidate_locations_view.const_view(),
+                                                      trace_hits.view());
 
             auto const target_offset{static_cast<std::uint32_t>(integral_biases[i] % target_count)};
             auto const loop_bounds{make_rotated_loop_bounds(0, target_count, target_offset)};
@@ -396,7 +396,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     }
 
     trace_hits.set_num(candidate_count);
-    inputs.spatial_query_manager.trace_closest_lines(
+    inputs.collision_grid.trace_closest_lines(
         nullptr, starts.const_view().resolve(), ends.const_view().resolve(), trace_hits.view());
 
     auto const hit_ids{trace_hits.entities()};

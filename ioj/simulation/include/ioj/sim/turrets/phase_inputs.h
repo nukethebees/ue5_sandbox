@@ -13,7 +13,7 @@ namespace ioj::sim {
 struct EntityTables;
 struct EntityFrameChanges;
 struct SimClock;
-struct SpatialQueryManager;
+struct CollisionGrid;
 }
 
 namespace ioj::sim::lasers {
@@ -24,7 +24,7 @@ namespace ioj::sim::turrets {
 struct ThinkingInputs {
     EntityTables const& tables;
     SimClock const& clock;
-    SpatialQueryManager const& spatial_query_manager;
+    CollisionGrid const& collision_grid;
     lasers::Sim& laser_simulation;
     FrameMemoryResource& scratch_resource;
 };

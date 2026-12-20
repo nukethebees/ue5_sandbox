@@ -3,7 +3,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/capital_ships/sim.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -119,7 +119,7 @@ struct LevelSim {
         return timers_.run_ticks_remaining();
     }
     auto level_metadata() const -> levels::LevelMetadata const& { return level_metadata_; }
-    auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
+    auto collision_grid() const -> CollisionGrid const& { return collision_grid_; }
     auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
     using Removals = EnumArray<std::pmr::vector<EntityId>, EntityType>;
@@ -152,7 +152,7 @@ struct LevelSim {
     Missiles missiles_;
     Mines mines_;
     EntityTables entity_tables_;
-    SpatialQueryManager spatial_queries_;
+    CollisionGrid collision_grid_;
     Health::value_type damage_per_overlap_detection_;
 
     lasers::Sim lasers_simulation_;

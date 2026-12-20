@@ -17,7 +17,7 @@ namespace ioj::sim {
 class EntityLedger;
 struct EntityTables;
 struct SimClock;
-struct SpatialQueryManager;
+struct CollisionGrid;
 }
 
 namespace ioj::sim::lasers {
@@ -43,7 +43,7 @@ struct ThinkingInputs {
     SimClock const& clock;
     tasks::TaskManager& task_manager;
     float collision_radius;
-    SpatialQueryManager const& spatial_query_manager;
+    CollisionGrid const& collision_grid;
     FrameMemoryResource& scratch_resource;
     FrameArray<EntityId>& pending_fire_ids;
 };

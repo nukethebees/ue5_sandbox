@@ -84,11 +84,11 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
 
 auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim const& level)
     -> presentation::LevelInit {
-    auto const& spatial{level.spatial_query_manager()};
+    auto const& collision_grid{level.collision_grid()};
     return {setup,
-            spatial.grid_spec(),
-            spatial.entity_type_radii(),
-            bounds_view(spatial.static_collision_bounds())};
+            collision_grid.grid_spec(),
+            collision_grid.entity_type_radii(),
+            bounds_view(collision_grid.static_collision_bounds())};
 }
 
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
@@ -126,7 +126,7 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     }};
     directions(Fighter, storage.fighter_aim);
     directions(Missile, storage.missile_directions);
-    auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
+    auto const bounds{level.collision_grid().entity_collision_bounds()};
     presentation::LevelFrame frame{
         .status =
             {

@@ -3,12 +3,9 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
-#include <ioj/sim/collision/cell_coord_bounds.h>
-#include <ioj/sim/collision/collision_grid.h>
-#include <ioj/sim/collision/collision_scalar_types.h>
-#include <ioj/sim/collision/collision_types.h>
-#include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/entity_cell_data.h>
+#include <ioj/sim/collision/cell_coord.h>
+#include <ioj/sim/collision/collision_data.h>
+#include <ioj/sim/collision/collision_geometry.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_id.h>
@@ -24,26 +21,36 @@
 #include <span>
 #include <vector>
 
+namespace ioj::sim::collision {
+using OverlapEntryCount = std::uint32_t;
+using EntityAabbRow = std::uint32_t;
+} // namespace ioj::sim::collision
+
 namespace ioj::sim {
 struct EntityTables;
 
 // Thinking and pre-movement Action use the last published grid. Traces and sweeps
 // can hit retired bounds until the post-movement rebuild publishes new spawns.
 // Range queries resolve live IDs against current rows before reading motion views.
-struct SpatialQueryManager {
+struct CollisionGrid {
   public:
     /* **************************************** */
-    // Construction and setup
+    // Construction and access
     /* **************************************** */
-    SpatialQueryManager(collision::ValidCollisionGridSpec spec,
-                        collision::EntityAABBs const& entity_bounds,
-                        std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
-    SpatialQueryManager(SpatialQueryManager const&) = delete;
-    SpatialQueryManager(SpatialQueryManager&&) = delete;
-    auto operator=(SpatialQueryManager const&) -> SpatialQueryManager& = delete;
-    auto operator=(SpatialQueryManager&&) -> SpatialQueryManager& = delete;
+    CollisionGrid(collision::ValidCollisionGridSpec spec,
+                  collision::EntityAABBs const& entity_bounds,
+                  std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
+    CollisionGrid(CollisionGrid const&) = delete;
+    CollisionGrid(CollisionGrid&&) = delete;
+    auto operator=(CollisionGrid const&) -> CollisionGrid& = delete;
+    auto operator=(CollisionGrid&&) -> CollisionGrid& = delete;
 
     auto grid_spec() const noexcept -> collision::CollisionGridSpec { return spec_.get(); }
+    auto local_entity_bounds() const noexcept -> collision::EntityAABBs const& {
+        return entity_aabbs_;
+    }
+    auto entity_type_radius(EntityType entity_type) const noexcept -> float;
+    auto entity_type_radii() const noexcept -> EntityTypeRadii const&;
 
     /* **************************************** */
     // Batched line queries
@@ -75,9 +82,6 @@ struct SpatialQueryManager {
     void are_spheres_in_bounds(vectors3f::ConstView centres,
                                float radius,
                                std::span<collision::SphereInBoundsResult> out_results) const;
-    auto local_entity_bounds() const noexcept -> collision::EntityAABBs const& {
-        return entity_aabbs_;
-    }
     void for_each_entity_intersecting_sphere(Vector3f origin, float radius, auto visit) const {
         auto const spec{spec_.get()};
         Vector3f const extent{radius, radius, radius};
@@ -116,8 +120,6 @@ struct SpatialQueryManager {
             }
         }
     }
-    auto entity_type_radius(EntityType entity_type) const noexcept -> float;
-    auto entity_type_radii() const noexcept -> EntityTypeRadii const&;
 
     /* **************************************** */
     // Collision and spatial-index lifecycle
@@ -126,6 +128,10 @@ struct SpatialQueryManager {
         collision::WorldAabbs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
     void refresh_spatial_index(EntityTables const& tables);
+
+    /* **************************************** */
+    // Overlaps and published bounds
+    /* **************************************** */
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<collision::OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.

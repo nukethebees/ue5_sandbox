@@ -11,7 +11,7 @@
 
 namespace ioj::sim {
 class DamageQueue;
-struct SpatialQueryManager;
+struct CollisionGrid;
 
 // Resolves queued blasts against the published collision grid.
 class ExplosionSystem {
@@ -24,7 +24,7 @@ class ExplosionSystem {
         configurations_[BlastKind::Missile] = missile;
     }
     void enqueue(ExplosionRequest request) { requests_.push_back(request); }
-    void resolve(SpatialQueryManager const& spatial,
+    void resolve(CollisionGrid const& collision_grid,
                  DamageQueue& damage,
                  std::pmr::vector<ExplosionEvent>& events);
 

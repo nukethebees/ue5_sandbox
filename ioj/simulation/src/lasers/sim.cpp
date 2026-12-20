@@ -2,7 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/parallel_for.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
@@ -196,7 +196,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         }
 
         auto const hits{trace_results.slice(begin, trace_count)};
-        inputs.spatial_query_manager.trace_closest_lines(
+        inputs.collision_grid.trace_closest_lines(
             &inputs.tables, trace_locations, ends.const_view(), hits);
     });
 
