@@ -118,6 +118,13 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "entry", "middle", "provider",
                     error="module 'middle' does not define 'value'")
 
+    def test_rejects_imports_after_other_forms(self):
+        self.write("provider", "(record value)")
+        for form in ["(record item)", "(define size 4)", "(defmacro declare () '(record item))"]:
+            with self.subTest(form=form):
+                self.write("entry", f"{form} (import provider value)")
+                self.invoke("--compile", "entry", "provider", error="unexpected binding form")
+
     def test_repeated_and_conflicting_imports(self):
         self.write("left", "(record value)")
         self.write("right", "(record value)")
