@@ -1,4 +1,4 @@
-#include "schema_analysis.h"
+#include "semantic_analysis.h"
 #include <ioj/min_max.h>
 
 #include <lispb/diagnostics.h>
@@ -17,9 +17,9 @@
 
 namespace lispb {
 
-auto SchemaAnalyzer::resolve_enum(TypeId id,
-                                  TypeId owner,
-                                  std::optional<std::uint8_t> requested_width) -> DiagnosticId {
+auto SemanticAnalyzer::resolve_enum(TypeId id,
+                                    TypeId owner,
+                                    std::optional<std::uint8_t> requested_width) -> DiagnosticId {
     auto& enums{graph.enums};
     auto const values{enums.values(id)};
     auto const row{id.index()};

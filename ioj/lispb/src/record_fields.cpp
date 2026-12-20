@@ -1,4 +1,4 @@
-#include "schema_analysis.h"
+#include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -22,7 +22,7 @@
 
 namespace lispb {
 
-auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
+auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
     auto& records{graph.records};
     auto& value{records.member_initializer[member]};
     auto const kind{value.kind};
@@ -138,7 +138,7 @@ auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) ->
     return diagnostics.add<DiagnosticKind::IncompatibleScalarInitializer>({}, context());
 }
 
-auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
+auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
     auto const& records{graph.records};
     auto const row{record.index()};
@@ -184,7 +184,7 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
     auto& records{graph.records};
     auto const inferred{constructor == FormId{}};

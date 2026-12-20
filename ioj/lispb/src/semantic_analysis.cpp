@@ -1,4 +1,4 @@
-#include "schema_analysis.h"
+#include "semantic_analysis.h"
 
 #include "schema_columns.h"
 
@@ -45,20 +45,20 @@
 namespace lispb {
 using P = LanguageKeyword;
 
-auto SchemaAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
+auto SemanticAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
     return forms.text_id(diagnostics, sources, tokens, form, purpose);
 }
 
-auto SchemaAnalyzer::symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
+auto SemanticAnalyzer::symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
     return forms.identifier(diagnostics, sources, tokens, form, purpose);
 }
 
-auto SchemaAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
+auto SemanticAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
     -> ErrorOr<P> {
     return forms.keyword(diagnostics, sources, tokens, form, purpose, allowed);
 }
 
-auto SchemaAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate allowed)
+auto SemanticAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate allowed)
     -> ErrorOr<std::vector<P>> {
     using Result = ErrorOr<std::vector<P>>;
 
@@ -86,7 +86,7 @@ auto SchemaAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate all
     return ok<Result>(std::move(values));
 }
 
-auto SchemaAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth> {
+auto SemanticAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth> {
     using Result = ErrorOr<BitWidth>;
 
     auto value{evaluator.bounded_integer(form, purpose)};
@@ -99,7 +99,7 @@ auto SchemaAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<Bit
     return ok<Result>(BitWidth::make(static_cast<std::uint8_t>(*value)));
 }
 
-auto SchemaAnalyzer::optional_type(Fields const& fields, P key) -> ErrorOr<TypeExpression> {
+auto SemanticAnalyzer::optional_type(Fields const& fields, P key) -> ErrorOr<TypeExpression> {
     using Result = ErrorOr<TypeExpression>;
 
     if (auto value{fields.optional(key)}) {
@@ -108,16 +108,16 @@ auto SchemaAnalyzer::optional_type(Fields const& fields, P key) -> ErrorOr<TypeE
     return ok<Result>(TypeExpression{});
 }
 
-auto SchemaAnalyzer::read_fields(FormId form,
-                                 LanguageKeyword head,
-                                 std::size_t positionals,
-                                 Fields::Predicate properties,
-                                 Fields::Predicate children) -> ErrorOr<Fields> {
+auto SemanticAnalyzer::read_fields(FormId form,
+                                   LanguageKeyword head,
+                                   std::size_t positionals,
+                                   Fields::Predicate properties,
+                                   Fields::Predicate children) -> ErrorOr<Fields> {
     return Fields::make(
         diagnostics, sources, tokens, forms, {form, head}, positionals, properties, children);
 }
 
-auto SchemaAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, StringReader read)
+auto SemanticAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, StringReader read)
     -> ErrorOr<std::optional<StringId>> {
     using Result = ErrorOr<std::optional<StringId>>;
 
@@ -132,7 +132,7 @@ auto SchemaAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, 
     return ok<Result>(*id);
 }
 
-auto SchemaAnalyzer::string_list(FormId form, std::string_view purpose, StringReader read)
+auto SemanticAnalyzer::string_list(FormId form, std::string_view purpose, StringReader read)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
@@ -151,7 +151,7 @@ auto SchemaAnalyzer::string_list(FormId form, std::string_view purpose, StringRe
     return ok<Result>(std::move(result));
 }
 
-auto SchemaAnalyzer::optional_list(Fields const& fields, LanguageKeyword key, StringReader read)
+auto SemanticAnalyzer::optional_list(Fields const& fields, LanguageKeyword key, StringReader read)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
@@ -162,7 +162,7 @@ auto SchemaAnalyzer::optional_list(Fields const& fields, LanguageKeyword key, St
     return ok<Result>();
 }
 
-auto SchemaAnalyzer::unsigned_integer(FormId const form, std::string_view const purpose)
+auto SemanticAnalyzer::unsigned_integer(FormId const form, std::string_view const purpose)
     -> ErrorOr<std::uint64_t> {
     using Result = ErrorOr<std::uint64_t>;
 
@@ -177,7 +177,7 @@ auto SchemaAnalyzer::unsigned_integer(FormId const form, std::string_view const 
     return ok<Result>(value.magnitude);
 }
 
-auto SchemaAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const key)
+auto SemanticAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
@@ -187,7 +187,7 @@ auto SchemaAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const ke
     }
 
     if (tokens.kind(forms.token(*value)) != TokenKind::RawLiteral) {
-        return string_list(*value, to_serialized_string(key), &SchemaAnalyzer::text_id);
+        return string_list(*value, to_serialized_string(key), &SemanticAnalyzer::text_id);
     }
 
     if (tokens.keyword(forms.token(*value)) != LanguageKeyword::Cpp) {
@@ -204,9 +204,9 @@ auto SchemaAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const ke
     return ok<Result>(std::vector<StringId>{tokens.text_id(forms.token(*value))});
 }
 
-auto SchemaAnalyzer::boolean_or(Fields const& fields,
-                                LanguageKeyword const key,
-                                bool const fallback) -> ErrorOr<bool> {
+auto SemanticAnalyzer::boolean_or(Fields const& fields,
+                                  LanguageKeyword const key,
+                                  bool const fallback) -> ErrorOr<bool> {
     using Result = ErrorOr<bool>;
 
     auto const value{fields.optional(key)};
@@ -217,7 +217,7 @@ auto SchemaAnalyzer::boolean_or(Fields const& fields,
     return ok<Result>(fallback);
 }
 
-auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeExpression> {
+auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeExpression> {
     using Result = ErrorOr<TypeExpression>;
 
     TypeExpression expression;
@@ -264,7 +264,7 @@ auto SchemaAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeE
         forms.token_span(tokens, name_form), strings.view(text)));
 }
 
-auto SchemaAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<SchemaInitializer> {
+auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<SchemaInitializer> {
     using Result = ErrorOr<SchemaInitializer>;
 
     auto const form{fields.optional(P::Default)};
@@ -322,7 +322,7 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Schema
         forms.token_span(tokens, *form)));
 }
 
-auto SchemaAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(form, LanguageKeyword::Column, 2, is_schema_soa_member_properties)};
@@ -347,7 +347,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(
@@ -373,7 +373,7 @@ auto SchemaAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagnos
     return {};
 }
 
-auto SchemaAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId> {
+auto SemanticAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
     auto name{text_id(form, "namespace")};
     RETURN_IF_ERROR(name);
@@ -384,7 +384,7 @@ auto SchemaAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<
     return name;
 }
 
-auto SchemaAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions> {
+auto SemanticAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions> {
     using Result = ErrorOr<cpp::FileOptions>;
 
     cpp::FileOptions file_options;
@@ -395,7 +395,7 @@ auto SchemaAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<cpp
     return ok<Result>(std::move(file_options));
 }
 
-auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::size_t start)
+auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::size_t start)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -439,14 +439,14 @@ auto SchemaAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std::
     RETURN_IF_ERROR(read_name(P::DisplayName, enums.enumerator_display_name[id]));
     RETURN_IF_ERROR(read_name(P::SerializedName, enums.enumerator_serialized_name[id]));
 
-    auto identifier_list_or_result{optional_list(value, P::Groups, &SchemaAnalyzer::symbol)};
+    auto identifier_list_or_result{optional_list(value, P::Groups, &SemanticAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
     enums.enumerator_groups.set(id, *identifier_list_or_result);
 
     return {};
 }
 
-auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(form, LanguageKeyword::EnumArray, 1, is_schema_enum_array_properties)};
@@ -470,10 +470,10 @@ auto SchemaAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagnos
     return {};
 }
 
-auto SchemaAnalyzer::analyze_enum(TypeId record_id,
-                                  FormId const form,
-                                  TypeId owner,
-                                  std::size_t start) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_enum(TypeId record_id,
+                                    FormId const form,
+                                    TypeId owner,
+                                    std::size_t start) -> DiagnosticId {
     using Result = DiagnosticId;
 
     assert(record_id.kind() == P::Enum);
@@ -509,7 +509,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     }
 
     enums.value_ranges[row] = declaration_range(start, enums.enumerator_name.size());
-    auto groups{optional_list(*fields, P::ContiguousGroups, &SchemaAnalyzer::symbol)};
+    auto groups{optional_list(*fields, P::ContiguousGroups, &SemanticAnalyzer::symbol)};
     RETURN_IF_ERROR(groups);
     enums.contiguous_groups.set(row, *groups);
 
@@ -528,7 +528,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     return resolve_enum(record_id, owner, requested_width);
 }
 
-auto SchemaAnalyzer::analyze_record_member(TypeId owner, FormId const form, bool packed)
+auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bool packed)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -587,8 +587,9 @@ auto SchemaAnalyzer::analyze_record_member(TypeId owner, FormId const form, bool
     return {};
 }
 
-auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, LanguageKeyword const kind)
-    -> DiagnosticId {
+auto SemanticAnalyzer::analyze_record(TypeId record_id,
+                                      FormId const form,
+                                      LanguageKeyword const kind) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{
@@ -646,7 +647,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
     return {};
 }
 
-auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(
@@ -715,7 +716,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
     return {};
 }
 
-auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, TypeId type)
+auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, TypeId type)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -839,7 +840,7 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, Type
     return {};
 }
 
-auto SchemaAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(form,
@@ -853,7 +854,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(TypeId record_id, FormId const form)
     return {};
 }
 
-auto SchemaAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const [form, kind]{item};
@@ -886,7 +887,7 @@ auto SchemaAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> Di
     }
 }
 
-auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
+auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -920,7 +921,7 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
     return {};
 }
 
-auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
+auto SemanticAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
     auto name{symbol(form, "exported type")};
@@ -934,7 +935,7 @@ auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
     return ok<Result>(binding->type);
 }
 
-auto SchemaAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
+auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
     auto type{export_binding(form)};
     RETURN_IF_ERROR(type);
@@ -945,7 +946,7 @@ auto SchemaAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
     return type;
 }
 
-auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(form, P::Map, 2, is_cpp_map_properties)};
@@ -970,7 +971,7 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> {
+auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> {
     using Result = ErrorOr<cpp::HeaderRequest>;
 
     auto fields{
@@ -1018,7 +1019,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest> 
     return ok<Result>(std::move(*settings), std::move(members));
 }
 
-auto SchemaAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
+auto SemanticAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
 
     graph.finish_registration();

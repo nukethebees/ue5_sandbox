@@ -1,7 +1,7 @@
 #include "s7_export.h"
 
-#include "schema_analysis.h"
 #include "schema_columns.h"
+#include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -35,7 +35,7 @@ auto S7Exports::find(TypeId type) const -> std::optional<std::uint32_t> {
     return static_cast<std::uint32_t>(it - types.begin());
 }
 
-auto SchemaAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
+auto SemanticAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     auto const& enums{graph.enums};
     auto const values{enums.values(enumeration)};
     for (auto value : values) {
@@ -93,7 +93,7 @@ static auto bound_exceeds(InitializerValues const& bounds,
              : compare_integer_to_float(bounds.integers[maximum.index], value) < 0;
 }
 
-auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t start)
+auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t start)
     -> DiagnosticId {
     using Result = DiagnosticId;
     auto fields{read_fields(form, P::Field, 1, is_s7_field_properties)};
@@ -182,7 +182,7 @@ auto SchemaAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t 
     return {};
 }
 
-auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId {
+auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
     auto const list{forms.is_list(tokens, form)};
     if (list && forms.children(form).empty()) {
@@ -242,7 +242,7 @@ auto SchemaAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnostic
     return {};
 }
 
-auto SchemaAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
     auto fields{read_fields(form, P::ExportS7, 0, is_s7_export_properties)};
     RETURN_IF_ERROR(fields);

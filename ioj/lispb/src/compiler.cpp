@@ -2,7 +2,7 @@
 
 #include "cpp_requests.h"
 #include "s7_export.h"
-#include "schema_analysis.h"
+#include "semantic_analysis.h"
 #include "validation.h"
 
 #include <lispb/compilation.h>
@@ -98,7 +98,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     TypeGraph graph;
     cpp::Requests requests;
-    SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, graph, requests};
+    SemanticAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, graph, requests};
     for (std::uint32_t row{}; row < count; ++row) {
         RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.items(roots[row])));
     }

@@ -38,7 +38,7 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | `SourceFileId` indexes `CompilationFiles` directly, starting at zero. Intern all exact filename stems before lexing. |
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
-| Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
+| Semantic analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `Records` owns member initializers and their payloads. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
@@ -67,7 +67,7 @@ flowchart TD
     Overlays --> Load
     subgraph Local["Compiler::compile locals"]
         Load --> FrontEnd["CompilationFiles, tokens, forms and evaluator"]
-        FrontEnd --> Analysis["SchemaAnalyzer"]
+        FrontEnd --> Analysis["SemanticAnalyzer"]
         Analysis --> Graph["TypeGraph"]
         Analysis --> Requests["Bound C++ requests"]
         Analysis --> S7["S7Exports"]

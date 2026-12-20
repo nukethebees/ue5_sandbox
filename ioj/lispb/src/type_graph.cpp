@@ -1,7 +1,7 @@
 #include <lispb/type_graph.h>
 
-#include "schema_analysis.h"
 #include "schema_columns.h"
+#include "semantic_analysis.h"
 
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
@@ -36,7 +36,7 @@
 
 namespace lispb {
 
-auto SchemaAnalyzer::finalize() -> DiagnosticId {
+auto SemanticAnalyzer::finalize() -> DiagnosticId {
     using Result = DiagnosticId;
 
     RETURN_IF_ERROR(check_cycles(Edges::tables));
@@ -47,14 +47,14 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
     return check_cycles(Edges::aggregate);
 }
 
-auto SchemaAnalyzer::str(StringId id) const -> std::string {
+auto SemanticAnalyzer::str(StringId id) const -> std::string {
     return std::string{diagnostics.strings().view(id)};
 }
-auto SchemaAnalyzer::declaration_name(TypeId id) const -> std::string {
+auto SemanticAnalyzer::declaration_name(TypeId id) const -> std::string {
     return str(graph.name(id));
 }
 
-auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
+auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const& arrays{graph.enum_arrays};
     auto const name{str(graph.name(array))};
@@ -77,7 +77,7 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
+auto SemanticAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
     switch (type.kind()) {
         case LanguageKeyword::EnumArray:
             return validate_enum_array(type);
@@ -90,7 +90,7 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
     }
 }
 
-auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
+auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::vector<std::uint8_t> states(graph.slot_count());
@@ -150,7 +150,7 @@ auto SchemaAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
+auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
     auto const& soas{graph.soas};
     auto const start{soas.member_ranges[type.index()].start()};
     for (auto member : soas.members(type)) {
@@ -173,7 +173,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
         });
 }
 
-auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
+auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     auto& width{graph.bit_widths_[graph.index(type)]};
     switch (type.kind()) {
         case LanguageKeyword::Bool:
@@ -233,7 +233,7 @@ auto SchemaAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
+auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto follow = [&](TypeExpression reference) -> DiagnosticId {

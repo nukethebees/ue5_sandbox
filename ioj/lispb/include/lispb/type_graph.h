@@ -40,7 +40,7 @@ class TypeGraph {
     auto slot_count() const -> std::size_t { return names_.size(); }
 
   private:
-    friend struct SchemaAnalyzer;
+    friend struct SemanticAnalyzer;
 
     auto register_type(LanguageKeyword kind) -> TypeId;
     void finish_registration();

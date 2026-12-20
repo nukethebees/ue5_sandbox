@@ -26,7 +26,7 @@ namespace lispb {
 class Evaluator;
 struct S7Exports;
 
-struct SchemaAnalyzer {
+struct SemanticAnalyzer {
     Diagnostics& diagnostics;
     Sources const& sources;
     Tokens const& tokens;
@@ -78,7 +78,7 @@ struct SchemaAnalyzer {
     auto text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
 
-    using StringReader = decltype(&SchemaAnalyzer::text_id);
+    using StringReader = decltype(&SemanticAnalyzer::text_id);
     auto read_fields(FormId form,
                      LanguageKeyword head,
                      std::size_t positionals,
@@ -86,13 +86,13 @@ struct SchemaAnalyzer {
                      Fields::Predicate children = nullptr) -> ErrorOr<Fields>;
     auto optional_string(Fields const& fields,
                          LanguageKeyword key,
-                         StringReader read = &SchemaAnalyzer::text_id)
+                         StringReader read = &SemanticAnalyzer::text_id)
         -> ErrorOr<std::optional<StringId>>;
     auto string_list(FormId form, std::string_view purpose, StringReader read)
         -> ErrorOr<std::vector<StringId>>;
     auto optional_list(Fields const& fields,
                        LanguageKeyword key,
-                       StringReader read = &SchemaAnalyzer::text_id)
+                       StringReader read = &SemanticAnalyzer::text_id)
         -> ErrorOr<std::vector<StringId>>;
     auto unsigned_integer(FormId form, std::string_view purpose) -> ErrorOr<std::uint64_t>;
     auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
