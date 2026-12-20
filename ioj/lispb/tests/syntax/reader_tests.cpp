@@ -4,10 +4,12 @@
 #include <lispb/diagnostics.h>
 #include <lispb/evaluator.h>
 #include <lispb/fields.h>
+#include <lispb/file_bindings.h>
 #include <lispb/format_expansion.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/lexer.h>
+#include <lispb/macro_evaluator.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/reader.h>
 #include <lispb/signed_magnitude.h>
@@ -37,8 +39,17 @@ struct Fixture {
     Tokens tokens;
     Forms forms;
 
-    auto make_evaluator() -> Evaluator {
-        return Evaluator{diagnostics, sources, tokens, forms, expansions};
+    auto make_evaluator() -> Evaluator { return Evaluator{diagnostics, tokens, forms, {}}; }
+
+    auto expand(SourceFileId file) -> ErrorOr<FormSpan> {
+        using Result = ErrorOr<FormSpan>;
+        auto roots{read_forms(diagnostics, sources, tokens, forms, file)};
+        RETURN_IF_ERROR(roots);
+
+        FileBindings bindings;
+        MacroEvaluator macros{diagnostics, sources, tokens, forms, expansions};
+        RETURN_IF_ERROR(macros.expand(std::span{&*roots, 1}, bindings));
+        return roots;
     }
 
     auto read(std::string_view path, std::string_view source) -> ErrorOr<std::span<FormId const>> {
@@ -239,8 +250,7 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
           `(values ,7 ,16777216f32 ,-1e-100f64 ,-0f32 ,-0.0))
         (numbers)
     )")};
-    auto evaluator{fixture.make_evaluator()};
-    auto const root_form_span{evaluator.expand_source(file).value()};
+    auto const root_form_span{fixture.expand(file).value()};
     auto const original{forms.ids(root_form_span).front()};
     auto const formatted{format_expansion(fixture.strings, tokens, forms, root_form_span)};
     EXPECT_TRUE(formatted.contains("f32"));
@@ -262,24 +272,59 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
     EXPECT_TRUE(std::signbit(tokens.literal_float64(forms.token(children[5]))));
 }
 
-TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
+TEST(SemanticEvaluation, TracksArithmeticResultOrigin) {
     Fixture fixture;
     auto form = fixture.read("nested", "(+ 1 (* 2 3))").value().front();
     auto evaluator{fixture.make_evaluator()};
     auto result = evaluator.evaluate(form).value();
     EXPECT_EQ(evaluator.integer(result), SignedMagnitude{7});
     EXPECT_EQ(evaluator.origin(result), form);
-    auto templ = fixture.read("template", "`(/ input ,(* 2 4))").value().front();
-    auto expanded = evaluator.quoted(evaluator.evaluate(templ).value());
-    auto const literal{fixture.forms.child(expanded, 2)};
-    ASSERT_EQ(fixture.tokens.kind(fixture.forms.token(literal)), TokenKind::Integer);
-    EXPECT_EQ(fixture.tokens.literal_integer(fixture.forms.token(literal)), SignedMagnitude{8});
-    EXPECT_EQ(evaluator.integer(evaluator.evaluate(literal).value()), SignedMagnitude{8});
-    EXPECT_EQ(fixture.forms.head(fixture.strings,
-                                 fixture.tokens,
-                                 fixture.forms.child(fixture.forms.child(templ, 1), 2)),
-              "unquote");
 }
+
+TEST(SemanticEvaluation, AcceptsQuoteAndRejectsTemplateForms) {
+    Fixture fixture;
+    auto evaluator{fixture.make_evaluator()};
+    auto const roots{fixture.read("quotation", "'name `(name) (for/list (x '(a b)) x)").value()};
+    auto const quoted{evaluator.evaluate(roots.front()).value()};
+    ASSERT_EQ(quoted.kind(), ValueKind::Syntax);
+    EXPECT_EQ(evaluator.origin(quoted), roots.front());
+    EXPECT_EQ(evaluator.quoted(quoted), fixture.forms.child(roots.front(), 1));
+
+    for (auto form : roots.subspan(1)) {
+        auto const result{evaluator.evaluate(form)};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(fixture.diagnostics.kind(result.error()), DiagnosticKind::UnknownEvaluationForm);
+    }
+}
+
+TEST(SemanticEvaluation, MacroBodiesRejectArithmeticAndOrdinaryDefinitions) {
+    struct Case {
+        std::string_view source;
+        DiagnosticKind expected;
+    };
+    for (auto test :
+         {Case{"(defmacro calc () (+ 1 2)) (calc)", DiagnosticKind::UnknownEvaluationForm},
+          Case{"(define item 'name) (defmacro fetch () item) (fetch)",
+               DiagnosticKind::UnboundSymbol}}) {
+        Fixture fixture;
+        auto const result{fixture.expand(fixture.sources.add("macro", test.source))};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(fixture.diagnostics.kind(result.error()), test.expected);
+    }
+}
+
+TEST(SemanticEvaluation, DestructuringShadowsAndRestoresMacroParameters) {
+    Fixture fixture;
+    auto const file{fixture.sources.add("shadow", R"(
+        (defmacro rows (name type &rest items)
+          `(result ,@(for/list ((name value) items) `(,name ,type ,value)) ,name))
+        (rows outer number (first 1) (second 2))
+    )")};
+    auto const roots{fixture.expand(file).value()};
+    EXPECT_EQ(format_expansion(fixture.strings, fixture.tokens, fixture.forms, roots),
+              "(result\n  (first number 1)\n  (second number 2)\n  outer)\n");
+}
+
 TEST(SemanticEvaluation, TemplateBindingsSpliceSyntax) {
     Fixture fixture;
     auto file{fixture.sources.add("macros", R"(
@@ -289,8 +334,7 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntax) {
     )")};
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
-    auto evaluator{fixture.make_evaluator()};
-    auto const root_form_span{evaluator.expand_source(file).value()};
+    auto const root_form_span{fixture.expand(file).value()};
     auto roots{forms.ids(root_form_span)};
     ASSERT_EQ(roots.size(), 2u);
     auto first{forms.children(roots[0])};
