@@ -56,7 +56,7 @@
   (map ioj-rotator-3f "Rotator3f" :header "ioj/rotator_types.h")
   (map ioj-transform3f "ioj::Transform3f" :header "ioj/transform3f.h")
   (map srgb-colour "ioj::SrgbColour" :header "ioj/srgb_colour.h")
-  (map ioj-cell-coord "ioj::sim::collision::CellCoord" :header "ioj/sim/collision/cell_coord.h")
+  (map ioj-cell-coord "ioj::sim::CellCoord" :header "ioj/sim/collision/cell_coord.h")
   (map settings-positive-int "ioj::Positive<std::int32_t>" :header "ioj/constrained_numbers.h")
   (map settings-nonnegative-int "ioj::NonNegative<std::int32_t>"
     :header "ioj/constrained_numbers.h")

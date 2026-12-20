@@ -134,7 +134,7 @@
     (namespace ioj::sim::fighters avoidance-frame navigation-risk-update
       separation-observation-parameters separation-observation separation-neighbour))
   (header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
-    (namespace ioj::sim::collision collision-grid-spec))
+    (namespace ioj::sim collision-grid-spec))
   (header "ioj/levels/include/ioj/world_aabb.h" (namespace ioj world-aabb))
   (header "ioj/levels/include/ioj/settings/attack_distance_band_value.h"
     (namespace ioj::settings attack-distance-band-value))
