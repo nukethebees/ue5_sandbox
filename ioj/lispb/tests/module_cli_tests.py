@@ -62,6 +62,20 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(self.invoke("--check", "values", status=1), "Stale Value.h\n")
         self.assertEqual(header.read_bytes(), modified)
 
+    def test_property_spellings_as_one_macro_argument(self):
+        source = """
+            (defmacro declare (property)
+              `(tagged-union flag (tag flag-kind) (case off ,property) (case on)))
+            (declare :value 2)
+            (export-cpp (header "Flag.h" flag))
+        """
+        self.write("flags", source)
+        self.invoke("--compile", "flags")
+        self.assertIn("Off = 2", (self.root / "Flag.h").read_text())
+
+        self.write("flags", source.replace(":value 2", "((quote value) 2)"))
+        self.invoke("--check", "flags")
+
     def test_selective_imports_and_lexical_macro_scope(self):
         self.write("records", """
             (record player)

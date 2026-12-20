@@ -52,9 +52,15 @@ class FormatterTests(unittest.TestCase):
 
     def test_reader_prefixes_round_trip(self):
         source = self.root / "quote.lispb"
-        source.write_text("(expression   `(/ input ,(* 2 4)))\n(quote 'name)\n")
-        self.fmt(source)
-        self.assertEqual(source.read_text(), "(expression `(/ input ,(* 2 4)))\n(quote 'name)\n")
+        source.write_bytes(b"(expression   `(/ input ,(* 2 4)))\n(quote 'name)\n"
+                           b"(one :value  \t(+  1 2) ((quote other)  3))\n"
+                           b"(two :value  ; keep  \n\t(+  3 4) :other\n5)\n")
+        expected = (b"(expression `(/ input ,(* 2 4)))\n(quote 'name)\n"
+                    b"(one :value  \t(+ 1 2) ((quote other) 3))\n"
+                    b"(two\n  :value  ; keep  \n\t(+ 3 4)\n  :other\n5)\n")
+        for _ in range(2):
+            self.fmt(source)
+            self.assertEqual(source.read_bytes(), expected)
 
     def test_literals_and_comments(self):
         source = self.root / "test.lispb"
