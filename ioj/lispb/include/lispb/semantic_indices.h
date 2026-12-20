@@ -17,17 +17,20 @@ class TypeId {
     static_assert(static_cast<std::uint32_t>(
                       std::ranges::max(language_keyword_type_declaration_values)) <= UINT8_MAX);
     static_assert(static_cast<std::uint32_t>(LanguageKeyword::Bool) <= UINT8_MAX);
+    static_assert(static_cast<std::uint32_t>(LanguageKeyword::Macro) <= UINT8_MAX);
 
     constexpr TypeId() = default;
     constexpr TypeId(LanguageKeyword kind, std::uint32_t row)
         : value_{(static_cast<std::uint32_t>(kind) << kind_shift) | row} {
         assert(row <= index_mask);
-        assert(kind == LanguageKeyword::Bool || is_type_declaration(kind));
+        assert(kind == LanguageKeyword::Bool || kind == LanguageKeyword::Macro ||
+               is_type_declaration(kind));
     }
 
     auto operator<=>(TypeId const&) const = default;
 
     [[nodiscard]] static auto boolean() -> TypeId { return {LanguageKeyword::Bool, 0}; }
+    [[nodiscard]] static auto macro() -> TypeId { return {LanguageKeyword::Macro, 0}; }
 
     [[nodiscard]] constexpr auto kind() const -> LanguageKeyword {
         return static_cast<LanguageKeyword>(value_ >> kind_shift);

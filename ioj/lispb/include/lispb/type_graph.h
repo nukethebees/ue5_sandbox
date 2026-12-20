@@ -22,7 +22,10 @@ using TypeBitWidth = std::uint16_t;
 
 class TypeGraph {
   public:
-    TypeGraph() { register_type(LanguageKeyword::Bool); }
+    TypeGraph() {
+        register_type(LanguageKeyword::Bool);
+        register_type(LanguageKeyword::Macro);
+    }
 
     Enums enums;
     EnumArrays enum_arrays;

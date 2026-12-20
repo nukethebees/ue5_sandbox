@@ -1025,6 +1025,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Expo
 
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
+    graph.names_[graph.index(TypeId::macro())] = sources.strings().intern("macro");
 
     auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
