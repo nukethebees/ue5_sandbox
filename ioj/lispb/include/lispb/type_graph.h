@@ -25,6 +25,7 @@ class TypeGraph {
     TypeGraph() {
         register_type(LanguageKeyword::Bool);
         register_type(LanguageKeyword::Macro);
+        register_type(LanguageKeyword::ExportCpp);
     }
 
     Enums enums;

@@ -32,6 +32,11 @@ class Exprs {
         macro_indices_.append_range(std::views::iota(std::uint32_t{}, count));
     }
 
+    void add_export_cpp(FormId form) {
+        types_[ExprKind::ExportCpp].push_back(TypeId::export_cpp());
+        root_forms_[ExprKind::ExportCpp].push_back(form);
+    }
+
   private:
     ioj::EnumArray<std::vector<TypeId>, ExprKind> types_;
     ioj::EnumArray<std::vector<FormId>, ExprKind> root_forms_;

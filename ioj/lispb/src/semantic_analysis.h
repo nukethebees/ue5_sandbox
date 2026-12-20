@@ -24,6 +24,7 @@
 
 namespace lispb {
 class Evaluator;
+class Exprs;
 struct ModuleLookups;
 struct S7Exports;
 
@@ -44,7 +45,8 @@ struct SemanticAnalyzer {
     auto bind_module(ModuleId owner_module,
                      std::span<FormId const> expanded_ids,
                      ModuleLookups& bindings) -> DiagnosticId;
-    auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports) -> DiagnosticId;
+    auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports, Exprs& exprs)
+        -> DiagnosticId;
 
     std::set<TypeId> assigned;
 

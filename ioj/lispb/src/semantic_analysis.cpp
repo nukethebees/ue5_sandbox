@@ -7,6 +7,7 @@
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
+#include <lispb/exprs.h>
 #include <lispb/fields.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
@@ -1055,13 +1056,15 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest
     return ok<Result>(std::move(*settings), std::move(members));
 }
 
-auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports)
-    -> DiagnosticId {
+auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
+                               S7Exports& exports,
+                               Exprs& exprs) -> DiagnosticId {
     using Result = DiagnosticId;
 
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
     graph.names_[graph.index(TypeId::macro())] = sources.strings().intern("macro");
+    graph.names_[graph.index(TypeId::export_cpp())] = sources.strings().intern("export-cpp");
 
     auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
@@ -1122,6 +1125,8 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Expo
                                          analyze_header(child.form));
                     }
                 }
+
+                exprs.add_export_cpp(form);
             }
         }
     }
