@@ -26,7 +26,7 @@ lispb --check generated -- records.lispb common-scalars.lispb
 
 Each file defines a module named by its exact filename stem, unique within the compilation. Place all imports at the start of the file, before any other forms. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars uint32)`. This includes declarations created by macros.
 
-Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
+Supply source files in any order. Modules can import from each other. Cyclic value definitions and recursive by-value types are errors. Each module contributes its output requests once, even if no other module imports it.
 
 | Operation | Result |
 |---|---|
@@ -35,7 +35,7 @@ Files can appear in any order and import from each other. Cyclic value definitio
 
 Both commands consider only the current compilation. Delete obsolete generated files when removing or renaming declarations.
 
-Immutable `(define name expression)` bindings allow macro calls, arithmetic and forward references to other definitions. Each expression must expand to a single form. LispB expands macros across all files before registering and evaluating the definitions.
+Immutable `(define name expression)` bindings allow macro calls, arithmetic and forward references to other definitions. Each expression must expand to a single form. LispB registers each definition as it expands its expression and evaluates definitions after expanding all modules.
 
 ### Values and quotation
 
@@ -66,7 +66,7 @@ Macros receive unevaluated syntax through positional parameters. A final `&rest`
 
 Only macro bodies support `quasiquote` and `for/list`. A backquote (`quasiquote`) starts a template. Use `,` (`unquote`) to insert one form or `,@` (`unquote-splicing`) to insert the elements of a list. A quasiquote inside an unquote starts an independent template.
 
-When an imported macro returns syntax, helper calls written in its template resolve in the defining file. Calls supplied as arguments resolve in the caller's file.
+When an imported macro returns syntax, helper calls written in its template resolve in the defining module. Calls supplied as arguments resolve in the caller's module.
 
 ```lisp
 (defmacro fields (type &rest rows)
