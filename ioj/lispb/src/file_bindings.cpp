@@ -20,15 +20,15 @@ auto FileBindings::process_imports(Diagnostics& diagnostics,
     using Result = DiagnosticId;
 
     for (auto& root_form_span : root_form_spans) {
-        for (auto form : forms.ids(root_form_span)) {
-            if (forms.head_keyword(tokens, form) != LanguageKeyword::ImportNames) {
+        for (auto root : forms.ids(root_form_span)) {
+            if (forms.head_keyword(tokens, root) != LanguageKeyword::ImportNames) {
                 break;
             }
 
-            auto const span{forms.token_span(tokens, form)};
-            auto const children{forms.children(form)};
+            auto const children{forms.children(root)};
             if (children.size() < 3) {
-                return diagnostics.add<DiagnosticKind::ExpectedImportModuleName>(span);
+                return diagnostics.add<DiagnosticKind::ExpectedImportModuleName>(
+                    forms.token_span(tokens, root));
             }
 
             auto module{forms.text_id(diagnostics, sources, tokens, children[1], "import module")};
@@ -42,10 +42,10 @@ auto FileBindings::process_imports(Diagnostics& diagnostics,
 
             SourceFileId const source{static_cast<std::uint32_t>(provider - module_names.begin())};
             for (auto requested : children.subspan(2)) {
-                auto name{forms.identifier(diagnostics, sources, tokens, requested, "import name")};
-                RETURN_IF_ERROR(name);
-
-                imports_.push_back({span.file, source, *name, requested});
+                RETURN_IF_ERROR(
+                    forms.identifier(diagnostics, sources, tokens, requested, "import name"));
+                import_provider_.push_back(source);
+                import_name_.push_back(forms.token(requested));
             }
 
             ++root_form_span.offset;
@@ -56,47 +56,52 @@ auto FileBindings::process_imports(Diagnostics& diagnostics,
     return {};
 }
 
-auto FileBindings::local_binding(SourceFileId file, StringId name) const -> FileBinding const* {
-    for (auto const& binding : bindings_) {
-        if (binding.source == file && binding.name == name) {
-            return &binding;
+auto FileBindings::local_binding(SourceFileId owner, StringId symbol) const
+    -> std::optional<std::size_t> {
+    auto const count{name.size()};
+    for (std::size_t row{}; row < count; ++row) {
+        if (name[row] == symbol && file[row] == owner) {
+            return row;
         }
     }
 
-    return nullptr;
+    return {};
 }
 
-auto FileBindings::lookup(SourceFileId file, StringId name) const -> FileBinding const* {
-    if (auto local{local_binding(file, name)}) {
+auto FileBindings::lookup(Tokens const& tokens, SourceFileId consumer, StringId symbol) const
+    -> std::optional<std::size_t> {
+    if (auto local{local_binding(consumer, symbol)}) {
         return local;
     }
 
-    for (auto const& item : imports_) {
-        if (item.consumer == file && item.name == name) {
-            return local_binding(item.provider, name);
+    auto const count{import_name_.size()};
+    for (std::size_t i{}; i < count; ++i) {
+        auto const requested{import_name_[i]};
+        if (tokens.text_id(requested) == symbol && tokens.span(requested).file == consumer) {
+            return local_binding(import_provider_[i], symbol);
         }
     }
 
-    return nullptr;
+    return {};
 }
 
 auto FileBindings::check_imports(Diagnostics& diagnostics,
                                  Tokens const& tokens,
-                                 Forms const& forms,
                                  std::span<StringId const> module_names) const -> DiagnosticId {
     auto const& strings{diagnostics.strings()};
-    for (auto const& [consumer, provider, name, requested] : imports_) {
-        auto const binding{local_binding(provider, name)};
-        if (!binding) {
+    auto const count{import_name_.size()};
+    for (std::size_t i{}; i < count; ++i) {
+        auto const provider{import_provider_[i]};
+        auto const span{tokens.span(import_name_[i])};
+        auto const symbol{tokens.text_id(import_name_[i])};
+        auto const row{lookup(tokens, span.file, symbol)};
+        if (!row) {
             return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
-                forms.token_span(tokens, requested),
-                strings.view(module_names[provider.value]),
-                strings.view(name));
+                span, strings.view(module_names[provider.value]), strings.view(symbol));
         }
 
-        if (lookup(consumer, name) != binding) {
-            return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(tokens, requested),
-                                                                     strings.view(name));
+        if (file[*row] != provider) {
+            return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, strings.view(symbol));
         }
     }
 
@@ -106,13 +111,21 @@ auto FileBindings::check_imports(Diagnostics& diagnostics,
 auto FileBindings::bind(Diagnostics& diagnostics,
                         Tokens const& tokens,
                         Forms const& forms,
-                        FileBinding binding) -> DiagnosticId {
-    if (local_binding(binding.source, binding.name)) {
+                        SourceFileId owner,
+                        StringId symbol,
+                        FormId expression,
+                        LanguageKeyword kind,
+                        std::uint32_t binding_index) -> DiagnosticId {
+    if (local_binding(owner, symbol)) {
         return diagnostics.add<DiagnosticKind::DuplicateBinding>(
-            forms.span(tokens, binding.form), diagnostics.strings().view(binding.name));
+            forms.span(tokens, expression), diagnostics.strings().view(symbol));
     }
 
-    bindings_.push_back(binding);
+    file.push_back(owner);
+    name.push_back(symbol);
+    form.push_back(expression);
+    keyword.push_back(kind);
+    index.push_back(binding_index);
     return {};
 }
 }

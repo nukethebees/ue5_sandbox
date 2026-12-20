@@ -10,26 +10,20 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace lispb {
 class Evaluator {
   public:
-    Evaluator(Diagnostics& diagnostics,
-              Tokens const& tokens,
-              Forms const& forms,
-              FileBindings bindings)
+    Evaluator(Diagnostics& diagnostics, Tokens const& tokens, Forms const& forms)
         : diagnostics_{diagnostics}
         , tokens_{tokens}
-        , forms_{forms}
-        , bindings_{std::move(bindings)} {}
+        , forms_{forms} {}
 
     auto bindings() -> FileBindings& { return bindings_; }
-    auto evaluate_definitions(std::span<FileBinding const> definitions) -> DiagnosticId;
+    auto evaluate_definitions(std::uint32_t count) -> DiagnosticId;
     auto evaluate(FormId form) -> ErrorOr<ValueId>;
 
     auto origin(ValueId id) const -> FormId {
@@ -65,7 +59,7 @@ class Evaluator {
         ValueId value{};
     };
 
-    auto resolve(FileBinding const& binding) -> ErrorOr<ValueId>;
+    auto resolve(std::size_t row) -> ErrorOr<ValueId>;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
 
     Diagnostics& diagnostics_;

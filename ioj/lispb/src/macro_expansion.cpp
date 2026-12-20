@@ -94,10 +94,10 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans, File
             RETURN_IF_ERROR(definition);
 
             auto const file{forms_.token_span(tokens_, form).file};
-            FileBinding binding{file, *name, form, LanguageKeyword::Macro};
-            binding.index = static_cast<std::uint32_t>(macros_.size());
+            auto const index{static_cast<std::uint32_t>(macros_.size())};
+            RETURN_IF_ERROR(files.bind(
+                diagnostics_, tokens_, forms_, file, *name, form, LanguageKeyword::Macro, index));
             macros_.push_back(std::move(*definition));
-            RETURN_IF_ERROR(files.bind(diagnostics_, tokens_, forms_, binding));
         }
     }
 
@@ -105,12 +105,12 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans, File
 }
 
 auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, FileBindings& files)
-    -> ErrorOr<std::vector<FileBinding>> {
-    using Result = ErrorOr<std::vector<FileBinding>>;
+    -> ErrorOr<std::uint32_t> {
+    using Result = ErrorOr<std::uint32_t>;
 
     RETURN_IF_ERROR(bind_macros(root_form_spans, files));
 
-    std::vector<FileBinding> definitions;
+    std::uint32_t count{};
     std::vector<FormId> expanded_ids;
     for (auto& root_form_span : root_form_spans) {
         expanded_ids.clear();
@@ -144,15 +144,17 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, FileBindings& f
                     diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration));
             }
 
-            definitions.push_back(
-                {declaration.file, *name, expanded_ids.back(), LanguageKeyword::Definition});
+            auto const expression{expanded_ids.back()};
+            RETURN_IF_ERROR(files.bind(
+                diagnostics_, tokens_, forms_, declaration.file, *name, expression, *kind, count));
+            ++count;
             expanded_ids.pop_back();
         }
 
         root_form_span = forms_.append_ids(expanded_ids);
     }
 
-    return ok<Result>(std::move(definitions));
+    return ok<Result>(count);
 }
 
 auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
@@ -516,13 +518,13 @@ auto MacroEvaluator::expand_into(FileBindings const& files,
             break;
         }
 
-        auto const binding{
-            files.lookup(forms_.token_span(tokens_, forms_.child(form, 0)).file, name)};
-        if (!binding || binding->keyword != LanguageKeyword::Macro) {
+        auto const file{forms_.token_span(tokens_, forms_.child(form, 0)).file};
+        auto const row{files.lookup(tokens_, file, name)};
+        if (!row || files.keyword[*row] != LanguageKeyword::Macro) {
             break;
         }
 
-        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[binding->index], trace));
+        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[files.index[*row]], trace));
         ++depth;
     }
 

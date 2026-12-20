@@ -38,13 +38,13 @@ struct SemanticAnalyzer {
     SourceFileId file{};
 
     struct Output {
-        SourceFileId source;
+        SourceFileId file;
         ClassifiedForm item;
     };
 
     std::vector<Output> outputs;
 
-    auto bind_file(SourceFileId source, std::span<FormId const> expanded_ids) -> DiagnosticId;
+    auto bind_file(SourceFileId owner, std::span<FormId const> expanded_ids) -> DiagnosticId;
     auto analyze(S7Exports& exports) -> DiagnosticId;
 
     std::set<TypeId> assigned;
@@ -64,7 +64,7 @@ struct SemanticAnalyzer {
     auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
-    auto export_binding(FormId form) -> ErrorOr<TypeId>;
+    auto named_type(FormId form, std::string_view purpose) -> ErrorOr<TypeId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;

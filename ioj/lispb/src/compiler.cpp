@@ -94,16 +94,15 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         ASSIGN_OR_RETURN(root_form_spans[row], parser.parse());
     }
 
-    FileBindings bindings;
+    Evaluator evaluator{diagnostics_, tokens, forms};
+    auto& bindings{evaluator.bindings()};
     RETURN_IF_ERROR(bindings.process_imports(
         diagnostics_, sources_, tokens, forms, root_form_spans, module_names));
 
-    auto definitions{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
+    auto definition_count{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, bindings)};
-    RETURN_IF_ERROR(definitions);
-
-    Evaluator evaluator{diagnostics_, tokens, forms, std::move(bindings)};
-    RETURN_IF_ERROR(evaluator.evaluate_definitions(*definitions));
+    RETURN_IF_ERROR(definition_count);
+    RETURN_IF_ERROR(evaluator.evaluate_definitions(*definition_count));
 
     TypeGraph graph;
     cpp::Requests requests;
@@ -112,7 +111,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row])));
     }
 
-    RETURN_IF_ERROR(evaluator.bindings().check_imports(diagnostics_, tokens, forms, module_names));
+    RETURN_IF_ERROR(bindings.check_imports(diagnostics_, tokens, module_names));
 
     S7Exports exports;
     RETURN_IF_ERROR(analysis.analyze(exports));

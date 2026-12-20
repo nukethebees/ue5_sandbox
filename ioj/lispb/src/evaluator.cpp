@@ -12,43 +12,36 @@
 #include <cmath>
 #include <concepts>
 #include <limits>
-#include <span>
 #include <utility>
 
 namespace lispb {
 
-auto Evaluator::evaluate_definitions(std::span<FileBinding const> definitions) -> DiagnosticId {
+auto Evaluator::evaluate_definitions(std::uint32_t count) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    definitions_.reserve(definitions.size());
-    for (auto binding : definitions) {
-        binding.index = static_cast<std::uint32_t>(definitions_.size());
-        RETURN_IF_ERROR(bindings_.bind(diagnostics_, tokens_, forms_, binding));
-        definitions_.emplace_back();
-    }
-
-    for (auto const& binding : bindings_.entries()) {
-        if (binding.keyword == LanguageKeyword::Definition) {
-            RETURN_IF_ERROR(resolve(binding));
-        }
+    definitions_.resize(count);
+    auto const end{bindings_.form.size()};
+    for (auto row{end - count}; row < end; ++row) {
+        RETURN_IF_ERROR(resolve(row));
     }
 
     return {};
 }
 
-auto Evaluator::resolve(FileBinding const& binding) -> ErrorOr<ValueId> {
+auto Evaluator::resolve(std::size_t row) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
-    auto& definition{definitions_[binding.index]};
+    auto& definition{definitions_[bindings_.index[row]]};
+    auto const expression{bindings_.form[row]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(tokens_, binding.form), diagnostics_.strings().view(binding.name)));
+            forms_.span(tokens_, expression), diagnostics_.strings().view(bindings_.name[row])));
     }
 
     if (definition.state == DefinitionState::pending) {
         definition.state = DefinitionState::resolving;
 
-        auto evaluate_result{evaluate(binding.form)};
+        auto evaluate_result{evaluate(expression)};
         if (!evaluate_result) {
             definition.state = DefinitionState::pending;
 
@@ -183,10 +176,9 @@ auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
                 return ok<Result>(store_float64(tokens_.literal_float64(token)));
             case TokenKind::Symbol: {
                 auto const name{tokens_.identifier(token)};
-
-                auto const binding{bindings_.lookup(forms_.token_span(tokens_, form).file, name)};
-                if (binding && binding->keyword == LanguageKeyword::Definition) {
-                    return resolve(*binding);
+                auto const row{bindings_.lookup(tokens_, tokens_.span(token).file, name)};
+                if (row && bindings_.keyword[*row] == LanguageKeyword::Definition) {
+                    return resolve(*row);
                 }
 
                 return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(

@@ -189,7 +189,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             forms.token_span(tokens, form));
     }
 
-    auto type{export_binding(list ? forms.children(form).front() : form)};
+    auto type{named_type(list ? forms.children(form).front() : form, "exported type")};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == P::EnumArray};
     if (!array && (type->kind() != P::Record || graph.records.packed[type->index()])) {

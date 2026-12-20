@@ -46,6 +46,10 @@
 namespace lispb {
 using P = LanguageKeyword;
 
+static auto type_kind(LanguageKeyword keyword) -> LanguageKeyword {
+    return keyword == P::PackedRecord ? P::Record : keyword;
+}
+
 auto SemanticAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
     return forms.text_id(diagnostics, sources, tokens, form, purpose);
 }
@@ -243,26 +247,19 @@ auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<Typ
         ASSIGN_OR_RETURN(expression.is_const, boolean_or(fields, P::Const));
     }
 
-    auto& strings{sources.strings()};
     auto const token{forms.token(name_form)};
-    auto const text{tokens.text_id(token)};
-    if (forms.is_bare(tokens, name_form)) {
-        if (tokens.keyword(token) == P::Bool) {
-            expression.type = TypeId::boolean();
-            return ok<Result>(expression);
-        }
-
-        auto name{symbol(name_form, "type reference")};
-        RETURN_IF_ERROR(name);
-        auto const target{evaluator.bindings().lookup(file, *name)};
-        if (target && is_valid(target->type)) {
-            expression.type = target->type;
-            return ok<Result>(expression);
-        }
+    if (!forms.is_bare(tokens, name_form)) {
+        return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
+            forms.token_span(tokens, name_form), tokens.text(sources.strings(), token)));
     }
 
-    return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
-        forms.token_span(tokens, name_form), strings.view(text)));
+    if (tokens.keyword(token) == P::Bool) {
+        expression.type = TypeId::boolean();
+    } else {
+        ASSIGN_OR_RETURN(expression.type, named_type(name_form, "type reference"));
+    }
+
+    return ok<Result>(expression);
 }
 
 auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Initializer> {
@@ -888,7 +885,7 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
     }
 }
 
-auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded_ids)
+auto SemanticAnalyzer::bind_file(SourceFileId owner, std::span<FormId const> expanded_ids)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -900,45 +897,44 @@ auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> ex
         }
 
         if (!is_type_declaration(*word)) {
-            outputs.push_back({source, {form, *word}});
+            outputs.push_back({owner, {form, *word}});
             continue;
         }
 
         auto name{symbol(forms.child(form, 1), "declaration name")};
         RETURN_IF_ERROR(name);
 
-        FileBinding binding{source, *name, form, *word};
-        if (*word == P::TaggedUnion) {
-            auto const tag{graph.register_type(P::Enum)};
-            binding.type = graph.register_type(*word);
-            graph.tagged_unions.tags[binding.type.index()] = tag;
-        } else {
-            binding.type = graph.register_type(*word == P::PackedRecord ? P::Record : *word);
+        auto const tag{*word == P::TaggedUnion ? graph.register_type(P::Enum) : TypeId{}};
+        auto const type{graph.register_type(type_kind(*word))};
+        if (is_valid(tag)) {
+            graph.tagged_unions.tags[type.index()] = tag;
         }
 
-        RETURN_IF_ERROR(evaluator.bindings().bind(diagnostics, tokens, forms, binding));
+        RETURN_IF_ERROR(evaluator.bindings().bind(
+            diagnostics, tokens, forms, owner, *name, form, *word, type.index()));
     }
 
     return {};
 }
 
-auto SemanticAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
+auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
-    auto name{symbol(form, "exported type")};
+    auto name{symbol(form, purpose)};
     RETURN_IF_ERROR(name);
-    auto const binding{evaluator.bindings().lookup(file, *name)};
-    if (!binding || !is_valid(binding->type)) {
+    auto const& bindings{evaluator.bindings()};
+    auto const row{bindings.lookup(tokens, file, *name)};
+    if (!row || !is_type_declaration(bindings.keyword[*row])) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    return ok<Result>(binding->type);
+    return ok<Result>(type_kind(bindings.keyword[*row]), bindings.index[*row]);
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
-    auto type{export_binding(form)};
+    auto type{named_type(form, "exported type")};
     RETURN_IF_ERROR(type);
     if (!assigned.insert(*type).second) {
         return err<Result>(diagnostics.add<DiagnosticKind::DuplicateExport>(
@@ -1025,21 +1021,25 @@ auto SemanticAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
 
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
-    for (auto const& entry : evaluator.bindings().entries()) {
-        auto const type{entry.type};
-        if (!is_valid(type)) {
+
+    auto const& bindings{evaluator.bindings()};
+    auto const count{bindings.keyword.size()};
+    for (std::size_t row{}; row < count; ++row) {
+        auto const word{bindings.keyword[row]};
+        if (!is_type_declaration(word)) {
             continue;
         }
 
-        file = entry.source;
-        graph.names_[graph.index(type)] = entry.name;
-        RETURN_IF_ERROR(analyze_declaration(type, {entry.form, entry.keyword}));
+        TypeId const type{type_kind(word), bindings.index[row]};
+        file = bindings.file[row];
+        graph.names_[graph.index(type)] = bindings.name[row];
+        RETURN_IF_ERROR(analyze_declaration(type, {bindings.form[row], word}));
     }
 
     RETURN_IF_ERROR(finalize());
 
-    for (auto const& [source, item] : outputs) {
-        file = source;
+    for (auto const& [owner, item] : outputs) {
+        file = owner;
         if (item.keyword == P::ExportS7) {
             RETURN_IF_ERROR(analyze_s7(item.form, exports));
         } else if (item.keyword == P::ExportCpp) {
@@ -1052,7 +1052,7 @@ auto SemanticAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
                 } else if (child.keyword == P::Post) {
                     auto post{read_fields(child.form, P::Post, 2)};
                     RETURN_IF_ERROR(post);
-                    auto target{export_binding(post->positional(0))};
+                    auto target{named_type(post->positional(0), "exported type")};
                     RETURN_IF_ERROR(target);
                     if (target->kind() != P::Record && target->kind() != P::IntegerScalar &&
                         target->kind() != P::TaggedUnion) {

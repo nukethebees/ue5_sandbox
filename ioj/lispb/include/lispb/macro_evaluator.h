@@ -1,15 +1,17 @@
 #pragma once
 
 #include <lispb/error_or.h>
-#include <lispb/file_bindings.h>
 #include <lispb/indices.h>
 #include <lispb/syntax_indices.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
 namespace lispb {
+struct FileBindings;
+
 class MacroEvaluator {
   public:
     MacroEvaluator(Diagnostics& diagnostics,
@@ -24,7 +26,7 @@ class MacroEvaluator {
         , expansions_{expansions} {}
 
     [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans, FileBindings& files)
-        -> ErrorOr<std::vector<FileBinding>>;
+        -> ErrorOr<std::uint32_t>;
 
   private:
     struct MacroDefinition {
