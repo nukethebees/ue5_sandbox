@@ -291,7 +291,7 @@ auto observe_separation(Vector3f const fighter_location,
 auto choose_navigation_alternative(Vector3f const fighter_location,
                                    float const safe_progress_distance,
                                    std::span<std::int8_t const> const choices,
-                                   std::span<collision::SphereInBoundsResult const> const in_world,
+                                   std::span<SphereInBoundsResult const> const in_world,
                                    std::span<TraceHit const> const hits,
                                    vectors3f::ConstView const hit_locations,
                                    std::int8_t const stop_choice) noexcept -> std::int8_t {

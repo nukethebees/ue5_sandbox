@@ -18,8 +18,7 @@ namespace ioj::levels {
 #endif
 // Own a validated definition. Construction verifies values and cross-component references.
 class LevelDefinition {
-    LevelDefinition(LevelDefinitionComponents components,
-                    sim::collision::ValidCollisionGridSpec grid_spec)
+    LevelDefinition(LevelDefinitionComponents components, sim::ValidCollisionGridSpec grid_spec)
         : metadata_{std::move(components.metadata)}
         , unlock_level_ids_{std::move(components.unlock_level_ids)}
         , player_entity_id_{std::move(components.player_entity_id)}
@@ -53,9 +52,7 @@ class LevelDefinition {
         return static_collision_;
     }
     [[nodiscard]] auto settings() const -> settings::Settings const& { return settings_; }
-    [[nodiscard]] auto grid_spec() const -> sim::collision::ValidCollisionGridSpec {
-        return grid_spec_;
-    }
+    [[nodiscard]] auto grid_spec() const -> sim::ValidCollisionGridSpec { return grid_spec_; }
     // Require an entity ID belonging to this definition.
     [[nodiscard]] auto entity(EntityId const& id) const -> EntitySpawnDefinition const&;
   private:
@@ -69,7 +66,7 @@ class LevelDefinition {
     std::vector<MinePlacement> mines_;
     std::vector<Minefield> minefields_;
     settings::Settings settings_;
-    sim::collision::ValidCollisionGridSpec grid_spec_;
+    sim::ValidCollisionGridSpec grid_spec_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

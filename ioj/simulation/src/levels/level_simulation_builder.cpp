@@ -32,10 +32,9 @@ auto validate_playable_level(levels::LevelDefinition const& definition)
 auto validate_entity_geometry(settings::Settings const& settings)
     -> LevelSimulationValidationResult {
     auto const& grid{settings.collision_grid};
-    auto const spec{collision::try_make_grid_spec(grid.level_size, grid.cell_size)};
+    auto const spec{try_make_grid_spec(grid.level_size, grid.cell_size)};
     if (!spec) {
-        return ioj::err<LevelSimulationValidationResult>(
-            1, collision::collision_grid_spec_policy.message);
+        return ioj::err<LevelSimulationValidationResult>(1, collision_grid_spec_policy.message);
     }
 
     LevelSimInitData preview;
@@ -68,13 +67,13 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
 
     auto check_spawn =
         [&](EntityType const type, Vector3f const position, Quaternion4f const rotation) {
-            auto const bounds{collision::make_entity_world_bounds(
-                data.collision.entity_bounds, type, position, rotation)};
+            auto const bounds{
+                make_entity_world_bounds(data.collision.entity_bounds, type, position, rotation)};
             if (!is_finite(bounds.min) || !is_finite(bounds.max)) {
                 errors.emplace_back("Entity collision bounds must be finite");
                 return;
             }
-            auto const half_size{collision::grid_half_size(data.collision.grid_spec)};
+            auto const half_size{grid_half_size(data.collision.grid_spec)};
             for (std::size_t axis{}; axis < 3; ++axis) {
                 if (bounds.min[axis] < -half_size[axis] || bounds.min[axis] >= half_size[axis] ||
                     bounds.max[axis] > half_size[axis]) {
@@ -183,7 +182,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             inputs.mine_positions.end(), positions.begin(), positions.end());
     }
     auto const grid{inputs.collision.grid_spec};
-    auto const half_size{collision::grid_half_size(grid)};
+    auto const half_size{grid_half_size(grid)};
     for (auto const& box : definition.static_collision()) {
         for (std::size_t axis{}; axis < 3; ++axis) {
             auto const min{box.min[axis]};

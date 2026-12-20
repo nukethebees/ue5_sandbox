@@ -14,5 +14,5 @@ void validate_camera(LevelCameraDefinition const& camera,
                      IdSet const& entity_ids,
                      Diagnostics& result);
 auto validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics& result)
-    -> std::optional<sim::collision::ValidCollisionGridSpec>;
+    -> std::optional<sim::ValidCollisionGridSpec>;
 }

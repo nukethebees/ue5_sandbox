@@ -497,13 +497,13 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
 
     spatial_queries_.refresh_spatial_index(entity_tables_);
 
-    FrameArray<collision::OverlapEntryCount> counts{&scratch};
+    FrameArray<OverlapEntryCount> counts{&scratch};
     spatial_queries_.detect_overlaps(counts);
 
     auto const ids{spatial_queries_.entity_collision_bounds().entity_ids()};
     auto const entity_count{counts.num()};
     damage_queue_.reserve_additional(entity_count);
-    for (collision::EntityAabbRow row{}; row < entity_count; ++row) {
+    for (EntityAabbRow row{}; row < entity_count; ++row) {
         auto const count{counts[row]};
         if (count != 0) {
             auto const damage{std::int64_t{damage_per_overlap_detection_} * count};

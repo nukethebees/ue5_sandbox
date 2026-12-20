@@ -26,7 +26,7 @@ struct LevelPresentationSetup {
 
 struct LevelInit {
     LevelPresentationSetup setup;
-    sim::collision::CollisionGridSpec grid;
+    sim::CollisionGridSpec grid;
     sim::EntityTypeRadii radii;
     world_aabbs::ConstView static_bounds;
     std::span<ExplosionConfiguration const> explosion_configurations{};

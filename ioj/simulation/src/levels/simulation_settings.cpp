@@ -14,8 +14,8 @@
 #include <utility>
 
 namespace ioj::sim {
-auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::EntityAABBs {
-    collision::EntityAABBs result;
+auto make_entity_bounds(settings::EntityGeometry const& geometry) -> EntityAABBs {
+    EntityAABBs result;
     auto set_bounds = [&](EntityType type, settings::MeshBounds const& bounds) {
         result.set_centre(type, bounds.centre);
         result.set_half_extents(type, bounds.half_extents);
@@ -113,7 +113,7 @@ auto transform(settings::AttachmentTransform const& value) -> Transform3f {
 }
 
 void apply_settings(settings::Settings const& settings,
-                    collision::ValidCollisionGridSpec grid,
+                    ValidCollisionGridSpec grid,
                     LevelSimInitData& target) {
     target.collision.grid_spec = grid;
     target.entity_limits = settings.entity_limits;

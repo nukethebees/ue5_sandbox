@@ -21,18 +21,16 @@ struct FighterLaunchColumn {
     Vector3f heading;
 };
 
-inline auto fighter_launch_column(collision::EntityAABBs const& bounds,
+inline auto fighter_launch_column(EntityAABBs const& bounds,
                                   Vector3f pivot,
                                   Quaternion4f rotation,
                                   float clearance_buffer) -> FighterLaunchColumn {
     auto const top{
-        collision::make_entity_world_bounds(bounds, EntityType::CapitalShip, pivot, rotation)
-            .max.z()};
+        make_entity_world_bounds(bounds, EntityType::CapitalShip, pivot, rotation).max.z()};
     auto const fighter_height{std::abs(bounds.centre(EntityType::Fighter).z()) +
                               bounds.half_extents(EntityType::Fighter).z()};
-    auto const clearance{
-        std::max(collision::get_entity_radius(bounds, EntityType::Fighter), fighter_height) +
-        clearance_buffer};
+    auto const clearance{std::max(get_entity_radius(bounds, EntityType::Fighter), fighter_height) +
+                         clearance_buffer};
     constexpr float gap_cm{1.f};
     auto const forward{rotate_vector(rotation, Vector3f{1.f, 0.f, 0.f})};
     auto const length{std::hypot(forward.x(), forward.y())};
@@ -61,7 +59,7 @@ struct FighterLaunchFrame {
     FighterLaunchColumn column;
 };
 
-inline auto fighter_launch_frame(collision::EntityAABBs const& bounds,
+inline auto fighter_launch_frame(EntityAABBs const& bounds,
                                  Vector3f pivot,
                                  Quaternion4f rotation,
                                  float clearance,

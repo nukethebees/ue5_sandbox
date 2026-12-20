@@ -56,12 +56,11 @@ void make_avoidance_choice_order(
                                       bool dense_traffic,
                                       SeparationObservationParameters parameters) noexcept
     -> SeparationObservation;
-[[nodiscard]] auto
-    choose_navigation_alternative(Vector3f fighter_location,
-                                  float safe_progress_distance,
-                                  std::span<std::int8_t const> choices,
-                                  std::span<collision::SphereInBoundsResult const> in_world,
-                                  std::span<TraceHit const> hits,
-                                  vectors3f::ConstView hit_locations,
-                                  std::int8_t stop_choice) noexcept -> std::int8_t;
+[[nodiscard]] auto choose_navigation_alternative(Vector3f fighter_location,
+                                                 float safe_progress_distance,
+                                                 std::span<std::int8_t const> choices,
+                                                 std::span<SphereInBoundsResult const> in_world,
+                                                 std::span<TraceHit const> hits,
+                                                 vectors3f::ConstView hit_locations,
+                                                 std::int8_t stop_choice) noexcept -> std::int8_t;
 } // namespace ioj::sim::fighters

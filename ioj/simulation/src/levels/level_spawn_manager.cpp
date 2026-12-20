@@ -128,7 +128,7 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
 
 void LevelSpawnManager::queue_fighter_spawns(float const dt,
                                              EntityTables const& tables,
-                                             collision::EntityAABBs const& bounds) {
+                                             EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
     auto const teams{tables.teams()};
     auto const rows{tables.rows(EntityType::CapitalShip)};

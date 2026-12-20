@@ -25,7 +25,7 @@ struct NavigationScratch {
     FrameArray<std::uint32_t> ready_fighter_indices;
     Vectors3f line_of_sight_starts;
     Vectors3f line_of_sight_ends;
-    FrameArray<collision::SphereInBoundsResult> line_of_sight_results;
+    FrameArray<SphereInBoundsResult> line_of_sight_results;
     TraceHits trace_hits;
     FrameArray<std::uint32_t> blocked_fighter_indices;
     FrameArray<std::uint32_t> trace_fighter_indices;
