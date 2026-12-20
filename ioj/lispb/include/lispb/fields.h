@@ -15,6 +15,9 @@ namespace lispb {
 
 class Sources;
 
+[[nodiscard]] auto property_key(Tokens const& tokens, Forms const& forms, FormId form)
+    -> std::optional<FormId>;
+
 struct ClassifiedForm {
     FormId form;
     LanguageKeyword keyword;

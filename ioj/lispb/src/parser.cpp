@@ -3,6 +3,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
@@ -52,12 +53,19 @@ auto Parser::form() -> ErrorOr<FormId> {
             diagnostics_.add<DiagnosticKind::ExpectedExpression>(tokens_.span(token)));
     }
 
-    if (kind == TokenKind::Prefix) {
+    if (kind == TokenKind::Prefix || kind == TokenKind::PropertyPrefix) {
         auto const span{tokens_.span(token)};
         auto const text{tokens_.text_id(token)};
         auto const next{TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens_.kind(next)};
-        if (next_kind == TokenKind::End || next_kind == TokenKind::RightParenthesis) {
+        auto const missing{next_kind == TokenKind::End || next_kind == TokenKind::RightParenthesis};
+        if (kind == TokenKind::PropertyPrefix &&
+            (missing || next_kind == TokenKind::PropertyPrefix)) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::PropertyRequiresAValue>(
+                span, strings_.view(text)));
+        }
+
+        if (missing) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::ReaderPrefixRequiresAnOperand>(span));
         }
@@ -66,14 +74,19 @@ auto Parser::form() -> ErrorOr<FormId> {
         RETURN_IF_ERROR(operand_result);
         auto const operand{*operand_result};
 
-        auto const head{forms_.add_leaf(
+        auto const opening{tokens_.add(strings_, TokenKind::LeftParenthesis, text, span)};
+        auto head{forms_.add_leaf(
             tokens_,
             tokens_.add(strings_, TokenKind::Symbol, text, span, {}, tokens_.payload(token)))};
-        return ok<Result>(
-            forms_.add_list(tokens_,
-                            tokens_.add(strings_, TokenKind::LeftParenthesis, text, span),
-                            std::array{head, operand},
-                            forms_.span(tokens_, operand)));
+        if (kind == TokenKind::PropertyPrefix) {
+            auto const quote{strings_.intern(to_serialized_string(LanguageKeyword::Quote))};
+            auto const symbol{
+                forms_.add_leaf(tokens_, tokens_.add(strings_, TokenKind::Symbol, quote, span))};
+            head = forms_.add_list(tokens_, opening, std::array{symbol, head}, span);
+        }
+
+        return ok<Result>(forms_.add_list(
+            tokens_, opening, std::array{head, operand}, forms_.span(tokens_, operand)));
     }
 
     if (kind != TokenKind::LeftParenthesis) {

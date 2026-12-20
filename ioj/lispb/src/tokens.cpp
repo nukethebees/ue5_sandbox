@@ -52,9 +52,7 @@ auto Tokens::text_id(TokenId const id) const -> StringId {
 }
 
 auto Tokens::identifier(TokenId const id) const -> StringId {
-    auto const token_kind{kind(id)};
-    return token_kind == TokenKind::Symbol || token_kind == TokenKind::Attribute ? text_id(id)
-                                                                                 : StringId{};
+    return kind(id) == TokenKind::Symbol ? text_id(id) : StringId{};
 }
 
 auto Tokens::text(Strings const& strings, TokenId const id) const -> std::string_view {
@@ -70,7 +68,6 @@ auto Tokens::keyword(TokenId const id) const -> std::optional<LanguageKeyword> {
         case TokenKind::Boolean:
             return payload(id) ? LanguageKeyword::True : LanguageKeyword::False;
         case TokenKind::Symbol:
-        case TokenKind::Attribute:
         case TokenKind::String:
         case TokenKind::Prefix:
         case TokenKind::RawLiteral: {

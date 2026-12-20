@@ -21,7 +21,7 @@
   (value integer)
   (value float32)
   (value float64)
-  (value attribute)
+  (value property-prefix)
   (value string)
   (value raw-literal)
   (value left-parenthesis)

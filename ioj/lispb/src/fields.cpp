@@ -3,9 +3,9 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
+#include <lispb/language_keyword.h>
 #include <lispb/sources.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
 #include <cstddef>
@@ -14,6 +14,20 @@
 #include <utility>
 
 namespace lispb {
+
+auto property_key(Tokens const& tokens, Forms const& forms, FormId form) -> std::optional<FormId> {
+    auto const parts{forms.children(form)};
+    if (parts.size() != 2 || forms.head_keyword(tokens, parts[0]) != LanguageKeyword::Quote) {
+        return std::nullopt;
+    }
+
+    auto const quoted{forms.children(parts[0])};
+    if (quoted.size() != 2 || !forms.is_bare(tokens, quoted[1])) {
+        return std::nullopt;
+    }
+
+    return quoted[1];
+}
 
 auto Fields::make(Diagnostics& diagnostics,
                   Sources const& sources,
@@ -36,35 +50,25 @@ auto Fields::make(Diagnostics& diagnostics,
     }
 
     fields.positionals_.assign_range(children.subspan(1, positionals));
-    auto const count{children.size()};
 
-    for (std::size_t index{positionals + 1}; index < count;) {
-        auto const child{children[index]};
-        auto const token{forms.token(child)};
-        if (tokens.kind(token) == TokenKind::Attribute) {
-            if (index + 1 >= count ||
-                tokens.kind(forms.token(children[index + 1])) == TokenKind::Attribute) {
-                return err<Result>(diagnostics.add<DiagnosticKind::PropertyRequiresAValue>(
-                    forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
-            }
-
+    for (auto const child : children.subspan(positionals + 1)) {
+        if (auto const key{property_key(tokens, forms, child)}) {
+            auto const token{forms.token(*key)};
             auto const keyword{tokens.keyword(token)};
             if (!keyword || !properties || !properties(*keyword)) {
                 return err<Result>(diagnostics.add<DiagnosticKind::UnknownProperty>(
-                    forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
+                    forms.token_span(tokens, *key), tokens.text(sources.strings(), token)));
             }
 
             if (fields.optional(*keyword)) {
                 return err<Result>(diagnostics.add<DiagnosticKind::DuplicateProperty>(
-                    forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
+                    forms.token_span(tokens, *key), tokens.text(sources.strings(), token)));
             }
 
-            fields.properties_.push_back({children[index + 1], *keyword});
-            index += 2;
+            fields.properties_.push_back({forms.child(child, 1), *keyword});
             continue;
         }
 
-        ++index;
         auto const list{forms.is_list(tokens, child)};
         if (expected_keyword == LanguageKeyword::Header && !list) {
             fields.references_.push_back(child);

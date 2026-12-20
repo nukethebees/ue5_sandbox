@@ -94,7 +94,7 @@ class Lexer {
 
             } else if (character == ':' && peek_next() != ':') {
                 ++index_;
-                RETURN_IF_ERROR(lex_atom(TokenKind::Attribute, begin));
+                RETURN_IF_ERROR(lex_atom(TokenKind::PropertyPrefix, begin));
 
             } else {
                 RETURN_IF_ERROR(lex_atom(TokenKind::Symbol, begin));
@@ -323,8 +323,7 @@ class Lexer {
             return emit_word(text, begin);
         }
 
-        auto const word{classify_word(strings_.view(text))};
-        static_cast<void>(tokens_.add(strings_, kind, text, span(begin), {}, word.keyword_payload));
+        emit(kind, text, begin);
 
         return {};
     }

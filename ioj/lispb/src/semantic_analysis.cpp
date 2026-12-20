@@ -671,8 +671,7 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Dia
         }
 
         auto const parts{forms.children(declaration)};
-        auto const has_payload{parts.size() > 2 &&
-                               tokens.kind(forms.token(parts[2])) != TokenKind::Attribute};
+        auto const has_payload{parts.size() > 2 && !property_key(tokens, forms, parts[2])};
         auto alternative_result{read_fields(declaration,
                                             LanguageKeyword::Case,
                                             has_payload ? 2U : 1U,
