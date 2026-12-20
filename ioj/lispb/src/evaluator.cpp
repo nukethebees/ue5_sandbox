@@ -13,9 +13,22 @@
 #include <cmath>
 #include <concepts>
 #include <limits>
+#include <span>
 #include <utility>
+#include <vector>
 
 namespace lispb {
+
+auto Evaluator::prepare_forms(std::span<FormSpan> root_form_spans,
+                              std::span<StringId const> module_names) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    std::vector<FormId> definitions;
+    RETURN_IF_ERROR(bind_macros(root_form_spans, module_names));
+    RETURN_IF_ERROR(expand_macros(root_form_spans, definitions));
+    RETURN_IF_ERROR(bind_values(definitions));
+    return evaluate_definitions();
+}
 
 auto Evaluator::local_binding(SourceFileId file, StringId name) -> FileBinding* {
     for (auto& binding : bindings_) {
@@ -68,6 +81,26 @@ auto Evaluator::bind(FileBinding binding) -> DiagnosticId {
     }
 
     bindings_.push_back(binding);
+    return {};
+}
+
+auto Evaluator::bind_values(std::span<FormId const> definitions) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    for (auto form : definitions) {
+        auto const children{forms_.children(form)};
+        if (children.size() != 3 || !forms_.is_bare(tokens_, children[1])) {
+            return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
+                forms_.token_span(tokens_, form));
+        }
+
+        auto name{forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding")};
+        RETURN_IF_ERROR(name);
+
+        auto const file{forms_.token_span(tokens_, form).file};
+        RETURN_IF_ERROR(bind({file, *name, children[2], LanguageKeyword::Definition}));
+    }
+
     return {};
 }
 
@@ -242,11 +275,9 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                     }
                 }
 
-                if (scope.context == EvaluationContext::ordinary) {
-                    auto const binding{lookup(forms_.token_span(tokens_, form).file, name)};
-                    if (binding && binding->keyword == LanguageKeyword::Definition) {
-                        return resolve(*binding);
-                    }
+                auto const binding{lookup(forms_.token_span(tokens_, form).file, name)};
+                if (binding && binding->keyword == LanguageKeyword::Definition) {
+                    return resolve(*binding);
                 }
 
                 return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(

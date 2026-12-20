@@ -63,10 +63,8 @@ class Evaluator {
         , expansions_{expansions} {}
 
     [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<FormSpan>;
-    auto bind_definitions(std::span<FormSpan const> root_form_spans,
-                          std::span<StringId const> module_names = {}) -> DiagnosticId;
-    auto evaluate_definitions() -> DiagnosticId;
-    auto expand_macros(std::span<FormSpan> root_form_spans) -> DiagnosticId;
+    auto prepare_forms(std::span<FormSpan> root_form_spans,
+                       std::span<StringId const> module_names = {}) -> DiagnosticId;
 
     auto bind(FileBinding binding) -> DiagnosticId;
     auto check_imports(std::span<StringId const> module_names) -> DiagnosticId;
@@ -104,18 +102,27 @@ class Evaluator {
         FormId requested;
     };
 
+    auto bind_macros(std::span<FormSpan const> root_form_spans,
+                     std::span<StringId const> module_names) -> DiagnosticId;
+    auto expand_macros(std::span<FormSpan> root_form_spans, std::vector<FormId>& definitions)
+        -> DiagnosticId;
+    auto bind_values(std::span<FormId const> definitions) -> DiagnosticId;
+    auto evaluate_definitions() -> DiagnosticId;
+
     auto local_binding(SourceFileId file, StringId name) -> FileBinding*;
     auto resolve(FileBinding& definition) -> ErrorOr<ValueId>;
     auto expand_form(FormId form,
                      unsigned depth,
                      ExpansionId trace,
                      std::vector<FormId>& output,
-                     std::size_t& steps) -> DiagnosticId;
+                     std::size_t& steps,
+                     bool single_expression = false) -> DiagnosticId;
     auto expand_into(FormId form,
                      unsigned depth,
                      ExpansionId& trace,
                      std::vector<FormId>& output,
-                     std::size_t& steps) -> DiagnosticId;
+                     std::size_t& steps,
+                     bool single_expression) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
     auto evaluate_macro(FormId form, MacroDefinition const& definition, ExpansionId& expansion)
         -> ErrorOr<FormId>;

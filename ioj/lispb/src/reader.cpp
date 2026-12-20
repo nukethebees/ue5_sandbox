@@ -20,9 +20,7 @@ auto Evaluator::expand_source(SourceFileId file) -> ErrorOr<FormSpan> {
     RETURN_IF_ERROR(root_form_span);
 
     std::span root_form_spans{&*root_form_span, 1};
-    RETURN_IF_ERROR(bind_definitions(root_form_spans));
-    RETURN_IF_ERROR(evaluate_definitions());
-    RETURN_IF_ERROR(expand_macros(root_form_spans));
+    RETURN_IF_ERROR(prepare_forms(root_form_spans));
     return root_form_span;
 }
 

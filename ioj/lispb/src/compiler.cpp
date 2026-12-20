@@ -93,9 +93,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     }
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    RETURN_IF_ERROR(evaluator.bind_definitions(root_form_spans, module_names));
-    RETURN_IF_ERROR(evaluator.evaluate_definitions());
-    RETURN_IF_ERROR(evaluator.expand_macros(root_form_spans));
+    RETURN_IF_ERROR(evaluator.prepare_forms(root_form_spans, module_names));
 
     TypeGraph graph;
     cpp::Requests requests;

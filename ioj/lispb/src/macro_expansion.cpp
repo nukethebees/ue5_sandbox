@@ -11,6 +11,7 @@
 #include <lispb/tokens.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -77,20 +78,20 @@ auto macro_definition(Diagnostics& diagnostics,
 
 }
 
-auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
-                                 std::span<StringId const> module_names) -> DiagnosticId {
+auto Evaluator::bind_macros(std::span<FormSpan const> root_form_spans,
+                            std::span<StringId const> module_names) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto root_form_span : root_form_spans) {
         for (auto form : forms_.ids(root_form_span)) {
             auto const kind{forms_.head_keyword(tokens_, form)};
-            if (!kind || !is_file_form(*kind)) {
+            if (kind != LanguageKeyword::Macro && kind != LanguageKeyword::ImportNames) {
                 continue;
             }
 
             auto const file{forms_.token_span(tokens_, form).file};
             auto const children{forms_.children(form)};
-            if (*kind == LanguageKeyword::ImportNames) {
+            if (kind == LanguageKeyword::ImportNames) {
                 if (module_names.empty()) {
                     continue;
                 }
@@ -123,24 +124,19 @@ auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
                 continue;
             }
 
-            auto const value{*kind == LanguageKeyword::Definition};
-            if (children.size() != (value ? 3u : 4u) || !forms_.is_bare(tokens_, children[1])) {
+            if (children.size() != 4 || !forms_.is_bare(tokens_, children[1])) {
                 return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
                     forms_.token_span(tokens_, form));
             }
 
-            StringId name;
-            ASSIGN_OR_RETURN(
-                name, forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding"));
-            FileBinding binding{file, name, value ? children[2] : form, *kind};
-            if (!value) {
-                auto definition{macro_definition(diagnostics_, sources_, tokens_, forms_, form)};
-                RETURN_IF_ERROR(definition);
+            auto name{forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding")};
+            RETURN_IF_ERROR(name);
+            auto definition{macro_definition(diagnostics_, sources_, tokens_, forms_, form)};
+            RETURN_IF_ERROR(definition);
 
-                binding.macro_index = static_cast<std::uint32_t>(macros_.size());
-                macros_.push_back(std::move(*definition));
-            }
-
+            FileBinding binding{file, *name, form, LanguageKeyword::Macro};
+            binding.macro_index = static_cast<std::uint32_t>(macros_.size());
+            macros_.push_back(std::move(*definition));
             RETURN_IF_ERROR(bind(binding));
         }
     }
@@ -148,7 +144,8 @@ auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
     return {};
 }
 
-auto Evaluator::expand_macros(std::span<FormSpan> root_form_spans) -> DiagnosticId {
+auto Evaluator::expand_macros(std::span<FormSpan> root_form_spans, std::vector<FormId>& definitions)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::vector<FormId> expanded_ids;
@@ -158,9 +155,33 @@ auto Evaluator::expand_macros(std::span<FormSpan> root_form_spans) -> Diagnostic
         for (std::uint32_t i{}; i < root_form_span.count; ++i) {
             auto const form{forms_.ids(root_form_span)[i]};
             auto const kind{forms_.head_keyword(tokens_, form)};
-            if (!kind || !is_file_form(*kind)) {
-                RETURN_IF_ERROR(expand_form(form, 0, {}, expanded_ids, steps));
+            if (kind == LanguageKeyword::Macro || kind == LanguageKeyword::ImportNames) {
+                continue;
             }
+
+            if (kind != LanguageKeyword::Definition) {
+                RETURN_IF_ERROR(expand_form(form, 0, {}, expanded_ids, steps));
+                continue;
+            }
+
+            if (forms_.children(form).size() != 3) {
+                definitions.push_back(form);
+                continue;
+            }
+
+            auto const expression{forms_.child(form, 2)};
+            RETURN_IF_ERROR(expand_form(expression, 0, {}, expanded_ids, steps, true));
+            auto const expanded{expanded_ids.back()};
+            expanded_ids.pop_back();
+
+            auto declaration{form};
+            if (expanded != expression) {
+                std::array const children{forms_.child(form, 0), forms_.child(form, 1), expanded};
+                declaration = forms_.add_list(
+                    tokens_, forms_.token(form), children, forms_.closing_span(tokens_, form));
+            }
+
+            definitions.push_back(declaration);
         }
 
         root_form_span = forms_.append_ids(expanded_ids);
@@ -244,8 +265,9 @@ auto Evaluator::expand_form(FormId form,
                             unsigned depth,
                             ExpansionId trace,
                             std::vector<FormId>& output,
-                            std::size_t& steps) -> DiagnosticId {
-    auto const failure{expand_into(form, depth, trace, output, steps)};
+                            std::size_t& steps,
+                            bool single_expression) -> DiagnosticId {
+    auto const failure{expand_into(form, depth, trace, output, steps, single_expression)};
     if (failure != DiagnosticId{} && trace != ExpansionId{} &&
         diagnostics_.span(failure).expansion == ExpansionId{}) {
         diagnostics_.set_expansion(failure, trace);
@@ -258,7 +280,8 @@ auto Evaluator::expand_into(FormId form,
                             unsigned depth,
                             ExpansionId& trace,
                             std::vector<FormId>& output,
-                            std::size_t& steps) -> DiagnosticId {
+                            std::size_t& steps,
+                            bool single_expression) -> DiagnosticId {
     using Result = DiagnosticId;
 
     while (true) {
@@ -294,6 +317,11 @@ auto Evaluator::expand_into(FormId form,
 
         auto count{forms_.children(form).size()};
         if (head == LanguageKeyword::Splice) {
+            if (single_expression) {
+                return diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
+                    forms_.span(tokens_, form));
+            }
+
             for (std::size_t i{1}; i < count; ++i) {
                 RETURN_IF_ERROR(expand_form(forms_.child(form, i), depth, trace, output, steps));
             }
