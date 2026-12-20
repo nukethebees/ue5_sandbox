@@ -17,60 +17,53 @@
 #include <cstdint>
 #include <ranges>
 #include <span>
-#include <utility>
 #include <vector>
 
 namespace lispb {
 
-auto MacroEvaluator::macro_definition(FormId form) const -> ErrorOr<MacroDefinition> {
-    using Result = ErrorOr<MacroDefinition>;
+auto MacroEvaluator::validate_macro(FormId form) const -> DiagnosticId {
+    using Result = DiagnosticId;
 
-    if (!forms_.is_list(tokens_, forms_.child(form, 2))) {
-        return err<Result>(
-            diagnostics_.add<DiagnosticKind::ExpectedDefmacroNameParametersExpression>(
-                forms_.token_span(tokens_, form)));
+    auto const parameter_list{forms_.child(form, 2)};
+    if (!forms_.is_list(tokens_, parameter_list)) {
+        return diagnostics_.add<DiagnosticKind::ExpectedDefmacroNameParametersExpression>(
+            forms_.token_span(tokens_, form));
     }
 
     auto const keyword{tokens_.keyword(forms_.token(forms_.child(form, 1)))};
     if (keyword && is_reserved_macro_name(*keyword)) {
-        return err<Result>(
-            diagnostics_.add<DiagnosticKind::InvalidMacroName>(forms_.token_span(tokens_, form)));
+        return diagnostics_.add<DiagnosticKind::InvalidMacroName>(forms_.token_span(tokens_, form));
     }
 
-    MacroDefinition result;
-    auto parameters{forms_.children(forms_.child(form, 2))};
+    auto const parameters{forms_.children(parameter_list)};
+    auto const count{parameters.size()};
+    auto const parameter_name{
+        [this](FormId parameter) { return tokens_.identifier(forms_.token(parameter)); }};
 
-    for (std::size_t i{}; i < parameters.size(); ++i) {
-        bool variadic{tokens_.keyword(forms_.token(parameters[i])) == LanguageKeyword::Rest};
-        if (variadic) {
-            if (i + 2 != parameters.size()) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::RestRequiresOneFinalParameter>(
-                    forms_.token_span(tokens_, form)));
+    for (std::size_t i{}; i < count; ++i) {
+        auto const preceding{parameters.first(i)};
+        if (tokens_.keyword(forms_.token(parameters[i])) == LanguageKeyword::Rest) {
+            if (i + 2 != count) {
+                return diagnostics_.add<DiagnosticKind::RestRequiresOneFinalParameter>(
+                    forms_.token_span(tokens_, form));
             }
 
             ++i;
         }
 
-        auto parameter{parameters[i]};
-        auto id{tokens_.identifier(forms_.token(parameter))};
+        auto const parameter{parameters[i]};
         if (!forms_.is_bare(tokens_, parameter) ||
             tokens_.keyword(forms_.token(parameter)) == LanguageKeyword::Rest ||
-            std::ranges::contains(result.parameters, id)) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::InvalidOrDuplicateMacroParameter>(
-                forms_.token_span(tokens_, parameter)));
+            std::ranges::contains(preceding, parameter_name(parameter), parameter_name)) {
+            return diagnostics_.add<DiagnosticKind::InvalidOrDuplicateMacroParameter>(
+                forms_.token_span(tokens_, parameter));
         }
 
         RETURN_IF_ERROR(
             forms_.identifier(diagnostics_, sources_, tokens_, parameter, "macro parameter"));
-        if (variadic) {
-            result.rest = id;
-        } else {
-            result.parameters.push_back(id);
-        }
     }
 
-    result.body = forms_.child(form, 3);
-    return ok<Result>(std::move(result));
+    return {};
 }
 
 auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
@@ -94,7 +87,6 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
 
     module_lookups.macro_names.resize(total);
     module_lookups.macro_forms.resize(total);
-    macros_.resize(total);
 
     for (std::size_t module{}; module < module_count; ++module) {
         auto const start{spans[module].offset};
@@ -112,8 +104,7 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
 
             auto name{forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding")};
             RETURN_IF_ERROR(name);
-            auto definition{macro_definition(form)};
-            RETURN_IF_ERROR(definition);
+            RETURN_IF_ERROR(validate_macro(form));
 
             auto const registered{
                 std::span{module_lookups.macro_names}.subspan(start, row - start)};
@@ -124,7 +115,6 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
 
             module_lookups.macro_names[row] = *name;
             module_lookups.macro_forms[row] = form;
-            macros_[row] = std::move(*definition);
             ++row;
         }
     }
@@ -205,17 +195,20 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
     return forms_.add_list(tokens_, forms_.token(form), children, closing);
 }
 
-auto MacroEvaluator::evaluate_macro(FormId form,
-                                    MacroDefinition const& definition,
-                                    ExpansionId& expansion) -> ErrorOr<FormId> {
+auto MacroEvaluator::evaluate_macro(FormId form, FormId declaration, ExpansionId& expansion)
+    -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
     auto const count{forms_.children(form).size()};
     auto const head{forms_.head(sources_.strings(), tokens_, form)};
     auto const name{tokens_.identifier(forms_.token(forms_.child(form, 0)))};
 
-    auto const parameter_count{definition.parameters.size()};
-    if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
+    auto const parameters{forms_.children(forms_.child(declaration, 2))};
+    auto const size{parameters.size()};
+    auto const variadic{size >= 2 && tokens_.keyword(forms_.token(parameters[size - 2])) ==
+                                         LanguageKeyword::Rest};
+    auto const parameter_count{variadic ? size - 2 : size};
+    if (count <= parameter_count || (!variadic && count != parameter_count + 1)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MacroExpectsArguments>(
             forms_.token_span(tokens_, form), head, parameter_count));
     }
@@ -224,15 +217,17 @@ auto MacroEvaluator::evaluate_macro(FormId form,
     bindings.reserve(parameter_count + 1);
 
     for (std::uint32_t i{}; i < parameter_count; ++i) {
-        bindings.push_back({definition.parameters[i], forms_.child(form, i + 1)});
+        auto const parameter{tokens_.identifier(forms_.token(parameters[i]))};
+        bindings.push_back({parameter, forms_.child(form, i + 1)});
     }
 
-    if (definition.rest.value) {
+    if (variadic) {
+        auto const rest{tokens_.identifier(forms_.token(parameters.back()))};
         auto tail{forms_.children(form).subspan(parameter_count + 1)};
         std::vector<FormId> arguments{tail.begin(), tail.end()};
         auto list{forms_.add_list(
             tokens_, forms_.token(form), arguments, forms_.closing_span(tokens_, form))};
-        bindings.push_back({definition.rest, list});
+        bindings.push_back({rest, list});
     }
 
     auto invocation{forms_.token_span(tokens_, form)};
@@ -240,7 +235,7 @@ auto MacroEvaluator::evaluate_macro(FormId form,
         invocation.expansion = expansion;
     }
 
-    auto body{definition.body};
+    auto const body{forms_.child(declaration, 3)};
     expansion = expansions_.add(name, invocation, forms_.token_span(tokens_, body));
 
     auto const token{forms_.token(body)};
@@ -549,7 +544,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
             break;
         }
 
-        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[*row], trace));
+        ASSIGN_OR_RETURN(form, evaluate_macro(form, module_lookups.macro_forms[*row], trace));
         ++depth;
     }
 

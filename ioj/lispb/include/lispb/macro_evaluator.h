@@ -28,18 +28,12 @@ class MacroEvaluator {
         -> DiagnosticId;
 
   private:
-    struct MacroDefinition {
-        std::vector<StringId> parameters;
-        StringId rest;
-        FormId body;
-    };
-
     struct Binding {
         StringId name;
         FormId form;
     };
 
-    auto macro_definition(FormId form) const -> ErrorOr<MacroDefinition>;
+    auto validate_macro(FormId form) const -> DiagnosticId;
     auto bind_macros(std::span<FormSpan const> root_form_spans, ModuleLookups& module_lookups)
         -> DiagnosticId;
     auto expand_form(ModuleLookups const& module_lookups,
@@ -55,8 +49,7 @@ class MacroEvaluator {
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
-    auto evaluate_macro(FormId form, MacroDefinition const& definition, ExpansionId& expansion)
-        -> ErrorOr<FormId>;
+    auto evaluate_macro(FormId form, FormId declaration, ExpansionId& expansion) -> ErrorOr<FormId>;
     auto evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
     auto collect(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
     auto quasiquote(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
@@ -66,6 +59,5 @@ class MacroEvaluator {
     Tokens& tokens_;
     Forms& forms_;
     MacroExpansions& expansions_;
-    std::vector<MacroDefinition> macros_;
 };
 }

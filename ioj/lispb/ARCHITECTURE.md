@@ -43,7 +43,7 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | `SourceFileId` indexes `CompilationFiles` directly, starting at zero. Intern all exact filename stems before lexing. |
 | Imports | Each module's span owns its leading imports. Each row stores a provider and a token for the requested name and diagnostic span. Expansion rejects later imports. Lookup searches locally, then scans the consumer's span and checks only the first matching provider's own bindings. After registration, every request must resolve to a binding owned by its provider. |
-| Macro registration | Each module has a contiguous range in source order. The same row indexes the macro name, declaration form and temporary expansion payload. Macros, definitions and types share one namespace. |
+| Macro registration | Each module has a contiguous range of macro names and declaration forms paired by row in source order. Registration validates all declarations before expansion. Each invocation reads the parameters and body directly from `Forms`. Macros, definitions and types share one namespace. |
 | Expansion | Resolve each call in the head token's source file. Register value definitions as their expressions expand. Before type registration, each ordinary declaration row indexes its definition cache entry. |
 | Semantic analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
