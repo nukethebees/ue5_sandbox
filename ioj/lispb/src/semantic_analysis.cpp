@@ -371,13 +371,14 @@ auto SemanticAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagn
     return {};
 }
 
-auto SemanticAnalyzer::analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId> {
+auto SemanticAnalyzer::analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
     auto name{text_id(form, "namespace")};
     RETURN_IF_ERROR(name);
     if (!name->value) {
         return err<Result>(diagnostics.add<DiagnosticKind::MustNotBeEmpty>(
-            forms.token_span(tokens, form), std::format("Module '{}' namespace", str(module))));
+            forms.token_span(tokens, form),
+            std::format("Module '{}' namespace", str(header_path))));
     }
     return name;
 }
@@ -885,9 +886,9 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
     }
 }
 
-auto SemanticAnalyzer::bind_file(SourceFileId owner,
-                                 std::span<FormId const> expanded_ids,
-                                 ModuleLookups& bindings) -> DiagnosticId {
+auto SemanticAnalyzer::bind_module(ModuleId owner_module,
+                                   std::span<FormId const> expanded_ids,
+                                   ModuleLookups& bindings) -> DiagnosticId {
     using Result = DiagnosticId;
 
     assert(&bindings == &module_lookups);
@@ -912,8 +913,8 @@ auto SemanticAnalyzer::bind_file(SourceFileId owner,
             graph.tagged_unions.tags[type.index()] = tag;
         }
 
-        RETURN_IF_ERROR(
-            bindings.bind(diagnostics, tokens, forms, owner, *name, form, *word, type.index()));
+        RETURN_IF_ERROR(bindings.bind(
+            diagnostics, tokens, forms, owner_module, *name, form, *word, type.index()));
     }
 
     return {};
@@ -924,7 +925,7 @@ auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> Erro
 
     auto name{symbol(form, purpose)};
     RETURN_IF_ERROR(name);
-    auto const row{module_lookups.lookup(tokens, file, *name)};
+    auto const row{module_lookups.lookup(tokens, module, *name)};
     if (!row || !is_type_declaration(module_lookups.declaration_kinds[*row])) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
@@ -1033,17 +1034,17 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Expo
         }
 
         TypeId const type{type_kind(word), module_lookups.kind_payload_indices[row]};
-        file = module_lookups.owner_modules[row];
+        module = module_lookups.owner_modules[row];
         graph.names_[graph.index(type)] = module_lookups.names[row];
         RETURN_IF_ERROR(analyze_declaration(type, {module_lookups.declaration_forms[row], word}));
     }
 
     RETURN_IF_ERROR(finalize());
 
-    auto const file_count{root_form_spans.size()};
-    for (std::uint32_t row{}; row < file_count; ++row) {
-        file = SourceFileId{row};
-        for (auto form : forms.ids(root_form_spans[row])) {
+    auto const module_count{root_form_spans.size()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        module = ModuleId{module_index};
+        for (auto form : forms.ids(root_form_spans[module_index])) {
             auto const word{forms.head_keyword(tokens, form)};
             if (word == P::ExportS7) {
                 RETURN_IF_ERROR(analyze_s7(form, exports));

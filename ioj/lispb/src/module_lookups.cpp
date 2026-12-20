@@ -7,7 +7,7 @@
 #include <lispb/tokens.h>
 
 namespace lispb {
-auto ModuleLookups::lookup_local(SourceFileId owner_module, StringId name) const
+auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
     -> std::optional<std::size_t> {
     auto const count{names.size()};
     for (std::size_t row{}; row < count; ++row) {
@@ -19,7 +19,7 @@ auto ModuleLookups::lookup_local(SourceFileId owner_module, StringId name) const
     return {};
 }
 
-auto ModuleLookups::lookup_local_macro(SourceFileId module, StringId name) const
+auto ModuleLookups::lookup_local_macro(ModuleId module, StringId name) const
     -> std::optional<std::size_t> {
     auto const macros{module_macro_spans[module.value]};
     auto const end{macros.end()};
@@ -32,13 +32,13 @@ auto ModuleLookups::lookup_local_macro(SourceFileId module, StringId name) const
     return {};
 }
 
-auto ModuleLookups::has_local(SourceFileId module, StringId name) const -> bool {
+auto ModuleLookups::has_local(ModuleId module, StringId name) const -> bool {
     return lookup_local_macro(module, name) || lookup_local(module, name);
 }
 
 auto ModuleLookups::lookup_import(Tokens const& tokens,
-                                  SourceFileId consumer_module,
-                                  StringId name) const -> std::optional<SourceFileId> {
+                                  ModuleId consumer_module,
+                                  StringId name) const -> std::optional<ModuleId> {
     auto const imports{module_import_spans[consumer_module.value]};
     auto const end{imports.end()};
     for (auto row{imports.offset}; row < end; ++row) {
@@ -50,7 +50,7 @@ auto ModuleLookups::lookup_import(Tokens const& tokens,
     return {};
 }
 
-auto ModuleLookups::lookup(Tokens const& tokens, SourceFileId consumer_module, StringId name) const
+auto ModuleLookups::lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
     -> std::optional<std::size_t> {
     if (auto local{lookup_local(consumer_module, name)}) {
         return local;
@@ -65,7 +65,7 @@ auto ModuleLookups::lookup(Tokens const& tokens, SourceFileId consumer_module, S
 }
 
 auto ModuleLookups::lookup_macro(Tokens const& tokens,
-                                 SourceFileId consumer_module,
+                                 ModuleId consumer_module,
                                  StringId name) const -> std::optional<std::size_t> {
     if (auto local{lookup_local_macro(consumer_module, name)}) {
         return local;
@@ -83,9 +83,9 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
                                   Tokens const& tokens,
                                   std::span<StringId const> module_names) const -> DiagnosticId {
     auto const& strings{diagnostics.strings()};
-    auto const count{module_import_spans.size()};
-    for (std::uint32_t module{}; module < count; ++module) {
-        SourceFileId const consumer{module};
+    auto const module_count{module_import_spans.size()};
+    for (std::uint32_t module{}; module < module_count; ++module) {
+        ModuleId const consumer{module};
         auto const imports{module_import_spans[module]};
         auto const end{imports.end()};
         for (auto i{imports.offset}; i < end; ++i) {
@@ -112,7 +112,7 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
 auto ModuleLookups::bind(Diagnostics& diagnostics,
                          Tokens const& tokens,
                          Forms const& forms,
-                         SourceFileId owner_module,
+                         ModuleId owner_module,
                          StringId name,
                          FormId declaration_form,
                          LanguageKeyword declaration_kind,

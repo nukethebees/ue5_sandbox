@@ -6,6 +6,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/module_lookups.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
@@ -178,7 +179,8 @@ auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
                 return ok<Result>(store_float64(tokens_.literal_float64(token)));
             case TokenKind::Symbol: {
                 auto const name{tokens_.identifier(token)};
-                auto const row{module_lookups_.lookup(tokens_, tokens_.span(token).file, name)};
+                ModuleId const module{tokens_.span(token).file};
+                auto const row{module_lookups_.lookup(tokens_, module, name)};
                 if (row && module_lookups_.declaration_kinds[*row] == LanguageKeyword::Definition) {
                     return resolve(*row);
                 }

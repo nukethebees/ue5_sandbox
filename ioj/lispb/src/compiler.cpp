@@ -59,7 +59,8 @@ auto Compiler::load_files(std::span<StringId> module_names,
                 {}, file.error(), strings_.view(module_name));
         }
 
-        module_names[file->value] = module_name;
+        ModuleId const module{*file};
+        module_names[module.value] = module_name;
     }
 
     return {};
@@ -86,21 +87,21 @@ auto Compiler::process_imports(Tokens const& tokens,
                     forms.token_span(tokens, root));
             }
 
-            auto module{
+            auto module_name{
                 forms.text_id(diagnostics_, sources_, tokens, children[1], "import module")};
-            RETURN_IF_ERROR(module);
+            RETURN_IF_ERROR(module_name);
 
-            auto const provider{std::ranges::find(module_names, *module)};
-            if (provider == module_names.end()) {
+            auto const provider_it{std::ranges::find(module_names, *module_name)};
+            if (provider_it == module_names.end()) {
                 return diagnostics_.add<DiagnosticKind::UnknownLispbModule>(
-                    forms.token_span(tokens, children[1]), sources_.strings().view(*module));
+                    forms.token_span(tokens, children[1]), sources_.strings().view(*module_name));
             }
 
-            SourceFileId const source{static_cast<std::uint32_t>(provider - module_names.begin())};
+            ModuleId const provider{static_cast<std::uint32_t>(provider_it - module_names.begin())};
             for (auto requested : children.subspan(2)) {
                 RETURN_IF_ERROR(
                     forms.identifier(diagnostics_, sources_, tokens, requested, "import name"));
-                module_lookups.import_providers.push_back(source);
+                module_lookups.import_providers.push_back(provider);
                 module_lookups.import_name_tokens.push_back(forms.token(requested));
             }
 
@@ -162,7 +163,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
     for (std::uint32_t row{}; row < count; ++row) {
         RETURN_IF_ERROR(
-            analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row]), module_lookups));
+            analysis.bind_module(ModuleId{row}, forms.ids(root_form_spans[row]), module_lookups));
     }
 
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));

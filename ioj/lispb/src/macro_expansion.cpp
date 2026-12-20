@@ -160,9 +160,10 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& 
             }
 
             auto const expression{expanded_ids.back()};
+            ModuleId const owner_module{declaration.file};
             auto const row{static_cast<std::uint32_t>(module_lookups.declaration_forms.size())};
             RETURN_IF_ERROR(module_lookups.bind(
-                diagnostics_, tokens_, forms_, declaration.file, *name, expression, *kind, row));
+                diagnostics_, tokens_, forms_, owner_module, *name, expression, *kind, row));
             expanded_ids.pop_back();
         }
 
@@ -538,8 +539,8 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
             break;
         }
 
-        auto const file{forms_.token_span(tokens_, forms_.child(form, 0)).file};
-        auto const row{module_lookups.lookup_macro(tokens_, file, name)};
+        ModuleId const module{forms_.token_span(tokens_, forms_.child(form, 0)).file};
+        auto const row{module_lookups.lookup_macro(tokens_, module, name)};
         if (!row) {
             break;
         }

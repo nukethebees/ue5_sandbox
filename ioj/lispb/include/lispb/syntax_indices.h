@@ -12,6 +12,7 @@ class Forms;
 class MacroExpansions;
 
 using SourceFileId = Index<Sources>;
+using ModuleId = SourceFileId;
 using TokenId = Index<Tokens>;
 using FormId = Index<Forms>;
 using ExpansionId = Index<MacroExpansions>;

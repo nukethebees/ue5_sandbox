@@ -37,11 +37,11 @@ struct SemanticAnalyzer {
     TypeGraph& graph;
     cpp::Requests& requests;
 
-    SourceFileId file{};
+    ModuleId module{};
 
-    auto bind_file(SourceFileId owner,
-                   std::span<FormId const> expanded_ids,
-                   ModuleLookups& bindings) -> DiagnosticId;
+    auto bind_module(ModuleId owner_module,
+                     std::span<FormId const> expanded_ids,
+                     ModuleLookups& bindings) -> DiagnosticId;
     auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports) -> DiagnosticId;
 
     std::set<TypeId> assigned;
@@ -102,7 +102,7 @@ struct SemanticAnalyzer {
 
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_namespace(FormId form, StringId module) -> ErrorOr<StringId>;
+    auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;
     auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
