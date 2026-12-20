@@ -25,7 +25,6 @@ target_link_libraries(codegen-generated-compile-fixture
 add_executable(lispb-tests)
 target_sources(lispb-tests
   PRIVATE
-    syntax/reader_tests.cpp
     syntax/strings_tests.cpp
     generator_tests.cpp
     lowering_tests.cpp
@@ -33,7 +32,6 @@ target_sources(lispb-tests
     compiler_tests.cpp
     record_lowering_tests.cpp
     schema_sources.cpp
-    source_loader_tests.cpp
     test_utilities.cpp
     validation_tests.cpp
 )

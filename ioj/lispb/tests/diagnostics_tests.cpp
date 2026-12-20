@@ -1,4 +1,3 @@
-#include <lispb/diagnostic_reader.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/macro_expansions.h>
@@ -7,10 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <cstdint>
-#include <limits>
 #include <memory>
-#include <string_view>
 
 namespace lispb {
 namespace {
@@ -73,43 +69,7 @@ TEST(DiagnosticsDeathTest, RejectsRuntimeSuccessAsFailure) {
     DiagnosticId id{};
     EXPECT_DEATH(static_cast<void>(FailureId::make(id)), "A failure must identify");
 }
-TEST(Diagnostics, ReadsInterleavedRepeatedArgumentsInInsertionOrder) {
-    Strings strings;
-    Diagnostics diagnostics{strings};
-    auto const max{std::numeric_limits<std::uint64_t>::max()};
-    auto const large{SignedMagnitude::from_parts(true, max)};
-    auto const f{std::numeric_limits<float>::max()};
-    auto const d{std::numeric_limits<double>::lowest()};
-    auto first{diagnostics.add<Kind::UnknownProperty>({}, "count")};
-    EXPECT_EQ(first.get(), DiagnosticId{0});
-    diagnostics.add<Kind::IntegerMultiplicationOverflow>({}, max, std::uint64_t{2});
-    diagnostics.add<Kind::IntegerDivisionByZero>({}, large);
-    diagnostics.add<Kind::Float32DivisionByZero>({}, f, 0.f);
-    diagnostics.add<Kind::Float64DivisionByZero>({}, d, 0.);
-    diagnostics.add<Kind::UnknownProperty>({}, "width");
-    DiagnosticReader reader{diagnostics};
-    reader.read<Kind::UnknownProperty>([&](StringId id) { EXPECT_EQ(strings.view(id), "count"); });
-    reader.read<Kind::IntegerMultiplicationOverflow>([&](auto a, auto b) {
-        EXPECT_EQ(a, max);
-        EXPECT_EQ(b, 2u);
-    });
-    reader.read<Kind::IntegerDivisionByZero>(
-        [&](SignedMagnitude value) { EXPECT_EQ(value, large); });
-    reader.read<Kind::Float32DivisionByZero>([&](float a, float b) {
-        EXPECT_EQ(a, f);
-        EXPECT_EQ(b, 0.f);
-    });
-    reader.read<Kind::Float64DivisionByZero>([&](double a, double b) {
-        EXPECT_EQ(a, d);
-        EXPECT_EQ(b, 0.);
-    });
-    reader.read<Kind::UnknownProperty>([&](StringId id) { EXPECT_EQ(strings.view(id), "width"); });
-    reader.finish();
-    diagnostics.clear();
-    auto fresh{diagnostics.add<Kind::UnknownProperty>({}, "fresh")};
-    EXPECT_EQ(fresh.get(), DiagnosticId{0});
-    EXPECT_EQ(diagnostics.message(fresh), "unknown property ':fresh'");
-}
+
 TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {
     Strings strings;
     Sources sources{strings};

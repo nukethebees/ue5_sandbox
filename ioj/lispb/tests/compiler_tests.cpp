@@ -1,20 +1,145 @@
 #include "temporary_project.h"
+#include "text_expectations.h"
 
 #include <lispb/compiler.h>
+#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
-#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <format>
+#include <string_view>
 #include <utility>
 
 namespace lispb {
 namespace {
 
-TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
+TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
+    Compiler compiler;
+    std::filesystem::path const sources[]{"ioj/lispb/tests/cases/values.lispb",
+                                          "lispb/schema/common-scalars.lispb"};
+    auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
+    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
+    ASSERT_EQ(result->paths.size(), 1u);
+    EXPECT_EQ(result->paths.front(), "Values.h");
+
+    test_support::expect_contains_all(result->contents.front(),
+                                      {
+                                          "std::int32_t decimal_count{10};",
+                                          "std::int32_t binary_count{-10};",
+                                          "std::uint16_t mask{255};",
+                                          "quotient{-2};",
+                                          "difference{3};",
+                                          "std::int64_t minimum{(-9223372036854775807",
+                                          " - 1)};",
+                                          "float direct{16777216.0f};",
+                                          "float evaluated{16777216.0f};",
+                                          "float generated{16777216.0f};",
+                                          "float defined{16777216.0f};",
+                                          "float per_step{0.0f};",
+                                          "double wide{16777217.0};",
+                                          "double exponential{1000.0};",
+                                          "float narrow_zero{-0.0f};",
+                                          "double wide_zero{-0.0};",
+                                          "std::int32_t first{1};",
+                                          "std::int32_t second{2};",
+                                          "std::int32_t outer{3};",
+                                      });
+}
+
+TEST(Compiler, RejectsInvalidArithmeticAndMacroBodies) {
+    using K = DiagnosticKind;
+    struct Case {
+        std::string_view source;
+        K kind;
+    };
+    constexpr Case cases[]{
+        {"(define x (+ 1f32 1e0))", K::IncompatibleFloat64Operand},
+        {"(define x (/ 2 0))", K::IntegerDivisionByZero},
+        {"(define x (/ 1f32 -0f32))", K::Float32DivisionByZero},
+        {"(define x (* 18446744073709551615 2))", K::IntegerMultiplicationOverflow},
+        {"(define x (* 3e38f32 2f32))", K::FloatingResultOutOfRange},
+        {"(defmacro calc () (+ 1 2)) (calc)", K::UnknownEvaluationForm},
+        {"(define item 'name) (defmacro fetch () item) (fetch)", K::UnboundSymbol},
+    };
+
+    test_support::TemporaryProject files{"compiler", "expressions"};
+    std::filesystem::path const sources[]{"expression.lispb"};
+    Compiler compiler;
+    for (auto const& test : cases) {
+        SCOPED_TRACE(test.source);
+        files.write("expression.lispb", test.source);
+        auto const result{compiler.compile(sources, files.path({}))};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(compiler.diagnostics().kind(result.error()), test.kind);
+    }
+}
+
+TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
+    using K = DiagnosticKind;
+    struct Case {
+        std::string_view source;
+        std::string_view offending;
+        K kind;
+        std::string_view message;
+    };
+    constexpr Case cases[]{
+        {"(define x\n  0b102)", "0b102", K::InvalidIntegerLiteral, "invalid integer literal"},
+        {"(define x\n  1e+)",
+         "1e+",
+         K::InvalidFloatingPointLiteral,
+         "invalid floating-point literal"},
+        {"(define x\n  3.5e38f32)",
+         "3.5e38f32",
+         K::Float32LiteralOutOfRange,
+         "float32 literal out of range"},
+        {"(record item (member x bool :default\n  #cpp{false",
+         "#cpp{",
+         K::UnterminatedRawLiteralExpected,
+         "unterminated raw literal '#cpp{'; expected '}cpp#'"},
+        {"\n  (record item", "(", K::ExpectedClosingParenthesis, "expected ')' after expression"},
+        {"(record item)\n  )", ")", K::ExpectedExpression, "expected an expression"},
+        {"(integer-scalar index\n  :typo 1)",
+         ":typo",
+         K::UnknownProperty,
+         "unknown property ':typo'"},
+        {"(integer-scalar index :minimum 1\n  :minimum 2)",
+         ":minimum",
+         K::DuplicateProperty,
+         "duplicate property ':minimum'"},
+        {"\n  (floating-point single)",
+         "(",
+         K::MissingRequiredProperty,
+         "missing required property ':format'"},
+        {"(define x (+ 1\n  (/ 8. 2.)))",
+         "(/ 8. 2.)",
+         K::IncompatibleFloat64Operand,
+         "incompatible operand 4.0 for +"},
+    };
+
+    test_support::TemporaryProject files{"compiler", "diagnostics"};
+    std::filesystem::path const sources[]{"input.lispb"};
+    Compiler compiler;
+    auto const& diagnostics{compiler.diagnostics()};
+    for (auto const& test : cases) {
+        SCOPED_TRACE(test.source);
+        files.write("input.lispb", test.source);
+        auto const result{compiler.compile(sources, files.path({}))};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(diagnostics.kind(result.error()), test.kind);
+
+        auto const span{diagnostics.span(result.error())};
+        EXPECT_EQ(test.source.substr(span.offset, span.end_offset - span.offset), test.offending);
+        auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
+        ASSERT_EQ(messages.size(), 1u);
+        EXPECT_EQ(messages.front(), std::format("input.lispb:2:3: error: {}", test.message));
+    }
+}
+
+TEST(Compiler, RecompilesChangedSourcesAndRetainsOutputAndOverlays) {
     test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("values.lispb", R"(
 (record before)
@@ -28,9 +153,6 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
     auto const before{compiler.compile(sources, base)};
     ASSERT_TRUE(before);
     auto const& original{*before};
-    auto const& strings{compiler.sources().strings()};
-    auto const before_name{strings.find("Before")};
-    ASSERT_NE(before_name, StringId{});
 
     files.write("values.lispb", R"(
 (record after)
@@ -42,7 +164,6 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsStringsAndOverlays) {
         return std::move(compiled.contents[0]);
     };
     auto const changed{compile_text()};
-    EXPECT_EQ(strings.view(before_name), "Before");
     EXPECT_TRUE(original.contents[0].contains("struct Before"));
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);

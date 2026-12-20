@@ -1,0 +1,30 @@
+(import common-scalars int32 int64 uint16 float32 float64)
+
+(defmacro rounded () '(+ 16777216f32 1e0f32))
+(define rounded-value (rounded))
+
+(defmacro fields
+  (name type &rest items)
+  `(splice
+    ,@(for/list ((name value) items) `(member ,name ,type :default ,value))
+    (member ,name ,type :default 3)))
+
+(record values
+  (member decimal-count int32 :default 010)
+  (member binary-count int32 :default -0b1010)
+  (member mask uint16 :default 0xFF)
+  (member quotient int32 :default (/ -11 2 2))
+  (member difference int32 :default (- 8 3 2))
+  (member minimum int64 :default -9223372036854775808)
+  (member direct float32 :default 16777217f32)
+  (member evaluated float32 :default (+ 16777216f32 1e0f32))
+  (member generated float32 :default (rounded))
+  (member defined float32 :default rounded-value)
+  (member per-step float32 :default (+ 16777216f32 1f32 -16777216f32))
+  (member wide float64 :default 16777217f64)
+  (member exponential float64 :default +1e3)
+  (member narrow-zero float32 :default -0.0)
+  (member wide-zero float64 :default -0f32)
+  (fields outer int32 (first 1) (second 2)))
+
+(export-cpp (header "Values.h" values))
