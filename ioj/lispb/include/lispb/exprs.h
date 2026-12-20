@@ -14,11 +14,11 @@ class Exprs {
   public:
     using Id = ExprId;
     using Kind = ExprKind;
-    using Index = ExprIdx;
+    using Index = ExprLocalIdx;
 
     // Requires completed macro registration. Appends expressions in macro-row order.
     // Macro rows must remain stable throughout compilation and are independent of
-    // ExprIdx. Macro expressions need not occupy the first rows of Exprs.
+    // ExprLocalIdx. Macro expressions need not occupy the first rows of Exprs.
     void add_macros(ModuleLookups const& module_lookups) {
         auto const& forms{module_lookups.macro_forms};
         auto const count{static_cast<std::uint32_t>(forms.size())};
