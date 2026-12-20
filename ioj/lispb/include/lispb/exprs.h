@@ -4,8 +4,8 @@
 
 #include <lispb/expr_id.h>
 #include <lispb/module_lookups.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/syntax_indices.h>
+#include <lispb/type_id.h>
 
 #include <cstdint>
 #include <ranges>
@@ -27,18 +27,18 @@ class Exprs {
         auto const count{static_cast<std::uint32_t>(forms.size())};
 
         auto& types{types_[ExprKind::Macro]};
-        types.insert(types.end(), count, TypeId::macro());
+        types.insert(types.end(), count, TypeId{0, TypeKind::Macro});
         root_forms_[ExprKind::Macro].append_range(forms);
         macro_indices_.append_range(std::views::iota(std::uint32_t{}, count));
     }
 
     void add_export_cpp(FormId form) {
-        types_[ExprKind::ExportCpp].push_back(TypeId::export_cpp());
+        types_[ExprKind::ExportCpp].push_back(TypeId{0, TypeKind::ExportCpp});
         root_forms_[ExprKind::ExportCpp].push_back(form);
     }
 
     void add_export_s7(FormId form) {
-        types_[ExprKind::ExportS7].push_back(TypeId::export_s7());
+        types_[ExprKind::ExportS7].push_back(TypeId{0, TypeKind::ExportS7});
         root_forms_[ExprKind::ExportS7].push_back(form);
     }
 

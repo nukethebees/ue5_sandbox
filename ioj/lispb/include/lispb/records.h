@@ -5,9 +5,9 @@
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/semantic_range.h>
 #include <lispb/type_expressions.h>
+#include <lispb/type_id.h>
 
 #include <cassert>
 #include <cstdint>
@@ -19,7 +19,7 @@ namespace lispb {
 
 struct Records {
     auto members(TypeId id) const {
-        assert(id.kind() == LanguageKeyword::Record);
+        assert(id.kind() == TypeKind::Record);
         auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }

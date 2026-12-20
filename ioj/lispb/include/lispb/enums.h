@@ -5,9 +5,9 @@
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/type_id.h>
 
 #include <cassert>
 #include <cstdint>
@@ -28,7 +28,7 @@ struct Enums {
     auto distinct_members(TypeId id, StringId group) const -> std::vector<std::uint32_t>;
 
     auto values(TypeId id) const {
-        assert(id.kind() == LanguageKeyword::Enum);
+        assert(id.kind() == TypeKind::Enum);
         auto const range{value_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }

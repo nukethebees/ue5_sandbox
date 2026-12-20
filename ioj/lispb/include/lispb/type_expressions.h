@@ -1,6 +1,6 @@
 #pragma once
 #include <lispb/language_keyword.h>
-#include <lispb/semantic_indices.h>
+#include <lispb/type_id.h>
 
 #include <cstdint>
 #include <vector>

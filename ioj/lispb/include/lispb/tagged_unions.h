@@ -2,8 +2,7 @@
 
 #include <ioj/index_span.h>
 
-#include <lispb/language_keyword.h>
-#include <lispb/semantic_indices.h>
+#include <lispb/type_id.h>
 
 #include <cassert>
 #include <span>
@@ -13,7 +12,7 @@ namespace lispb {
 
 struct TaggedUnions {
     auto cases(TypeId id) const -> std::span<TypeId const> {
-        assert(id.kind() == LanguageKeyword::TaggedUnion);
+        assert(id.kind() == TypeKind::TaggedUnion);
         auto const range{case_ranges[id.index()]};
         return std::span{case_types}.subspan(range.offset, range.count);
     }

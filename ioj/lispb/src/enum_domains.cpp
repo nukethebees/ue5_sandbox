@@ -7,6 +7,7 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -158,7 +159,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
                                                                                              name);
     }
 
-    if (owner.kind() == LanguageKeyword::TaggedUnion && (!unique_codes || minimum.negative)) {
+    if (owner.kind() == TypeKind::TaggedUnion && (!unique_codes || minimum.negative)) {
         return diagnostics.add<DiagnosticKind::TaggedUnionNeedsUniqueNonnegativeNumericTagCodes>(
             {}, declaration_name(owner));
     }

@@ -8,11 +8,11 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cmath>
@@ -44,7 +44,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
 
     if (ref.by_value()) {
         switch (type.kind()) {
-            case LanguageKeyword::Bool:
+            case TypeKind::Boolean:
                 if (propagate) {
                     value = {InitializerKind::boolean, 0};
                 } else if (kind != InitializerKind::boolean) {
@@ -52,7 +52,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                                                                                         context());
                 }
                 return {};
-            case LanguageKeyword::IntegerScalar: {
+            case TypeKind::IntegerScalar: {
                 auto const& domain{graph.integer_scalars};
                 auto const minimum{domain.minimum_value[row]};
                 auto const maximum{domain.maximum_value[row]};
@@ -76,7 +76,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 }
                 return {};
             }
-            case LanguageKeyword::FloatingPoint: {
+            case TypeKind::FloatingPoint: {
                 auto const normalize =
                     [&]<typename Float>(InitializerKind destination,
                                         std::vector<Float>& column) -> DiagnosticId {
@@ -124,7 +124,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 }
                 return normalize(InitializerKind::float64, payloads.float64_values);
             }
-            case LanguageKeyword::Record:
+            case TypeKind::Record:
                 if (propagate && !records.packed[row] && records.constructor_members[row].empty()) {
                     return {};
                 }
@@ -163,7 +163,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                                        record_name,
                                        diagnostics.strings().view(records.member_name[member]))};
             auto const type{records.accessor_enum[row]};
-            if (type.kind() != LanguageKeyword::Enum) {
+            if (type.kind() != TypeKind::Enum) {
                 return diagnostics.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
             }
 

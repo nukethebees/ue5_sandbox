@@ -9,9 +9,9 @@
 #include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <cstddef>
 #include <cstdint>

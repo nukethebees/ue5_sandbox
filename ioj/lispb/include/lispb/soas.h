@@ -4,10 +4,9 @@
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_expressions.h>
+#include <lispb/type_id.h>
 
 #include <cassert>
 #include <cstdint>
@@ -23,14 +22,14 @@ struct Soas {
     auto nested(std::uint32_t member) const -> TypeId {
         auto const ref{column_type[member]};
         auto const id{ref.type};
-        return id.kind() == LanguageKeyword::Table && ref.plain() ? id : TypeId{};
+        return id.kind() == TypeKind::Table && ref.plain() ? id : TypeId{};
     }
 
     /* **************************************** */
     // Tables
     /* **************************************** */
     auto members(TypeId id) const {
-        assert(id.kind() == LanguageKeyword::Table);
+        assert(id.kind() == TypeKind::Table);
         auto const range{member_ranges[id.index()]};
         return std::views::iota(range.start(), range.end());
     }
@@ -45,7 +44,7 @@ struct Soas {
             name += strings.view(column_name[member]);
             auto const child{nested(member)};
             RETURN_IF_ERROR(visit(name, child));
-            if (is_valid(child)) {
+            if (child.is_valid()) {
                 RETURN_IF_ERROR(visit_names(strings, child, visit, name + "-"));
             }
         }

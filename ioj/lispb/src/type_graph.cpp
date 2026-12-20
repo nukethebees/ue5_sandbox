@@ -11,11 +11,11 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tagged_unions.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cassert>
@@ -64,13 +64,13 @@ auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     auto const row{array.index()};
     auto const index{arrays.index_type[row]};
     auto const source{index.type};
-    if (source.kind() != LanguageKeyword::Enum || !graph.enums.enum_array[source.index()] ||
+    if (source.kind() != TypeKind::Enum || !graph.enums.enum_array[source.index()] ||
         !index.plain()) {
         return diagnostics.add<DiagnosticKind::IndexMustBeAnEnumWithEnumArrayTrue>({}, context);
     }
 
     auto const value{arrays.value_type[row]};
-    if (value.type.kind() == LanguageKeyword::EnumArray) {
+    if (value.type.kind() == TypeKind::EnumArray) {
         return diagnostics.add<DiagnosticKind::CannotContainAnotherEnumArray>({}, context);
     }
 
@@ -79,11 +79,11 @@ auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
 auto SemanticAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
     switch (type.kind()) {
-        case LanguageKeyword::EnumArray:
+        case TypeKind::EnumArray:
             return validate_enum_array(type);
-        case LanguageKeyword::Table:
+        case TypeKind::Table:
             return resolve_table(type);
-        case LanguageKeyword::Record:
+        case TypeKind::Record:
             return resolve_record(type);
         default:
             return {};
@@ -123,9 +123,9 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
         auto follow = [&](TypeId next) { return self(self, next); };
 
         if (edges == Edges::tables) {
-            if (type.kind() == LanguageKeyword::Table) {
+            if (type.kind() == TypeKind::Table) {
                 for (auto member : graph.soas.members(type)) {
-                    if (auto const child{graph.soas.nested(member)}; is_valid(child)) {
+                    if (auto const child{graph.soas.nested(member)}; child.is_valid()) {
                         RETURN_IF_ERROR(follow(child));
                     }
                 }
@@ -176,10 +176,10 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     auto& width{graph.bit_widths_[graph.index(type)]};
     switch (type.kind()) {
-        case LanguageKeyword::Bool:
+        case TypeKind::Boolean:
             width = 1;
             break;
-        case LanguageKeyword::Record: {
+        case TypeKind::Record: {
             for (auto member : graph.records.members(type)) {
                 auto const ref{graph.records.member_type[member]};
                 auto const bits{ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{}};
@@ -196,14 +196,14 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             }
             break;
         }
-        case LanguageKeyword::TaggedUnion: {
+        case TypeKind::TaggedUnion: {
             auto const& unions{graph.tagged_unions};
             TypeBitWidth payload{};
             auto const cases{unions.cases(type)};
             auto const row{type.index()};
             auto const count{cases.size()};
             for (std::size_t i{}; i < count; ++i) {
-                if (!is_valid(cases[i])) {
+                if (!cases[i].is_valid()) {
                     continue;
                 }
 
@@ -239,7 +239,7 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
     auto follow = [&](TypeExpression reference) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        if (is_valid(reference.type) && reference.by_value()) {
+        if (reference.type.is_valid() && reference.by_value()) {
             RETURN_IF_ERROR(visit(reference.type));
         }
 
@@ -247,20 +247,20 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
     };
 
     switch (type.kind()) {
-        case LanguageKeyword::EnumArray:
+        case TypeKind::EnumArray:
             RETURN_IF_ERROR(follow(graph.enum_arrays.value_type[type.index()]));
 
             break;
-        case LanguageKeyword::Record: {
+        case TypeKind::Record: {
             for (auto const id : graph.records.members(type)) {
                 RETURN_IF_ERROR(follow(graph.records.member_type[id]));
             }
             break;
         }
-        case LanguageKeyword::TaggedUnion:
+        case TypeKind::TaggedUnion:
             RETURN_IF_ERROR(visit(graph.tagged_unions.tags[type.index()]));
             for (auto payload : graph.tagged_unions.cases(type)) {
-                if (is_valid(payload)) {
+                if (payload.is_valid()) {
                     RETURN_IF_ERROR(visit(payload));
                 }
             }
@@ -273,9 +273,9 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
     return {};
 }
 
-auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
+auto TypeGraph::register_type(TypeKind kind) -> TypeId {
     switch (kind) {
-        case LanguageKeyword::Enum:
+        case TypeKind::Enum:
             detail::append_defaults(enums.value_ranges,
                                     enums.description,
                                     enums.enum_array,
@@ -284,13 +284,13 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     enums.helpers,
                                     enums.contiguous_groups);
             break;
-        case LanguageKeyword::EnumArray: {
+        case TypeKind::EnumArray: {
             auto& rows{enum_arrays};
 
             detail::append_defaults(rows.index_type, rows.value_type);
             break;
         }
-        case LanguageKeyword::Record: {
+        case TypeKind::Record: {
             auto& rows{records};
             rows.comparison.push_back(lispb::LanguageKeyword::None);
             detail::append_defaults(rows.packed,
@@ -301,25 +301,25 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.constructor_members);
             break;
         }
-        case LanguageKeyword::TaggedUnion: {
+        case TypeKind::TaggedUnion: {
             auto& rows{tagged_unions};
 
             detail::append_defaults(rows.tags, rows.case_ranges);
             break;
         }
-        case LanguageKeyword::Table: {
+        case TypeKind::Table: {
             auto& rows{soas};
 
             detail::append_defaults(rows.member_ranges, rows.equivalent_type);
             break;
         }
-        case LanguageKeyword::FloatingPoint:
+        case TypeKind::FloatingPoint:
             float_formats.emplace_back();
             break;
         default:
             break;
     }
-    return types_.emplace_back(kind, bases_[std::to_underlying(kind)]++);
+    return types_.emplace_back(bases_[std::to_underlying(kind)]++, kind);
 }
 
 void TypeGraph::finish_registration() {
@@ -334,7 +334,7 @@ void TypeGraph::finish_registration() {
 }
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
-    assert(is_valid(id));
+    assert(id.is_valid());
     auto const row{bases_[std::to_underlying(id.kind())] + id.index()};
     assert(row < slot_count());
     return row;

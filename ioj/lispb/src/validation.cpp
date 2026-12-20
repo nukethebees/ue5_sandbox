@@ -11,13 +11,12 @@
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
-#include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cassert>
@@ -197,7 +196,7 @@ class Validator {
                 {}, view(graph_.name(owner)));
         }
 
-        if (owner.kind() == LanguageKeyword::Record) {
+        if (owner.kind() == TypeKind::Record) {
             auto const invalid{graph_.records.invalid_value[owner.index()]};
             if (invalid && *invalid > integer_mask(cpp::storage_bits(bits))) {
                 return diagnostics_.add<DiagnosticKind::InvalidValueExceedsTheOwningStorage>(
@@ -211,7 +210,7 @@ class Validator {
     auto validate_record(lispb::TypeId const& record) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        assert(record.kind() == LanguageKeyword::Record);
+        assert(record.kind() == TypeKind::Record);
         auto const row{record.index()};
         auto const& records{graph_.records};
 
@@ -222,7 +221,7 @@ class Validator {
                 .add<DiagnosticKind::PackedRecordDoesNotSupportNativeRecordMemberNames>({});
         }
 
-        if (auto const key{records.accessor_enum[row]}; is_valid(key)) {
+        if (auto const key{records.accessor_enum[row]}; key.is_valid()) {
             RETURN_IF_ERROR(require_representation(key, "enum accessor"));
         }
 
@@ -273,7 +272,7 @@ class Validator {
             }
 
             auto const equivalent{soas.equivalent_type.type(row)};
-            if (is_valid(equivalent)) {
+            if (equivalent.is_valid()) {
                 RETURN_IF_ERROR(require_representation(equivalent, "equivalent type"));
             }
 
@@ -282,14 +281,14 @@ class Validator {
             for (auto const member : soas.members(schema)) {
                 RETURN_IF_ERROR(require_representation(soas.column_type.type(member),
                                                        "member " + text(soas.column_name[member]),
-                                                       is_valid(soas.nested(member))));
+                                                       soas.nested(member).is_valid()));
 
                 if (soas.column_equivalent_member[member].value) {
                     RETURN_IF_ERROR(
                         require_identifier(snake_case(view(soas.column_equivalent_member[member])),
                                            "equivalent member"));
                     ++mapped_members;
-                    if (!is_valid(equivalent)) {
+                    if (!equivalent.is_valid()) {
                         return diagnostics_.add<
                             DiagnosticKind::SoaEquivalentMemberMappingRequiresAnEquivalentType>({});
                     }
@@ -348,7 +347,7 @@ class Validator {
                 RETURN_IF_ERROR(validate_packed_owner(declaration));
             }
 
-            if (declaration.kind() == LanguageKeyword::Enum) {
+            if (declaration.kind() == TypeKind::Enum) {
                 auto const& enums{graph_.enums};
                 std::set<std::string> enumerators;
                 for (auto item : enums.values(declaration)) {
@@ -374,9 +373,9 @@ class Validator {
                 auto const value{declaration};
 
                 switch (value.kind()) {
-                    case LanguageKeyword::Enum:
+                    case TypeKind::Enum:
                         break;
-                    case LanguageKeyword::EnumArray: {
+                    case TypeKind::EnumArray: {
                         auto const& arrays{graph_.enum_arrays};
                         auto const row{value.index()};
                         RETURN_IF_ERROR(
@@ -385,15 +384,15 @@ class Validator {
                             require_representation(arrays.value_type.type(row), "value"));
                         break;
                     }
-                    case LanguageKeyword::TaggedUnion:
+                    case TypeKind::TaggedUnion:
                         break;
-                    case LanguageKeyword::Record: {
+                    case TypeKind::Record: {
 
                         RETURN_IF_ERROR(validate_record(value));
 
                         break;
                     }
-                    case LanguageKeyword::IntegerScalar: {
+                    case TypeKind::IntegerScalar: {
                         auto const domain{value};
                         for (auto const& code :
                              graph_.integer_scalars.named_codes[domain.index()]) {
@@ -402,7 +401,7 @@ class Validator {
                         }
                         break;
                     }
-                    case LanguageKeyword::Table: {
+                    case TypeKind::Table: {
 
                         schemas.push_back(value);
                         break;

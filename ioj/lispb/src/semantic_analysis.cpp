@@ -18,7 +18,6 @@
 #include <lispb/module_lookups.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/semantic_range.h>
 #include <lispb/soas.h>
 #include <lispb/sources.h>
@@ -27,6 +26,7 @@
 #include <lispb/tagged_unions.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cassert>
@@ -47,8 +47,26 @@
 namespace lispb {
 using P = LanguageKeyword;
 
-static auto type_kind(LanguageKeyword keyword) -> LanguageKeyword {
-    return keyword == P::PackedRecord ? P::Record : keyword;
+static auto type_kind(LanguageKeyword keyword) -> TypeKind {
+    switch (keyword) {
+        case P::FloatingPoint:
+            return TypeKind::FloatingPoint;
+        case P::Enum:
+            return TypeKind::Enum;
+        case P::IntegerScalar:
+            return TypeKind::IntegerScalar;
+        case P::Record:
+        case P::PackedRecord:
+            return TypeKind::Record;
+        case P::Table:
+            return TypeKind::Table;
+        case P::TaggedUnion:
+            return TypeKind::TaggedUnion;
+        case P::EnumArray:
+            return TypeKind::EnumArray;
+        default:
+            std::unreachable();
+    }
 }
 
 auto SemanticAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
@@ -255,7 +273,7 @@ auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<Typ
     }
 
     if (tokens.keyword(token) == P::Bool) {
-        expression.type = TypeId::boolean();
+        expression.type = TypeId{0, TypeKind::Boolean};
     } else {
         ASSIGN_OR_RETURN(expression.type, named_type(name_form, "type reference"));
     }
@@ -410,7 +428,7 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
         if (previous.negative) {
             enums.enumerator_code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
-            auto const kind{owner.kind() == P::TaggedUnion ? "Tagged union" : "Enum"};
+            auto const kind{owner.kind() == TypeKind::TaggedUnion ? "Tagged union" : "Enum"};
             return diagnostics.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
                 forms.token_span(tokens, value.positional(0)),
                 std::format("{} '{}'", kind, declaration_name(owner)),
@@ -477,8 +495,8 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
                                     std::size_t start) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    assert(record_id.kind() == P::Enum);
-    auto const head{owner.kind() == P::TaggedUnion ? P::Tag : P::Enum};
+    assert(record_id.kind() == TypeKind::Enum);
+    auto const head{owner.kind() == TypeKind::TaggedUnion ? P::Tag : P::Enum};
     auto fields{read_fields(form,
                             head,
                             1,
@@ -571,8 +589,8 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
         auto enum_accessor_result{analyze_type_expression(parts[0])};
         RETURN_IF_ERROR(enum_accessor_result);
         auto& enumeration{graph.records.accessor_enum[owner.index()]};
-        if (!packed || !type_result->plain() || type_result->type != TypeId::boolean() ||
-            (is_valid(enumeration) && enumeration != enum_accessor_result->type)) {
+        if (!packed || !type_result->plain() || type_result->type != TypeId{0, TypeKind::Boolean} ||
+            (enumeration.is_valid() && enumeration != enum_accessor_result->type)) {
             return diagnostics.add<DiagnosticKind::UnknownProperty>(forms.token_span(tokens, *key),
                                                                     "enum-accessor");
         }
@@ -944,9 +962,9 @@ auto SemanticAnalyzer::bind_module(ModuleId owner_module,
         auto name{symbol(forms.child(form, 1), "declaration name")};
         RETURN_IF_ERROR(name);
 
-        auto const tag{*word == P::TaggedUnion ? graph.register_type(P::Enum) : TypeId{}};
+        auto const tag{*word == P::TaggedUnion ? graph.register_type(TypeKind::Enum) : TypeId{}};
         auto const type{graph.register_type(type_kind(*word))};
-        if (is_valid(tag)) {
+        if (tag.is_valid()) {
             graph.tagged_unions.tags[type.index()] = tag;
         }
 
@@ -968,8 +986,8 @@ auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> Erro
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    return ok<Result>(type_kind(module_lookups.declaration_kinds[*row]),
-                      module_lookups.kind_payload_indices[*row]);
+    return ok<Result>(module_lookups.kind_payload_indices[*row],
+                      type_kind(module_lookups.declaration_kinds[*row]));
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
@@ -1042,12 +1060,12 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest
         auto binding{claim_cpp_export(name)};
         RETURN_IF_ERROR(binding);
         auto const type{*binding};
-        if (type.kind() == P::FloatingPoint) {
+        if (type.kind() == TypeKind::FloatingPoint) {
             return err<Result>(diagnostics.add<DiagnosticKind::InvalidExport>(
                 forms.token_span(tokens, name), "C++", sources.strings().view(graph.name(type))));
         }
 
-        if (type.kind() == P::TaggedUnion) {
+        if (type.kind() == TypeKind::TaggedUnion) {
             members.push_back(graph.tagged_unions.tags[type.index()]);
         }
         members.push_back(type);
@@ -1062,10 +1080,12 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
     using Result = DiagnosticId;
 
     graph.finish_registration();
-    graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
-    graph.names_[graph.index(TypeId::macro())] = sources.strings().intern("macro");
-    graph.names_[graph.index(TypeId::export_cpp())] = sources.strings().intern("export-cpp");
-    graph.names_[graph.index(TypeId::export_s7())] = sources.strings().intern("export-s7");
+    graph.names_[graph.index(TypeId{0, TypeKind::Boolean})] = sources.strings().intern("bool");
+    graph.names_[graph.index(TypeId{0, TypeKind::Macro})] = sources.strings().intern("macro");
+    graph.names_[graph.index(TypeId{0, TypeKind::ExportCpp})] =
+        sources.strings().intern("export-cpp");
+    graph.names_[graph.index(TypeId{0, TypeKind::ExportS7})] =
+        sources.strings().intern("export-s7");
 
     auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
@@ -1074,7 +1094,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
             continue;
         }
 
-        TypeId const type{type_kind(word), module_lookups.kind_payload_indices[row]};
+        TypeId const type{module_lookups.kind_payload_indices[row], type_kind(word)};
         module = module_lookups.owner_modules[row];
         graph.names_[graph.index(type)] = module_lookups.names[row];
         RETURN_IF_ERROR(analyze_declaration(type, {module_lookups.declaration_forms[row], word}));
@@ -1102,8 +1122,9 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
                         RETURN_IF_ERROR(post);
                         auto target{named_type(post->positional(0), "exported type")};
                         RETURN_IF_ERROR(target);
-                        if (target->kind() != P::Record && target->kind() != P::IntegerScalar &&
-                            target->kind() != P::TaggedUnion) {
+                        if (target->kind() != TypeKind::Record &&
+                            target->kind() != TypeKind::IntegerScalar &&
+                            target->kind() != TypeKind::TaggedUnion) {
                             return diagnostics.add<DiagnosticKind::InvalidExport>(
                                 forms.token_span(tokens, child.form),
                                 "C++",
