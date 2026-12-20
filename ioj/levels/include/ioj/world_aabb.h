@@ -4,22 +4,10 @@
 #pragma once
 
 #include "ioj/math_types.h"
-#include "ioj/s7/record_schema.h"
-
-#include <array>
-#include <string_view>
 namespace ioj {
 struct WorldAabb {
-    static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
     bool operator==(WorldAabb const&) const = default;
     Vector3f min{};
     Vector3f max{};
 };
 } // namespace ioj
-namespace ioj::s7 {
-template <>
-struct RecordSchema<WorldAabb> {
-    static constexpr std::string_view tag{"world-aabb"};
-    static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
-};
-} // namespace ioj::s7
