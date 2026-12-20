@@ -1,5 +1,4 @@
 
-#include <ioj/index_span.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -78,12 +77,12 @@ auto macro_definition(Diagnostics& diagnostics,
 
 }
 
-auto Evaluator::bind_definitions(std::span<ioj::IndexSpan const> roots,
+auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
                                  std::span<StringId const> names) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    for (auto range : roots) {
-        for (auto form : forms_.items(range)) {
+    for (auto root_form_span : root_form_spans) {
+        for (auto form : forms_.ids(root_form_span)) {
             auto const kind{forms_.head_keyword(tokens_, form)};
             if (!kind || !is_file_form(*kind)) {
                 continue;
@@ -163,22 +162,22 @@ auto Evaluator::expand_expression(FormId form) -> ErrorOr<FormId> {
     return ok<Result>(output.front());
 }
 
-auto Evaluator::expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId {
+auto Evaluator::expand_macros(std::span<FormSpan> root_form_spans) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    std::vector<FormId> expanded;
-    for (auto& range : roots) {
-        expanded.clear();
+    std::vector<FormId> expanded_ids;
+    for (auto& root_form_span : root_form_spans) {
+        expanded_ids.clear();
         std::size_t steps{};
-        for (std::uint32_t i{}; i < range.count; ++i) {
-            auto const form{forms_.items(range)[i]};
+        for (std::uint32_t i{}; i < root_form_span.count; ++i) {
+            auto const form{forms_.ids(root_form_span)[i]};
             auto const kind{forms_.head_keyword(tokens_, form)};
             if (!kind || !is_file_form(*kind)) {
-                RETURN_IF_ERROR(expand_form(form, 0, {}, expanded, steps));
+                RETURN_IF_ERROR(expand_form(form, 0, {}, expanded_ids, steps));
             }
         }
 
-        range = forms_.range(expanded);
+        root_form_span = forms_.append_ids(expanded_ids);
     }
 
     return {};

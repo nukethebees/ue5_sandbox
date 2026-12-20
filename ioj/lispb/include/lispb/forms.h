@@ -1,7 +1,5 @@
 #pragma once
 
-#include <ioj/index_span.h>
-
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -42,11 +40,12 @@ class Forms {
     [[nodiscard]] auto is_list(Tokens const& tokens, FormId id) const -> bool;
     [[nodiscard]] auto is_bare(Tokens const& tokens, FormId id) const -> bool;
 
-    // Returned spans are invalidated by appending child lists. Retain handles/ranges across edits.
-    [[nodiscard]] auto items(ioj::IndexSpan range) const -> std::span<FormId const>;
+    // Appending form IDs can invalidate views from ids() and children(). Retain FormId or FormSpan
+    // across edits.
+    [[nodiscard]] auto ids(FormSpan span) const -> std::span<FormId const>;
     [[nodiscard]] auto children(FormId id) const -> std::span<FormId const>;
     [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
-    [[nodiscard]] auto range(std::span<FormId const> ids) -> ioj::IndexSpan;
+    [[nodiscard]] auto append_ids(std::span<FormId const> ids) -> FormSpan;
 
     [[nodiscard]] auto text(Diagnostics& diagnostics,
                             Sources const& sources,
@@ -73,11 +72,11 @@ class Forms {
 
   private:
     std::vector<TokenId> form_tokens_;
-    std::vector<ioj::IndexSpan> form_children_;
-    std::vector<std::uint32_t> form_ends_;
+    std::vector<FormSpan> form_child_spans_;
+    std::vector<std::uint32_t> form_end_offsets_;
     std::vector<ExpansionId> form_expansions_;
 
-    std::vector<FormId> child_ids_;
+    std::vector<FormId> form_ids_;
 };
 
 }

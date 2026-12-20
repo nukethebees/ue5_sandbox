@@ -1,7 +1,6 @@
 #include <lispb/source_formatter.h>
 
 #include "read_contents.h"
-#include <ioj/index_span.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -12,6 +11,7 @@
 #include <lispb/source_location.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
@@ -42,7 +42,7 @@ struct Config {
 struct Document {
     lispb::Tokens tokens;
     lispb::Forms forms;
-    ioj::IndexSpan roots;
+    FormSpan root_form_span;
 };
 
 auto parse_document(Diagnostics& diagnostics, Sources& sources, View path, View text)
@@ -51,7 +51,8 @@ auto parse_document(Diagnostics& diagnostics, Sources& sources, View path, View 
 
     Document doc;
     auto file{sources.add(path, text)};
-    ASSIGN_OR_RETURN(doc.roots, read_forms(diagnostics, sources, doc.tokens, doc.forms, file));
+    ASSIGN_OR_RETURN(doc.root_form_span,
+                     read_forms(diagnostics, sources, doc.tokens, doc.forms, file));
 
     return ok<Result>(std::move(doc));
 }
@@ -90,11 +91,11 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
         parse_document(diagnostics, sources, path.string(), std::move(*read_result))};
     RETURN_IF_ERROR(parse_document_result);
     auto& doc{*parse_document_result};
-    if (doc.roots.count != 1) {
+    if (doc.root_form_span.count != 1) {
         return err<Result>(diagnostics.add<DiagnosticKind::LispbFormatRequiresOneFormatForm>({}));
     }
 
-    auto const root{doc.forms.items(doc.roots).front()};
+    auto const root{doc.forms.ids(doc.root_form_span).front()};
     if (doc.forms.head_keyword(doc.tokens, root) != LanguageKeyword::Format) {
         return err<Result>(diagnostics.add<DiagnosticKind::ExpectedForm>(
             doc.forms.token_span(doc.tokens, root), LanguageKeyword::Format));
@@ -147,14 +148,14 @@ class Printer {
 
     auto print(Tokens const& tokens,
                Forms const& forms,
-               ioj::IndexSpan roots,
+               FormSpan root_form_span,
                size_t indent,
                size_t column) -> std::string {
         widths_.resize(forms.count());
         column_ = column;
         size_t cursor{};
 
-        for (auto id : forms.items(roots)) {
+        for (auto id : forms.ids(root_form_span)) {
             auto span{forms.span(tokens, id)};
             trivia(source_.substr(cursor, span.offset - cursor), indent);
 
@@ -408,8 +409,8 @@ auto render(Diagnostics& diagnostics,
     }
 
     auto const& doc{*parsed};
-    return ok<Result>(
-        Printer{source, config, newline}.print(doc.tokens, doc.forms, doc.roots, indent, column));
+    return ok<Result>(Printer{source, config, newline}.print(
+        doc.tokens, doc.forms, doc.root_form_span, indent, column));
 }
 
 auto cpp_columns(View text) -> size_t {

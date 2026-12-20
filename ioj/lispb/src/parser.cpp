@@ -1,11 +1,10 @@
 #include <lispb/parser.h>
 
-#include <ioj/index_span.h>
-
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
@@ -18,34 +17,34 @@
 namespace lispb {
 
 Parser::Parser(
-    Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, ioj::IndexSpan range)
+    Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenSpan token_span)
     : diagnostics_{diagnostics}
     , strings_{strings}
     , tokens_{tokens}
     , forms_{forms}
-    , range_{range} {}
+    , token_span_{token_span} {}
 
-auto Parser::parse() -> ErrorOr<ioj::IndexSpan> {
-    using Result = ErrorOr<ioj::IndexSpan>;
+auto Parser::parse() -> ErrorOr<FormSpan> {
+    using Result = ErrorOr<FormSpan>;
 
     std::vector<FormId> roots;
 
-    while (tokens_.kind(TokenId{range_.offset + static_cast<std::uint32_t>(index_)}) !=
+    while (tokens_.kind(TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}) !=
            TokenKind::End) {
         auto form_result{form()};
         RETURN_IF_ERROR(form_result);
         roots.push_back(*form_result);
     }
 
-    return ok<Result>(forms_.range(roots));
+    return ok<Result>(forms_.append_ids(roots));
 }
 
 auto Parser::form() -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
-    assert(index_ < range_.count);
+    assert(index_ < token_span_.count);
 
-    auto const token{TokenId{range_.offset + static_cast<std::uint32_t>(index_++)}};
+    auto const token{TokenId{token_span_.offset + static_cast<std::uint32_t>(index_++)}};
     auto const kind{tokens_.kind(token)};
 
     if (kind == TokenKind::RightParenthesis || kind == TokenKind::End) {
@@ -56,7 +55,7 @@ auto Parser::form() -> ErrorOr<FormId> {
     if (kind == TokenKind::Prefix) {
         auto const span{tokens_.span(token)};
         auto const text{tokens_.text_id(token)};
-        auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
+        auto const next{TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens_.kind(next)};
         if (next_kind == TokenKind::End || next_kind == TokenKind::RightParenthesis) {
             return err<Result>(
@@ -83,8 +82,8 @@ auto Parser::form() -> ErrorOr<FormId> {
 
     auto const child_begin{children_.size()};
 
-    while (index_ < range_.count) {
-        auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
+    while (index_ < token_span_.count) {
+        auto const next{TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens_.kind(next)};
         if (next_kind == TokenKind::RightParenthesis) {
             ++index_;

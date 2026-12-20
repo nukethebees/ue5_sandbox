@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/index_span.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -61,11 +60,11 @@ class Evaluator {
         , forms_{forms}
         , expansions_{expansions} {}
 
-    [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<ioj::IndexSpan>;
-    auto bind_definitions(std::span<ioj::IndexSpan const> roots,
+    [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<FormSpan>;
+    auto bind_definitions(std::span<FormSpan const> root_form_spans,
                           std::span<StringId const> names = {}) -> DiagnosticId;
     auto evaluate_definitions() -> DiagnosticId;
-    auto expand_macros(std::span<ioj::IndexSpan> roots) -> DiagnosticId;
+    auto expand_macros(std::span<FormSpan> root_form_spans) -> DiagnosticId;
 
     auto bind(FileBinding binding) -> DiagnosticId;
     auto check_imports(std::span<StringId const> names) -> DiagnosticId;

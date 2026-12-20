@@ -100,7 +100,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::Requests requests;
     SemanticAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, graph, requests};
     for (std::uint32_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.items(roots[row])));
+        RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(roots[row])));
     }
 
     RETURN_IF_ERROR(evaluator.check_imports(names));

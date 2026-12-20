@@ -1,10 +1,9 @@
 #include <lispb/format_expansion.h>
 
-#include <ioj/index_span.h>
-
 #include <lispb/cpp_string.h>
 #include <lispb/forms.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
@@ -80,10 +79,10 @@ void format_form(Strings const& strings,
 auto format_expansion(Strings const& strings,
                       Tokens const& tokens,
                       Forms const& forms,
-                      ioj::IndexSpan const roots) -> std::string {
+                      FormSpan const root_form_span) -> std::string {
     std::string result;
 
-    for (auto const form : forms.items(roots)) {
+    for (auto const form : forms.ids(root_form_span)) {
         if (!result.empty()) {
             result += '\n';
         }

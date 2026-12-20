@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/index.h>
 
 namespace lispb {
@@ -13,5 +15,8 @@ using SourceFileId = Index<Sources>;
 using TokenId = Index<Tokens>;
 using FormId = Index<Forms>;
 using ExpansionId = Index<MacroExpansions>;
+
+using FormSpan = ioj::IndexSpan;
+using TokenSpan = ioj::IndexSpan;
 
 }

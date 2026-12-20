@@ -1,7 +1,5 @@
 #include <lispb/forms.h>
 
-#include <ioj/index_span.h>
-
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -33,8 +31,8 @@ auto Forms::add_leaf(Tokens const& tokens, TokenId const token, ExpansionId cons
     assert(form_tokens_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{FormId{count()}};
     form_tokens_.push_back(token);
-    form_children_.push_back({});
-    form_ends_.push_back(tokens.span(token).end_offset);
+    form_child_spans_.push_back({});
+    form_end_offsets_.push_back(tokens.span(token).end_offset);
     form_expansions_.push_back(expansion);
 
     return id;
@@ -46,10 +44,10 @@ auto Forms::add_list(Tokens const& tokens,
                      SourceSpan const closing) -> FormId {
     assert(tokens.kind(token) == TokenKind::LeftParenthesis);
 
-    auto const child_range{range(children)};
+    auto const child_span{append_ids(children)};
     auto const id{add_leaf(tokens, token, closing.expansion)};
-    form_children_[id.value] = child_range;
-    form_ends_[id.value] = closing.end_offset;
+    form_child_spans_[id.value] = child_span;
+    form_end_offsets_[id.value] = closing.end_offset;
 
     return id;
 }
@@ -70,7 +68,7 @@ auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpa
 
 auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     auto result{token_span(tokens, id)};
-    result.end_offset = form_ends_[id.value];
+    result.end_offset = form_end_offsets_[id.value];
 
     return result;
 }
@@ -85,9 +83,9 @@ auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceS
 }
 
 auto Forms::head_symbol(Tokens const& tokens, FormId id) const -> StringId {
-    auto const items{children(id)};
-    return !items.empty() && is_bare(tokens, items.front())
-             ? tokens.identifier(token(items.front()))
+    auto const child_ids{children(id)};
+    return !child_ids.empty() && is_bare(tokens, child_ids.front())
+             ? tokens.identifier(token(child_ids.front()))
              : StringId{};
 }
 
@@ -105,34 +103,34 @@ auto Forms::is_bare(Tokens const& tokens, FormId id) const -> bool {
 }
 
 auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
-    auto const ids{children(id)};
-    if (!is_list(tokens, id) || ids.empty() || !is_bare(tokens, ids.front())) {
+    auto const child_ids{children(id)};
+    if (!is_list(tokens, id) || child_ids.empty() || !is_bare(tokens, child_ids.front())) {
         return std::nullopt;
     }
 
-    return tokens.keyword(token(ids.front()));
+    return tokens.keyword(token(child_ids.front()));
 }
 
-auto Forms::items(ioj::IndexSpan const range) const -> std::span<FormId const> {
-    return std::span{child_ids_}.subspan(range.offset, range.count);
+auto Forms::ids(FormSpan const span) const -> std::span<FormId const> {
+    return std::span{form_ids_}.subspan(span.offset, span.count);
 }
 
 auto Forms::children(FormId const id) const -> std::span<FormId const> {
-    return items(form_children_[id.value]);
+    return ids(form_child_spans_[id.value]);
 }
 
 auto Forms::child(FormId const id, std::size_t const index) const -> FormId {
     return children(id)[index];
 }
 
-auto Forms::range(std::span<FormId const> const ids) -> ioj::IndexSpan {
-    assert(child_ids_.size() + ids.size() <= std::numeric_limits<std::uint32_t>::max());
+auto Forms::append_ids(std::span<FormId const> const ids) -> FormSpan {
+    assert(form_ids_.size() + ids.size() <= std::numeric_limits<std::uint32_t>::max());
 
-    auto const range{ioj::IndexSpan{static_cast<std::uint32_t>(child_ids_.size()),
-                                    static_cast<std::uint32_t>(ids.size())}};
-    child_ids_.insert(child_ids_.end(), ids.begin(), ids.end());
+    auto const span{FormSpan{static_cast<std::uint32_t>(form_ids_.size()),
+                             static_cast<std::uint32_t>(ids.size())}};
+    form_ids_.insert(form_ids_.end(), ids.begin(), ids.end());
 
-    return range;
+    return span;
 }
 
 auto Forms::keyword(Diagnostics& diagnostics,
