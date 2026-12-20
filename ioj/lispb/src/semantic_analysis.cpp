@@ -8,6 +8,7 @@
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
 #include <lispb/fields.h>
+#include <lispb/file_bindings.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
@@ -253,7 +254,7 @@ auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<Typ
 
         auto name{symbol(name_form, "type reference")};
         RETURN_IF_ERROR(name);
-        auto const target{evaluator.lookup(file, *name)};
+        auto const target{evaluator.bindings().lookup(file, *name)};
         if (target && is_valid(target->type)) {
             expression.type = target->type;
             return ok<Result>(expression);
@@ -915,7 +916,7 @@ auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> ex
             binding.type = graph.register_type(*word == P::PackedRecord ? P::Record : *word);
         }
 
-        RETURN_IF_ERROR(evaluator.bind(binding));
+        RETURN_IF_ERROR(evaluator.bindings().bind(diagnostics, tokens, forms, binding));
     }
 
     return {};
@@ -926,7 +927,7 @@ auto SemanticAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
 
     auto name{symbol(form, "exported type")};
     RETURN_IF_ERROR(name);
-    auto const binding{evaluator.lookup(file, *name)};
+    auto const binding{evaluator.bindings().lookup(file, *name)};
     if (!binding || !is_valid(binding->type)) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
@@ -1024,7 +1025,7 @@ auto SemanticAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
 
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
-    for (auto const& entry : evaluator.bindings()) {
+    for (auto const& entry : evaluator.bindings().entries()) {
         auto const type{entry.type};
         if (!is_valid(type)) {
             continue;

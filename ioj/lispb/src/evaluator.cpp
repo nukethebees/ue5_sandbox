@@ -27,71 +27,20 @@ auto Evaluator::prepare_forms(std::span<FormSpan> root_form_spans,
     RETURN_IF_ERROR(bind_macros(root_form_spans, module_names));
     RETURN_IF_ERROR(expand_macros(root_form_spans, definitions));
 
-    for (auto const& definition : definitions) {
-        RETURN_IF_ERROR(bind(definition));
-    }
-
-    return evaluate_definitions();
+    return evaluate_definitions(definitions);
 }
 
-auto Evaluator::local_binding(SourceFileId file, StringId name) -> FileBinding* {
-    for (auto& binding : bindings_) {
-        if (binding.source == file && binding.name == name) {
-            return &binding;
-        }
-    }
-
-    return nullptr;
-}
-
-auto Evaluator::lookup(SourceFileId file, StringId name) -> FileBinding* {
-    if (auto local{local_binding(file, name)}) {
-        return local;
-    }
-
-    for (auto const& item : imports_) {
-        if (item.consumer == file && item.name == name) {
-            return local_binding(item.provider, name);
-        }
-    }
-
-    return nullptr;
-}
-
-auto Evaluator::check_imports(std::span<StringId const> module_names) -> DiagnosticId {
-    auto const& strings{sources_.strings()};
-    for (auto const& [consumer, provider, name, requested] : imports_) {
-        auto const binding{local_binding(provider, name)};
-        if (!binding) {
-            return diagnostics_.add<DiagnosticKind::ModuleDoesNotDefine>(
-                forms_.token_span(tokens_, requested),
-                strings.view(module_names[provider.value]),
-                strings.view(name));
-        }
-
-        if (lookup(consumer, name) != binding) {
-            return diagnostics_.add<DiagnosticKind::DuplicateBinding>(
-                forms_.span(tokens_, requested), strings.view(name));
-        }
-    }
-
-    return {};
-}
-
-auto Evaluator::bind(FileBinding binding) -> DiagnosticId {
-    if (local_binding(binding.source, binding.name)) {
-        return diagnostics_.add<DiagnosticKind::DuplicateBinding>(
-            forms_.span(tokens_, binding.form), sources_.strings().view(binding.name));
-    }
-
-    bindings_.push_back(binding);
-    return {};
-}
-
-auto Evaluator::evaluate_definitions() -> DiagnosticId {
+auto Evaluator::evaluate_definitions(std::span<FileBinding const> definitions) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    for (auto& binding : bindings_) {
+    definitions_.reserve(definitions.size());
+    for (auto binding : definitions) {
+        binding.index = static_cast<std::uint32_t>(definitions_.size());
+        RETURN_IF_ERROR(bindings_.bind(diagnostics_, tokens_, forms_, binding));
+        definitions_.emplace_back();
+    }
+
+    for (auto const& binding : bindings_.entries()) {
         if (binding.keyword == LanguageKeyword::Definition) {
             RETURN_IF_ERROR(resolve(binding));
         }
@@ -100,18 +49,19 @@ auto Evaluator::evaluate_definitions() -> DiagnosticId {
     return {};
 }
 
-auto Evaluator::resolve(FileBinding& definition) -> ErrorOr<ValueId> {
+auto Evaluator::resolve(FileBinding const& binding) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
+    auto& definition{definitions_[binding.index]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(tokens_, definition.form), sources_.strings().view(definition.name)));
+            forms_.span(tokens_, binding.form), sources_.strings().view(binding.name)));
     }
 
     if (definition.state == DefinitionState::pending) {
         definition.state = DefinitionState::resolving;
 
-        auto evaluate_result{evaluate(definition.form)};
+        auto evaluate_result{evaluate(binding.form)};
         if (!evaluate_result) {
             definition.state = DefinitionState::pending;
 
@@ -259,7 +209,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                     }
                 }
 
-                auto const binding{lookup(forms_.token_span(tokens_, form).file, name)};
+                auto const binding{bindings_.lookup(forms_.token_span(tokens_, form).file, name)};
                 if (binding && binding->keyword == LanguageKeyword::Definition) {
                     return resolve(*binding);
                 }

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <lispb/error_or.h>
+#include <lispb/file_bindings.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/value_id.h>
@@ -36,19 +36,6 @@ struct EvaluationScope {
     EvaluationContext context{EvaluationContext::ordinary};
 };
 
-enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
-
-struct FileBinding {
-    SourceFileId source;
-    StringId name;
-    FormId form;
-    LanguageKeyword keyword;
-    DefinitionState state{};
-    TypeId type{};
-    std::uint32_t macro_index{};
-    ValueId value{};
-};
-
 class Evaluator {
   public:
     Evaluator(Diagnostics& diagnostics,
@@ -66,10 +53,7 @@ class Evaluator {
     auto prepare_forms(std::span<FormSpan> root_form_spans,
                        std::span<StringId const> module_names = {}) -> DiagnosticId;
 
-    auto bind(FileBinding binding) -> DiagnosticId;
-    auto check_imports(std::span<StringId const> module_names) -> DiagnosticId;
-    auto lookup(SourceFileId file, StringId name) -> FileBinding*;
-    auto bindings() const -> std::span<FileBinding const> { return bindings_; }
+    auto bindings() -> FileBindings& { return bindings_; }
 
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ErrorOr<ValueId>;
     auto syntax_value(FormId form) -> ValueId;
@@ -95,21 +79,20 @@ class Evaluator {
     auto spelling(ValueId id) const -> std::string;
 
   private:
-    struct Import {
-        SourceFileId consumer;
-        SourceFileId provider;
-        StringId name;
-        FormId requested;
+    enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
+
+    struct Definition {
+        DefinitionState state{};
+        ValueId value{};
     };
 
     auto bind_macros(std::span<FormSpan const> root_form_spans,
                      std::span<StringId const> module_names) -> DiagnosticId;
     auto expand_macros(std::span<FormSpan> root_form_spans, std::vector<FileBinding>& definitions)
         -> DiagnosticId;
-    auto evaluate_definitions() -> DiagnosticId;
+    auto evaluate_definitions(std::span<FileBinding const> definitions) -> DiagnosticId;
 
-    auto local_binding(SourceFileId file, StringId name) -> FileBinding*;
-    auto resolve(FileBinding& definition) -> ErrorOr<ValueId>;
+    auto resolve(FileBinding const& binding) -> ErrorOr<ValueId>;
     auto expand_form(FormId form,
                      unsigned depth,
                      ExpansionId trace,
@@ -134,9 +117,9 @@ class Evaluator {
     Forms& forms_;
     MacroExpansions& expansions_;
 
-    std::vector<FileBinding> bindings_;
+    FileBindings bindings_;
     std::vector<MacroDefinition> macros_;
-    std::vector<Import> imports_;
+    std::vector<Definition> definitions_;
 
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;

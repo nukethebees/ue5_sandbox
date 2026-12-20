@@ -91,34 +91,8 @@ auto Evaluator::bind_macros(std::span<FormSpan const> root_form_spans,
             auto const file{forms_.token_span(tokens_, form).file};
             auto const children{forms_.children(form)};
             if (kind == LanguageKeyword::ImportNames) {
-                if (module_names.empty()) {
-                    continue;
-                }
-
-                if (children.size() < 3) {
-                    return diagnostics_.add<DiagnosticKind::ExpectedImportModuleName>(
-                        forms_.token_span(tokens_, form));
-                }
-
-                auto module{
-                    forms_.text_id(diagnostics_, sources_, tokens_, children[1], "import module")};
-                RETURN_IF_ERROR(module);
-
-                auto const provider{std::ranges::find(module_names, *module)};
-                if (provider == module_names.end()) {
-                    return diagnostics_.add<DiagnosticKind::UnknownLispbModule>(
-                        forms_.token_span(tokens_, children[1]), sources_.strings().view(*module));
-                }
-
-                SourceFileId const source{
-                    static_cast<std::uint32_t>(provider - module_names.begin())};
-                for (auto requested : children.subspan(2)) {
-                    auto name{forms_.identifier(
-                        diagnostics_, sources_, tokens_, requested, "import name")};
-                    RETURN_IF_ERROR(name);
-
-                    imports_.push_back({file, source, *name, requested});
-                }
+                RETURN_IF_ERROR(bindings_.record_import(
+                    diagnostics_, sources_, tokens_, forms_, form, module_names));
 
                 continue;
             }
@@ -134,9 +108,9 @@ auto Evaluator::bind_macros(std::span<FormSpan const> root_form_spans,
             RETURN_IF_ERROR(definition);
 
             FileBinding binding{file, *name, form, LanguageKeyword::Macro};
-            binding.macro_index = static_cast<std::uint32_t>(macros_.size());
+            binding.index = static_cast<std::uint32_t>(macros_.size());
             macros_.push_back(std::move(*definition));
-            RETURN_IF_ERROR(bind(binding));
+            RETURN_IF_ERROR(bindings_.bind(diagnostics_, tokens_, forms_, binding));
         }
     }
 
@@ -326,12 +300,13 @@ auto Evaluator::expand_into(FormId form,
             break;
         }
 
-        auto const binding{lookup(forms_.token_span(tokens_, forms_.child(form, 0)).file, name)};
+        auto const binding{
+            bindings_.lookup(forms_.token_span(tokens_, forms_.child(form, 0)).file, name)};
         if (!binding || binding->keyword != LanguageKeyword::Macro) {
             break;
         }
 
-        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[binding->macro_index], trace));
+        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[binding->index], trace));
         ++depth;
     }
 

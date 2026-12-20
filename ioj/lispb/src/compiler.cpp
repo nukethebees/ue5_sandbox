@@ -11,6 +11,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
+#include <lispb/file_bindings.h>
 #include <lispb/forms.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -102,7 +103,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row])));
     }
 
-    RETURN_IF_ERROR(evaluator.check_imports(module_names));
+    RETURN_IF_ERROR(evaluator.bindings().check_imports(diagnostics_, tokens, forms, module_names));
 
     S7Exports exports;
     RETURN_IF_ERROR(analysis.analyze(exports));
