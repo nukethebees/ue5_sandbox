@@ -50,7 +50,8 @@
   (member dimensions ioj-cell-coord)
   (member cell-dimensions ioj-vector-3f))
 
-(settings-record world-aabb
+(record world-aabb
+  :comparison equality
   (member min ioj-vector-3f :default #cpp{}cpp#)
   (member max ioj-vector-3f :default #cpp{}cpp#))
 
@@ -121,7 +122,7 @@
 
 (enum player-event-kind (value boost-started) (value boost-stopped))
 
-(export-s7 world-aabb
+(export-s7
   (attack-distance-band-value)
   (laser-sim-config)
   (overlap-response-config (field level-size :finite true) (field cell-size :finite true)))
