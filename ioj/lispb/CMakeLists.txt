@@ -20,7 +20,6 @@ target_sources(lispb
     src/enum_domains.cpp
     src/enum_lowering.cpp
     src/enums.cpp
-    src/format_expansion.cpp
     src/generator.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
