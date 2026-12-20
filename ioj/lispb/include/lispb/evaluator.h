@@ -122,7 +122,7 @@ class Evaluator {
     auto collect(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId>;
     auto materialize(FormId form, ValueId value) -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
-    auto expand(FormId form, unsigned depth, EvaluationScope const& scope) -> ErrorOr<FormId>;
+    auto expand(FormId form, EvaluationScope const& scope) -> ErrorOr<FormId>;
 
     Diagnostics& diagnostics_;
     Sources const& sources_;

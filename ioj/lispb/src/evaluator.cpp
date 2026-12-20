@@ -283,7 +283,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
             auto result{operand};
 
             if (operation != LanguageKeyword::Quote) {
-                ASSIGN_OR_RETURN(result, expand(operand, 1, scope));
+                ASSIGN_OR_RETURN(result, expand(operand, scope));
             }
 
             quoted_forms_.push_back(result);
@@ -573,8 +573,7 @@ auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
     std::unreachable();
 }
 
-auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope)
-    -> ErrorOr<FormId> {
+auto Evaluator::expand(FormId form, EvaluationScope const& scope) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
     if (!forms_.is_list(tokens_, form)) {
@@ -584,29 +583,23 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
     auto const head{forms_.head_keyword(tokens_, form)};
     auto const count{forms_.children(form).size()};
 
-    if (head == LanguageKeyword::Unquote || head == LanguageKeyword::UnquoteSplicing ||
-        head == LanguageKeyword::Quasiquote) {
+    if (head == LanguageKeyword::Unquote || head == LanguageKeyword::UnquoteSplicing) {
         if (count != 2) {
             return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
                 forms_.span(tokens_, form)));
         }
 
-        if (head == LanguageKeyword::UnquoteSplicing && depth == 1) {
+        if (head == LanguageKeyword::UnquoteSplicing) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
                     forms_.span(tokens_, form)));
         }
 
-        if (head == LanguageKeyword::Unquote && depth == 1) {
-            auto operand = forms_.child(form, 1);
-            auto id_result{evaluate(operand, scope)};
-            RETURN_IF_ERROR(id_result);
-            auto id = *id_result;
+        auto const operand{forms_.child(form, 1)};
+        auto id_result{evaluate(operand, scope)};
+        RETURN_IF_ERROR(id_result);
 
-            return ok<Result>(materialize(operand, id));
-        }
-
-        depth = head == LanguageKeyword::Quasiquote ? depth + 1 : depth - 1;
+        return ok<Result>(materialize(operand, *id_result));
     }
 
     std::vector<FormId> children;
@@ -615,7 +608,7 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
     for (std::size_t i{}; i < count; ++i) {
         auto child = forms_.child(form, i);
 
-        if (depth == 1 && forms_.head_keyword(tokens_, child) == LanguageKeyword::UnquoteSplicing) {
+        if (forms_.head_keyword(tokens_, child) == LanguageKeyword::UnquoteSplicing) {
             if (forms_.children(child).size() != 2) {
                 return err<Result>(
                     diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresOneOperand>(
@@ -640,7 +633,7 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
             continue;
         }
 
-        auto expanded_result{expand(child, depth, scope)};
+        auto expanded_result{expand(child, scope)};
         RETURN_IF_ERROR(expanded_result);
         auto expanded = *expanded_result;
         if (child != expanded && !changed) {
