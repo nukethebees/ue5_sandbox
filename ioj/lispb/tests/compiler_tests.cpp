@@ -9,8 +9,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <format>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -136,6 +139,133 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
         auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
         ASSERT_EQ(messages.size(), 1u);
         EXPECT_EQ(messages.front(), std::format("input.lispb:2:3: error: {}", test.message));
+    }
+}
+
+TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
+    Compiler compiler;
+    std::filesystem::path const sources[]{"ioj/lispb/tests/cases/exports.lispb",
+                                          "lispb/schema/common-scalars.lispb"};
+    auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
+    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
+    ASSERT_EQ(result->paths.size(), 4u);
+    auto const output = [&](std::filesystem::path const& path) -> std::string_view {
+        auto const file{std::ranges::find(result->paths, path)};
+        if (file == result->paths.end()) {
+            ADD_FAILURE() << "Missing output " << path;
+            return {};
+        }
+
+        return result->contents[static_cast<std::size_t>(file - result->paths.begin())];
+    };
+
+    auto const records{output("Records.h")};
+    test_support::expect_contains_all(records,
+                                      {
+                                          "class Forward;",
+                                          "#include <cstdint>",
+                                          "#include \"EngineInteger.h\"",
+                                          "int32 engine_value;",
+                                          "std::uint16_t unsigned_value;",
+                                          "Node* next;",
+                                          "float const fixed;",
+                                          "float& ref;",
+                                          "count{3};",
+                                          "sentinel{0};",
+                                          "active{false};",
+                                          "inner{};",
+                                          "struct Alpha {\n    int first;\n    int last;\n};",
+                                          "struct Beta {\n    int middle;\n};",
+                                      });
+
+    test_support::expect_contains_all(output("Inputs.h"),
+                                      {
+                                          "RecordSchema<Point>",
+                                          "field_names{\"x\", \"y\"}",
+                                          "positional{true}",
+                                          "RecordSchema<Settings>",
+                                          "field_names{\"active\"}",
+                                          "using Bindings = EnumArray<std::int32_t, Mapping>",
+                                          "RecordSchema<Bindings>",
+                                          "EnumArrayProjection<Mapping>",
+                                          R"("General.Pause", "Flight.Boost")",
+                                      });
+    EXPECT_TRUE(output("Fields.h").contains("#include \"Inputs.h\""));
+    test_support::expect_contains_all(
+        output("constructors.scm"),
+        {
+            "(define point (ioj-constructor :point #(:x :y) #t))",
+            "(define settings (ioj-constructor :settings #(:active) #f))",
+            "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))",
+        });
+}
+
+TEST(Compiler, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
+    test_support::TemporaryProject files{"compiler", "signatures"};
+    std::filesystem::path const sources[]{"config.lispb"};
+    Compiler compiler;
+    for (auto members : {"(member x bool) (member y bool) (constructor y x)",
+                         "(member x bool :default true) (constructor)"}) {
+        SCOPED_TRACE(members);
+        auto const source{std::format(R"(
+            (record config {})
+            (export-cpp (header "Config.h" config))
+            (export-s7 config))",
+                                      members)};
+        files.write("config.lispb", source);
+        auto const native{compiler.compile(sources, files.path({}))};
+        ASSERT_TRUE(native) << compiler.diagnostics().message(native.error());
+        ASSERT_EQ(native->paths.size(), 1u);
+        EXPECT_EQ(native->paths.front(), "Config.h");
+
+        files.write("config.lispb", source + R"((export-s7 :constructors "constructors.scm"))");
+        auto const result{compiler.compile(sources, files.path({}))};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(compiler.diagnostics().kind(result.error()),
+                  DiagnosticKind::UnsupportedS7Constructor);
+        EXPECT_TRUE(compiler.diagnostics().message(result.error()).contains("config"));
+    }
+}
+
+TEST(Compiler, RejectsReservedSchemeConstructorNames) {
+    test_support::TemporaryProject files{"compiler", "reserved"};
+    files.write("reserved.lispb", R"(
+        (record copy-with)
+        (export-cpp (header "Reserved.h" copy-with))
+        (export-s7 copy-with)
+        (export-s7 :constructors "constructors.scm"))");
+
+    Compiler compiler;
+    std::filesystem::path const sources[]{"reserved.lispb"};
+    auto const result{compiler.compile(sources, files.path({}))};
+    ASSERT_FALSE(result);
+    EXPECT_EQ(compiler.diagnostics().kind(result.error()),
+              DiagnosticKind::DuplicateS7RecordFunction);
+    EXPECT_TRUE(compiler.diagnostics().message(result.error()).contains("copy-with"));
+}
+
+TEST(Compiler, ReportsQualifiedRecordTableCyclesWithinAndAcrossHeaders) {
+    test_support::TemporaryProject files{"compiler", "cycle"};
+    std::filesystem::path const sources[]{"cycle.lispb"};
+    Compiler compiler;
+    for (auto headers :
+         {R"((header "All.h" (namespace data item rows)))",
+          R"((header "Item.h" (namespace data item)) (header "Rows.h" (namespace data rows)))"}) {
+        SCOPED_TRACE(headers);
+        files.write("cycle.lispb",
+                    std::format(R"(
+            (record item (member rows rows))
+            (table rows (column items item))
+            (export-cpp {}))",
+                                headers));
+
+        auto const result{compiler.compile(sources, files.path({}))};
+        ASSERT_FALSE(result);
+        EXPECT_EQ(compiler.diagnostics().kind(result.error()),
+                  DiagnosticKind::CppCompleteDefinitionDependencyCycle);
+        EXPECT_TRUE(compiler.diagnostics()
+                        .message(result.error())
+                        .contains("data::Item -> data::Rows -> data::Item"));
     }
 }
 

@@ -1,0 +1,40 @@
+(import common-scalars int32 uint16 float32)
+
+(integer-scalar count :minimum 3 :maximum 10 (code missing :value 0))
+(integer-scalar engine-integer :signed true :bit-width 32)
+
+(record outer (member inner inner :default 'default))
+(record inner
+  (member count count :default 'default)
+  (member sentinel count :default 0)
+  (member active bool :default 'default))
+(record node
+  (member next (type-ref node :form pointer))
+  (member fixed (type-ref float32 :const true))
+  (member ref (type-ref float32 :form reference))
+  (member engine-value engine-integer)
+  (member unsigned-value uint16))
+(record alpha)
+(record beta)
+
+(record point (member x int32) (member y int32))
+(record settings (member active bool :default 'default) (constructor 'all))
+(enum mapping
+  :enum-array true
+  (value pause :serialized-name "General.Pause")
+  (value boost :serialized-name "Flight.Boost"))
+(enum-array bindings :index mapping :value int32)
+(packed-record flags (member ready bool :enum-accessor (mapping pause)))
+
+(export-cpp
+  (map count "unsigned")
+  (map engine-integer "int32" :header "EngineInteger.h")
+  (post alpha #cpp{int first;}cpp#)
+  (post beta #cpp{int middle;}cpp#)
+  (header "Records.h" :prelude ("class Forward;") outer inner node alpha beta)
+  (post alpha #cpp{int last;}cpp#)
+  (header "Inputs.h" (namespace ioj point settings mapping bindings))
+  (header "Fields.h" flags))
+
+(export-s7 (point :form 'positional) settings bindings)
+(export-s7 :constructors "constructors.scm")

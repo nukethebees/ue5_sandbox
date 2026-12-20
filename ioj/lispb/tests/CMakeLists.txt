@@ -27,10 +27,8 @@ target_sources(lispb-tests
   PRIVATE
     syntax/strings_tests.cpp
     generator_tests.cpp
-    lowering_tests.cpp
     diagnostics_tests.cpp
     compiler_tests.cpp
-    record_lowering_tests.cpp
     schema_sources.cpp
     test_utilities.cpp
     validation_tests.cpp
