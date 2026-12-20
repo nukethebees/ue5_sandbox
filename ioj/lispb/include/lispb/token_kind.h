@@ -16,7 +16,7 @@ enum class TokenKind : TokenKindUnderlying {
     Integer = 2,
     Float32 = 3,
     Float64 = 4,
-    Attribute = 5,
+    PropertyPrefix = 5,
     String = 6,
     RawLiteral = 7,
     LeftParenthesis = 8,
