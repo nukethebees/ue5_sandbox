@@ -35,13 +35,13 @@ namespace lispb {
 namespace {
 
 TEST(Forms, PreservesLocalIndicesAndKinds) {
-    constexpr FormId first{0, FormKind::List};
-    constexpr FormId last{0xffffff, FormKind::RawLiteral};
+    constexpr FormId first{0, FormKind::Symbol};
+    constexpr FormId last{0xffffff, FormKind::List};
     static_assert(sizeof(FormId) == 4);
     static_assert(!FormId{}.is_valid() && FormId{}.raw_value() == 0xffffffff);
     static_assert(first.is_valid() && first.raw_value() == 0);
     static_assert(last.is_valid() && last.raw_value() == 0x07ffffff);
-    static_assert(last.index() == 0xffffff && last.kind() == FormKind::RawLiteral);
+    static_assert(last.index() == 0xffffff && last.kind() == FormKind::List);
 
     Strings strings;
     Diagnostics diagnostics{strings};
@@ -55,7 +55,7 @@ TEST(Forms, PreservesLocalIndicesAndKinds) {
 
     auto const roots{forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 3u);
-    ASSERT_EQ(roots[0], first);
+    ASSERT_EQ(roots[0], (FormId{0, FormKind::List}));
     EXPECT_TRUE(forms.children(roots[0]).empty());
     EXPECT_FALSE(is_leaf(roots[0].kind()));
     ASSERT_EQ(roots[1], (FormId{1, FormKind::List}));
@@ -88,6 +88,7 @@ TEST(Forms, PreservesLocalIndicesAndKinds) {
     EXPECT_EQ(leaf_span.end_offset, 8u);
 
     EXPECT_EQ(forms.head_form(roots[1]), children.front());
+    EXPECT_FALSE(forms.head_form(FormId{}).is_valid());
     EXPECT_FALSE(forms.head_form(roots[0]).is_valid());
     EXPECT_FALSE(forms.head_form(children.front()).is_valid());
     EXPECT_FALSE(forms.head_form(roots[2]).is_valid());
