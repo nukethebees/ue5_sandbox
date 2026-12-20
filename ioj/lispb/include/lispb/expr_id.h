@@ -23,19 +23,19 @@ inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::Expr
                                                                      lispb::ExprKind::Macro};
 } // namespace ioj
 namespace lispb {
-struct ExprIdx : ioj::PackedValueBase<ExprIdx, ioj::PackedStorage<std::uint32_t, 24>{}> {
+struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}> {
   public:
-    using Base = ioj::PackedValueBase<ExprIdx, ioj::PackedStorage<std::uint32_t, 24>{}>;
+    using Base = ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
     using value_type = std::uint32_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{};
-    constexpr ExprIdx() noexcept = default;
-    constexpr explicit ExprIdx(value_type const value) noexcept
+    constexpr ExprLocalIdx() noexcept = default;
+    constexpr explicit ExprLocalIdx(value_type const value) noexcept
         : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
-    [[nodiscard]] constexpr auto operator<=>(ExprIdx const&) const noexcept = default;
+    [[nodiscard]] constexpr auto operator<=>(ExprLocalIdx const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.value_mask;
     }
@@ -47,7 +47,7 @@ struct ExprIdx : ioj::PackedValueBase<ExprIdx, ioj::PackedStorage<std::uint32_t,
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<ExprIdx>());
+static_assert(ioj::valid_packed_value_layout<ExprLocalIdx>());
 struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 25>{}> {
   public:
     using Base = ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 25>{}>;
