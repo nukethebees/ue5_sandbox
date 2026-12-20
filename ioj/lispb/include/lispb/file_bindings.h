@@ -25,12 +25,12 @@ class FileBindings {
               Tokens const& tokens,
               Forms const& forms,
               FileBinding binding) -> DiagnosticId;
-    auto record_import(Diagnostics& diagnostics,
-                       Sources const& sources,
-                       Tokens const& tokens,
-                       Forms const& forms,
-                       FormId form,
-                       std::span<StringId const> module_names) -> DiagnosticId;
+    auto process_imports(Diagnostics& diagnostics,
+                         Sources const& sources,
+                         Tokens const& tokens,
+                         Forms const& forms,
+                         std::span<FormSpan> root_form_spans,
+                         std::span<StringId const> module_names) -> DiagnosticId;
     auto lookup(SourceFileId file, StringId name) const -> FileBinding const*;
     auto check_imports(Diagnostics& diagnostics,
                        Tokens const& tokens,

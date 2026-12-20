@@ -24,7 +24,7 @@ lispb --compile generated -- records.lispb common-scalars.lispb
 lispb --check generated -- records.lispb common-scalars.lispb
 ```
 
-Each file defines a module named by its exact filename stem, unique within the compilation. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars uint32)`. This includes declarations created by macros.
+Each file defines a module named by its exact filename stem, unique within the compilation. Place all imports at the start of the file, before any other forms. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars uint32)`. This includes declarations created by macros.
 
 Files can appear in any order and import from each other. Cyclic value definitions and recursive by-value types are errors. Every supplied file contributes its output requests once, including files with no importers.
 

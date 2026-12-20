@@ -95,8 +95,11 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     }
 
     FileBindings bindings;
+    RETURN_IF_ERROR(bindings.process_imports(
+        diagnostics_, sources_, tokens, forms, root_form_spans, module_names));
+
     auto definitions{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
-        root_form_spans, bindings, module_names)};
+        root_form_spans, bindings)};
     RETURN_IF_ERROR(definitions);
 
     Evaluator evaluator{diagnostics_, tokens, forms, std::move(bindings)};

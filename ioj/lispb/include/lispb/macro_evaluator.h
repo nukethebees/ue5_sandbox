@@ -23,9 +23,7 @@ class MacroEvaluator {
         , forms_{forms}
         , expansions_{expansions} {}
 
-    [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans,
-                              FileBindings& files,
-                              std::span<StringId const> module_names = {})
+    [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans, FileBindings& files)
         -> ErrorOr<std::vector<FileBinding>>;
 
   private:
@@ -41,9 +39,8 @@ class MacroEvaluator {
     };
 
     auto macro_definition(FormId form) const -> ErrorOr<MacroDefinition>;
-    auto bind_macros(std::span<FormSpan const> root_form_spans,
-                     FileBindings& files,
-                     std::span<StringId const> module_names) -> DiagnosticId;
+    auto bind_macros(std::span<FormSpan const> root_form_spans, FileBindings& files)
+        -> DiagnosticId;
     auto expand_form(FileBindings const& files,
                      FormId form,
                      unsigned depth,

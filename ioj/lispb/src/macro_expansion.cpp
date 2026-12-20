@@ -72,22 +72,13 @@ auto MacroEvaluator::macro_definition(FormId form) const -> ErrorOr<MacroDefinit
     return ok<Result>(std::move(result));
 }
 
-auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
-                                 FileBindings& files,
-                                 std::span<StringId const> module_names) -> DiagnosticId {
+auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans, FileBindings& files)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto root_form_span : root_form_spans) {
         for (auto form : forms_.ids(root_form_span)) {
-            auto const kind{forms_.head_keyword(tokens_, form)};
-            if (kind != LanguageKeyword::Macro && kind != LanguageKeyword::ImportNames) {
-                continue;
-            }
-
-            if (kind == LanguageKeyword::ImportNames) {
-                RETURN_IF_ERROR(files.record_import(
-                    diagnostics_, sources_, tokens_, forms_, form, module_names));
-
+            if (forms_.head_keyword(tokens_, form) != LanguageKeyword::Macro) {
                 continue;
             }
 
@@ -113,13 +104,11 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
     return {};
 }
 
-auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans,
-                            FileBindings& files,
-                            std::span<StringId const> module_names)
+auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, FileBindings& files)
     -> ErrorOr<std::vector<FileBinding>> {
     using Result = ErrorOr<std::vector<FileBinding>>;
 
-    RETURN_IF_ERROR(bind_macros(root_form_spans, files, module_names));
+    RETURN_IF_ERROR(bind_macros(root_form_spans, files));
 
     std::vector<FileBinding> definitions;
     std::vector<FormId> expanded_ids;
@@ -129,7 +118,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans,
         for (std::uint32_t i{}; i < root_form_span.count; ++i) {
             auto const form{forms_.ids(root_form_span)[i]};
             auto const kind{forms_.head_keyword(tokens_, form)};
-            if (kind == LanguageKeyword::Macro || kind == LanguageKeyword::ImportNames) {
+            if (kind == LanguageKeyword::Macro) {
                 continue;
             }
 
