@@ -46,8 +46,6 @@
   (member risk-tier navigation-risk-tier))
 (record separation-neighbour (member id entity-id) (member location ioj-vector-3f))
 
-(record cell-coord-bounds (member min ioj-cell-coord) (member max ioj-cell-coord))
-
 (record collision-grid-spec
   (member dimensions ioj-cell-coord)
   (member cell-dimensions ioj-vector-3f))
@@ -135,8 +133,6 @@
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
     (namespace ioj::sim::fighters avoidance-frame navigation-risk-update
       separation-observation-parameters separation-observation separation-neighbour))
-  (header "ioj/simulation/include/ioj/sim/collision/cell_coord_bounds.h"
-    (namespace ioj::sim::collision cell-coord-bounds))
   (header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
     (namespace ioj::sim::collision collision-grid-spec))
   (header "ioj/levels/include/ioj/world_aabb.h" (namespace ioj world-aabb))
