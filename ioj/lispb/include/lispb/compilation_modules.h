@@ -15,7 +15,7 @@
 
 #include <cstddef>
 namespace lispb {
-namespace compilation_files {
+namespace compilation_modules {
 struct Schema;
 struct View;
 struct ConstView;
@@ -58,15 +58,16 @@ struct CompactView
     using implementation_type::implementation_type;
 };
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace compilation_files
+} // namespace compilation_modules
 // Columns (3 logical, 3 physical):
 // module_names: lispb::StringId
 // token_spans: lispb::TokenSpan
 // root_form_spans: lispb::FormSpan
-struct CompilationFiles
+struct CompilationModules
     : ioj::soa_storage_detail::OwnerRowOperations<
-          CompilationFiles,
-          ioj::soa::Owner<compilation_files::CompactView, compilation_files::CompactConstView>> {
+          CompilationModules,
+          ioj::soa::Owner<compilation_modules::CompactView,
+                          compilation_modules::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace lispb

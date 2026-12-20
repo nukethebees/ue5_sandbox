@@ -707,9 +707,9 @@ inline constexpr std::array<LanguageKeyword, 22ULL> language_keyword_reserved_ma
             return false;
     }
 }
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_file_form_values{
+inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_module_form_values{
     LanguageKeyword::Definition, LanguageKeyword::Macro, LanguageKeyword::ImportNames};
-[[nodiscard]] constexpr bool is_file_form(LanguageKeyword const value) noexcept {
+[[nodiscard]] constexpr bool is_module_form(LanguageKeyword const value) noexcept {
     return value >= LanguageKeyword::Definition && value <= LanguageKeyword::ImportNames;
 }
 inline constexpr std::array<LanguageKeyword, 10ULL> language_keyword_declaration_form_values{
