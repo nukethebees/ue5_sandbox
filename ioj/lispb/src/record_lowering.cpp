@@ -11,10 +11,10 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/declaration_schema.h>
 #include <lispb/indices.h>
+#include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 

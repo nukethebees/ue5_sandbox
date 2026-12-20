@@ -1,7 +1,7 @@
 #include <lispb/type_graph.h>
 
-#include "schema_columns.h"
 #include "semantic_analysis.h"
+#include "semantic_columns.h"
 
 #include <lispb/declaration_schema.h>
 #include <lispb/diagnostics.h>
@@ -11,7 +11,7 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/schema_indices.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>

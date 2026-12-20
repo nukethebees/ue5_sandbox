@@ -26,7 +26,7 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     return result;
 }
 
-auto lower_initializer(CppIR& ir, InitializerValues const& values, SchemaInitializer initializer)
+auto lower_initializer(CppIR& ir, InitializerValues const& values, Initializer initializer)
     -> Syntax {
     auto const index{initializer.index};
 

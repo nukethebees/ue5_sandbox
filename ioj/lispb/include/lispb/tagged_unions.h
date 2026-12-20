@@ -3,7 +3,7 @@
 #include <ioj/index_span.h>
 
 #include <lispb/language_keyword.h>
-#include <lispb/schema_indices.h>
+#include <lispb/semantic_indices.h>
 
 #include <cassert>
 #include <span>

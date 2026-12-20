@@ -6,10 +6,10 @@
 #include <lispb/fields.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
+#include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 
@@ -101,7 +101,7 @@ struct SemanticAnalyzer {
 
     auto analyze_type_expression(FormId form) -> ErrorOr<TypeExpression>;
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
-    auto analyze_initializer(Fields const& fields) -> ErrorOr<SchemaInitializer>;
+    auto analyze_initializer(Fields const& fields) -> ErrorOr<Initializer>;
 
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;

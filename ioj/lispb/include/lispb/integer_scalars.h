@@ -2,7 +2,7 @@
 
 #include <lispb/indices.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/schema_range.h>
+#include <lispb/semantic_range.h>
 
 #include <cstdint>
 #include <vector>

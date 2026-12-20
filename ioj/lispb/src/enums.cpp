@@ -1,6 +1,6 @@
 #include <lispb/enums.h>
 
-#include "schema_columns.h"
+#include "semantic_columns.h"
 
 #include <algorithm>
 #include <cassert>

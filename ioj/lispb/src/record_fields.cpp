@@ -2,11 +2,11 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
+#include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>

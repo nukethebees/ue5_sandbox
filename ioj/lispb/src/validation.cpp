@@ -9,12 +9,12 @@
 #include <lispb/error_or.h>
 #include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
+#include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>

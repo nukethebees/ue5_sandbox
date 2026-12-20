@@ -4,11 +4,11 @@
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
+#include <lispb/initializer.h>
 #include <lispb/s7_export_flags.h>
 #include <lispb/s7_field_flags.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
-#include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
+#include <lispb/semantic_range.h>
 
 #include <cstdint>
 #include <optional>
@@ -35,8 +35,8 @@ struct S7Exports {
 
     std::vector<std::uint32_t> field_member;
     std::vector<S7FieldFlags> field_flags;
-    std::vector<SchemaInitializer> field_minimum;
-    std::vector<SchemaInitializer> field_maximum;
+    std::vector<Initializer> field_minimum;
+    std::vector<Initializer> field_maximum;
 
     InitializerValues bounds;
 };

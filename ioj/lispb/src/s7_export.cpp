@@ -1,7 +1,7 @@
 #include "s7_export.h"
 
-#include "schema_columns.h"
 #include "semantic_analysis.h"
+#include "semantic_columns.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -77,9 +77,8 @@ static auto compare_integer_to_float(SignedMagnitude integer, double float_value
     return integer.negative ? 0 <=> order : order;
 }
 
-static auto bound_exceeds(InitializerValues const& bounds,
-                          SchemaInitializer minimum,
-                          SchemaInitializer maximum) -> bool {
+static auto bound_exceeds(InitializerValues const& bounds, Initializer minimum, Initializer maximum)
+    -> bool {
     if (minimum.kind == InitializerKind::integer) {
         auto const value{bounds.integers[minimum.index]};
         return maximum.kind == InitializerKind::integer
@@ -120,12 +119,12 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
     RETURN_IF_ERROR(allow_none);
     S7FieldFlags const flags{*positive, *nonnegative, *finite, *allow_none};
 
-    auto bound = [&](LanguageKeyword key) -> ErrorOr<SchemaInitializer> {
-        using Result = ErrorOr<SchemaInitializer>;
+    auto bound = [&](LanguageKeyword key) -> ErrorOr<Initializer> {
+        using Result = ErrorOr<Initializer>;
 
         auto const operand{fields->optional(key)};
         if (!operand) {
-            return ok<Result>(SchemaInitializer{});
+            return ok<Result>(Initializer{});
         }
 
         auto id_result{evaluator.evaluate(*operand)};
@@ -135,7 +134,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
             auto& values{exports.bounds.float64_values};
             auto const index{static_cast<std::uint32_t>(values.size())};
             values.push_back(evaluator.float_as_double(id));
-            return ok<Result>(SchemaInitializer{InitializerKind::float64, index});
+            return ok<Result>(Initializer{InitializerKind::float64, index});
         }
 
         if (id.kind() != ValueKind::Integer) {
@@ -153,7 +152,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
         auto& values{exports.bounds.integers};
         auto const index{static_cast<std::uint32_t>(values.size())};
         values.push_back(integer);
-        return ok<Result>(SchemaInitializer{InitializerKind::integer, index});
+        return ok<Result>(Initializer{InitializerKind::integer, index});
     };
 
     auto minimum{bound(P::Minimum)};

@@ -5,8 +5,8 @@
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
+#include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
 
 #include <cassert>

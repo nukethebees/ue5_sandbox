@@ -3,10 +3,10 @@
 #include <ioj/index_span.h>
 
 #include <lispb/indices.h>
+#include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
-#include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
+#include <lispb/semantic_range.h>
 #include <lispb/type_expressions.h>
 
 #include <cassert>
@@ -35,7 +35,7 @@ struct Records {
     std::vector<StringId> member_name;
     TypeExpressions member_type;
     std::vector<StringId> member_accessor_key;
-    std::vector<SchemaInitializer> member_initializer;
+    std::vector<Initializer> member_initializer;
     InitializerValues initializer_values;
 };
 

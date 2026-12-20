@@ -17,7 +17,7 @@ enum class InitializerKind : std::uint8_t {
     type_default
 };
 
-struct SchemaInitializer {
+struct Initializer {
     InitializerKind kind{};
     std::uint32_t index{};
 };

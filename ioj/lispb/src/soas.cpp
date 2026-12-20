@@ -1,6 +1,6 @@
 #include <lispb/soas.h>
 
-#include "schema_columns.h"
+#include "semantic_columns.h"
 
 #include <cassert>
 #include <cstdint>

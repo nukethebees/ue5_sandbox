@@ -3,12 +3,12 @@
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
+#include <lispb/initializer.h>
+#include <lispb/semantic_indices.h>
 
 namespace lispb::cpp::detail {
 
-auto lower_initializer(CppIR& ir, InitializerValues const& values, SchemaInitializer initializer)
+auto lower_initializer(CppIR& ir, InitializerValues const& values, Initializer initializer)
     -> Syntax;
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes;
 

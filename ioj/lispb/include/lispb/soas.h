@@ -5,7 +5,7 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema_indices.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_expressions.h>
 

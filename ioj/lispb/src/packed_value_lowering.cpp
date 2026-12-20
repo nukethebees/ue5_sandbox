@@ -16,7 +16,7 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/schema_indices.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>

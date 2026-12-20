@@ -1,6 +1,6 @@
 #include "semantic_analysis.h"
 
-#include "schema_columns.h"
+#include "semantic_columns.h"
 
 #include <lispb/bit_width.h>
 #include <lispb/diagnostics.h>
@@ -10,13 +10,13 @@
 #include <lispb/fields.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
+#include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
-#include <lispb/schema_indices.h>
-#include <lispb/schema_initializer.h>
-#include <lispb/schema_range.h>
+#include <lispb/semantic_indices.h>
+#include <lispb/semantic_range.h>
 #include <lispb/soas.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
@@ -264,12 +264,12 @@ auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<Typ
         forms.token_span(tokens, name_form), strings.view(text)));
 }
 
-auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<SchemaInitializer> {
-    using Result = ErrorOr<SchemaInitializer>;
+auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Initializer> {
+    using Result = ErrorOr<Initializer>;
 
     auto const form{fields.optional(P::Default)};
     if (!form) {
-        return ok<Result>(SchemaInitializer{});
+        return ok<Result>(Initializer{});
     }
 
     auto& values{graph.records.initializer_values};
@@ -277,7 +277,7 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Sche
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
 
-        return SchemaInitializer{kind, index};
+        return Initializer{kind, index};
     };
 
     if (tokens.kind(forms.token(*form)) == TokenKind::RawLiteral) {
@@ -305,12 +305,12 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Sche
             return ok<Result>(
                 add(InitializerKind::float64, values.float64_values, evaluator.float64(id)));
         case ValueKind::Boolean:
-            return ok<Result>(SchemaInitializer{InitializerKind::boolean,
-                                                static_cast<std::uint32_t>(evaluator.boolean(id))});
+            return ok<Result>(Initializer{InitializerKind::boolean,
+                                          static_cast<std::uint32_t>(evaluator.boolean(id))});
         case ValueKind::Syntax:
             if (forms.is_bare(tokens, evaluator.quoted(id)) &&
                 tokens.keyword(forms.token(evaluator.quoted(id))) == P::Default) {
-                return ok<Result>(SchemaInitializer{InitializerKind::type_default});
+                return ok<Result>(Initializer{InitializerKind::type_default});
             }
 
             break;

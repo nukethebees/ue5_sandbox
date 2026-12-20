@@ -4,7 +4,7 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema_indices.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
