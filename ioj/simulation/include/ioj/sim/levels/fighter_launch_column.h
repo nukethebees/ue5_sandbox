@@ -3,7 +3,7 @@
 #include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/settings/geometry_shapes.h>
-#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/entity_geometry.h>
 
 #include <algorithm>
 #include <cmath>

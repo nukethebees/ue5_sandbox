@@ -3,7 +3,7 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/settings/settings.h>
-#include <ioj/sim/collision/collision_geometry.h>
+#include <ioj/sim/collision/entity_geometry.h>
 namespace ioj::sim {
 struct LevelSimInitData;
 namespace player {
