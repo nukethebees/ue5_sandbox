@@ -159,12 +159,14 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     exprs.add_macros(module_lookups);
 
     Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
-    RETURN_IF_ERROR(evaluator.evaluate_definitions());
-
     TypeGraph graph;
     cpp::Requests requests;
     SemanticAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
+
+    RETURN_IF_ERROR(analysis.bind_definitions(root_form_spans, module_lookups));
+    RETURN_IF_ERROR(evaluator.evaluate_definitions());
+
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         RETURN_IF_ERROR(analysis.bind_module(
             ModuleId{module_index}, forms.ids(root_form_spans[module_index]), module_lookups));

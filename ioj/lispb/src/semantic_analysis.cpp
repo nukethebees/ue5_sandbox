@@ -886,6 +886,38 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
     }
 }
 
+auto SemanticAnalyzer::bind_definitions(std::span<FormSpan const> root_form_spans,
+                                        ModuleLookups& bindings) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    assert(&bindings == &module_lookups);
+
+    auto const module_count{root_form_spans.size()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        ModuleId const owner_module{module_index};
+        for (auto form : forms.ids(root_form_spans[module_index])) {
+            if (forms.head_keyword(tokens, form) != P::Definition) {
+                continue;
+            }
+
+            auto const children{forms.children(form)};
+            if (children.size() != 3 || children[1].kind() != FormKind::Symbol) {
+                return diagnostics.add<DiagnosticKind::InvalidBindingDeclaration>(
+                    forms.token_span(tokens, form));
+            }
+
+            auto name{symbol(children[1], "binding")};
+            RETURN_IF_ERROR(name);
+
+            auto const row{static_cast<std::uint32_t>(bindings.declaration_forms.size())};
+            RETURN_IF_ERROR(bindings.bind(
+                diagnostics, tokens, forms, owner_module, *name, form, P::Definition, row));
+        }
+    }
+
+    return {};
+}
+
 auto SemanticAnalyzer::bind_module(ModuleId owner_module,
                                    std::span<FormId const> expanded_ids,
                                    ModuleLookups& bindings) -> DiagnosticId {
@@ -895,6 +927,10 @@ auto SemanticAnalyzer::bind_module(ModuleId owner_module,
 
     for (auto form : expanded_ids) {
         auto const word{forms.head_keyword(tokens, form)};
+        if (word == P::Definition) {
+            continue;
+        }
+
         if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
             return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
                 forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form));

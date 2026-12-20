@@ -35,7 +35,7 @@ Supply source files in any order. Modules can import from each other. Cyclic val
 
 Both commands consider only the current compilation. Delete obsolete generated files when removing or renaming declarations.
 
-Immutable `(define name expression)` bindings allow macro calls, arithmetic and forward references to other definitions. Each expression must expand to a single form. LispB registers each definition as it expands its expression and evaluates definitions after expanding all modules.
+Immutable `(define name expression)` bindings allow macro calls, arithmetic and forward references to other definitions. Each expression must expand to a single form. After expanding macros in all modules, LispB registers all definitions before evaluating their expressions.
 
 ### Values and quotation
 

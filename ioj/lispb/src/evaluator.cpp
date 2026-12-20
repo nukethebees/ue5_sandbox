@@ -34,7 +34,8 @@ auto Evaluator::resolve(std::size_t row) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
     auto& definition{definitions_[module_lookups_.kind_payload_indices[row]]};
-    auto const expression{module_lookups_.declaration_forms[row]};
+    auto const declaration{module_lookups_.declaration_forms[row]};
+    auto const expression{forms_.child(declaration, 2)};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(tokens_, expression),

@@ -39,6 +39,8 @@ struct SemanticAnalyzer {
 
     ModuleId module{};
 
+    auto bind_definitions(std::span<FormSpan const> root_form_spans, ModuleLookups& bindings)
+        -> DiagnosticId;
     auto bind_module(ModuleId owner_module,
                      std::span<FormId const> expanded_ids,
                      ModuleLookups& bindings) -> DiagnosticId;

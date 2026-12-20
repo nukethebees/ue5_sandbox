@@ -134,37 +134,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& 
         std::size_t steps{};
         for (std::uint32_t i{}; i < root_form_span.count; ++i) {
             auto const form{forms_.ids(root_form_span)[i]};
-            auto const kind{forms_.head_keyword(tokens_, form)};
-            if (kind == LanguageKeyword::Macro) {
-                continue;
-            }
-
-            if (kind != LanguageKeyword::Definition) {
-                RETURN_IF_ERROR(expand_form(module_lookups, form, 0, {}, expanded_ids, steps));
-                continue;
-            }
-
-            auto const declaration{forms_.token_span(tokens_, form)};
-            auto const children{forms_.children(form)};
-            if (children.size() != 3 || children[1].kind() != FormKind::Symbol) {
-                return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration);
-            }
-
-            auto name{forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding")};
-            RETURN_IF_ERROR(name);
-
-            auto const start{expanded_ids.size()};
-            RETURN_IF_ERROR(expand_form(module_lookups, children[2], 0, {}, expanded_ids, steps));
-            if (expanded_ids.size() != start + 1) {
-                return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration);
-            }
-
-            auto const expression{expanded_ids.back()};
-            ModuleId const owner_module{declaration.file};
-            auto const row{static_cast<std::uint32_t>(module_lookups.declaration_forms.size())};
-            RETURN_IF_ERROR(module_lookups.bind(
-                diagnostics_, tokens_, forms_, owner_module, *name, expression, *kind, row));
-            expanded_ids.pop_back();
+            RETURN_IF_ERROR(expand_root(module_lookups, form, expanded_ids, steps));
         }
 
         root_form_span = forms_.append_ids(expanded_ids);
@@ -475,6 +445,27 @@ auto MacroEvaluator::quasiquote(FormId form, std::vector<Binding>& bindings) -> 
                 : form);
 }
 
+auto MacroEvaluator::expand_root(ModuleLookups const& module_lookups,
+                                 FormId form,
+                                 std::vector<FormId>& output,
+                                 std::size_t& steps) -> DiagnosticId {
+    auto const head{forms_.head_keyword(tokens_, form)};
+    if (head == LanguageKeyword::Macro) {
+        return {};
+    }
+
+    if (head == LanguageKeyword::ImportNames) {
+        return diagnostics_.add<DiagnosticKind::UnexpectedBindingForm>(
+            forms_.token_span(tokens_, form));
+    }
+
+    if (head && is_module_form(*head)) {
+        return expand_list(module_lookups, form, 0, {}, output, steps);
+    }
+
+    return expand_form(module_lookups, form, 0, {}, output, steps);
+}
+
 auto MacroEvaluator::expand_form(ModuleLookups const& module_lookups,
                                  FormId form,
                                  unsigned depth,
@@ -554,17 +545,39 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         ++depth;
     }
 
+    return expand_list(module_lookups, form, depth, trace, output, steps);
+}
+
+auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
+                                 FormId form,
+                                 unsigned depth,
+                                 ExpansionId trace,
+                                 std::vector<FormId>& output,
+                                 std::size_t& steps) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    auto const head{forms_.head_keyword(tokens_, form)};
+    auto const binding{head && is_module_form(*head)};
     auto const count{forms_.children(form).size()};
     auto const start{output.size()};
 
     for (std::size_t i{}; i < count; ++i) {
-        RETURN_IF_ERROR(
-            expand_form(module_lookups, forms_.child(form, i), depth, trace, output, steps));
+        auto const child{forms_.child(form, i)};
+        if (binding && i < 2) {
+            output.push_back(child);
+            continue;
+        }
+
+        RETURN_IF_ERROR(expand_form(module_lookups, child, depth, trace, output, steps));
     }
 
     auto const children{std::span{output}.subspan(start)};
-    auto result{form};
+    if (binding && children.size() != count) {
+        return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
+            forms_.token_span(tokens_, form));
+    }
 
+    auto result{form};
     if (trace != ExpansionId{} || !std::ranges::equal(children, forms_.children(form))) {
         auto closing{forms_.closing_span(tokens_, form)};
         if (trace != ExpansionId{}) {
@@ -572,6 +585,13 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         result = forms_.add_list(tokens_, forms_.token(form), children, closing);
+
+        auto const expanded_head{forms_.head_keyword(tokens_, result)};
+        if (expanded_head && expanded_head != head &&
+            (is_module_form(*expanded_head) || *expanded_head == LanguageKeyword::Include)) {
+            return diagnostics_.add<DiagnosticKind::UnexpectedBindingForm>(
+                forms_.token_span(tokens_, children.front()));
+        }
     }
 
     output.resize(start);

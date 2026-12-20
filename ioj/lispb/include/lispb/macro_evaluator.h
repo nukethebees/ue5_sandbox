@@ -36,6 +36,10 @@ class MacroEvaluator {
     auto validate_macro(FormId form) const -> DiagnosticId;
     auto bind_macros(std::span<FormSpan const> root_form_spans, ModuleLookups& module_lookups)
         -> DiagnosticId;
+    auto expand_root(ModuleLookups const& module_lookups,
+                     FormId form,
+                     std::vector<FormId>& output,
+                     std::size_t& steps) -> DiagnosticId;
     auto expand_form(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
@@ -46,6 +50,12 @@ class MacroEvaluator {
                      FormId form,
                      unsigned depth,
                      ExpansionId& trace,
+                     std::vector<FormId>& output,
+                     std::size_t& steps) -> DiagnosticId;
+    auto expand_list(ModuleLookups const& module_lookups,
+                     FormId form,
+                     unsigned depth,
+                     ExpansionId trace,
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
