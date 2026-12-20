@@ -51,7 +51,7 @@ TEST(PackedRecord, RendersFieldNamedAfterOmittedFullWidthValidator) {
 (export-cpp (header "Counts.h" counts))
 )")};
 
-    EXPECT_EQ(render_ok(ctx, analyzed).size(), 1U);
+    EXPECT_EQ(render_ok(ctx, analyzed).paths.size(), 1U);
 }
 
 TEST(TaggedUnion, RejectsUnexportedSignedEnumInPayloadRecord) {

@@ -30,8 +30,7 @@ TEST(SemanticTypeGraph, PreservesDistinctExpressionsOfOneLogicalType) {
 )")};
     auto const files{cpp::render_ok(ctx, analyzed)};
     test_support::expect_contains_all(
-        files.front().content,
-        {"float plain;", "float const fixed;", "float* ptr;", "float& ref;"});
+        files.contents[0], {"float plain;", "float const fixed;", "float* ptr;", "float& ref;"});
 }
 
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {

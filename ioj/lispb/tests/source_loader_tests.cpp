@@ -3,10 +3,11 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/generator.h>
+#include <lispb/error_or.h>
 
 #include <gtest/gtest.h>
 
+#include <source_location>
 #include <string>
 #include <utility>
 
@@ -49,7 +50,7 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
 )");
     auto const analyzed{files_.load_ok()};
 
-    auto const output{render_ok(files_.ctx, analyzed).front().content};
+    auto const output{render_ok(files_.ctx, analyzed).contents[0]};
     expect_contains_all(output,
                         {"std::int32_t decimal_count{10};",
                          "std::int32_t binary_count{-10",
@@ -119,7 +120,7 @@ TEST_F(SourceLoaderTest, PreservesMappedIntegerSpellings) {
 
 (export-cpp (header "Values.h" values))
 )");
-    auto const output{render_ok(files_.ctx, files_.load_ok()).front().content};
+    auto const output{render_ok(files_.ctx, files_.load_ok()).contents[0]};
     expect_contains_all(output,
                         {"#include <cstdint>",
                          "std::int32_t signed_value",

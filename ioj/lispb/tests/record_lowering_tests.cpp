@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <format>
 #include <string>
 #include <string_view>
@@ -27,7 +28,7 @@ TEST(RecordLowering, EmitsInterleavedPostsInsideTheirTargetInEncounterOrder) {
   (header "Records.h" alpha beta)
   (post alpha #cpp{int last;}cpp#))
 )"))};
-    auto const& output{files.front().content};
+    auto const& output{files.contents[0]};
     auto const body = [&](std::string_view name) {
         auto const start{output.find('{', output.find(name))};
         auto const end{output.find('}', start)};
@@ -86,7 +87,7 @@ TEST(RecordLowering, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
             (record config {}) (export-s7 config)
             (export-cpp (header "Records.h" config)))",
                                                    members))};
-        EXPECT_FALSE(render_ok(ctx, analyzed).empty());
+        EXPECT_FALSE(render_ok(ctx, analyzed).paths.empty());
 
         auto const result{scheme_constructors(ctx.diagnostics, analyzed.graph, analyzed.exports)};
         ASSERT_FALSE(result);
@@ -111,8 +112,8 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothExports) {
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
 
     auto const files{render_ok(ctx, analyzed)};
-    ASSERT_EQ(files.size(), 1u);
-    expect_contains_all(files.front().content,
+    ASSERT_EQ(files.paths.size(), 1u);
+    expect_contains_all(files.contents[0],
                         {"using Bindings = EnumArray<std::int32_t, Mapping>",
                          "RecordSchema<Bindings>",
                          "EnumArrayProjection<Mapping>",
@@ -128,9 +129,10 @@ TEST(RecordLowering, PackedAccessorIncludesItsExternalEnumHeader) {
 )")};
     auto const files{render_ok(ctx, analyzed)};
     auto const header{std::ranges::find_if(
-        files, [](auto const& file) { return file.path.filename() == "Fields.h"; })};
-    ASSERT_NE(header, files.end());
-    EXPECT_TRUE(header->content.contains("#include \"Keys.h\""));
+        files.paths, [](auto const& path) { return path.filename() == "Fields.h"; })};
+    ASSERT_NE(header, files.paths.end());
+    auto const index{static_cast<std::size_t>(header - files.paths.begin())};
+    EXPECT_TRUE(files.contents[index].contains("#include \"Keys.h\""));
 }
 
 TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
@@ -191,14 +193,13 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
                        std::format(R"((export-cpp (header "Records.h" (namespace example config)))
                 (record config (member max-speed real :default 2.)) {})",
                                    options))};
-        auto const output{render_ok(ctx, analyzed)};
-        return output;
+        return render_ok(ctx, analyzed);
     }};
     auto const ordinary{render("")};
     auto const reader{render("(export-s7 config)")};
-    ASSERT_EQ(ordinary.size(), 1u);
-    EXPECT_FALSE(ordinary.front().content.contains("RecordSchema"));
-    EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
+    ASSERT_EQ(ordinary.paths.size(), 1u);
+    EXPECT_FALSE(ordinary.contents[0].contains("RecordSchema"));
+    EXPECT_FALSE(reader.contents[0].contains("s7/record_reader.h"));
 }
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};
@@ -234,8 +235,8 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
     };
     EXPECT_TRUE(lower_graph(ctx, record("(member value real)")));
     auto const files{render_ok(ctx, record("(constructor)"))};
-    ASSERT_EQ(files.size(), 1U);
-    EXPECT_TRUE(files.front().content.contains("struct Record"));
+    ASSERT_EQ(files.paths.size(), 1U);
+    EXPECT_TRUE(files.contents[0].contains("struct Record"));
 }
 
 } // namespace

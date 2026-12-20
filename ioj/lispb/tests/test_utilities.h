@@ -6,10 +6,9 @@
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
-#include <lispb/generator.h>
+#include <lispb/output_files.h>
 #include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
-#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <optional>
@@ -26,15 +25,13 @@ auto lower_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
 auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
     -> std::optional<TypeId>;
 
-auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed)
-    -> ErrorOr<std::vector<TextArtifact>>;
+auto render_graph(TestContext& ctx, AnalyzedSchema const& analyzed) -> ErrorOr<OutputFiles>;
 
 auto analyze_ok(TestContext& ctx,
                 std::string_view source,
                 std::source_location location = std::source_location::current()) -> AnalyzedSchema;
 auto render_ok(TestContext& ctx,
                AnalyzedSchema const& analyzed,
-               std::source_location location = std::source_location::current())
-    -> std::vector<TextArtifact>;
+               std::source_location location = std::source_location::current()) -> OutputFiles;
 
 }

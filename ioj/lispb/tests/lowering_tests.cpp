@@ -2,7 +2,6 @@
 #include "test_utilities.h"
 
 #include <lispb/diagnostics.h>
-#include <lispb/text_artifact.h>
 
 #include <gtest/gtest.h>
 
@@ -32,7 +31,7 @@ TEST(Lowering, OrdersTypedFieldsInFlattenedRecordsAndUnionPayloads) {
 (export-cpp (header "Packet.h" packet action payload mode))
 )"))};
 
-    auto const& output{files.front().content};
+    auto const& output{files.contents[0]};
     expect_in_order(output, {"enum class Mode", "struct Packet", "details_mode()"});
     expect_in_order(output, {"struct Payload", "struct Action", "struct Packet"});
     expect_in_order(output, {"enum class Kind", "struct Action"});
@@ -46,7 +45,7 @@ TEST(Lowering, EncodedFieldDoesNotRequireTheStandaloneScalarDefinition) {
 (export-cpp (header "Handle.h" handle index))
 )"))};
 
-    expect_in_order(files.front().content, {"struct Handle", "struct Index"});
+    expect_in_order(files.contents[0], {"struct Handle", "struct Index"});
 }
 
 TEST(Lowering, OrdersByValueMembersIndependentlyOfPointerRequestOrder) {
@@ -62,7 +61,7 @@ TEST(Lowering, OrdersByValueMembersIndependentlyOfPointerRequestOrder) {
                                                    order))};
 
         auto const files{render_ok(ctx, analyzed)};
-        auto const& output{files.front().content};
+        auto const& output{files.contents[0]};
         expect_in_order(output, {"struct B;", "struct A {", "B* next;", "struct B {", "A value;"});
         EXPECT_EQ(output.find("struct B;"), output.rfind("struct B;"));
     }
@@ -103,10 +102,10 @@ TEST(Lowering, OrdersNestedSchemasAndEquivalentValuesAndIncludesTheChildHeader) 
   (header "include/data/Groups.h" (namespace data groups points point)))
 )"))};
 
-    ASSERT_EQ(files.size(), 2U);
-    EXPECT_TRUE(files[0].content.contains("#include \"data/Groups.h\""));
-    EXPECT_TRUE(files[0].content.contains("data::groups::Schema"));
-    expect_in_order(files[1].content,
+    ASSERT_EQ(files.paths.size(), 2U);
+    EXPECT_TRUE(files.contents[0].contains("#include \"data/Groups.h\""));
+    EXPECT_TRUE(files.contents[0].contains("data::groups::Schema"));
+    expect_in_order(files.contents[1],
                     {"struct Point {", "namespace points {", "namespace groups {"});
 }
 
@@ -146,8 +145,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
 (export-cpp (header selected.h state))
 )",
                                       helper)};
-        auto const selected{
-            render_ok(selected_ctx, analyze_ok(selected_ctx, source)).front().content};
+        auto const selected{render_ok(selected_ctx, analyze_ok(selected_ctx, source)).contents[0]};
         for (auto const& [candidate, candidate_spelling] : selections) {
             EXPECT_EQ(selected.contains(candidate_spelling), candidate == helper)
                 << spelling << ": " << candidate_spelling;
@@ -167,7 +165,7 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 (export-cpp (header states.h (namespace example state)))
 )",
                                                    enabled ? "formatter" : ""))};
-        auto const output{render_ok(ctx, analyzed).front().content};
+        auto const output{render_ok(ctx, analyzed).contents[0]};
         EXPECT_EQ(output.contains("ioj/enum_formatter.h"), enabled);
         EXPECT_EQ(output.contains("ioj::EnumFormatter<"), enabled);
         EXPECT_EQ(output.contains("struct formatter<"), enabled);

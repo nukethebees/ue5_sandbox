@@ -1,11 +1,11 @@
 #include "test_context.h"
 #include "test_utilities.h"
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/initializer.h>
+#include <lispb/output_files.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -94,7 +94,7 @@ TEST(Validation, PropagatesOrdinaryDefaultsAndAcceptsExplicitSentinels) {
                     (member sentinel count :default 0)
                     (member active bool :default 'default))
       (export-cpp (map count "unsigned") (header "Values.h" outer inner)))")};
-    auto const output{render_ok(ctx, analyzed).front().content};
+    auto const output{render_ok(ctx, analyzed).contents[0]};
     EXPECT_TRUE(output.contains("count{3}"));
     EXPECT_TRUE(output.contains("sentinel{0}"));
     EXPECT_TRUE(output.contains("active{false}"));
@@ -185,7 +185,7 @@ TEST(Validation, LowersSignedMinimumAndNormalizesLargerMagnitudesForFloats) {
       (record values (member minimum wide :default -9223372036854775808)
                      (member number double :default -9223372036854775809))
       (export-cpp (map wide "std::int64_t") (header "Values.h" values)))")};
-    auto const output{render_ok(ctx, analyzed).front().content};
+    auto const output{render_ok(ctx, analyzed).contents[0]};
     EXPECT_TRUE(output.contains("(-9223372036854775807"));
     EXPECT_TRUE(output.contains(" - 1)"));
 }
@@ -198,7 +198,7 @@ TEST(Validation, EnumStringTablesRequireUniqueCodes) {
                                       values)};
         auto parsed{analyze_source(ctx, source)};
         if (!parsed) {
-            return ioj::err<ErrorOr<std::vector<TextArtifact>>>(parsed.error());
+            return err<ErrorOr<OutputFiles>>(parsed.error());
         }
         return render_graph(ctx, *parsed);
     };
@@ -267,8 +267,8 @@ TEST_P(EnumDomainValidation, InfersStorageFromCodesAndWidth) {
     }
     TestContext ctx;
     auto const files{render_ok(ctx, analyze_ok(ctx, source))};
-    ASSERT_FALSE(files.empty());
-    EXPECT_TRUE(files.front().content.contains(
+    ASSERT_FALSE(files.paths.empty());
+    EXPECT_TRUE(files.contents[0].contains(
         std::format("using EModeUnderlying = {};", test_case.expected_type)));
 }
 
