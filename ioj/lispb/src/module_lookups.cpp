@@ -72,7 +72,7 @@ auto ModuleLookups::lookup_macro(Tokens const& tokens,
     }
 
     auto const provider{lookup_import(tokens, consumer_module, name)};
-    if (provider && !lookup_local(consumer_module, name)) {
+    if (provider) {
         return lookup_local_macro(*provider, name);
     }
 
