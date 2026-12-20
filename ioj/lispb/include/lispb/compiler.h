@@ -6,11 +6,14 @@
 #include <lispb/output_files.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
 
 #include <filesystem>
 #include <span>
 
 namespace lispb {
+struct FileBindings;
+
 class Compiler {
   public:
     Compiler() = default;
@@ -32,6 +35,11 @@ class Compiler {
     auto load_files(std::span<StringId> module_names,
                     std::span<std::filesystem::path const> paths,
                     std::filesystem::path const& path_base) -> DiagnosticId;
+    auto process_imports(Tokens const& tokens,
+                         Forms const& forms,
+                         std::span<FormSpan> root_form_spans,
+                         std::span<StringId const> module_names,
+                         FileBindings& bindings) -> DiagnosticId;
 
     void reset_compilation();
 

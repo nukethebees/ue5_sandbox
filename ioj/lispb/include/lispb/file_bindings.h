@@ -20,12 +20,7 @@ struct FileBindings {
               FormId expression,
               LanguageKeyword kind,
               std::uint32_t binding_index) -> DiagnosticId;
-    auto process_imports(Diagnostics& diagnostics,
-                         Sources const& sources,
-                         Tokens const& tokens,
-                         Forms const& forms,
-                         std::span<FormSpan> root_form_spans,
-                         std::span<StringId const> module_names) -> DiagnosticId;
+    void add_import(SourceFileId provider, TokenId name);
     auto lookup(Tokens const& tokens, SourceFileId consumer, StringId symbol) const
         -> std::optional<std::size_t>;
     auto check_imports(Diagnostics& diagnostics,

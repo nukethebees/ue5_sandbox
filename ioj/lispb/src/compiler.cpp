@@ -15,6 +15,7 @@
 #include <lispb/forms.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/lexer.h>
 #include <lispb/macro_evaluator.h>
 #include <lispb/output_files.h>
@@ -63,6 +64,50 @@ auto Compiler::load_files(std::span<StringId> module_names,
     return {};
 }
 
+auto Compiler::process_imports(Tokens const& tokens,
+                               Forms const& forms,
+                               std::span<FormSpan> root_form_spans,
+                               std::span<StringId const> module_names,
+                               FileBindings& bindings) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    for (auto& root_form_span : root_form_spans) {
+        for (auto root : forms.ids(root_form_span)) {
+            if (forms.head_keyword(tokens, root) != LanguageKeyword::ImportNames) {
+                break;
+            }
+
+            auto const children{forms.children(root)};
+            if (children.size() < 3) {
+                return diagnostics_.add<DiagnosticKind::ExpectedImportModuleName>(
+                    forms.token_span(tokens, root));
+            }
+
+            auto module{
+                forms.text_id(diagnostics_, sources_, tokens, children[1], "import module")};
+            RETURN_IF_ERROR(module);
+
+            auto const provider{std::ranges::find(module_names, *module)};
+            if (provider == module_names.end()) {
+                return diagnostics_.add<DiagnosticKind::UnknownLispbModule>(
+                    forms.token_span(tokens, children[1]), sources_.strings().view(*module));
+            }
+
+            SourceFileId const source{static_cast<std::uint32_t>(provider - module_names.begin())};
+            for (auto requested : children.subspan(2)) {
+                RETURN_IF_ERROR(
+                    forms.identifier(diagnostics_, sources_, tokens, requested, "import name"));
+                bindings.add_import(source, forms.token(requested));
+            }
+
+            ++root_form_span.offset;
+            --root_form_span.count;
+        }
+    }
+
+    return {};
+}
+
 void Compiler::reset_compilation() {
     diagnostics_.clear();
     expansions_.clear();
@@ -97,8 +142,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     Evaluator evaluator{diagnostics_, tokens, forms};
     auto& bindings{evaluator.bindings()};
-    RETURN_IF_ERROR(bindings.process_imports(
-        diagnostics_, sources_, tokens, forms, root_form_spans, module_names));
+    RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, bindings));
 
     auto definition_count{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, bindings)};

@@ -1,59 +1,15 @@
 #include <lispb/file_bindings.h>
 
 #include <lispb/diagnostics.h>
-#include <lispb/error_or.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
-#include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
 
-#include <algorithm>
-
 namespace lispb {
-auto FileBindings::process_imports(Diagnostics& diagnostics,
-                                   Sources const& sources,
-                                   Tokens const& tokens,
-                                   Forms const& forms,
-                                   std::span<FormSpan> root_form_spans,
-                                   std::span<StringId const> module_names) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    for (auto& root_form_span : root_form_spans) {
-        for (auto root : forms.ids(root_form_span)) {
-            if (forms.head_keyword(tokens, root) != LanguageKeyword::ImportNames) {
-                break;
-            }
-
-            auto const children{forms.children(root)};
-            if (children.size() < 3) {
-                return diagnostics.add<DiagnosticKind::ExpectedImportModuleName>(
-                    forms.token_span(tokens, root));
-            }
-
-            auto module{forms.text_id(diagnostics, sources, tokens, children[1], "import module")};
-            RETURN_IF_ERROR(module);
-
-            auto const provider{std::ranges::find(module_names, *module)};
-            if (provider == module_names.end()) {
-                return diagnostics.add<DiagnosticKind::UnknownLispbModule>(
-                    forms.token_span(tokens, children[1]), sources.strings().view(*module));
-            }
-
-            SourceFileId const source{static_cast<std::uint32_t>(provider - module_names.begin())};
-            for (auto requested : children.subspan(2)) {
-                RETURN_IF_ERROR(
-                    forms.identifier(diagnostics, sources, tokens, requested, "import name"));
-                import_provider_.push_back(source);
-                import_name_.push_back(forms.token(requested));
-            }
-
-            ++root_form_span.offset;
-            --root_form_span.count;
-        }
-    }
-
-    return {};
+void FileBindings::add_import(SourceFileId provider, TokenId name) {
+    import_provider_.push_back(provider);
+    import_name_.push_back(name);
 }
 
 auto FileBindings::local_binding(SourceFileId owner, StringId symbol) const
