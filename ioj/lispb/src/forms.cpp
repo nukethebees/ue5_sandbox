@@ -88,33 +88,28 @@ auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceS
     return result;
 }
 
-auto Forms::head_symbol(Tokens const& tokens, FormId id) const -> StringId {
-    if (!is_list(id)) {
+auto Forms::head_form(FormId const id) const -> FormId {
+    if (id.kind() != FormKind::List) {
         return {};
     }
 
     auto const child_ids{children(id)};
-    return !child_ids.empty() && is_bare(child_ids.front())
-             ? tokens.text_id(token(child_ids.front()))
-             : StringId{};
+    if (child_ids.empty() || child_ids.front().kind() != FormKind::Symbol) {
+        return {};
+    }
+
+    return child_ids.front();
 }
 
 auto Forms::head(Strings const& strings, Tokens const& tokens, FormId id) const
     -> std::string_view {
-    return strings.view(head_symbol(tokens, id));
+    auto const symbol{head_form(id)};
+    return symbol.is_valid() ? tokens.text(strings, token(symbol)) : std::string_view{};
 }
 
 auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
-    if (!is_list(id)) {
-        return std::nullopt;
-    }
-
-    auto const child_ids{children(id)};
-    if (child_ids.empty() || !is_bare(child_ids.front())) {
-        return std::nullopt;
-    }
-
-    return tokens.keyword(token(child_ids.front()));
+    auto const symbol{head_form(id)};
+    return symbol.is_valid() ? tokens.keyword(token(symbol)) : std::nullopt;
 }
 
 auto Forms::ids(FormSpan const span) const -> std::span<FormId const> {

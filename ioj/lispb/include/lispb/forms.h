@@ -34,7 +34,7 @@ class Forms {
     [[nodiscard]] auto span(Tokens const& tokens, FormId id) const -> SourceSpan;
     [[nodiscard]] auto closing_span(Tokens const& tokens, FormId id) const -> SourceSpan;
 
-    [[nodiscard]] auto head_symbol(Tokens const& tokens, FormId id) const -> StringId;
+    [[nodiscard]] auto head_form(FormId id) const -> FormId;
     [[nodiscard]] auto head(Strings const& strings, Tokens const& tokens, FormId id) const
         -> std::string_view;
     [[nodiscard]] auto head_keyword(Tokens const& tokens, FormId id) const

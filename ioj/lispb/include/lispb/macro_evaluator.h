@@ -49,7 +49,8 @@ class MacroEvaluator {
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
-    auto evaluate_macro(FormId form, FormId declaration, ExpansionId& expansion) -> ErrorOr<FormId>;
+    auto evaluate_macro(FormId form, StringId name, FormId declaration, ExpansionId& expansion)
+        -> ErrorOr<FormId>;
     auto evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
     auto collect(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
     auto quasiquote(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
