@@ -238,7 +238,8 @@ class Printer {
             return {};
         }
 
-        auto const end{forms.span(tokens, forms.child(id, 0)).end_offset};
+        auto const end{source_[start] == ':' ? forms.span(tokens, forms.child(id, 1)).offset
+                                             : forms.span(tokens, forms.child(id, 0)).end_offset};
         return source_.substr(start, end - start);
     }
 
@@ -253,7 +254,7 @@ class Printer {
             auto const gap{source_.substr(start, forms.span(tokens, operand).offset - start)};
             width = prefix.size() + measure(tokens, forms, operand);
 
-            if (gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
+            if (prefix.contains('\n') || gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
                 width = unlimited;
             }
         } else if (forms.is_list(tokens, id)) {
@@ -322,10 +323,13 @@ class Printer {
         auto const span{forms.span(tokens, id)};
         if (auto const prefix{reader_prefix(tokens, forms, id)}; !prefix.empty()) {
             auto const operand{forms.child(id, 1)};
-            auto const start{span.offset + prefix.size()};
             append(prefix);
-            trivia(source_.substr(start, forms.span(tokens, operand).offset - start), indent);
-            pad(indent);
+            if (!prefix.starts_with(':')) {
+                auto const start{span.offset + prefix.size()};
+                trivia(source_.substr(start, forms.span(tokens, operand).offset - start), indent);
+                pad(indent);
+            }
+
             form(tokens, forms, operand, indent, closings);
 
             return;
@@ -344,19 +348,16 @@ class Printer {
         append("(");
         size_t cursor{span.offset + 1U};
         auto const import_list{forms.head_keyword(tokens, id) == LanguageKeyword::ImportNames};
-        bool prior_label{};
         auto const children{forms.children(id)};
 
         for (auto child : children) {
             auto const child_span{forms.span(tokens, child)};
             auto const first{cursor == span.offset + 1U};
-            auto const label{tokens.kind(forms.token(child)) == lispb::TokenKind::Attribute};
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
 
             if (!first && !at_start()) {
-                if ((import_list && child != children[1]) ||
-                    (!prior_label && (label || forms.is_list(tokens, child) ||
-                                      column_ + 1 + widths_[child.value] > config_.width))) {
+                if ((import_list && child != children[1]) || forms.is_list(tokens, child) ||
+                    column_ + 1 + widths_[child.value] > config_.width) {
                     line();
                 } else {
                     append(" ");
@@ -370,7 +371,6 @@ class Printer {
                  indent + config_.indent,
                  child == children.back() ? closings + 1 : 0);
             cursor = child_span.end_offset;
-            prior_label = label;
         }
 
         trivia(source_.substr(cursor, span.end_offset - 1 - cursor), indent + config_.indent);

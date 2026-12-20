@@ -33,9 +33,6 @@ void format_form(Strings const& strings,
             output += '}';
             output += tokens.tag(strings, token);
             output += '#';
-        } else if (kind == TokenKind::Attribute) {
-            output += ':';
-            output += tokens.text(strings, token);
         } else if (kind == TokenKind::String) {
             output += '"';
             output += lispb::cpp::escape_cpp_string(tokens.text(strings, token));
@@ -58,9 +55,7 @@ void format_form(Strings const& strings,
         auto const child{children[index]};
         if (index != 0) {
             auto const previous{children[index - 1]};
-            if (tokens.kind(forms.token(previous)) != TokenKind::Attribute &&
-                (forms.is_list(tokens, child) || forms.is_list(tokens, previous) ||
-                 tokens.kind(forms.token(child)) == TokenKind::Attribute)) {
+            if (forms.is_list(tokens, child) || forms.is_list(tokens, previous)) {
                 output += '\n';
                 output.append(indent + 2, ' ');
             } else {
