@@ -890,6 +890,8 @@ auto SemanticAnalyzer::bind_file(SourceFileId owner,
                                  ModuleLookups& bindings) -> DiagnosticId {
     using Result = DiagnosticId;
 
+    assert(&bindings == &module_lookups);
+
     for (auto form : expanded_ids) {
         auto const word{forms.head_keyword(tokens, form)};
         if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
