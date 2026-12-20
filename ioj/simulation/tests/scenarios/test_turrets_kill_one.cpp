@@ -1,5 +1,4 @@
 #include "../support/simulation_test_support.h"
-#include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>

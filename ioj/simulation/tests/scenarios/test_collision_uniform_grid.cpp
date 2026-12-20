@@ -1,9 +1,9 @@
 #include "../support/collision_agent_storage.h"
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/sim/collision/collision_data.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
-#include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
