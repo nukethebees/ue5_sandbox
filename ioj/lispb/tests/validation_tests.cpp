@@ -3,7 +3,7 @@
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
-#include <lispb/semantic_model.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
@@ -120,9 +120,9 @@ TEST(Validation, ResolvesFloatingDefaultsBeforeExportAtDeclaredPrecision) {
         (member wide-zero wide :default -0f32))
       (floating-point single :format ieee754-binary32)
       (floating-point wide :format ieee754-binary64))")};
-    auto const& graph{analyzed.graph};
-    auto const& values{analyzed.semantic.initializers};
-    auto const& members{graph.records.member_initializer};
+    auto const& records{analyzed.graph.records};
+    auto const& values{records.initializer_values};
+    auto const& members{records.member_initializer};
     ASSERT_EQ(members.size(), 6u);
     for (auto i : {0u, 2u, 4u}) {
         ASSERT_EQ(members[i].kind, InitializerKind::float32);

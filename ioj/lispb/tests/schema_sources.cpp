@@ -22,14 +22,8 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Analy
     RETURN_IF_ERROR(roots);
 
     Result analyzed{};
-    SchemaAnalyzer analyzer{ctx.diagnostics,
-                            ctx.sources,
-                            tokens,
-                            forms,
-                            evaluator,
-                            analyzed->graph,
-                            analyzed->semantic,
-                            analyzed->cpp};
+    SchemaAnalyzer analyzer{
+        ctx.diagnostics, ctx.sources, tokens, forms, evaluator, analyzed->graph, analyzed->cpp};
     RETURN_IF_ERROR(analyzer.bind_file(file, forms.items(*roots)));
 
     RETURN_IF_ERROR(analyzer.analyze(analyzed->exports));

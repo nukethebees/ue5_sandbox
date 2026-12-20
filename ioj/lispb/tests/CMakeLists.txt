@@ -35,10 +35,10 @@ target_sources(lispb-tests
     compiler_tests.cpp
     record_lowering_tests.cpp
     schema_sources.cpp
-    semantic_model_tests.cpp
     single_allocation_soa_tests.cpp
     source_loader_tests.cpp
     test_utilities.cpp
+    type_graph_tests.cpp
     validation_tests.cpp
 )
 set_target_properties(lispb-tests PROPERTIES UNITY_BUILD OFF)

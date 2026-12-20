@@ -3,7 +3,6 @@
 #include "../src/s7_export.h"
 
 #include <lispb/error_or.h>
-#include <lispb/semantic_model.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 
@@ -12,7 +11,6 @@ struct TestContext;
 
 struct AnalyzedSchema {
     TypeGraph graph;
-    SemanticModel semantic;
     cpp::Requests cpp;
     S7Exports exports;
 };
