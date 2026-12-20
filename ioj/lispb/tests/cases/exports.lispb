@@ -19,6 +19,7 @@
 
 (record point (member x int32) (member y int32))
 (record settings (member active bool :default 'default) (constructor 'all))
+(record copy-with (member enabled bool :default true))
 (enum mapping
   :enum-array true
   (value pause :serialized-name "General.Pause")
@@ -33,8 +34,10 @@
   (post beta #cpp{int middle;}cpp#)
   (header "Records.h" :prelude ("class Forward;") outer inner node alpha beta)
   (post alpha #cpp{int last;}cpp#)
-  (header "Inputs.h" (namespace ioj point settings mapping bindings))
+  (header "Inputs.h" (namespace ioj point settings copy-with mapping bindings))
   (header "Fields.h" flags))
 
-(export-s7 (point :form 'positional) settings bindings)
-(export-s7 :constructors "constructors.scm")
+(export-s7
+  (constructors "records.scm" (point :form 'positional) settings)
+  (readers copy-with)
+  (constructors "inputs.scm" bindings))

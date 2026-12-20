@@ -252,23 +252,28 @@ TEST(Validation, RejectsUnknownAndAliasedAccessorKeys) {
                     K::DuplicateEnumAccessorKey);
 }
 
+TEST(Validation, RejectsImplicitS7Exports) {
+    expect_rejected("(record config) (export-s7 config)", K::ExpectedAPropertyOrNestedDeclaration);
+    expect_rejected(R"((export-s7 :constructors "constructors.scm"))", K::UnknownProperty);
+}
+
 TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
     expect_rejected(R"(
         (record config (member x bool))
         (export-cpp (header "Config.h" config))
-        (export-s7 (config (field missing :allow-none true))))",
+        (export-s7 (readers (config (field missing :allow-none true)))))",
                     K::InvalidS7FieldName);
     expect_rejected(R"(
         (import common-scalars float64)
         (record config (member x float64))
         (export-cpp (header "Config.h" config))
-        (export-s7 (config (field x :minimum 9007199254740993 :maximum 9007199254740992.0))))",
+        (export-s7 (readers (config (field x :minimum 9007199254740993 :maximum 9007199254740992.0)))))",
                     K::S7FieldMinimumExceedsMaximum);
     expect_rejected(R"(
         (enum mapping :enum-array true (value first :serialized-name "second") (value second))
         (enum-array bindings :index mapping :value bool)
         (export-cpp (header "Inputs.h" bindings mapping))
-        (export-s7 bindings :constructors "constructors.scm"))",
+        (export-s7 (constructors "constructors.scm" bindings)))",
                     K::DuplicateS7FieldName);
 }
 

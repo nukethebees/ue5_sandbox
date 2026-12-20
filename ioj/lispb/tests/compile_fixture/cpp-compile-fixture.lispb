@@ -212,13 +212,14 @@
 (packed-record packed-lookup (member packed-insert lookup-byte) (member packed-extract lookup-byte))
 
 (export-s7
-  (empty-readable)
-  (empty-positional :form 'positional)
-  (positional-child :form 'positional (field count :nonnegative true))
-  (bounded-integer (field value :minimum -9223372036854775808 :maximum 9223372036854775806))
-  (reader-dependency)
-  (scalar-settings (field health :minimum 10 :maximum 90)) empty-settings
-  (weapon-settings (field damage :nonnegative true)))
+  (readers
+    (empty-readable)
+    (empty-positional :form 'positional)
+    (positional-child :form 'positional (field count :nonnegative true))
+    (bounded-integer (field value :minimum -9223372036854775808 :maximum 9223372036854775806))
+    (reader-dependency)
+    (scalar-settings (field health :minimum 10 :maximum 90)) empty-settings
+    (weapon-settings (field damage :nonnegative true))))
 
 (export-cpp
   (header "GroupedEnums.h"

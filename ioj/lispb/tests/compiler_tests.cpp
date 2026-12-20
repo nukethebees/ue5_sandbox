@@ -148,7 +148,7 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
                                           "lispb/schema/common-scalars.lispb"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
-    ASSERT_EQ(result->paths.size(), 4u);
+    ASSERT_EQ(result->paths.size(), 5u);
     auto const output = [&](std::filesystem::path const& path) -> std::string_view {
         auto const file{std::ranges::find(result->paths, path)};
         if (file == result->paths.end()) {
@@ -185,19 +185,35 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
                                           "positional{true}",
                                           "RecordSchema<Settings>",
                                           "field_names{\"active\"}",
+                                          "RecordSchema<CopyWith>",
+                                          "field_names{\"enabled\"}",
                                           "using Bindings = EnumArray<std::int32_t, Mapping>",
                                           "RecordSchema<Bindings>",
                                           "EnumArrayProjection<Mapping>",
                                           R"("General.Pause", "Flight.Boost")",
                                       });
     EXPECT_TRUE(output("Fields.h").contains("#include \"Inputs.h\""));
+    auto const record_constructors{output("records.scm")};
     test_support::expect_contains_all(
-        output("constructors.scm"),
+        record_constructors,
         {
+            "(export point settings)",
             "(define point (ioj-constructor :point #(:x :y) #t))",
             "(define settings (ioj-constructor :settings #(:active) #f))",
+        });
+    EXPECT_FALSE(record_constructors.contains("bindings"));
+    EXPECT_FALSE(record_constructors.contains("copy-with"));
+
+    auto const input_constructors{output("inputs.scm")};
+    test_support::expect_contains_all(
+        input_constructors,
+        {
+            "(export bindings)",
             "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))",
         });
+    EXPECT_FALSE(input_constructors.contains("point"));
+    EXPECT_FALSE(input_constructors.contains("settings"));
+    EXPECT_FALSE(input_constructors.contains("copy-with"));
 }
 
 TEST(Compiler, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
@@ -209,16 +225,15 @@ TEST(Compiler, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
         SCOPED_TRACE(members);
         auto const source{std::format(R"(
             (record config {})
-            (export-cpp (header "Config.h" config))
-            (export-s7 config))",
+            (export-cpp (header "Config.h" config)))",
                                       members)};
-        files.write("config.lispb", source);
+        files.write("config.lispb", source + "(export-s7 (readers config))");
         auto const native{compiler.compile(sources, files.path({}))};
         ASSERT_TRUE(native) << compiler.diagnostics().message(native.error());
         ASSERT_EQ(native->paths.size(), 1u);
         EXPECT_EQ(native->paths.front(), "Config.h");
 
-        files.write("config.lispb", source + R"((export-s7 :constructors "constructors.scm"))");
+        files.write("config.lispb", source + R"((export-s7 (constructors "config.scm" config)))");
         auto const result{compiler.compile(sources, files.path({}))};
         ASSERT_FALSE(result);
         EXPECT_EQ(compiler.diagnostics().kind(result.error()),
@@ -232,8 +247,7 @@ TEST(Compiler, RejectsReservedSchemeConstructorNames) {
     files.write("reserved.lispb", R"(
         (record copy-with)
         (export-cpp (header "Reserved.h" copy-with))
-        (export-s7 copy-with)
-        (export-s7 :constructors "constructors.scm"))");
+        (export-s7 (constructors "reserved.scm" copy-with)))");
 
     Compiler compiler;
     std::filesystem::path const sources[]{"reserved.lispb"};
@@ -242,6 +256,24 @@ TEST(Compiler, RejectsReservedSchemeConstructorNames) {
     EXPECT_EQ(compiler.diagnostics().kind(result.error()),
               DiagnosticKind::DuplicateS7RecordFunction);
     EXPECT_TRUE(compiler.diagnostics().message(result.error()).contains("copy-with"));
+}
+
+TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
+    test_support::TemporaryProject files{"compiler", "duplicate-tags"};
+    files.write("first.lispb", R"(
+        (record config)
+        (export-cpp (header "First.h" (namespace first config)))
+        (export-s7 (constructors "first.scm" config)))");
+    files.write("second.lispb", R"(
+        (record config)
+        (export-cpp (header "Second.h" (namespace second config)))
+        (export-s7 (constructors "second.scm" config)))");
+
+    Compiler compiler;
+    std::filesystem::path const sources[]{"first.lispb", "second.lispb"};
+    auto const result{compiler.compile(sources, files.path({}))};
+    ASSERT_FALSE(result);
+    EXPECT_EQ(compiler.diagnostics().kind(result.error()), DiagnosticKind::DuplicateS7RecordTag);
 }
 
 TEST(Compiler, ReportsQualifiedRecordTableCyclesWithinAndAcrossHeaders) {
