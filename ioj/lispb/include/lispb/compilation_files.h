@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/index_span.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -12,6 +11,7 @@
 #include "ioj/soa/storage.h"
 
 #include "lispb/indices.h"
+#include "lispb/syntax_indices.h"
 
 #include <cstddef>
 namespace lispb {
@@ -22,13 +22,13 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 using ioj::soa_storage_detail::ColumnReceiver;
-using Columns = ioj::soa_storage_detail::SchemaColumns<StringId, ioj::IndexSpan, ioj::IndexSpan>;
+using Columns = ioj::soa_storage_detail::SchemaColumns<StringId, TokenSpan, FormSpan>;
 using Pointers = Columns::pointers;
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto names(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto tokens(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto roots(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto module_names(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto token_spans(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto root_form_spans(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
@@ -39,12 +39,12 @@ struct View
     using implementation_type::implementation_type;
 };
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t names_column{0ULL};
-    static constexpr std::size_t tokens_column{1ULL};
-    static constexpr std::size_t roots_column{2ULL};
+    static constexpr std::size_t module_names_column{0ULL};
+    static constexpr std::size_t token_spans_column{1ULL};
+    static constexpr std::size_t root_form_spans_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.names(), source.tokens(), source.roots());
+        return func(source.module_names(), source.token_spans(), source.root_form_spans());
     }
 };
 struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
@@ -60,9 +60,9 @@ struct CompactView
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace compilation_files
 // Columns (3 logical, 3 physical):
-// names: lispb::StringId
-// tokens: ioj::IndexSpan
-// roots: ioj::IndexSpan
+// module_names: lispb::StringId
+// token_spans: lispb::TokenSpan
+// root_form_spans: lispb::FormSpan
 struct CompilationFiles
     : ioj::soa_storage_detail::OwnerRowOperations<
           CompilationFiles,
