@@ -37,12 +37,14 @@ class SourceLoaderTest : public testing::Test {
 TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
 (defmacro rounded () '(+ 16777216f32 1e0f32))
+(define rounded-value (rounded))
       (record values
           (member decimal-count i32 :default 010)
           (member binary-count i32 :default -0b1010)
           (member direct real :default 16777217f32)
           (member evaluated real :default (+ 16777216f32 1e0f32))
           (member generated real :default (rounded))
+          (member defined real :default rounded-value)
           (member wide double :default 16777217f64)
           (member exponential double :default +1e3))
 
@@ -57,6 +59,7 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
                          "float direct{16777216.0f};",
                          "float evaluated{16777216.0f};",
                          "float generated{16777216.0f};",
+                         "float defined{16777216.0f};",
                          "double wide{16777217.0};",
                          "double exponential{1000.0};"});
 }
