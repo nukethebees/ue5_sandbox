@@ -777,7 +777,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     ASSERT_EQ(levels.definitions.size(), 2u);
     ASSERT_EQ(levels.diagnostics.size(), 4u);
     auto const captured{sources.size()};
-    ASSERT_EQ(captured, 16u);
+    ASSERT_EQ(captured, 22u);
     ASSERT_TRUE(sources.insert(root / "metadata.scm", module_source("title", "\"Shared\"")));
     EXPECT_EQ(sources.size(), captured);
     ASSERT_TRUE(entries[0].succeeded());
