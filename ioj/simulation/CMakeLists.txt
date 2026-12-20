@@ -10,7 +10,6 @@ set(simulation_sources
   src/collision/collision_grid.cpp
   src/deterministic_bias.cpp
   src/combat_statistics.cpp
-  src/collision/entity_world_bounds.cpp
   src/fighters/fighter_navigation.cpp
   src/levels/level_memory_manager.cpp
   src/levels/level_read_access.cpp

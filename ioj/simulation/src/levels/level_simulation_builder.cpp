@@ -6,7 +6,7 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/minefield.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/entity_world_bounds.h>
+#include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
 
