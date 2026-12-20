@@ -5,7 +5,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
-#include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
 #include <algorithm>
@@ -22,12 +21,12 @@ auto can_forward_declare(TypeId type) -> bool {
 }
 
 auto LoweringContext::spelling(TypeId type) const -> std::string {
-    return std::string{ir.types.spelling(output.representation(graph, type).type)};
+    return std::string{ir.types.spelling(output.representation(type).type)};
 }
 
 auto LoweringContext::resolve(TypeExpression expression) -> CppTypeId {
     auto const target{expression.type};
-    auto const owner{output.owner(graph, target)};
+    auto const owner{output.owner(target)};
     if (owner != HeaderId{}) {
         if (expression.by_value() || !can_forward_declare(target)) {
             required.push_back(target);
@@ -39,7 +38,7 @@ auto LoweringContext::resolve(TypeExpression expression) -> CppTypeId {
         }
     }
 
-    return output.lower_type(graph, ir.types, expression, header);
+    return output.lower_type(ir.types, expression, header);
 }
 
 auto LoweringContext::text(StringId value) const -> std::string {

@@ -6,6 +6,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "s7_export.h"
+#include <ioj/enum_array.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -24,6 +25,7 @@
 #include <lispb/type_id.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -96,7 +98,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     -> ErrorOr<std::vector<CppFileDefinition>> {
     using Result = ErrorOr<std::vector<CppFileDefinition>>;
     for (auto const type : exports.types) {
-        if (output.owner(graph, type) == HeaderId{}) {
+        if (output.owner(type) == HeaderId{}) {
             return err<Result>(diagnostics.add<DiagnosticKind::MissingCppOwner>(
                 {}, diagnostics.strings().view(graph.name(type)), "S7 export"));
         }
@@ -117,11 +119,21 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     }
 
     enum class State : std::uint8_t { unvisited, active, completed };
-    std::vector<State> states(graph.slot_count());
+    ioj::EnumArray<std::vector<State>, TypeKind> states;
+    auto const kind_count{states.size()};
+    for (std::size_t i{}; i < kind_count; ++i) {
+        auto const kind{static_cast<TypeKind>(i)};
+        states[kind].resize(graph.count(kind));
+    }
+
     std::vector<TypeId> path;
     auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
-        auto& state{states[graph.index(type)]};
+
+        assert(type.is_valid());
+        auto& rows{states[type.kind()]};
+        assert(type.index() < rows.size());
+        auto& state{rows[type.index()]};
         if (state == State::completed) {
             return {};
         }
@@ -138,7 +150,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
 
         state = State::active;
         path.push_back(type);
-        auto const owner{ctx.output.owner(graph, type)};
+        auto const owner{ctx.output.owner(type)};
         ctx.header = owner;
         auto emission{emitter.lower_declaration(ctx, type)};
         RETURN_IF_ERROR(emission);

@@ -2,6 +2,7 @@
 
 #include "semantic_analysis.h"
 #include "semantic_columns.h"
+#include <ioj/enum_array.h>
 
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
@@ -31,7 +32,6 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -93,12 +93,21 @@ auto SemanticAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
 auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    std::vector<std::uint8_t> states(graph.slot_count());
+    ioj::EnumArray<std::vector<std::uint8_t>, TypeKind> states;
+    auto const kind_count{states.size()};
+    for (std::size_t i{}; i < kind_count; ++i) {
+        auto const kind{static_cast<TypeKind>(i)};
+        states[kind].resize(graph.count(kind));
+    }
+
     std::vector<TypeId> path;
     auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto& state{states[graph.index(type)]};
+        assert(type.is_valid());
+        auto& rows{states[type.kind()]};
+        assert(type.index() < rows.size());
+        auto& state{rows[type.index()]};
         if (state == 2) {
             return {};
         }
@@ -174,7 +183,11 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
-    auto& width{graph.bit_widths_[graph.index(type)]};
+    assert(type.is_valid());
+    auto& widths{graph.bit_widths_[type.kind()]};
+    assert(type.index() < widths.size());
+    auto& width{widths[type.index()]};
+
     switch (type.kind()) {
         case TypeKind::Boolean:
             width = 1;
@@ -274,6 +287,11 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
 }
 
 auto TypeGraph::register_type(TypeKind kind) -> TypeId {
+    auto& names{names_[kind]};
+    auto const size{names.size()};
+    assert(size <= TypeId::index_layout.value_mask);
+    auto const index{static_cast<std::uint32_t>(size)};
+
     switch (kind) {
         case TypeKind::Enum:
             detail::append_defaults(enums.value_ranges,
@@ -319,29 +337,21 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
         default:
             break;
     }
-    return types_.emplace_back(bases_[std::to_underlying(kind)]++, kind);
+
+    detail::append_defaults(names, bit_widths_[kind]);
+    return types_.emplace_back(index, kind);
 }
 
-void TypeGraph::finish_registration() {
-    std::uint32_t offset{};
-    for (auto& base : bases_) {
-        auto const count{base};
-        base = offset;
-        offset += count;
-    }
-    names_.resize(types_.size());
-    bit_widths_.resize(types_.size());
-}
-
-auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
+auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
     assert(id.is_valid());
-    auto const row{bases_[std::to_underlying(id.kind())] + id.index()};
-    assert(row < slot_count());
-    return row;
+    assert(id.index() < bit_widths_[id.kind()].size());
+    return bit_widths_[id.kind()][id.index()];
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
-    return names_[index(id)];
+    assert(id.is_valid());
+    assert(id.index() < names_[id.kind()].size());
+    return names_[id.kind()][id.index()];
 }
 
 }

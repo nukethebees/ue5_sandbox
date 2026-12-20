@@ -85,7 +85,7 @@ class RecordReaderLowering : public CppIRBuilder {
         if (type.kind() == TypeKind::EnumArray) {
             auto const& indices{ctx.graph.enum_arrays.index_type};
             auto const index{
-                ctx.output.lower_type(ctx.graph, ctx.ir.types, indices[type.index()], ctx.header)};
+                ctx.output.lower_type(ctx.ir.types, indices[type.index()], ctx.header)};
             bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
                                                      NameOrigin::global,
                                                      {store_text("ioj/s7/record_projection.h")}),
@@ -239,7 +239,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
             seen.push_back(type);
 
-            auto const provider{ctx.output.owner(ctx.graph, type)};
+            auto const provider{ctx.output.owner(type)};
             if (provider != ctx.header && !exports.fields(*row).empty()) {
                 add(store_text(record_reader_header_path(
                     ctx.text(ctx.output.headers[provider.value].include_path))));

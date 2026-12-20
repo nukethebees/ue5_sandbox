@@ -505,8 +505,11 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
     RETURN_IF_ERROR(fields);
 
     auto& enums{graph.enums};
+    auto const row{record_id.index()};
     if (head == P::Tag) {
-        ASSIGN_OR_RETURN(graph.names_[graph.index(record_id)],
+        assert(record_id.is_valid());
+        assert(row < graph.names_[record_id.kind()].size());
+        ASSIGN_OR_RETURN(graph.names_[record_id.kind()][row],
                          symbol(fields->positional(0), "enum name"));
     }
 
@@ -516,7 +519,6 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
         RETURN_IF_ERROR(analyze_enumerator(record_id, *value, start));
     }
 
-    auto const row{record_id.index()};
     auto& description{enums.description[row]};
     ASSIGN_OR_RETURN(description, optional_string(*fields, P::Description));
     if (description) {
@@ -846,8 +848,11 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
         }
     }
 
+    assert(type.is_valid());
+    assert(type.index() < graph.bit_widths_[type.kind()].size());
+    graph.bit_widths_[type.kind()][type.index()] = effective.get();
+
     auto& domains{graph.integer_scalars};
-    graph.bit_widths_[graph.index(type)] = effective.get();
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
@@ -1079,13 +1084,14 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
                                Exprs& exprs) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    graph.finish_registration();
-    graph.names_[graph.index(TypeId{0, TypeKind::Boolean})] = sources.strings().intern("bool");
-    graph.names_[graph.index(TypeId{0, TypeKind::Macro})] = sources.strings().intern("macro");
-    graph.names_[graph.index(TypeId{0, TypeKind::ExportCpp})] =
-        sources.strings().intern("export-cpp");
-    graph.names_[graph.index(TypeId{0, TypeKind::ExportS7})] =
-        sources.strings().intern("export-s7");
+    assert(!graph.names_[TypeKind::Boolean].empty());
+    assert(!graph.names_[TypeKind::Macro].empty());
+    assert(!graph.names_[TypeKind::ExportCpp].empty());
+    assert(!graph.names_[TypeKind::ExportS7].empty());
+    graph.names_[TypeKind::Boolean][0] = sources.strings().intern("bool");
+    graph.names_[TypeKind::Macro][0] = sources.strings().intern("macro");
+    graph.names_[TypeKind::ExportCpp][0] = sources.strings().intern("export-cpp");
+    graph.names_[TypeKind::ExportS7][0] = sources.strings().intern("export-s7");
 
     auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
@@ -1096,7 +1102,9 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
 
         TypeId const type{module_lookups.kind_payload_indices[row], type_kind(word)};
         module = module_lookups.owner_modules[row];
-        graph.names_[graph.index(type)] = module_lookups.names[row];
+        assert(type.is_valid());
+        assert(type.index() < graph.names_[type.kind()].size());
+        graph.names_[type.kind()][type.index()] = module_lookups.names[row];
         RETURN_IF_ERROR(analyze_declaration(type, {module_lookups.declaration_forms[row], word}));
     }
 

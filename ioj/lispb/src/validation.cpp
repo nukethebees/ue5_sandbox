@@ -180,7 +180,7 @@ class Validator {
 
     auto require_representation(TypeId type, std::string_view use, bool nested = false)
         -> DiagnosticId {
-        auto const rep{output.representation(graph_, type)};
+        auto const rep{output.representation(type)};
         if (rep.type == cpp::CppTypeId{} || (nested && rep.header == cpp::HeaderId{})) {
             return diagnostics_.add<DiagnosticKind::MissingCppOwner>(
                 {}, view(graph_.name(type)), use);

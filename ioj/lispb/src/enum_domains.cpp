@@ -10,6 +10,7 @@
 #include <lispb/type_id.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -111,7 +112,9 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
     }
 
     enums.signedness[row] = minimum.negative;
-    graph.bit_widths_[graph.index(id)] = requested_width.value_or(*required);
+    assert(id.is_valid());
+    assert(row < graph.bit_widths_[id.kind()].size());
+    graph.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
 
     auto const requests{enums.contiguous_groups[row]};
     std::size_t index{};

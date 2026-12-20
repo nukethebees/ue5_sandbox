@@ -11,6 +11,7 @@
 #include <lispb/type_id.h>
 
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -65,25 +66,25 @@ auto storage_bits(std::uint32_t bits) -> std::uint32_t {
     return bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
 }
 
-auto CppExport::representation(TypeGraph const& graph, TypeId id) const -> Representation {
+auto CppExport::representation(TypeId id) const -> Representation {
     if (!id.is_valid()) {
         return {};
     }
 
-    return representations[graph.index(id)];
+    auto const& rows{representations[id.kind()]};
+    assert(id.index() < rows.size());
+    return rows[id.index()];
 }
 
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
-    return owner(graph, type) != HeaderId{} &&
+    return owner(type) != HeaderId{} &&
            (type.kind() == TypeKind::TaggedUnion || type.kind() == TypeKind::IntegerScalar ||
             (type.kind() == TypeKind::Record && graph.records.packed[type.index()]));
 }
 
-auto CppExport::lower_type(TypeGraph const& graph,
-                           CppTypes& types,
-                           TypeExpression expression,
-                           HeaderId group) const -> CppTypeId {
-    auto const rep{representation(graph, expression.type)};
+auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
+    -> CppTypeId {
+    auto const rep{representation(expression.type)};
     if (rep.type == CppTypeId{}) {
         return {};
     }
@@ -124,8 +125,14 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     post_targets = std::move(requests.post_targets);
     post_fragments = std::move(requests.post_fragments);
 
-    representations.resize(graph.slot_count());
-    representations[graph.index(TypeId{0, TypeKind::Boolean})] = {types.std.bool_, {}};
+    auto const kind_count{representations.size()};
+    for (std::size_t i{}; i < kind_count; ++i) {
+        auto const kind{static_cast<TypeKind>(i)};
+        representations[kind].resize(graph.count(kind));
+    }
+
+    assert(!representations[TypeKind::Boolean].empty());
+    representations[TypeKind::Boolean][0] = {types.std.bool_, {}};
 
     for (auto const& [id, mapping] : requests.mappings) {
         auto const name{text(mapping.spelling)};
@@ -140,7 +147,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 mapping.span, name);
         }
 
-        representations[graph.index(id)] = {type, {}};
+        assert(id.is_valid());
+        assert(id.index() < representations[id.kind()].size());
+        representations[id.kind()][id.index()] = {type, {}};
     }
 
     auto const header_count{requests.headers.size()};
@@ -158,12 +167,15 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             if (scope.value) {
                 name = std::format("{}::{}", text(scope), name);
             }
-            representations[graph.index(id)] = {types.intern(name), group};
+
+            assert(id.is_valid());
+            assert(id.index() < representations[id.kind()].size());
+            representations[id.kind()][id.index()] = {types.intern(name), group};
         }
     }
 
     for (auto target : post_targets) {
-        if (owner(graph, target) == HeaderId{}) {
+        if (owner(target) == HeaderId{}) {
             return diagnostics.add<DiagnosticKind::MissingCppOwner>(
                 {}, text(graph.name(target)), "post");
         }

@@ -1,10 +1,12 @@
 #pragma once
 #include "cpp_requests.h"
+#include <ioj/enum_array.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/index.h>
 #include <lispb/type_expressions.h>
+#include <lispb/type_id.h>
 
 #include <vector>
 
@@ -29,21 +31,17 @@ struct CppExport {
         HeaderId header;
     };
 
-    std::vector<Representation> representations;
+    ioj::EnumArray<std::vector<Representation>, TypeKind> representations;
     std::vector<ResolvedHeader> headers;
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
 
-    auto lower_type(TypeGraph const& graph,
-                    CppTypes& types,
-                    TypeExpression expression,
-                    HeaderId owner = {}) const -> CppTypeId;
-    auto representation(TypeGraph const& graph, TypeId id) const -> Representation;
-    auto owner(TypeGraph const& graph, TypeId id) const -> HeaderId {
-        return representation(graph, id).header;
-    }
-    auto mapped(TypeGraph const& graph, TypeId id) const -> bool {
-        auto const rep{representation(graph, id)};
+    auto lower_type(CppTypes& types, TypeExpression expression, HeaderId owner = {}) const
+        -> CppTypeId;
+    auto representation(TypeId id) const -> Representation;
+    auto owner(TypeId id) const -> HeaderId { return representation(id).header; }
+    auto mapped(TypeId id) const -> bool {
+        auto const rep{representation(id)};
         return rep.type != CppTypeId{} && rep.header == HeaderId{};
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
