@@ -10,6 +10,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/reader.h>
 #include <lispb/source_location.h>
+#include <lispb/source_span.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -231,9 +232,11 @@ class Printer {
         }
     }
 
-    auto reader_prefix(Tokens const& tokens, Forms const& forms, lispb::FormId id) const -> View {
-        auto const start{forms.span(tokens, id).offset};
-        if (id.kind() != FormKind::List || source_[start] == '(') {
+    auto reader_prefix(Tokens const& tokens,
+                       Forms const& forms,
+                       lispb::FormId id,
+                       SourceOffset start) const -> View {
+        if (source_[start] == '(') {
             return {};
         }
 
@@ -247,7 +250,11 @@ class Printer {
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
         size_t width{};
 
-        if (auto const prefix{reader_prefix(tokens, forms, id)}; !prefix.empty()) {
+        if (id.kind() != FormKind::List) {
+            auto const raw{source_.substr(span.offset, span.end_offset - span.offset)};
+            width = raw.contains('\n') ? unlimited : raw.size();
+        } else if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)};
+                   !prefix.empty()) {
             auto const operand{forms.child(id, 1)};
             auto const start{span.offset + prefix.size()};
             auto const gap{source_.substr(start, forms.span(tokens, operand).offset - start)};
@@ -256,7 +263,7 @@ class Printer {
             if (prefix.contains('\n') || gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
                 width = unlimited;
             }
-        } else if (id.kind() == FormKind::List) {
+        } else {
             width = 2;
             size_t cursor{span.offset + 1U};
             auto account_gap = [&](size_t end) {
@@ -276,9 +283,6 @@ class Printer {
             }
 
             account_gap(span.end_offset - 1);
-        } else {
-            auto raw{source_.substr(span.offset, span.end_offset - span.offset)};
-            width = raw.contains('\n') ? unlimited : raw.size();
         }
 
         widths_[id.index()] = width;
@@ -286,16 +290,15 @@ class Printer {
     }
 
     void compact(Tokens const& tokens, Forms const& forms, lispb::FormId id) {
-        if (auto const prefix{reader_prefix(tokens, forms, id)}; !prefix.empty()) {
-            append(prefix);
-            compact(tokens, forms, forms.child(id, 1));
-
+        auto const span{forms.span(tokens, id)};
+        if (id.kind() != FormKind::List) {
+            append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
 
-        if (id.kind() != FormKind::List) {
-            auto span{forms.span(tokens, id)};
-            append(source_.substr(span.offset, span.end_offset - span.offset));
+        if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)}; !prefix.empty()) {
+            append(prefix);
+            compact(tokens, forms, forms.child(id, 1));
 
             return;
         }
@@ -320,7 +323,12 @@ class Printer {
               size_t indent,
               size_t closings) {
         auto const span{forms.span(tokens, id)};
-        if (auto const prefix{reader_prefix(tokens, forms, id)}; !prefix.empty()) {
+        if (id.kind() != FormKind::List) {
+            append(source_.substr(span.offset, span.end_offset - span.offset));
+            return;
+        }
+
+        if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)}; !prefix.empty()) {
             auto const operand{forms.child(id, 1)};
             append(prefix);
             if (!prefix.starts_with(':')) {
@@ -331,11 +339,6 @@ class Printer {
 
             form(tokens, forms, operand, indent, closings);
 
-            return;
-        }
-
-        if (id.kind() != FormKind::List) {
-            append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
 
