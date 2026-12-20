@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/collision/entity_aabbs.h>
+#include <ioj/sim/collision/collision_geometry.h>
 #include <ioj/sim/collision/overlap_response_config.h>
 #include <ioj/sim/collision/world_aabbs.h>
 

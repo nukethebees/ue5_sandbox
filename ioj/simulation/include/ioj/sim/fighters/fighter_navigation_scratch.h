@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ioj/frame_array.h"
-#include "ioj/sim/collision/collision_grid.h"
+#include "ioj/sim/collision/collision_data.h"
 #include "ioj/sim/collision/trace_hits.h"
 #include "ioj/sim/fighters/navigation_counters.h"
 #include "ioj/vectors3f.h"

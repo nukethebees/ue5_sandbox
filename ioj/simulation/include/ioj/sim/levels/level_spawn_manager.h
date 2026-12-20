@@ -1,5 +1,5 @@
 #pragma once
-#include <ioj/sim/collision/entity_aabbs.h>
+#include <ioj/sim/collision/collision_geometry.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/fighters/fighter_spawn_queue.h>

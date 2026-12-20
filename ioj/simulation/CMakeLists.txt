@@ -7,10 +7,9 @@ set(simulation_sources
   src/entities/entity_tables.cpp
   src/damage_queue.cpp
   src/batch_operations.cpp
-  src/collision/collision_grid.cpp
+  src/collision/collision_geometry.cpp
   src/deterministic_bias.cpp
   src/combat_statistics.cpp
-  src/collision/entity_world_bounds.cpp
   src/fighters/fighter_navigation.cpp
   src/levels/level_memory_manager.cpp
   src/levels/level_read_access.cpp
