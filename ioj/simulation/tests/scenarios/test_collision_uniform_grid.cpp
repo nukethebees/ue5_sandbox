@@ -137,9 +137,8 @@ struct ExpectedTrace {
     std::string name;
     Vector3f start;
     Vector3f end;
-    TraceHit::value_type expected_hit;
+    std::int32_t expected_entity_index{-1};
     Vector3f expected_location{};
-    std::int32_t expected_entity_index{};
 };
 
 struct TraceGeometryCase {
@@ -159,7 +158,7 @@ auto axis_traces(float const start, float const end, float const contact)
     for (std::int32_t axis{}; axis < 3; ++axis) {
         for (auto const sign : {1.f, -1.f}) {
             ExpectedTrace trace{
-                std::string{sign > 0.f ? "Positive " : "Negative "} + "XYZ" [axis], {}, {}, 1};
+                std::string{sign > 0.f ? "Positive " : "Negative "} + "XYZ" [axis], {}, {}, 0};
             trace.start[axis] = sign * start;
             trace.end[axis] = sign * end;
             trace.expected_location[axis] = sign * contact;
@@ -184,18 +183,17 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
     auto const hits{run_traces(fixture, starts, ends)};
     auto const count{static_cast<std::int32_t>(cases.size())};
     auto const view{hits.const_view().resolve()};
-    auto const hit_flags{view.hits()};
     auto const entities{view.entities()};
     auto const locations{view.locations()};
     for (std::int32_t i{}; i < count; ++i) {
         auto const& trace_case{cases[i]};
         SCOPED_TRACE(trace_case.name);
-        EXPECT_EQ(trace_case.expected_hit, hit_flags[i].value());
-        if (trace_case.expected_hit == 0 || hit_flags[i].value() == 0) {
+        if (trace_case.expected_entity_index == -1) {
+            EXPECT_FALSE(entities[i].is_valid());
             continue;
         }
 
-        EXPECT_EQ(fixture.handles[trace_case.expected_entity_index], entities[i]);
+        ASSERT_EQ(fixture.handles[trace_case.expected_entity_index], entities[i]);
         EXPECT_LE(size(trace_case.expected_location - locations[i]), hit_location_tolerance);
     }
 }
@@ -217,22 +215,24 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     std::array<Vector3f, 2> const rotated_starts{{{{-50.f, 150.f, 0.f}}, {{100.f, 0.f, 0.f}}}};
     std::array<Vector3f, 2> const rotated_ends{{{{50.f, 150.f, 0.f}}, {{200.f, 0.f, 0.f}}}};
     auto const rotated_hits{run_traces(rotated, rotated_starts, rotated_ends)};
-    EXPECT_EQ(TraceHit{1}, rotated_hits.const_view().hits()[0])
+    ASSERT_EQ(rotated.handles.front(), rotated_hits.const_view().entities()[0])
         << "Trace finds rotated box in its new grid cell";
-    EXPECT_EQ(TraceHit{0}, rotated_hits.const_view().hits()[1]) << "Trace misses old unrotated box";
+    EXPECT_FALSE(rotated_hits.const_view().entities()[1].is_valid())
+        << "Trace misses old unrotated box";
     EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - rotated_hits.const_view().locations()[0]), 0.001f)
         << "Rotated box has swapped extents";
     auto const swept{run_sweeps(rotated, rotated_starts, rotated_ends, Vector3f{{2.f, 2.f, 2.f}})};
-    EXPECT_EQ(TraceHit{1}, swept.const_view().hits()[0]) << "Sweep hits the rotated box";
+    ASSERT_EQ(rotated.handles.front(), swept.const_view().entities()[0])
+        << "Sweep hits the rotated box";
     EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.const_view().locations()[0]), 0.001f)
         << "Sweep expands rotated world bounds";
 
     rotated.owners.orient(rotated.handles.front(), {});
     rotated.owners.refresh(rotated.queries);
     auto const updated_hits{run_traces(rotated, rotated_starts, rotated_ends)};
-    EXPECT_EQ(TraceHit{0}, updated_hits.const_view().hits()[0])
+    EXPECT_FALSE(updated_hits.const_view().entities()[0].is_valid())
         << "Owner rotation update removes old rotated bounds";
-    EXPECT_EQ(TraceHit{1}, updated_hits.const_view().hits()[1])
+    EXPECT_EQ(rotated.handles.front(), updated_hits.const_view().entities()[1])
         << "Owner rotation update reaches grid queries";
 
     std::array<EntityType, 4> const entity_types{{
@@ -280,15 +280,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     }
 
     auto const mixed_hits{run_traces(mixed_fixture, mixed_starts, mixed_ends)};
-    auto const mixed_hit_flags{mixed_hits.const_view().hits()};
+    auto const mixed_entities{mixed_hits.const_view().entities()};
     for (std::int32_t i{}; i < entity_type_count; ++i) {
         SCOPED_TRACE(::testing::Message() << "index " << i);
-        EXPECT_EQ(TraceHit{1}, mixed_hit_flags[i]) << "Mixed entity-type trace records a hit";
-        if (mixed_hit_flags[i].value() == 0) {
-            continue;
-        }
-
-        EXPECT_EQ(mixed_fixture.handles[i], mixed_hits.const_view().entities()[i])
+        ASSERT_EQ(mixed_fixture.handles[i], mixed_entities[i])
             << "Mixed entity-type trace resolves its entity";
         auto const world_centre{mixed_locations[i] + local_centres[i]};
         auto const expected_type_contact{world_centre - Vector3f{{0.f, half_extents[i].y(), 0.f}}};
@@ -313,15 +308,15 @@ auto axis_parallel_traces() -> std::vector<ExpectedTrace> {
     cases.insert(
         cases.end(),
         {
-            {"X-parallel trace outside Y slab", {-150, 11, 0}, {150, 11, 0}, 0},
-            {"Y-parallel trace outside X slab", {11, -150, 0}, {11, 150, 0}, 0},
-            {"Z-parallel trace outside X slab", {11, 0, -150}, {11, 0, 150}, 0},
+            {"X-parallel trace outside Y slab", {-150, 11, 0}, {150, 11, 0}, -1},
+            {"Y-parallel trace outside X slab", {11, -150, 0}, {11, 150, 0}, -1},
+            {"Z-parallel trace outside X slab", {11, 0, -150}, {11, 0, 150}, -1},
             {"Near-parallel trace inside slab",
              {-150, 9, 0},
              {150, 9.f + .0001f, 0},
-             1,
+             0,
              {-10, 9.f + .0001f * (140.f / 300.f), 0}},
-            {"Near-parallel trace outside slab", {-150, 11, 0}, {150, 11.f + .0001f, 0}, 0},
+            {"Near-parallel trace outside slab", {-150, 11, 0}, {150, 11.f + .0001f, 0}, -1},
         });
     return cases;
 }
@@ -331,12 +326,12 @@ auto surface_contacts() -> std::vector<ExpectedTrace> {
     cases.insert(
         cases.end(),
         {
-            {"Segment starts on face and points outward", {10, 0, 0}, {20, 0, 0}, 1, {10, 0, 0}},
-            {"Segment starts on face and points inward", {-10, 0, 0}, {}, 1, {-10, 0, 0}},
-            {"Segment lies on AABB face", {-20, 10, 0}, {20, 10, 0}, 1, {-10, 10, 0}},
-            {"Segment lies on AABB edge", {-20, 10, 10}, {20, 10, 10}, 1, {-10, 10, 10}},
-            {"Segment grazes AABB corner", {-20, 0, 0}, {0, 20, 20}, 1, {-10, 10, 10}},
-            {"Parallel segment just outside face", {-20, 10.5f, 0}, {20, 10.5f, 0}, 0},
+            {"Segment starts on face and points outward", {10, 0, 0}, {20, 0, 0}, 0, {10, 0, 0}},
+            {"Segment starts on face and points inward", {-10, 0, 0}, {}, 0, {-10, 0, 0}},
+            {"Segment lies on AABB face", {-20, 10, 0}, {20, 10, 0}, 0, {-10, 10, 0}},
+            {"Segment lies on AABB edge", {-20, 10, 10}, {20, 10, 10}, 0, {-10, 10, 10}},
+            {"Segment grazes AABB corner", {-20, 0, 0}, {0, 20, 20}, 0, {-10, 10, 10}},
+            {"Parallel segment just outside face", {-20, 10.5f, 0}, {20, 10.5f, 0}, -1},
         });
     return cases;
 }
@@ -352,59 +347,59 @@ INSTANTIATE_TEST_SUITE_P(
             {{"XCellPlane",
               {{-10, 0, 0}},
               half_extents,
-              {{"Y trace on plane", {0, -150, 0}, {0, 150, 0}, 1, {0, -10, 0}},
-               {"Ends at origin", {150, 0, 0}, {}, 1, {}},
-               {"Starts at origin", {}, {-150, 0, 0}, 1, {}}}},
+              {{"Y trace on plane", {0, -150, 0}, {0, 150, 0}, 0, {0, -10, 0}},
+               {"Ends at origin", {150, 0, 0}, {}, 0, {}},
+               {"Starts at origin", {}, {-150, 0, 0}, 0, {}}}},
              {"YCellPlane",
               {{0, -10, 0}},
               half_extents,
-              {{"X trace on plane", {-150, 0, 0}, {150, 0, 0}, 1, {-10, 0, 0}},
-               {"Ends at origin", {0, 150, 0}, {}, 1, {}}}},
+              {{"X trace on plane", {-150, 0, 0}, {150, 0, 0}, 0, {-10, 0, 0}},
+               {"Ends at origin", {0, 150, 0}, {}, 0, {}}}},
              {"ZCellPlane",
               {{0, 0, -10}},
               half_extents,
-              {{"X trace on plane", {-150, 0, 0}, {150, 0, 0}, 1, {-10, 0, 0}},
-               {"Ends at origin", {0, 0, 150}, {}, 1, {}}}},
+              {{"X trace on plane", {-150, 0, 0}, {150, 0, 0}, 0, {-10, 0, 0}},
+               {"Ends at origin", {0, 0, 150}, {}, 0, {}}}},
              {"CellEdge",
               {{10, -10, 0}},
               half_extents,
-              {{"Positive diagonal", {-150, -150, 0}, {150, 150, 0}, 1, {}},
-               {"Negative diagonal", {150, 150, 0}, {-150, -150, 0}, 1, {}}}},
+              {{"Positive diagonal", {-150, -150, 0}, {150, 150, 0}, 0, {}},
+               {"Negative diagonal", {150, 150, 0}, {-150, -150, 0}, 0, {}}}},
              {"CellCorner",
               {{10, -10, -10}},
               half_extents,
-              {{"Three-axis diagonal", {-150, -150, -150}, {150, 150, 150}, 1, {}}}},
+              {{"Three-axis diagonal", {-150, -150, -150}, {150, 150, 150}, 0, {}}}},
              {"StopsAtEndpoint",
               at_fifty,
               half_extents,
-              {{"AABB beyond endpoint", {}, {20, 0, 0}, 0}}},
+              {{"AABB beyond endpoint", {}, {20, 0, 0}, -1}}},
              {"NearestHit",
               {{60, 0, 0}, {20, 0, 0}},
               {5, 5, 5},
-              {{"Nearest of two entities", {}, {90, 0, 0}, 1, {15, 0, 0}, 1}}},
+              {{"Nearest of two entities", {}, {90, 0, 0}, 1, {15, 0, 0}}}},
              {"AxisParallelAndOrigin", origin, half_extents, axis_parallel_traces()},
              {"SurfaceContacts", origin, half_extents, surface_contacts()},
              {"ShortSegments",
               {{}},
               {10, 10, 10},
               {
-                  {"Short segment stops before face", {-20.f, 0.f, 0.f}, {-10.5f, 0.f, 0.f}, 0},
+                  {"Short segment stops before face", {-20.f, 0.f, 0.f}, {-10.5f, 0.f, 0.f}, -1},
                   {"Short segment stops on face",
                    {-20.f, 0.f, 0.f},
                    {-10.f, 0.f, 0.f},
-                   1,
+                   0,
                    {-10.f, 0.f, 0.f}},
                   {"Short segment crosses face",
                    {-10.25f, 0.f, 0.f},
                    {-9.75f, 0.f, 0.f},
-                   1,
+                   0,
                    {-10.f, 0.f, 0.f}},
                   {"Segment remains entirely inside",
                    {-1.f, 2.f, 3.f},
                    {1.f, 2.f, 3.f},
-                   1,
+                   0,
                    {-1.f, 2.f, 3.f}},
-                  {"Segment points away from AABB", {-20.f, 0.f, 0.f}, {-21.f, 0.f, 0.f}, 0},
+                  {"Segment points away from AABB", {-20.f, 0.f, 0.f}, {-21.f, 0.f, 0.f}, -1},
               }},
              {"CrossCellNearestHit",
               {{150, 0, 0}, {-150, 0, 0}},
@@ -414,14 +409,12 @@ INSTANTIATE_TEST_SUITE_P(
                    {-300.f, 0.f, 0.f},
                    {300.f, 0.f, 0.f},
                    1,
-                   {-160.f, 0.f, 0.f},
-                   1},
+                   {-160.f, 0.f, 0.f}},
                   {"Negative trace returns nearest entity in earlier cell",
                    {300.f, 0.f, 0.f},
                    {-300.f, 0.f, 0.f},
-                   1,
-                   {160.f, 0.f, 0.f},
-                   0},
+                   0,
+                   {160.f, 0.f, 0.f}},
               }},
              {"ProductionScale",
               {{-999000, 0, 0}, {999000, 0, 0}},
@@ -430,29 +423,26 @@ INSTANTIATE_TEST_SUITE_P(
                   {"Trace starts on negative production grid boundary",
                    {-1000000.f, 0.f, 0.f},
                    {-990000.f, 0.f, 0.f},
-                   1,
-                   {-1000000.f, 0.f, 0.f},
-                   0},
+                   0,
+                   {-1000000.f, 0.f, 0.f}},
                   {"Trace ends on positive production grid boundary",
                    {990000.f, 0.f, 0.f},
                    {1000000.f, 0.f, 0.f},
                    1,
-                   {998000.f, 0.f, 0.f},
-                   1},
+                   {998000.f, 0.f, 0.f}},
                   {"Trace follows negative production grid boundary",
                    {-1000000.f, -5000.f, 0.f},
                    {-1000000.f, 5000.f, 0.f},
-                   1,
-                   {-1000000.f, -1000.f, 0.f},
-                   0},
+                   0,
+                   {-1000000.f, -1000.f, 0.f}},
                   {"Trace follows positive production grid boundary",
                    {1000000.f, -5000.f, 0.f},
                    {1000000.f, 5000.f, 0.f},
-                   0},
+                   -1},
                   {"Outside trace only touches positive production grid boundary",
                    {1010000.f, 0.f, 0.f},
                    {1000000.f, 0.f, 0.f},
-                   0},
+                   -1},
               },
               grid_dims,
               cell_dims}});
@@ -473,7 +463,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
         {"Trace finds entity in its initial cell",
          initial_location - trace_delta,
          initial_location + trace_delta,
-         1,
+         0,
          {{initial_location.x() - aabb_half_extents.x(), 0.f, 0.f}}},
     }};
     check_traces(fixture, initial_cases);
@@ -484,11 +474,11 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
         {"Moved entity is removed from old cells",
          initial_location - trace_delta,
          initial_location + trace_delta,
-         0},
+         -1},
         {"Moved entity is added to new cells",
          moved_location - trace_delta,
          moved_location + trace_delta,
-         1,
+         0,
          {{moved_location.x() - aabb_half_extents.x(), 0.f, 0.f}}},
     }};
     check_traces(fixture, moved_cases);
@@ -531,7 +521,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
                 trace.start = random_point(trace_extent);
                 trace.end = random_point(trace_extent);
                 if (!is_position_in_bounds({400.f, 400.f, 400.f}, trace.start)) {
-                    trace.expected_hit = 0;
                     continue;
                 }
             }
@@ -549,8 +538,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
                 }
             }
 
-            trace.expected_hit = std::isfinite(nearest_t);
-            if (trace.expected_hit != 0) {
+            if (trace.expected_entity_index != -1) {
                 trace.expected_location = trace.start + (trace.end - trace.start) * nearest_t;
             }
         }
@@ -571,7 +559,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridWideAABB) {
         {"Diagonal trace resolves three-axis multi-cell AABB",
          {{-300.f, -300.f, -300.f}},
          {{300.f, 300.f, 300.f}},
-         1,
+         0,
          {{-160.f, -160.f, -160.f}}},
     }};
     check_traces(wide_fixture, wide_cases);
@@ -590,8 +578,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridSweepSkipsFighter) {
     std::array const ends{Vector3f{200.f, 0.f, 0.f}};
     auto const hits{run_sweeps(fixture, starts, ends, {20.f, 20.f, 20.f})};
     auto const view{hits.const_view()};
-    ASSERT_EQ(TraceHit{1}, view.hits()[0]);
-    EXPECT_EQ(fixture.handles[1], view.entities()[0]);
+    ASSERT_EQ(fixture.handles[1], view.entities()[0]);
     EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - view.locations()[0]), hit_location_tolerance);
 }
 
