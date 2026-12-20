@@ -3,14 +3,25 @@
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
+#include <lispb/evaluator.h>
+#include <lispb/form_id.h>
+#include <lispb/forms.h>
 #include <lispb/indices.h>
+#include <lispb/module_lookups.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
+#include <lispb/reader.h>
+#include <lispb/sources.h>
+#include <lispb/strings.h>
+#include <lispb/tokens.h>
+#include <lispb/value_id.h>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <string>
@@ -19,6 +30,79 @@
 
 namespace lispb {
 namespace {
+
+TEST(Forms, PreservesGlobalIndicesAndKinds) {
+    constexpr FormId first{0, FormKind::List};
+    constexpr FormId last{0xffffff, FormKind::RawLiteral};
+    static_assert(sizeof(FormId) == 4);
+    static_assert(!FormId{}.is_valid() && FormId{}.raw_value() == 0xffffffff);
+    static_assert(first.is_valid() && first.raw_value() == 0);
+    static_assert(last.is_valid() && last.raw_value() == 0x07ffffff);
+    static_assert(last.index() == 0xffffff && last.kind() == FormKind::RawLiteral);
+
+    Strings strings;
+    Diagnostics diagnostics{strings};
+    Sources sources{strings};
+    Tokens tokens;
+    Forms forms;
+    auto const file{sources.add("forms.lispb", R"(() (name 1 2f32 3.0 true "text" #cpp{x}cpp#))")};
+    auto const parsed{read_forms(diagnostics, sources, tokens, forms, file)};
+    ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
+
+    auto const roots{forms.ids(*parsed)};
+    ASSERT_EQ(roots.size(), 2u);
+    EXPECT_EQ(forms.count(), 9u);
+    ASSERT_EQ(roots[0], first);
+    EXPECT_TRUE(forms.children(roots[0]).empty());
+    ASSERT_EQ(roots[1], (FormId{8, FormKind::List}));
+    EXPECT_TRUE(Forms::is_list(roots[1]));
+    EXPECT_FALSE(Forms::is_bare(roots[1]));
+
+    constexpr std::array kinds{FormKind::Symbol,
+                               FormKind::Integer,
+                               FormKind::Float32,
+                               FormKind::Float64,
+                               FormKind::Boolean,
+                               FormKind::String,
+                               FormKind::RawLiteral};
+    auto const children{forms.children(roots[1])};
+    ASSERT_EQ(children.size(), kinds.size());
+    for (std::uint32_t i{}; i < kinds.size(); ++i) {
+        EXPECT_EQ(children[i], (FormId{i + 1, kinds[i]}));
+        EXPECT_FALSE(Forms::is_list(children[i]));
+        EXPECT_EQ(Forms::is_bare(children[i]), kinds[i] == FormKind::Symbol);
+    }
+}
+
+TEST(Evaluator, PreservesQuotedFormHandles) {
+    Strings strings;
+    Diagnostics diagnostics{strings};
+    Sources sources{strings};
+    Tokens tokens;
+    Forms forms;
+    auto const file{sources.add("quotes.lispb", "'name '(name 1)")};
+    auto const parsed{read_forms(diagnostics, sources, tokens, forms, file)};
+    ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
+
+    ModuleLookups lookups;
+    Evaluator evaluator{diagnostics, tokens, forms, lookups};
+    auto const roots{forms.ids(*parsed)};
+    ASSERT_EQ(roots.size(), 2u);
+    constexpr std::array operand_kinds{FormKind::Symbol, FormKind::List};
+    for (std::size_t i{}; i < operand_kinds.size(); ++i) {
+        auto const quote{roots[i]};
+        ASSERT_EQ(forms.children(quote).size(), 2u);
+        auto const operand{forms.child(quote, 1)};
+        EXPECT_EQ(operand.kind(), operand_kinds[i]);
+
+        auto const value{evaluator.evaluate(quote)};
+        ASSERT_TRUE(value) << diagnostics.message(value.error());
+        ASSERT_EQ(value->kind(), ValueKind::Syntax);
+        EXPECT_EQ(value->index(), quote.raw_value());
+        ASSERT_EQ(evaluator.origin(*value), quote);
+        EXPECT_EQ(evaluator.quoted(*value), operand);
+    }
+}
 
 TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     Compiler compiler;
