@@ -16,6 +16,7 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/lexer.h>
+#include <lispb/macro_evaluator.h>
 #include <lispb/output_files.h>
 #include <lispb/parser.h>
 #include <lispb/sources.h>
@@ -93,8 +94,13 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         ASSIGN_OR_RETURN(root_form_spans[row], parser.parse());
     }
 
-    Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    RETURN_IF_ERROR(evaluator.prepare_forms(root_form_spans, module_names));
+    FileBindings bindings;
+    auto definitions{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
+        root_form_spans, bindings, module_names)};
+    RETURN_IF_ERROR(definitions);
+
+    Evaluator evaluator{diagnostics_, tokens, forms, std::move(bindings)};
+    RETURN_IF_ERROR(evaluator.evaluate_definitions(*definitions));
 
     TypeGraph graph;
     cpp::Requests requests;

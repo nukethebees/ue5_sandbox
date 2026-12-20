@@ -3,32 +3,19 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
-#include <lispb/sources.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <concepts>
 #include <limits>
 #include <span>
 #include <utility>
-#include <vector>
 
 namespace lispb {
-
-auto Evaluator::prepare_forms(std::span<FormSpan> root_form_spans,
-                              std::span<StringId const> module_names) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    std::vector<FileBinding> definitions;
-    RETURN_IF_ERROR(bind_macros(root_form_spans, module_names));
-    RETURN_IF_ERROR(expand_macros(root_form_spans, definitions));
-
-    return evaluate_definitions(definitions);
-}
 
 auto Evaluator::evaluate_definitions(std::span<FileBinding const> definitions) -> DiagnosticId {
     using Result = DiagnosticId;
@@ -55,7 +42,7 @@ auto Evaluator::resolve(FileBinding const& binding) -> ErrorOr<ValueId> {
     auto& definition{definitions_[binding.index]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(tokens_, binding.form), sources_.strings().view(binding.name)));
+            forms_.span(tokens_, binding.form), diagnostics_.strings().view(binding.name)));
     }
 
     if (definition.state == DefinitionState::pending) {
@@ -114,7 +101,7 @@ auto Evaluator::string(ValueId id) const -> StringId {
 
 auto Evaluator::quoted(ValueId id) const -> FormId {
     assert(id.kind() == ValueKind::Syntax);
-    return quoted_forms_[id.index()];
+    return forms_.child(origin(id), 1);
 }
 
 auto Evaluator::integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude> {
@@ -160,12 +147,7 @@ auto Evaluator::spelling(ValueId id) const -> std::string {
     std::unreachable();
 }
 
-auto Evaluator::syntax_value(FormId form) -> ValueId {
-    quoted_forms_.push_back(form);
-    return append(ValueKind::Syntax, form, quoted_forms_.size() - 1);
-}
-
-auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId> {
+auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
     auto store_integer = [&](SignedMagnitude n) {
@@ -202,20 +184,13 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
             case TokenKind::Symbol: {
                 auto const name{tokens_.identifier(token)};
 
-                for (auto frame{&scope}; frame; frame = frame->parent) {
-                    auto const found{std::ranges::find(frame->bindings, name, &Binding::name)};
-                    if (found != frame->bindings.end()) {
-                        return ok<Result>(found->value);
-                    }
-                }
-
                 auto const binding{bindings_.lookup(forms_.token_span(tokens_, form).file, name)};
                 if (binding && binding->keyword == LanguageKeyword::Definition) {
                     return resolve(*binding);
                 }
 
                 return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                    forms_.span(tokens_, form), tokens_.text(sources_.strings(), token)));
+                    forms_.span(tokens_, form), tokens_.text(diagnostics_.strings(), token)));
             }
             default:
                 return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
@@ -235,25 +210,13 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
                     forms_.span(tokens_, form)));
-        case LanguageKeyword::ForList:
-            return collect(form, scope);
         case LanguageKeyword::Quote:
-        case LanguageKeyword::Quasiquote: {
             if (count != 2) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
                     forms_.span(tokens_, form)));
             }
 
-            auto operand = forms_.child(form, 1);
-            auto result{operand};
-
-            if (operation != LanguageKeyword::Quote) {
-                ASSIGN_OR_RETURN(result, expand(operand, scope));
-            }
-
-            quoted_forms_.push_back(result);
-            return ok<Result>(append(ValueKind::Syntax, form, quoted_forms_.size() - 1));
-        }
+            return ok<Result>(ValueId{form.value, ValueKind::Syntax});
         case LanguageKeyword::Unquote:
             return err<Result>(diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
                 forms_.span(tokens_, form)));
@@ -265,11 +228,6 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         case LanguageKeyword::Subtract:
         case LanguageKeyword::Multiply:
         case LanguageKeyword::Divide:
-            if (scope.context == EvaluationContext::macro_body) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
-                    forms_.span(tokens_, form)));
-            }
-
             break;
         default:
             return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
@@ -306,7 +264,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         return ok<Result>(store_integer(SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
     }
 
-    auto evaluate_result2{evaluate(forms_.child(form, 1), scope)};
+    auto evaluate_result2{evaluate(forms_.child(form, 1))};
     RETURN_IF_ERROR(evaluate_result2);
     auto first = *evaluate_result2;
     auto type = first.kind();
@@ -321,7 +279,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
             }
 
             for (std::size_t i{2}; i < count; ++i) {
-                auto evaluate_result{evaluate(forms_.child(form, i), scope)};
+                auto evaluate_result{evaluate(forms_.child(form, i))};
                 RETURN_IF_ERROR(evaluate_result);
                 auto const rhs{*evaluate_result};
                 if (rhs.kind() != type) {
@@ -392,7 +350,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
     }
 
     for (std::size_t i{2}; i < count; ++i) {
-        auto evaluate_result3{evaluate(forms_.child(form, i), scope)};
+        auto evaluate_result3{evaluate(forms_.child(form, i))};
         RETURN_IF_ERROR(evaluate_result3);
         auto const rhs{*evaluate_result3};
         if (rhs.kind() != type) {
@@ -434,188 +392,6 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
     }
 
     return ok<Result>(store_integer(n));
-}
-
-auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<ValueId> {
-    using Result = ErrorOr<ValueId>;
-
-    if (forms_.children(form).size() != 3) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedForListPatternSequenceBody>(
-            forms_.span(tokens_, form)));
-    }
-
-    auto const clause{forms_.child(form, 1)};
-    if (forms_.children(clause).size() != 2) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedPatternSequenceInForList>(
-            forms_.span(tokens_, clause)));
-    }
-
-    auto const pattern{forms_.child(clause, 0)};
-    auto const destructure{forms_.is_list(tokens_, pattern)};
-    std::vector<Binding> bindings;
-    auto bind_name = [&](FormId field) -> DiagnosticId {
-        using Result = DiagnosticId;
-        auto const name{tokens_.identifier(forms_.token(field))};
-        if (!forms_.is_bare(tokens_, field) ||
-            std::ranges::contains(bindings, name, &Binding::name)) {
-            return diagnostics_.add<DiagnosticKind::ExpectedADistinctBindingNameInForList>(
-                forms_.span(tokens_, field));
-        }
-
-        RETURN_IF_ERROR(
-            forms_.identifier(diagnostics_, sources_, tokens_, field, "for/list binding"));
-        bindings.push_back({name, {}});
-        return {};
-    };
-
-    if (destructure) {
-        for (auto field : forms_.children(pattern)) {
-            RETURN_IF_ERROR(bind_name(field));
-        }
-    } else {
-        RETURN_IF_ERROR(bind_name(pattern));
-    }
-
-    auto const sequence{forms_.child(clause, 1)};
-    auto value_result{evaluate(sequence, scope)};
-    RETURN_IF_ERROR(value_result);
-    auto const value{*value_result};
-    if (value.kind() != ValueKind::Syntax || !forms_.is_list(tokens_, quoted(value))) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ForListRequiresListSyntax>(
-            forms_.span(tokens_, sequence)));
-    }
-
-    auto const rows{quoted(value)};
-    auto const count{forms_.children(rows).size()};
-    auto const body{forms_.child(form, 2)};
-    std::vector<FormId> results;
-    results.reserve(count);
-
-    for (std::size_t i{}; i < count; ++i) {
-        auto const row{forms_.child(rows, i)};
-        if (destructure &&
-            (!forms_.is_list(tokens_, row) || forms_.children(row).size() != bindings.size())) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::ForListExpectsARowWithFields>(
-                forms_.span(tokens_, row), bindings.size()));
-        }
-
-        for (std::size_t j{}; j < bindings.size(); ++j) {
-            bindings[j].value = syntax_value(destructure ? forms_.child(row, j) : row);
-        }
-
-        auto evaluate_result{evaluate(body, {bindings, &scope, scope.context})};
-        RETURN_IF_ERROR(evaluate_result);
-        results.push_back(materialize(body, *evaluate_result));
-    }
-
-    return ok<Result>(syntax_value(
-        forms_.add_list(tokens_, forms_.token(form), results, forms_.closing_span(tokens_, form))));
-}
-
-auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
-    auto& strings{sources_.strings()};
-    auto const span{forms_.span(tokens_, form)};
-    auto literal = [&](TokenKind kind, std::uint32_t payload) {
-        return forms_.add_leaf(tokens_, tokens_.add(strings, kind, {}, span, {}, payload));
-    };
-
-    switch (value.kind()) {
-        case ValueKind::Syntax:
-            return quoted(value);
-        case ValueKind::String:
-            return forms_.add_leaf(tokens_,
-                                   tokens_.add(strings, TokenKind::String, string(value), span));
-        case ValueKind::Integer:
-            return literal(TokenKind::Integer, tokens_.store_literal(integer(value)));
-        case ValueKind::Float32:
-            return literal(TokenKind::Float32, tokens_.store_literal(float32(value)));
-        case ValueKind::Float64:
-            return literal(TokenKind::Float64, tokens_.store_literal(float64(value)));
-        case ValueKind::Boolean:
-            return literal(TokenKind::Boolean, boolean(value));
-    }
-
-    std::unreachable();
-}
-
-auto Evaluator::expand(FormId form, EvaluationScope const& scope) -> ErrorOr<FormId> {
-    using Result = ErrorOr<FormId>;
-
-    if (!forms_.is_list(tokens_, form)) {
-        return ok<Result>(form);
-    }
-
-    auto const head{forms_.head_keyword(tokens_, form)};
-    auto const count{forms_.children(form).size()};
-
-    if (head == LanguageKeyword::Unquote || head == LanguageKeyword::UnquoteSplicing) {
-        if (count != 2) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
-                forms_.span(tokens_, form)));
-        }
-
-        if (head == LanguageKeyword::UnquoteSplicing) {
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
-                    forms_.span(tokens_, form)));
-        }
-
-        auto const operand{forms_.child(form, 1)};
-        auto id_result{evaluate(operand, scope)};
-        RETURN_IF_ERROR(id_result);
-
-        return ok<Result>(materialize(operand, *id_result));
-    }
-
-    std::vector<FormId> children;
-    bool changed{};
-
-    for (std::size_t i{}; i < count; ++i) {
-        auto child = forms_.child(form, i);
-
-        if (forms_.head_keyword(tokens_, child) == LanguageKeyword::UnquoteSplicing) {
-            if (forms_.children(child).size() != 2) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresOneOperand>(
-                        forms_.span(tokens_, child)));
-            }
-
-            auto evaluate_result{evaluate(forms_.child(child, 1), scope)};
-            RETURN_IF_ERROR(evaluate_result);
-            auto const value{*evaluate_result};
-            if (value.kind() != ValueKind::Syntax || !forms_.is_list(tokens_, quoted(value))) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresListSyntax>(
-                        forms_.span(tokens_, child)));
-            }
-
-            if (!changed) {
-                children.append_range(forms_.children(form).first(i));
-                changed = true;
-            }
-
-            children.append_range(forms_.children(quoted(value)));
-            continue;
-        }
-
-        auto expanded_result{expand(child, scope)};
-        RETURN_IF_ERROR(expanded_result);
-        auto expanded = *expanded_result;
-        if (child != expanded && !changed) {
-            children.reserve(count);
-            children.append_range(forms_.children(form).first(i));
-            changed = true;
-        }
-
-        if (changed) {
-            children.push_back(expanded);
-        }
-    }
-
-    return ok<Result>(
-        changed ? forms_.add_list(
-                      tokens_, forms_.token(form), children, forms_.closing_span(tokens_, form))
-                : form);
 }
 
 auto Evaluator::boolean(FormId const form, std::string_view const purpose) -> ErrorOr<bool> {
