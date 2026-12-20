@@ -20,7 +20,7 @@ auto Evaluator::evaluate_definitions(std::uint32_t count) -> DiagnosticId {
     using Result = DiagnosticId;
 
     definitions_.resize(count);
-    auto const end{bindings_.form.size()};
+    auto const end{module_lookups_.declaration_forms.size()};
     for (auto row{end - count}; row < end; ++row) {
         RETURN_IF_ERROR(resolve(row));
     }
@@ -31,11 +31,12 @@ auto Evaluator::evaluate_definitions(std::uint32_t count) -> DiagnosticId {
 auto Evaluator::resolve(std::size_t row) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
-    auto& definition{definitions_[bindings_.index[row]]};
-    auto const expression{bindings_.form[row]};
+    auto& definition{definitions_[module_lookups_.kind_payload_indices[row]]};
+    auto const expression{module_lookups_.declaration_forms[row]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(tokens_, expression), diagnostics_.strings().view(bindings_.name[row])));
+            forms_.span(tokens_, expression),
+            diagnostics_.strings().view(module_lookups_.names[row])));
     }
 
     if (definition.state == DefinitionState::pending) {
@@ -176,8 +177,8 @@ auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
                 return ok<Result>(store_float64(tokens_.literal_float64(token)));
             case TokenKind::Symbol: {
                 auto const name{tokens_.identifier(token)};
-                auto const row{bindings_.lookup(tokens_, tokens_.span(token).file, name)};
-                if (row && bindings_.keyword[*row] == LanguageKeyword::Definition) {
+                auto const row{module_lookups_.lookup(tokens_, tokens_.span(token).file, name)};
+                if (row && module_lookups_.declaration_kinds[*row] == LanguageKeyword::Definition) {
                     return resolve(*row);
                 }
 

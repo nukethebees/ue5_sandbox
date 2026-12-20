@@ -57,7 +57,7 @@ endfunction()
 lispb_unity_group(syntax
   src/evaluator.cpp
   src/fields.cpp
-  src/file_bindings.cpp
+  src/module_lookups.cpp
   src/lexer.cpp
   src/macro_expansion.cpp
   src/parser.cpp

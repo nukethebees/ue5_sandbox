@@ -1,8 +1,8 @@
 #pragma once
 
 #include <lispb/error_or.h>
-#include <lispb/file_bindings.h>
 #include <lispb/indices.h>
+#include <lispb/module_lookups.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/value_id.h>
@@ -22,7 +22,7 @@ class Evaluator {
         , tokens_{tokens}
         , forms_{forms} {}
 
-    auto bindings() -> FileBindings& { return bindings_; }
+    auto module_lookups() -> ModuleLookups& { return module_lookups_; }
     auto evaluate_definitions(std::uint32_t count) -> DiagnosticId;
     auto evaluate(FormId form) -> ErrorOr<ValueId>;
 
@@ -65,7 +65,7 @@ class Evaluator {
     Diagnostics& diagnostics_;
     Tokens const& tokens_;
     Forms const& forms_;
-    FileBindings bindings_;
+    ModuleLookups module_lookups_;
     std::vector<Definition> definitions_;
 
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax)> origins_;

@@ -11,13 +11,13 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
-#include <lispb/file_bindings.h>
 #include <lispb/forms.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/lexer.h>
 #include <lispb/macro_evaluator.h>
+#include <lispb/module_lookups.h>
 #include <lispb/output_files.h>
 #include <lispb/parser.h>
 #include <lispb/sources.h>
@@ -68,7 +68,7 @@ auto Compiler::process_imports(Tokens const& tokens,
                                Forms const& forms,
                                std::span<FormSpan> root_form_spans,
                                std::span<StringId const> module_names,
-                               FileBindings& bindings) -> DiagnosticId {
+                               ModuleLookups& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto& root_form_span : root_form_spans) {
@@ -97,7 +97,7 @@ auto Compiler::process_imports(Tokens const& tokens,
             for (auto requested : children.subspan(2)) {
                 RETURN_IF_ERROR(
                     forms.identifier(diagnostics_, sources_, tokens, requested, "import name"));
-                bindings.add_import(source, forms.token(requested));
+                module_lookups.add_import(source, forms.token(requested));
             }
 
             ++root_form_span.offset;
@@ -141,11 +141,11 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     }
 
     Evaluator evaluator{diagnostics_, tokens, forms};
-    auto& bindings{evaluator.bindings()};
-    RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, bindings));
+    auto& module_lookups{evaluator.module_lookups()};
+    RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, module_lookups));
 
     auto definition_count{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
-        root_form_spans, bindings)};
+        root_form_spans, module_lookups)};
     RETURN_IF_ERROR(definition_count);
     RETURN_IF_ERROR(evaluator.evaluate_definitions(*definition_count));
 
@@ -156,7 +156,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row])));
     }
 
-    RETURN_IF_ERROR(bindings.check_imports(diagnostics_, tokens, module_names));
+    RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));
 
     S7Exports exports;
     RETURN_IF_ERROR(analysis.analyze(root_form_spans, exports));

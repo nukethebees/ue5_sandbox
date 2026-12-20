@@ -12,7 +12,7 @@
 #include <span>
 
 namespace lispb {
-struct FileBindings;
+struct ModuleLookups;
 
 class Compiler {
   public:
@@ -39,7 +39,7 @@ class Compiler {
                          Forms const& forms,
                          std::span<FormSpan> root_form_spans,
                          std::span<StringId const> module_names,
-                         FileBindings& bindings) -> DiagnosticId;
+                         ModuleLookups& module_lookups) -> DiagnosticId;
 
     void reset_compilation();
 

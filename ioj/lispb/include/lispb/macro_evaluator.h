@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace lispb {
-struct FileBindings;
+struct ModuleLookups;
 
 class MacroEvaluator {
   public:
@@ -25,7 +25,7 @@ class MacroEvaluator {
         , forms_{forms}
         , expansions_{expansions} {}
 
-    [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans, FileBindings& files)
+    [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans, ModuleLookups& module_lookups)
         -> ErrorOr<std::uint32_t>;
 
   private:
@@ -41,15 +41,15 @@ class MacroEvaluator {
     };
 
     auto macro_definition(FormId form) const -> ErrorOr<MacroDefinition>;
-    auto bind_macros(std::span<FormSpan const> root_form_spans, FileBindings& files)
+    auto bind_macros(std::span<FormSpan const> root_form_spans, ModuleLookups& module_lookups)
         -> DiagnosticId;
-    auto expand_form(FileBindings const& files,
+    auto expand_form(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
                      ExpansionId trace,
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
-    auto expand_into(FileBindings const& files,
+    auto expand_into(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
                      ExpansionId& trace,

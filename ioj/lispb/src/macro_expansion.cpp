@@ -1,10 +1,10 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/file_bindings.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/macro_evaluator.h>
 #include <lispb/macro_expansions.h>
+#include <lispb/module_lookups.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -72,8 +72,8 @@ auto MacroEvaluator::macro_definition(FormId form) const -> ErrorOr<MacroDefinit
     return ok<Result>(std::move(result));
 }
 
-auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans, FileBindings& files)
-    -> DiagnosticId {
+auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
+                                 ModuleLookups& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto root_form_span : root_form_spans) {
@@ -95,7 +95,7 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans, File
 
             auto const file{forms_.token_span(tokens_, form).file};
             auto const index{static_cast<std::uint32_t>(macros_.size())};
-            RETURN_IF_ERROR(files.bind(
+            RETURN_IF_ERROR(module_lookups.bind(
                 diagnostics_, tokens_, forms_, file, *name, form, LanguageKeyword::Macro, index));
             macros_.push_back(std::move(*definition));
         }
@@ -104,11 +104,11 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans, File
     return {};
 }
 
-auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, FileBindings& files)
+auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& module_lookups)
     -> ErrorOr<std::uint32_t> {
     using Result = ErrorOr<std::uint32_t>;
 
-    RETURN_IF_ERROR(bind_macros(root_form_spans, files));
+    RETURN_IF_ERROR(bind_macros(root_form_spans, module_lookups));
 
     std::uint32_t count{};
     std::vector<FormId> expanded_ids;
@@ -123,7 +123,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, FileBindings& f
             }
 
             if (kind != LanguageKeyword::Definition) {
-                RETURN_IF_ERROR(expand_form(files, form, 0, {}, expanded_ids, steps));
+                RETURN_IF_ERROR(expand_form(module_lookups, form, 0, {}, expanded_ids, steps));
                 continue;
             }
 
@@ -138,14 +138,14 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, FileBindings& f
             RETURN_IF_ERROR(name);
 
             auto const start{expanded_ids.size()};
-            RETURN_IF_ERROR(expand_form(files, children[2], 0, {}, expanded_ids, steps));
+            RETURN_IF_ERROR(expand_form(module_lookups, children[2], 0, {}, expanded_ids, steps));
             if (expanded_ids.size() != start + 1) {
                 return err<Result>(
                     diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration));
             }
 
             auto const expression{expanded_ids.back()};
-            RETURN_IF_ERROR(files.bind(
+            RETURN_IF_ERROR(module_lookups.bind(
                 diagnostics_, tokens_, forms_, declaration.file, *name, expression, *kind, count));
             ++count;
             expanded_ids.pop_back();
@@ -449,13 +449,13 @@ auto MacroEvaluator::quasiquote(FormId form, std::vector<Binding>& bindings) -> 
                 : form);
 }
 
-auto MacroEvaluator::expand_form(FileBindings const& files,
+auto MacroEvaluator::expand_form(ModuleLookups const& module_lookups,
                                  FormId form,
                                  unsigned depth,
                                  ExpansionId trace,
                                  std::vector<FormId>& output,
                                  std::size_t& steps) -> DiagnosticId {
-    auto const failure{expand_into(files, form, depth, trace, output, steps)};
+    auto const failure{expand_into(module_lookups, form, depth, trace, output, steps)};
     if (failure != DiagnosticId{} && trace != ExpansionId{} &&
         diagnostics_.span(failure).expansion == ExpansionId{}) {
         diagnostics_.set_expansion(failure, trace);
@@ -464,7 +464,7 @@ auto MacroEvaluator::expand_form(FileBindings const& files,
     return failure;
 }
 
-auto MacroEvaluator::expand_into(FileBindings const& files,
+auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
                                  FormId form,
                                  unsigned depth,
                                  ExpansionId& trace,
@@ -506,8 +506,8 @@ auto MacroEvaluator::expand_into(FileBindings const& files,
         auto count{forms_.children(form).size()};
         if (head == LanguageKeyword::Splice) {
             for (std::size_t i{1}; i < count; ++i) {
-                RETURN_IF_ERROR(
-                    expand_form(files, forms_.child(form, i), depth, trace, output, steps));
+                RETURN_IF_ERROR(expand_form(
+                    module_lookups, forms_.child(form, i), depth, trace, output, steps));
             }
 
             return {};
@@ -519,12 +519,13 @@ auto MacroEvaluator::expand_into(FileBindings const& files,
         }
 
         auto const file{forms_.token_span(tokens_, forms_.child(form, 0)).file};
-        auto const row{files.lookup(tokens_, file, name)};
-        if (!row || files.keyword[*row] != LanguageKeyword::Macro) {
+        auto const row{module_lookups.lookup(tokens_, file, name)};
+        if (!row || module_lookups.declaration_kinds[*row] != LanguageKeyword::Macro) {
             break;
         }
 
-        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[files.index[*row]], trace));
+        ASSIGN_OR_RETURN(
+            form, evaluate_macro(form, macros_[module_lookups.kind_payload_indices[*row]], trace));
         ++depth;
     }
 
@@ -532,7 +533,8 @@ auto MacroEvaluator::expand_into(FileBindings const& files,
     auto const start{output.size()};
 
     for (std::size_t i{}; i < count; ++i) {
-        RETURN_IF_ERROR(expand_form(files, forms_.child(form, i), depth, trace, output, steps));
+        RETURN_IF_ERROR(
+            expand_form(module_lookups, forms_.child(form, i), depth, trace, output, steps));
     }
 
     auto const children{std::span{output}.subspan(start)};

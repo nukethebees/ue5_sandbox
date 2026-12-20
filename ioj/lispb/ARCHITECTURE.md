@@ -75,14 +75,14 @@ flowchart TD
     subgraph Local["Compiler::compile locals"]
         Load --> FrontEnd["CompilationFiles, tokens and forms"]
         FrontEnd --> Values["Evaluator"]
-        Values -->|Owns| Bindings["FileBindings"]
+        Values -->|Owns| Lookups["ModuleLookups"]
         FrontEnd --> Prefix["Process leading imports"]
-        Prefix -->|Provider and name token| Bindings
+        Prefix -->|Provider and name token| Lookups
         Prefix -->|Remaining root forms| Macros["Temporary MacroEvaluator"]
-        Macros -->|Register macros and definitions| Bindings
+        Macros -->|Register macros and definitions| Lookups
         Macros -->|Definition count after expansion| Values
         FrontEnd -->|Expanded forms| Analysis["SemanticAnalyzer"]
-        Values -->|File bindings and ordinary evaluation| Analysis
+        Values -->|Module lookups and ordinary evaluation| Analysis
         Analysis --> Graph["TypeGraph"]
         Analysis --> Requests["Bound C++ requests"]
         Analysis --> S7["S7Exports"]

@@ -8,12 +8,12 @@
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
 #include <lispb/fields.h>
-#include <lispb/file_bindings.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
+#include <lispb/module_lookups.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/semantic_indices.h>
@@ -909,7 +909,7 @@ auto SemanticAnalyzer::bind_file(SourceFileId owner, std::span<FormId const> exp
             graph.tagged_unions.tags[type.index()] = tag;
         }
 
-        RETURN_IF_ERROR(evaluator.bindings().bind(
+        RETURN_IF_ERROR(evaluator.module_lookups().bind(
             diagnostics, tokens, forms, owner, *name, form, *word, type.index()));
     }
 
@@ -921,14 +921,15 @@ auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> Erro
 
     auto name{symbol(form, purpose)};
     RETURN_IF_ERROR(name);
-    auto const& bindings{evaluator.bindings()};
-    auto const row{bindings.lookup(tokens, file, *name)};
-    if (!row || !is_type_declaration(bindings.keyword[*row])) {
+    auto const& module_lookups{evaluator.module_lookups()};
+    auto const row{module_lookups.lookup(tokens, file, *name)};
+    if (!row || !is_type_declaration(module_lookups.declaration_kinds[*row])) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    return ok<Result>(type_kind(bindings.keyword[*row]), bindings.index[*row]);
+    return ok<Result>(type_kind(module_lookups.declaration_kinds[*row]),
+                      module_lookups.kind_payload_indices[*row]);
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
@@ -1022,18 +1023,18 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Expo
     graph.finish_registration();
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
 
-    auto const& bindings{evaluator.bindings()};
-    auto const count{bindings.keyword.size()};
+    auto const& module_lookups{evaluator.module_lookups()};
+    auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
-        auto const word{bindings.keyword[row]};
+        auto const word{module_lookups.declaration_kinds[row]};
         if (!is_type_declaration(word)) {
             continue;
         }
 
-        TypeId const type{type_kind(word), bindings.index[row]};
-        file = bindings.file[row];
-        graph.names_[graph.index(type)] = bindings.name[row];
-        RETURN_IF_ERROR(analyze_declaration(type, {bindings.form[row], word}));
+        TypeId const type{type_kind(word), module_lookups.kind_payload_indices[row]};
+        file = module_lookups.owner_modules[row];
+        graph.names_[graph.index(type)] = module_lookups.names[row];
+        RETURN_IF_ERROR(analyze_declaration(type, {module_lookups.declaration_forms[row], word}));
     }
 
     RETURN_IF_ERROR(finalize());
