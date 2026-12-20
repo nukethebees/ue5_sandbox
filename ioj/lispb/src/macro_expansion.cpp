@@ -178,8 +178,8 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
         return form;
     }
 
-    if (form.kind() != FormKind::List) {
-        return forms_.add_leaf(tokens_, forms_.token(form), form.kind(), trace);
+    if (is_leaf(form.kind())) {
+        return forms_.add_leaf(forms_.token(form), form.kind(), trace);
     }
 
     auto const count{forms_.children(form).size()};
@@ -281,7 +281,7 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
                                            forms_.span(tokens_, form),
                                            {},
                                            tokens_.payload(token))};
-            return ok<Result>(forms_.add_leaf(tokens_, literal, form.kind()));
+            return ok<Result>(forms_.add_leaf(literal, form.kind()));
         }
         case FormKind::RawLiteral:
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
@@ -402,7 +402,7 @@ auto MacroEvaluator::collect(FormId form, std::vector<Binding>& bindings) -> Err
 auto MacroEvaluator::quasiquote(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
-    if (form.kind() != FormKind::List) {
+    if (is_leaf(form.kind())) {
         return ok<Result>(form);
     }
 
@@ -505,7 +505,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
                     forms_.token_span(tokens_, form));
         }
 
-        if (form.kind() != FormKind::List) {
+        if (is_leaf(form.kind())) {
             output.push_back(traced_syntax(form, trace));
             return {};
         }

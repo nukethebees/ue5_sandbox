@@ -151,7 +151,6 @@ class Printer {
                FormSpan root_form_span,
                size_t indent,
                size_t column) -> std::string {
-        widths_.resize(forms.count());
         column_ = column;
         size_t cursor{};
 
@@ -248,13 +247,13 @@ class Printer {
     auto measure(Tokens const& tokens, Forms const& forms, lispb::FormId id) -> size_t {
         auto const span{forms.span(tokens, id)};
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
-        size_t width{};
-
-        if (id.kind() != FormKind::List) {
+        if (is_leaf(id.kind())) {
             auto const raw{source_.substr(span.offset, span.end_offset - span.offset)};
-            width = raw.contains('\n') ? unlimited : raw.size();
-        } else if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)};
-                   !prefix.empty()) {
+            return raw.contains('\n') ? unlimited : raw.size();
+        }
+
+        size_t width{};
+        if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)}; !prefix.empty()) {
             auto const operand{forms.child(id, 1)};
             auto const start{span.offset + prefix.size()};
             auto const gap{source_.substr(start, forms.span(tokens, operand).offset - start)};
@@ -285,13 +284,18 @@ class Printer {
             account_gap(span.end_offset - 1);
         }
 
-        widths_[id.index()] = width;
+        auto const index{id.index()};
+        if (index >= list_widths_.size()) {
+            list_widths_.resize(index + 1);
+        }
+
+        list_widths_[index] = width;
         return width;
     }
 
     void compact(Tokens const& tokens, Forms const& forms, lispb::FormId id) {
         auto const span{forms.span(tokens, id)};
-        if (id.kind() != FormKind::List) {
+        if (is_leaf(id.kind())) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
@@ -323,7 +327,7 @@ class Printer {
               size_t indent,
               size_t closings) {
         auto const span{forms.span(tokens, id)};
-        if (id.kind() != FormKind::List) {
+        if (is_leaf(id.kind())) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
@@ -342,7 +346,7 @@ class Printer {
             return;
         }
 
-        if (column_ + widths_[id.index()] + closings <= config_.width) {
+        if (column_ + list_widths_[id.index()] + closings <= config_.width) {
             compact(tokens, forms, id);
             return;
         }
@@ -359,7 +363,7 @@ class Printer {
 
             if (!first && !at_start()) {
                 if ((import_list && child != children[1]) || child.kind() == FormKind::List ||
-                    column_ + 1 + widths_[child.index()] > config_.width) {
+                    column_ + 1 + measure(tokens, forms, child) > config_.width) {
                     line();
                 } else {
                     append(" ");
@@ -385,7 +389,7 @@ class Printer {
     View newline_;
     std::string out_;
     size_t column_{};
-    std::vector<size_t> widths_;
+    std::vector<size_t> list_widths_;
 };
 
 auto render(Diagnostics& diagnostics,

@@ -8,7 +8,6 @@
 #include <lispb/syntax_indices.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -20,10 +19,7 @@ class Strings;
 
 class Forms {
   public:
-    [[nodiscard]] auto count() const -> std::uint32_t;
-    [[nodiscard]] auto
-        add_leaf(Tokens const& tokens, TokenId token, FormKind kind, ExpansionId expansion = {})
-            -> FormId;
+    [[nodiscard]] auto add_leaf(TokenId token, FormKind kind, ExpansionId expansion = {}) -> FormId;
     [[nodiscard]] auto add_list(Tokens const& tokens,
                                 TokenId token,
                                 std::span<FormId const> children,
@@ -70,16 +66,13 @@ class Forms {
         -> ErrorOr<LanguageKeyword>;
 
   private:
-    [[nodiscard]] auto add_form(TokenId token,
-                                FormKind kind,
-                                FormSpan children,
-                                SourceByteOffset form_end_offset,
-                                ExpansionId expansion) -> FormId;
+    std::vector<TokenId> leaf_tokens_;
+    std::vector<ExpansionId> leaf_expansions_;
 
-    std::vector<TokenId> form_tokens_;
-    std::vector<FormSpan> form_child_spans_;
-    std::vector<SourceByteOffset> form_end_offsets_;
-    std::vector<ExpansionId> form_expansions_;
+    std::vector<TokenId> list_tokens_;
+    std::vector<ExpansionId> list_expansions_;
+    std::vector<FormSpan> list_child_spans_;
+    std::vector<SourceByteOffset> list_end_offsets_;
 
     std::vector<FormId> form_ids_;
 };

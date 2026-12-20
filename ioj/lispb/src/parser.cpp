@@ -101,13 +101,12 @@ auto Parser::form() -> ErrorOr<FormId> {
 
         auto const opening{tokens_.add(strings_, TokenKind::LeftParenthesis, text, span)};
         auto head{forms_.add_leaf(
-            tokens_,
             tokens_.add(strings_, TokenKind::Symbol, text, span, {}, tokens_.payload(token)),
             FormKind::Symbol)};
         if (kind == TokenKind::PropertyPrefix) {
             auto const quote{strings_.intern(to_serialized_string(LanguageKeyword::Quote))};
-            auto const symbol{forms_.add_leaf(
-                tokens_, tokens_.add(strings_, TokenKind::Symbol, quote, span), FormKind::Symbol)};
+            auto const symbol{forms_.add_leaf(tokens_.add(strings_, TokenKind::Symbol, quote, span),
+                                              FormKind::Symbol)};
             head = forms_.add_list(tokens_, opening, std::array{symbol, head}, span);
         }
 
@@ -116,7 +115,7 @@ auto Parser::form() -> ErrorOr<FormId> {
     }
 
     if (kind != TokenKind::LeftParenthesis) {
-        return ok<Result>(forms_.add_leaf(tokens_, token, leaf_kind(kind)));
+        return ok<Result>(forms_.add_leaf(token, leaf_kind(kind)));
     }
 
     auto const child_begin{children_.size()};
