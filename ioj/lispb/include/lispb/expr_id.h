@@ -9,6 +9,7 @@
 
 #include <cassert>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 namespace lispb {
 using ExprKindUnderlying = std::uint8_t;
@@ -88,3 +89,9 @@ struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 2
 };
 static_assert(ioj::valid_packed_value_layout<ExprId>());
 } // namespace lispb
+namespace ioj {
+template <>
+[[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
+    return 1ULL;
+}
+} // namespace ioj
