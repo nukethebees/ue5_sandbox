@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/packed_value.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
@@ -13,35 +12,8 @@
 #include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
-#include <cassert>
-#include <compare>
 #include <cstddef>
-#include <cstdint>
 namespace ioj::sim {
-struct TraceHit : PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{}> {
-  public:
-    using Base = PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{}>;
-    using packed_integer_tag = packed::ScalarTag;
-    using value_type = std::uint8_t;
-    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-    constexpr TraceHit() noexcept = default;
-    constexpr explicit TraceHit(value_type const value) noexcept
-        : Base{packed_pack<decltype(value_layout)>(value)} {
-        assert((is_valid_value(value)));
-    }
-    [[nodiscard]] constexpr auto operator<=>(TraceHit const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return value <= value_layout.value_mask;
-    }
-    [[nodiscard]] constexpr value_type value() const noexcept {
-        return extract<decltype(value_layout)>();
-    }
-    constexpr void set_value(value_type const value) noexcept {
-        assert((is_valid_value(value)));
-        insert<decltype(value_layout)>(value);
-    }
-};
-static_assert(valid_packed_value_layout<TraceHit>());
 namespace trace_hits {
 struct Schema;
 struct View;
@@ -49,14 +21,14 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::
-    SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>, EntityId, TraceHit>;
+using Columns =
+    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
+                                      EntityId>;
 using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto entities(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto hits(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
@@ -70,15 +42,11 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_ys_column{1ULL};
     static constexpr std::size_t locations_zs_column{2ULL};
     static constexpr std::size_t entities_column{3ULL};
-    static constexpr std::size_t hits_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.locations()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    source.entities(),
-                    source.hits());
+        return func(
+            locations_view.xs(), locations_view.ys(), locations_view.zs(), source.entities());
     }
 };
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
@@ -92,10 +60,9 @@ struct CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace trace_hits
-// Columns (3 logical, 5 physical):
+// Columns (2 logical, 4 physical):
 // locations: Vector3f (3 x float)
 // entities: ioj::sim::EntityId
-// hits: ioj::sim::TraceHit
 struct TraceHits
     : soa_storage_detail::OwnerRowOperations<
           TraceHits,
