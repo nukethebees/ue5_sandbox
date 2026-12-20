@@ -5,9 +5,9 @@
 
 #include "ioj/math_types.h"
 #include "ioj/sim/collision/cell_coord.h"
-namespace ioj::sim::collision {
+namespace ioj::sim {
 struct CollisionGridSpec {
     CellCoord dimensions;
     Vector3f cell_dimensions;
 };
-} // namespace ioj::sim::collision
+} // namespace ioj::sim

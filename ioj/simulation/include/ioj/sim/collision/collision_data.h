@@ -18,7 +18,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
-namespace ioj::sim::collision {
+namespace ioj::sim {
 struct CellIndex : PackedValueBase<CellIndex, PackedStorage<std::uint32_t, 32>{}> {
   public:
     using Base = PackedValueBase<CellIndex, PackedStorage<std::uint32_t, 32>{}>;
@@ -102,7 +102,7 @@ struct Schema
     auto xs(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto ys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto zs(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    using equivalent_type = ioj::sim::collision::CellCoord;
+    using equivalent_type = ioj::sim::CellCoord;
     equivalent_type operator[](this auto const& self, std::uint32_t index) {
         assert((index < self.num()));
         auto const& columns{self.view()};
@@ -228,8 +228,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (5 logical, 13 physical):
 // min_points: Vector3f (3 x float)
 // max_points: Vector3f (3 x float)
-// min_cells: ioj::sim::collision::CellCoord (3 x std::int32_t)
-// max_cells: ioj::sim::collision::CellCoord (3 x std::int32_t)
+// min_cells: ioj::sim::CellCoord (3 x std::int32_t)
+// max_cells: ioj::sim::CellCoord (3 x std::int32_t)
 // entity_ids: ioj::sim::EntityId
 struct EntityCellData
     : soa_storage_detail::OwnerRowOperations<
@@ -299,4 +299,4 @@ struct WorldAabbs
           soa::Owner<world_aabbs::CompactView, world_aabbs::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-} // namespace ioj::sim::collision
+} // namespace ioj::sim
