@@ -46,7 +46,12 @@ TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
         {{-1000.f, 0.f, 0.f}}, {{1000.f, 0.f, 0.f}}, {{1000.f, 1000.f, 0.f}}};
     std::vector<Team> const teams{Team::Blue, Team::Red, Team::Red};
     add_worldless_turrets(data, locations, teams, 0);
-    data.runtime.collision.static_bounds.add({{-100.f, -300.f, -3000.f}}, {{100.f, 300.f, 3000.f}});
+
+    auto& bounds{data.runtime.collision.entity_bounds};
+    bounds.set_centre(EntityType::Mine, {});
+    bounds.set_half_extents(EntityType::Mine, {100.f, 300.f, 3000.f});
+    data.runtime.mine_positions = {{0.f, 0.f, 0.f}};
+
     tests::WorldlessSimulationTest harness{std::move(data).compile()};
 
     harness.simulation().start();

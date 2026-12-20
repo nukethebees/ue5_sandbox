@@ -38,7 +38,7 @@ class ModuleFixture {
 };
 
 inline constexpr std::string_view level_imports{R"(
-(import "Libraries/constructors.scm" level entity camera level-completed mine-placement minefield world-aabb)
+(import "Libraries/constructors.scm" level entity camera level-completed mine-placement minefield)
 (import "Libraries/records.scm" copy-with record-ref record-set!)
 (import "Libraries/logic.scm" logic on initially timer timer-elapsed start-timer stop win change-points
   all-of any-of not-of xor-of entity-destroyed entity-kills-reached entity-reached-position

@@ -59,7 +59,6 @@ using namespace player_flight_tests;
 TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
     auto data{make_data().compile()};
     data.mine_positions = {{10000, 0, 0}, {10005, 0, 0}, {14000, 0, 0}, {18000, 0, 0}};
-    data.collision.static_bounds.add({9990, -10, -10}, {10010, 10, 10});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
@@ -198,12 +197,12 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
     fire(ShipLaserMode::Single, Input::FireSecondaryPressed, 30.f);
 }
 
-TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
-    auto data{make_data().compile()};
-    data.collision.static_bounds.add({810, -100, -100}, {850, 100, 100});
+TEST(PlayerFlight, MissileDetonatesOnCapitalShipDuringMultiTickAdvance) {
+    auto data{make_data()};
+    add_capital_spawn(data, {833, 0, 0}, Team::Red, 999.f);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
@@ -218,10 +217,9 @@ TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
     EXPECT_NEAR(events.explosions[0].location.x(), origin + 50000.f / 60.f, 0.01f);
 }
 
-TEST(PlayerFlight, MissileExpirySchedulesBlastBeforeScenery) {
+TEST(PlayerFlight, MissileExpirySchedulesBlastWithoutContact) {
     auto data{make_data().compile()};
     data.missiles.lifetime = PositiveFinite<float>{0.01f};
-    data.collision.static_bounds.add({1600, -100, -100}, {1700, 100, 100});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};

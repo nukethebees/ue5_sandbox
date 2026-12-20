@@ -577,72 +577,22 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridWideAABB) {
     check_traces(wide_fixture, wide_cases);
 }
 
-TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
-    Vector3f const dynamic_location{{100.f, 0.f, 0.f}};
-    Vector3f const half_extents{{10.f, 10.f, 10.f}};
-    std::array<Vector3f, 1> const dynamic_locations{{dynamic_location}};
-    TraceFixture fixture{dynamic_locations, tests::make_uniform_bounds(half_extents)};
+TEST(WorldlessSpaceGameSimulation, CollisionUniformGridSweepSkipsFighter) {
+    std::array<Vector3f, 2> const locations{{{-100.f, 0.f, 0.f}, {100.f, 0.f, 0.f}}};
+    std::array const types{EntityType::Fighter, EntityType::CapitalShip};
+    TraceFixture fixture{locations,
+                         tests::make_uniform_bounds({10.f, 10.f, 10.f}),
+                         trace_grid_dims,
+                         trace_cell_dims,
+                         types};
 
-    auto set_static_aabb{[&fixture](Vector3f const min_point, Vector3f const max_point) {
-        WorldAabbs static_aabbs;
-        static_aabbs.add(min_point, max_point);
-        fixture.queries.set_static_collision(std::move(static_aabbs));
-    }};
-    std::array<Vector3f, 1> const starts{{{{-200.f, 0.f, 0.f}}}};
-    std::array<Vector3f, 1> const ends{{{{200.f, 0.f, 0.f}}}};
-
-    set_static_aabb({{-60.f, -10.f, -10.f}}, {{-40.f, 10.f, 10.f}});
-    auto static_hits{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(TraceHit{1}, static_hits.const_view().hits()[0]) << "Static AABB is traceable";
-    EXPECT_TRUE(!static_hits.const_view().entities()[0].is_valid())
-        << "Static hit has no dynamic entity";
-    EXPECT_LE(size(Vector3f{{-60.f, 0.f, 0.f}} - static_hits.const_view().locations()[0]),
-              hit_location_tolerance)
-        << "Static hit reports nearest entry point";
-
-    set_static_aabb({{-60.f, 100.f, -10.f}}, {{-40.f, 120.f, 10.f}});
-    std::array<Vector3f, 1> const offset_starts{{{{-200.f, 80.f, 0.f}}}};
-    std::array<Vector3f, 1> const offset_ends{{{{200.f, 80.f, 0.f}}}};
-    auto const offset_hits{run_traces(fixture, offset_starts, offset_ends)};
-    EXPECT_EQ(TraceHit{0}, offset_hits.const_view().hits()[0])
-        << "Offset line misses static geometry";
-    auto const sweep_hits{
-        run_sweeps(fixture, offset_starts, offset_ends, Vector3f{{20.f, 20.f, 20.f}})};
-    EXPECT_EQ(TraceHit{1}, sweep_hits.const_view().hits()[0])
-        << "AABB sweep detects static geometry";
-    EXPECT_LE(size(Vector3f{{-80.f, 80.f, 0.f}} - sweep_hits.const_view().locations()[0]),
-              hit_location_tolerance)
-        << "AABB sweep reports expanded entry point";
-
-    std::array<Vector3f, 1> const fighter_locations{{{{-100.f, 0.f, 0.f}}}};
-    std::array<EntityType, 1> const fighter_types{{EntityType::Fighter}};
-    TraceFixture fighter_fixture{fighter_locations,
-                                 tests::make_uniform_bounds(half_extents),
-                                 trace_grid_dims,
-                                 trace_cell_dims,
-                                 fighter_types};
-    WorldAabbs blocked_static_aabbs;
-    blocked_static_aabbs.add({{50.f, -10.f, -10.f}}, {{70.f, 10.f, 10.f}});
-    fighter_fixture.queries.set_static_collision(std::move(blocked_static_aabbs));
-
-    auto const static_geometry_hits{
-        run_sweeps(fighter_fixture, starts, ends, Vector3f{{20.f, 20.f, 20.f}})};
-    EXPECT_EQ(TraceHit{1}, static_geometry_hits.const_view().hits()[0])
-        << "Static geometry remains after fighter exclusion";
-    EXPECT_TRUE(!static_geometry_hits.const_view().entities()[0].is_valid())
-        << "Fighter exclusion returns the static obstacle";
-
-    set_static_aabb({{-60.f, -10.f, -10.f}}, {{-40.f, 10.f, 10.f}});
-    fixture.owners.refresh(fixture.queries);
-    auto const rebuilt_static_hits{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(TraceHit{1}, rebuilt_static_hits.const_view().hits()[0]);
-    EXPECT_FALSE(rebuilt_static_hits.const_view().entities()[0].is_valid())
-        << "Static geometry survives dynamic rebuild";
-
-    set_static_aabb({{140.f, -10.f, -10.f}}, {{160.f, 10.f, 10.f}});
-    auto const dynamic_hits{run_traces(fixture, starts, ends)};
-    EXPECT_EQ(fixture.handles[0], dynamic_hits.const_view().entities()[0])
-        << "Closer dynamic geometry wins over static geometry";
+    std::array const starts{Vector3f{-200.f, 0.f, 0.f}};
+    std::array const ends{Vector3f{200.f, 0.f, 0.f}};
+    auto const hits{run_sweeps(fixture, starts, ends, {20.f, 20.f, 20.f})};
+    auto const view{hits.const_view()};
+    ASSERT_EQ(TraceHit{1}, view.hits()[0]);
+    EXPECT_EQ(fixture.handles[1], view.entities()[0]);
+    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - view.locations()[0]), hit_location_tolerance);
 }
 
 }
