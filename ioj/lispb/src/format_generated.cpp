@@ -4,7 +4,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/text_artifact.h>
+#include <lispb/output_files.h>
 
 #include <algorithm>
 #include <atomic>
@@ -16,7 +16,6 @@
 #include <fstream>
 #include <ios>
 #include <memory>
-#include <span>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -232,7 +231,7 @@ auto run_formatter(Diagnostics& diagnostics,
 }
 
 auto format_generated(Diagnostics& diagnostics,
-                      std::span<TextArtifact const> files,
+                      OutputFiles const& files,
                       std::filesystem::path const& project_root)
     -> ErrorOr<std::vector<std::string>> {
     using Result = ErrorOr<std::vector<std::string>>;
@@ -244,12 +243,11 @@ auto format_generated(Diagnostics& diagnostics,
 
     std::vector<std::unique_ptr<FormatTemporary>> temporaries;
     std::vector<FormatBatch> batches;
-    auto const file_count{files.size()};
+    auto const file_count{files.paths.size()};
     temporaries.reserve(file_count);
 
     for (std::size_t index{}; index < file_count; ++index) {
-        auto const& file{files[index]};
-        auto const destination{project_root / file.path};
+        auto const destination{project_root / files.paths[index]};
         auto style_result{style_path(diagnostics, destination)};
         RETURN_IF_ERROR(style_result);
         auto const style{std::move(*style_result)};
@@ -266,7 +264,7 @@ auto format_generated(Diagnostics& diagnostics,
         RETURN_IF_ERROR(temporary->create(diagnostics));
 
         std::ofstream output{temporary->path(), std::ios::binary};
-        auto const& content{file.content};
+        auto const& content{files.contents[index]};
         output.write(content.data(), static_cast<std::streamsize>(content.size()));
         output.close();
         if (!output) {

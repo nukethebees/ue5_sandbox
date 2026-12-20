@@ -4,9 +4,9 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/output_files.h>
 #include <lispb/path_utils.h>
 #include <lispb/publication_options.h>
-#include <lispb/text_artifact.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -15,7 +15,6 @@
 #include <fstream>
 #include <optional>
 #include <set>
-#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -217,19 +216,18 @@ auto write_file_atomically(Diagnostics& diagnostics,
 
 } // namespace
 
-auto compare_artifacts(Diagnostics& diagnostics,
-                       std::span<TextArtifact const> artifacts,
-                       PublicationOptions const& options)
-    -> ErrorOr<std::vector<OutdatedArtifact>> {
-    using Result = ErrorOr<std::vector<OutdatedArtifact>>;
+auto compare_files(Diagnostics& diagnostics,
+                   OutputFiles const& files,
+                   PublicationOptions const& options) -> ErrorOr<std::vector<OutdatedFile>> {
+    using Result = ErrorOr<std::vector<OutdatedFile>>;
 
-    std::vector<OutdatedArtifact> outdated;
+    std::vector<OutdatedFile> outdated;
     std::set<std::string> selected;
 
-    auto const count{artifacts.size()};
+    auto const count{files.paths.size()};
     for (std::size_t index{}; index < count; ++index) {
-        auto const& artifact{artifacts[index]};
-        auto relative{safe_relative_output_path(diagnostics, artifact.path, options.path_base)};
+        auto relative{
+            safe_relative_output_path(diagnostics, files.paths[index], options.path_base)};
         RETURN_IF_ERROR(relative);
 
         if (!selected.insert(output_path_key(*relative)).second) {
@@ -242,7 +240,7 @@ auto compare_artifacts(Diagnostics& diagnostics,
 
         auto current{read_file(diagnostics, destination)};
         RETURN_IF_ERROR(current);
-        if (*current != artifact.content) {
+        if (*current != files.contents[index]) {
             outdated.push_back({index, std::move(*relative)});
         }
     }
@@ -250,18 +248,17 @@ auto compare_artifacts(Diagnostics& diagnostics,
     return ok<Result>(std::move(outdated));
 }
 
-auto publish(Diagnostics& diagnostics,
-             std::span<TextArtifact const> artifacts,
-             PublicationOptions const& options) -> DiagnosticId {
+auto publish(Diagnostics& diagnostics, OutputFiles const& files, PublicationOptions const& options)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto outdated{compare_artifacts(diagnostics, artifacts, options)};
+    auto outdated{compare_files(diagnostics, files, options)};
     RETURN_IF_ERROR(outdated);
 
     auto const& root{options.output_root};
     for (auto const& output : *outdated) {
         RETURN_IF_ERROR(write_file_atomically(
-            diagnostics, root / output.relative, artifacts[output.index].content, root));
+            diagnostics, root / output.relative, files.contents[output.index], root));
     }
 
     return {};

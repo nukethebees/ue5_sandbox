@@ -5,7 +5,6 @@
 #include "semantic_analysis.h"
 #include "validation.h"
 
-#include <lispb/compilation.h>
 #include <lispb/compilation_files.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
@@ -16,6 +15,7 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/lexer.h>
+#include <lispb/output_files.h>
 #include <lispb/parser.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
@@ -67,8 +67,8 @@ void Compiler::reset_compilation() {
 }
 
 auto Compiler::compile(std::span<std::filesystem::path const> sources,
-                       std::filesystem::path const& path_base) -> ErrorOr<Compilation> {
-    using Result = ErrorOr<Compilation>;
+                       std::filesystem::path const& path_base) -> ErrorOr<OutputFiles> {
+    using Result = ErrorOr<OutputFiles>;
     reset_compilation();
 
     assert(sources.size() <= std::numeric_limits<std::uint32_t>::max());
@@ -118,20 +118,21 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     auto const headers{lowerer.lower_modules(std::move(*output), exports)};
     RETURN_IF_ERROR(headers);
 
-    Compilation compilation;
     cpp::ModuleRenderer renderer{diagnostics_, ir};
-    ASSIGN_OR_RETURN(compilation.artifacts, renderer.render_files(*headers));
+    auto rendered{renderer.render_files(*headers)};
+    RETURN_IF_ERROR(rendered);
 
     cpp::FileFormatter formatter{diagnostics_, path_base};
-    RETURN_IF_ERROR(formatter.format_files(compilation.artifacts));
+    RETURN_IF_ERROR(formatter.format_files(*rendered));
 
     if (exports.constructors_path.value) {
         auto constructors{scheme_constructors(diagnostics_, graph, exports)};
         RETURN_IF_ERROR(constructors);
-        compilation.artifacts.push_back(
-            {strings_.view(exports.constructors_path), std::move(*constructors)});
+
+        rendered->paths.emplace_back(strings_.view(exports.constructors_path));
+        rendered->contents.push_back(std::move(*constructors));
     }
 
-    return ok<Result>(std::move(compilation));
+    return rendered;
 }
 }

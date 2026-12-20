@@ -17,11 +17,11 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/output_files.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
-#include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>
@@ -31,7 +31,6 @@
 #include <set>
 #include <span>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -175,12 +174,14 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
 }
 
 auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
-    -> ErrorOr<std::vector<TextArtifact>> {
-    using Result = ErrorOr<std::vector<TextArtifact>>;
+    -> ErrorOr<OutputFiles> {
+    using Result = ErrorOr<OutputFiles>;
 
-    std::vector<TextArtifact> result;
+    OutputFiles result;
+    result.paths.reserve(files.size());
+    result.contents.reserve(files.size());
+
     std::set<std::string> paths;
-    result.reserve(files.size());
     CppRenderer renderer{ir, diagnostics};
 
     for (auto const& file : files) {
@@ -192,24 +193,18 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
 
         auto render_result{renderer.render(file)};
         RETURN_IF_ERROR(render_result);
-        result.push_back({std::move(path), std::move(*render_result)});
+
+        result.paths.push_back(std::move(path));
+        result.contents.push_back(std::move(*render_result));
     }
 
     return ok<Result>(std::move(result));
 }
 
-auto FileFormatter::format_files(std::span<TextArtifact> files) -> DiagnosticId {
+auto FileFormatter::format_files(OutputFiles& files) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto formatted_result{detail::format_generated(diagnostics, files, project_root)};
-    RETURN_IF_ERROR(formatted_result);
-    auto formatted{std::move(*formatted_result)};
-    auto const count{files.size()};
-
-    for (std::size_t index{}; index < count; ++index) {
-        files[index].content = std::move(formatted[index]);
-    }
-
+    ASSIGN_OR_RETURN(files.contents, detail::format_generated(diagnostics, files, project_root));
     return {};
 }
 

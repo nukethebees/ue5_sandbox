@@ -1,11 +1,10 @@
 #pragma once
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
-#include <lispb/text_artifact.h>
+#include <lispb/output_files.h>
 
 #include <filesystem>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace lispb {
@@ -30,14 +29,13 @@ struct ModuleRenderer {
     Diagnostics& diagnostics;
     CppIR const& ir;
 
-    auto render_files(std::span<CppFileDefinition const> files)
-        -> ErrorOr<std::vector<TextArtifact>>;
+    auto render_files(std::span<CppFileDefinition const> files) -> ErrorOr<OutputFiles>;
 };
 
 struct FileFormatter {
     Diagnostics& diagnostics;
     std::filesystem::path const& project_root;
 
-    auto format_files(std::span<TextArtifact> files) -> DiagnosticId;
+    auto format_files(OutputFiles& files) -> DiagnosticId;
 };
 }

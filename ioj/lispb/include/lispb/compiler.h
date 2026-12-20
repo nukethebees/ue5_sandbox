@@ -1,9 +1,9 @@
 #pragma once
-#include <lispb/compilation.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/macro_expansions.h>
+#include <lispb/output_files.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 
@@ -26,7 +26,7 @@ class Compiler {
     auto expansions() -> MacroExpansions& { return expansions_; }
     auto expansions() const -> MacroExpansions const& { return expansions_; }
     auto compile(std::span<std::filesystem::path const> sources,
-                 std::filesystem::path const& path_base) -> ErrorOr<Compilation>;
+                 std::filesystem::path const& path_base) -> ErrorOr<OutputFiles>;
 
   private:
     auto load_files(std::span<StringId> module_names,
