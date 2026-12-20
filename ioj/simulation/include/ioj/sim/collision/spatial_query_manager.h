@@ -38,7 +38,6 @@ struct EntityTables;
 
 struct CollisionInitData {
     EntityAABBs entity_bounds{};
-    WorldAabbs static_bounds{};
     ValidCollisionGridSpec grid_spec{{{400, 400, 5}, {5000.f, 5000.f, 20000.f}}};
     OverlapResponseConfig overlap_response{};
 };
@@ -135,16 +134,12 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Collision and spatial-index lifecycle
     /* **************************************** */
-    void set_static_collision(
-        WorldAabbs bounds, std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
     void refresh_spatial_index(EntityTables const& tables);
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.
     auto entity_collision_bounds() const -> EntityCellData::CompactConstView;
-    auto static_collision_bounds() const -> WorldAabbs::CompactConstView;
   private:
-    using AabbIndex = std::uint16_t;
     using CellEntryOffset = std::uint32_t;
     using CellEntryCount = std::uint16_t;
 
@@ -170,12 +165,6 @@ struct SpatialQueryManager {
                                    std::span<EntityId> out_entities,
                                    IncludeEntity&& include_entity) const -> std::uint32_t;
     auto cell_entities(CellCoord cell_coord) const -> std::span<EntityId const>;
-
-    /* **************************************** */
-    // Static grid
-    /* **************************************** */
-    [[nodiscard]] auto static_aabb_indices_for_cell(CellIndex cell_index) const noexcept
-        -> std::span<AabbIndex const>;
 
     /* **************************************** */
     // Entity grid and overlaps
@@ -209,13 +198,5 @@ struct SpatialQueryManager {
     WorldAabbs dynamic_aabbs_;
 
     EntityCellData entity_cell_data_;
-
-    /* **************************************** */
-    // Static geometry
-    /* **************************************** */
-    WorldAabbs static_aabbs_;
-
-    std::pmr::vector<std::uint32_t> static_cell_offsets_;
-    std::pmr::vector<AabbIndex> static_aabb_indices_;
 };
 }

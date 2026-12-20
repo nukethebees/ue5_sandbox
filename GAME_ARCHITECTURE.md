@@ -122,7 +122,7 @@ flowchart TD
     G --> P["phase_memory()"]
     L --> E[Entity tables, collision grid and frame events]
     T --> I[Fire and removal indices shared across phases]
-    P --> S[Static-grid build and spatial query scratch]
+    P --> S[Spatial query scratch]
 ```
 
 ## Settings and configuration
@@ -274,7 +274,7 @@ flowchart TD
 flowchart TD
     Launcher[Launch request] -->|next tick| Move[Integrate straight-line missile motion]
     Move --> Overlap[Check every indexed entity for overlaps each tick]
-    Overlap --> Contact["One hit per distinct overlapping entity<br/>plus one hit for any static overlap"]
+    Overlap --> Contact[One hit per distinct overlapping entity]
     Contact --> Queue[Damage queue]
     Laser[Laser hit] --> Queue
     Expiry[120 seconds in simulation ticks] --> Queue

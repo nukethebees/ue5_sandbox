@@ -382,10 +382,7 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
     , dynamic_non_empty_cell_indices_{&memory}
     , dynamic_entities_{&memory}
     , dynamic_aabbs_{memory}
-    , entity_cell_data_{memory}
-    , static_aabbs_{memory}
-    , static_cell_offsets_{std::size_t{num_cells(spec).value()} + 1, &memory}
-    , static_aabb_indices_{&memory} {
+    , entity_cell_data_{memory} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = get_entity_radius(entity_bounds, type);
     }
@@ -434,10 +431,7 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 
     auto const spec{grid_spec()};
     auto const max_cell_coord{spec.dimensions - 1};
-    auto const static_aabbs{static_aabbs_.const_view()};
     auto const entity_aabbs{dynamic_aabbs_.const_view()};
-    auto const static_min_points{static_aabbs.min_points().resolve()};
-    auto const static_max_points{static_aabbs.max_points().resolve()};
     auto const entity_min_points{entity_aabbs.min_points().resolve()};
     auto const entity_max_points{entity_aabbs.max_points().resolve()};
 
@@ -510,17 +504,6 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
                         nearest_t = hit_t;
                         nearest_entity = id;
                     }
-                }
-            }
-
-            auto const static_indices{static_aabb_indices_for_cell(
-                CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
-            for (auto const static_index : static_indices) {
-                auto const hit_t{
-                    query_aabb(static_min_points[static_index], static_max_points[static_index])};
-                if (hit_t < nearest_t) {
-                    nearest_t = hit_t;
-                    nearest_entity = EntityId{};
                 }
             }
         }};
@@ -647,91 +630,6 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
 /* **************************************** */
 // Collision and spatial-index lifecycle
 /* **************************************** */
-void SpatialQueryManager::set_static_collision(WorldAabbs bounds,
-                                               std::pmr::memory_resource& scratch) {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::rebuild_static_grid");
-
-    static_aabbs_ = std::move(bounds);
-    std::ranges::fill(static_cell_offsets_, 0u);
-
-    auto const spec{spec_.get()};
-    auto const row_stride{spec.dimensions.x()};
-    auto const plane_stride{row_stride * spec.dimensions.y()};
-
-    auto const aabbs{static_aabbs_.const_view()};
-    auto const aabb_count{aabbs.num()};
-    auto const min_points{aabbs.min_points().resolve()};
-    auto const max_points{aabbs.max_points().resolve()};
-
-    // Count AABB/cell membership and validate covered bounds.
-    for (std::uint32_t aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
-        auto const min_point{min_points[aabb_index]};
-        auto const max_point{max_points[aabb_index]};
-        auto const [min_cell, max_cell]{to_cell_coord_bounds(spec, min_point, max_point)};
-        if (!is_cell_coord_in_bounds(spec, min_cell) || !is_cell_coord_in_bounds(spec, max_cell)) {
-            fatal_error("Static AABB maps outside the collision grid");
-        }
-
-        auto plane_index{min_cell.x() + min_cell.y() * row_stride + min_cell.z() * plane_stride};
-        auto const max_x{max_cell.x()};
-        auto const max_y{max_cell.y()};
-        auto const max_z{max_cell.z()};
-        for (auto z{min_cell.z()}; z <= max_z; ++z) {
-            auto row_index{plane_index};
-            for (auto y{min_cell.y()}; y <= max_y; ++y) {
-                auto cell_index{row_index};
-                for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                    ++static_cell_offsets_[static_cast<std::size_t>(cell_index) + 1];
-                }
-                row_index += row_stride;
-            }
-            plane_index += plane_stride;
-        }
-    }
-
-    std::uint64_t membership_count{};
-    for (auto& offset : static_cell_offsets_) {
-        membership_count += offset;
-        assert(std::in_range<std::uint32_t>(membership_count));
-        offset = static_cast<std::uint32_t>(membership_count);
-    }
-
-    static_aabb_indices_.resize(static_cell_offsets_.back());
-    std::pmr::vector<std::uint32_t> write_indices{
-        static_cell_offsets_.begin(), static_cell_offsets_.end() - 1, &scratch};
-    for (std::uint32_t aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
-        assert(std::in_range<AabbIndex>(aabb_index));
-        auto const packed_index{static_cast<AabbIndex>(aabb_index)};
-        auto const min_point{min_points[aabb_index]};
-        auto const max_point{max_points[aabb_index]};
-        auto const [min_cell, max_cell]{to_cell_coord_bounds(spec, min_point, max_point)};
-        auto plane_index{min_cell.x() + min_cell.y() * row_stride + min_cell.z() * plane_stride};
-        auto const max_x{max_cell.x()};
-        auto const max_y{max_cell.y()};
-        auto const max_z{max_cell.z()};
-
-        for (auto z{min_cell.z()}; z <= max_z; ++z) {
-            auto row_index{plane_index};
-            for (auto y{min_cell.y()}; y <= max_y; ++y) {
-                auto cell_index{row_index};
-                for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                    auto& write_index{write_indices[static_cast<std::size_t>(cell_index)]};
-                    static_aabb_indices_[write_index++] = packed_index;
-                }
-                row_index += row_stride;
-            }
-            plane_index += plane_stride;
-        }
-    }
-}
-
-auto SpatialQueryManager::static_aabb_indices_for_cell(CellIndex const cell_index) const noexcept
-    -> std::span<AabbIndex const> {
-    auto const cell{static_cast<std::size_t>(cell_index.value())};
-    auto const begin{static_cell_offsets_[cell]};
-    return std::span{static_aabb_indices_}.subspan(begin, static_cell_offsets_[cell + 1] - begin);
-}
-
 void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
     using enum EntityType;
@@ -914,8 +812,7 @@ void SpatialQueryManager::write_entity_bounds(entity_cell_data::View const& outp
 auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                                          CellCoordBounds const cells,
                                          EntityId const ignored_entity) const -> OverlapEntryCount {
-    OverlapEntryCount dynamic_count{};
-    bool overlaps_static{};
+    OverlapEntryCount count{};
     auto const spec{spec_.get()};
     auto const [min_coord, max_coord]{cells};
 
@@ -928,10 +825,6 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                    query_bounds.min.z() <= candidate_max.z() &&
                    query_bounds.max.z() >= candidate_min.z();
         }};
-
-    auto const static_aabbs{static_aabbs_.const_view()};
-    auto const static_min_points{static_aabbs.min_points().resolve()};
-    auto const static_max_points{static_aabbs.max_points().resolve()};
 
     auto const entity_aabbs{dynamic_aabbs_.const_view()};
     auto const entity_min_points{entity_aabbs.min_points().resolve()};
@@ -963,28 +856,7 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                     if (overlaps_query(minimum, entity_max_points[row]) &&
                         component_max(min_coord, to_cell_coord(spec, minimum)) ==
                             CellCoord{x, y, z}) {
-                        ++dynamic_count;
-                    }
-                }
-
-                if (overlaps_static) {
-                    continue;
-                }
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-                auto const static_indices{static_aabb_indices_for_cell(
-                    CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-                for (auto const static_index : static_indices) {
-                    if (overlaps_query(static_min_points[static_index],
-                                       static_max_points[static_index])) {
-                        overlaps_static = true;
-                        break;
+                        ++count;
                     }
                 }
             }
@@ -993,7 +865,7 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
         plane_index += plane_stride;
     }
 
-    return dynamic_count + (overlaps_static ? 1u : 0u);
+    return count;
 }
 
 void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts) const {
@@ -1023,10 +895,6 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
 
 auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData::CompactConstView {
     return entity_cell_data_.const_view();
-}
-
-auto SpatialQueryManager::static_collision_bounds() const -> WorldAabbs::CompactConstView {
-    return static_aabbs_.const_view();
 }
 
 }

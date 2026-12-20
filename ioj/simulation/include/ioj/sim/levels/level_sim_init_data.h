@@ -32,8 +32,7 @@ struct LevelSimInitData {
     explicit LevelSimInitData(std::pmr::memory_resource& memory)
         : level_events{memory}
         , conditions{memory}
-        , timers{memory}
-        , collision{.static_bounds = WorldAabbs{memory}} {}
+        , timers{memory} {}
 
     settings::EntityLimits entity_limits{};
     settings::TickSettings clock_settings{};

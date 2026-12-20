@@ -67,12 +67,6 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     timers_ = std::move(data.timers);
     event_manager_ = std::move(data.level_events);
 
-    {
-        auto& scratch{memory_manager_.phase_memory()};
-        FrameScratchScope scope{scratch};
-        spatial_queries_.set_static_collision(std::move(data.collision.static_bounds), scratch);
-    }
-
     initialise_subsystems(data);
 
     spawn_manager_.initialise(event_manager_.spawn_count() +
