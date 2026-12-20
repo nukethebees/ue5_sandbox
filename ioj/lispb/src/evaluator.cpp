@@ -242,9 +242,11 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                     }
                 }
 
-                if (auto binding{lookup(forms_.token_span(tokens_, form).file, name)};
-                    binding && binding->keyword == LanguageKeyword::Definition) {
-                    return resolve(*binding);
+                if (scope.context == EvaluationContext::ordinary) {
+                    auto const binding{lookup(forms_.token_span(tokens_, form).file, name)};
+                    if (binding && binding->keyword == LanguageKeyword::Definition) {
+                        return resolve(*binding);
+                    }
                 }
 
                 return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
@@ -256,35 +258,9 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         }
     }
 
-    auto const head{forms_.head(sources_.strings(), tokens_, form)};
     auto const count{forms_.children(form).size()};
-    auto operation = forms_.head_keyword(tokens_, form);
-    if (!operation || !is_evaluation_form(*operation)) {
-        if (!head.empty()) {
-            auto symbol{forms_.child(form, 0)};
-            auto const binding{lookup(forms_.token_span(tokens_, symbol).file,
-                                      tokens_.identifier(forms_.token(symbol)))};
-            if (binding && binding->keyword == LanguageKeyword::Macro) {
-                if (macro_depth_ >= 128) {
-                    return err<Result>(
-                        diagnostics_
-                            .add<DiagnosticKind::RecursiveMacroExpansionOrExpansionLimitExceeded>(
-                                forms_.span(tokens_, form)));
-                }
-
-                ++macro_depth_;
-                struct DepthGuard {
-                    decltype(macro_depth_)& depth;
-                    ~DepthGuard() { --depth; }
-                } guard{macro_depth_};
-
-                auto expand_expression_result{expand_expression(form)};
-                RETURN_IF_ERROR(expand_expression_result);
-
-                return evaluate(*expand_expression_result, scope);
-            }
-        }
-
+    auto const operation{forms_.head_keyword(tokens_, form)};
+    if (!operation) {
         return err<Result>(
             diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(tokens_, form)));
     }
@@ -324,6 +300,11 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
         case LanguageKeyword::Subtract:
         case LanguageKeyword::Multiply:
         case LanguageKeyword::Divide:
+            if (scope.context == EvaluationContext::macro_body) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
+                    forms_.span(tokens_, form)));
+            }
+
             break;
         default:
             return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
@@ -557,7 +538,7 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
             bindings[j].value = syntax_value(destructure ? forms_.child(row, j) : row);
         }
 
-        auto evaluate_result{evaluate(body, {bindings, &scope})};
+        auto evaluate_result{evaluate(body, {bindings, &scope, scope.context})};
         RETURN_IF_ERROR(evaluate_result);
         results.push_back(materialize(body, *evaluate_result));
     }

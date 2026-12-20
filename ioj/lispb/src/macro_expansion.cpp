@@ -148,21 +148,6 @@ auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
     return {};
 }
 
-auto Evaluator::expand_expression(FormId form) -> ErrorOr<FormId> {
-    using Result = ErrorOr<FormId>;
-
-    std::size_t steps{};
-    std::vector<FormId> output;
-    RETURN_IF_ERROR(expand_form(form, 0, {}, output, steps));
-
-    if (output.size() != 1) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedExactlyOneExpandedExpression>(
-            forms_.token_span(tokens_, form)));
-    }
-
-    return ok<Result>(output.front());
-}
-
 auto Evaluator::expand_macros(std::span<FormSpan> root_form_spans) -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -244,7 +229,7 @@ auto Evaluator::evaluate_macro(FormId form,
     auto body{definition.body};
     expansion = expansions_.add(name, invocation, forms_.token_span(tokens_, body));
 
-    auto value_result{evaluate(body, {bindings})};
+    auto value_result{evaluate(body, {bindings, nullptr, EvaluationContext::macro_body})};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
     if (value.kind() != ValueKind::Syntax) {

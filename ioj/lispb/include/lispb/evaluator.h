@@ -28,9 +28,12 @@ struct Binding {
     ValueId value;
 };
 
+enum class EvaluationContext : std::uint8_t { ordinary, macro_body };
+
 struct EvaluationScope {
     std::span<Binding const> bindings;
     EvaluationScope const* parent{};
+    EvaluationContext context{EvaluationContext::ordinary};
 };
 
 enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
@@ -103,7 +106,6 @@ class Evaluator {
 
     auto local_binding(SourceFileId file, StringId name) -> FileBinding*;
     auto resolve(FileBinding& definition) -> ErrorOr<ValueId>;
-    [[nodiscard]] auto expand_expression(FormId form) -> ErrorOr<FormId>;
     auto expand_form(FormId form,
                      unsigned depth,
                      ExpansionId trace,
@@ -127,8 +129,6 @@ class Evaluator {
     Tokens& tokens_;
     Forms& forms_;
     MacroExpansions& expansions_;
-
-    unsigned macro_depth_{};
 
     std::vector<FileBinding> bindings_;
     std::vector<MacroDefinition> macros_;

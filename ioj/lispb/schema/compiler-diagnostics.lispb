@@ -125,8 +125,6 @@
     "&rest requires one final parameter")
   (diagnostic diagnostic-no-arguments invalid-or-duplicate-macro-parameter
     "invalid or duplicate macro parameter")
-  (diagnostic diagnostic-no-arguments expected-exactly-one-expanded-expression
-    "expected exactly one expanded expression")
   (diagnostic diagnostic-no-arguments invalid-binding-declaration "invalid binding declaration")
   (diagnostic diagnostic-no-arguments macro-must-return-syntax "macro must return syntax")
   (diagnostic diagnostic-no-arguments unexpected-binding-form
