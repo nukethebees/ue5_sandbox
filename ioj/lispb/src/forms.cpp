@@ -48,7 +48,7 @@ auto Forms::add_leaf(Tokens const& tokens,
     return add_form(token, kind, {}, tokens.span(token).end_offset, expansion);
 }
 
-auto Forms::add_list(Tokens const& tokens,
+auto Forms::add_list([[maybe_unused]] Tokens const& tokens,
                      TokenId const token,
                      std::span<FormId const> const children,
                      SourceSpan const closing) -> FormId {
