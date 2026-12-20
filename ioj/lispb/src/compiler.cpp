@@ -11,7 +11,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
-#include <lispb/expressions.h>
+#include <lispb/exprs.h>
 #include <lispb/forms.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -159,7 +159,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
     RETURN_IF_ERROR(evaluator.evaluate_definitions());
 
-    [[maybe_unused]] Expressions expressions{};
+    [[maybe_unused]] Exprs exprs{};
     TypeGraph graph;
     cpp::Requests requests;
     SemanticAnalyzer analysis{
