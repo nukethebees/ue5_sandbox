@@ -3,14 +3,11 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
-#include <ioj/sim/collision/cell_coord_bounds.h>
-#include <ioj/sim/collision/collision_grid.h>
-#include <ioj/sim/collision/collision_scalar_types.h>
-#include <ioj/sim/collision/collision_types.h>
+#include <ioj/sim/collision/cell_coord.h>
+#include <ioj/sim/collision/collision_data.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/entity_cell_data.h>
+#include <ioj/sim/collision/overlap_response_config.h>
 #include <ioj/sim/collision/trace_hits.h>
-#include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
@@ -24,8 +21,29 @@
 #include <span>
 #include <vector>
 
+namespace ioj::sim::collision {
+using OverlapEntryCount = std::uint32_t;
+using EntityAabbRow = std::uint32_t;
+
+[[nodiscard]] auto to_cell_coord(float value, float cell_dimension, int grid_dimension) noexcept
+    -> int;
+[[nodiscard]] auto to_cell_coord(CollisionGridSpec spec, Vector3f position) noexcept -> CellCoord;
+[[nodiscard]] auto to_cell_coord_bounds(CollisionGridSpec spec,
+                                        Vector3f min_point,
+                                        Vector3f max_point) noexcept -> CellCoordBounds;
+[[nodiscard]] auto to_cell_min(int coordinate, float cell_dimension, int grid_dimension) noexcept
+    -> float;
+} // namespace ioj::sim::collision
+
 namespace ioj::sim {
 struct EntityTables;
+
+struct CollisionInitData {
+    collision::EntityAABBs entity_bounds{};
+    collision::WorldAabbs static_bounds{};
+    collision::ValidCollisionGridSpec grid_spec{{{400, 400, 5}, {5000.f, 5000.f, 20000.f}}};
+    OverlapResponseConfig overlap_response{};
+};
 
 // Thinking and pre-movement Action use the last published grid. Traces and sweeps
 // can hit retired bounds until the post-movement rebuild publishes new spawns.

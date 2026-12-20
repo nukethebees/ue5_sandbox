@@ -6,9 +6,7 @@
 #include <ioj/settings/ordnance.h>
 #include <ioj/settings/tick_settings.h>
 #include <ioj/sim/capital_ships/capital_ship_sim_config.h>
-#include <ioj/sim/collision/cell_coord.h>
-#include <ioj/sim/collision/cell_coord_bounds.h>
-#include <ioj/sim/collision/collision_init_data.h>
+#include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/sim/fighters/fighter_sim_config.h>

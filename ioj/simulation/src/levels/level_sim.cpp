@@ -2,7 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
-#include <ioj/sim/collision/collision_types.h>
+#include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/entities/health.h>

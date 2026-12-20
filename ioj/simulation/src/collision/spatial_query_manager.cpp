@@ -4,12 +4,11 @@
 #include <ioj/diagnostics.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/collision_grid.h>
-#include <ioj/sim/collision/collision_types.h>
+#include <ioj/sim/collision/cell_coord.h>
+#include <ioj/sim/collision/collision_data.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/grid_traversal.h>
-#include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -17,6 +16,7 @@
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
+#include <ioj/vectors3f.h>
 #include <ioj/world_aabb.h>
 
 #include <oneapi/tbb/blocked_range.h>
@@ -28,10 +28,243 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <limits>
 #include <memory_resource>
 #include <utility>
 
 namespace ioj::sim::collision {
+namespace {
+/* **************************************** */
+// Internal helpers
+/* **************************************** */
+constexpr std::size_t axis_count{3};
+constexpr float no_trace_hit{std::numeric_limits<float>::infinity()};
+
+auto to_cell(float const value, float const cell_dimension, float const half_grid_extent) noexcept
+    -> int {
+    return static_cast<int>(std::floor((value + half_grid_extent) / cell_dimension));
+}
+auto to_closed_max_cell(float const value,
+                        float const cell_dimension,
+                        int const grid_dimension,
+                        float const half_grid_extent) noexcept -> int {
+    if (value == half_grid_extent) {
+        return grid_dimension - 1;
+    }
+    return to_cell(value, cell_dimension, half_grid_extent);
+}
+
+/* **************************************** */
+// Grid spec
+/* **************************************** */
+auto num_cells(CollisionGridSpec const spec) noexcept -> GridCellCount {
+    return GridCellCount{spec.dimensions.product<GridCellCount::value_type>()};
+}
+auto to_index(CollisionGridSpec const spec, CellCoord const coordinate) noexcept -> CellIndex {
+    return CellIndex{static_cast<CellIndex::value_type>(
+        coordinate.x() + coordinate.y() * spec.dimensions.x() +
+        coordinate.z() * spec.dimensions.x() * spec.dimensions.y())};
+}
+auto to_max_cell_coord(CollisionGridSpec const spec, Vector3f const position) noexcept
+    -> CellCoord {
+    auto const half_size{grid_half_size(spec)};
+    CellCoord result;
+    for (std::size_t axis{}; axis < axis_count; ++axis) {
+        result[axis] = to_closed_max_cell(
+            position[axis], spec.cell_dimensions[axis], spec.dimensions[axis], half_size[axis]);
+    }
+    return result;
+}
+auto to_cell_min(CollisionGridSpec const spec, CellCoord const coordinate) noexcept -> Vector3f {
+    return Vector3f{coordinate} * spec.cell_dimensions - grid_half_size(spec);
+}
+
+/* **************************************** */
+// Bounds queries
+/* **************************************** */
+auto is_cell_coord_in_bounds(CollisionGridSpec const spec, CellCoord const coordinate) noexcept
+    -> bool {
+    return coordinate.x() >= 0 && coordinate.x() < spec.dimensions.x() && coordinate.y() >= 0 &&
+           coordinate.y() < spec.dimensions.y() && coordinate.z() >= 0 &&
+           coordinate.z() < spec.dimensions.z();
+}
+void are_spheres_in_bounds(CollisionGridSpec const spec,
+                           vectors3f::ConstView const centres,
+                           float const radius,
+                           std::span<SphereInBoundsResult> const results) noexcept {
+    assert(static_cast<std::size_t>(centres.num()) == results.size());
+    assert(std::isfinite(radius));
+    assert(radius >= 0.0f);
+
+    auto const half_size{grid_half_size(spec)};
+    auto const min_x{-half_size.x() + radius};
+    auto const min_y{-half_size.y() + radius};
+    auto const min_z{-half_size.z() + radius};
+    auto const max_x{half_size.x() - radius};
+    auto const max_y{half_size.y() - radius};
+    auto const max_z{half_size.z() - radius};
+
+    auto const count{static_cast<std::size_t>(centres.num())};
+    auto const xs{centres.xs()};
+    auto const ys{centres.ys()};
+    auto const zs{centres.zs()};
+    for (std::size_t index{}; index < count; ++index) {
+        auto const is_in_bounds{xs[index] >= min_x && xs[index] <= max_x && ys[index] >= min_y &&
+                                ys[index] <= max_y && zs[index] >= min_z && zs[index] <= max_z};
+        results[index] = static_cast<SphereInBoundsResult>(is_in_bounds);
+    }
+}
+
+/* **************************************** */
+// AABB tracing
+/* **************************************** */
+auto trace_aabb(Vector3f const trace_start,
+                Vector3f const inverse_trace_delta,
+                Vector3f const trace_delta,
+                Vector3f const aabb_min,
+                Vector3f const aabb_max) noexcept -> float {
+    float minimum_t{};
+    float maximum_t{1.0f};
+
+    for (std::size_t axis{}; axis < axis_count; ++axis) {
+        auto const slab_min{aabb_min[axis]};
+        auto const slab_max{aabb_max[axis]};
+        auto const start{trace_start[axis]};
+        auto const axis_delta{trace_delta[axis]};
+        if (axis_delta == 0.0f) {
+            if (start < slab_min || start > slab_max) {
+                return no_trace_hit;
+            }
+            continue;
+        }
+
+        auto first_t{(slab_min - start) * inverse_trace_delta[axis]};
+        auto second_t{(slab_max - start) * inverse_trace_delta[axis]};
+        if (first_t > second_t) {
+            std::swap(first_t, second_t);
+        }
+        minimum_t = std::max(minimum_t, first_t);
+        maximum_t = std::min(maximum_t, second_t);
+        if (minimum_t > maximum_t) {
+            return no_trace_hit;
+        }
+    }
+    return minimum_t;
+}
+
+auto sweep_aabb(Vector3f const trace_start,
+                Vector3f const inverse_trace_delta,
+                Vector3f const trace_delta,
+                Vector3f const aabb_min,
+                Vector3f const aabb_max,
+                Vector3f const moving_half_extent) noexcept -> float {
+    return trace_aabb(trace_start,
+                      inverse_trace_delta,
+                      trace_delta,
+                      aabb_min - moving_half_extent,
+                      aabb_max + moving_half_extent);
+}
+
+/* **************************************** */
+// Grid traversal
+/* **************************************** */
+class GridTraversal {
+  public:
+    GridTraversal() noexcept = default;
+    [[nodiscard]] static auto create(ValidCollisionGridSpec spec,
+                                     Vector3f start,
+                                     Vector3f end,
+                                     GridTraversal& result) noexcept -> bool;
+    [[nodiscard]] auto current_cell() const noexcept -> CellCoord;
+    [[nodiscard]] auto advance() noexcept -> bool;
+  private:
+    static constexpr float no_axis_crossing_t{std::numeric_limits<float>::infinity()};
+
+    CellCoord current_cell_;
+    CellCoord dimensions_;
+    CellCoord steps_;
+    Vector3f next_t_;
+    Vector3f t_deltas_;
+};
+
+auto GridTraversal::create(ValidCollisionGridSpec const grid,
+                           Vector3f const start,
+                           Vector3f const end,
+                           GridTraversal& result) noexcept -> bool {
+    auto const spec{grid.get()};
+    if (!is_position_in_bounds(grid_half_size(spec), start)) {
+        return false;
+    }
+
+    result.dimensions_ = spec.dimensions;
+    result.current_cell_ = component_min(to_cell_coord(spec, start), spec.dimensions - 1);
+    auto const delta{end - start};
+    auto const cell_min{to_cell_min(spec, result.current_cell_)};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (delta[axis] == 0.0f) {
+            result.steps_[axis] = 0;
+            result.next_t_[axis] = no_axis_crossing_t;
+            result.t_deltas_[axis] = no_axis_crossing_t;
+            continue;
+        }
+
+        result.steps_[axis] = delta[axis] > 0.0f ? 1 : -1;
+        auto const next_boundary{cell_min[axis] +
+                                 (result.steps_[axis] > 0 ? spec.cell_dimensions[axis] : 0.0f)};
+        result.next_t_[axis] = (next_boundary - start[axis]) / delta[axis];
+        result.t_deltas_[axis] = spec.cell_dimensions[axis] / std::abs(delta[axis]);
+    }
+    return true;
+}
+auto GridTraversal::current_cell() const noexcept -> CellCoord {
+    return current_cell_;
+}
+auto GridTraversal::advance() noexcept -> bool {
+    auto const next_t{std::min({next_t_.x(), next_t_.y(), next_t_.z()})};
+    if (next_t > 1.0f) {
+        return false;
+    }
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (next_t_[axis] == next_t) {
+            current_cell_[axis] += steps_[axis];
+            if (current_cell_[axis] < 0 || current_cell_[axis] >= dimensions_[axis]) {
+                return false;
+            }
+            next_t_[axis] += t_deltas_[axis];
+        }
+    }
+    return true;
+}
+}
+
+/* **************************************** */
+// Coordinate conversion
+/* **************************************** */
+auto to_cell_coord(float const value, float const cell_dimension, int const grid_dimension) noexcept
+    -> int {
+    auto const half_extent{static_cast<float>(grid_dimension) * cell_dimension * 0.5f};
+    return to_cell(value, cell_dimension, half_extent);
+}
+auto to_cell_coord(CollisionGridSpec const spec, Vector3f const position) noexcept -> CellCoord {
+    auto const half_size{grid_half_size(spec)};
+    CellCoord result;
+    for (std::size_t axis{}; axis < axis_count; ++axis) {
+        result[axis] = to_cell(position[axis], spec.cell_dimensions[axis], half_size[axis]);
+    }
+    return result;
+}
+auto to_cell_coord_bounds(CollisionGridSpec const spec,
+                          Vector3f const min_point,
+                          Vector3f const max_point) noexcept -> CellCoordBounds {
+    return {to_cell_coord(spec, min_point), to_max_cell_coord(spec, max_point)};
+}
+auto to_cell_min(int const coordinate,
+                 float const cell_dimension,
+                 int const grid_dimension) noexcept -> float {
+    auto const half_extent{static_cast<float>(grid_dimension) * cell_dimension * 0.5f};
+    return static_cast<float>(coordinate) * cell_dimension - half_extent;
+}
+
 /* **************************************** */
 // Entity world bounds
 /* **************************************** */
