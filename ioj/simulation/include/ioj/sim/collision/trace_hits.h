@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ioj/sim/collision/query_result_types.h"
+#include "ioj/packed_value.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
@@ -13,8 +13,35 @@
 #include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
+#include <cassert>
+#include <compare>
 #include <cstddef>
+#include <cstdint>
 namespace ioj::sim {
+struct TraceHit : PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{}> {
+  public:
+    using Base = PackedValueBase<TraceHit, PackedStorage<std::uint8_t, 1>{}>;
+    using packed_integer_tag = packed::ScalarTag;
+    using value_type = std::uint8_t;
+    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
+    constexpr TraceHit() noexcept = default;
+    constexpr explicit TraceHit(value_type const value) noexcept
+        : Base{packed_pack<decltype(value_layout)>(value)} {
+        assert((is_valid_value(value)));
+    }
+    [[nodiscard]] constexpr auto operator<=>(TraceHit const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
+        return value <= value_layout.value_mask;
+    }
+    [[nodiscard]] constexpr value_type value() const noexcept {
+        return extract<decltype(value_layout)>();
+    }
+    constexpr void set_value(value_type const value) noexcept {
+        assert((is_valid_value(value)));
+        insert<decltype(value_layout)>(value);
+    }
+};
+static_assert(valid_packed_value_layout<TraceHit>());
 namespace trace_hits {
 struct Schema;
 struct View;
