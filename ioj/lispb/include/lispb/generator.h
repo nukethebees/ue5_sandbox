@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace lispb {
-class SemanticModel;
 class TypeGraph;
 struct S7Exports;
 }
@@ -22,7 +21,6 @@ struct ModuleLowerer {
     Diagnostics& diagnostics;
     CppIR& ir;
     TypeGraph const& graph;
-    SemanticModel const& semantic;
 
     auto lower_modules(CppExport output, S7Exports const& exports)
         -> ErrorOr<std::vector<CppFileDefinition>>;

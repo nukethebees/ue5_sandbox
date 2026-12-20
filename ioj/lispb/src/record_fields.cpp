@@ -7,7 +7,6 @@
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/semantic_model.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
@@ -38,7 +37,7 @@ auto SchemaAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) ->
     auto const ref{records.member_type[member]};
     auto const type{ref.type};
     auto const row{type.index()};
-    auto& payloads{semantic.initializers};
+    auto& payloads{records.initializer_values};
     auto const propagate{kind == InitializerKind::type_default};
 
     if (ref.by_value()) {

@@ -10,7 +10,6 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/schema_indices.h>
 #include <lispb/schema_initializer.h>
-#include <lispb/semantic_model.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 
@@ -34,7 +33,6 @@ struct SchemaAnalyzer {
     Forms const& forms;
     Evaluator& evaluator;
     TypeGraph& graph;
-    SemanticModel& semantic;
     cpp::Requests& requests;
 
     SourceFileId file{};

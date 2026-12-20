@@ -11,15 +11,14 @@ flowchart LR
     Imports --> Types["Resolve every declaration"]
     Types --> Order["Check aggregate cycles and compute widths"]
     Order --> Graph["TypeGraph with logical widths"]
-    Types --> Semantic["SemanticModel"]
     Graph --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> S7["S7Exports"]
     Graph & S7 --> Scheme["Scheme constructors"]
-    Graph & Semantic --> Export["C++ export"]
+    Graph --> Export["C++ export"]
     Requests --> Export
     Export -->|Validated requests and representations| Lowering["Lower each declaration once"]
-    Graph & Semantic --> Lowering
+    Graph --> Lowering
     Lowering --> Visit["Visit required definitions across headers"]
     Visit -->|Unvisited| Lowering
     Visit -->|Active| Cycle["Report qualified definition cycle"]
@@ -41,8 +40,7 @@ flowchart LR
 | Imports | Record the consumer, provider and explicit name once. Lookup searches local bindings first, then the named provider's own bindings. Check missing and conflicting names after registering macro-generated declarations. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
-| Semantic model | Own initializer payloads indexed by the initializers in the type graph. |
+| Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `Records` owns member initializers and their payloads. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | S7 export | Bind after logical resolution. Use type and member names directly for tags and fields. Store type IDs, flags, reader includes and field ranges in parallel columns. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
@@ -71,14 +69,13 @@ flowchart TD
         Load --> FrontEnd["CompilationFiles, tokens, forms and evaluator"]
         FrontEnd --> Analysis["SchemaAnalyzer"]
         Analysis --> Graph["TypeGraph"]
-        Analysis --> Semantic["SemanticModel"]
         Analysis --> Requests["Bound C++ requests"]
         Analysis --> S7["S7Exports"]
     end
     Requests -->|Move file options, declarations and posts| Export
-    Graph & Semantic --> Export["Validated C++ representations and ownership"]
+    Graph --> Export["Validated C++ representations and ownership"]
     Graph & S7 --> Scheme["Scheme constructors"]
-    Export & Graph & Semantic --> Lowering["Traversal state and per-header emissions"]
+    Export & Graph --> Lowering["Traversal state and per-header emissions"]
     Lowering & S7 --> IR["C++ IR"]
     IR -->|Move out| Result["Caller owns artifacts"]
     Caller -->|Publication options| Publication
@@ -161,7 +158,7 @@ flowchart LR
     Constructors --> Public["Public Scheme conveniences"]
     Schema & Export --> Metadata["RecordSchema and serialized enum keys"] --> IR
     S7 --> Rules["Sparse checks and allow-none ordinals"] --> Readers["Specialized readers"] --> IR
-    Payloads["SemanticModel initializer payloads"] --> Defaults
+    Members -->|Initializer payloads| Defaults
     Defaults["Representable C++ initializers"] --> IR
     Types --> Columns["Direct table columns"]
     Columns --> Walk["Visit plain nested tables in declaration order"]

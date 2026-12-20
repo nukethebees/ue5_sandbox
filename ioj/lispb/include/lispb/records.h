@@ -36,6 +36,7 @@ struct Records {
     TypeExpressions member_type;
     std::vector<StringId> member_accessor_key;
     std::vector<SchemaInitializer> member_initializer;
+    InitializerValues initializer_values;
 };
 
 }

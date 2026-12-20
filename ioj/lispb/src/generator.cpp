@@ -105,7 +105,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     }
 
     ModuleLowering emitter{ir};
-    detail::LoweringContext ctx{ir, diagnostics, graph, semantic, {}, std::move(output), {}};
+    detail::LoweringContext ctx{ir, diagnostics, graph, {}, std::move(output), {}};
     auto& headers{ctx.output.headers};
     auto const header_count{headers.size()};
     std::vector<std::vector<detail::DeclarationEmission>> emissions(header_count);

@@ -17,7 +17,6 @@
 #include <lispb/indices.h>
 #include <lispb/lexer.h>
 #include <lispb/parser.h>
-#include <lispb/semantic_model.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -98,10 +97,8 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(evaluator.expand_macros(roots));
 
     TypeGraph graph;
-    SemanticModel semantic;
     cpp::Requests requests;
-    SchemaAnalyzer analysis{
-        diagnostics_, sources_, tokens, forms, evaluator, graph, semantic, requests};
+    SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, graph, requests};
     for (std::uint32_t row{}; row < count; ++row) {
         RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.items(roots[row])));
     }
@@ -112,12 +109,11 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(analysis.analyze(exports));
 
     cpp::CppTypes types{strings_};
-    auto output{
-        detail::resolve_cpp_export(diagnostics_, graph, semantic, std::move(requests), types)};
+    auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(requests), types)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
-    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph, semantic};
+    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph};
     auto const headers{lowerer.lower_modules(std::move(*output), exports)};
     RETURN_IF_ERROR(headers);
 

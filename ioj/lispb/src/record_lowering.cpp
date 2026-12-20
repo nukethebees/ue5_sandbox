@@ -14,7 +14,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
@@ -74,7 +74,7 @@ class RecordLowering : public CppIRBuilder {
             std::optional<Syntax> default_syntax{};
 
             if (initializer.kind != InitializerKind::absent) {
-                default_syntax = lower_initializer(ctx.ir, ctx.semantic.initializers, initializer);
+                default_syntax = lower_initializer(ctx.ir, records.initializer_values, initializer);
             }
 
             members.add(

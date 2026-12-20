@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace lispb {
-class SemanticModel;
 class TypeGraph;
 }
 
@@ -23,7 +22,6 @@ struct LoweringContext {
     CppIR& ir;
     Diagnostics& diagnostics;
     TypeGraph const& graph;
-    SemanticModel const& semantic;
     HeaderId header;
     CppExport output;
     std::vector<TypeId> required;

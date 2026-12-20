@@ -14,7 +14,7 @@
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
-#include <lispb/semantic_model.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -39,10 +39,9 @@ class Validator {
   public:
     cpp::CppExport output;
 
-    Validator(Diagnostics& diagnostics, TypeGraph const& graph, SemanticModel const& semantic)
+    Validator(Diagnostics& diagnostics, TypeGraph const& graph)
         : diagnostics_{diagnostics}
         , graph_{graph}
-        , semantic_{semantic}
         , strings_{diagnostics.strings()} {}
 
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
@@ -246,7 +245,7 @@ class Validator {
 
             auto const initializer{records.member_initializer[member]};
             if (initializer.kind == InitializerKind::target &&
-                view(semantic_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
+                view(records.initializer_values.texts[initializer.index]).find_first_of(";\r\n#") !=
                     std::string::npos) {
                 return diagnostics_
                     .add<DiagnosticKind::RecordInitializerMustBeABraceInitializerExpressionList>(
@@ -443,7 +442,6 @@ class Validator {
   private:
     Diagnostics& diagnostics_;
     TypeGraph const& graph_;
-    SemanticModel const& semantic_;
     lispb::Strings& strings_;
 };
 
@@ -451,11 +449,10 @@ class Validator {
 
 auto resolve_cpp_export(Diagnostics& diagnostics,
                         TypeGraph const& graph,
-                        SemanticModel const& semantic,
                         cpp::Requests requests,
                         cpp::CppTypes& types) -> ErrorOr<cpp::CppExport> {
     using Result = ErrorOr<cpp::CppExport>;
-    Validator validator{diagnostics, graph, semantic};
+    Validator validator{diagnostics, graph};
     RETURN_IF_ERROR(validator.run(std::move(requests), types));
     return ok<Result>(std::move(validator.output));
 }

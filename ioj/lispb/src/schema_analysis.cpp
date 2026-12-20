@@ -15,8 +15,8 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/schema_indices.h>
+#include <lispb/schema_initializer.h>
 #include <lispb/schema_range.h>
-#include <lispb/semantic_model.h>
 #include <lispb/soas.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
@@ -272,7 +272,7 @@ auto SchemaAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Schema
         return ok<Result>(SchemaInitializer{});
     }
 
-    auto& values{semantic.initializers};
+    auto& values{graph.records.initializer_values};
     auto const add = [&](InitializerKind kind, auto& column, auto value) {
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
