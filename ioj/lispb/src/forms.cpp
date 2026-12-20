@@ -30,12 +30,12 @@ auto Forms::count() const -> std::uint32_t {
 auto Forms::add_form(TokenId const token,
                      FormKind const kind,
                      FormSpan const children,
-                     std::uint32_t const end_offset,
+                     SourceOffset const form_end_offset,
                      ExpansionId const expansion) -> FormId {
     auto const id{FormId{count(), kind}};
     form_tokens_.push_back(token);
     form_child_spans_.push_back(children);
-    form_end_offsets_.push_back(end_offset);
+    form_end_offsets_.push_back(form_end_offset);
     form_expansions_.push_back(expansion);
 
     return id;
