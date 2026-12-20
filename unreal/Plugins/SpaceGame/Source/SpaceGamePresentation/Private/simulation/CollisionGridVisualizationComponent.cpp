@@ -17,7 +17,6 @@
 
 namespace {
 constexpr FLinearColor entity_bounds_colour{0.f, 1.f, 0.f, 1.f};
-constexpr FLinearColor static_bounds_colour{1.f, 0.4f, 0.f, 1.f};
 
 class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
   public:
@@ -26,13 +25,11 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
                                       FLinearColor const line_colour,
                                       float const line_thickness,
                                       TConstArrayView<FBox3f> const entity_bounds,
-                                      TConstArrayView<FBox3f> const static_bounds,
                                       float const collision_bounds_max_draw_distance,
                                       bool const show_grid,
                                       bool const show_collision_bounds)
         : FPrimitiveSceneProxy{&component}
         , entity_bounds_{entity_bounds}
-        , static_bounds_{static_bounds}
         , line_colour_{line_colour}
         , line_thickness_{line_thickness}
         , collision_bounds_max_draw_distance_{collision_bounds_max_draw_distance}
@@ -53,8 +50,7 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
                                 uint32 const visibility_map,
                                 FMeshElementCollector& collector) const override {
         auto const view_count{views.Num()};
-        auto const maximum_line_count{grid_lines_.Num() +
-                                      12 * (entity_bounds_.Num() + static_bounds_.Num())};
+        auto const maximum_line_count{grid_lines_.Num() + 12 * entity_bounds_.Num()};
 
         for (int32 view_index{0}; view_index < view_count; ++view_index) {
             if ((visibility_map & (1u << view_index)) == 0) {
@@ -79,11 +75,6 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
                             entity_bounds_,
                             entity_bounds_colour,
                             depth_priority_group);
-                draw_bounds(*primitive_draw_interface,
-                            *view,
-                            static_bounds_,
-                            static_bounds_colour,
-                            depth_priority_group);
             }
         }
     }
@@ -103,7 +94,7 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
 
     auto GetAllocatedSize() const -> uint32 {
         return FPrimitiveSceneProxy::GetAllocatedSize() + grid_lines_.GetAllocatedSize() +
-               entity_bounds_.GetAllocatedSize() + static_bounds_.GetAllocatedSize();
+               entity_bounds_.GetAllocatedSize();
     }
 
     void update_entity_bounds_render_thread(TArray<FBox3f> entity_bounds) {
@@ -159,7 +150,6 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
 
     TArray<ioj::FCollisionGridLine> grid_lines_;
     TArray<FBox3f> entity_bounds_;
-    TArray<FBox3f> static_bounds_;
     FLinearColor line_colour_{0.f, 1.f, 1.f, 1.f};
     float line_thickness_{1.f};
     float collision_bounds_max_draw_distance_{200000.f};
@@ -253,25 +243,6 @@ void UCollisionGridVisualizationComponent::update_entity_bounds(
     MarkRenderDynamicDataDirty();
 }
 
-void UCollisionGridVisualizationComponent::set_static_bounds(
-    presentation::world_aabbs::ConstView const static_aabbs) {
-    auto const static_count{static_cast<int32>(static_aabbs.min_points.num())};
-    auto const static_min_points{static_aabbs.min_points};
-    auto const static_max_points{static_aabbs.max_points};
-    static_bounds_.SetNumUninitialized(static_count, EAllowShrinking::No);
-    for (int32 i{}; i < static_count; ++i) {
-        static_bounds_[i] =
-            FBox3f{to_unreal(static_min_points[i]), to_unreal(static_max_points[i])};
-    }
-
-    MarkRenderStateDirty();
-}
-
-void UCollisionGridVisualizationComponent::clear() {
-    static_bounds_.Reset();
-    configure(NullOpt);
-}
-
 auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveSceneProxy* {
     auto const has_valid_grid{sim::ValidCollisionGridSpec::valid(grid_)};
     if (!has_valid_grid || (!show_grid_ && !show_collision_bounds_)) {
@@ -283,7 +254,6 @@ auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveScene
                                         line_colour_,
                                         line_thickness_,
                                         entity_bounds_,
-                                        static_bounds_,
                                         collision_bounds_max_draw_distance_,
                                         show_grid_,
                                         show_collision_bounds_};

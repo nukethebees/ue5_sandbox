@@ -218,7 +218,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
                 ? TOptional<FPlayerPresentationResources>{player_ship->get_presentation_resources()}
                 : NullOpt,
             level.setup.control_context,
-            level.static_bounds,
             level.radii,
             frame);
         explosion_renderer_->submit(level.explosion_configurations, {});

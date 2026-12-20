@@ -85,10 +85,7 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
 auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim const& level)
     -> presentation::LevelInit {
     auto const& spatial{level.spatial_query_manager()};
-    return {setup,
-            spatial.grid_spec(),
-            spatial.entity_type_radii(),
-            bounds_view(spatial.static_collision_bounds())};
+    return {setup, spatial.grid_spec(), spatial.entity_type_radii()};
 }
 
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)

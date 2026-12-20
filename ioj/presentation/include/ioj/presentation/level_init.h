@@ -4,7 +4,6 @@
 #include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/presentation_mode.h>
-#include <ioj/presentation/column_views.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/collision/collision_grid_spec.h>
@@ -28,7 +27,6 @@ struct LevelInit {
     LevelPresentationSetup setup;
     sim::CollisionGridSpec grid;
     sim::EntityTypeRadii radii;
-    world_aabbs::ConstView static_bounds;
     std::span<ExplosionConfiguration const> explosion_configurations{};
 };
 }

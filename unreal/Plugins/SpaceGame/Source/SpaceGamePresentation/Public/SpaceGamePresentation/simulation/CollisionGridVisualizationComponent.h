@@ -24,15 +24,12 @@ class SPACEGAMEPRESENTATION_API UCollisionGridVisualizationComponent final
 
     void configure(TOptional<FCollisionGridVisualizationSettings> settings);
     void update_entity_bounds(presentation::world_aabbs::ConstView entity_aabbs);
-    void set_static_bounds(presentation::world_aabbs::ConstView static_aabbs);
-    void clear();
 
     auto CreateSceneProxy() -> FPrimitiveSceneProxy* override;
     auto CalcBounds(FTransform const& local_to_world) const -> FBoxSphereBounds override;
     void SendRenderDynamicData_Concurrent() override;
   private:
     TArray<FBox3f> entity_bounds_;
-    TArray<FBox3f> static_bounds_;
     sim::CollisionGridSpec grid_{};
     FLinearColor line_colour_{0.f, 1.f, 1.f, 1.f};
     float line_thickness_{1.f};

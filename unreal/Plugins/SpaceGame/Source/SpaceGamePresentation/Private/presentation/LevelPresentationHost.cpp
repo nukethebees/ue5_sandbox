@@ -63,7 +63,6 @@ void FLevelPresentationHost::configure_collision_grid(
 void FLevelPresentationHost::initialise(FLevelVisualConfig config,
                                         TOptional<FPlayerPresentationResources> player,
                                         levels::ControlContext context,
-                                        presentation::world_aabbs::ConstView static_bounds,
                                         sim::EntityTypeRadii const& radii,
                                         presentation::LevelFrame const& frame) {
     check(!presentation_.IsSet());
@@ -80,7 +79,6 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     update_instances(*components_.missiles, frame.missile_locations, frame.missile_directions);
     components_.sparks->initialise(config.presentation.gpu_sparks);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame);
-    components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
     overlay_.initialise(radii, presentation_->config, components_.soft_targets, context);
     overlay_.update(components_.soft_targets, frame, 0.f);
@@ -91,7 +89,7 @@ void FLevelPresentationHost::reset() {
     presentation_.Reset();
 
     check(components_.is_valid());
-    components_.collision_grid->clear();
+    components_.collision_grid->configure(NullOpt);
     components_.lasers->clear_instances();
     components_.fighters->clear_instances();
     components_.mines->ClearInstances();
