@@ -17,17 +17,17 @@
 
 (enum form-kind
   (value list)
-  (value symbol)
-  (value integer)
-  (value float32)
-  (value float64)
-  (value boolean)
-  (value string)
-  (value raw-literal))
-(integer-scalar form-global-index :bit-width 24)
+  (value symbol :groups (leaf))
+  (value integer :groups (leaf))
+  (value float32 :groups (leaf))
+  (value float64 :groups (leaf))
+  (value boolean :groups (leaf))
+  (value string :groups (leaf))
+  (value raw-literal :groups (leaf)))
+(integer-scalar form-local-index :bit-width 24)
 (packed-record form-id
   :invalid-value 0xffffffff
-  (member index form-global-index)
+  (member index form-local-index)
   (member kind form-kind))
 
 (enum token-kind
@@ -160,7 +160,7 @@
 (export-cpp
   (header "value_id.h" (namespace lispb value-kind value-id))
   (header "expr_id.h" (namespace lispb expr-kind expr-local-idx expr-id))
-  (header "form_id.h" (namespace lispb form-kind form-global-index form-id))
+  (header "form_id.h" (namespace lispb form-kind form-local-index form-id))
   (header "token_kind.h" (namespace lispb token-kind))
   (header "word_spelling.h" (namespace lispb word-spelling))
   (header "language_keyword.h" (namespace lispb language-keyword)))

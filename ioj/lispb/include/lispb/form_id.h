@@ -7,6 +7,7 @@
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
+#include <array>
 #include <cassert>
 #include <compare>
 #include <cstdint>
@@ -23,6 +24,16 @@ enum class FormKind : FormKindUnderlying {
     String = 6,
     RawLiteral = 7,
 };
+inline constexpr std::array<FormKind, 7ULL> form_kind_leaf_values{FormKind::Symbol,
+                                                                  FormKind::Integer,
+                                                                  FormKind::Float32,
+                                                                  FormKind::Float64,
+                                                                  FormKind::Boolean,
+                                                                  FormKind::String,
+                                                                  FormKind::RawLiteral};
+[[nodiscard]] constexpr bool is_leaf(FormKind const value) noexcept {
+    return value >= FormKind::Symbol && value <= FormKind::RawLiteral;
+}
 } // namespace lispb
 namespace ioj {
 template <>
@@ -30,20 +41,20 @@ inline constexpr MinMax<lispb::FormKind> enum_range<lispb::FormKind>{lispb::Form
                                                                      lispb::FormKind::RawLiteral};
 } // namespace ioj
 namespace lispb {
-struct FormGlobalIndex
-    : ioj::PackedValueBase<FormGlobalIndex, ioj::PackedStorage<std::uint32_t, 24>{}> {
+struct FormLocalIndex
+    : ioj::PackedValueBase<FormLocalIndex, ioj::PackedStorage<std::uint32_t, 24>{}> {
   public:
-    using Base = ioj::PackedValueBase<FormGlobalIndex, ioj::PackedStorage<std::uint32_t, 24>{}>;
+    using Base = ioj::PackedValueBase<FormLocalIndex, ioj::PackedStorage<std::uint32_t, 24>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
     using value_type = std::uint32_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{};
-    constexpr FormGlobalIndex() noexcept = default;
-    constexpr explicit FormGlobalIndex(value_type const value) noexcept
+    constexpr FormLocalIndex() noexcept = default;
+    constexpr explicit FormLocalIndex(value_type const value) noexcept
         : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
         assert((is_valid_value(value)));
     }
-    [[nodiscard]] constexpr auto operator<=>(FormGlobalIndex const&) const noexcept = default;
+    [[nodiscard]] constexpr auto operator<=>(FormLocalIndex const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
         return value <= value_layout.value_mask;
     }
@@ -55,7 +66,7 @@ struct FormGlobalIndex
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<FormGlobalIndex>());
+static_assert(ioj::valid_packed_value_layout<FormLocalIndex>());
 struct FormId : ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 27>{4294967295ULL}> {
   public:
     using Base = ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 27>{4294967295ULL}>;
