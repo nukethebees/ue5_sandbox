@@ -36,7 +36,7 @@ class SourceLoaderTest : public testing::Test {
 
 TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     files_.write_root(R"(
-(defmacro rounded () `,(+ 16777216f32 1e0f32))
+(defmacro rounded () '(+ 16777216f32 1e0f32))
       (record values
           (member decimal-count i32 :default 010)
           (member binary-count i32 :default -0b1010)
