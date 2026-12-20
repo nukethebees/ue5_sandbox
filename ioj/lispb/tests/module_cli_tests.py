@@ -67,7 +67,7 @@ class ModuleTests(unittest.TestCase):
             (integer-scalar byte :bit-width 8)
             (define max-players (+ base 1))
             (define base 3)
-            (defmacro increment (value) `(+ ,value 1))
+            (defmacro increment (value) `(splice (+ ,value 1)))
             (defmacro publish () '(record example))
             (defmacro helper () '(record private))
             (defmacro records (caller) `(splice (helper) ,caller))
