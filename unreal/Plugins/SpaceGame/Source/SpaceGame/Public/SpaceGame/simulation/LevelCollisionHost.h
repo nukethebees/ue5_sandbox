@@ -18,7 +18,7 @@ class AActor;
 namespace ioj {
 struct FCollisionGridConfig;
 
-using FEntityBoundsExtractionResult = std::expected<sim::collision::EntityAABBs, FLevelStartErrors>;
+using FEntityBoundsExtractionResult = std::expected<sim::EntityAABBs, FLevelStartErrors>;
 
 struct SPACEGAME_API FLevelCollisionHost {
     using EntityMeshes = EnumArray<UStaticMesh const*, sim::EntityType>;

@@ -308,7 +308,7 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
     }
     auto const draw_bounds =
         [&](ioj::sim::EntityType type, ioj::Vector3f location, ioj::Rotator3f rotation) {
-            auto const box{ioj::sim::collision::make_entity_world_bounds(
+            auto const box{ioj::sim::make_entity_world_bounds(
                 *entity_bounds_, type, location, ioj::to_quaternion(rotation))};
             DrawWireBox(&pdi,
                         FBox{FVector{ioj::to_unreal(box.min)}, FVector{ioj::to_unreal(box.max)}},

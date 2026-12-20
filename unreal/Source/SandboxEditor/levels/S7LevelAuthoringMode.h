@@ -64,7 +64,7 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     static ioj::FCollisionOverlayVisibility collision_overlays_;
     TArray<ioj::FCollisionGridLine> grid_lines_;
     ioj::settings::CollisionVisualization collision_style_{};
-    TOptional<ioj::sim::collision::EntityAABBs> entity_bounds_;
+    TOptional<ioj::sim::EntityAABBs> entity_bounds_;
     TWeakObjectPtr<AS7LevelAuthoringDocument> document_{};
     TWeakObjectPtr<ULevel> displayed_level_{};
     int32 actor_count_{};

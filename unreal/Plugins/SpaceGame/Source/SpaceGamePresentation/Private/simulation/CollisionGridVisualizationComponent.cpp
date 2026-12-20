@@ -22,7 +22,7 @@ constexpr FLinearColor static_bounds_colour{1.f, 0.4f, 0.f, 1.f};
 class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
   public:
     explicit FCollisionGridSceneProxy(ioj::UCollisionGridVisualizationComponent const& component,
-                                      ioj::sim::collision::CollisionGridSpec const grid,
+                                      ioj::sim::CollisionGridSpec const grid,
                                       FLinearColor const line_colour,
                                       float const line_thickness,
                                       TConstArrayView<FBox3f> const entity_bounds,
@@ -168,12 +168,11 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
 }
 
 namespace ioj {
-auto make_collision_grid_lines(sim::collision::CollisionGridSpec const grid)
-    -> TArray<FCollisionGridLine> {
+auto make_collision_grid_lines(sim::CollisionGridSpec const grid) -> TArray<FCollisionGridLine> {
     TArray<FCollisionGridLine> lines;
     constexpr int divisions{4};
     lines.Reserve(12 * divisions);
-    auto const extent{FVector{to_unreal(sim::collision::grid_half_size(grid))}};
+    auto const extent{FVector{to_unreal(sim::grid_half_size(grid))}};
     for (int axis{}; axis < 3; ++axis) {
         auto const u{(axis + 1) % 3};
         auto const v{(axis + 2) % 3};
@@ -274,7 +273,7 @@ void UCollisionGridVisualizationComponent::clear() {
 }
 
 auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveSceneProxy* {
-    auto const has_valid_grid{sim::collision::ValidCollisionGridSpec::valid(grid_)};
+    auto const has_valid_grid{sim::ValidCollisionGridSpec::valid(grid_)};
     if (!has_valid_grid || (!show_grid_ && !show_collision_bounds_)) {
         return nullptr;
     }
@@ -291,7 +290,7 @@ auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveScene
 }
 
 auto UCollisionGridVisualizationComponent::CalcBounds(FTransform const&) const -> FBoxSphereBounds {
-    FVector const half_extent{to_unreal(sim::collision::grid_half_size(grid_))};
+    FVector const half_extent{to_unreal(sim::grid_half_size(grid_))};
     return FBoxSphereBounds{FVector::ZeroVector, half_extent, half_extent.Size()};
 }
 

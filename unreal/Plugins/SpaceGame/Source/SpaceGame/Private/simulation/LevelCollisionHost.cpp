@@ -25,7 +25,7 @@
 
 namespace ioj {
 namespace {
-using EntityAABBs = sim::collision::EntityAABBs;
+using EntityAABBs = sim::EntityAABBs;
 
 auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world) -> FBox {
     auto const scale{local_to_world.GetScale3D()};

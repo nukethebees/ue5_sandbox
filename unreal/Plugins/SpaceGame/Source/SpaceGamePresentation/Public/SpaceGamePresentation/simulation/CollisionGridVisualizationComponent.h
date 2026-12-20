@@ -8,7 +8,7 @@
 #include "CollisionGridVisualizationComponent.generated.h"
 
 struct FCollisionGridVisualizationSettings {
-    ioj::sim::collision::CollisionGridSpec grid{};
+    ioj::sim::CollisionGridSpec grid{};
     FLinearColor line_colour{0.f, 1.f, 1.f, 1.f};
     float line_thickness{1.f};
     ioj::FCollisionOverlayVisibility visibility;
@@ -33,7 +33,7 @@ class SPACEGAMEPRESENTATION_API UCollisionGridVisualizationComponent final
   private:
     TArray<FBox3f> entity_bounds_;
     TArray<FBox3f> static_bounds_;
-    sim::collision::CollisionGridSpec grid_{};
+    sim::CollisionGridSpec grid_{};
     FLinearColor line_colour_{0.f, 1.f, 1.f, 1.f};
     float line_thickness_{1.f};
 

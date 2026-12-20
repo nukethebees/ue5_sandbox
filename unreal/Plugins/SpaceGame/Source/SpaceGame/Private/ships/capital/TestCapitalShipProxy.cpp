@@ -130,11 +130,11 @@ void ATestCapitalShipProxy::draw_fighter_spawn_preview(float lifetime) {
         auto const point{frame.point(preview_launch_points_, i)};
         auto const location{point.position};
         auto const direction{FVector{to_unreal(point.direction)}};
-        auto const bounds{sim::collision::make_entity_world_bounds(
-            preview_bounds_,
-            sim::EntityType::Fighter,
-            location,
-            to_quaternion(direction_to_rotation(point.direction)))};
+        auto const bounds{
+            sim::make_entity_world_bounds(preview_bounds_,
+                                          sim::EntityType::Fighter,
+                                          location,
+                                          to_quaternion(direction_to_rotation(point.direction)))};
         auto const position{FVector{to_unreal(location)}};
         DrawDebugBox(world,
                      FVector{to_unreal((bounds.min + bounds.max) * 0.5f)},

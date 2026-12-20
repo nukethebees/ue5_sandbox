@@ -65,7 +65,7 @@ class ATestCapitalShipProxy : public AActor {
     void update_spawn_configuration_status();
     void draw_fighter_spawn_preview(float lifetime = 0.f);
     float preview_clearance_{sim::FighterSimConfig{}.avoidance_clearance_buffer};
-    sim::collision::EntityAABBs preview_bounds_{};
+    sim::EntityAABBs preview_bounds_{};
     std::vector<settings::FighterLaunchPoint> preview_launch_points_;
     uint32 preview_launch_count_{};
 #endif

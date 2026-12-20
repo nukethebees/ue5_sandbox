@@ -122,7 +122,7 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     settings::CollisionVisualization collision_visualization_{};
     FLevelPresentationHost presentation_host_;
     presentation::LevelStatus status_{};
-    sim::collision::CollisionGridSpec grid_{};
+    sim::CollisionGridSpec grid_{};
     levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox")
