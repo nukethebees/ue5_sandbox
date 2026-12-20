@@ -73,12 +73,12 @@ class Forms {
     [[nodiscard]] auto add_form(TokenId token,
                                 FormKind kind,
                                 FormSpan children,
-                                SourceOffset form_end_offset,
+                                SourceByteOffset form_end_offset,
                                 ExpansionId expansion) -> FormId;
 
     std::vector<TokenId> form_tokens_;
     std::vector<FormSpan> form_child_spans_;
-    std::vector<SourceOffset> form_end_offsets_;
+    std::vector<SourceByteOffset> form_end_offsets_;
     std::vector<ExpansionId> form_expansions_;
 
     std::vector<FormId> form_ids_;

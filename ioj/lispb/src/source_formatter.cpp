@@ -235,7 +235,7 @@ class Printer {
     auto reader_prefix(Tokens const& tokens,
                        Forms const& forms,
                        lispb::FormId id,
-                       SourceOffset start) const -> View {
+                       SourceByteOffset start) const -> View {
         if (source_[start] == '(') {
             return {};
         }
