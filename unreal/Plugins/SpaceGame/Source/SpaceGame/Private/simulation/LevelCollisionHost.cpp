@@ -111,8 +111,7 @@ void set_mesh_aabb(EntityAABBs& aabbs,
 }
 }
 
-auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
-    -> FEntityBoundsExtractionResult {
+auto extract_entity_bounds(EntityMeshes const& meshes) -> FEntityBoundsExtractionResult {
     auto result{ioj::ok<FEntityBoundsExtractionResult>()};
     auto& bounds{result.value()};
     FLevelStartErrors errors;

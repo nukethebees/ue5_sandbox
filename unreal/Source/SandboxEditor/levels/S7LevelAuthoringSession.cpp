@@ -599,9 +599,9 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
 
     auto const& geometry{definition->settings().entity_geometry.mine};
     if (!input->mines.empty() || !input->minefields.empty()) {
-        FLevelCollisionHost::EntityMeshes meshes{};
+        EntityMeshes meshes{};
         meshes[sim::EntityType::Mine] = document.level_config->mine_mesh;
-        auto const bounds{FLevelCollisionHost::extract_entity_bounds(meshes)};
+        auto const bounds{extract_entity_bounds(meshes)};
         if (!bounds) {
             return ioj::err<Result>(bounds.error().format());
         }

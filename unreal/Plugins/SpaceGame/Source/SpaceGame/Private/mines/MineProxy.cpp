@@ -71,9 +71,9 @@ void AMinefieldProxy::OnConstruction(FTransform const& transform) {
     sphere_->SetSphereRadius(radius);
 #if WITH_EDITOR
     placement_error.Reset();
-    FLevelCollisionHost::EntityMeshes meshes{};
+    EntityMeshes meshes{};
     meshes[sim::EntityType::Mine] = preview->GetStaticMesh();
-    auto const bounds{FLevelCollisionHost::extract_entity_bounds(meshes)};
+    auto const bounds{extract_entity_bounds(meshes)};
     if (!bounds || !preview->GetStaticMesh()) {
         placement_error = TEXT("Mine mesh with simple collision required.");
         return;

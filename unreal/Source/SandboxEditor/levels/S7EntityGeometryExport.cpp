@@ -107,7 +107,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     auto const* player{config->classes.player_ship_class.GetDefaultObject()};
     auto const mesh{player->get_presentation_resources().mesh};
     using enum sim::EntityType;
-    FLevelCollisionHost::EntityMeshes meshes{};
+    EntityMeshes meshes{};
     meshes[PlayerShip] = player->get_collision_mesh();
     meshes[CapitalShip] = config->capital_ships.mesh;
     meshes[Fighter] = config->fighters.mesh;
@@ -120,7 +120,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
                                                     *to_fstring(to_serialized_string(type))));
         }
     }
-    auto const bounds{FLevelCollisionHost::extract_entity_bounds(meshes)};
+    auto const bounds{extract_entity_bounds(meshes)};
     if (!bounds) {
         return ioj::err<Result>(bounds.error().format());
     }
