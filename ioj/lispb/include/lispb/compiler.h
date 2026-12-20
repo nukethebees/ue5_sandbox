@@ -32,9 +32,9 @@ class Compiler {
                  std::filesystem::path const& path_base) -> ErrorOr<OutputFiles>;
 
   private:
-    auto load_files(std::span<StringId> module_names,
-                    std::span<std::filesystem::path const> paths,
-                    std::filesystem::path const& path_base) -> DiagnosticId;
+    auto load_modules(std::span<StringId> module_names,
+                      std::span<std::filesystem::path const> paths,
+                      std::filesystem::path const& path_base) -> DiagnosticId;
     auto process_imports(Tokens const& tokens,
                          Forms const& forms,
                          std::span<FormSpan> root_form_spans,

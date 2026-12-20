@@ -7,7 +7,7 @@
 (packed-record s7-export-flags (packed-flags positional))
 (packed-record s7-field-flags (packed-flags positive nonnegative finite allow-none))
 
-(table compilation-files
+(table compilation-modules
   (column module-names string-id)
   (column token-spans token-span)
   (column root-form-spans form-span))
@@ -16,6 +16,6 @@
   (map string-id "lispb::StringId" :header "lispb/indices.h")
   (map token-span "lispb::TokenSpan" :header "lispb/syntax_indices.h")
   (map form-span "lispb::FormSpan" :header "lispb/syntax_indices.h")
-  (header "compilation_files.h" (namespace lispb compilation-files))
+  (header "compilation_modules.h" (namespace lispb compilation-modules))
   (header "s7_export_flags.h" (namespace lispb s7-export-flags))
   (header "s7_field_flags.h" (namespace lispb s7-field-flags)))

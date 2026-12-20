@@ -5,7 +5,7 @@
 #include "semantic_analysis.h"
 #include "validation.h"
 
-#include <lispb/compilation_files.h>
+#include <lispb/compilation_modules.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
@@ -39,14 +39,14 @@
 
 namespace lispb {
 
-auto Compiler::load_files(std::span<StringId> module_names,
-                          std::span<std::filesystem::path const> paths,
-                          std::filesystem::path const& path_base) -> DiagnosticId {
-    auto const count{paths.size()};
-    for (std::uint32_t row{}; row < count; ++row) {
-        auto const& path{paths[row]};
+auto Compiler::load_modules(std::span<StringId> module_names,
+                            std::span<std::filesystem::path const> paths,
+                            std::filesystem::path const& path_base) -> DiagnosticId {
+    auto const module_count{paths.size()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        auto const& path{paths[module_index]};
         auto const module_name{strings_.intern(path.stem().string())};
-        if (std::ranges::contains(module_names.first(row), module_name)) {
+        if (std::ranges::contains(module_names.first(module_index), module_name)) {
             return diagnostics_.add<DiagnosticKind::DuplicateModule>({},
                                                                      strings_.view(module_name));
         }
@@ -128,24 +128,25 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     reset_compilation();
 
     assert(sources.size() <= std::numeric_limits<std::uint32_t>::max());
-    CompilationFiles storage;
+    CompilationModules storage;
     storage.set_num(static_cast<std::uint32_t>(sources.size()));
-    auto const files{storage.view().resolve()};
-    auto const count{files.num()};
-    auto const module_names{files.module_names()};
-    RETURN_IF_ERROR(load_files(module_names, sources, path_base));
+    auto const modules{storage.view().resolve()};
+    auto const module_count{modules.num()};
+    auto const module_names{modules.module_names()};
+    RETURN_IF_ERROR(load_modules(module_names, sources, path_base));
 
     Tokens tokens;
-    auto const token_spans{files.token_spans()};
-    for (std::uint32_t row{}; row < count; ++row) {
-        ASSIGN_OR_RETURN(token_spans[row], lex(diagnostics_, sources_, tokens, SourceFileId{row}));
+    auto const token_spans{modules.token_spans()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        ASSIGN_OR_RETURN(token_spans[module_index],
+                         lex(diagnostics_, sources_, tokens, SourceFileId{module_index}));
     }
 
     Forms forms;
-    auto const root_form_spans{files.root_form_spans()};
-    for (std::uint32_t row{}; row < count; ++row) {
-        Parser parser{diagnostics_, strings_, tokens, forms, token_spans[row]};
-        ASSIGN_OR_RETURN(root_form_spans[row], parser.parse());
+    auto const root_form_spans{modules.root_form_spans()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        Parser parser{diagnostics_, strings_, tokens, forms, token_spans[module_index]};
+        ASSIGN_OR_RETURN(root_form_spans[module_index], parser.parse());
     }
 
     ModuleLookups module_lookups;
@@ -161,9 +162,9 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::Requests requests;
     SemanticAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
-    for (std::uint32_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(
-            analysis.bind_module(ModuleId{row}, forms.ids(root_form_spans[row]), module_lookups));
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        RETURN_IF_ERROR(analysis.bind_module(
+            ModuleId{module_index}, forms.ids(root_form_spans[module_index]), module_lookups));
     }
 
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));

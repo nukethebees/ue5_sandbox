@@ -519,7 +519,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
                 forms_.token_span(tokens_, form));
         }
 
-        if ((head && is_file_form(*head)) || head == LanguageKeyword::Include) {
+        if ((head && is_module_form(*head)) || head == LanguageKeyword::Include) {
             return diagnostics_.add<DiagnosticKind::UnexpectedBindingForm>(
                 forms_.token_span(tokens_, form));
         }
