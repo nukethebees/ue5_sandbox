@@ -177,10 +177,7 @@ set(sandbox_code
   ${schema}/s7-starfield-settings.lispb
   ${schema}/simulation-settings.lispb
   ${schema}/ioj-vectors.lispb
-  ${schema}/query-results.lispb
-  ${schema}/ioj-traces.lispb
-  ${schema}/ioj-entity-cell-data.lispb
-  ${schema}/ioj-world-aabbs.lispb
+  ${schema}/ioj-collision.lispb
   ${schema}/ioj-entity-life-state.lispb
   ${schema}/ioj-direct-damage-events.lispb
   ${schema}/ioj-entity-death-info.lispb
@@ -190,7 +187,6 @@ set(sandbox_code
   ${schema}/task-instruction.lispb
   ${schema}/health.lispb
   ${schema}/level-events.lispb
-  ${schema}/collision-scalars.lispb
   ${schema}/ioj-rotators.lispb
   ${schema}/level-definition.lispb
   ${schema}/batch-game.lispb

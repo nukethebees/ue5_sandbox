@@ -1,5 +1,0 @@
-(integer-scalar trace-hit :bit-width 1)
-
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/collision/query_result_types.h"
-    (namespace ioj::sim trace-hit)))
