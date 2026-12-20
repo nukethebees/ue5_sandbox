@@ -30,7 +30,6 @@ namespace lispb {
 auto classify_word(std::string_view text) -> WordClassification {
     auto const keyword{try_parse_serialized_language_keyword(text)};
     WordSpelling word{};
-    word.set_generated_name(text.starts_with("lispb-gensym-"));
     word.set_logical_identifier(!text.empty() && ioj::islower(text.front()) &&
                                 !text.ends_with('-') && !text.contains("--") &&
                                 std::ranges::all_of(text, ioj::is_lowercase_symbol_character));
@@ -231,10 +230,6 @@ class Lexer {
 
         if (!digits.empty() && std::string_view{"0123456789.+-"}.contains(digits.front())) {
             return emit_number(text, begin, digits, negative);
-        }
-
-        if (word.spelling.generated_name()) {
-            return diagnostics_.add<DiagnosticKind::ReservedGensymPrefix>(span(begin));
         }
 
         static_cast<void>(

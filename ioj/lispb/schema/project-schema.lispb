@@ -25,7 +25,7 @@
   (value prefix)
   (value end))
 
-(packed-record word-spelling (packed-flags logical-identifier generated-name))
+(packed-record word-spelling (packed-flags logical-identifier))
 
 (defmacro keyword-values
   (&rest entries)
@@ -45,10 +45,8 @@
     (quasiquote "quasiquote" (reserved-macro-name evaluation-form))
     (unquote "unquote" (reserved-macro-name evaluation-form))
     (unquote-splicing "unquote-splicing" (reserved-macro-name evaluation-form))
-    (let-binding "let" (reserved-macro-name evaluation-form))
     (for-list "for/list" (reserved-macro-name evaluation-form))
     (splice "splice" (reserved-macro-name evaluation-form))
-    (gensym "gensym" (reserved-macro-name evaluation-form))
     (definition "define" (reserved-macro-name file-form))
     (macro "defmacro" (reserved-macro-name file-form))
     (import-names "import" (reserved-macro-name file-form))

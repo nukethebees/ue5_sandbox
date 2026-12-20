@@ -87,11 +87,6 @@
   (diagnostic diagnostic-no-arguments unknown-evaluation-form "unknown evaluation form")
   (diagnostic diagnostic-no-arguments splice-requires-a-sibling-expansion-context
     "splice requires a sibling expansion context")
-  (diagnostic diagnostic-no-arguments gensym-expects-no-arguments "gensym expects no arguments")
-  (diagnostic diagnostic-no-arguments expected-let-name-value-body
-    "expected (let ((name value) ...) body)")
-  (diagnostic diagnostic-no-arguments expected-name-value-in-let "expected (name value) in let")
-  (diagnostic diagnostic-no-arguments duplicate-let-binding "duplicate let binding")
   (diagnostic diagnostic-no-arguments quotation-requires-one-operand
     "quotation requires one operand")
   (diagnostic diagnostic-no-arguments unquote-outside-quasiquote "unquote outside quasiquote")
@@ -113,8 +108,6 @@
     "expected a property or nested declaration")
   (diagnostic diagnostic-no-arguments nested-declaration-must-begin-with-a-symbol
     "nested declaration must begin with a symbol")
-  (diagnostic diagnostic-no-arguments reserved-gensym-prefix
-    "lispb-gensym- is reserved for generated symbols")
   (diagnostic diagnostic-no-arguments invalid-numeric-literal "invalid numeric literal")
   (diagnostic diagnostic-no-arguments float32-literal-out-of-range "float32 literal out of range")
   (diagnostic diagnostic-no-arguments float64-literal-out-of-range "float64 literal out of range")

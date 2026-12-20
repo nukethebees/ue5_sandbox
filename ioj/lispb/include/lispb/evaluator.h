@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/semantic_indices.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/value_id.h>
 
@@ -123,15 +122,12 @@ class Evaluator {
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto expand(FormId form, unsigned depth, EvaluationScope const& scope) -> ErrorOr<FormId>;
 
-    auto fresh_symbol(SourceSpan span) -> FormId;
-
     Diagnostics& diagnostics_;
     Sources const& sources_;
     Tokens& tokens_;
     Forms& forms_;
     MacroExpansions& expansions_;
 
-    std::uint64_t next_symbol_{};
     unsigned macro_depth_{};
 
     std::vector<FileBinding> bindings_;

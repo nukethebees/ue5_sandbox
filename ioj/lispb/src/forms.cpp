@@ -194,15 +194,9 @@ auto Forms::identifier(Diagnostics& diagnostics,
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
 
-    auto const spelling{tokens.spelling(token(form))};
-    if (!spelling.logical_identifier()) {
+    if (!tokens.spelling(token(form)).logical_identifier()) {
         return err<Result>(diagnostics.add<DiagnosticKind::InvalidLogicalIdentifier>(
             token_span(tokens, form), sources.strings().view(value)));
-    }
-
-    if (!is_bare(tokens, form) && spelling.generated_name()) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::ReservedGensymPrefix>(token_span(tokens, form)));
     }
 
     return ok<Result>(value);

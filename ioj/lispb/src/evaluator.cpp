@@ -3,7 +3,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
-#include <lispb/lexer.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/token_kind.h>
@@ -13,7 +12,6 @@
 #include <cassert>
 #include <cmath>
 #include <concepts>
-#include <format>
 #include <limits>
 #include <utility>
 
@@ -298,50 +296,6 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ErrorOr<V
                     forms_.span(tokens_, form)));
         case LanguageKeyword::ForList:
             return collect(form, scope);
-        case LanguageKeyword::Gensym: {
-            if (count != 1) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::GensymExpectsNoArguments>(
-                    forms_.span(tokens_, form)));
-            }
-
-            return ok<Result>(syntax_value(fresh_symbol(forms_.span(tokens_, form))));
-        }
-        case LanguageKeyword::LetBinding: {
-            if (count != 3 || !forms_.is_list(tokens_, forms_.child(form, 1))) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedLetNameValueBody>(
-                    forms_.span(tokens_, form)));
-            }
-
-            auto const declarations{forms_.child(form, 1)};
-            auto const size{forms_.children(declarations).size()};
-            std::vector<Binding> bindings;
-            bindings.reserve(size);
-
-            for (std::size_t index{}; index < size; ++index) {
-                auto const binding{forms_.child(declarations, index)};
-                if (forms_.children(binding).size() != 2 ||
-                    !forms_.is_bare(tokens_, forms_.child(binding, 0))) {
-                    return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNameValueInLet>(
-                        forms_.span(tokens_, binding)));
-                }
-
-                StringId name;
-                ASSIGN_OR_RETURN(
-                    name,
-                    forms_.identifier(
-                        diagnostics_, sources_, tokens_, forms_.child(binding, 0), "let binding"));
-                if (std::ranges::contains(bindings, name, &Binding::name)) {
-                    return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateLetBinding>(
-                        forms_.span(tokens_, binding)));
-                }
-
-                auto evaluate_result{evaluate(forms_.child(binding, 1), scope)};
-                RETURN_IF_ERROR(evaluate_result);
-                bindings.push_back({name, *evaluate_result});
-            }
-
-            return evaluate(forms_.child(form, 2), {bindings, &scope});
-        }
         case LanguageKeyword::Quote:
         case LanguageKeyword::Quasiquote: {
             if (count != 2) {
@@ -610,17 +564,6 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ErrorOr<Va
 
     return ok<Result>(syntax_value(
         forms_.add_list(tokens_, forms_.token(form), results, forms_.closing_span(tokens_, form))));
-}
-
-auto Evaluator::fresh_symbol(SourceSpan const span) -> FormId {
-    auto const spelling{std::format("lispb-gensym-{}", next_symbol_++)};
-    auto const properties{classify_word(spelling)};
-
-    auto& store{sources_.strings()};
-    auto const text{store.intern(spelling)};
-
-    return forms_.add_leaf(
-        tokens_, tokens_.add(store, TokenKind::Symbol, text, span, {}, 0, properties.spelling));
 }
 
 auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
