@@ -100,6 +100,24 @@ class ModuleTests(unittest.TestCase):
         self.write("foo", "(import records missing)")
         self.invoke("--compile", "foo", "records", error="module 'records' does not define 'missing'")
 
+    def test_caller_definition_resolves_private_value_from_imported_macro(self):
+        self.write("provider", """
+            (defmacro default-size () 'size)
+            (define size 7)
+        """)
+        self.write("caller", """
+            (import provider default-size)
+            (define size 3)
+            (define capacity (default-size))
+            (integer-scalar byte :bit-width 8)
+            (record limits (member count byte :default capacity))
+            (export-cpp (map byte "std::uint8_t" :header "cstdint")
+                        (header "Limits.h" limits))
+        """)
+        self.invoke("--compile", "caller", "provider")
+        self.assertIn("std::uint8_t count{7};", (self.root / "Limits.h").read_text())
+        self.invoke("--check", "provider", "caller")
+
     def test_mutual_imports_with_macro_generated_declarations(self):
         self.write("user", """
             (import model value)

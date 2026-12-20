@@ -6,7 +6,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
-#include <lispb/file_bindings.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/macro_evaluator.h>
@@ -16,7 +15,6 @@
 #include <lispb/tokens.h>
 
 #include <span>
-#include <utility>
 
 namespace lispb {
 auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<AnalyzedSchema> {
@@ -26,14 +24,12 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Analy
     auto root_form_span{read_forms(ctx.diagnostics, ctx.sources, tokens, forms, file)};
     RETURN_IF_ERROR(root_form_span);
 
-    FileBindings bindings;
-    auto definitions{
+    Evaluator evaluator{ctx.diagnostics, tokens, forms};
+    auto definition_count{
         MacroEvaluator{ctx.diagnostics, ctx.sources, tokens, forms, ctx.expansions}.expand(
-            std::span{&*root_form_span, 1}, bindings)};
-    RETURN_IF_ERROR(definitions);
-
-    Evaluator evaluator{ctx.diagnostics, tokens, forms, std::move(bindings)};
-    RETURN_IF_ERROR(evaluator.evaluate_definitions(*definitions));
+            std::span{&*root_form_span, 1}, evaluator.bindings())};
+    RETURN_IF_ERROR(definition_count);
+    RETURN_IF_ERROR(evaluator.evaluate_definitions(*definition_count));
 
     Result analyzed{};
     SemanticAnalyzer analyzer{

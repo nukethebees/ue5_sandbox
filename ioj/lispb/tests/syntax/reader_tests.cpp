@@ -39,7 +39,7 @@ struct Fixture {
     Tokens tokens;
     Forms forms;
 
-    auto make_evaluator() -> Evaluator { return Evaluator{diagnostics, tokens, forms, {}}; }
+    auto make_evaluator() -> Evaluator { return Evaluator{diagnostics, tokens, forms}; }
 
     auto expand(SourceFileId file) -> ErrorOr<FormSpan> {
         using Result = ErrorOr<FormSpan>;
