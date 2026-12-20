@@ -142,12 +142,38 @@ class ModuleTests(unittest.TestCase):
             f"{macro} {macro}",
             f"{macro} (define value 1)",
             f"{macro} (record value)",
+            "(import macros value) (define value 1) (value)",
             "(import macros value) (import types value)",
             "(import types value) (import macros value)",
         ]:
             with self.subTest(bindings=bindings):
                 self.write("entry", bindings)
                 self.invoke("--compile", "entry", "macros", "types", error="duplicate binding 'value'")
+
+    def test_malformed_definitions(self):
+        for source, error in [
+            ("(define value)", "invalid binding declaration"),
+            ("(define 42 1)", "invalid binding declaration"),
+            ("(define bad_name 1)", "Invalid logical identifier 'bad_name'"),
+            ("(define value (splice))", "invalid binding declaration"),
+            ("(define value (splice 1 2))", "invalid binding declaration"),
+            ("(define value (splice) 1)", "invalid binding declaration"),
+        ]:
+            with self.subTest(source=source):
+                self.write("entry", source)
+                self.invoke("--compile", "entry", error=error)
+
+    def test_prohibited_bindings(self):
+        for source, error in [
+            ("(define outer (define inner 1))", "unexpected binding form"),
+            ("(defmacro make () '(define value 1)) (make)", "unexpected binding form"),
+            ("(defmacro make () '(splice (define value 1))) (make)", "unexpected binding form"),
+            ("(defmacro head () 'define) ((head) value 1)", "unexpected binding form"),
+            ("(defmacro name () 'value) (define (name) 1)", "invalid binding declaration"),
+        ]:
+            with self.subTest(source=source):
+                self.write("entry", source)
+                self.invoke("--compile", "entry", error=error)
 
     def test_caller_definition_resolves_private_value_from_imported_macro(self):
         self.write("provider", """
