@@ -14,9 +14,9 @@
 #include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <optional>
 #include <string>

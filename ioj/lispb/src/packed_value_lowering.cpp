@@ -14,10 +14,9 @@
 #include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/integer_scalars.h>
-#include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <array>
@@ -33,8 +32,8 @@
 namespace lispb::cpp::detail {
 namespace {
 
-auto composite(LanguageKeyword kind) -> bool {
-    return kind == LanguageKeyword::Record || kind == LanguageKeyword::TaggedUnion;
+auto composite(TypeKind kind) -> bool {
+    return kind == TypeKind::Record || kind == TypeKind::TaggedUnion;
 }
 
 class PackedEmitter : public CppIRBuilder {
@@ -89,7 +88,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         if (type_.kind() == K::Record) {
-            if (auto const key{graph_.records.accessor_enum[row]}; is_valid(key)) {
+            if (auto const key{graph_.records.accessor_enum[row]}; key.is_valid()) {
                 auto const enumeration{context_.resolve(TypeExpression{key})};
                 enum_accessor(enumeration, false);
                 enum_accessor(enumeration, true);
@@ -131,7 +130,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
   private:
-    using K = LanguageKeyword;
+    using K = TypeKind;
     using Predicate = std::optional<Expr>;
 
     auto scalar_owner() const -> bool { return type_.kind() == K::IntegerScalar; }
@@ -159,7 +158,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto value_type(TypeId logical, bool payload = false) -> CppTypeId {
-        if (typed(logical, payload) || logical == TypeId::boolean() ||
+        if (typed(logical, payload) || logical == TypeId{0, TypeKind::Boolean} ||
             context_.output.mapped(graph_, logical) ||
             (logical.kind() == K::Enum && context_.output.owner(graph_, logical) != HeaderId{})) {
             return context_.resolve(TypeExpression{logical});
@@ -289,10 +288,10 @@ class PackedEmitter : public CppIRBuilder {
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
 
-        if (logical.kind() == LanguageKeyword::IntegerScalar) {
+        if (logical.kind() == TypeKind::IntegerScalar) {
             minimum = graph_.integer_scalars.minimum_value[row];
             maximum = graph_.integer_scalars.maximum_value[row];
-        } else if (logical.kind() == LanguageKeyword::Enum) {
+        } else if (logical.kind() == TypeKind::Enum) {
             if (context_.output.representation(graph_, logical).type == CppTypeId{}) {
                 if (auto const range{graph_.enums.contiguous[row]}) {
                     minimum = PackedIntegerValue{range->min};
@@ -451,7 +450,7 @@ class PackedEmitter : public CppIRBuilder {
         };
 
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
-        if (scalar.kind() == LanguageKeyword::IntegerScalar) {
+        if (scalar.kind() == TypeKind::IntegerScalar) {
             auto const& scalars{graph_.integer_scalars};
             auto const row{scalar.index()};
             auto const signedness{scalars.signedness[row] != 0};
@@ -494,7 +493,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         switch (scalar.kind()) {
-            case LanguageKeyword::Enum: {
+            case TypeKind::Enum: {
                 auto const& domains{graph_.enums};
                 auto const enumeration{scalar};
                 if (auto const range{domains.contiguous[enumeration.index()]}) {
@@ -532,7 +531,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto needs_check(TypeId logical) const -> bool {
-        if (logical == TypeId::boolean()) {
+        if (logical == TypeId{0, TypeKind::Boolean}) {
             return false;
         }
         auto const bits{graph_.bit_width(logical)};
@@ -639,7 +638,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const active{binary(
                 BinaryOperator::Equal, extract(name + "_layout"), tag_code(enumeration, value))};
             Predicate check;
-            if (is_valid(payload)) {
+            if (payload.is_valid()) {
                 ASSIGN_OR_RETURN(check,
                                  field(payload,
                                        case_path(prefix, value),
@@ -818,7 +817,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const name{case_path(prefix, value)};
                 if (route.size() > 1 || (target.kind() == K::Record && !typed(target, true))) {
                     self(self, target, name + "_", route.subspan(1));
-                } else if (is_valid(target)) {
+                } else if (target.is_valid()) {
                     input(target, name, true);
                 }
             } else {

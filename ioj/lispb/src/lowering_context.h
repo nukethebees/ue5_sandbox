@@ -3,7 +3,7 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/semantic_indices.h>
+#include <lispb/type_id.h>
 
 #include <string>
 #include <vector>

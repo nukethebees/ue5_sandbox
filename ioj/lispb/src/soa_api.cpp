@@ -14,6 +14,7 @@
 #include <lispb/soas.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <string>
 #include <vector>
@@ -50,7 +51,7 @@ class SoaApiLowering : public CppIRBuilder {
         NodeListBuilder result;
 
         if (auto const equivalent{soas.equivalent_type[schema.index()]};
-            is_valid(equivalent.type)) {
+            equivalent.type.is_valid()) {
             result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(equivalent)));
             std::vector<Syntax> args;
 
@@ -78,7 +79,7 @@ class SoaApiLowering : public CppIRBuilder {
         }
 
         auto writable = [&](auto&& self, TypeId table) -> bool {
-            if (!is_valid(soas.equivalent_type.type(table.index()))) {
+            if (!soas.equivalent_type.type(table.index()).is_valid()) {
                 return false;
             }
 
@@ -87,7 +88,7 @@ class SoaApiLowering : public CppIRBuilder {
                     return false;
                 }
 
-                if (auto const child{soas.nested(member)}; is_valid(child) && !self(self, child)) {
+                if (auto const child{soas.nested(member)}; child.is_valid() && !self(self, child)) {
                     return false;
                 }
             }
@@ -108,7 +109,7 @@ class SoaApiLowering : public CppIRBuilder {
                         value = call(value);
                     }
 
-                    if (auto const child{soas.nested(member)}; is_valid(child)) {
+                    if (auto const child{soas.nested(member)}; child.is_valid()) {
                         self(self, child, value);
                     } else {
                         values.push_back(value);

@@ -16,13 +16,12 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/output_files.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -48,19 +47,19 @@ class ModuleLowering : public CppIRBuilder {
     auto lower_declaration(detail::LoweringContext& ctx, TypeId type)
         -> ErrorOr<detail::DeclarationEmission> {
         switch (type.kind()) {
-            case LanguageKeyword::Record:
+            case TypeKind::Record:
                 if (!ctx.graph.records.packed[type.index()]) {
                     return detail::lower_record(ctx, type);
                 }
                 [[fallthrough]];
-            case LanguageKeyword::IntegerScalar:
-            case LanguageKeyword::TaggedUnion:
+            case TypeKind::IntegerScalar:
+            case TypeKind::TaggedUnion:
                 return detail::lower_packed_value(ctx, type);
-            case LanguageKeyword::Table:
+            case TypeKind::Table:
                 return detail::lower_soa_declaration(ctx, type);
-            case LanguageKeyword::EnumArray:
+            case TypeKind::EnumArray:
                 return enum_array(ctx, type);
-            case LanguageKeyword::Enum:
+            case TypeKind::Enum:
                 return detail::lower_enum(ctx, type);
             default:
                 std::unreachable();

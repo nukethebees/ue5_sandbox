@@ -19,6 +19,7 @@
 #include <lispb/strings.h>
 #include <lispb/type_expressions.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <cstddef>
 #include <format>
@@ -80,20 +81,20 @@ class SoaLowering : public CppIRBuilder {
         for (auto member : soas.members(schema)) {
             auto label{indent + snake_case(ctx.text(soas.column_name[member])) + ":"};
             auto const child{soas.nested(member)};
-            if (!is_valid(child)) {
+            if (!child.is_valid()) {
                 result.add(
                     line_comment(std::format("{} {}", label, spelling(soas.column_type[member]))));
                 continue;
             }
 
             if (auto const equivalent{soas.equivalent_type[child.index()]};
-                is_valid(equivalent.type)) {
+                equivalent.type.is_valid()) {
                 label += std::format(" {}", spelling(equivalent));
                 auto const fields{soas.members(child)};
                 std::string scalar;
 
                 for (auto field : fields) {
-                    if (is_valid(soas.nested(field))) {
+                    if (soas.nested(field).is_valid()) {
                         scalar.clear();
                         break;
                     }
@@ -178,7 +179,7 @@ class SoaLowering : public CppIRBuilder {
         std::vector<CppTypeId> types;
 
         for (auto member : soas.members(schema)) {
-            if (auto const child{soas.nested(member)}; is_valid(child)) {
+            if (auto const child{soas.nested(member)}; child.is_valid()) {
                 auto const type{ctx.resolve(soas.column_type[member])};
                 auto const nested_schema{named_type(schema_namespace(ctx, child) + "::Schema",
                                                     NameOrigin::global,
@@ -216,7 +217,7 @@ class SoaLowering : public CppIRBuilder {
                 auto const name{snake_case(ctx.text(soas.column_name[member]))};
                 auto const path{prefix + name};
                 auto const access{member_call(receiver, name)};
-                if (auto const child{soas.nested(member)}; is_valid(child)) {
+                if (auto const child{soas.nested(member)}; child.is_valid()) {
                     auto const local{path + "_view"};
                     body.add(variable("auto const&", local, access));
                     self(self, child, path + "_", named(local));

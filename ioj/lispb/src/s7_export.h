@@ -7,8 +7,8 @@
 #include <lispb/initializer.h>
 #include <lispb/s7_export_flags.h>
 #include <lispb/s7_field_flags.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/semantic_range.h>
+#include <lispb/type_id.h>
 
 #include <cstdint>
 #include <optional>

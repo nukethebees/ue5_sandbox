@@ -15,6 +15,7 @@
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cmath>
@@ -192,8 +193,8 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
 
     auto type{named_type(list ? forms.children(form).front() : form, "exported type")};
     RETURN_IF_ERROR(type);
-    auto const array{type->kind() == P::EnumArray};
-    if (!array && (type->kind() != P::Record || graph.records.packed[type->index()])) {
+    auto const array{type->kind() == TypeKind::EnumArray};
+    if (!array && (type->kind() != TypeKind::Record || graph.records.packed[type->index()])) {
         return diagnostics.add<DiagnosticKind::InvalidExport>(
             forms.token_span(tokens, form), "S7", str(graph.name(*type)));
     }
@@ -211,7 +212,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     detail::append_defaults(exports.flags, exports.reader_includes);
     if (list) {
         auto fields{read_fields(form,
-                                type->kind(),
+                                array ? P::EnumArray : P::Record,
                                 0,
                                 array ? nullptr : is_s7_record_properties,
                                 array ? nullptr : is_s7_declarations)};
@@ -321,7 +322,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
             std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
         };
 
-        if (type.kind() == LanguageKeyword::EnumArray) {
+        if (type.kind() == TypeKind::EnumArray) {
             for (auto value : graph.enums.values(graph.enum_arrays.index_type.type(type.index()))) {
                 append_key(text(graph.enums.spelling(value)));
             }

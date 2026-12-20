@@ -2,9 +2,9 @@
 
 #include <ioj/ascii.h>
 
-#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <format>
@@ -66,14 +66,14 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
     auto const id{strings.intern(name)};
 
     switch (declaration.kind()) {
-        case LanguageKeyword::Enum:
+        case TypeKind::Enum:
             return {id, strings.intern(name + "Underlying")};
-        case LanguageKeyword::EnumArray:
-        case LanguageKeyword::Record:
-        case LanguageKeyword::TaggedUnion:
-        case LanguageKeyword::IntegerScalar:
+        case TypeKind::EnumArray:
+        case TypeKind::Record:
+        case TypeKind::TaggedUnion:
+        case TypeKind::IntegerScalar:
             return {id};
-        case LanguageKeyword::Table:
+        case TypeKind::Table:
             return soa_generated_cpp_names(strings, graph, declaration);
         default:
             return {};

@@ -10,11 +10,10 @@
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/initializer.h>
-#include <lispb/language_keyword.h>
 #include <lispb/records.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -83,7 +82,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
-        if (type.kind() == LanguageKeyword::EnumArray) {
+        if (type.kind() == TypeKind::EnumArray) {
             auto const& indices{ctx.graph.enum_arrays.index_type};
             auto const index{
                 ctx.output.lower_type(ctx.graph, ctx.ir.types, indices[type.index()], ctx.header)};
@@ -231,7 +230,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<TypeId> seen;
         auto visit = [&](auto&& self, TypeId type) -> void {
-            if (type.kind() != LanguageKeyword::Record || std::ranges::contains(seen, type)) {
+            if (type.kind() != TypeKind::Record || std::ranges::contains(seen, type)) {
                 return;
             }
             auto const row{exports.find(type)};

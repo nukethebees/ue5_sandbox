@@ -1,7 +1,7 @@
 #pragma once
 #include <lispb/indices.h>
-#include <lispb/semantic_indices.h>
 #include <lispb/source_span.h>
+#include <lispb/type_id.h>
 
 #include <map>
 #include <string>

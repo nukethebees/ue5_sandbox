@@ -4,9 +4,9 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <string>
@@ -14,7 +14,7 @@
 namespace lispb::cpp::detail {
 namespace {
 auto can_forward_declare(TypeId type) -> bool {
-    using K = LanguageKeyword;
+    using K = TypeKind;
     auto const kind{type.kind()};
     return kind == K::Table || kind == K::TaggedUnion || kind == K::IntegerScalar ||
            kind == K::Record;

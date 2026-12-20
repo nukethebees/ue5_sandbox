@@ -5,7 +5,7 @@
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
-#include <lispb/semantic_indices.h>
+#include <lispb/type_id.h>
 
 #include <span>
 #include <vector>

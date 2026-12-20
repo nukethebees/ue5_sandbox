@@ -4,7 +4,7 @@
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/initializer.h>
-#include <lispb/semantic_indices.h>
+#include <lispb/type_id.h>
 
 namespace lispb::cpp::detail {
 
