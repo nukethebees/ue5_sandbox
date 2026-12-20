@@ -15,14 +15,14 @@ namespace lispb {
 using FormKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
 enum class FormKind : FormKindUnderlying {
-    List = 0,
-    Symbol = 1,
-    Integer = 2,
-    Float32 = 3,
-    Float64 = 4,
-    Boolean = 5,
-    String = 6,
-    RawLiteral = 7,
+    Symbol = 0,
+    Integer = 1,
+    Float32 = 2,
+    Float64 = 3,
+    Boolean = 4,
+    String = 5,
+    RawLiteral = 6,
+    List = 7,
 };
 inline constexpr std::array<FormKind, 7ULL> form_kind_leaf_values{FormKind::Symbol,
                                                                   FormKind::Integer,
@@ -32,13 +32,13 @@ inline constexpr std::array<FormKind, 7ULL> form_kind_leaf_values{FormKind::Symb
                                                                   FormKind::String,
                                                                   FormKind::RawLiteral};
 [[nodiscard]] constexpr bool is_leaf(FormKind const value) noexcept {
-    return value >= FormKind::Symbol && value <= FormKind::RawLiteral;
+    return value <= FormKind::RawLiteral;
 }
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::FormKind> enum_range<lispb::FormKind>{lispb::FormKind::List,
-                                                                     lispb::FormKind::RawLiteral};
+inline constexpr MinMax<lispb::FormKind> enum_range<lispb::FormKind>{lispb::FormKind::Symbol,
+                                                                     lispb::FormKind::List};
 } // namespace ioj
 namespace lispb {
 struct FormLocalIndex

@@ -86,7 +86,7 @@ auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceS
 }
 
 auto Forms::head_form(FormId const id) const -> FormId {
-    if (id.kind() != FormKind::List) {
+    if (!id.is_valid() || id.kind() != FormKind::List) {
         return {};
     }
 

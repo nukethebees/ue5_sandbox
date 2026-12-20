@@ -16,14 +16,14 @@
 (packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
 
 (enum form-kind
-  (value list)
   (value symbol :groups (leaf))
   (value integer :groups (leaf))
   (value float32 :groups (leaf))
   (value float64 :groups (leaf))
   (value boolean :groups (leaf))
   (value string :groups (leaf))
-  (value raw-literal :groups (leaf)))
+  (value raw-literal :groups (leaf))
+  (value list))
 (integer-scalar form-local-index :bit-width 24)
 (packed-record form-id
   :invalid-value 0xffffffff
