@@ -100,6 +100,41 @@ class ModuleTests(unittest.TestCase):
         self.write("foo", "(import records missing)")
         self.invoke("--compile", "foo", "records", error="module 'records' does not define 'missing'")
 
+    def test_module_macro_and_import_ranges(self):
+        self.write("empty", "")
+        for provider, consumer, record in [("left", "first", "alpha"), ("right", "second", "beta")]:
+            self.write(provider, f"""
+                (defmacro declare () '(helper))
+                (defmacro helper () '(record {record}))
+            """)
+            self.write(consumer, f"""
+                (import {provider} declare)
+                (publish)
+                (defmacro publish () '(declare))
+                (export-cpp (header "{consumer}.h" {record}))
+            """)
+
+        sources = ["first", "left", "empty", "second", "right"]
+        self.invoke("--compile", *sources)
+        self.assertIn("struct Alpha", (self.root / "first.h").read_text())
+        self.assertIn("struct Beta", (self.root / "second.h").read_text())
+        self.invoke("--check", *reversed(sources))
+
+    def test_macro_binding_collisions(self):
+        macro = "(defmacro value () '(record item))"
+        self.write("macros", macro)
+        self.write("types", "(record value)")
+        for bindings in [
+            f"{macro} {macro}",
+            f"{macro} (define value 1)",
+            f"{macro} (record value)",
+            "(import macros value) (import types value)",
+            "(import types value) (import macros value)",
+        ]:
+            with self.subTest(bindings=bindings):
+                self.write("entry", bindings)
+                self.invoke("--compile", "entry", "macros", "types", error="duplicate binding 'value'")
+
     def test_caller_definition_resolves_private_value_from_imported_macro(self):
         self.write("provider", """
             (defmacro default-size () 'size)
