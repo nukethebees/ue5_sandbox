@@ -60,7 +60,6 @@ class Forms {
                             FormId form,
                             std::string_view diagnostic_label) const -> ErrorOr<std::string_view>;
     [[nodiscard]] auto text_id(Diagnostics& diagnostics,
-                               Sources const& sources,
                                Tokens const& tokens,
                                FormId form,
                                std::string_view diagnostic_label) const -> ErrorOr<StringId>;

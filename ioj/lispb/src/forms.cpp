@@ -161,14 +161,13 @@ auto Forms::text(Diagnostics& diagnostics,
                  std::string_view diagnostic_label) const -> ErrorOr<std::string_view> {
     using Result = ErrorOr<std::string_view>;
 
-    auto id{text_id(diagnostics, sources, tokens, form, diagnostic_label)};
+    auto id{text_id(diagnostics, tokens, form, diagnostic_label)};
     RETURN_IF_ERROR(id);
 
     return ok<Result>(sources.strings().view(*id));
 }
 
 auto Forms::text_id(Diagnostics& diagnostics,
-                    Sources const&,
                     Tokens const& tokens,
                     FormId form,
                     std::string_view diagnostic_label) const -> ErrorOr<StringId> {
@@ -189,7 +188,7 @@ auto Forms::identifier(Diagnostics& diagnostics,
                        std::string_view diagnostic_label) const -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
-    auto value_result{text_id(diagnostics, sources, tokens, form, diagnostic_label)};
+    auto value_result{text_id(diagnostics, tokens, form, diagnostic_label)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
 

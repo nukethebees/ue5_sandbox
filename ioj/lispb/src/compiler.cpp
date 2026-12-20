@@ -88,8 +88,7 @@ auto Compiler::process_imports(Tokens const& tokens,
                     forms.token_span(tokens, root));
             }
 
-            auto module_name{
-                forms.text_id(diagnostics_, sources_, tokens, children[1], "import module")};
+            auto module_name{forms.text_id(diagnostics_, tokens, children[1], "import module")};
             RETURN_IF_ERROR(module_name);
 
             auto const provider_it{std::ranges::find(module_names, *module_name)};

@@ -51,7 +51,7 @@ static auto type_kind(LanguageKeyword keyword) -> LanguageKeyword {
 }
 
 auto SemanticAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
-    return forms.text_id(diagnostics, sources, tokens, form, purpose);
+    return forms.text_id(diagnostics, tokens, form, purpose);
 }
 
 auto SemanticAnalyzer::symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
