@@ -45,18 +45,19 @@ TEST(Forms, PreservesGlobalIndicesAndKinds) {
     Sources sources{strings};
     Tokens tokens;
     Forms forms;
-    auto const file{sources.add("forms.lispb", R"(() (name 1 2f32 3.0 true "text" #cpp{x}cpp#))")};
+    auto const file{
+        sources.add("forms.lispb", R"(() (name 1 2f32 3.0 true "text" #cpp{x}cpp#) ("name"))")};
     auto const parsed{read_forms(diagnostics, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
 
     auto const roots{forms.ids(*parsed)};
-    ASSERT_EQ(roots.size(), 2u);
-    EXPECT_EQ(forms.count(), 9u);
+    ASSERT_EQ(roots.size(), 3u);
+    EXPECT_EQ(forms.count(), 11u);
     ASSERT_EQ(roots[0], first);
     EXPECT_TRUE(forms.children(roots[0]).empty());
     ASSERT_EQ(roots[1], (FormId{8, FormKind::List}));
-    EXPECT_TRUE(Forms::is_list(roots[1]));
-    EXPECT_FALSE(Forms::is_bare(roots[1]));
+    EXPECT_EQ(roots[1].kind(), FormKind::List);
+    ASSERT_EQ(roots[2], (FormId{10, FormKind::List}));
 
     constexpr std::array kinds{FormKind::Symbol,
                                FormKind::Integer,
@@ -69,9 +70,13 @@ TEST(Forms, PreservesGlobalIndicesAndKinds) {
     ASSERT_EQ(children.size(), kinds.size());
     for (std::uint32_t i{}; i < kinds.size(); ++i) {
         EXPECT_EQ(children[i], (FormId{i + 1, kinds[i]}));
-        EXPECT_FALSE(Forms::is_list(children[i]));
-        EXPECT_EQ(Forms::is_bare(children[i]), kinds[i] == FormKind::Symbol);
+        EXPECT_EQ(children[i].kind(), kinds[i]);
     }
+
+    EXPECT_EQ(forms.head_form(roots[1]), children.front());
+    EXPECT_FALSE(forms.head_form(roots[0]).is_valid());
+    EXPECT_FALSE(forms.head_form(children.front()).is_valid());
+    EXPECT_FALSE(forms.head_form(roots[2]).is_valid());
 }
 
 TEST(Evaluator, PreservesQuotedFormHandles) {
