@@ -441,13 +441,11 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
     }
 
     auto const hit_locations{hits.locations().resolve()};
-    auto const hit_flags{hits.hits()};
     auto const hit_entities{hits.entities()};
     auto const half_size{grid_half_size(spec)};
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
 
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
-        hit_flags[trace_index] = TraceHit{};
         hit_entities[trace_index] = EntityId{};
 
         auto const start{start_locations[trace_index]};
@@ -563,7 +561,6 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 
             set_vector(hit_locations, trace_index, location);
             hit_entities[trace_index] = nearest_entity;
-            hit_flags[trace_index] = TraceHit{1};
         }
     }
 }

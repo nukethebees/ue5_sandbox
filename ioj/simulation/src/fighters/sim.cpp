@@ -648,13 +648,13 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
     auto const n_direct_traces{scratch.trace_fighter_indices.num()};
     if (n_direct_traces > 0) {
         execute_navigation_sweeps(scratch, clearance, inputs);
-        auto const hit_flags{scratch.trace_hits.const_view().hits()};
+        auto const hit_entities{scratch.trace_hits.const_view().entities()};
 
         for (std::uint32_t index{}; index < n_direct_traces; ++index) {
             auto const fighter_index{scratch.trace_fighter_indices[index]};
             auto const element{static_cast<std::size_t>(fighter_index)};
             if (scratch.line_of_sight_results[index].value() == 0 ||
-                hit_flags[index].value() != 0) {
+                hit_entities[index].is_valid()) {
                 scratch.blocked_fighter_indices.add(fighter_index);
                 clear_scan_counts[element] = NavigationScanCount{};
                 continue;
@@ -753,8 +753,7 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
     auto const n_blocked_fighters{scratch.blocked_fighter_indices.num()};
     auto const choices{data.avoidance_choice_indices()};
     auto const trace_results{scratch.trace_hits.const_view()};
-    auto const hits{trace_results.hits()};
-
+    auto const hit_entities{trace_results.entities()};
     auto const hit_locations{trace_results.locations().resolve()};
 
     for (std::uint32_t blocked_index{}; blocked_index < n_blocked_fighters; ++blocked_index) {
@@ -775,7 +774,7 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
             safe_progress_distance,
             {scratch.trace_choice_indices.data() + candidate_begin, candidate_count},
             {scratch.line_of_sight_results.data() + candidate_begin, candidate_count},
-            hits.subspan(candidate_begin, candidate_count),
+            hit_entities.subspan(candidate_begin, candidate_count),
             hit_locations.slice(candidate_begin, n_avoidance_choices_),
             AvoidanceChoice::stop_movement)};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -997,10 +996,10 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
                                                      line_of_sight_ends.const_view().resolve(),
                                                      trace_hits.view());
 
-    auto const hit_flags{trace_hits.hits()};
+    auto const hit_entities{trace_hits.entities()};
     for (auto remaining{firing_count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
-        if (hit_flags[index].value() != 0) {
+        if (hit_entities[index].is_valid()) {
             cooldowns.restart_counter(can_fire[index]);
             can_fire.remove_at_swap(index);
         }

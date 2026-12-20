@@ -292,11 +292,11 @@ auto choose_navigation_alternative(Vector3f const fighter_location,
                                    float const safe_progress_distance,
                                    std::span<std::int8_t const> const choices,
                                    std::span<SphereInBoundsResult const> const in_world,
-                                   std::span<TraceHit const> const hits,
+                                   std::span<EntityId const> const hit_entities,
                                    vectors3f::ConstView const hit_locations,
                                    std::int8_t const stop_choice) noexcept -> std::int8_t {
     assert(choices.size() == in_world.size());
-    assert(choices.size() == hits.size());
+    assert(choices.size() == hit_entities.size());
     assert(choices.size() == static_cast<std::size_t>(hit_locations.num()));
 
     auto chosen_choice{stop_choice};
@@ -307,7 +307,7 @@ auto choose_navigation_alternative(Vector3f const fighter_location,
         if (in_world[element].value() == 0) {
             continue;
         }
-        if (hits[element].value() == 0) {
+        if (!hit_entities[element].is_valid()) {
             return choices[element];
         }
 

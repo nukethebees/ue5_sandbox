@@ -303,7 +303,6 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #pragma clang diagnostic ignored "-Wioj-loop-view-construction"
 #endif
             auto const target_ids{target_capacity.first(target_count)};
-            auto const hit_flags{trace_hits.hits()};
             auto const hit_entities{trace_hits.entities()};
             vectors3f::View const candidate_locations_view{
                 std::span{candidate_xs}.first(target_count),
@@ -326,7 +325,8 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             for (auto const bounds : loop_bounds) {
                 for (auto index{bounds.begin}; index < bounds.end; ++index) {
                     auto const candidate{target_ids[index]};
-                    if (hit_flags[index].value() == 0 || hit_entities[index] == candidate) {
+                    auto const hit_entity{hit_entities[index]};
+                    if (!hit_entity.is_valid() || hit_entity == candidate) {
                         current_target = candidate;
                         break;
                     }

@@ -12,7 +12,6 @@
   (code invalid :value invalid-index))
 (integer-scalar grid-cell-count :bit-width 32)
 (integer-scalar sphere-in-bounds-result :bit-width 1)
-(integer-scalar trace-hit :bit-width 1)
 
 (record cell-coord-bounds (member min ioj-cell-coord) (member max ioj-cell-coord))
 
@@ -31,11 +30,10 @@
 
 (table world-aabbs (column min-points vectors3f) (column max-points vectors3f))
 
-(table trace-hits (column locations vectors3f) (column entities entity-id) (column hits trace-hit))
+(table trace-hits (column locations vectors3f) (column entities entity-id))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/collision/collision_data.h"
     (namespace ioj::sim cell-index grid-cell-count sphere-in-bounds-result cell-coord-bounds
       cell-coords entity-cell-data world-aabbs))
-  (header "ioj/simulation/include/ioj/sim/collision/trace_hits.h"
-    (namespace ioj::sim trace-hit trace-hits)))
+  (header "ioj/simulation/include/ioj/sim/collision/trace_hits.h" (namespace ioj::sim trace-hits)))

@@ -201,11 +201,10 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     });
 
     auto const trace_hits{hit_storage.const_view()};
-    auto const hit_flags{trace_hits.hits()};
     auto const hit_entities{trace_hits.entities()};
     auto const hit_locations{trace_hits.locations().resolve()};
-    auto const hit_count{static_cast<std::uint32_t>(
-        std::ranges::count_if(hit_flags, [](auto const hit) { return hit.value() != 0; }))};
+    auto const hit_count{
+        static_cast<std::uint32_t>(std::ranges::count_if(hit_entities, &EntityId::is_valid))};
     inputs.damage_queue.reserve_additional(hit_count);
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
     inputs.impacts.reserve(inputs.impacts.num() + hit_count);
@@ -220,7 +219,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     constexpr float safe_normal_tolerance{1.e-8f};
     for (std::uint32_t laser_index{}; laser_index < n; ++laser_index) {
         auto const element{static_cast<std::size_t>(laser_index)};
-        if (hit_flags[element].value() == 0) {
+        if (!hit_entities[element].is_valid()) {
             set_vector(output_locations, laser_index, vector_at(trace_ends, laser_index));
             continue;
         }
