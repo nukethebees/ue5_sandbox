@@ -48,7 +48,6 @@ bool SimulationPolicy::named_view(CXXRecordDecl const& declaration) {
             .Cases({"ioj::sim::TraceHitsView", "ioj::sim::TraceHitsConstView"}, true)
             .Cases({"ioj::sim::LevelSpawnGroupsView", "ioj::sim::LevelSpawnGroupsConstView"}, true)
             .Cases({"ioj::sim::PlayerAgentView", "ioj::sim::AgentTargetView"}, true)
-            .Case("ioj::sim::collision::DetectedOverlapsView", true)
             .Default(false)};
     named_views_.try_emplace(key, recognized ? ViewKind::view : ViewKind::ordinary);
     return recognized;
