@@ -35,7 +35,7 @@ Files can appear in any order and import from each other. Cyclic value definitio
 
 Both commands consider only the current compilation. Delete obsolete generated files when removing or renaming declarations.
 
-Immutable `(define name expression)` bindings allow forward references. Imported macros resolve names in their defining file. Quoted values remain syntax until a macro produces a declaration.
+Immutable `(define name expression)` bindings allow arithmetic and forward references to other definitions. Definitions are evaluated before macro expansion. When an imported macro returns syntax, helper calls written in its template resolve in the defining file. Calls supplied as arguments resolve in the caller's file.
 
 ### Values and quotation
 
@@ -56,11 +56,25 @@ The default capacity is the integer 65536. Arithmetic requires operands of one k
 
 Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an optional sign, and one or more decimal digits. Integer magnitudes range through `UINT64_MAX`. Floating-point literals are rounded directly to their specified precision and preserve negative zero. The lexer reports malformed or out-of-range literals, including octal prefix syntax such as `0o10` and the old suffix in `5.0f`.
 
-Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
+Quote returns its operand as syntax. Quasiquote preserves a template and evaluates each unquote as it encounters it. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Use `,@` (`unquote-splicing`) to insert the elements of list syntax into a quasiquoted list. A quasiquote evaluated inside an unquote starts an independent expansion.
+
+Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
 Record member defaults accept numbers, booleans and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. The evaluator supports strings, but a string cannot initialize a record member.
 
-Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb-gensym-` atom prefix for these identifiers.
+### Template macros
+
+Macros receive unevaluated syntax through positional parameters. A final `&rest` parameter collects the remaining arguments as a list. A macro body can look up only its parameters and `for/list` bindings. To use arithmetic or a defined value in an initializer, return the expression as syntax for ordinary evaluation after expansion.
+
+```lisp
+(defmacro fields (type &rest rows)
+  `(splice ,@(for/list ((name value) rows)
+               `(member ,name ,type :default ,value))))
+
+(record limits (fields uint32 (players 4) (ships (* 4 8))))
+```
+
+`for/list` destructures each row into `name` and `value`. The inner template can also use the enclosing `type` parameter. The outer template inserts the resulting members into `splice`, which expands them as siblings in the record.
 
 ## Records and tables
 
