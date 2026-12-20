@@ -757,33 +757,30 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         entity_cell_data_.reset();
     }
 
-    auto const healths{tables.healths()};
-    std::uint64_t max_entity_count{};
-    for (auto const type : types) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
+    auto const healths{tables.healths()};
+    std::uint64_t max_entity_count{};
+    for (auto const type : types) {
         max_entity_count += tables.ids(type).size();
+    }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-    }
 
     assert(max_entity_count <= collision::EntityCellData::max_capacity);
     entity_cell_data_.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{entity_cell_data_.view().resolve()};
     collision::EntityAabbRow output_row{};
 
-    for (auto const type : types) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
+    for (auto const type : types) {
         auto const ids{tables.ids(type)};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
         auto const locations{tables.locations(type)};
         auto const orientations{is_turning(type) || is_fixed_orientation(type)
                                     ? tables.orientations(type)
@@ -804,6 +801,9 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
                                     entity_aabbs_, type, locations[i], orientation));
         }
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     entity_cell_data_.set_num(output_row);
 
