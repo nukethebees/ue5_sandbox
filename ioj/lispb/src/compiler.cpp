@@ -1,6 +1,7 @@
 #include <lispb/compiler.h>
 
 #include "cpp_requests.h"
+#include "interpreter.h"
 #include "s7_export.h"
 #include "semantic_analysis.h"
 #include "validation.h"
@@ -161,6 +162,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
     TypeGraph graph;
     cpp::Requests requests;
+    [[maybe_unused]] Interpreter interpreter{};
     SemanticAnalyzer analysis{
         diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
 
