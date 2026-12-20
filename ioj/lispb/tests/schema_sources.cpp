@@ -1,6 +1,6 @@
 #include "schema_sources.h"
 
-#include "../src/schema_analysis.h"
+#include "../src/semantic_analysis.h"
 #include "test_context.h"
 
 #include <lispb/diagnostics.h>
@@ -22,7 +22,7 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Analy
     RETURN_IF_ERROR(roots);
 
     Result analyzed{};
-    SchemaAnalyzer analyzer{
+    SemanticAnalyzer analyzer{
         ctx.diagnostics, ctx.sources, tokens, forms, evaluator, analyzed->graph, analyzed->cpp};
     RETURN_IF_ERROR(analyzer.bind_file(file, forms.items(*roots)));
 

@@ -3,7 +3,7 @@
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
-#include <lispb/schema_initializer.h>
+#include <lispb/initializer.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>

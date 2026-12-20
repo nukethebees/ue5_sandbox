@@ -7,7 +7,7 @@
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
 #include <lispb/generator.h>
-#include <lispb/schema_indices.h>
+#include <lispb/semantic_indices.h>
 #include <lispb/strings.h>
 #include <lispb/text_artifact.h>
 #include <lispb/type_graph.h>
