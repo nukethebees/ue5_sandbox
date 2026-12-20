@@ -6,7 +6,7 @@ Use `lispb fmt all <file>` for a LispB source or C++ file containing LispB raw s
 
 # Generate code
 
-Edit the sources listed in [CMake](CMakeLists.txt). From a prepared worktree, regenerate committed artifacts and check for stale output.
+Edit the sources listed in [CMake](CMakeLists.txt). From a prepared worktree, regenerate the committed files and check for stale output.
 
 ```powershell
 cmake --build --preset ioj --target generate-code
@@ -30,8 +30,8 @@ Files can appear in any order and import from each other. Cyclic value definitio
 
 | Operation | Result |
 |---|---|
-| `--check` | Report missing or changed artifacts without writing them. |
-| `--compile` | Write only missing or changed artifacts. |
+| `--check` | Report missing or changed output files without writing them. |
+| `--compile` | Write only missing or changed output files. |
 
 Both commands consider only the current compilation. Delete obsolete generated files when removing or renaming declarations.
 

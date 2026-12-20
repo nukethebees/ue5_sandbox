@@ -26,8 +26,10 @@ flowchart LR
     Append --> Assembly["Assemble headers with forward declarations"]
     Assembly & S7 --> Readers[Native S7 schemas and readers] --> IR
     Assembly --> IR["Typed C++ IR"]
-    IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
-    Artifacts --> Comparison["Compare with files on disk"]
+    IR --> Generation["Render C++ into OutputFiles"] --> Formatting["Format C++ contents"]
+    Formatting --> Files["OutputFiles"]
+    Scheme -->|Append after formatting if requested| Files
+    Files --> Comparison["Compare with files on disk"]
     Comparison -->|Check| Report["Report missing or changed files"]
     Comparison -->|Compile| Publication["Write missing or changed files"]
 ```
@@ -48,7 +50,8 @@ flowchart LR
 | Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted types, collect same-header forward declarations and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
 | Header assembly | Prepend forward declarations and use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. |
-| Publication | Validate all destinations before writing. Compare only the current compilation's artifacts and atomically replace each missing or changed file. |
+| Output files | `OutputFiles` stores equally sized `paths` and `contents` columns in output order. Each index pairs a path with its text. |
+| Publication | Validate all destinations before writing. Compare only the current compilation's output files and atomically replace each missing or changed file. |
 
 ## Ownership and diagnostics
 
@@ -77,7 +80,8 @@ flowchart TD
     Graph & S7 --> Scheme["Scheme constructors"]
     Export & Graph --> Lowering["Traversal state and per-header emissions"]
     Lowering & S7 --> IR["C++ IR"]
-    IR -->|Move out| Result["Caller owns artifacts"]
+    IR -->|Render and format| Result["Caller owns OutputFiles"]
+    Scheme -->|Append last| Result
     Caller -->|Publication options| Publication
     Result --> Publication
 ```
