@@ -243,32 +243,50 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
 
 auto SemanticAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(form, P::ExportS7, 0, is_s7_export_properties)};
+    auto fields{read_fields(form, P::ExportS7, 0, nullptr, is_s7_exports)};
     RETURN_IF_ERROR(fields);
-    if (auto path{fields->optional(P::Constructors)}) {
-        if (exports.constructors_path.value) {
-            return diagnostics.add<DiagnosticKind::DuplicateProperty>(
-                forms.token_span(tokens, *path), "constructors");
-        }
-        ASSIGN_OR_RETURN(exports.constructors_path, text_id(*path, "constructors path"));
-        if (!exports.constructors_path.value) {
-            return diagnostics.add<DiagnosticKind::MustNotBeEmpty>(forms.token_span(tokens, *path),
-                                                                   "constructors path");
-        }
-    }
 
-    for (auto entry : fields->references()) {
-        RETURN_IF_ERROR(bind_s7_type(entry, exports));
+    for (auto const [request, keyword] : fields->declarations()) {
+        auto operands{forms.children(request).subspan(1)};
+        auto const constructors{keyword == P::Constructors};
+        auto const required{constructors ? 2u : 1u};
+        if (operands.size() < required) {
+            return diagnostics.add<DiagnosticKind::PositionalCount>(
+                forms.token_span(tokens, request), keyword, required);
+        }
+
+        if (constructors) {
+            auto path{text_id(operands.front(), "constructors path")};
+            RETURN_IF_ERROR(path);
+            if (!path->value) {
+                return diagnostics.add<DiagnosticKind::MustNotBeEmpty>(
+                    forms.token_span(tokens, operands.front()), "constructors path");
+            }
+
+            exports.constructor_paths.push_back(*path);
+            operands = operands.subspan(1);
+        }
+
+        auto const start{exports.types.size()};
+        for (auto entry : operands) {
+            RETURN_IF_ERROR(bind_s7_type(entry, exports));
+        }
+
+        if (constructors) {
+            exports.constructor_ranges.push_back(declaration_range(start, exports.types.size()));
+        }
     }
     return {};
 }
 
-auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exports const& exports)
-    -> ErrorOr<std::string> {
+auto scheme_constructors(Diagnostics& diagnostics,
+                         TypeGraph const& graph,
+                         S7Exports const& exports,
+                         ioj::IndexSpan range,
+                         std::set<StringId>& tags) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
-    std::set<StringId> tags;
     std::string names;
     std::string source;
     auto const& records{graph.records};
@@ -284,8 +302,8 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exp
                                           "import",
                                           "export"};
 
-    auto const count{exports.types.size()};
-    for (std::uint32_t row{}; row < count; ++row) {
+    auto const end{range.end()};
+    for (auto row{range.start()}; row < end; ++row) {
         auto const type{exports.types[row]};
         auto const name{graph.name(type)};
         auto const tag{text(name)};

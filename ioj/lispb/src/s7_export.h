@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -26,7 +27,8 @@ struct S7Exports {
         return std::views::iota(range.start(), range.end());
     }
 
-    StringId constructors_path{};
+    std::vector<StringId> constructor_paths;
+    std::vector<ioj::IndexSpan> constructor_ranges;
 
     std::vector<TypeId> types;
     std::vector<S7ExportFlags> flags;
@@ -41,6 +43,9 @@ struct S7Exports {
     InitializerValues bounds;
 };
 
-auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph, S7Exports const& exports)
-    -> ErrorOr<std::string>;
+auto scheme_constructors(Diagnostics& diagnostics,
+                         TypeGraph const& graph,
+                         S7Exports const& exports,
+                         ioj::IndexSpan range,
+                         std::set<StringId>& tags) -> ErrorOr<std::string>;
 }

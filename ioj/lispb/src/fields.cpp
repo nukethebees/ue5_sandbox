@@ -66,8 +66,7 @@ auto Fields::make(Diagnostics& diagnostics,
 
         ++index;
         auto const list{forms.is_list(tokens, child)};
-        if ((expected_keyword == LanguageKeyword::Header && !list) ||
-            expected_keyword == LanguageKeyword::ExportS7) {
+        if (expected_keyword == LanguageKeyword::Header && !list) {
             fields.references_.push_back(child);
             continue;
         }

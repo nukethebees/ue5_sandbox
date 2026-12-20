@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -132,11 +133,14 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::FileFormatter formatter{diagnostics_, path_base};
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
-    if (exports.constructors_path.value) {
-        auto constructors{scheme_constructors(diagnostics_, graph, exports)};
+    std::set<StringId> tags;
+    auto const constructor_count{exports.constructor_paths.size()};
+    for (std::uint32_t row{}; row < constructor_count; ++row) {
+        auto constructors{scheme_constructors(
+            diagnostics_, graph, exports, exports.constructor_ranges[row], tags)};
         RETURN_IF_ERROR(constructors);
 
-        rendered->paths.emplace_back(strings_.view(exports.constructors_path));
+        rendered->paths.emplace_back(strings_.view(exports.constructor_paths[row]));
         rendered->contents.push_back(std::move(*constructors));
     }
 
