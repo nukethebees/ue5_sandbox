@@ -13,7 +13,7 @@ auto make_world() -> SimulationScenario {
     SimulationScenario data{};
     data.runtime.clock_settings.tick_rate = ioj::Frequency::make(10.0);
     data.runtime.collision.grid_spec =
-        collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
+        ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
     data.runtime.collision.overlap_response.damage_per_overlap_detection =
         ioj::Positive<std::int32_t>{25};
 

@@ -24,7 +24,7 @@ auto make_fixture() -> SimulationFixture {
     }()};
 
     SimulationFixture fixture;
-    collision::ValidCollisionGridSpec const grid{{{64, 64, 5}, {31250.f, 31250.f, 20000.f}}};
+    ValidCollisionGridSpec const grid{{{64, 64, 5}, {31250.f, 31250.f, 20000.f}}};
     apply_settings(settings, grid, fixture.data);
     apply_settings(settings, fixture.player);
     fixture.data.tick_memory_capacity_bytes = 4 * 1024 * 1024;

@@ -23,21 +23,20 @@
 
 namespace ioj::sim {
 namespace {
-collision::CellCoord const grid_dims{400, 400, 5};
+CellCoord const grid_dims{400, 400, 5};
 Vector3f const cell_dims{{5000.f, 5000.f, 20000.f}};
-collision::CellCoord const trace_grid_dims{8, 8, 8};
+CellCoord const trace_grid_dims{8, 8, 8};
 Vector3f const trace_cell_dims{{100.f, 100.f, 100.f}};
 constexpr float hit_location_tolerance{0.001f};
 
 struct TraceFixture {
     TraceFixture(std::span<Vector3f const> const locations,
-                 collision::EntityAABBs const& bounds,
-                 collision::CellCoord const fixture_grid_dims = trace_grid_dims,
+                 EntityAABBs const& bounds,
+                 CellCoord const fixture_grid_dims = trace_grid_dims,
                  Vector3f const fixture_cell_dims = trace_cell_dims,
                  std::span<EntityType const> const fixture_entity_types = {},
                  Rotator3f const rotation = Rotator3f{})
-        : queries{collision::ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims}),
-                  bounds} {
+        : queries{ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims}), bounds} {
         auto const count{static_cast<std::int32_t>(locations.size())};
         assert(fixture_entity_types.empty() ||
                static_cast<std::int32_t>(fixture_entity_types.size()) == count);
@@ -148,7 +147,7 @@ struct TraceGeometryCase {
     std::vector<Vector3f> locations;
     Vector3f half_extents;
     std::vector<ExpectedTrace> traces;
-    collision::CellCoord grid_dimensions{trace_grid_dims};
+    CellCoord grid_dimensions{trace_grid_dims};
     Vector3f cell_dimensions{trace_cell_dims};
 };
 
@@ -260,7 +259,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
         {{10.f, 11.f, 12.f}},
         {{13.f, 14.f, 15.f}},
     }};
-    collision::EntityAABBs mixed_bounds;
+    EntityAABBs mixed_bounds;
     auto const entity_type_count{static_cast<std::int32_t>(entity_types.size())};
     for (std::int32_t i{}; i < entity_type_count; ++i) {
         mixed_bounds.set_centre(entity_types[i], local_centres[i]);
@@ -531,7 +530,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
             } else {
                 trace.start = random_point(trace_extent);
                 trace.end = random_point(trace_extent);
-                if (!collision::is_position_in_bounds({400.f, 400.f, 400.f}, trace.start)) {
+                if (!is_position_in_bounds({400.f, 400.f, 400.f}, trace.start)) {
                     trace.expected_hit = 0;
                     continue;
                 }
@@ -585,7 +584,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     TraceFixture fixture{dynamic_locations, tests::make_uniform_bounds(half_extents)};
 
     auto set_static_aabb{[&fixture](Vector3f const min_point, Vector3f const max_point) {
-        collision::WorldAabbs static_aabbs;
+        WorldAabbs static_aabbs;
         static_aabbs.add(min_point, max_point);
         fixture.queries.set_static_collision(std::move(static_aabbs));
     }};
@@ -622,7 +621,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
                                  trace_grid_dims,
                                  trace_cell_dims,
                                  fighter_types};
-    collision::WorldAabbs blocked_static_aabbs;
+    WorldAabbs blocked_static_aabbs;
     blocked_static_aabbs.add({{50.f, -10.f, -10.f}}, {{70.f, 10.f, 10.f}});
     fighter_fixture.queries.set_static_collision(std::move(blocked_static_aabbs));
 

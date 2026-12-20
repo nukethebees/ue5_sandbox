@@ -21,7 +21,7 @@ namespace player_flight_tests {
 auto make_data(Rotator3d const rotation = {}) -> SimulationScenario {
     SimulationScenario data;
     data.runtime.collision.grid_spec =
-        collision::ValidCollisionGridSpec{{{16, 16, 4}, {100000.f, 100000.f, 100000.f}}};
+        ValidCollisionGridSpec{{{16, 16, 4}, {100000.f, 100000.f, 100000.f}}};
     data.runtime.tick_memory_capacity_bytes = 1024 * 1024;
     data.runtime.phase_memory_capacity_bytes = 1024 * 1024;
     data.runtime.clock_settings.tick_rate = ioj::Frequency::make(60.0);

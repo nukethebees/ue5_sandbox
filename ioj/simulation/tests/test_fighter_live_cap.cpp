@@ -19,7 +19,7 @@ auto make_cap_battle(std::span<Team const> const capital_teams,
                      std::int32_t const spawn_slots) -> SimulationScenario {
     SimulationScenario data;
     data.runtime.collision.grid_spec =
-        collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
+        ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
     data.runtime.collision.overlap_response.damage_per_overlap_detection =
         ioj::Positive<std::int32_t>{1};
     data.runtime.fighters.health = ::ioj::settings::PositiveHealth::make(Health{1000});

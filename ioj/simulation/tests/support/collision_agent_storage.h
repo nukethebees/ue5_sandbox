@@ -44,8 +44,8 @@ struct CollisionAgentStorage {
     EntityTables entity_tables{};
 };
 
-inline auto make_uniform_bounds(Vector3f const half_extents) -> collision::EntityAABBs {
-    collision::EntityAABBs bounds;
+inline auto make_uniform_bounds(Vector3f const half_extents) -> EntityAABBs {
+    EntityAABBs bounds;
     for (auto const type : EnumTraits<EntityType>::values) {
         bounds.set_half_extents(type, half_extents);
     }
@@ -54,9 +54,8 @@ inline auto make_uniform_bounds(Vector3f const half_extents) -> collision::Entit
 
 struct CollisionQueryFixture {
     CollisionAgentStorage owners;
-    SpatialQueryManager queries{
-        collision::ValidCollisionGridSpec{{{8, 8, 8}, {100.f, 100.f, 100.f}}},
-        make_uniform_bounds({10.f, 10.f, 10.f})};
+    SpatialQueryManager queries{ValidCollisionGridSpec{{{8, 8, 8}, {100.f, 100.f, 100.f}}},
+                                make_uniform_bounds({10.f, 10.f, 10.f})};
 };
 
 }

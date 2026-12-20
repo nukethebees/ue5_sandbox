@@ -109,7 +109,7 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
     ASSERT_TRUE(validate_settings(level->settings()));
 
     auto const grid{level->grid_spec().get()};
-    EXPECT_EQ(grid.dimensions, (collision::CellCoord{20, 12, 2}));
+    EXPECT_EQ(grid.dimensions, (CellCoord{20, 12, 2}));
     EXPECT_EQ(grid.cell_dimensions, base.collision_grid.cell_size);
     auto const built{make_level_simulation_init_data(*level, {}, {})};
     ASSERT_TRUE(built);

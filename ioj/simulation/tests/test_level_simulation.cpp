@@ -21,7 +21,7 @@ namespace {
 auto make_battle_config() -> SimulationScenario {
     SimulationScenario data;
     data.runtime.collision.grid_spec =
-        collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
+        ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
     for (auto const type : EnumTraits<EntityType>::values) {
         data.runtime.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
     }
@@ -155,10 +155,10 @@ TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
     bounds.set_centre(EntityType::CapitalShip, {110.f, -30.f, 55.f});
     Vector3f const pivot{100.f, -900.f, 800.f};
     Rotator3f const rotation{25.f, 41.f, 15.f};
-    auto const top{collision::make_entity_world_bounds(
-                       bounds, EntityType::CapitalShip, pivot, to_quaternion(rotation))
-                       .max.z()};
-    auto const clearance{collision::get_entity_radius(bounds, EntityType::Fighter) +
+    auto const top{
+        make_entity_world_bounds(bounds, EntityType::CapitalShip, pivot, to_quaternion(rotation))
+            .max.z()};
+    auto const clearance{get_entity_radius(bounds, EntityType::Fighter) +
                          data.fighters.avoidance_clearance_buffer};
     auto const column{fighter_launch_column(
         bounds, pivot, to_quaternion(rotation), data.fighters.avoidance_clearance_buffer)};
