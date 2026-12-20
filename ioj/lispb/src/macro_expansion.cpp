@@ -5,6 +5,7 @@
 #include <lispb/macro_evaluator.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/module_lookups.h>
+#include <lispb/semantic_range.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -76,8 +77,29 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
                                  ModuleLookups& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
+    auto& spans{module_lookups.module_macro_spans};
+    auto const module_count{root_form_spans.size()};
+    spans.reserve(module_count);
+    std::size_t total{};
     for (auto root_form_span : root_form_spans) {
+        auto const start{total};
         for (auto form : forms_.ids(root_form_span)) {
+            if (forms_.head_keyword(tokens_, form) == LanguageKeyword::Macro) {
+                ++total;
+            }
+        }
+
+        spans.push_back(declaration_range(start, total));
+    }
+
+    module_lookups.macro_names.resize(total);
+    module_lookups.macro_forms.resize(total);
+    macros_.resize(total);
+
+    for (std::size_t module{}; module < module_count; ++module) {
+        auto const start{spans[module].offset};
+        auto row{start};
+        for (auto form : forms_.ids(root_form_spans[module])) {
             if (forms_.head_keyword(tokens_, form) != LanguageKeyword::Macro) {
                 continue;
             }
@@ -93,11 +115,17 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
             auto definition{macro_definition(form)};
             RETURN_IF_ERROR(definition);
 
-            auto const file{forms_.token_span(tokens_, form).file};
-            auto const index{static_cast<std::uint32_t>(macros_.size())};
-            RETURN_IF_ERROR(module_lookups.bind(
-                diagnostics_, tokens_, forms_, file, *name, form, LanguageKeyword::Macro, index));
-            macros_.push_back(std::move(*definition));
+            auto const registered{
+                std::span{module_lookups.macro_names}.subspan(start, row - start)};
+            if (std::ranges::contains(registered, *name)) {
+                return diagnostics_.add<DiagnosticKind::DuplicateBinding>(
+                    forms_.span(tokens_, form), diagnostics_.strings().view(*name));
+            }
+
+            module_lookups.macro_names[row] = *name;
+            module_lookups.macro_forms[row] = form;
+            macros_[row] = std::move(*definition);
+            ++row;
         }
     }
 
@@ -105,12 +133,11 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
 }
 
 auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& module_lookups)
-    -> ErrorOr<std::uint32_t> {
-    using Result = ErrorOr<std::uint32_t>;
+    -> DiagnosticId {
+    using Result = DiagnosticId;
 
     RETURN_IF_ERROR(bind_macros(root_form_spans, module_lookups));
 
-    std::uint32_t count{};
     std::vector<FormId> expanded_ids;
     for (auto& root_form_span : root_form_spans) {
         expanded_ids.clear();
@@ -130,8 +157,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& 
             auto const declaration{forms_.token_span(tokens_, form)};
             auto const children{forms_.children(form)};
             if (children.size() != 3 || !forms_.is_bare(tokens_, children[1])) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration));
+                return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration);
             }
 
             auto name{forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding")};
@@ -140,21 +166,20 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& 
             auto const start{expanded_ids.size()};
             RETURN_IF_ERROR(expand_form(module_lookups, children[2], 0, {}, expanded_ids, steps));
             if (expanded_ids.size() != start + 1) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration));
+                return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration);
             }
 
             auto const expression{expanded_ids.back()};
+            auto const row{static_cast<std::uint32_t>(module_lookups.declaration_forms.size())};
             RETURN_IF_ERROR(module_lookups.bind(
-                diagnostics_, tokens_, forms_, declaration.file, *name, expression, *kind, count));
-            ++count;
+                diagnostics_, tokens_, forms_, declaration.file, *name, expression, *kind, row));
             expanded_ids.pop_back();
         }
 
         root_form_span = forms_.append_ids(expanded_ids);
     }
 
-    return ok<Result>(count);
+    return {};
 }
 
 auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
@@ -519,13 +544,12 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         auto const file{forms_.token_span(tokens_, forms_.child(form, 0)).file};
-        auto const row{module_lookups.lookup(tokens_, file, name)};
-        if (!row || module_lookups.declaration_kinds[*row] != LanguageKeyword::Macro) {
+        auto const row{module_lookups.lookup_macro(tokens_, file, name)};
+        if (!row) {
             break;
         }
 
-        ASSIGN_OR_RETURN(
-            form, evaluate_macro(form, macros_[module_lookups.kind_payload_indices[*row]], trace));
+        ASSIGN_OR_RETURN(form, evaluate_macro(form, macros_[*row], trace));
         ++depth;
     }
 

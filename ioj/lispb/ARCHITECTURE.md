@@ -5,7 +5,7 @@ flowchart LR
     CMake --> CLI --> CompilationFiles
     CompilationFiles --> Lexer --> Parser --> Forms
     Forms --> Prefix["Process leading imports in each file"]
-    Prefix --> Macros["Register macros"]
+    Prefix --> Macros["Count and register macros for all modules"]
     Macros --> Expansion["Expand macros and register each value definition"]
     Expansion -->|All files expanded| Evaluation["Evaluate value definitions"]
     Evaluation --> Registration["Bind declarations and register type IDs"]
@@ -43,6 +43,8 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | `SourceFileId` indexes `CompilationFiles` directly, starting at zero. Intern all exact filename stems before lexing. |
 | Imports | Each module's span owns its leading imports. Each row stores a provider and a token for the requested name and diagnostic span. Expansion rejects later imports. Lookup searches locally, then scans the consumer's span and checks only the first matching provider's own bindings. After registration, every request must resolve to a binding owned by its provider. |
+| Macro registration | Each module has a contiguous range in source order. The same row indexes the macro name, declaration form and temporary expansion payload. Macros, definitions and types share one namespace. |
+| Expansion | Resolve each call in the head token's source file. Register value definitions as their expressions expand. Before type registration, each ordinary declaration row indexes its definition cache entry. |
 | Semantic analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `Records` owns member initializers and their payloads. `TypeId::index()` gives the zero-based row within a declaration kind. `TypeGraph::index()` maps it to a zero-based graph-wide slot. |
@@ -79,8 +81,7 @@ flowchart TD
         Prefix -->|Provider and name token| Lookups
         Prefix -->|Remaining root forms| Macros["Temporary MacroEvaluator"]
         Macros -->|Register macros and definitions| Lookups
-        Macros -->|Definition count after expansion| Values["Evaluator"]
-        Lookups -->|Read| Values
+        Lookups -->|Definition rows after expansion| Values["Evaluator"]
         FrontEnd -->|Expanded forms| Analysis["SemanticAnalyzer"]
         Analysis -->|Register types in bind_file| Lookups
         Lookups -->|Read| Analysis

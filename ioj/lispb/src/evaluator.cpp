@@ -17,12 +17,12 @@
 
 namespace lispb {
 
-auto Evaluator::evaluate_definitions(std::uint32_t count) -> DiagnosticId {
+auto Evaluator::evaluate_definitions() -> DiagnosticId {
     using Result = DiagnosticId;
 
+    auto const count{module_lookups_.declaration_forms.size()};
     definitions_.resize(count);
-    auto const end{module_lookups_.declaration_forms.size()};
-    for (auto row{end - count}; row < end; ++row) {
+    for (std::size_t row{}; row < count; ++row) {
         RETURN_IF_ERROR(resolve(row));
     }
 

@@ -27,7 +27,7 @@ class Evaluator {
         , forms_{forms}
         , module_lookups_{module_lookups} {}
 
-    auto evaluate_definitions(std::uint32_t count) -> DiagnosticId;
+    auto evaluate_definitions() -> DiagnosticId;
     auto evaluate(FormId form) -> ErrorOr<ValueId>;
 
     auto origin(ValueId id) const -> FormId {

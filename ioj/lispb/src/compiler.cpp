@@ -150,12 +150,11 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     ModuleLookups module_lookups;
     RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, module_lookups));
 
-    auto definition_count{MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
-        root_form_spans, module_lookups)};
-    RETURN_IF_ERROR(definition_count);
+    RETURN_IF_ERROR((MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
+        root_form_spans, module_lookups)));
 
     Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
-    RETURN_IF_ERROR(evaluator.evaluate_definitions(*definition_count));
+    RETURN_IF_ERROR(evaluator.evaluate_definitions());
 
     TypeGraph graph;
     cpp::Requests requests;

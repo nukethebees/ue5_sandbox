@@ -5,7 +5,6 @@
 #include <lispb/syntax_indices.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -26,7 +25,7 @@ class MacroEvaluator {
         , expansions_{expansions} {}
 
     [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans, ModuleLookups& module_lookups)
-        -> ErrorOr<std::uint32_t>;
+        -> DiagnosticId;
 
   private:
     struct MacroDefinition {
