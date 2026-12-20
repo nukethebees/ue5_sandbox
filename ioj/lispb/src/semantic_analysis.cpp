@@ -897,7 +897,6 @@ auto SemanticAnalyzer::bind_file(SourceFileId owner, std::span<FormId const> exp
         }
 
         if (!is_type_declaration(*word)) {
-            outputs.push_back({owner, {form, *word}});
             continue;
         }
 
@@ -1016,7 +1015,8 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest
     return ok<Result>(std::move(*settings), std::move(members));
 }
 
-auto SemanticAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
+auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     graph.finish_registration();
@@ -1038,44 +1038,49 @@ auto SemanticAnalyzer::analyze(S7Exports& exports) -> DiagnosticId {
 
     RETURN_IF_ERROR(finalize());
 
-    for (auto const& [owner, item] : outputs) {
-        file = owner;
-        if (item.keyword == P::ExportS7) {
-            RETURN_IF_ERROR(analyze_s7(item.form, exports));
-        } else if (item.keyword == P::ExportCpp) {
-            auto fields{read_fields(item.form, P::ExportCpp, 0, nullptr, is_cpp_exports)};
-            RETURN_IF_ERROR(fields);
+    auto const file_count{root_form_spans.size()};
+    for (std::uint32_t row{}; row < file_count; ++row) {
+        file = SourceFileId{row};
+        for (auto form : forms.ids(root_form_spans[row])) {
+            auto const word{forms.head_keyword(tokens, form)};
+            if (word == P::ExportS7) {
+                RETURN_IF_ERROR(analyze_s7(form, exports));
+            } else if (word == P::ExportCpp) {
+                auto fields{read_fields(form, P::ExportCpp, 0, nullptr, is_cpp_exports)};
+                RETURN_IF_ERROR(fields);
 
-            for (auto const& child : fields->declarations()) {
-                if (child.keyword == P::Map) {
-                    RETURN_IF_ERROR(analyze_map(child.form));
-                } else if (child.keyword == P::Post) {
-                    auto post{read_fields(child.form, P::Post, 2)};
-                    RETURN_IF_ERROR(post);
-                    auto target{named_type(post->positional(0), "exported type")};
-                    RETURN_IF_ERROR(target);
-                    if (target->kind() != P::Record && target->kind() != P::IntegerScalar &&
-                        target->kind() != P::TaggedUnion) {
-                        return diagnostics.add<DiagnosticKind::InvalidExport>(
-                            forms.token_span(tokens, child.form),
-                            "C++",
-                            sources.strings().view(graph.name(*target)));
+                for (auto const& child : fields->declarations()) {
+                    if (child.keyword == P::Map) {
+                        RETURN_IF_ERROR(analyze_map(child.form));
+                    } else if (child.keyword == P::Post) {
+                        auto post{read_fields(child.form, P::Post, 2)};
+                        RETURN_IF_ERROR(post);
+                        auto target{named_type(post->positional(0), "exported type")};
+                        RETURN_IF_ERROR(target);
+                        if (target->kind() != P::Record && target->kind() != P::IntegerScalar &&
+                            target->kind() != P::TaggedUnion) {
+                            return diagnostics.add<DiagnosticKind::InvalidExport>(
+                                forms.token_span(tokens, child.form),
+                                "C++",
+                                sources.strings().view(graph.name(*target)));
+                        }
+
+                        auto const fragment{post->positional(1)};
+                        auto const token{forms.token(fragment)};
+                        if (tokens.kind(token) != TokenKind::RawLiteral ||
+                            tokens.keyword(token) != P::Cpp) {
+                            return diagnostics.add<DiagnosticKind::RequiresACppRawLiteralGot>(
+                                forms.token_span(tokens, fragment),
+                                P::Post,
+                                tokens.tag(sources.strings(), token));
+                        }
+
+                        requests.post_targets.push_back(*target);
+                        requests.post_fragments.push_back(tokens.text_id(token));
+                    } else {
+                        ASSIGN_OR_RETURN(requests.headers.emplace_back(),
+                                         analyze_header(child.form));
                     }
-
-                    auto const fragment{post->positional(1)};
-                    auto const token{forms.token(fragment)};
-                    if (tokens.kind(token) != TokenKind::RawLiteral ||
-                        tokens.keyword(token) != P::Cpp) {
-                        return diagnostics.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-                            forms.token_span(tokens, fragment),
-                            P::Post,
-                            tokens.tag(sources.strings(), token));
-                    }
-
-                    requests.post_targets.push_back(*target);
-                    requests.post_fragments.push_back(tokens.text_id(token));
-                } else {
-                    ASSIGN_OR_RETURN(requests.headers.emplace_back(), analyze_header(child.form));
                 }
             }
         }

@@ -37,15 +37,8 @@ struct SemanticAnalyzer {
 
     SourceFileId file{};
 
-    struct Output {
-        SourceFileId file;
-        ClassifiedForm item;
-    };
-
-    std::vector<Output> outputs;
-
     auto bind_file(SourceFileId owner, std::span<FormId const> expanded_ids) -> DiagnosticId;
-    auto analyze(S7Exports& exports) -> DiagnosticId;
+    auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports) -> DiagnosticId;
 
     std::set<TypeId> assigned;
 

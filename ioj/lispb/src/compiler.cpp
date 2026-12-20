@@ -114,7 +114,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(bindings.check_imports(diagnostics_, tokens, module_names));
 
     S7Exports exports;
-    RETURN_IF_ERROR(analysis.analyze(exports));
+    RETURN_IF_ERROR(analysis.analyze(root_form_spans, exports));
 
     cpp::CppTypes types{strings_};
     auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(requests), types)};
