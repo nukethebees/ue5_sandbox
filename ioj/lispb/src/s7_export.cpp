@@ -184,7 +184,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
 
 auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const list{Forms::is_list(form)};
+    auto const list{form.kind() == FormKind::List};
     if (list && forms.children(form).empty()) {
         return diagnostics.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
             forms.token_span(tokens, form));

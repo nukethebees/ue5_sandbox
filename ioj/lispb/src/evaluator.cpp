@@ -161,37 +161,36 @@ auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
         return append(ValueKind::Float64, form, float64_values_.size() - 1);
     };
 
-    if (!Forms::is_list(form)) {
-        auto const token{forms_.token(form)};
-
-        switch (form.kind()) {
-            case FormKind::String:
-                strings_.push_back(tokens_.text_id(token));
-                return ok<Result>(append(ValueKind::String, form, strings_.size() - 1));
-            case FormKind::Boolean:
-                booleans_.push_back(static_cast<std::uint8_t>(tokens_.payload(token)));
-                return ok<Result>(append(ValueKind::Boolean, form, booleans_.size() - 1));
-            case FormKind::Integer:
-                return ok<Result>(store_integer(tokens_.literal_integer(token)));
-            case FormKind::Float32:
-                return ok<Result>(store_float32(tokens_.literal_float32(token)));
-            case FormKind::Float64:
-                return ok<Result>(store_float64(tokens_.literal_float64(token)));
-            case FormKind::Symbol: {
-                auto const name{tokens_.text_id(token)};
-                ModuleId const module{tokens_.span(token).file};
-                auto const row{module_lookups_.lookup(tokens_, module, name)};
-                if (row && module_lookups_.declaration_kinds[*row] == LanguageKeyword::Definition) {
-                    return resolve(*row);
-                }
-
-                return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                    forms_.span(tokens_, form), tokens_.text(diagnostics_.strings(), token)));
+    switch (form.kind()) {
+        case FormKind::String:
+            strings_.push_back(tokens_.text_id(forms_.token(form)));
+            return ok<Result>(append(ValueKind::String, form, strings_.size() - 1));
+        case FormKind::Boolean:
+            booleans_.push_back(static_cast<std::uint8_t>(tokens_.payload(forms_.token(form))));
+            return ok<Result>(append(ValueKind::Boolean, form, booleans_.size() - 1));
+        case FormKind::Integer:
+            return ok<Result>(store_integer(tokens_.literal_integer(forms_.token(form))));
+        case FormKind::Float32:
+            return ok<Result>(store_float32(tokens_.literal_float32(forms_.token(form))));
+        case FormKind::Float64:
+            return ok<Result>(store_float64(tokens_.literal_float64(forms_.token(form))));
+        case FormKind::Symbol: {
+            auto const token{forms_.token(form)};
+            auto const name{tokens_.text_id(token)};
+            ModuleId const module{tokens_.span(token).file};
+            auto const row{module_lookups_.lookup(tokens_, module, name)};
+            if (row && module_lookups_.declaration_kinds[*row] == LanguageKeyword::Definition) {
+                return resolve(*row);
             }
-            default:
-                return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
-                    forms_.span(tokens_, form)));
+
+            return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
+                forms_.span(tokens_, form), tokens_.text(diagnostics_.strings(), token)));
         }
+        case FormKind::RawLiteral:
+            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
+                forms_.span(tokens_, form)));
+        case FormKind::List:
+            break;
     }
 
     auto const count{forms_.children(form).size()};

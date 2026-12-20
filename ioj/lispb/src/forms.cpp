@@ -80,7 +80,7 @@ auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
 }
 
 auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
-    assert(is_list(id));
+    assert(id.kind() == FormKind::List);
 
     auto result{span(tokens, id)};
     result.offset = result.end_offset - 1;
@@ -173,7 +173,7 @@ auto Forms::text_id(Diagnostics& diagnostics,
                     std::string_view diagnostic_label) const -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
-    if (!is_bare(form) && form.kind() != FormKind::String) {
+    if (form.kind() != FormKind::Symbol && form.kind() != FormKind::String) {
         return err<Result>(diagnostics.add<DiagnosticKind::MustBeTextOrASymbol>(
             token_span(tokens, form), diagnostic_label));
     }

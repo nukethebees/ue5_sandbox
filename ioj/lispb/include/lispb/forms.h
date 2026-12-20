@@ -39,13 +39,6 @@ class Forms {
         -> std::string_view;
     [[nodiscard]] auto head_keyword(Tokens const& tokens, FormId id) const
         -> std::optional<LanguageKeyword>;
-    [[nodiscard]] static constexpr auto is_list(FormId id) -> bool {
-        return id.kind() == FormKind::List;
-    }
-
-    [[nodiscard]] static constexpr auto is_bare(FormId id) -> bool {
-        return id.kind() == FormKind::Symbol;
-    }
 
     // Appending form IDs can invalidate views from ids() and children(). Retain FormId or FormSpan
     // across edits.

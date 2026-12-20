@@ -196,7 +196,7 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
     if (arguments.size() == 1 &&
         forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::Quote) {
         auto const quoted{forms.children(arguments.front())};
-        all = quoted.size() == 2 && Forms::is_bare(quoted[1]) &&
+        all = quoted.size() == 2 && quoted[1].kind() == FormKind::Symbol &&
               tokens.keyword(forms.token(quoted[1])) == LanguageKeyword::All;
     }
 

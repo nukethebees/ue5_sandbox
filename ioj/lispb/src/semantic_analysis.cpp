@@ -70,7 +70,7 @@ auto SemanticAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate a
     std::vector<P> values;
     if (auto list{fields.optional(key)}) {
         auto const purpose{to_serialized_string(key)};
-        if (!Forms::is_list(*list)) {
+        if (list->kind() != FormKind::List) {
             return err<Result>(diagnostics.add<DiagnosticKind::MustBeAList>(
                 forms.token_span(tokens, *list), purpose));
         }
@@ -141,7 +141,7 @@ auto SemanticAnalyzer::string_list(FormId form, std::string_view purpose, String
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
-    if (!Forms::is_list(form)) {
+    if (form.kind() != FormKind::List) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::MustBeAList>(forms.token_span(tokens, form), purpose));
     }
@@ -228,7 +228,7 @@ auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<Typ
     TypeExpression expression;
     auto name_form{form};
 
-    if (Forms::is_list(form)) {
+    if (form.kind() == FormKind::List) {
         if (forms.head_keyword(tokens, form) != P::TypeRef) {
             return err<Result>(diagnostics.add<DiagnosticKind::ExpectedForm>(
                 forms.token_span(tokens, form), P::TypeRef));
@@ -248,7 +248,7 @@ auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<Typ
     }
 
     auto const token{forms.token(name_form)};
-    if (!Forms::is_bare(name_form)) {
+    if (name_form.kind() != FormKind::Symbol) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms.token_span(tokens, name_form), tokens.text(sources.strings(), token)));
     }
@@ -307,7 +307,8 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Init
                                           static_cast<std::uint32_t>(evaluator.boolean(id))});
         case ValueKind::Syntax:
             if (auto const quoted{evaluator.quoted(id)};
-                Forms::is_bare(quoted) && tokens.keyword(forms.token(quoted)) == P::Default) {
+                quoted.kind() == FormKind::Symbol &&
+                tokens.keyword(forms.token(quoted)) == P::Default) {
                 return ok<Result>(Initializer{InitializerKind::type_default});
             }
 
@@ -555,13 +556,13 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
     records.member_type.set(member, *type_result);
 
     if (auto const key{fields->optional(P::EnumAccessor)}) {
-        if (!Forms::is_list(*key) || forms.children(*key).size() != 2) {
+        if (key->kind() != FormKind::List || forms.children(*key).size() != 2) {
             return diagnostics.add<DiagnosticKind::ExpectedEnumAccessorEnumEnumerator>(
                 forms.token_span(tokens, *key));
         }
 
         auto const parts{forms.children(*key)};
-        if (!Forms::is_bare(parts[0])) {
+        if (parts[0].kind() != FormKind::Symbol) {
             return diagnostics.add<DiagnosticKind::ExpectedALispbEnumReference>(
                 forms.token_span(tokens, parts[0]));
         }

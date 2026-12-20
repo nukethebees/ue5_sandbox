@@ -233,7 +233,7 @@ class Printer {
 
     auto reader_prefix(Tokens const& tokens, Forms const& forms, lispb::FormId id) const -> View {
         auto const start{forms.span(tokens, id).offset};
-        if (!Forms::is_list(id) || source_[start] == '(') {
+        if (id.kind() != FormKind::List || source_[start] == '(') {
             return {};
         }
 
@@ -256,7 +256,7 @@ class Printer {
             if (prefix.contains('\n') || gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
                 width = unlimited;
             }
-        } else if (Forms::is_list(id)) {
+        } else if (id.kind() == FormKind::List) {
             width = 2;
             size_t cursor{span.offset + 1U};
             auto account_gap = [&](size_t end) {
@@ -293,7 +293,7 @@ class Printer {
             return;
         }
 
-        if (!Forms::is_list(id)) {
+        if (id.kind() != FormKind::List) {
             auto span{forms.span(tokens, id)};
             append(source_.substr(span.offset, span.end_offset - span.offset));
 
@@ -334,7 +334,7 @@ class Printer {
             return;
         }
 
-        if (!Forms::is_list(id)) {
+        if (id.kind() != FormKind::List) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
@@ -355,7 +355,7 @@ class Printer {
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
 
             if (!first && !at_start()) {
-                if ((import_list && child != children[1]) || Forms::is_list(child) ||
+                if ((import_list && child != children[1]) || child.kind() == FormKind::List ||
                     column_ + 1 + widths_[child.index()] > config_.width) {
                     line();
                 } else {

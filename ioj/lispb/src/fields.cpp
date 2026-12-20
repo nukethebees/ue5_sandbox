@@ -23,7 +23,7 @@ auto property_key(Tokens const& tokens, Forms const& forms, FormId form) -> std:
     }
 
     auto const quoted{forms.children(parts[0])};
-    if (quoted.size() != 2 || !Forms::is_bare(quoted[1])) {
+    if (quoted.size() != 2 || quoted[1].kind() != FormKind::Symbol) {
         return std::nullopt;
     }
 
@@ -70,7 +70,7 @@ auto Fields::make(Diagnostics& diagnostics,
             continue;
         }
 
-        auto const list{Forms::is_list(child)};
+        auto const list{child.kind() == FormKind::List};
         if (expected_keyword == LanguageKeyword::Header && !list) {
             fields.references_.push_back(child);
             continue;
