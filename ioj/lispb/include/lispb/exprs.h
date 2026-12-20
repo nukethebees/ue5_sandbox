@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/enum_array.h>
+
 #include <lispb/expr_id.h>
 #include <lispb/module_lookups.h>
 #include <lispb/semantic_indices.h>
@@ -17,22 +19,22 @@ class Exprs {
     using Index = ExprLocalIdx;
 
     // Requires completed macro registration. Appends expressions in macro-row order.
-    // Macro rows must remain stable throughout compilation and are independent of
-    // ExprLocalIdx. Macro expressions need not occupy the first rows of Exprs.
+    // A macro's kind-local expression index selects its type, root form and macro_indices_ entry.
+    // Macro row indices must remain stable throughout compilation and are independent
+    // of expression indices even when their values coincide.
     void add_macros(ModuleLookups const& module_lookups) {
         auto const& forms{module_lookups.macro_forms};
         auto const count{static_cast<std::uint32_t>(forms.size())};
 
-        kinds_.insert(kinds_.end(), count, ExprKind::Macro);
-        types_.insert(types_.end(), count, TypeId::macro());
-        root_forms_.append_range(forms);
+        auto& types{types_[ExprKind::Macro]};
+        types.insert(types.end(), count, TypeId::macro());
+        root_forms_[ExprKind::Macro].append_range(forms);
         macro_indices_.append_range(std::views::iota(std::uint32_t{}, count));
     }
 
   private:
-    std::vector<ExprKind> kinds_;
-    std::vector<TypeId> types_;
-    std::vector<FormId> root_forms_;
+    ioj::EnumArray<std::vector<TypeId>, ExprKind> types_;
+    ioj::EnumArray<std::vector<FormId>, ExprKind> root_forms_;
 
     // Macros
     std::vector<std::uint32_t> macro_indices_;
