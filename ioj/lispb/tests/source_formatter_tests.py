@@ -42,6 +42,14 @@ class FormatterTests(unittest.TestCase):
         self.fmt(source)
         self.assertEqual(source.stat().st_mtime_ns, timestamp)
 
+    def test_list_width_does_not_replace_leaf_width(self):
+        source = self.root / "widths.lispb"
+        (self.root / ".lispb-format").write_text("(format :line-length 16)")
+        source.write_bytes(b"(one two (three four))")
+        for _ in range(2):
+            self.fmt(source)
+            self.assertEqual(source.read_bytes(), b"(one two\n  (three four))\n")
+
     def test_long_import(self):
         source = self.root / "imports.lispb"
         (self.root / ".lispb-format").write_text("(format :line-length 24)")

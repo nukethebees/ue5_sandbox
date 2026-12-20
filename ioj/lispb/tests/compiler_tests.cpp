@@ -11,8 +11,11 @@
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/reader.h>
+#include <lispb/source_span.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
+#include <lispb/syntax_indices.h>
+#include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 #include <lispb/value_id.h>
 
@@ -31,7 +34,7 @@
 namespace lispb {
 namespace {
 
-TEST(Forms, PreservesGlobalIndicesAndKinds) {
+TEST(Forms, PreservesLocalIndicesAndKinds) {
     constexpr FormId first{0, FormKind::List};
     constexpr FormId last{0xffffff, FormKind::RawLiteral};
     static_assert(sizeof(FormId) == 4);
@@ -52,12 +55,13 @@ TEST(Forms, PreservesGlobalIndicesAndKinds) {
 
     auto const roots{forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 3u);
-    EXPECT_EQ(forms.count(), 11u);
     ASSERT_EQ(roots[0], first);
     EXPECT_TRUE(forms.children(roots[0]).empty());
-    ASSERT_EQ(roots[1], (FormId{8, FormKind::List}));
-    EXPECT_EQ(roots[1].kind(), FormKind::List);
-    ASSERT_EQ(roots[2], (FormId{10, FormKind::List}));
+    EXPECT_FALSE(is_leaf(roots[0].kind()));
+    ASSERT_EQ(roots[1], (FormId{1, FormKind::List}));
+    ASSERT_EQ(roots[2], (FormId{2, FormKind::List}));
+    ASSERT_EQ(forms.children(roots[2]).size(), 1u);
+    EXPECT_EQ(forms.child(roots[2], 0), (FormId{7, FormKind::String}));
 
     constexpr std::array kinds{FormKind::Symbol,
                                FormKind::Integer,
@@ -69,14 +73,43 @@ TEST(Forms, PreservesGlobalIndicesAndKinds) {
     auto const children{forms.children(roots[1])};
     ASSERT_EQ(children.size(), kinds.size());
     for (std::uint32_t i{}; i < kinds.size(); ++i) {
-        EXPECT_EQ(children[i], (FormId{i + 1, kinds[i]}));
-        EXPECT_EQ(children[i].kind(), kinds[i]);
+        EXPECT_EQ(children[i], (FormId{i, kinds[i]}));
+        EXPECT_TRUE(is_leaf(children[i].kind()));
+        EXPECT_TRUE(forms.children(children[i]).empty());
     }
+
+    EXPECT_EQ(tokens.kind(forms.token(roots[0])), TokenKind::LeftParenthesis);
+    EXPECT_EQ(tokens.text(strings, forms.token(children[0])), "name");
+    auto const list_span{forms.span(tokens, roots[0])};
+    auto const leaf_span{forms.span(tokens, children[0])};
+    EXPECT_EQ(list_span.offset, 0u);
+    EXPECT_EQ(list_span.end_offset, 2u);
+    EXPECT_EQ(leaf_span.offset, 4u);
+    EXPECT_EQ(leaf_span.end_offset, 8u);
 
     EXPECT_EQ(forms.head_form(roots[1]), children.front());
     EXPECT_FALSE(forms.head_form(roots[0]).is_valid());
     EXPECT_FALSE(forms.head_form(children.front()).is_valid());
     EXPECT_FALSE(forms.head_form(roots[2]).is_valid());
+}
+
+TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
+    Strings strings;
+    Tokens tokens;
+    Forms forms;
+    constexpr SourceSpan original{SourceFileId{0}, 4, 8, ExpansionId{0}};
+    auto const token{tokens.add(strings, TokenKind::Symbol, strings.intern("name"), original)};
+    auto const first{forms.add_leaf(token, FormKind::Symbol, ExpansionId{1})};
+    auto const second{forms.add_leaf(token, FormKind::Symbol, ExpansionId{2})};
+    auto const untraced{forms.add_leaf(token, FormKind::Symbol)};
+
+    EXPECT_EQ(forms.token_span(tokens, first).expansion, ExpansionId{1});
+    EXPECT_EQ(forms.token_span(tokens, second).expansion, ExpansionId{2});
+    EXPECT_EQ(forms.token_span(tokens, untraced).expansion, original.expansion);
+    for (auto const id : std::array{first, second, untraced}) {
+        EXPECT_EQ(forms.token(id), token);
+        EXPECT_EQ(forms.span(tokens, id).end_offset, original.end_offset);
+    }
 }
 
 TEST(Evaluator, PreservesQuotedFormHandles) {
