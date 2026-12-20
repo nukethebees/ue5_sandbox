@@ -1,5 +1,4 @@
 #include <ioj/expected.h>
-#include <ioj/index_span.h>
 
 #include <lispb/diagnostic_reader.h>
 #include <lispb/diagnostics.h>
@@ -44,14 +43,15 @@ struct Fixture {
 
     auto read(std::string_view path, std::string_view source) -> ErrorOr<std::span<FormId const>> {
         using Result = ErrorOr<std::span<FormId const>>;
-        auto roots{read_forms(diagnostics, sources, tokens, forms, sources.add(path, source))};
-        if (!roots) {
-            return ioj::err<Result>(roots.error());
+        auto root_form_span{
+            read_forms(diagnostics, sources, tokens, forms, sources.add(path, source))};
+        if (!root_form_span) {
+            return ioj::err<Result>(root_form_span.error());
         }
-        return ioj::ok<Result>(forms.items(*roots));
+        return ioj::ok<Result>(forms.ids(*root_form_span));
     }
 
-    auto lex_source(std::string_view path, std::string_view source) -> ErrorOr<ioj::IndexSpan> {
+    auto lex_source(std::string_view path, std::string_view source) -> ErrorOr<TokenSpan> {
         return lex(diagnostics, sources, tokens, sources.add(path, source));
     }
 };
@@ -240,9 +240,9 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
         (numbers)
     )")};
     auto evaluator{fixture.make_evaluator()};
-    auto const expansion{evaluator.expand_source(file).value()};
-    auto const original{forms.items(expansion).front()};
-    auto const formatted{format_expansion(fixture.strings, tokens, forms, expansion)};
+    auto const root_form_span{evaluator.expand_source(file).value()};
+    auto const original{forms.ids(root_form_span).front()};
+    auto const formatted{format_expansion(fixture.strings, tokens, forms, root_form_span)};
     EXPECT_TRUE(formatted.contains("f32"));
     EXPECT_FALSE(formatted.contains("f64"));
     auto const reread{fixture.read("round-trip", formatted).value().front()};
@@ -297,7 +297,8 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
     auto evaluator{fixture.make_evaluator()};
-    auto roots{forms.items(evaluator.expand_source(file).value())};
+    auto const root_form_span{evaluator.expand_source(file).value()};
+    auto roots{forms.ids(root_form_span)};
     ASSERT_EQ(roots.size(), 2u);
     auto first{forms.children(roots[0])};
     auto second{forms.children(roots[1])};
@@ -536,11 +537,11 @@ TEST(SexprReader, PreservesRawLiteralWhitespaceAndSupportsGenericTags) {
 
 TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {
     Fixture fixture;
-    auto const range{
+    auto const token_span{
         fixture.lex_source("fixture.lispb", "#cpp{first\nsecond}cpp#\n(next)").value()};
 
-    ASSERT_GE(range.count, 3);
-    auto const token{TokenId{range.offset + 1}};
+    ASSERT_GE(token_span.count, 3);
+    auto const token{TokenId{token_span.offset + 1}};
     EXPECT_EQ(fixture.tokens.kind(token), TokenKind::LeftParenthesis);
     EXPECT_EQ(fixture.sources.location(fixture.tokens.span(token)).line, 3);
     EXPECT_EQ(fixture.sources.location(fixture.tokens.span(token)).column, 1);
@@ -548,11 +549,11 @@ TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {
 
 TEST(SexprReader, RawLiteralEndsAtFirstExactClosingDelimiter) {
     Fixture fixture;
-    auto const range{fixture.lex_source("fixture.lispb", "#cpp{before}cpp#after").value()};
+    auto const token_span{fixture.lex_source("fixture.lispb", "#cpp{before}cpp#after").value()};
 
-    ASSERT_GE(range.count, 3);
-    auto const raw{TokenId{range.offset}};
-    auto const atom{TokenId{range.offset + 1}};
+    ASSERT_GE(token_span.count, 3);
+    auto const raw{TokenId{token_span.offset}};
+    auto const atom{TokenId{token_span.offset + 1}};
     EXPECT_EQ(fixture.tokens.kind(raw), TokenKind::RawLiteral);
     EXPECT_EQ(fixture.tokens.text(fixture.strings, raw), "before");
     EXPECT_EQ(fixture.tokens.span(raw).end_offset, 16);
@@ -573,10 +574,10 @@ TEST(SexprReader, RejectsUnterminatedRawLiteralAtOpeningSpan) {
 
 TEST(SexprReader, DoesNotRecognizeCPlusPlusAsARawTag) {
     Fixture fixture;
-    auto const range{fixture.lex_source("fixture.lispb", "#c++{value}c++#").value()};
+    auto const token_span{fixture.lex_source("fixture.lispb", "#c++{value}c++#").value()};
 
-    ASSERT_GE(range.count, 2);
-    auto const token{TokenId{range.offset}};
+    ASSERT_GE(token_span.count, 2);
+    auto const token{TokenId{token_span.offset}};
     EXPECT_EQ(fixture.tokens.kind(token), TokenKind::Symbol);
     EXPECT_EQ(fixture.tokens.text(fixture.strings, token), "#c++{value}c++#");
 }

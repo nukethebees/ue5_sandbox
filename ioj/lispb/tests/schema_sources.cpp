@@ -18,13 +18,13 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Analy
     Tokens tokens;
     Forms forms;
     Evaluator evaluator{ctx.diagnostics, ctx.sources, tokens, forms, ctx.expansions};
-    auto roots{evaluator.expand_source(file)};
-    RETURN_IF_ERROR(roots);
+    auto root_form_span{evaluator.expand_source(file)};
+    RETURN_IF_ERROR(root_form_span);
 
     Result analyzed{};
     SemanticAnalyzer analyzer{
         ctx.diagnostics, ctx.sources, tokens, forms, evaluator, analyzed->graph, analyzed->cpp};
-    RETURN_IF_ERROR(analyzer.bind_file(file, forms.items(*roots)));
+    RETURN_IF_ERROR(analyzer.bind_file(file, forms.ids(*root_form_span)));
 
     RETURN_IF_ERROR(analyzer.analyze(analyzed->exports));
     return analyzed;
