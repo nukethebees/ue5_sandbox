@@ -1065,6 +1065,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
     graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
     graph.names_[graph.index(TypeId::macro())] = sources.strings().intern("macro");
     graph.names_[graph.index(TypeId::export_cpp())] = sources.strings().intern("export-cpp");
+    graph.names_[graph.index(TypeId::export_s7())] = sources.strings().intern("export-s7");
 
     auto const count{module_lookups.declaration_kinds.size()};
     for (std::size_t row{}; row < count; ++row) {
@@ -1088,6 +1089,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
             auto const word{forms.head_keyword(tokens, form)};
             if (word == P::ExportS7) {
                 RETURN_IF_ERROR(analyze_s7(form, exports));
+                exprs.add_export_s7(form);
             } else if (word == P::ExportCpp) {
                 auto fields{read_fields(form, P::ExportCpp, 0, nullptr, is_cpp_exports)};
                 RETURN_IF_ERROR(fields);

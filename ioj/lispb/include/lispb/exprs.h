@@ -37,6 +37,11 @@ class Exprs {
         root_forms_[ExprKind::ExportCpp].push_back(form);
     }
 
+    void add_export_s7(FormId form) {
+        types_[ExprKind::ExportS7].push_back(TypeId::export_s7());
+        root_forms_[ExprKind::ExportS7].push_back(form);
+    }
+
   private:
     ioj::EnumArray<std::vector<TypeId>, ExprKind> types_;
     ioj::EnumArray<std::vector<FormId>, ExprKind> root_forms_;
