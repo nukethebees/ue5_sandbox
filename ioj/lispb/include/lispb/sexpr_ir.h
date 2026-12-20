@@ -64,8 +64,8 @@ class SExprIR {
   private:
     friend FormBuilder, SExprRenderer;
 
-    static auto handle(ExprKind kind, std::size_t index) -> Expr;
-    auto text_expr(ExprKind kind, std::string_view value) -> Expr;
+    static auto handle(SExprKind kind, std::size_t index) -> Expr;
+    auto text_expr(SExprKind kind, std::string_view value) -> Expr;
     auto text(std::size_t index) const -> std::string_view;
     auto save_children(std::span<Expr const> values) -> ioj::IndexSpan;
     auto children(ioj::IndexSpan range) const -> std::span<Expr const>;

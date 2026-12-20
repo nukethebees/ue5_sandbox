@@ -1,5 +1,5 @@
 #pragma once
-#include <lispb/expr_kind.h>
+#include <lispb/sexpr_kind.h>
 
 #include <cstdint>
 
@@ -10,7 +10,7 @@ struct Expr {
 
     std::uint32_t value{};
     explicit operator bool() const { return value != 0; }
-    auto kind() const -> ExprKind { return static_cast<ExprKind>(value >> kind_shift); }
+    auto kind() const -> SExprKind { return static_cast<SExprKind>(value >> kind_shift); }
     auto index() const -> std::uint32_t { return value & index_mask; }
     auto operator==(Expr const&) const -> bool = default;
 };

@@ -10,17 +10,17 @@
 namespace lispb {
 
 auto SExprIR::atom(std::string_view value) -> Expr {
-    return text_expr(ExprKind::atom, value);
+    return text_expr(SExprKind::atom, value);
 }
 
 auto SExprIR::string(std::string_view value) -> Expr {
-    return text_expr(ExprKind::string, value);
+    return text_expr(SExprKind::string, value);
 }
 
 auto SExprIR::quote(Expr value) -> Expr {
     assert(value);
 
-    auto const result{handle(ExprKind::quote, quotes_.size())};
+    auto const result{handle(SExprKind::quote, quotes_.size())};
     quotes_.push_back(value);
 
     return result;
@@ -38,13 +38,13 @@ auto SExprIR::form(std::string_view head, std::initializer_list<Expr> positional
     return FormBuilder{*this, atom(head), positional};
 }
 
-auto SExprIR::handle(ExprKind kind, std::size_t index) -> Expr {
+auto SExprIR::handle(SExprKind kind, std::size_t index) -> Expr {
     assert(index <= Expr::index_mask);
     return Expr{(static_cast<std::uint32_t>(kind) << Expr::kind_shift) |
                 static_cast<std::uint32_t>(index)};
 }
 
-auto SExprIR::text_expr(ExprKind kind, std::string_view value) -> Expr {
+auto SExprIR::text_expr(SExprKind kind, std::string_view value) -> Expr {
     auto const result{handle(kind, text_ranges_.size())};
     text_ranges_.push_back(
         {static_cast<std::uint32_t>(text_bytes_.size()), static_cast<std::uint32_t>(value.size())});
@@ -73,7 +73,7 @@ auto SExprIR::children(ioj::IndexSpan range) const -> std::span<Expr const> {
 auto SExprIR::save_list(std::span<Expr const> header,
                         std::span<Expr const> values,
                         std::span<ioj::IndexSpan const> rows) -> Expr {
-    auto const result{handle(ExprKind::list, list_headers_.size())};
+    auto const result{handle(SExprKind::list, list_headers_.size())};
     auto const saved_header{save_children(header)};
     auto const saved_values{save_children(values)};
     ioj::IndexSpan const saved_rows{static_cast<std::uint32_t>(rows_.size()),
