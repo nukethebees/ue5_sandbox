@@ -7,11 +7,6 @@
 #include <lispb/tokens.h>
 
 namespace lispb {
-void ModuleLookups::add_import(SourceFileId provider, TokenId name_token) {
-    import_providers_.push_back(provider);
-    import_name_tokens_.push_back(name_token);
-}
-
 auto ModuleLookups::lookup_local(SourceFileId owner_module, StringId name) const
     -> std::optional<std::size_t> {
     auto const count{names.size()};
@@ -24,18 +19,28 @@ auto ModuleLookups::lookup_local(SourceFileId owner_module, StringId name) const
     return {};
 }
 
+auto ModuleLookups::lookup_import(Tokens const& tokens,
+                                  SourceFileId consumer_module,
+                                  StringId name) const -> std::optional<SourceFileId> {
+    auto const imports{module_import_spans[consumer_module.value]};
+    auto const end{imports.end()};
+    for (auto row{imports.offset}; row < end; ++row) {
+        if (tokens.text_id(import_name_tokens[row]) == name) {
+            return import_providers[row];
+        }
+    }
+
+    return {};
+}
+
 auto ModuleLookups::lookup(Tokens const& tokens, SourceFileId consumer_module, StringId name) const
     -> std::optional<std::size_t> {
     if (auto local{lookup_local(consumer_module, name)}) {
         return local;
     }
 
-    auto const count{import_name_tokens_.size()};
-    for (std::size_t i{}; i < count; ++i) {
-        auto const name_token{import_name_tokens_[i]};
-        if (tokens.text_id(name_token) == name && tokens.span(name_token).file == consumer_module) {
-            return lookup_local(import_providers_[i], name);
-        }
+    if (auto provider{lookup_import(tokens, consumer_module, name)}) {
+        return lookup_local(*provider, name);
     }
 
     return {};
@@ -45,19 +50,23 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
                                   Tokens const& tokens,
                                   std::span<StringId const> module_names) const -> DiagnosticId {
     auto const& strings{diagnostics.strings()};
-    auto const count{import_name_tokens_.size()};
-    for (std::size_t i{}; i < count; ++i) {
-        auto const provider{import_providers_[i]};
-        auto const span{tokens.span(import_name_tokens_[i])};
-        auto const name{tokens.text_id(import_name_tokens_[i])};
-        auto const row{lookup(tokens, span.file, name)};
-        if (!row) {
-            return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
-                span, strings.view(module_names[provider.value]), strings.view(name));
-        }
+    auto const count{module_import_spans.size()};
+    for (std::uint32_t module{}; module < count; ++module) {
+        auto const imports{module_import_spans[module]};
+        auto const end{imports.end()};
+        for (auto i{imports.offset}; i < end; ++i) {
+            auto const provider{import_providers[i]};
+            auto const span{tokens.span(import_name_tokens[i])};
+            auto const name{tokens.text_id(import_name_tokens[i])};
+            auto const row{lookup(tokens, SourceFileId{module}, name)};
+            if (!row) {
+                return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
+                    span, strings.view(module_names[provider.value]), strings.view(name));
+            }
 
-        if (owner_modules[*row] != provider) {
-            return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, strings.view(name));
+            if (owner_modules[*row] != provider) {
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, strings.view(name));
+            }
         }
     }
 

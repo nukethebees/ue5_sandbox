@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/index_span.h>
+
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/syntax_indices.h>
@@ -20,7 +22,6 @@ struct ModuleLookups {
               FormId declaration_form,
               LanguageKeyword declaration_kind,
               std::uint32_t kind_payload_index) -> DiagnosticId;
-    void add_import(SourceFileId provider, TokenId name_token);
     auto lookup(Tokens const& tokens, SourceFileId consumer_module, StringId name) const
         -> std::optional<std::size_t>;
     auto check_imports(Diagnostics& diagnostics,
@@ -33,10 +34,13 @@ struct ModuleLookups {
     std::vector<LanguageKeyword> declaration_kinds;
     std::vector<std::uint32_t> kind_payload_indices;
 
+    std::vector<ioj::IndexSpan> module_import_spans;
+    std::vector<SourceFileId> import_providers;
+    std::vector<TokenId> import_name_tokens;
+
   private:
     auto lookup_local(SourceFileId owner_module, StringId name) const -> std::optional<std::size_t>;
-
-    std::vector<SourceFileId> import_providers_;
-    std::vector<TokenId> import_name_tokens_;
+    auto lookup_import(Tokens const& tokens, SourceFileId consumer_module, StringId name) const
+        -> std::optional<SourceFileId>;
 };
 }

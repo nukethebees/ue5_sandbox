@@ -20,6 +20,7 @@
 #include <lispb/module_lookups.h>
 #include <lispb/output_files.h>
 #include <lispb/parser.h>
+#include <lispb/semantic_range.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -71,7 +72,9 @@ auto Compiler::process_imports(Tokens const& tokens,
                                ModuleLookups& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
+    module_lookups.module_import_spans.reserve(root_form_spans.size());
     for (auto& root_form_span : root_form_spans) {
+        auto const start{module_lookups.import_providers.size()};
         for (auto root : forms.ids(root_form_span)) {
             if (forms.head_keyword(tokens, root) != LanguageKeyword::ImportNames) {
                 break;
@@ -97,12 +100,16 @@ auto Compiler::process_imports(Tokens const& tokens,
             for (auto requested : children.subspan(2)) {
                 RETURN_IF_ERROR(
                     forms.identifier(diagnostics_, sources_, tokens, requested, "import name"));
-                module_lookups.add_import(source, forms.token(requested));
+                module_lookups.import_providers.push_back(source);
+                module_lookups.import_name_tokens.push_back(forms.token(requested));
             }
 
             ++root_form_span.offset;
             --root_form_span.count;
         }
+
+        module_lookups.module_import_spans.push_back(
+            declaration_range(start, module_lookups.import_providers.size()));
     }
 
     return {};
