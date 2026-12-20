@@ -30,10 +30,11 @@
   (member rotation geometry-quaternion :default #cpp{0., 0., 0., 1.}cpp#)
   (member scale ioj-vector-3f :default #cpp{1., 1., 1.}cpp#))
 
-(export-s7 entity-limits
-  (capital-ship-sim-config (field spawn-delay :finite true)) mesh-bounds
-  (fighter-launch-point (field position :finite true) (field direction :finite true))
-  attachment-transform)
+(export-s7
+  (constructors "LevelScripts/Libraries/simulation-settings.scm" entity-limits
+    (capital-ship-sim-config (field spawn-delay :finite true)) mesh-bounds
+    (fighter-launch-point (field position :finite true) (field direction :finite true))
+    attachment-transform))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings entity-limits))

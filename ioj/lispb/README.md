@@ -174,7 +174,7 @@ Use `:default 'default` to request the type's default explicitly. For `bool` thi
 
 ## S7 records and settings
 
-Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules and can name imported types. Each S7 type needs a C++ header owner.
+Place `export-s7` beside `export-cpp`. Each request lists one or more local or imported types. Each type needs a C++ header owner and can appear in only one S7 request per compilation.
 
 ```lisp
 (import common-scalars int32)
@@ -184,7 +184,8 @@ Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules a
   (member count int32 :default 5)
   (constructor 'all))
 
-(export-s7 (example (field count :nonnegative true)))
+(export-s7
+  (constructors "example.scm" (example (field count :nonnegative true))))
 (export-cpp (header "include/game/example.h" (namespace game example)))
 ```
 
@@ -192,7 +193,8 @@ Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules a
 
 | Export syntax | Meaning |
 | --- | --- |
-| `(export-s7 example)` | Use the logical type name as the tag and function name. |
+| `(constructors "example.scm" example)` | Generate native readers and a Scheme module exporting only the listed constructors. |
+| `(readers example)` | Generate native readers only. |
 | `:form 'named` | Require keyword arguments (the default). |
 | `:form 'positional` | Require arguments in declaration order. |
 | `:reader-includes ("game/id_reader.h")` | Supply dependencies for custom readers. |
@@ -200,7 +202,7 @@ Place `export-s7` beside `export-cpp`. Export blocks accumulate across modules a
 
 Field rules also accept `:positive true`, `:nonnegative true`, `:finite true` and `:allow-none true`. The latter permits a reader to accept an explicit `:none`. The generic native reader decodes every field and stages values for aggregates that require construction.
 
-Request the shared Scheme module once with `(export-s7 :constructors "LevelScripts/Libraries/generated-constructors.scm")`. Omit this request for native-only generation. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences.
+An `export-s7` block can mix both requests. Give each `constructors` request a distinct, nonempty output path. Each function and tag uses the logical type name. Scheme tags must be unique across all modules in the compilation. Import the [public module](../../LevelScripts/Libraries/constructors.scm) for authoring conveniences.
 
 [Level inputs](../../lispb/schema/level-inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
@@ -208,7 +210,7 @@ Request the shared Scheme module once with `(export-s7 :constructors "LevelScrip
 
 ```lisp
 (enum-array flight-bindings :index flight-mapping :value physical-key)
-(export-s7 flight-bindings)
+(export-s7 (constructors "player-input.scm" flight-bindings))
 ```
 
 The index enum must declare `:enum-array true` and have contiguous codes starting at zero. C++ export emits an `EnumArray<PhysicalKey, FlightMapping>` alias. S7 export uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. [Flight bindings](../../lispb/schema/player-input.lispb)

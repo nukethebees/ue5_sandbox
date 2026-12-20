@@ -83,47 +83,48 @@
 (packed-record hud-changes (packed-flags entity-counts player-status player-flight))
 
 (export-s7
-  (spark-range-endpoints
-    (field min :finite true :nonnegative true)
-    (field max :finite true :nonnegative true))
-  (space-dust-tuning
-    :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field particle-count :minimum 0 :maximum 2048)
-    (field volume-dimensions :finite true)
-    (field particle-size :finite true :nonnegative true)
-    (field brightness :finite true :nonnegative true)
-    (field minimum-visible-speed :finite true :nonnegative true)
-    (field full-visible-speed :finite true :nonnegative true)
-    (field streak-seconds :finite true :nonnegative true)
-    (field minimum-motion-pixels :finite true :nonnegative true)
-    (field full-motion-pixels :finite true :nonnegative true)
-    (field maximum-streak-pixels :finite true :nonnegative true)
-    (field volume-edge-fade-fraction :finite true :minimum 0 :maximum 0.49))
-  (team-colours :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-  (aiming-cursor
-    (field near-distance :finite true :nonnegative true)
-    (field far-distance :finite true :nonnegative true))
-  (collision-visualization
-    :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field line-thickness :finite true :positive true))
-  (explosion-effect
-    (field radius :finite true :positive true)
-    (field duration :finite true :positive true)
-    (field outer-wave-multiplier :finite true :positive true)
-    (field glare-strength :finite true :nonnegative true)
-    (field inner-size-multiplier :finite true :positive true)
-    (field inner-expansion-speed :finite true :positive true)
-    (field colour :finite true)
-    (field intensity :finite true :nonnegative true))
-  (fighter-presentation)
-  (capital-presentation
-    (field n-small-explosions :nonnegative true)
-    (field time-between-explosions :finite true :nonnegative true)
-    (field large-explosion-delay :finite true :nonnegative true))
-  (player-presentation
-    :reader-includes ("ioj/s7/srgb_colour_reader.h")
-    (field boost-effect-colour-intensity :finite true))
-  (turret-presentation (field debug-status-text-offset :finite true)))
+  (constructors "LevelScripts/Libraries/s7-presentation-settings.scm"
+    (spark-range-endpoints
+      (field min :finite true :nonnegative true)
+      (field max :finite true :nonnegative true))
+    (space-dust-tuning
+      :reader-includes ("ioj/s7/srgb_colour_reader.h")
+      (field particle-count :minimum 0 :maximum 2048)
+      (field volume-dimensions :finite true)
+      (field particle-size :finite true :nonnegative true)
+      (field brightness :finite true :nonnegative true)
+      (field minimum-visible-speed :finite true :nonnegative true)
+      (field full-visible-speed :finite true :nonnegative true)
+      (field streak-seconds :finite true :nonnegative true)
+      (field minimum-motion-pixels :finite true :nonnegative true)
+      (field full-motion-pixels :finite true :nonnegative true)
+      (field maximum-streak-pixels :finite true :nonnegative true)
+      (field volume-edge-fade-fraction :finite true :minimum 0 :maximum 0.49))
+    (team-colours :reader-includes ("ioj/s7/srgb_colour_reader.h"))
+    (aiming-cursor
+      (field near-distance :finite true :nonnegative true)
+      (field far-distance :finite true :nonnegative true))
+    (collision-visualization
+      :reader-includes ("ioj/s7/srgb_colour_reader.h")
+      (field line-thickness :finite true :positive true))
+    (explosion-effect
+      (field radius :finite true :positive true)
+      (field duration :finite true :positive true)
+      (field outer-wave-multiplier :finite true :positive true)
+      (field glare-strength :finite true :nonnegative true)
+      (field inner-size-multiplier :finite true :positive true)
+      (field inner-expansion-speed :finite true :positive true)
+      (field colour :finite true)
+      (field intensity :finite true :nonnegative true))
+    (fighter-presentation)
+    (capital-presentation
+      (field n-small-explosions :nonnegative true)
+      (field time-between-explosions :finite true :nonnegative true)
+      (field large-explosion-delay :finite true :nonnegative true))
+    (player-presentation
+      :reader-includes ("ioj/s7/srgb_colour_reader.h")
+      (field boost-effect-colour-intensity :finite true))
+    (turret-presentation (field debug-status-text-offset :finite true))))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"

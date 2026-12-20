@@ -192,7 +192,6 @@ set(sandbox_code
   ${schema}/batch-game.lispb
   ${schema}/sandbox-ismc.lispb
   ${schema}/settings.lispb
-  lispb/entries/sandbox-code.lispb
 )
 
 function(lispb_add_target target operation)

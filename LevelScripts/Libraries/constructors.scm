@@ -1,11 +1,19 @@
-(import "Libraries/generated-constructors.scm"
-        aiming-cursor attachment-transform attack-distance-band-value audio-settings bright-star-settings capital-ship-sim-config
-        capital-presentation overlap-response-config collision-visualization controls-settings
-        dust-lane-settings entity-limits explosion-effect fighter-presentation flight-bindings
-        galactic-band-settings galactic-core-settings galactic-haze-settings generation-settings laser-sim-config fighter-launch-point
-        mesh-bounds mine-placement (minefield strict-minefield) nebular-knot-settings player-presentation
-        screen-resolution space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings team-colours
-        turret-presentation twinkle-settings game-settings-state (video-settings strict-video-settings))
+(import "Libraries/ioj-simulation-model.scm"
+        attack-distance-band-value laser-sim-config overlap-response-config)
+(import "Libraries/level-inputs.scm" mine-placement (minefield strict-minefield))
+(import "Libraries/player-input.scm" flight-bindings)
+(import "Libraries/s7-presentation-settings.scm"
+        spark-range-endpoints space-dust-tuning team-colours aiming-cursor collision-visualization
+        explosion-effect fighter-presentation capital-presentation player-presentation turret-presentation)
+(import "Libraries/s7-starfield-settings.scm"
+        generation-settings star-settings galactic-band-settings stellar-cluster-settings
+        dust-lane-settings bright-star-settings twinkle-settings galactic-haze-settings
+        galactic-core-settings nebular-knot-settings starfield-settings)
+(import "Libraries/simulation-settings.scm"
+        entity-limits capital-ship-sim-config mesh-bounds fighter-launch-point attachment-transform)
+(import "Libraries/settings.scm"
+        screen-resolution (video-settings strict-video-settings) audio-settings controls-settings
+        game-settings-state)
 (import "Libraries/records.scm" ioj-constructor ioj-logic-record ioj-register-record)
 
 (export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings

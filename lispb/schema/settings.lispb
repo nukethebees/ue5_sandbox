@@ -82,22 +82,23 @@
   (member controls controls-settings :default #cpp{}cpp#))
 
 (export-s7
-  (screen-resolution :form 'positional (field width :positive true) (field height :positive true))
-  (video-settings
-    (field resolution :allow-none true)
-    (field frame-rate-limit :finite true :minimum 0)
-    (field resolution-scale :finite true :minimum 50 :maximum 100))
-  (audio-settings
-    (field master-volume :finite true :minimum 0 :maximum 1)
-    (field music-volume :finite true :minimum 0 :maximum 1)
-    (field sfx-volume :finite true :minimum 0 :maximum 1)
-    (field ui-volume :finite true :minimum 0 :maximum 1))
-  (controls-settings
-    :reader-includes ("ioj/settings/binding_value_reader.h")
-    (field mouse-turn-sensitivity :finite true :minimum 0.01 :maximum 2.0)
-    (field gamepad-turn-sensitivity :finite true :minimum 0.25 :maximum 2.0)
-    (field gamepad-turn-dead-zone :finite true :minimum 0.0 :maximum 0.5))
-  (game-settings-state))
+  (constructors "LevelScripts/Libraries/settings.scm"
+    (screen-resolution :form 'positional (field width :positive true) (field height :positive true))
+    (video-settings
+      (field resolution :allow-none true)
+      (field frame-rate-limit :finite true :minimum 0)
+      (field resolution-scale :finite true :minimum 50 :maximum 100))
+    (audio-settings
+      (field master-volume :finite true :minimum 0 :maximum 1)
+      (field music-volume :finite true :minimum 0 :maximum 1)
+      (field sfx-volume :finite true :minimum 0 :maximum 1)
+      (field ui-volume :finite true :minimum 0 :maximum 1))
+    (controls-settings
+      :reader-includes ("ioj/settings/binding_value_reader.h")
+      (field mouse-turn-sensitivity :finite true :minimum 0.01 :maximum 2.0)
+      (field gamepad-turn-sensitivity :finite true :minimum 0.25 :maximum 2.0)
+      (field gamepad-turn-dead-zone :finite true :minimum 0.0 :maximum 0.5))
+    (game-settings-state)))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/launch_display_mode.h"

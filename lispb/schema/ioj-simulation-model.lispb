@@ -123,9 +123,10 @@
 (enum player-event-kind (value boost-started) (value boost-stopped))
 
 (export-s7
-  (attack-distance-band-value)
-  (laser-sim-config)
-  (overlap-response-config (field level-size :finite true) (field cell-size :finite true)))
+  (constructors "LevelScripts/Libraries/ioj-simulation-model.scm"
+    (attack-distance-band-value)
+    (laser-sim-config)
+    (overlap-response-config (field level-size :finite true) (field cell-size :finite true))))
 
 (export-cpp
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim level-state))

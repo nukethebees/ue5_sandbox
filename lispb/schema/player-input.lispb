@@ -392,7 +392,7 @@
 
 (table physical-wheels-rows (column positions input-point) (column steps float32))
 
-(export-s7 flight-bindings)
+(export-s7 (constructors "LevelScripts/Libraries/player-input.scm" flight-bindings))
 
 (export-cpp
   (header "ioj/levels/include/ioj/input/physical/button_state.h"
