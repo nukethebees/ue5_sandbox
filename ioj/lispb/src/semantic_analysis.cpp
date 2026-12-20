@@ -898,7 +898,7 @@ auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> ex
                 forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form));
         }
 
-        if (!is_schema_declaration(*word)) {
+        if (!is_type_declaration(*word)) {
             outputs.push_back({source, {form, *word}});
             continue;
         }

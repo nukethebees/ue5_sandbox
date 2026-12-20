@@ -15,14 +15,14 @@ class TypeId {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
     static constexpr std::uint32_t kind_shift{24};
     static_assert(static_cast<std::uint32_t>(
-                      std::ranges::max(language_keyword_schema_declaration_values)) <= UINT8_MAX);
+                      std::ranges::max(language_keyword_type_declaration_values)) <= UINT8_MAX);
     static_assert(static_cast<std::uint32_t>(LanguageKeyword::Bool) <= UINT8_MAX);
 
     constexpr TypeId() = default;
     constexpr TypeId(LanguageKeyword kind, std::uint32_t row)
         : value_{(static_cast<std::uint32_t>(kind) << kind_shift) | row} {
         assert(row <= index_mask);
-        assert(kind == LanguageKeyword::Bool || is_schema_declaration(kind));
+        assert(kind == LanguageKeyword::Bool || is_type_declaration(kind));
     }
 
     auto operator<=>(TypeId const&) const = default;
