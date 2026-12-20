@@ -16,12 +16,13 @@ using ExprKindUnderlying = std::uint8_t;
 // Logical bit width: 1.
 enum class ExprKind : ExprKindUnderlying {
     Macro = 0,
+    ExportCpp = 1,
 };
 } // namespace lispb
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::ExprKind::Macro,
-                                                                     lispb::ExprKind::Macro};
+                                                                     lispb::ExprKind::ExportCpp};
 } // namespace ioj
 namespace lispb {
 struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}> {
@@ -92,6 +93,6 @@ static_assert(ioj::valid_packed_value_layout<ExprId>());
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
-    return 1ULL;
+    return 2ULL;
 }
 } // namespace ioj
