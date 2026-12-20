@@ -33,7 +33,6 @@ class Tokens {
 
     [[nodiscard]] auto kind(TokenId id) const -> TokenKind;
     [[nodiscard]] auto text_id(TokenId id) const -> StringId;
-    [[nodiscard]] auto identifier(TokenId id) const -> StringId;
     [[nodiscard]] auto text(Strings const& strings, TokenId id) const -> std::string_view;
     [[nodiscard]] auto tag(Strings const& strings, TokenId id) const -> std::string_view;
     [[nodiscard]] auto span(TokenId id) const -> SourceSpan { return spans_[id.value]; }
@@ -41,13 +40,6 @@ class Tokens {
     [[nodiscard]] auto spelling(TokenId id) const -> WordSpelling { return spellings_[id.value]; }
     [[nodiscard]] auto payload(TokenId id) const -> std::uint32_t { return payloads_[id.value]; }
 
-    [[nodiscard]] auto is_number(TokenId id) const -> bool {
-        auto const type{kind(id)};
-        return type == TokenKind::Integer || type == TokenKind::Float32 ||
-               type == TokenKind::Float64;
-    }
-
-    [[nodiscard]] auto scalar_spelling(TokenId id) const -> std::string;
     [[nodiscard]] auto literal_integer(TokenId id) const -> SignedMagnitude {
         return integer_literals_[payload(id)];
     }

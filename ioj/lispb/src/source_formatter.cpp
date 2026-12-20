@@ -5,6 +5,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/fields.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/reader.h>
@@ -12,7 +13,6 @@
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
@@ -113,13 +113,12 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
 
     auto number = [&](LanguageKeyword name, unsigned& result) -> DiagnosticId {
         if (auto const id{fields.optional(name)}) {
-            auto const token{doc.forms.token(*id)};
-            if (doc.tokens.kind(token) != TokenKind::Integer) {
+            if (id->kind() != FormKind::Integer) {
                 return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
                     doc.forms.token_span(doc.tokens, *id));
             }
 
-            auto const value{doc.tokens.literal_integer(token)};
+            auto const value{doc.tokens.literal_integer(doc.forms.token(*id))};
             if (value.negative || value.magnitude == 0 ||
                 value.magnitude > std::numeric_limits<unsigned>::max()) {
                 return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
@@ -234,7 +233,7 @@ class Printer {
 
     auto reader_prefix(Tokens const& tokens, Forms const& forms, lispb::FormId id) const -> View {
         auto const start{forms.span(tokens, id).offset};
-        if (!forms.is_list(tokens, id) || source_[start] == '(') {
+        if (!Forms::is_list(id) || source_[start] == '(') {
             return {};
         }
 
@@ -257,7 +256,7 @@ class Printer {
             if (prefix.contains('\n') || gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
                 width = unlimited;
             }
-        } else if (forms.is_list(tokens, id)) {
+        } else if (Forms::is_list(id)) {
             width = 2;
             size_t cursor{span.offset + 1U};
             auto account_gap = [&](size_t end) {
@@ -282,7 +281,7 @@ class Printer {
             width = raw.contains('\n') ? unlimited : raw.size();
         }
 
-        widths_[id.value] = width;
+        widths_[id.index()] = width;
         return width;
     }
 
@@ -294,7 +293,7 @@ class Printer {
             return;
         }
 
-        if (!forms.is_list(tokens, id)) {
+        if (!Forms::is_list(id)) {
             auto span{forms.span(tokens, id)};
             append(source_.substr(span.offset, span.end_offset - span.offset));
 
@@ -335,12 +334,12 @@ class Printer {
             return;
         }
 
-        if (!forms.is_list(tokens, id)) {
+        if (!Forms::is_list(id)) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
 
-        if (column_ + widths_[id.value] + closings <= config_.width) {
+        if (column_ + widths_[id.index()] + closings <= config_.width) {
             compact(tokens, forms, id);
             return;
         }
@@ -356,8 +355,8 @@ class Printer {
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
 
             if (!first && !at_start()) {
-                if ((import_list && child != children[1]) || forms.is_list(tokens, child) ||
-                    column_ + 1 + widths_[child.value] > config_.width) {
+                if ((import_list && child != children[1]) || Forms::is_list(child) ||
+                    column_ + 1 + widths_[child.index()] > config_.width) {
                     line();
                 } else {
                     append(" ");

@@ -80,7 +80,7 @@ auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
 }
 
 auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
-    assert(is_list(tokens, id));
+    assert(is_list(id));
 
     auto result{span(tokens, id)};
     result.offset = result.end_offset - 1;
@@ -89,9 +89,13 @@ auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceS
 }
 
 auto Forms::head_symbol(Tokens const& tokens, FormId id) const -> StringId {
+    if (!is_list(id)) {
+        return {};
+    }
+
     auto const child_ids{children(id)};
-    return !child_ids.empty() && is_bare(tokens, child_ids.front())
-             ? tokens.identifier(token(child_ids.front()))
+    return !child_ids.empty() && is_bare(child_ids.front())
+             ? tokens.text_id(token(child_ids.front()))
              : StringId{};
 }
 
@@ -100,17 +104,13 @@ auto Forms::head(Strings const& strings, Tokens const& tokens, FormId id) const
     return strings.view(head_symbol(tokens, id));
 }
 
-auto Forms::is_list(Tokens const& tokens, FormId const id) const -> bool {
-    return tokens.kind(token(id)) == TokenKind::LeftParenthesis;
-}
-
-auto Forms::is_bare(Tokens const& tokens, FormId id) const -> bool {
-    return tokens.kind(token(id)) == TokenKind::Symbol;
-}
-
 auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
+    if (!is_list(id)) {
+        return std::nullopt;
+    }
+
     auto const child_ids{children(id)};
-    if (!is_list(tokens, id) || child_ids.empty() || !is_bare(tokens, child_ids.front())) {
+    if (child_ids.empty() || !is_bare(child_ids.front())) {
         return std::nullopt;
     }
 
@@ -179,14 +179,12 @@ auto Forms::text_id(Diagnostics& diagnostics,
                     std::string_view diagnostic_label) const -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
-    auto const id{token(form)};
-    auto const kind{tokens.kind(id)};
-    if (kind != TokenKind::Symbol && kind != TokenKind::String) {
+    if (!is_bare(form) && form.kind() != FormKind::String) {
         return err<Result>(diagnostics.add<DiagnosticKind::MustBeTextOrASymbol>(
             token_span(tokens, form), diagnostic_label));
     }
 
-    return ok<Result>(tokens.text_id(id));
+    return ok<Result>(tokens.text_id(token(form)));
 }
 
 auto Forms::identifier(Diagnostics& diagnostics,

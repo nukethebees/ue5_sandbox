@@ -2,6 +2,8 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
+#include <lispb/form_id.h>
+#include <lispb/forms.h>
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
@@ -187,14 +189,14 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
 auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
     auto& records{graph.records};
-    auto const inferred{constructor == FormId{}};
+    auto const inferred{!constructor.is_valid()};
     auto const arguments{inferred ? std::span<FormId const>{}
                                   : forms.children(constructor).subspan(1)};
     bool all{};
     if (arguments.size() == 1 &&
         forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::Quote) {
         auto const quoted{forms.children(arguments.front())};
-        all = quoted.size() == 2 && forms.is_bare(tokens, quoted[1]) &&
+        all = quoted.size() == 2 && Forms::is_bare(quoted[1]) &&
               tokens.keyword(forms.token(quoted[1])) == LanguageKeyword::All;
     }
 

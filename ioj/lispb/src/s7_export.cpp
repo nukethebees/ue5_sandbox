@@ -7,6 +7,7 @@
 #include <lispb/error_or.h>
 #include <lispb/evaluator.h>
 #include <lispb/fields.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
@@ -183,7 +184,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
 
 auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const list{forms.is_list(tokens, form)};
+    auto const list{Forms::is_list(form)};
     if (list && forms.children(form).empty()) {
         return diagnostics.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
             forms.token_span(tokens, form));

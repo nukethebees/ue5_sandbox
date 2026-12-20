@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
@@ -32,7 +33,7 @@ class Evaluator {
 
     auto origin(ValueId id) const -> FormId {
         if (id.kind() == ValueKind::Syntax) {
-            return FormId{id.index()};
+            return FormId::from_raw(id.index());
         }
 
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];

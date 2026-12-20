@@ -1,5 +1,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/macro_evaluator.h>
@@ -9,7 +10,6 @@
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
@@ -25,7 +25,7 @@ auto MacroEvaluator::validate_macro(FormId form) const -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const parameter_list{forms_.child(form, 2)};
-    if (!forms_.is_list(tokens_, parameter_list)) {
+    if (!Forms::is_list(parameter_list)) {
         return diagnostics_.add<DiagnosticKind::ExpectedDefmacroNameParametersExpression>(
             forms_.token_span(tokens_, form));
     }
@@ -38,7 +38,7 @@ auto MacroEvaluator::validate_macro(FormId form) const -> DiagnosticId {
     auto const parameters{forms_.children(parameter_list)};
     auto const count{parameters.size()};
     auto const parameter_name{
-        [this](FormId parameter) { return tokens_.identifier(forms_.token(parameter)); }};
+        [this](FormId parameter) { return tokens_.text_id(forms_.token(parameter)); }};
 
     for (std::size_t i{}; i < count; ++i) {
         auto const preceding{parameters.first(i)};
@@ -52,7 +52,7 @@ auto MacroEvaluator::validate_macro(FormId form) const -> DiagnosticId {
         }
 
         auto const parameter{parameters[i]};
-        if (!forms_.is_bare(tokens_, parameter) ||
+        if (!Forms::is_bare(parameter) ||
             tokens_.keyword(forms_.token(parameter)) == LanguageKeyword::Rest ||
             std::ranges::contains(preceding, parameter_name(parameter), parameter_name)) {
             return diagnostics_.add<DiagnosticKind::InvalidOrDuplicateMacroParameter>(
@@ -97,7 +97,7 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
             }
 
             auto const children{forms_.children(form)};
-            if (children.size() != 4 || !forms_.is_bare(tokens_, children[1])) {
+            if (children.size() != 4 || !Forms::is_bare(children[1])) {
                 return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
                     forms_.token_span(tokens_, form));
             }
@@ -146,7 +146,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& 
 
             auto const declaration{forms_.token_span(tokens_, form)};
             auto const children{forms_.children(form)};
-            if (children.size() != 3 || !forms_.is_bare(tokens_, children[1])) {
+            if (children.size() != 3 || !Forms::is_bare(children[1])) {
                 return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(declaration);
             }
 
@@ -178,8 +178,8 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
         return form;
     }
 
-    if (!forms_.is_list(tokens_, form)) {
-        return forms_.add_leaf(tokens_, forms_.token(form), trace);
+    if (!Forms::is_list(form)) {
+        return forms_.add_leaf(tokens_, forms_.token(form), form.kind(), trace);
     }
 
     auto const count{forms_.children(form).size()};
@@ -202,7 +202,7 @@ auto MacroEvaluator::evaluate_macro(FormId form, FormId declaration, ExpansionId
 
     auto const count{forms_.children(form).size()};
     auto const head{forms_.head(sources_.strings(), tokens_, form)};
-    auto const name{tokens_.identifier(forms_.token(forms_.child(form, 0)))};
+    auto const name{tokens_.text_id(forms_.token(forms_.child(form, 0)))};
 
     auto const parameters{forms_.children(forms_.child(declaration, 2))};
     auto const size{parameters.size()};
@@ -218,12 +218,12 @@ auto MacroEvaluator::evaluate_macro(FormId form, FormId declaration, ExpansionId
     bindings.reserve(parameter_count + 1);
 
     for (std::uint32_t i{}; i < parameter_count; ++i) {
-        auto const parameter{tokens_.identifier(forms_.token(parameters[i]))};
+        auto const parameter{tokens_.text_id(forms_.token(parameters[i]))};
         bindings.push_back({parameter, forms_.child(form, i + 1)});
     }
 
     if (variadic) {
-        auto const rest{tokens_.identifier(forms_.token(parameters.back()))};
+        auto const rest{tokens_.text_id(forms_.token(parameters.back()))};
         auto tail{forms_.children(form).subspan(parameter_count + 1)};
         std::vector<FormId> arguments{tail.begin(), tail.end()};
         auto list{forms_.add_list(
@@ -239,24 +239,26 @@ auto MacroEvaluator::evaluate_macro(FormId form, FormId declaration, ExpansionId
     auto const body{forms_.child(declaration, 3)};
     expansion = expansions_.add(name, invocation, forms_.token_span(tokens_, body));
 
-    auto const token{forms_.token(body)};
-    auto const kind{tokens_.kind(token)};
-    if (tokens_.is_number(token) || kind == TokenKind::Boolean || kind == TokenKind::String) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::MacroMustReturnSyntax>(
-            forms_.token_span(tokens_, body)));
+    switch (body.kind()) {
+        case FormKind::Integer:
+        case FormKind::Float32:
+        case FormKind::Float64:
+        case FormKind::Boolean:
+        case FormKind::String:
+            return err<Result>(diagnostics_.add<DiagnosticKind::MacroMustReturnSyntax>(
+                forms_.token_span(tokens_, body)));
+        default:
+            return evaluate(body, bindings);
     }
-
-    return evaluate(body, bindings);
 }
 
 auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
-    if (!forms_.is_list(tokens_, form)) {
-        auto const token{forms_.token(form)};
-        auto const kind{tokens_.kind(token)};
-        if (kind == TokenKind::Symbol) {
-            auto const name{tokens_.identifier(token)};
+    switch (form.kind()) {
+        case FormKind::Symbol: {
+            auto const token{forms_.token(form)};
+            auto const name{tokens_.text_id(token)};
             for (auto const& binding : bindings | std::views::reverse) {
                 if (binding.name == name) {
                     return ok<Result>(binding.form);
@@ -267,22 +269,26 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
                 forms_.span(tokens_, form), tokens_.text(sources_.strings(), token)));
         }
 
-        if (kind == TokenKind::String) {
+        case FormKind::String:
             return ok<Result>(form);
-        }
-
-        if (tokens_.is_number(token) || kind == TokenKind::Boolean) {
+        case FormKind::Integer:
+        case FormKind::Float32:
+        case FormKind::Float64:
+        case FormKind::Boolean: {
+            auto const token{forms_.token(form)};
             auto const literal{tokens_.add(sources_.strings(),
-                                           kind,
+                                           tokens_.kind(token),
                                            {},
                                            forms_.span(tokens_, form),
                                            {},
                                            tokens_.payload(token))};
-            return ok<Result>(forms_.add_leaf(tokens_, literal));
+            return ok<Result>(forms_.add_leaf(tokens_, literal, form.kind()));
         }
-
-        return err<Result>(
-            diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(forms_.span(tokens_, form)));
+        case FormKind::RawLiteral:
+            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
+                forms_.span(tokens_, form)));
+        case FormKind::List:
+            break;
     }
 
     auto const count{forms_.children(form).size()};
@@ -341,26 +347,27 @@ auto MacroEvaluator::collect(FormId form, std::vector<Binding>& bindings) -> Err
     }
 
     auto const pattern{forms_.child(clause, 0)};
-    auto const destructure{forms_.is_list(tokens_, pattern)};
+    auto const destructure{Forms::is_list(pattern)};
     auto const fields{destructure ? forms_.children(pattern) : std::span{&pattern, 1}};
     std::vector<StringId> names;
     for (auto field : fields) {
-        auto const name{tokens_.identifier(forms_.token(field))};
-        if (!forms_.is_bare(tokens_, field) || std::ranges::contains(names, name)) {
+        if (!Forms::is_bare(field) ||
+            std::ranges::contains(names, tokens_.text_id(forms_.token(field)))) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::ExpectedADistinctBindingNameInForList>(
                     forms_.span(tokens_, field)));
         }
 
-        RETURN_IF_ERROR(
-            forms_.identifier(diagnostics_, sources_, tokens_, field, "for/list binding"));
-        names.push_back(name);
+        auto const name{
+            forms_.identifier(diagnostics_, sources_, tokens_, field, "for/list binding")};
+        RETURN_IF_ERROR(name);
+        names.push_back(*name);
     }
 
     auto const sequence{forms_.child(clause, 1)};
     auto const rows{evaluate(sequence, bindings)};
     RETURN_IF_ERROR(rows);
-    if (!forms_.is_list(tokens_, *rows)) {
+    if (!Forms::is_list(*rows)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ForListRequiresListSyntax>(
             forms_.span(tokens_, sequence)));
     }
@@ -374,8 +381,7 @@ auto MacroEvaluator::collect(FormId form, std::vector<Binding>& bindings) -> Err
 
     for (std::size_t i{}; i < count; ++i) {
         auto const row{forms_.child(*rows, i)};
-        if (destructure &&
-            (!forms_.is_list(tokens_, row) || forms_.children(row).size() != width)) {
+        if (destructure && (!Forms::is_list(row) || forms_.children(row).size() != width)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ForListExpectsARowWithFields>(
                 forms_.span(tokens_, row), width));
         }
@@ -397,7 +403,7 @@ auto MacroEvaluator::collect(FormId form, std::vector<Binding>& bindings) -> Err
 auto MacroEvaluator::quasiquote(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
-    if (!forms_.is_list(tokens_, form)) {
+    if (!Forms::is_list(form)) {
         return ok<Result>(form);
     }
 
@@ -435,7 +441,7 @@ auto MacroEvaluator::quasiquote(FormId form, std::vector<Binding>& bindings) -> 
             auto evaluate_result{evaluate(forms_.child(child, 1), bindings)};
             RETURN_IF_ERROR(evaluate_result);
             auto const list{*evaluate_result};
-            if (!forms_.is_list(tokens_, list)) {
+            if (!Forms::is_list(list)) {
                 return err<Result>(
                     diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresListSyntax>(
                         forms_.span(tokens_, child)));
@@ -500,14 +506,12 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
                     forms_.token_span(tokens_, form));
         }
 
-        auto head{forms_.head_keyword(tokens_, form)};
-        if (!forms_.is_list(tokens_, form)) {
-            output.push_back(trace != ExpansionId{}
-                                 ? forms_.add_leaf(tokens_, forms_.token(form), trace)
-                                 : form);
+        if (!Forms::is_list(form)) {
+            output.push_back(traced_syntax(form, trace));
             return {};
         }
 
+        auto const head{forms_.head_keyword(tokens_, form)};
         if (head == LanguageKeyword::Quote || head == LanguageKeyword::Quasiquote ||
             head == LanguageKeyword::ForList) {
             output.push_back(traced_syntax(form, trace));

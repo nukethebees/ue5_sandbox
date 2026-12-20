@@ -7,7 +7,6 @@
 #include <format>
 #include <limits>
 #include <string>
-#include <utility>
 
 namespace lispb {
 
@@ -51,10 +50,6 @@ auto Tokens::text_id(TokenId const id) const -> StringId {
     return texts_[id.value];
 }
 
-auto Tokens::identifier(TokenId const id) const -> StringId {
-    return kind(id) == TokenKind::Symbol ? text_id(id) : StringId{};
-}
-
 auto Tokens::text(Strings const& strings, TokenId const id) const -> std::string_view {
     return strings.view(text_id(id));
 }
@@ -90,21 +85,6 @@ auto format_float_literal(double value) -> std::string {
     }
 
     return text;
-}
-
-auto Tokens::scalar_spelling(TokenId id) const -> std::string {
-    switch (kind(id)) {
-        case TokenKind::Integer:
-            return to_string(literal_integer(id));
-        case TokenKind::Boolean:
-            return payload(id) ? "true" : "false";
-        case TokenKind::Float32:
-            return format_float_literal(literal_float32(id));
-        case TokenKind::Float64:
-            return format_float_literal(literal_float64(id));
-        default:
-            std::unreachable();
-    }
 }
 
 auto Tokens::store_literal(double value) -> std::uint32_t {

@@ -2,6 +2,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/sources.h>
@@ -22,7 +23,7 @@ auto property_key(Tokens const& tokens, Forms const& forms, FormId form) -> std:
     }
 
     auto const quoted{forms.children(parts[0])};
-    if (quoted.size() != 2 || !forms.is_bare(tokens, quoted[1])) {
+    if (quoted.size() != 2 || !Forms::is_bare(quoted[1])) {
         return std::nullopt;
     }
 
@@ -69,7 +70,7 @@ auto Fields::make(Diagnostics& diagnostics,
             continue;
         }
 
-        auto const list{forms.is_list(tokens, child)};
+        auto const list{Forms::is_list(child)};
         if (expected_keyword == LanguageKeyword::Header && !list) {
             fields.references_.push_back(child);
             continue;

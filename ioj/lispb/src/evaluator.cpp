@@ -2,12 +2,12 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_lookups.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
-#include <lispb/token_kind.h>
 #include <lispb/tokens.h>
 
 #include <cassert>
@@ -161,24 +161,24 @@ auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
         return append(ValueKind::Float64, form, float64_values_.size() - 1);
     };
 
-    if (!forms_.is_list(tokens_, form)) {
+    if (!Forms::is_list(form)) {
         auto const token{forms_.token(form)};
 
-        switch (tokens_.kind(token)) {
-            case TokenKind::String:
+        switch (form.kind()) {
+            case FormKind::String:
                 strings_.push_back(tokens_.text_id(token));
                 return ok<Result>(append(ValueKind::String, form, strings_.size() - 1));
-            case TokenKind::Boolean:
+            case FormKind::Boolean:
                 booleans_.push_back(static_cast<std::uint8_t>(tokens_.payload(token)));
                 return ok<Result>(append(ValueKind::Boolean, form, booleans_.size() - 1));
-            case TokenKind::Integer:
+            case FormKind::Integer:
                 return ok<Result>(store_integer(tokens_.literal_integer(token)));
-            case TokenKind::Float32:
+            case FormKind::Float32:
                 return ok<Result>(store_float32(tokens_.literal_float32(token)));
-            case TokenKind::Float64:
+            case FormKind::Float64:
                 return ok<Result>(store_float64(tokens_.literal_float64(token)));
-            case TokenKind::Symbol: {
-                auto const name{tokens_.identifier(token)};
+            case FormKind::Symbol: {
+                auto const name{tokens_.text_id(token)};
                 ModuleId const module{tokens_.span(token).file};
                 auto const row{module_lookups_.lookup(tokens_, module, name)};
                 if (row && module_lookups_.declaration_kinds[*row] == LanguageKeyword::Definition) {
@@ -212,7 +212,7 @@ auto Evaluator::evaluate(FormId form) -> ErrorOr<ValueId> {
                     forms_.span(tokens_, form)));
             }
 
-            return ok<Result>(ValueId{form.value, ValueKind::Syntax});
+            return ok<Result>(ValueId{form.raw_value(), ValueKind::Syntax});
         case LanguageKeyword::Unquote:
             return err<Result>(diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
                 forms_.span(tokens_, form)));
