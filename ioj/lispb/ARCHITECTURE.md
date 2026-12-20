@@ -71,8 +71,14 @@ flowchart TD
     Reset --> Load["Load each source from its overlay or disk"]
     Overlays --> Load
     subgraph Local["Compiler::compile locals"]
-        Load --> FrontEnd["CompilationFiles, tokens, forms and evaluator"]
-        FrontEnd --> Analysis["SemanticAnalyzer"]
+        Load --> FrontEnd["CompilationFiles, tokens and forms"]
+        FrontEnd --> Macros["Temporary MacroEvaluator"]
+        Macros -->|Register macros and record imports| Bindings["FileBindings"]
+        Macros --> Definitions["Expanded definition expressions"]
+        Bindings -->|Move into| Values["Evaluator"]
+        Definitions -->|Register all, then evaluate| Values
+        FrontEnd -->|Expanded forms| Analysis["SemanticAnalyzer"]
+        Values -->|File bindings and ordinary evaluation| Analysis
         Analysis --> Graph["TypeGraph"]
         Analysis --> Requests["Bound C++ requests"]
         Analysis --> S7["S7Exports"]
@@ -127,19 +133,19 @@ their first error after recording independent failures.
 
 ```mermaid
 flowchart LR
-    F[Source FormId] --> E[Evaluator]
-    E --> V[ValueId]
-    V --> P[Origin FormId]
-    V --> N[Integer, float, boolean or string payload]
-    V --> Q[Syntax FormId]
-    Q --> H[Target expression handler]
-    N --> D[Domain model]
-    H --> D
-    D --> I[Target IR]
+    Args["Arguments and for/list rows"] --> B["Local bindings from StringId to FormId"]
+    B --> M["MacroEvaluator"]
+    M --> F["Expanded FormId"]
+    F --> T["Source span and expansion trace"]
+    F --> E["Evaluator"]
+    E --> V["ValueId"]
+    V -->|Scalar index| N["Typed payload and origin FormId"]
+    V -->|Syntax index| Q["Originating quote FormId"]
+    Q -->|Second child| Operand["Quoted operand FormId"]
 ```
 
-Evaluated handles identify a kind and payload index; parallel origins identify producing expressions.
-Expansion retains integer, float32, float64, boolean and string payloads and computation spans.
+Template literals retain their token payloads and source spans. Each macro invocation searches
+its bindings from the innermost row out to the parameters.
 
 ## Code generation
 
