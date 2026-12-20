@@ -14,15 +14,15 @@ class LoopViewConstructionTests(PolicyTest):
 
     def test_range_loop_variable(self) -> None:
         self.assert_cases("""
-namespace ioj::sim {
-struct HealthView {
-    HealthView(int);
-    HealthView(HealthView const&) = default;
-    HealthView(HealthView&&) = default;
-    ~HealthView();
+namespace ioj {
+struct TickCountdownView {
+    TickCountdownView(int);
+    TickCountdownView(TickCountdownView const&) = default;
+    TickCountdownView(TickCountdownView&&) = default;
+    ~TickCountdownView();
 };
 }
-using View = ioj::sim::HealthView;
+using View = ioj::TickCountdownView;
 struct MovingViews {
     struct Iterator {
         View&& operator*() const;
@@ -45,13 +45,13 @@ struct MovingViews {
         self.assert_cases(VIEWS, (
             ("for", "for (;;) { View v; }", 1),
             ("range", "int a[2]{}; for (int i : a) { View v{}; }", 1),
-            ("while", "while (true) { View v(nullptr, nullptr, nullptr, 0); }", 1),
+            ("while", "while (true) { View v(nullptr, 0); }", 1),
             ("do", "do { auto v = View{}; } while (true);", 1),
             ("temporary", "for (;;) { consume(View{}); }", 1),
             ("span", "for (;;) { std::span<int> s(nullptr, 0); }", 1),
-            ("compact_base", "for (;;) { ioj::sim::Compact v; }", 1),
-            ("aggregate", "for (;;) { ioj::sim::LineTracesConstView v{}; }", 1),
-            ("aggregate_parentheses", "std::span<int> s; for (;;) { ioj::sim::LineTracesConstView v(s, s); }", 1),
+            ("derived", "for (;;) { ioj::sim::DerivedView v; }", 1),
+            ("aggregate", "for (;;) { ioj::PeriodicTickCountdownView v{}; }", 1),
+            ("aggregate_parentheses", "std::span<int> s; for (;;) { ioj::PeriodicTickCountdownView v(s, s); }", 1),
             ("hoisted", "View v; for (;;) { consume(v); }", 0),
             ("ordinary", "for (;;) { OrdinaryView v; ioj::sim::ValueSnapshot snapshot{}; }", 0),
             ("copies", "View v; for (;;) { View copy(v); auto& ref = v; consume(v); }", 0),

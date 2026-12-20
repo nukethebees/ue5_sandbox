@@ -13,15 +13,14 @@ namespace std {
 template<class T> struct span { span(); span(T*, int); };
 }
 namespace ioj {
-template<class T> struct Vector3SoAView { Vector3SoAView(); Vector3SoAView(T*, T*, T*, int); };
-namespace soa_storage_detail { template<bool Const, auto Require> struct CompactViewState {}; }
+struct TickCountdownView { TickCountdownView(); TickCountdownView(int*, int); };
+struct PeriodicTickCountdownView { std::span<int> remaining; std::span<int> periods; };
 }
 namespace ioj::sim {
-struct Compact : ioj::soa_storage_detail::CompactViewState<false, 0> { Compact(); };
-struct LineTracesConstView { std::span<int> starts; std::span<int> ends; };
+struct DerivedView : ioj::TickCountdownView { DerivedView(); };
 struct ValueSnapshot { int snapshot; };
 }
-using View = ioj::Vector3SoAView<float>;
+using View = ioj::TickCountdownView;
 struct OrdinaryView { OrdinaryView(); };
 View resolve();
 View const& borrowed();
