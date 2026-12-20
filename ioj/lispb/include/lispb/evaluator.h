@@ -104,9 +104,8 @@ class Evaluator {
 
     auto bind_macros(std::span<FormSpan const> root_form_spans,
                      std::span<StringId const> module_names) -> DiagnosticId;
-    auto expand_macros(std::span<FormSpan> root_form_spans, std::vector<FormId>& definitions)
+    auto expand_macros(std::span<FormSpan> root_form_spans, std::vector<FileBinding>& definitions)
         -> DiagnosticId;
-    auto bind_values(std::span<FormId const> definitions) -> DiagnosticId;
     auto evaluate_definitions() -> DiagnosticId;
 
     auto local_binding(SourceFileId file, StringId name) -> FileBinding*;
@@ -115,14 +114,12 @@ class Evaluator {
                      unsigned depth,
                      ExpansionId trace,
                      std::vector<FormId>& output,
-                     std::size_t& steps,
-                     bool single_expression = false) -> DiagnosticId;
+                     std::size_t& steps) -> DiagnosticId;
     auto expand_into(FormId form,
                      unsigned depth,
                      ExpansionId& trace,
                      std::vector<FormId>& output,
-                     std::size_t& steps,
-                     bool single_expression) -> DiagnosticId;
+                     std::size_t& steps) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
     auto evaluate_macro(FormId form, MacroDefinition const& definition, ExpansionId& expansion)
         -> ErrorOr<FormId>;
