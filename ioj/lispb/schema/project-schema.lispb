@@ -11,7 +11,7 @@
   (value syntax))
 (packed-record value-id (member index uint32) (member kind value-kind))
 
-(enum expr-kind :enum-array true (value macro) (value export-cpp))
+(enum expr-kind :enum-array true (value macro) (value export-cpp) (value export-s7))
 (integer-scalar expr-local-idx :bit-width 24)
 (packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
 

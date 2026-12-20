@@ -13,16 +13,17 @@
 #include <cstdint>
 namespace lispb {
 using ExprKindUnderlying = std::uint8_t;
-// Logical bit width: 1.
+// Logical bit width: 2.
 enum class ExprKind : ExprKindUnderlying {
     Macro = 0,
     ExportCpp = 1,
+    ExportS7 = 2,
 };
 } // namespace lispb
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::ExprKind::Macro,
-                                                                     lispb::ExprKind::ExportCpp};
+                                                                     lispb::ExprKind::ExportS7};
 } // namespace ioj
 namespace lispb {
 struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}> {
@@ -50,12 +51,12 @@ struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std:
     }
 };
 static_assert(ioj::valid_packed_value_layout<ExprLocalIdx>());
-struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 25>{}> {
+struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 26>{}> {
   public:
-    using Base = ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 25>{}>;
+    using Base = ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 26>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
-    static constexpr ioj::PackedField<storage_type, ExprKind, 24, 1> kind_layout{};
+    static constexpr ioj::PackedField<storage_type, ExprKind, 24, 2> kind_layout{};
     constexpr ExprId() noexcept = default;
     constexpr explicit ExprId(std::uint32_t const index_value, ExprKind const kind_value) noexcept
         : Base{static_cast<storage_type>(ioj::packed_pack<decltype(index_layout)>(index_value) |
@@ -93,6 +94,6 @@ static_assert(ioj::valid_packed_value_layout<ExprId>());
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
-    return 2ULL;
+    return 3ULL;
 }
 } // namespace ioj
