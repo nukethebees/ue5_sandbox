@@ -50,6 +50,7 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
                                           "std::int32_t first{1};",
                                           "std::int32_t second{2};",
                                           "std::int32_t outer{3};",
+                                          "std::uint16_t standalone{3};",
                                       });
 }
 
@@ -67,6 +68,10 @@ TEST(Compiler, RejectsInvalidArithmeticAndMacroBodies) {
         {"(define x (* 3e38f32 2f32))", K::FloatingResultOutOfRange},
         {"(defmacro calc () (+ 1 2)) (calc)", K::UnknownEvaluationForm},
         {"(define item 'name) (defmacro fetch () item) (fetch)", K::UnboundSymbol},
+        {"(defmacro keep (x &rest x) x)", K::InvalidOrDuplicateMacroParameter},
+        {"(defmacro keep (&rest x y) x)", K::RestRequiresOneFinalParameter},
+        {"(defmacro keep (x &rest xs) x) (keep)", K::MacroExpectsArguments},
+        {"(defmacro keep (x y) x) (keep 1 2 3)", K::MacroExpectsArguments},
     };
 
     test_support::TemporaryProject files{"compiler", "expressions"};

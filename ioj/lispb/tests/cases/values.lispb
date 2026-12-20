@@ -25,6 +25,7 @@
   (member exponential float64 :default +1e3)
   (member narrow-zero float32 :default -0.0)
   (member wide-zero float64 :default -0f32)
-  (fields outer int32 (first 1) (second 2)))
+  (fields outer int32 (first 1) (second 2))
+  (fields standalone uint16))
 
 (export-cpp (header "Values.h" values))
