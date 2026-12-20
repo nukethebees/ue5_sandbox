@@ -78,7 +78,7 @@ auto macro_definition(Diagnostics& diagnostics,
 }
 
 auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
-                                 std::span<StringId const> names) -> DiagnosticId {
+                                 std::span<StringId const> module_names) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto root_form_span : root_form_spans) {
@@ -91,7 +91,7 @@ auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
             auto const file{forms_.token_span(tokens_, form).file};
             auto const children{forms_.children(form)};
             if (*kind == LanguageKeyword::ImportNames) {
-                if (names.empty()) {
+                if (module_names.empty()) {
                     continue;
                 }
 
@@ -104,13 +104,14 @@ auto Evaluator::bind_definitions(std::span<FormSpan const> root_form_spans,
                     forms_.text_id(diagnostics_, sources_, tokens_, children[1], "import module")};
                 RETURN_IF_ERROR(module);
 
-                auto const provider{std::ranges::find(names, *module)};
-                if (provider == names.end()) {
+                auto const provider{std::ranges::find(module_names, *module)};
+                if (provider == module_names.end()) {
                     return diagnostics_.add<DiagnosticKind::UnknownLispbModule>(
                         forms_.token_span(tokens_, children[1]), sources_.strings().view(*module));
                 }
 
-                SourceFileId const source{static_cast<std::uint32_t>(provider - names.begin())};
+                SourceFileId const source{
+                    static_cast<std::uint32_t>(provider - module_names.begin())};
                 for (auto requested : children.subspan(2)) {
                     auto name{forms_.identifier(
                         diagnostics_, sources_, tokens_, requested, "import name")};

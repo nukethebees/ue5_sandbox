@@ -43,14 +43,14 @@ auto Evaluator::lookup(SourceFileId file, StringId name) -> FileBinding* {
     return nullptr;
 }
 
-auto Evaluator::check_imports(std::span<StringId const> names) -> DiagnosticId {
+auto Evaluator::check_imports(std::span<StringId const> module_names) -> DiagnosticId {
     auto const& strings{sources_.strings()};
     for (auto const& [consumer, provider, name, requested] : imports_) {
         auto const binding{local_binding(provider, name)};
         if (!binding) {
             return diagnostics_.add<DiagnosticKind::ModuleDoesNotDefine>(
                 forms_.token_span(tokens_, requested),
-                strings.view(names[provider.value]),
+                strings.view(module_names[provider.value]),
                 strings.view(name));
         }
 

@@ -62,12 +62,12 @@ class Evaluator {
 
     [[nodiscard]] auto expand_source(SourceFileId file) -> ErrorOr<FormSpan>;
     auto bind_definitions(std::span<FormSpan const> root_form_spans,
-                          std::span<StringId const> names = {}) -> DiagnosticId;
+                          std::span<StringId const> module_names = {}) -> DiagnosticId;
     auto evaluate_definitions() -> DiagnosticId;
     auto expand_macros(std::span<FormSpan> root_form_spans) -> DiagnosticId;
 
     auto bind(FileBinding binding) -> DiagnosticId;
-    auto check_imports(std::span<StringId const> names) -> DiagnosticId;
+    auto check_imports(std::span<StringId const> module_names) -> DiagnosticId;
     auto lookup(SourceFileId file, StringId name) -> FileBinding*;
     auto bindings() const -> std::span<FileBinding const> { return bindings_; }
 

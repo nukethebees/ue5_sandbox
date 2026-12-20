@@ -29,7 +29,7 @@ class Compiler {
                  std::filesystem::path const& path_base) -> ErrorOr<Compilation>;
 
   private:
-    auto load_files(std::span<StringId> names,
+    auto load_files(std::span<StringId> module_names,
                     std::span<std::filesystem::path const> paths,
                     std::filesystem::path const& path_base) -> DiagnosticId;
 

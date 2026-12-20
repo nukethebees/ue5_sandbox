@@ -138,8 +138,6 @@ set(compiler_ir
 )
 set(compiler_tables
   ${compiler_output} --
-  ${schema}/common-scalars.lispb
-  ${schema}/index-span.lispb
   ${schema}/packed-flags.lispb
   ${compiler_schema}/compiler-schema.lispb
 )

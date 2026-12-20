@@ -34,15 +34,16 @@
 
 namespace lispb {
 
-auto Compiler::load_files(std::span<StringId> names,
+auto Compiler::load_files(std::span<StringId> module_names,
                           std::span<std::filesystem::path const> paths,
                           std::filesystem::path const& path_base) -> DiagnosticId {
     auto const count{paths.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         auto const& path{paths[row]};
-        auto const name{strings_.intern(path.stem().string())};
-        if (std::ranges::contains(names.first(row), name)) {
-            return diagnostics_.add<DiagnosticKind::DuplicateModule>({}, strings_.view(name));
+        auto const module_name{strings_.intern(path.stem().string())};
+        if (std::ranges::contains(module_names.first(row), module_name)) {
+            return diagnostics_.add<DiagnosticKind::DuplicateModule>({},
+                                                                     strings_.view(module_name));
         }
 
         auto const full_path{(path_base / path).lexically_normal()};
@@ -50,10 +51,10 @@ auto Compiler::load_files(std::span<StringId> names,
             diagnostics_, full_path, full_path.lexically_relative(path_base).generic_string())};
         if (!file) {
             return diagnostics_.add_context<DiagnosticKind::CannotLoadModule>(
-                {}, file.error(), strings_.view(name));
+                {}, file.error(), strings_.view(module_name));
         }
 
-        names[file->value] = name;
+        module_names[file->value] = module_name;
     }
 
     return {};
@@ -75,35 +76,35 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     storage.set_num(static_cast<std::uint32_t>(sources.size()));
     auto const files{storage.view().resolve()};
     auto const count{files.num()};
-    auto const names{files.names()};
-    RETURN_IF_ERROR(load_files(names, sources, path_base));
+    auto const module_names{files.module_names()};
+    RETURN_IF_ERROR(load_files(module_names, sources, path_base));
 
     Tokens tokens;
-    auto const ranges{files.tokens()};
+    auto const token_spans{files.token_spans()};
     for (std::uint32_t row{}; row < count; ++row) {
-        ASSIGN_OR_RETURN(ranges[row], lex(diagnostics_, sources_, tokens, SourceFileId{row}));
+        ASSIGN_OR_RETURN(token_spans[row], lex(diagnostics_, sources_, tokens, SourceFileId{row}));
     }
 
     Forms forms;
-    auto const roots{files.roots()};
+    auto const root_form_spans{files.root_form_spans()};
     for (std::uint32_t row{}; row < count; ++row) {
-        Parser parser{diagnostics_, strings_, tokens, forms, ranges[row]};
-        ASSIGN_OR_RETURN(roots[row], parser.parse());
+        Parser parser{diagnostics_, strings_, tokens, forms, token_spans[row]};
+        ASSIGN_OR_RETURN(root_form_spans[row], parser.parse());
     }
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    RETURN_IF_ERROR(evaluator.bind_definitions(roots, names));
+    RETURN_IF_ERROR(evaluator.bind_definitions(root_form_spans, module_names));
     RETURN_IF_ERROR(evaluator.evaluate_definitions());
-    RETURN_IF_ERROR(evaluator.expand_macros(roots));
+    RETURN_IF_ERROR(evaluator.expand_macros(root_form_spans));
 
     TypeGraph graph;
     cpp::Requests requests;
     SemanticAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, graph, requests};
     for (std::uint32_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(roots[row])));
+        RETURN_IF_ERROR(analysis.bind_file(SourceFileId{row}, forms.ids(root_form_spans[row])));
     }
 
-    RETURN_IF_ERROR(evaluator.check_imports(names));
+    RETURN_IF_ERROR(evaluator.check_imports(module_names));
 
     S7Exports exports;
     RETURN_IF_ERROR(analysis.analyze(exports));

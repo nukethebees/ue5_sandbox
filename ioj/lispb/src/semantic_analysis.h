@@ -44,7 +44,7 @@ struct SemanticAnalyzer {
 
     std::vector<Output> outputs;
 
-    auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
+    auto bind_file(SourceFileId source, std::span<FormId const> expanded_ids) -> DiagnosticId;
     auto analyze(S7Exports& exports) -> DiagnosticId;
 
     std::set<TypeId> assigned;

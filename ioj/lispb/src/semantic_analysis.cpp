@@ -887,11 +887,11 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
     }
 }
 
-auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
+auto SemanticAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded_ids)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    for (auto form : expanded) {
+    for (auto form : expanded_ids) {
         auto const word{forms.head_keyword(tokens, form)};
         if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
             return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
