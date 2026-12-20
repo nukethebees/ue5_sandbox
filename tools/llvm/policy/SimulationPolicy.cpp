@@ -28,26 +28,7 @@ bool SimulationPolicy::named_view(CXXRecordDecl const& declaration) {
     }
     bool const recognized{
         llvm::StringSwitch<bool>(declaration.getQualifiedNameAsString())
-            .Cases({"std::span", "ioj::Vector3SoAView"}, true)
-            .Cases({"ioj::TickCountdownView", "ioj::PeriodicTickCountdownView"}, true)
-            .Cases({"ioj::soa_storage_detail::CompactViewState",
-                    "ioj::soa_storage_detail::VectorView"},
-                   true)
-            .Cases({"ioj::sim::HealthView", "ioj::sim::HealthConstView"}, true)
-            .Cases({"ioj::sim::DirectDamageEventsView", "ioj::sim::DirectDamageEventsConstView"},
-                   true)
-            .Cases({"ioj::sim::EntityDeathInfoView", "ioj::sim::EntityDeathInfoConstView"}, true)
-            .Cases(
-                {"ioj::sim::EntityEntityOverlapsView", "ioj::sim::EntityEntityOverlapsConstView"},
-                true)
-            .Cases(
-                {"ioj::sim::EntityStaticOverlapsView", "ioj::sim::EntityStaticOverlapsConstView"},
-                true)
-            .Cases({"ioj::sim::LineTracesView", "ioj::sim::LineTracesConstView"}, true)
-            .Cases({"ioj::Rotators3fView", "ioj::Rotators3fConstView"}, true)
-            .Cases({"ioj::sim::TraceHitsView", "ioj::sim::TraceHitsConstView"}, true)
-            .Cases({"ioj::sim::LevelSpawnGroupsView", "ioj::sim::LevelSpawnGroupsConstView"}, true)
-            .Cases({"ioj::sim::PlayerAgentView", "ioj::sim::AgentTargetView"}, true)
+            .Cases({"std::span", "ioj::TickCountdownView", "ioj::PeriodicTickCountdownView"}, true)
             .Default(false)};
     named_views_.try_emplace(key, recognized ? ViewKind::view : ViewKind::ordinary);
     return recognized;
