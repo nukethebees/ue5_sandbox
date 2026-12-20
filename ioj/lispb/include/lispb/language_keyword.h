@@ -796,7 +796,7 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_cpp_exports_
     return (value >= LanguageKeyword::Map && value <= LanguageKeyword::Post) ||
            value == LanguageKeyword::Header;
 }
-inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_schema_declaration_values{
+inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_type_declaration_values{
     LanguageKeyword::FloatingPoint,
     LanguageKeyword::Enum,
     LanguageKeyword::IntegerScalar,
@@ -805,7 +805,7 @@ inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_schema_decla
     LanguageKeyword::Table,
     LanguageKeyword::TaggedUnion,
     LanguageKeyword::EnumArray};
-[[nodiscard]] constexpr bool is_schema_declaration(LanguageKeyword const value) noexcept {
+[[nodiscard]] constexpr bool is_type_declaration(LanguageKeyword const value) noexcept {
     return value == LanguageKeyword::FloatingPoint ||
            (value >= LanguageKeyword::Enum && value <= LanguageKeyword::TaggedUnion) ||
            value == LanguageKeyword::EnumArray;
