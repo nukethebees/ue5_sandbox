@@ -5,8 +5,7 @@
         galactic-band-settings galactic-core-settings galactic-haze-settings generation-settings laser-sim-config fighter-launch-point
         mesh-bounds mine-placement (minefield strict-minefield) nebular-knot-settings player-presentation
         screen-resolution space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings team-colours
-        turret-presentation twinkle-settings game-settings-state (video-settings strict-video-settings)
-        world-aabb)
+        turret-presentation twinkle-settings game-settings-state (video-settings strict-video-settings))
 (import "Libraries/records.scm" ioj-constructor ioj-logic-record ioj-register-record)
 
 (export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings
@@ -20,7 +19,7 @@
         player-presentation presentation profile profile-metadata screen-resolution score
         selection settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
         team-colours tick turret-definition turrets turret-presentation twinkle-settings game-settings-state
-        video-settings world-aabb)
+        video-settings)
 
 (ioj-register-record :entity-destroyed #(:entity))
 (ioj-register-record :entity-reached-position #(:entity :position :radius))
@@ -43,7 +42,7 @@
       :initial-spawn-delay :spawn-cooldown) #f))
 (define strict-level
   (ioj-constructor :level
-    #(:id :title :description :par-time :unlock :player :camera :settings :logic :static-collision
+    #(:id :title :description :par-time :unlock :player :camera :settings :logic
       :mines :minefields :entities) #f))
 (define strict-catalog (ioj-constructor :catalog #(:levels :campaigns) #f))
 
@@ -156,7 +155,7 @@
   (with-defaults strict-level args
     :description "" :par-time :none :unlock () :player :none :camera :none
     :logic (ioj-logic-record () () 0 () () ())
-    :static-collision () :mines () :minefields () :entities ()))
+    :mines () :minefields () :entities ()))
 
 (define (minefield . args)
   (with-defaults strict-minefield args :half-extents #(0 0 0) :radius 0))

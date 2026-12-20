@@ -25,7 +25,6 @@ class LevelDefinition {
         , camera_{std::move(components.camera)}
         , logic_{std::move(components.logic)}
         , entities_{std::move(components.entities)}
-        , static_collision_{std::move(components.static_collision)}
         , mines_{std::move(components.mines)}
         , minefields_{std::move(components.minefields)}
         , settings_{std::move(components.settings)}
@@ -48,9 +47,6 @@ class LevelDefinition {
     }
     auto mines() const -> std::span<MinePlacement const> { return mines_; }
     auto minefields() const -> std::span<Minefield const> { return minefields_; }
-    [[nodiscard]] auto static_collision() const -> std::span<WorldAabb const> {
-        return static_collision_;
-    }
     [[nodiscard]] auto settings() const -> settings::Settings const& { return settings_; }
     [[nodiscard]] auto grid_spec() const -> sim::ValidCollisionGridSpec { return grid_spec_; }
     // Require an entity ID belonging to this definition.
@@ -62,7 +58,6 @@ class LevelDefinition {
     std::optional<LevelCameraDefinition> camera_;
     LogicDefinition logic_;
     std::vector<EntitySpawnDefinition> entities_;
-    std::vector<WorldAabb> static_collision_;
     std::vector<MinePlacement> mines_;
     std::vector<Minefield> minefields_;
     settings::Settings settings_;

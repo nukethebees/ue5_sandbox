@@ -71,12 +71,6 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
         constructors += " camera";
         form.field("camera", s7::write(ir, *level.camera));
     }
-
-    if (!level.static_collision.empty()) {
-        constructors += " world-aabb";
-    }
-
-    form.field("static-collision", s7::write(ir, level.static_collision));
     if (!level.mines.empty()) {
         constructors += " mine-placement";
         form.field("mines", s7::write(ir, level.mines));

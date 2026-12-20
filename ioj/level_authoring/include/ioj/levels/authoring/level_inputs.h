@@ -9,7 +9,6 @@
 #include "ioj/s7/ast_result.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/settings.h"
-#include <ioj/world_aabb.h>
 
 #include <array>
 #include <optional>
@@ -32,7 +31,6 @@ struct LevelInput {
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
     ioj::settings::Settings settings{};
     LogicDefinition logic{};
-    std::vector<ioj::WorldAabb> static_collision{};
     std::vector<ioj::levels::MinePlacement> mines{};
     std::vector<ioj::levels::Minefield> minefields{};
     std::vector<ioj::levels::EntitySpawnDefinition> entities{};
@@ -46,7 +44,7 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::authoring::LevelInput> {
     static constexpr std::string_view tag{"level"};
-    static constexpr std::array<std::string_view, 13> field_names{"id",
+    static constexpr std::array<std::string_view, 12> field_names{"id",
                                                                   "title",
                                                                   "description",
                                                                   "par-time",
@@ -55,7 +53,6 @@ struct RecordSchema<levels::authoring::LevelInput> {
                                                                   "camera",
                                                                   "settings",
                                                                   "logic",
-                                                                  "static-collision",
                                                                   "mines",
                                                                   "minefields",
                                                                   "entities"};

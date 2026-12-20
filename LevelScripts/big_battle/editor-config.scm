@@ -7,7 +7,6 @@
   :description ""
   :settings game-settings
   :player 'bp-testspaceship
-  :static-collision (list)
   :entities (list
     (entity
       :id 'bp-testspaceship

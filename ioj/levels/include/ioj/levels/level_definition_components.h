@@ -6,7 +6,6 @@
 #include <ioj/levels/logic_definition.h>
 #include <ioj/levels/mine_placements.h>
 #include <ioj/settings/settings.h>
-#include <ioj/world_aabb.h>
 
 #include <optional>
 #include <vector>
@@ -24,7 +23,6 @@ struct LevelDefinitionComponents {
     std::optional<LevelCameraDefinition> camera{};
     LogicDefinition logic{};
     std::vector<EntitySpawnDefinition> entities{};
-    std::vector<WorldAabb> static_collision{};
     std::vector<MinePlacement> mines{};
     std::vector<Minefield> minefields{};
     settings::Settings settings{};

@@ -9,7 +9,7 @@ Import units for physical quantities. The engine reads centimetres and seconds. 
 (define cruise-speed (q 100 m/s))
 ```
 
-Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min #(0 0 0) :max #(100 200 80)))`. Both corners use world coordinates.
+Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements and viewpoint to that file.
 
 Import constructors from `Libraries/constructors.scm`. Standalone levels must supply `:settings` using the shared settings or a modified copy.
 

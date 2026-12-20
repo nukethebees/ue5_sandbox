@@ -11,7 +11,6 @@
 #include <ioj/sim/levels/simulation_settings.h>
 
 #include <algorithm>
-#include <cmath>
 #include <format>
 #include <utility>
 
@@ -180,21 +179,6 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         }
         inputs.mine_positions.insert(
             inputs.mine_positions.end(), positions.begin(), positions.end());
-    }
-    auto const grid{inputs.collision.grid_spec};
-    auto const half_size{grid_half_size(grid)};
-    for (auto const& box : definition.static_collision()) {
-        for (std::size_t axis{}; axis < 3; ++axis) {
-            auto const min{box.min[axis]};
-            auto const max{box.max[axis]};
-            if (!std::isfinite(min) || !std::isfinite(max) || min > max || min < -half_size[axis] ||
-                min >= half_size[axis] || max > half_size[axis]) {
-                return ioj::err<LevelSimulationBuildResult>(
-                    1, "Static collision box is invalid or outside the collision grid");
-            }
-        }
-
-        inputs.collision.static_bounds.add(box.min, box.max);
     }
 
     if (timing.time_scale) {
