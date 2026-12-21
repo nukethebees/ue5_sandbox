@@ -26,7 +26,7 @@ lispb --check generated -- records.lispb common-scalars.lispb
 
 Each file defines a module named by its exact filename stem, unique within the compilation. Place all imports at the start of the file, before any other forms. Import values, macros and declarations directly from the module that defines them, for example `(import common-scalars uint32)`. This includes declarations created by macros.
 
-Supply source files in any order. Modules can import from each other. Cyclic value definitions and recursive by-value types are errors. Each module contributes its output requests once, even if no other module imports it.
+Supply source files in any order. Modules can import from each other. Cyclic value definitions, recursive aggregates and cycles between nested tables are errors. Each module contributes its output requests once, even if no other module imports it.
 
 | Operation | Result |
 |---|---|
@@ -119,7 +119,7 @@ Floating-point declarations support `ieee754-binary32` and `ieee754-binary64`. A
 
 Recognized C++ scalar mappings must match the logical category. Integer storage must match signedness and cover the declared width, including named codes. Map binary32 to `float` and binary64 to `double`. LispB trusts project type names and aliases. The C++ compiler checks their compatibility.
 
-Where a type is expected, a bare name such as `point` refers to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
+Use a bare name such as `point` to refer to a local or imported type declaration. The built-in `bool` takes one packed bit and needs no declaration or map.
 
 Group maps, headers and posts in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header accepts optional `:prelude` and `:epilogue` text. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
 
@@ -142,7 +142,7 @@ Use `(post type #cpp{...}cpp#)` to append opaque C++ text after the generated me
 (export-cpp (header "include/game/traces.h" (namespace game line-traces)))
 ```
 
-An unqualified table value contributes its columns recursively. Other column types store one element per row. Use `traces.starts().xs()` to access the first nested column.
+A nested table contributes its columns recursively. Other column types store one element per row. Use `traces.starts().xs()` to access the first nested column.
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 
@@ -170,7 +170,7 @@ Every ordinary record has one constructor, even without an export. All parameter
 
 An initializer on a parameter still applies to native aggregate initialization. Generated C++ records remain aggregates and support designated initialization.
 
-Use `:default 'default` to request the type's default explicitly. For `bool` this gives false. Floating-point values use zero. Integers use the value closest to zero in the declared range, ignoring named codes. An ordinary record must have a zero-argument constructor. Other types, including pointers and references, do not support propagation. Use `:default #cpp{}cpp#` for native empty braces.
+Use `:default 'default` to request the type's default explicitly. For `bool` this gives false. Floating-point values use zero. Integers use the value closest to zero in the declared range, ignoring named codes. An ordinary record must have a zero-argument constructor. Other types do not support propagation. Use `:default #cpp{}cpp#` for native empty braces.
 
 ## S7 records and settings
 

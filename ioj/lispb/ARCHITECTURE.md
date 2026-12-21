@@ -11,7 +11,7 @@ flowchart LR
     Definitions --> Evaluation["Evaluate value definitions"]
     Evaluation --> Registration["Register type declarations and IDs"]
     Registration --> Imports["Check imported names against completed bindings"]
-    Imports --> Types["Resolve every declaration"]
+    Imports --> Types["Resolve type names to type IDs"]
     Types --> Order["Check aggregate cycles and compute widths"]
     Order --> Graph["TypeGraph with logical widths"]
     Graph --> Binding["Bind output names to logical IDs"]
@@ -27,7 +27,7 @@ flowchart LR
     Visit -->|Unvisited| Lowering
     Visit -->|Active| Cycle["Report qualified definition cycle"]
     Visit -->|Requirements complete| Append["Append emission to owning header"]
-    Append --> Assembly["Assemble headers with forward declarations"]
+    Append --> Assembly["Assemble headers in definition order"]
     Assembly & S7 --> Readers[Native S7 schemas and readers] --> IR
     Assembly --> IR["Typed C++ IR"]
     IR --> Generation["Render C++ into OutputFiles"] --> Formatting["Format C++ contents"]
@@ -48,15 +48,15 @@ flowchart LR
 | Expansion | Resolve each call in the module where its head token originated. Retain complete expanded definitions among the root forms. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
 | Definitions | After expansion, register each complete definition in module and source order. Each row indexes a cache entry for the value of the declaration's third child. |
 | Semantic analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
-| Semantic resolution | Bind every declaration regardless of output selection. Check enum codes, tag coverage, enum groups and table columns. |
+| Semantic resolution | Bind every declaration regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `Records` owns member initializers and their payloads. Registration immediately allocates a name and a logical width for each type. `TypeId::kind()` selects their partition and `TypeId::index()` addresses the zero-based row directly. `TypeGraph::types()` visits types in registration order. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | S7 export | Bind after logical resolution. Both requests append type IDs, flags, reader includes and field ranges to shared columns for native generation. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
 | Logical width | Compute each width after its dependencies. Sum record members and add the largest payload to the tag width for unions. Zero denotes no fixed encoding. |
 | C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Unexported declarations remain logical only. Validate names, required representations, nested table ownership, packed widths and invalid storage values. |
-| Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted types, collect same-header forward declarations and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
-| Header assembly | Prepend forward declarations and use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
+| Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted type IDs and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
+| Header assembly | Use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. |
 | Output files | `OutputFiles` stores equally sized `paths` and `contents` columns in output order. Each index pairs a path with its text. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's output files and atomically replace each missing or changed file. |
@@ -104,7 +104,7 @@ flowchart TD
     Result --> Publication
 ```
 
-Each header owns its file options, include path and forward declarations. Lowering reuses the
+Each header owns its file options and include path. Lowering reuses the
 requested declaration list for definition order. Only active declarations retain required type IDs.
 Diagnostics, source file IDs, spans and macro expansion records remain valid until the next
 compilation reset. Interned strings and unsaved overlays survive the reset.
@@ -161,17 +161,16 @@ its bindings from the innermost row out to the parameters.
 
 ```mermaid
 flowchart LR
-    Types["TypeGraph"] --> Members["Direct record members with type expressions"]
+    Types["TypeGraph"] --> Members["Record members with type IDs"]
     Types --> Tags["Discriminator enum and payload types paired by ordinal"]
     Members & Tags --> Widths["Logical widths by type ID"]
     Types --> Export
     Members & Tags --> Fields["Walk members with offsets, prefixes and active cases"]
     Widths --> Fields
-    Fields --> Resolve["Resolve emitted type expressions"]
+    Fields --> Resolve["Resolve emitted type IDs"]
     Resolve -->|Generated definition required| Visit["Visit before appending current emission"]
-    Resolve -->|Eligible local pointer or reference| Forward["Deduplicate forward declarations"]
     Resolve --> IR["C++ IR"]
-    Visit & Forward --> IR
+    Visit --> IR
     IR --> Includes["Collect include paths during rendering"]
     Domains["Integer ranges and enum codes"] --> Fields
     S7["S7Exports"] & Members --> Schema["One field per member in declaration order"]
@@ -182,8 +181,8 @@ flowchart LR
     S7 --> Rules["Sparse checks and allow-none ordinals"] --> Readers["Specialized readers"] --> IR
     Members -->|Initializer payloads| Defaults
     Defaults["Representable C++ initializers"] --> IR
-    Types --> Columns["Direct table columns"]
-    Columns --> Walk["Visit plain nested tables in declaration order"]
+    Types --> Columns["Table columns with type IDs"]
+    Columns --> Walk["Visit nested tables in declaration order"]
     Walk --> Names["Validate generated names"]
     Walk --> Views["Layout, nested schemas, views and equivalent values"] --> Resolve
     Types --> Groups["Authored group memberships and range requests"]
