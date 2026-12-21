@@ -82,32 +82,14 @@ auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool 
             (type.kind() == TypeKind::Record && graph.records.packed[type.index()]));
 }
 
-auto CppExport::lower_type(CppTypes& types, TypeExpression expression, HeaderId group) const
-    -> CppTypeId {
-    auto const rep{representation(expression.type)};
+auto CppExport::lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> CppTypeId {
+    auto const rep{representation(id)};
     if (rep.type == CppTypeId{}) {
         return {};
     }
 
     auto type{types.reference(rep.type)};
-    std::string suffix{expression.is_const ? " const" : ""};
-    switch (expression.form) {
-        case K::Pointer:
-            suffix += "*";
-            break;
-        case K::Reference:
-            suffix += "&";
-            break;
-        case K::RvalueReference:
-            suffix += "&&";
-            break;
-        default:
-            break;
-    }
-    if (!suffix.empty()) {
-        type = types.decorate(type, "", suffix);
-    }
-    if (group != HeaderId{} && rep.header != HeaderId{} && group != rep.header) {
+    if (rep.header != HeaderId{} && owner != rep.header) {
         auto const dependency{headers[rep.header.value].include_path};
         type = types.with_dependencies(type, std::span{&dependency, 1});
     }

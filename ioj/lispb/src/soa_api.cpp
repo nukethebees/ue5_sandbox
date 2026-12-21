@@ -50,9 +50,8 @@ class SoaApiLowering : public CppIRBuilder {
         auto const& soas{ctx.graph.soas};
         NodeListBuilder result;
 
-        if (auto const equivalent{soas.equivalent_type[schema.index()]};
-            equivalent.type.is_valid()) {
-            result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(equivalent)));
+        if (auto const equivalent{soas.equivalent_type[schema.index()]}) {
+            result.add(using_declaration(store_text("equivalent_type"), ctx.resolve(*equivalent)));
             std::vector<Syntax> args;
 
             for (auto member : soas.members(schema)) {
@@ -79,7 +78,7 @@ class SoaApiLowering : public CppIRBuilder {
         }
 
         auto writable = [&](auto&& self, TypeId table) -> bool {
-            if (!soas.equivalent_type.type(table.index()).is_valid()) {
+            if (!soas.equivalent_type[table.index()]) {
                 return false;
             }
 

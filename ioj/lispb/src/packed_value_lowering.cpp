@@ -89,7 +89,7 @@ class PackedEmitter : public CppIRBuilder {
 
         if (type_.kind() == K::Record) {
             if (auto const key{graph_.records.accessor_enum[row]}; key.is_valid()) {
-                auto const enumeration{context_.resolve(TypeExpression{key})};
+                auto const enumeration{context_.resolve(key)};
                 enum_accessor(enumeration, false);
                 enum_accessor(enumeration, true);
             }
@@ -149,7 +149,7 @@ class PackedEmitter : public CppIRBuilder {
             return logical.kind() == K::TaggedUnion;
         }
         return std::ranges::any_of(graph_.records.members(logical), [&](std::uint32_t id) {
-            return contains_union(graph_.records.member_type.type(id));
+            return contains_union(graph_.records.member_type[id]);
         });
     }
     auto typed(TypeId logical, bool payload) const -> bool {
@@ -161,7 +161,7 @@ class PackedEmitter : public CppIRBuilder {
         if (typed(logical, payload) || logical == TypeId{0, TypeKind::Boolean} ||
             context_.output.mapped(logical) ||
             (logical.kind() == K::Enum && context_.output.owner(logical) != HeaderId{})) {
-            return context_.resolve(TypeExpression{logical});
+            return context_.resolve(logical);
         }
         if (composite(logical.kind())) {
             return type("storage_type");
@@ -616,7 +616,7 @@ class PackedEmitter : public CppIRBuilder {
         if (logical.kind() == K::Record) {
             Predicate valid;
             for (auto member : graph_.records.members(logical)) {
-                auto const target{graph_.records.member_type.type(member)};
+                auto const target{graph_.records.member_type[member]};
                 auto const check{
                     field(target, path(prefix, member), offset, guard, writable, false)};
                 RETURN_IF_ERROR(check);
@@ -737,7 +737,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const count{members.size()};
             for (std::size_t i{}; i < count; ++i) {
                 auto const member{members[i]};
-                auto const target{graph_.records.member_type.type(member)};
+                auto const target{graph_.records.member_type[member]};
                 if (!composite(target.kind()) || typed(target, false)) {
                     continue;
                 }
@@ -798,7 +798,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const count{members.size()};
                 for (std::size_t i{}; i < count; ++i) {
                     auto const member{members[i]};
-                    auto const target{graph_.records.member_type.type(member)};
+                    auto const target{graph_.records.member_type[member]};
                     auto const name{path(prefix, member)};
                     if (!route.empty() && i == route.front()) {
                         self(self, target, name + "_", route.subspan(1));

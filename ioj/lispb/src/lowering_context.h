@@ -27,7 +27,7 @@ struct LoweringContext {
     std::vector<TypeId> required;
 
     auto spelling(TypeId type) const -> std::string;
-    auto resolve(TypeExpression expression) -> CppTypeId;
+    auto resolve(TypeId type) -> CppTypeId;
     auto text(StringId value) const -> std::string;
 };
 

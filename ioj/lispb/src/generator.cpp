@@ -11,8 +11,6 @@
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_renderer.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/node_list_builder.h>
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -79,17 +77,6 @@ class ModuleLowering : public CppIRBuilder {
         return {.header = {using_declaration(
                     store_text(pascal_case(ctx.text(ctx.graph.name(array)))), alias)}};
     }
-
-    auto generated_forward_declarations(detail::LoweringContext& ctx)
-        -> detail::DeclarationEmission {
-        NodeListBuilder decls;
-
-        for (auto node : ctx.output.headers[ctx.header.value].forwards) {
-            decls.add(forward_declaration(name(pascal_case(ctx.text(ctx.graph.name(node))))));
-        }
-
-        return {.header = decls.build()};
-    }
 };
 
 } // namespace
@@ -113,8 +100,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     for (std::size_t row{}; row < header_count; ++row) {
         auto& declarations{headers[row].declarations};
         requested.append_range(declarations);
-        emissions[row].reserve(declarations.size() + 1);
-        emissions[row].emplace_back();
+        emissions[row].reserve(declarations.size());
         declarations.clear();
     }
 
@@ -174,7 +160,6 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     std::vector<CppFileDefinition> result;
     for (std::uint32_t row{}; row < header_count; ++row) {
         ctx.header = HeaderId{row};
-        emissions[row].front() = emitter.generated_forward_declarations(ctx);
         for (auto& file :
              detail::assemble_module(ctx, headers[row].file, emissions[row], exports)) {
             result.push_back(std::move(file));

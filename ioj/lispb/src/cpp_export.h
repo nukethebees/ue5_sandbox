@@ -5,7 +5,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
 #include <lispb/index.h>
-#include <lispb/type_expressions.h>
 #include <lispb/type_id.h>
 
 #include <vector>
@@ -21,7 +20,6 @@ struct ResolvedHeader {
     FileOptions file;
     StringId include_path;
     std::vector<TypeId> declarations;
-    std::vector<TypeId> forwards;
 };
 using HeaderId = Index<ResolvedHeader>;
 
@@ -36,8 +34,7 @@ struct CppExport {
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
 
-    auto lower_type(CppTypes& types, TypeExpression expression, HeaderId owner = {}) const
-        -> CppTypeId;
+    auto lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> CppTypeId;
     auto representation(TypeId id) const -> Representation;
     auto owner(TypeId id) const -> HeaderId { return representation(id).header; }
     auto mapped(TypeId id) const -> bool {

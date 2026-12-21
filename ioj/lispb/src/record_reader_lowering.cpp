@@ -83,14 +83,13 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
         if (type.kind() == TypeKind::EnumArray) {
-            auto const& indices{ctx.graph.enum_arrays.index_type};
-            auto const index{
-                ctx.output.lower_type(ctx.ir.types, indices[type.index()], ctx.header)};
+            auto const index_type{ctx.graph.enum_arrays.index_type[type.index()]};
+            auto const index{ctx.output.lower_type(ctx.ir.types, index_type, ctx.header)};
             bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
                                                      NameOrigin::global,
                                                      {store_text("ioj/s7/record_projection.h")}),
                                           {index}));
-            for (auto field : ctx.graph.enums.values(indices.type(type.index()))) {
+            for (auto field : ctx.graph.enums.values(index_type)) {
                 names.push_back(string_literal(ctx.graph.enums.spelling(field)));
             }
         } else {
@@ -251,7 +250,7 @@ class RecordReaderLowering : public CppIRBuilder {
             }
 
             for (auto const member : records.members(type)) {
-                self(self, records.member_type.type(member));
+                self(self, records.member_type[member]);
             }
         };
 

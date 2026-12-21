@@ -82,8 +82,6 @@ class CppIRBuilder {
         return ir_.types.template_type(primary, arguments);
     }
 
-    std::string_view type_spelling(CppTypeId type) const { return ir_.types.spelling(type); }
-
     NodeId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }
 
     Expr call(CppTypeId callee, std::span<Syntax const> arguments = {}) {
