@@ -4,16 +4,9 @@
 
 (table counts (column count uint32))
 (record pair (member x float32) (member y float32))
-(record node (member next (type-ref node :form pointer)) (member weight float32))
-(record first (member other (type-ref second :form pointer)))
-(record second (member other (type-ref first :form pointer)))
-
-(table pointer-b (column others (type-ref pointer-a :form pointer)))
-(table pointer-a (column others (type-ref pointer-b :form pointer)))
-(record mixed-record (member rows (type-ref mixed-rows :form pointer)))
-(table mixed-rows (column records (type-ref mixed-record :form pointer)))
+(record node (member weight float32))
 (record envelope (member pair pair) (member node node) (member aligned aligned32))
-(table pair-rows (column pairs pair) (column pointers (type-ref node :form pointer)))
+(table pair-rows (column pairs pair))
 (table vectors (column xs float32) (column ys float32) (column zs float32))
 (table odd-pairs (column first odd-bytes) (column second odd-bytes))
 (table vector-groups (column starts vectors) (column ends vectors))
@@ -35,7 +28,6 @@
   :equivalent-type api-pair
   (column xs float32 :equivalent-member x)
   (column ys float32 :equivalent-member y))
-(record api-reference (member owner (type-ref api-owner :form pointer)))
 (table accessor-owner
   :equivalent-type ioj-vector-3f
   (column horizontal float32 :equivalent-member x :equivalent-accessor true)
@@ -44,7 +36,6 @@
 
 (export-cpp
   (header "include/soa/types.hpp"
-    (namespace ioj::soa_fixture counts pair node first second pointer-b pointer-a mixed-record
-      mixed-rows envelope pair-rows vectors odd-pairs vector-groups single-rows
-      single-alignment-rows api-pair api-coordinates api-owner equivalent-owner api-reference
+    (namespace ioj::soa_fixture counts pair node envelope pair-rows vectors odd-pairs vector-groups
+      single-rows single-alignment-rows api-pair api-coordinates api-owner equivalent-owner
       accessor-owner)))

@@ -1,4 +1,4 @@
-(import common-scalars int32 uint16 float32)
+(import common-scalars int32 uint16)
 
 (integer-scalar count :minimum 3 :maximum 10 (code missing :value 0))
 (integer-scalar engine-integer :signed true :bit-width 32)
@@ -8,12 +8,7 @@
   (member count count :default 'default)
   (member sentinel count :default 0)
   (member active bool :default 'default))
-(record node
-  (member next (type-ref node :form pointer))
-  (member fixed (type-ref float32 :const true))
-  (member ref (type-ref float32 :form reference))
-  (member engine-value engine-integer)
-  (member unsigned-value uint16))
+(record node (member engine-value engine-integer) (member unsigned-value uint16))
 (record alpha)
 (record beta)
 

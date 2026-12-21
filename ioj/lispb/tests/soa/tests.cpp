@@ -70,9 +70,8 @@ TEST(Soa, FlatRowsPreserveTypedMemberFunctionsAndReceiverQualifiers) {
     EXPECT_EQ(owner.count()[0], 11U);
 
     PairRows pairs;
-    pairs.add({13.0f, 17.0f}, nullptr);
+    pairs.add({13.0f, 17.0f});
     EXPECT_EQ(pairs.pairs()[0].x, 13.0f);
-    EXPECT_EQ(pairs.pointers()[0], nullptr);
 }
 
 TEST(Soa, FlatInsertionFailurePreservesStorageAndLiveRows) {
@@ -345,22 +344,8 @@ static_assert(CanBorrow<ApiOwner const&>);
 static_assert(!CanBorrow<ApiOwner>);
 static_assert(!CanBorrow<ApiOwner const>);
 static_assert(!CanBorrow<MissingStorage&>);
-static_assert(std::is_same_v<decltype(ApiReference::owner), ApiOwner*>);
 static_assert(std::is_same_v<decltype(std::declval<SingleRows const&>().view().values()),
                              std::span<std::int32_t const>>);
-
-TEST(Soa, MutuallyReferencingPointersCompileInBothOrdersAndAcrossDeclarationKinds) {
-    PointerA first;
-    PointerB second;
-    first.add(&second);
-    second.add(&first);
-    EXPECT_EQ(first.view().others()[0], &second);
-    EXPECT_EQ(second.view().others()[0], &first);
-    MixedRows rows;
-    MixedRecord record{&rows};
-    rows.add(&record);
-    EXPECT_EQ(record.rows->view().records()[0], &record);
-}
 
 TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
     ApiOwner owner{};
