@@ -63,14 +63,11 @@ auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const row{array.index()};
     auto const index{arrays.index_type[row]};
-    auto const source{index.type};
-    if (source.kind() != TypeKind::Enum || !graph.enums.enum_array[source.index()] ||
-        !index.plain()) {
+    if (index.kind() != TypeKind::Enum || !graph.enums.enum_array[index.index()]) {
         return diagnostics.add<DiagnosticKind::IndexMustBeAnEnumWithEnumArrayTrue>({}, context);
     }
 
-    auto const value{arrays.value_type[row]};
-    if (value.type.kind() == TypeKind::EnumArray) {
+    if (arrays.value_type[row].kind() == TypeKind::EnumArray) {
         return diagnostics.add<DiagnosticKind::CannotContainAnotherEnumArray>({}, context);
     }
 
@@ -194,8 +191,7 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             break;
         case TypeKind::Record: {
             for (auto member : graph.records.members(type)) {
-                auto const ref{graph.records.member_type[member]};
-                auto const bits{ref.plain() ? graph.bit_width(ref.type) : TypeBitWidth{}};
+                auto const bits{graph.bit_width(graph.records.member_type[member])};
                 if (!bits || bits > std::numeric_limits<TypeBitWidth>::max() - width) {
                     width = 0;
                     break;
@@ -249,24 +245,13 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
 auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto follow = [&](TypeExpression reference) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (reference.type.is_valid() && reference.by_value()) {
-            RETURN_IF_ERROR(visit(reference.type));
-        }
-
-        return {};
-    };
-
     switch (type.kind()) {
         case TypeKind::EnumArray:
-            RETURN_IF_ERROR(follow(graph.enum_arrays.value_type[type.index()]));
-
+            RETURN_IF_ERROR(visit(graph.enum_arrays.value_type[type.index()]));
             break;
         case TypeKind::Record: {
             for (auto const id : graph.records.members(type)) {
-                RETURN_IF_ERROR(follow(graph.records.member_type[id]));
+                RETURN_IF_ERROR(visit(graph.records.member_type[id]));
             }
             break;
         }

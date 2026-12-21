@@ -6,7 +6,6 @@
 #include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/semantic_range.h>
-#include <lispb/type_expressions.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
@@ -33,7 +32,7 @@ struct Records {
     ListColumn<std::uint32_t> constructor_members;
 
     std::vector<StringId> member_name;
-    TypeExpressions member_type;
+    std::vector<TypeId> member_type;
     std::vector<StringId> member_accessor_key;
     std::vector<Initializer> member_initializer;
     InitializerValues initializer_values;

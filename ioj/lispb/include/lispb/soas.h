@@ -5,11 +5,11 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
-#include <lispb/type_expressions.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
 #include <cstdint>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -20,9 +20,8 @@ struct Soas {
     [[nodiscard]] auto append_column() -> std::uint32_t;
 
     auto nested(std::uint32_t member) const -> TypeId {
-        auto const ref{column_type[member]};
-        auto const id{ref.type};
-        return id.kind() == TypeKind::Table && ref.plain() ? id : TypeId{};
+        auto const id{column_type[member]};
+        return id.kind() == TypeKind::Table ? id : TypeId{};
     }
 
     /* **************************************** */
@@ -52,13 +51,13 @@ struct Soas {
     }
 
     std::vector<ioj::IndexSpan> member_ranges;
-    TypeExpressions equivalent_type;
+    std::vector<std::optional<TypeId>> equivalent_type;
 
     /* **************************************** */
     // Columns
     /* **************************************** */
     std::vector<StringId> column_name;
-    TypeExpressions column_type;
+    std::vector<TypeId> column_type;
     std::vector<StringId> column_equivalent_member;
     std::vector<std::uint8_t> column_equivalent_accessor;
 };

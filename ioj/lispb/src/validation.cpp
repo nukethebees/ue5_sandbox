@@ -227,9 +227,8 @@ class Validator {
 
         for (auto const member : records.members(record)) {
             if (!records.packed[row]) {
-                RETURN_IF_ERROR(
-                    require_representation(records.member_type.type(member),
-                                           "member " + text(records.member_name[member])));
+                RETURN_IF_ERROR(require_representation(
+                    records.member_type[member], "member " + text(records.member_name[member])));
             }
 
             auto const ctx{
@@ -271,15 +270,15 @@ class Validator {
                 return diagnostics_.add<DiagnosticKind::TableMustHaveColumns>({}, schema_name);
             }
 
-            auto const equivalent{soas.equivalent_type.type(row)};
-            if (equivalent.is_valid()) {
-                RETURN_IF_ERROR(require_representation(equivalent, "equivalent type"));
+            auto const equivalent{soas.equivalent_type[row]};
+            if (equivalent) {
+                RETURN_IF_ERROR(require_representation(*equivalent, "equivalent type"));
             }
 
             auto mapped_members{std::size_t{}};
 
             for (auto const member : soas.members(schema)) {
-                RETURN_IF_ERROR(require_representation(soas.column_type.type(member),
+                RETURN_IF_ERROR(require_representation(soas.column_type[member],
                                                        "member " + text(soas.column_name[member]),
                                                        soas.nested(member).is_valid()));
 
@@ -288,7 +287,7 @@ class Validator {
                         require_identifier(snake_case(view(soas.column_equivalent_member[member])),
                                            "equivalent member"));
                     ++mapped_members;
-                    if (!equivalent.is_valid()) {
+                    if (!equivalent) {
                         return diagnostics_.add<
                             DiagnosticKind::SoaEquivalentMemberMappingRequiresAnEquivalentType>({});
                     }
@@ -378,10 +377,8 @@ class Validator {
                     case TypeKind::EnumArray: {
                         auto const& arrays{graph_.enum_arrays};
                         auto const row{value.index()};
-                        RETURN_IF_ERROR(
-                            require_representation(arrays.index_type.type(row), "index"));
-                        RETURN_IF_ERROR(
-                            require_representation(arrays.value_type.type(row), "value"));
+                        RETURN_IF_ERROR(require_representation(arrays.index_type[row], "index"));
+                        RETURN_IF_ERROR(require_representation(arrays.value_type[row], "value"));
                         break;
                     }
                     case TypeKind::TaggedUnion:

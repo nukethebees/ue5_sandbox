@@ -65,7 +65,8 @@ struct SemanticAnalyzer {
     auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
-    auto named_type(FormId form, std::string_view purpose) -> ErrorOr<TypeId>;
+    enum class TypeUse { operand, export_target };
+    auto named_type(FormId form, TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;
@@ -75,7 +76,6 @@ struct SemanticAnalyzer {
     auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
         -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
-    auto optional_type(Fields const& fields, LanguageKeyword key) -> ErrorOr<TypeExpression>;
     auto text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
 
@@ -100,7 +100,6 @@ struct SemanticAnalyzer {
     auto boolean_or(Fields const& fields, LanguageKeyword key, bool fallback = false)
         -> ErrorOr<bool>;
 
-    auto analyze_type_expression(FormId form) -> ErrorOr<TypeExpression>;
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto analyze_initializer(Fields const& fields) -> ErrorOr<Initializer>;
 

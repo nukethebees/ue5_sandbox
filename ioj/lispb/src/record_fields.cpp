@@ -36,102 +36,95 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
         return std::format(
             "Record '{}' member '{}'", declaration_name(record), str(records.member_name[member]));
     }};
-    auto const ref{records.member_type[member]};
-    auto const type{ref.type};
+    auto const type{records.member_type[member]};
     auto const row{type.index()};
     auto& payloads{records.initializer_values};
     auto const propagate{kind == InitializerKind::type_default};
 
-    if (ref.by_value()) {
-        switch (type.kind()) {
-            case TypeKind::Boolean:
-                if (propagate) {
-                    value = {InitializerKind::boolean, 0};
-                } else if (kind != InitializerKind::boolean) {
-                    return diagnostics.add<DiagnosticKind::RequiresABooleanInitializer>({},
-                                                                                        context());
-                }
-                return {};
-            case TypeKind::IntegerScalar: {
-                auto const& domain{graph.integer_scalars};
-                auto const minimum{domain.minimum_value[row]};
-                auto const maximum{domain.maximum_value[row]};
-                if (propagate) {
-                    value = {InitializerKind::integer,
-                             static_cast<std::uint32_t>(payloads.integers.size())};
-                    payloads.integers.push_back(std::clamp(SignedMagnitude{}, minimum, maximum));
-                    return {};
-                }
-
-                if (kind != InitializerKind::integer) {
-                    return diagnostics.add<DiagnosticKind::RequiresAnIntegerInitializer>({},
-                                                                                         context());
-                }
-
-                auto const number{payloads.integers[value.index]};
-                if ((number < minimum || number > maximum) &&
-                    !std::ranges::contains(domain.named_codes[row], number, &NamedCode::value)) {
-                    return diagnostics.add<DiagnosticKind::IntegerInitializerIsOutOfRange>(
-                        {}, context());
-                }
+    switch (type.kind()) {
+        case TypeKind::Boolean:
+            if (propagate) {
+                value = {InitializerKind::boolean, 0};
+            } else if (kind != InitializerKind::boolean) {
+                return diagnostics.add<DiagnosticKind::RequiresABooleanInitializer>({}, context());
+            }
+            return {};
+        case TypeKind::IntegerScalar: {
+            auto const& domain{graph.integer_scalars};
+            auto const minimum{domain.minimum_value[row]};
+            auto const maximum{domain.maximum_value[row]};
+            if (propagate) {
+                value = {InitializerKind::integer,
+                         static_cast<std::uint32_t>(payloads.integers.size())};
+                payloads.integers.push_back(std::clamp(SignedMagnitude{}, minimum, maximum));
                 return {};
             }
-            case TypeKind::FloatingPoint: {
-                auto const normalize =
-                    [&]<typename Float>(InitializerKind destination,
-                                        std::vector<Float>& column) -> DiagnosticId {
-                    if (kind == destination) {
-                        return {};
-                    }
 
-                    Float result{};
-                    switch (kind) {
-                        case InitializerKind::type_default:
-                            break;
-                        case InitializerKind::integer: {
-                            auto const number{payloads.integers[value.index]};
-                            result = static_cast<Float>(number.magnitude);
-                            if (number.negative) {
-                                result = -result;
-                            }
-                            break;
-                        }
-                        case InitializerKind::float32:
-                            result = payloads.float32_values[value.index];
-                            break;
-                        case InitializerKind::float64: {
-                            auto const number{payloads.float64_values[value.index]};
-                            if (std::abs(number) > std::numeric_limits<Float>::max()) {
-                                return diagnostics
-                                    .add<DiagnosticKind::InitializerExceedsFloatRange>({},
+            if (kind != InitializerKind::integer) {
+                return diagnostics.add<DiagnosticKind::RequiresAnIntegerInitializer>({}, context());
+            }
+
+            auto const number{payloads.integers[value.index]};
+            if ((number < minimum || number > maximum) &&
+                !std::ranges::contains(domain.named_codes[row], number, &NamedCode::value)) {
+                return diagnostics.add<DiagnosticKind::IntegerInitializerIsOutOfRange>({},
                                                                                        context());
-                            }
-                            result = static_cast<Float>(number);
-                            break;
-                        }
-                        default:
-                            return diagnostics.add<DiagnosticKind::RequiresANumericInitializer>(
-                                {}, context());
-                    }
-
-                    value = {destination, static_cast<std::uint32_t>(column.size())};
-                    column.push_back(result);
-                    return {};
-                };
-
-                if (graph.float_formats[row] == LanguageKeyword::Ieee754Binary32) {
-                    return normalize(InitializerKind::float32, payloads.float32_values);
-                }
-                return normalize(InitializerKind::float64, payloads.float64_values);
             }
-            case TypeKind::Record:
-                if (propagate && !records.packed[row] && records.constructor_members[row].empty()) {
+            return {};
+        }
+        case TypeKind::FloatingPoint: {
+            auto const normalize = [&]<typename Float>(InitializerKind destination,
+                                                       std::vector<Float>& column) -> DiagnosticId {
+                if (kind == destination) {
                     return {};
                 }
-                break;
-            default:
-                break;
+
+                Float result{};
+                switch (kind) {
+                    case InitializerKind::type_default:
+                        break;
+                    case InitializerKind::integer: {
+                        auto const number{payloads.integers[value.index]};
+                        result = static_cast<Float>(number.magnitude);
+                        if (number.negative) {
+                            result = -result;
+                        }
+                        break;
+                    }
+                    case InitializerKind::float32:
+                        result = payloads.float32_values[value.index];
+                        break;
+                    case InitializerKind::float64: {
+                        auto const number{payloads.float64_values[value.index]};
+                        if (std::abs(number) > std::numeric_limits<Float>::max()) {
+                            return diagnostics.add<DiagnosticKind::InitializerExceedsFloatRange>(
+                                {}, context());
+                        }
+                        result = static_cast<Float>(number);
+                        break;
+                    }
+                    default:
+                        return diagnostics.add<DiagnosticKind::RequiresANumericInitializer>(
+                            {}, context());
+                }
+
+                value = {destination, static_cast<std::uint32_t>(column.size())};
+                column.push_back(result);
+                return {};
+            };
+
+            if (graph.float_formats[row] == LanguageKeyword::Ieee754Binary32) {
+                return normalize(InitializerKind::float32, payloads.float32_values);
+            }
+            return normalize(InitializerKind::float64, payloads.float64_values);
         }
+        case TypeKind::Record:
+            if (propagate && !records.packed[row] && records.constructor_members[row].empty()) {
+                return {};
+            }
+            break;
+        default:
+            break;
     }
 
     if (propagate) {

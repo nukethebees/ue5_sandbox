@@ -191,7 +191,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             forms.token_span(tokens, form));
     }
 
-    auto type{named_type(list ? forms.children(form).front() : form, "exported type")};
+    auto type{named_type(list ? forms.children(form).front() : form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == TypeKind::EnumArray};
     if (!array && (type->kind() != TypeKind::Record || graph.records.packed[type->index()])) {
@@ -203,7 +203,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             forms.token_span(tokens, form), "S7", str(graph.name(*type)));
     }
     if (array) {
-        RETURN_IF_ERROR(validate_enum_array_keys(graph.enum_arrays.index_type.type(type->index())));
+        RETURN_IF_ERROR(validate_enum_array_keys(graph.enum_arrays.index_type[type->index()]));
     }
 
     auto const start{exports.field_member.size()};
@@ -323,7 +323,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
         };
 
         if (type.kind() == TypeKind::EnumArray) {
-            for (auto value : graph.enums.values(graph.enum_arrays.index_type.type(type.index()))) {
+            for (auto value : graph.enums.values(graph.enum_arrays.index_type[type.index()])) {
                 append_key(text(graph.enums.spelling(value)));
             }
         } else {

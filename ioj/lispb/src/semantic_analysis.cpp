@@ -123,15 +123,6 @@ auto SemanticAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<B
     return ok<Result>(BitWidth::make(static_cast<std::uint8_t>(*value)));
 }
 
-auto SemanticAnalyzer::optional_type(Fields const& fields, P key) -> ErrorOr<TypeExpression> {
-    using Result = ErrorOr<TypeExpression>;
-
-    if (auto value{fields.optional(key)}) {
-        return analyze_type_expression(*value);
-    }
-    return ok<Result>(TypeExpression{});
-}
-
 auto SemanticAnalyzer::read_fields(FormId form,
                                    LanguageKeyword head,
                                    std::size_t positionals,
@@ -241,46 +232,6 @@ auto SemanticAnalyzer::boolean_or(Fields const& fields,
     return ok<Result>(fallback);
 }
 
-auto SemanticAnalyzer::analyze_type_expression(FormId const form) -> ErrorOr<TypeExpression> {
-    using Result = ErrorOr<TypeExpression>;
-
-    TypeExpression expression;
-    auto name_form{form};
-
-    if (form.kind() == FormKind::List) {
-        if (forms.head_keyword(tokens, form) != P::TypeRef) {
-            return err<Result>(diagnostics.add<DiagnosticKind::ExpectedForm>(
-                forms.token_span(tokens, form), P::TypeRef));
-        }
-
-        auto fields_result{
-            read_fields(form, LanguageKeyword::TypeRef, 1, is_schema_type_ref_properties)};
-        RETURN_IF_ERROR(fields_result);
-        auto const fields{std::move(*fields_result)};
-
-        name_form = fields.positional(0);
-        if (auto modifier{fields.optional(P::Form)}) {
-            ASSIGN_OR_RETURN(expression.form, keyword(*modifier, "type modifier", is_type_form));
-        }
-
-        ASSIGN_OR_RETURN(expression.is_const, boolean_or(fields, P::Const));
-    }
-
-    auto const token{forms.token(name_form)};
-    if (name_form.kind() != FormKind::Symbol) {
-        return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
-            forms.token_span(tokens, name_form), tokens.text(sources.strings(), token)));
-    }
-
-    if (tokens.keyword(token) == P::Bool) {
-        expression.type = TypeId{0, TypeKind::Boolean};
-    } else {
-        ASSIGN_OR_RETURN(expression.type, named_type(name_form, "type reference"));
-    }
-
-    return ok<Result>(expression);
-}
-
 auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Initializer> {
     using Result = ErrorOr<Initializer>;
 
@@ -350,9 +301,7 @@ auto SemanticAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     auto const column{soas.append_column()};
 
     ASSIGN_OR_RETURN(soas.column_name[column], symbol(fields->positional(0), "column name"));
-    auto type_result{analyze_type_expression(fields->positional(1))};
-    RETURN_IF_ERROR(type_result);
-    soas.column_type.set(column, *type_result);
+    ASSIGN_OR_RETURN(soas.column_type[column], named_type(fields->positional(1)));
 
     if (auto const mapping{fields->optional(P::EquivalentMember)}) {
         ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
@@ -384,9 +333,9 @@ auto SemanticAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagn
     auto const row{record_id.index()};
     soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
 
-    auto equivalent_type_result{optional_type(*fields, P::EquivalentType)};
-    RETURN_IF_ERROR(equivalent_type_result);
-    soas.equivalent_type.set(row, *equivalent_type_result);
+    if (auto const equivalent{fields->optional(P::EquivalentType)}) {
+        ASSIGN_OR_RETURN(soas.equivalent_type[row], named_type(*equivalent));
+    }
 
     return {};
 }
@@ -474,17 +423,13 @@ auto SemanticAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> Diagn
     auto& arrays{graph.enum_arrays};
 
     auto const row{id.index()};
-    auto required_result{fields->required(diagnostics, P::Index)};
-    RETURN_IF_ERROR(required_result);
-    auto index_type_result{analyze_type_expression(*required_result)};
-    RETURN_IF_ERROR(index_type_result);
-    arrays.index_type.set(row, *index_type_result);
+    auto index{fields->required(diagnostics, P::Index)};
+    RETURN_IF_ERROR(index);
+    ASSIGN_OR_RETURN(arrays.index_type[row], named_type(*index));
 
-    auto required_result2{fields->required(diagnostics, P::Value)};
-    RETURN_IF_ERROR(required_result2);
-    auto value_type_result{analyze_type_expression(*required_result2)};
-    RETURN_IF_ERROR(value_type_result);
-    arrays.value_type.set(row, *value_type_result);
+    auto value{fields->required(diagnostics, P::Value)};
+    RETURN_IF_ERROR(value);
+    ASSIGN_OR_RETURN(arrays.value_type[row], named_type(*value));
 
     return {};
 }
@@ -572,9 +517,7 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
 
     ASSIGN_OR_RETURN(records.member_name[member],
                      symbol(fields->positional(0), "record member name"));
-    auto type_result{analyze_type_expression(fields->positional(1))};
-    RETURN_IF_ERROR(type_result);
-    records.member_type.set(member, *type_result);
+    ASSIGN_OR_RETURN(records.member_type[member], named_type(fields->positional(1)));
 
     if (auto const key{fields->optional(P::EnumAccessor)}) {
         if (key->kind() != FormKind::List || forms.children(*key).size() != 2) {
@@ -588,15 +531,17 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
                 forms.token_span(tokens, parts[0]));
         }
 
-        auto enum_accessor_result{analyze_type_expression(parts[0])};
-        RETURN_IF_ERROR(enum_accessor_result);
-        auto& enumeration{graph.records.accessor_enum[owner.index()]};
-        if (!packed || !type_result->plain() || type_result->type != TypeId{0, TypeKind::Boolean} ||
-            (enumeration.is_valid() && enumeration != enum_accessor_result->type)) {
+        auto accessor{named_type(parts[0])};
+        RETURN_IF_ERROR(accessor);
+
+        auto& enumeration{records.accessor_enum[owner.index()]};
+        if (!packed || records.member_type[member] != TypeId{0, TypeKind::Boolean} ||
+            (enumeration.is_valid() && enumeration != *accessor)) {
             return diagnostics.add<DiagnosticKind::UnknownProperty>(forms.token_span(tokens, *key),
                                                                     "enum-accessor");
         }
-        enumeration = enum_accessor_result->type;
+
+        enumeration = *accessor;
         ASSIGN_OR_RETURN(records.member_accessor_key[member],
                          symbol(parts[1], "accessor enumerator"));
     }
@@ -705,16 +650,7 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Dia
 
         auto& payload{unions.case_types.emplace_back()};
         if (has_payload) {
-            auto type{analyze_type_expression(alternative.positional(1))};
-            RETURN_IF_ERROR(type);
-            if (!type->plain()) {
-                return diagnostics.add<DiagnosticKind::TaggedUnionPayloadHasNoFixedWidthEncoding>(
-                    forms.token_span(tokens, alternative.positional(1)),
-                    str(graph.enums.enumerator_name.back()),
-                    declaration_name(id));
-            }
-
-            payload = type->type;
+            ASSIGN_OR_RETURN(payload, named_type(alternative.positional(1)));
         }
     }
 
@@ -980,10 +916,22 @@ auto SemanticAnalyzer::bind_module(ModuleId owner_module,
     return {};
 }
 
-auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> ErrorOr<TypeId> {
+auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
-    auto name{symbol(form, purpose)};
+    if (use == TypeUse::operand) {
+        auto const token{forms.token(form)};
+        if (form.kind() != FormKind::Symbol) {
+            return err<Result>(diagnostics.add<DiagnosticKind::UnknownLogicalTypeReference>(
+                forms.token_span(tokens, form), tokens.text(sources.strings(), token)));
+        }
+
+        if (tokens.keyword(token) == P::Bool) {
+            return ok<Result>(0, TypeKind::Boolean);
+        }
+    }
+
+    auto name{symbol(form, use == TypeUse::operand ? "type reference" : "exported type")};
     RETURN_IF_ERROR(name);
     auto const row{module_lookups.lookup(tokens, module, *name)};
     if (!row || !is_type_declaration(module_lookups.declaration_kinds[*row])) {
@@ -997,7 +945,7 @@ auto SemanticAnalyzer::named_type(FormId form, std::string_view purpose) -> Erro
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
-    auto type{named_type(form, "exported type")};
+    auto type{named_type(form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     if (!assigned.insert(*type).second) {
         return err<Result>(diagnostics.add<DiagnosticKind::DuplicateExport>(
@@ -1128,7 +1076,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
                     } else if (child.keyword == P::Post) {
                         auto post{read_fields(child.form, P::Post, 2)};
                         RETURN_IF_ERROR(post);
-                        auto target{named_type(post->positional(0), "exported type")};
+                        auto target{named_type(post->positional(0), TypeUse::export_target)};
                         RETURN_IF_ERROR(target);
                         if (target->kind() != TypeKind::Record &&
                             target->kind() != TypeKind::IntegerScalar &&
