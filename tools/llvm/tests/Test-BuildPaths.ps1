@@ -94,7 +94,7 @@ Write-Host 'LLVM defaults reuse a matching build and reject ambiguous matches.'
 function git {
     if ($args -contains 'rev-parse') {
         $global:LASTEXITCODE = 0
-        return '3c3e1eeb0ae7030396f01080b4ce520b181406a8'
+        return '166de958b7622073e9198172e9786faae7aa43a3'
     }
     throw 'LLVM environment probe reached patch check'
 }
@@ -118,10 +118,10 @@ try {
     $env:IOJ_LLVM_VSDEVCMD = 'preserve this value'
     Set-Content -LiteralPath $setupScript -Value @'
 @echo off
-if not "%*"=="-no_logo -arch=x64 -host_arch=x64 -vcvars_ver=14.50.35717 -winsdk=10.0.22621.0" exit /b 11
+if not "%*"=="-no_logo -arch=x64 -host_arch=x64 -vcvars_ver=14.52.37025 -winsdk=10.0.22621.0" exit /b 11
 set VSCMD_ARG_HOST_ARCH=x64
 set VSCMD_ARG_TGT_ARCH=x64
-set VCToolsVersion=14.50.35717\
+set VCToolsVersion=14.52.37025\
 set WindowsSDKVersion=10.0.22621.0\
 set IOJ_LLVM_SETUP_PROBE=loaded=with equals
 exit /b 0
@@ -153,7 +153,7 @@ Write-Host 'Common7/Tools initializes the pinned environment; setup failures sto
 function git {
     $global:LASTEXITCODE = 0
     if ($args -contains 'rev-parse') {
-        return '3c3e1eeb0ae7030396f01080b4ce520b181406a8'
+        return '166de958b7622073e9198172e9786faae7aa43a3'
     }
 }
 
@@ -168,7 +168,7 @@ function cmake {
 $buildEnvironment = @{
     VSCMD_ARG_HOST_ARCH = 'x64'
     VSCMD_ARG_TGT_ARCH = 'x64'
-    VCToolsVersion = '14.50.35717'
+    VCToolsVersion = '14.52.37025'
     WindowsSDKVersion = '10.0.22621.0'
     VCToolsInstallDir = (Join-Path $FixtureRoot 'compiler')
     WindowsSdkDir = (Join-Path $FixtureRoot 'sdk')
