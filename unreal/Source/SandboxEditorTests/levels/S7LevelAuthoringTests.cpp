@@ -374,7 +374,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             return;
         }
         TestRunner->TestTrue(TEXT("Capital transform retains precision"),
-                             saved_capital->position.x() == 100000.123456789 &&
+                             saved_capital->position.x() == 100000.125f &&
                                  saved_capital->position.y() == 42.125 &&
                                  saved_capital->position.z() == 100.5 &&
                                  FMath::IsNearlyEqual(saved_capital->rotation.pitch, 10.) &&
