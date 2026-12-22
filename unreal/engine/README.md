@@ -1,6 +1,6 @@
 # Patched Unreal Engine 5.8.4
 
-Sandbox uses Epic's `5.8.4-release` at `f45729c0b6f097038e72b52d366a62baeca3275b`. The first patch lets `ioj.exe` opt into Slate activation. The second supplies the SandboxISMC instance-input hook. The patched Git tree is `31a46918d435f5c93a95acf130fdd7524ca24422`.
+Sandbox uses Epic's `5.8.4-release` at `f45729c0b6f097038e72b52d366a62baeca3275b`. The first patch lets `ioj.exe` opt into Slate activation. The second supplies the SandboxISMC instance-input hook. The third lets nvtesslib use its own hash map without including `<hash_map>`, removed in MSVC 14.51. The patched Git tree is `16da779b160c7a2fd5ce96f51525e78858150a2e`.
 
 Run these PowerShell commands from the game repository with a clean Epic source checkout at `$engine`. The checkout must contain the release tag.
 
@@ -9,7 +9,7 @@ $engine = 'C:/dev/UE5.8.4'
 $series = (Resolve-Path 'unreal/engine/patches/5.8.4').Path
 git -C $engine rev-parse '5.8.4-release^{commit}'
 git -C $engine switch -c ioj/ue-5.8.4 f45729c0b6f097038e72b52d366a62baeca3275b
-git -C $engine am "$series/0001-Allow-UELibrary-hosts-to-opt-into-Slate-window-activ.patch" "$series/0002-Expose-custom-instance-inputs-to-the-local-vertex-fa.patch"
+git -C $engine am "$series/0001-Allow-UELibrary-hosts-to-opt-into-Slate-window-activ.patch" "$series/0002-Expose-custom-instance-inputs-to-the-local-vertex-fa.patch" "$series/0003-Fix-nvtesslib-includes-for-MSVC-14.51.patch"
 git -C $engine rev-parse 'HEAD^{tree}'
 ```
 

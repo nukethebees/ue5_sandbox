@@ -1,0 +1,24 @@
+From 23d317cbf999bb4b9feb113501ae9f70eaba1d19 Mon Sep 17 00:00:00 2001
+From: Matthew Love <matthewlove94@gmail.com>
+Date: Tue, 22 Dec 2026 17:30:39 +0000
+Subject: [PATCH] Fix nvtesslib includes for MSVC 14.51
+
+---
+ Engine/Source/ThirdParty/nvtesslib/inc/nvtess.h | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Engine/Source/ThirdParty/nvtesslib/inc/nvtess.h b/Engine/Source/ThirdParty/nvtesslib/inc/nvtess.h
+index c101ef500..173154c80 100644
+--- a/Engine/Source/ThirdParty/nvtesslib/inc/nvtess.h
++++ b/Engine/Source/ThirdParty/nvtesslib/inc/nvtess.h
+@@ -146,7 +146,9 @@ namespace nv {
+ #define USE_HASHMAP 1
+ #define NO_STL 1
+
+-#if USE_HASHMAP
++#if NO_STL
++#include <vector>
++#elif USE_HASHMAP
+ #if PLATFORM_MAC || PLATFORM_LINUX
+ #include <unordered_map>
+ #include <vector>
