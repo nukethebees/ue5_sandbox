@@ -1,8 +1,7 @@
 diff --git a/clang/lib/StaticAnalyzer/Core/BugReporterVisitors.cpp b/clang/lib/StaticAnalyzer/Core/BugReporterVisitors.cpp
-index 5c6c2a4612b6..b4bb229cce0c 100644
 --- a/clang/lib/StaticAnalyzer/Core/BugReporterVisitors.cpp
 +++ b/clang/lib/StaticAnalyzer/Core/BugReporterVisitors.cpp
-@@ -1938,14 +1938,19 @@ namespace {
+@@ -1954,19 +1954,25 @@ namespace {
  /// trackExpressionValue().
  class TrackControlDependencyCondBRVisitor final
      : public TrackingBugReporterVisitor {
@@ -24,7 +23,14 @@ index 5c6c2a4612b6..b4bb229cce0c 100644
          ControlDeps(&O->getCFG()) {}
 
    void Profile(llvm::FoldingSetNodeID &ID) const override {
-@@ -2015,7 +2020,7 @@ TrackControlDependencyCondBRVisitor::VisitNode(const ExplodedNode *N,
+     static int x = 0;
+     ID.AddPointer(&x);
+     ID.AddPointer(&getParentTracker());
+-    ID.AddPointer(Origin);
++    ID.AddPointer(OriginFrame);
++    ID.AddPointer(OriginBlock);
+   }
+@@ -2033,7 +2039,7 @@ TrackControlDependencyCondBRVisitor::VisitNode(const ExplodedNode *N,
                                                 BugReporterContext &BRC,
                                                 PathSensitiveBugReport &BR) {
    // We can only reason about control dependencies within the same stack frame.
@@ -33,7 +39,7 @@ index 5c6c2a4612b6..b4bb229cce0c 100644
      return nullptr;
 
    CFGBlock *NB = const_cast<CFGBlock *>(N->getCFGBlock());
-@@ -2024,16 +2029,14 @@ TrackControlDependencyCondBRVisitor::VisitNode(const ExplodedNode *N,
+@@ -2042,16 +2048,14 @@ TrackControlDependencyCondBRVisitor::VisitNode(const ExplodedNode *N,
    if (!VisitedBlocks.insert(NB).second)
      return nullptr;
 
