@@ -1,15 +1,14 @@
 diff --git a/clang/lib/Frontend/InitPreprocessor.cpp b/clang/lib/Frontend/InitPreprocessor.cpp
 --- a/clang/lib/Frontend/InitPreprocessor.cpp
 +++ b/clang/lib/Frontend/InitPreprocessor.cpp
-@@ -25,6 +25,7 @@
+@@ -25,5 +25,6 @@
  #include "clang/Lex/PreprocessorOptions.h"
  #include "clang/Serialization/ASTReader.h"
  #include "llvm/ADT/APFloat.h"
 +#include "llvm/ADT/STLExtras.h"
- #include "llvm/IR/DataLayout.h"
  #include "llvm/IR/DerivedTypes.h"
  using namespace clang;
-@@ -1592,6 +1593,9 @@ void clang::InitializePreprocessor(Preprocessor &PP,
+@@ -1601,6 +1602,9 @@ void clang::InitializePreprocessor(Preprocessor &PP,
    // the same macro is defined multiple times.
    Builder.append("# 1 \"<built-in>\" 3");
  

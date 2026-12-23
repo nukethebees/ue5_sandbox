@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$revision = '3c3e1eeb0ae7030396f01080b4ce520b181406a8'
+$revision = '166de958b7622073e9198172e9786faae7aa43a3'
 if ($TidyOnly -and $CompilerOnly) {
     throw '-TidyOnly and -CompilerOnly cannot be combined.'
 }
@@ -93,7 +93,7 @@ if (-not [string]::IsNullOrWhiteSpace($VSCommonTools)) {
     $previousSetup = $env:IOJ_LLVM_VSDEVCMD
     try {
         $env:IOJ_LLVM_VSDEVCMD = $vsDevCmd
-        $developerEnvironment = & $env:ComSpec /d /v:off /s /c '""%IOJ_LLVM_VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 -vcvars_ver=14.50.35717 -winsdk=10.0.22621.0 >nul && set"'
+        $developerEnvironment = & $env:ComSpec /d /v:off /s /c '""%IOJ_LLVM_VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 -vcvars_ver=14.52.37025 -winsdk=10.0.22621.0 >nul && set"'
         if ($LASTEXITCODE -ne 0) { throw "VsDevCmd.bat failed with exit code $LASTEXITCODE." }
         foreach ($line in $developerEnvironment) {
             if ($line -match '^([^=]+)=(.*)$') {
@@ -105,9 +105,9 @@ if (-not [string]::IsNullOrWhiteSpace($VSCommonTools)) {
     }
 }
 if ($env:VSCMD_ARG_HOST_ARCH -ne 'x64' -or $env:VSCMD_ARG_TGT_ARCH -ne 'x64' -or
-    $env:VCToolsVersion -notmatch '^14\.50\.35717[\\/]?$' -or
+    $env:VCToolsVersion -notmatch '^14\.52\.37025[\\/]?$' -or
     $env:WindowsSDKVersion -notmatch '^10\.0\.22621\.0[\\/]?$') {
-    throw 'Pass -VSCommonTools pointing to Common7/Tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 installed, or load that x64 developer environment first.'
+    throw 'Pass -VSCommonTools pointing to Common7/Tools with MSVC 14.52.37025 and Windows SDK 10.0.22621.0 installed, or load that x64 developer environment first.'
 }
 if ([string]::IsNullOrWhiteSpace($BootstrapRoot)) {
     $BootstrapRoot = Join-Path $env:VCINSTALLDIR 'Tools/Llvm/x64'
