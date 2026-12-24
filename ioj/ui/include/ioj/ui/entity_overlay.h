@@ -2,7 +2,6 @@
 
 #include "ioj/ui/types.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -14,9 +13,6 @@ struct Instance {
     std::uint32_t display_data{};
 };
 
-[[nodiscard]] auto source_sizes_match(std::size_t position_count,
-                                      std::size_t health_count,
-                                      std::size_t radius_count) noexcept -> bool;
 [[nodiscard]] auto pack_display_data(Color4f fill_color) noexcept -> std::uint32_t;
 
 class Collector {

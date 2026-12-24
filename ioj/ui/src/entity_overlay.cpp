@@ -15,12 +15,6 @@ auto pack_unorm8(float const value) noexcept -> std::uint32_t {
 }
 }
 
-auto source_sizes_match(std::size_t const position_count,
-                        std::size_t const health_count,
-                        std::size_t const radius_count) noexcept -> bool {
-    return position_count == health_count && position_count == radius_count;
-}
-
 auto pack_display_data(Color4f const fill_color) noexcept -> std::uint32_t {
     return has_fill_color_mask | (pack_unorm8(fill_color.r) << fill_color_red_shift) |
            (pack_unorm8(fill_color.g) << fill_color_green_shift) |
