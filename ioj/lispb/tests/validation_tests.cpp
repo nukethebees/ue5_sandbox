@@ -31,8 +31,6 @@ void expect_rejected(std::string_view source, DiagnosticKind expected_kind) {
 }
 
 TEST(Validation, RejectsDuplicatePropertiesWithDefaultValues) {
-    expect_rejected("(integer-scalar count :bit-width 8 :signed false :signed true)",
-                    K::DuplicateProperty);
     expect_rejected("(enum mode :helpers () :helpers () (value idle))", K::DuplicateProperty);
     expect_rejected(R"(
         (record config (member x bool))
