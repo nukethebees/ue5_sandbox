@@ -112,7 +112,6 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
     }
 
     enums.signedness[row] = minimum.negative;
-    assert(id.is_valid());
     assert(row < graph.bit_widths_[id.kind()].size());
     graph.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
 

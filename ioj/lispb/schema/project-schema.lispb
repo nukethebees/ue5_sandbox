@@ -29,10 +29,7 @@
   (value tagged-union)
   (value enum-array))
 (integer-scalar type-local-idx :bit-width 24)
-(packed-record type-id
-  :invalid-value 0xffffffff
-  (member index type-local-idx)
-  (member kind type-kind))
+(packed-record type-id (member index type-local-idx) (member kind type-kind))
 
 (enum form-kind
   (value symbol :groups (leaf))

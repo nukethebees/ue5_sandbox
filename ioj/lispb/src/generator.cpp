@@ -116,7 +116,6 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        assert(type.is_valid());
         auto& rows{states[type.kind()]};
         assert(type.index() < rows.size());
         auto& state{rows[type.index()]};

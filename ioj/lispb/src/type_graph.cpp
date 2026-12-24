@@ -101,7 +101,6 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
     auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        assert(type.is_valid());
         auto& rows{states[type.kind()]};
         assert(type.index() < rows.size());
         auto& state{rows[type.index()]};
@@ -181,7 +180,6 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
-    assert(type.is_valid());
     auto& widths{graph.bit_widths_[type.kind()]};
     assert(type.index() < widths.size());
     auto& width{widths[type.index()]};
@@ -320,13 +318,11 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
 }
 
 auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
-    assert(id.is_valid());
     assert(id.index() < bit_widths_[id.kind()].size());
     return bit_widths_[id.kind()][id.index()];
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
-    assert(id.is_valid());
     assert(id.index() < names_[id.kind()].size());
     return names_[id.kind()][id.index()];
 }

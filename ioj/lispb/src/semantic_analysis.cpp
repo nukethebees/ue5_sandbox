@@ -458,7 +458,6 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
     auto& enums{graph.enums};
     auto const row{record_id.index()};
     if (head == P::Tag) {
-        assert(record_id.is_valid());
         assert(row < graph.names_[record_id.kind()].size());
         ASSIGN_OR_RETURN(graph.names_[record_id.kind()][row],
                          symbol(fields->positional(0), "enum name"));
@@ -791,7 +790,6 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
         }
     }
 
-    assert(type.is_valid());
     assert(type.index() < graph.bit_widths_[type.kind()].size());
     graph.bit_widths_[type.kind()][type.index()] = effective.get();
 
@@ -1058,7 +1056,6 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
 
         TypeId const type{module_lookups.kind_payload_indices[row], type_kind(word)};
         module = module_lookups.owner_modules[row];
-        assert(type.is_valid());
         assert(type.index() < graph.names_[type.kind()].size());
         graph.names_[type.kind()][type.index()] = module_lookups.names[row];
         RETURN_IF_ERROR(analyze_declaration(type, {module_lookups.declaration_forms[row], word}));

@@ -67,10 +67,6 @@ auto storage_bits(std::uint32_t bits) -> std::uint32_t {
 }
 
 auto CppExport::representation(TypeId id) const -> Representation {
-    if (!id.is_valid()) {
-        return {};
-    }
-
     auto const& rows{representations[id.kind()]};
     assert(id.index() < rows.size());
     return rows[id.index()];
@@ -129,7 +125,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 mapping.span, name);
         }
 
-        assert(id.is_valid());
         assert(id.index() < representations[id.kind()].size());
         representations[id.kind()][id.index()] = {type, {}};
     }
@@ -150,7 +145,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = std::format("{}::{}", text(scope), name);
             }
 
-            assert(id.is_valid());
             assert(id.index() < representations[id.kind()].size());
             representations[id.kind()][id.index()] = {types.intern(name), group};
         }
