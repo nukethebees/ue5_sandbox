@@ -59,11 +59,10 @@ struct TypeLocalIdx : ioj::PackedValueBase<TypeLocalIdx, ioj::PackedStorage<std:
     }
 };
 static_assert(ioj::valid_packed_value_layout<TypeLocalIdx>());
-struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 28>{4294967295ULL}> {
+struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 28>{}> {
   public:
-    using Base = ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 28>{4294967295ULL}>;
+    using Base = ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 28>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr storage_type invalid_value{storage.default_raw_value};
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
     static constexpr ioj::PackedField<storage_type, TypeKind, 24, 4> kind_layout{};
     constexpr TypeId() noexcept = default;
@@ -72,7 +71,6 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 2
                                          ioj::packed_pack<decltype(kind_layout)>(kind_value))} {
         assert((is_valid_index(index_value)));
         assert((is_valid_kind(kind_value)));
-        assert((is_valid()));
     }
     [[nodiscard]] constexpr auto operator<=>(TypeId const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
