@@ -97,7 +97,7 @@ Explicit serialized names, C++ namespaces, mappings and raw fragments preserve t
 | --- | --- |
 | `record` | One aggregate with ordinary C++ members |
 | `packed-record` | One value with consecutive bit fields |
-| `tagged-union` | A tag followed by space for the largest case |
+| `tagged-union` | A high-bit tag above space for the largest payload |
 | `table` | A single-allocation collection of rows stored by column |
 
 Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. A `map` supplies a native spelling and optional include for a logical declaration. Only a `header` owns a definition for the dependency walk. Leave a type unexported to use it only in the schema. See [common scalars](../../lispb/schema/common-scalars.lispb) for shared numeric types.
@@ -230,7 +230,14 @@ A packed `tagged-union` requires exactly one `(tag name ...)` declaration. Give 
   (case stop))
 ```
 
-`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The payload begins immediately after the discriminator. Each case uses its resolved enum code and the union reserves space for the largest payload. Only the active payload participates in validation. Enclosing packed records use this logical width.
+`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. Only the active payload participates in validation.
+
+```text
+Highest logical bit                  Lowest logical bit
+| Resolved enum code | Space for the largest payload |
+```
+
+Each payload starts at the union’s lowest bit. The discriminator occupies the highest bits of the union’s logical width. This layout applies within each union’s own bit range, including when nested in another union or embedded in a packed record.
 
 ## Enum-keyed record members
 
