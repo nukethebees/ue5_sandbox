@@ -70,8 +70,7 @@ struct SemanticAnalyzer {
         -> ErrorOr<std::span<FormId const>>;
     auto keyword(FormId form, std::string_view purpose, bool (*allowed)(LanguageKeyword) noexcept)
         -> ErrorOr<LanguageKeyword>;
-    auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
-        -> ErrorOr<std::vector<LanguageKeyword>>;
+    auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
 
     auto read_fields(ClassifiedForm item,
@@ -86,7 +85,7 @@ struct SemanticAnalyzer {
     auto boolean_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<bool>;
 
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
-    auto analyze_initializer(Fields const& fields) -> ErrorOr<Initializer>;
+    auto analyze_initializer(FormId form) -> ErrorOr<Initializer>;
 
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
@@ -97,15 +96,14 @@ struct SemanticAnalyzer {
     auto bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
     auto analyze_enum_array(FormId form) -> DiagnosticId;
-    auto analyze_enum(TypeId id, ClassifiedForm item, TypeId owner, std::size_t start)
-        -> DiagnosticId;
+    auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
-    auto analyze_enumerator(TypeId owner, Fields const& value, std::size_t start) -> DiagnosticId;
+    auto analyze_enumerator(TypeId owner, FormId form, std::size_t start) -> DiagnosticId;
 
-    auto analyze_record_member(TypeId owner, ClassifiedForm item, bool packed) -> DiagnosticId;
-    auto analyze_record(TypeId id, ClassifiedForm item) -> DiagnosticId;
-    auto analyze_tagged_union(TypeId id, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_record_member(TypeId owner, FormId form, bool packed) -> DiagnosticId;
+    auto analyze_record(TypeId id, FormId form, bool packed) -> DiagnosticId;
+    auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_code(FormId form) -> ErrorOr<NamedCode>;
     auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
     auto analyze_declaration(TypeId type, FormId form, LanguageKeyword kind) -> DiagnosticId;
