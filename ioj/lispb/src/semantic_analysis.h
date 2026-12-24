@@ -71,8 +71,8 @@ struct SemanticAnalyzer {
     enum class TypeUse { operand, export_target };
     auto named_type(FormId form, TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
-    auto analyze_map(FormId form) -> DiagnosticId;
-    auto analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest>;
+    auto analyze_map(ClassifiedForm item) -> DiagnosticId;
+    auto analyze_header(ClassifiedForm item) -> ErrorOr<cpp::HeaderRequest>;
 
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
@@ -83,8 +83,7 @@ struct SemanticAnalyzer {
     auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
 
     using StringReader = decltype(&SemanticAnalyzer::text_id);
-    auto read_fields(FormId form,
-                     LanguageKeyword head,
+    auto read_fields(ClassifiedForm item,
                      std::size_t positionals,
                      Fields::Predicate properties = nullptr,
                      Fields::Predicate children = nullptr) -> ErrorOr<Fields>;
@@ -106,24 +105,25 @@ struct SemanticAnalyzer {
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto analyze_initializer(Fields const& fields) -> ErrorOr<Initializer>;
 
-    auto analyze_column(FormId form) -> DiagnosticId;
-    auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_column(ClassifiedForm item) -> DiagnosticId;
+    auto analyze_soa(TypeId id, ClassifiedForm item) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;
-    auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
+    auto analyze_s7(ClassifiedForm item, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
-    auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
+    auto bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
-    auto analyze_enum_array(FormId form) -> DiagnosticId;
-    auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
+    auto analyze_enum_array(ClassifiedForm item) -> DiagnosticId;
+    auto analyze_enum(TypeId id, ClassifiedForm item, TypeId owner, std::size_t start)
+        -> DiagnosticId;
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
     auto analyze_enumerator(TypeId owner, Fields const& value, std::size_t start) -> DiagnosticId;
 
-    auto analyze_record_member(TypeId owner, FormId form, bool packed) -> DiagnosticId;
-    auto analyze_record(TypeId id, FormId form, LanguageKeyword kind) -> DiagnosticId;
-    auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_integer_scalar(TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_record_member(TypeId owner, ClassifiedForm item, bool packed) -> DiagnosticId;
+    auto analyze_record(TypeId id, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_tagged_union(TypeId id, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_integer_scalar(TypeId id, ClassifiedForm item) -> DiagnosticId;
     auto analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
     auto read_integer_domain(FormId form, Fields const& fields, TypeId type) -> DiagnosticId;
 

@@ -94,10 +94,10 @@ static auto bound_exceeds(InitializerValues const& bounds, Initializer minimum, 
              : compare_integer_to_float(bounds.integers[maximum.index], value) < 0;
 }
 
-auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t start)
+auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start)
     -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(form, P::Field, 1, is_s7_field_properties)};
+    auto fields{read_fields(item, 1, is_s7_field_properties)};
     RETURN_IF_ERROR(fields);
     auto name{symbol(fields->positional(0), "S7 field")};
     RETURN_IF_ERROR(name);
@@ -108,7 +108,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
         members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
     if (member == members.end()) {
         return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(
-            forms_.token_span(tokens_, form), str(*name));
+            forms_.token_span(tokens_, item.form), str(*name));
     }
 
     auto positive{boolean_or(*fields, P::Positive)};
@@ -168,12 +168,12 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
     }
     if (has_minimum && has_maximum && bound_exceeds(exports.bounds, *minimum, *maximum)) {
         return diagnostics_.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
-            forms_.token_span(tokens_, form));
+            forms_.token_span(tokens_, item.form));
     }
 
     if (std::ranges::contains(std::span{exports.field_member}.subspan(start), *member)) {
         return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(
-            forms_.token_span(tokens_, form), str(*name));
+            forms_.token_span(tokens_, item.form), str(*name));
     }
 
     exports.field_member.push_back(*member);
@@ -186,12 +186,13 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
 auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
     auto const list{form.kind() == FormKind::List};
-    if (list && forms_.children(form).empty()) {
+    auto const children{list ? forms_.children(form) : std::span<FormId const>{}};
+    if (list && children.empty()) {
         return diagnostics_.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
             forms_.token_span(tokens_, form));
     }
 
-    auto type{named_type(list ? forms_.children(form).front() : form, TypeUse::export_target)};
+    auto type{named_type(list ? children.front() : form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == TypeKind::EnumArray};
     if (!array &&
@@ -213,8 +214,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     exports.types.push_back(*type);
     detail::append_defaults(exports.flags, exports.reader_includes);
     if (list) {
-        auto fields{read_fields(form,
-                                array ? P::EnumArray : P::Record,
+        auto fields{read_fields({form, array ? P::EnumArray : P::Record},
                                 0,
                                 array ? nullptr : is_s7_record_properties,
                                 array ? nullptr : is_s7_declarations)};
@@ -237,7 +237,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
         RETURN_IF_ERROR(includes);
         exports.reader_includes.set(row, *includes);
         for (auto const& field : fields->declarations()) {
-            RETURN_IF_ERROR(bind_s7_field(field.form, exports, start));
+            RETURN_IF_ERROR(bind_s7_field(field, exports, start));
         }
     }
 
@@ -245,9 +245,9 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     return {};
 }
 
-auto SemanticAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_s7(ClassifiedForm item, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(form, P::ExportS7, 0, nullptr, is_s7_exports)};
+    auto fields{read_fields(item, 0, nullptr, is_s7_exports)};
     RETURN_IF_ERROR(fields);
 
     for (auto const [request, keyword] : fields->declarations()) {

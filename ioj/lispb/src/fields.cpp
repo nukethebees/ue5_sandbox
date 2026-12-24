@@ -16,14 +16,16 @@
 
 namespace lispb {
 
-auto property_key(Tokens const& tokens, Forms const& forms, FormId form) -> std::optional<FormId> {
-    auto const parts{forms.children(form)};
-    if (parts.size() != 2 || forms.head_keyword(tokens, parts[0]) != LanguageKeyword::Quote) {
+auto property_key(Tokens const& tokens, Forms const& forms, std::span<FormId const> parts)
+    -> std::optional<FormId> {
+    if (parts.size() != 2 || parts[0].kind() != FormKind::List) {
         return std::nullopt;
     }
 
     auto const quoted{forms.children(parts[0])};
-    if (quoted.size() != 2 || quoted[1].kind() != FormKind::Symbol) {
+    if (quoted.size() != 2 || quoted[0].kind() != FormKind::Symbol ||
+        tokens.keyword(forms.token(quoted[0])) != LanguageKeyword::Quote ||
+        quoted[1].kind() != FormKind::Symbol) {
         return std::nullopt;
     }
 
@@ -47,13 +49,25 @@ auto Fields::make(Diagnostics& diagnostics,
     auto const children{forms.children(form)};
     if (children.size() < positionals + 1) {
         return err<Result>(diagnostics.add<DiagnosticKind::PositionalCount>(
-            forms.token_span(tokens, form), expected_keyword, positionals));
+            fields.span_, expected_keyword, positionals));
     }
 
     fields.positionals_.assign_range(children.subspan(1, positionals));
 
     for (auto const child : children.subspan(positionals + 1)) {
-        if (auto const key{property_key(tokens, forms, child)}) {
+        if (is_leaf(child.kind())) {
+            if (expected_keyword == LanguageKeyword::Header) {
+                fields.references_.push_back(child);
+                continue;
+            }
+
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::ExpectedAPropertyOrNestedDeclaration>(
+                    forms.token_span(tokens, child)));
+        }
+
+        auto const parts{forms.children(child)};
+        if (auto const key{property_key(tokens, forms, parts)}) {
             auto const token{forms.token(*key)};
             auto const keyword{tokens.keyword(token)};
             if (!keyword || !properties || !properties(*keyword)) {
@@ -66,33 +80,21 @@ auto Fields::make(Diagnostics& diagnostics,
                     forms.token_span(tokens, *key), tokens.text(sources.strings(), token)));
             }
 
-            fields.properties_.push_back({forms.child(child, 1), *keyword});
+            fields.properties_.push_back({parts[1], *keyword});
             continue;
         }
 
-        auto const list{child.kind() == FormKind::List};
-        if (expected_keyword == LanguageKeyword::Header && !list) {
-            fields.references_.push_back(child);
-            continue;
-        }
-
-        if (!list) {
+        if (parts.empty() || parts.front().kind() != FormKind::Symbol) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::ExpectedAPropertyOrNestedDeclaration>(
+                diagnostics.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
                     forms.token_span(tokens, child)));
         }
 
-        auto const keyword{forms.head_keyword(tokens, child)};
+        auto const head{forms.token(parts.front())};
+        auto const keyword{tokens.keyword(head)};
         if (!keyword || !declarations || !declarations(*keyword)) {
-            auto const head{forms.head(sources.strings(), tokens, child)};
-            if (head.empty()) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
-                        forms.token_span(tokens, child)));
-            }
-
             return err<Result>(diagnostics.add<DiagnosticKind::UnexpectedNestedDeclaration>(
-                forms.token_span(tokens, child), head));
+                forms.token_span(tokens, child), tokens.text(sources.strings(), head)));
         }
 
         fields.declarations_.push_back({child, *keyword});
