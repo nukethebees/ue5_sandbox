@@ -8,6 +8,7 @@ target_sources(ioj
     src/graph_plot.cpp
     src/heatmap_2d.cpp
     src/histogram.cpp
+    src/layout_check.cpp
     src/radar_2d.cpp
     src/radar.cpp
     src/settings_slider.cpp

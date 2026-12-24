@@ -2,9 +2,7 @@
 
 #include <ioj/ui/types.h>
 
-#include <cstddef>
 #include <cstdint>
-#include <type_traits>
 #include <vector>
 
 namespace ioj::ui::radar {
@@ -29,14 +27,6 @@ struct Instance {
     std::uint32_t packed_color{0xffffffffu};
     std::uint32_t packed_glyph_and_flags{};
 };
-
-static_assert(sizeof(Instance) == 24);
-static_assert(std::is_standard_layout_v<Instance>);
-static_assert(std::is_trivially_copyable_v<Instance>);
-static_assert(offsetof(Instance, radar_position) == 0);
-static_assert(offsetof(Instance, size_scale) == 12);
-static_assert(offsetof(Instance, packed_color) == 16);
-static_assert(offsetof(Instance, packed_glyph_and_flags) == 20);
 
 struct Frame {
     std::vector<Instance> instances;
