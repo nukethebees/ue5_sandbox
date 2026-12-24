@@ -55,7 +55,6 @@ function(lispb_unity_group group)
 endfunction()
 
 lispb_unity_group(syntax
-  src/evaluator.cpp
   src/fields.cpp
   src/module_lookups.cpp
   src/lexer.cpp

@@ -22,8 +22,8 @@
 #include <vector>
 
 namespace lispb {
-class Evaluator;
 class Exprs;
+class Interpreter;
 struct ModuleLookups;
 struct S7Exports;
 
@@ -33,7 +33,7 @@ struct SemanticAnalyzer {
                      Tokens const& tokens,
                      Forms const& forms,
                      ModuleLookups const& module_lookups,
-                     Evaluator& evaluator,
+                     Interpreter& interpreter,
                      TypeGraph& graph,
                      cpp::Requests& requests)
         : diagnostics_{diagnostics}
@@ -41,7 +41,7 @@ struct SemanticAnalyzer {
         , tokens_{tokens}
         , forms_{forms}
         , module_lookups_{module_lookups}
-        , evaluator_{evaluator}
+        , interpreter_{interpreter}
         , graph_{graph}
         , requests_{requests} {}
 
@@ -132,7 +132,7 @@ struct SemanticAnalyzer {
     Tokens const& tokens_;
     Forms const& forms_;
     ModuleLookups const& module_lookups_;
-    Evaluator& evaluator_;
+    Interpreter& interpreter_;
     TypeGraph& graph_;
     cpp::Requests& requests_;
 

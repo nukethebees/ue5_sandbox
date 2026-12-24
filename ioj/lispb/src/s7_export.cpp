@@ -1,11 +1,11 @@
 #include "s7_export.h"
 
+#include "interpreter.h"
 #include "semantic_analysis.h"
 #include "semantic_columns.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/evaluator.h>
 #include <lispb/fields.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
@@ -129,13 +129,13 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
             return ok<Result>(Initializer{});
         }
 
-        auto id_result{evaluator_.evaluate(*operand)};
+        auto id_result{interpreter_.eval(*operand)};
         RETURN_IF_ERROR(id_result);
         auto const id{*id_result};
-        if (evaluator_.is_float(id)) {
+        if (interpreter_.is_float(id)) {
             auto& values{exports.bounds.float64_values};
             auto const index{static_cast<std::uint32_t>(values.size())};
-            values.push_back(evaluator_.float_as_double(id));
+            values.push_back(interpreter_.float_as_double(id));
             return ok<Result>(Initializer{InitializerKind::float64, index});
         }
 
@@ -144,7 +144,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
                 forms_.token_span(tokens_, *operand)));
         }
 
-        auto const integer{evaluator_.integer(id)};
+        auto const integer{interpreter_.integer(id)};
         if (integer.negative && !packed_integer_fits(integer, 64, true)) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
@@ -220,7 +220,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
                                 array ? nullptr : is_s7_declarations)};
         RETURN_IF_ERROR(fields);
         if (auto invocation{fields->optional(P::Form)}) {
-            auto value{evaluator_.evaluate(*invocation)};
+            auto value{interpreter_.eval(*invocation)};
             RETURN_IF_ERROR(value);
             if (value->kind() != ValueKind::Syntax) {
                 return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
@@ -228,7 +228,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
                     "S7 form",
                     tokens_.text(sources_.strings(), forms_.token(*invocation)));
             }
-            auto style{keyword(evaluator_.quoted(*value), "S7 form", is_s7_form)};
+            auto style{keyword(interpreter_.quoted(*value), "S7 form", is_s7_form)};
             RETURN_IF_ERROR(style);
             exports.flags[row].set_positional(*style == P::Positional);
         }

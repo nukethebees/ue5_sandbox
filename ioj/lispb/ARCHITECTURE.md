@@ -84,7 +84,7 @@ flowchart TD
         Prefix -->|Provider ModuleId and name token| Lookups
         Prefix -->|Remaining root forms| Macros["Temporary MacroEvaluator"]
         Macros -->|Register macros| Lookups
-        Lookups -->|Complete definition forms| Values["Evaluator"]
+        Lookups -->|Complete definition forms| Values["Interpreter"]
         FrontEnd -->|Expanded forms| Analysis["SemanticAnalyzer"]
         Analysis -->|Register definitions in bind_definitions| Lookups
         Analysis -->|Register types in bind_module| Lookups
@@ -148,7 +148,7 @@ flowchart LR
     B --> M["MacroEvaluator"]
     M --> F["Expanded FormId"]
     F --> T["Source span and expansion trace"]
-    F --> E["Evaluator"]
+    F --> E["Interpreter"]
     E --> V["ValueId"]
     V -->|Scalar index| N["Typed payload and origin FormId"]
     V -->|Syntax index| Q["Originating quote FormId"]

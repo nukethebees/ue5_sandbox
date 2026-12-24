@@ -1,11 +1,11 @@
 #include "semantic_analysis.h"
 
+#include "interpreter.h"
 #include "semantic_columns.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/evaluator.h>
 #include <lispb/exprs.h>
 #include <lispb/fields.h>
 #include <lispb/form_id.h>
@@ -112,7 +112,7 @@ auto SemanticAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate a
 auto SemanticAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth> {
     using Result = ErrorOr<BitWidth>;
 
-    auto value{evaluator_.bounded_integer(form, purpose)};
+    auto value{interpreter_.bounded_integer(form, purpose)};
     RETURN_IF_ERROR(value);
     if (*value < 1 || *value > 64) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeInTheRangeGot>(
@@ -180,7 +180,7 @@ auto SemanticAnalyzer::unsigned_integer(FormId const form, std::string_view cons
     -> ErrorOr<std::uint64_t> {
     using Result = ErrorOr<std::uint64_t>;
 
-    auto value_result{evaluator_.integer(form, purpose)};
+    auto value_result{interpreter_.integer(form, purpose)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
     if (value.negative) {
@@ -225,7 +225,7 @@ auto SemanticAnalyzer::boolean_or(Fields const& fields,
 
     auto const value{fields.optional(key)};
     if (value) {
-        return evaluator_.boolean(*value, to_serialized_string(key));
+        return interpreter_.boolean(*value, to_serialized_string(key));
     }
 
     return ok<Result>(fallback);
@@ -257,25 +257,25 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Init
             add(InitializerKind::target, values.texts, tokens_.text_id(forms_.token(*form))));
     }
 
-    auto id_result{evaluator_.evaluate(*form)};
+    auto id_result{interpreter_.eval(*form)};
     RETURN_IF_ERROR(id_result);
     auto const id{*id_result};
 
     switch (id.kind()) {
         case ValueKind::Integer:
             return ok<Result>(
-                add(InitializerKind::integer, values.integers, evaluator_.integer(id)));
+                add(InitializerKind::integer, values.integers, interpreter_.integer(id)));
         case ValueKind::Float32:
             return ok<Result>(
-                add(InitializerKind::float32, values.float32_values, evaluator_.float32(id)));
+                add(InitializerKind::float32, values.float32_values, interpreter_.float32(id)));
         case ValueKind::Float64:
             return ok<Result>(
-                add(InitializerKind::float64, values.float64_values, evaluator_.float64(id)));
+                add(InitializerKind::float64, values.float64_values, interpreter_.float64(id)));
         case ValueKind::Boolean:
             return ok<Result>(Initializer{InitializerKind::boolean,
-                                          static_cast<std::uint32_t>(evaluator_.boolean(id))});
+                                          static_cast<std::uint32_t>(interpreter_.boolean(id))});
         case ValueKind::Syntax:
-            if (auto const quoted{evaluator_.quoted(id)};
+            if (auto const quoted{interpreter_.quoted(id)};
                 quoted.kind() == FormKind::Symbol &&
                 tokens_.keyword(forms_.token(quoted)) == P::Default) {
                 return ok<Result>(Initializer{InitializerKind::type_default});
@@ -373,7 +373,7 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
     auto const id{enums.append_enumerator()};
     ASSIGN_OR_RETURN(enums.enumerator_name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::Value)}) {
-        ASSIGN_OR_RETURN(enums.enumerator_code[id], evaluator_.integer(*operand, "enum value"));
+        ASSIGN_OR_RETURN(enums.enumerator_code[id], interpreter_.integer(*operand, "enum value"));
     } else if (id > start) {
         auto const previous{enums.enumerator_code[id - 1]};
         if (previous.negative) {
@@ -693,7 +693,7 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
 
     bool signedness{};
     if (sign) {
-        ASSIGN_OR_RETURN(signedness, evaluator_.boolean(*sign, to_serialized_string(P::Signed)));
+        ASSIGN_OR_RETURN(signedness, interpreter_.boolean(*sign, to_serialized_string(P::Signed)));
     }
 
     auto const lower{fields.optional(P::Minimum)};
@@ -706,11 +706,11 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
     auto [minimum_value,
           maximum_value]{integer_range(bit_width ? bit_width->value() : 64U, signedness)};
     if (lower) {
-        ASSIGN_OR_RETURN(minimum_value, evaluator_.integer(*lower, "integer minimum"));
+        ASSIGN_OR_RETURN(minimum_value, interpreter_.integer(*lower, "integer minimum"));
     }
 
     if (upper) {
-        ASSIGN_OR_RETURN(maximum_value, evaluator_.integer(*upper, "integer maximum"));
+        ASSIGN_OR_RETURN(maximum_value, interpreter_.integer(*upper, "integer maximum"));
     }
 
     std::vector<NamedCode> named_codes;
@@ -737,7 +737,7 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
 
         auto operand{item->required(diagnostics_, P::Value)};
         RETURN_IF_ERROR(operand);
-        ASSIGN_OR_RETURN(code.value, evaluator_.integer(*operand, "integer code value"));
+        ASSIGN_OR_RETURN(code.value, interpreter_.integer(*operand, "integer code value"));
         named_codes.push_back(code);
 
         auto const [name, value]{code};

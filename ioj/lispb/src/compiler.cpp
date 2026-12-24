@@ -151,9 +151,8 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR((MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, module_lookups)));
 
-    Interpreter interpreter;
-    RETURN_IF_ERROR(interpreter.run(
-        diagnostics_, sources_, tokens, forms, root_form_spans, module_names, module_lookups));
+    Interpreter interpreter{diagnostics_, tokens, forms, module_lookups};
+    RETURN_IF_ERROR(interpreter.run(sources_, root_form_spans, module_names));
 
     cpp::CppTypes types{strings_};
     auto output{detail::resolve_cpp_export(
