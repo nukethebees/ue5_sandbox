@@ -33,27 +33,27 @@ class MacroEvaluator {
         FormId form;
     };
 
-    auto validate_macro(FormId form) const -> DiagnosticId;
+    auto validate_macro(FormId form, std::span<FormId const> children) const -> DiagnosticId;
     auto bind_macros(std::span<FormSpan const> root_form_spans, ModuleLookups& module_lookups)
         -> DiagnosticId;
-    auto expand_root(ModuleLookups const& module_lookups,
-                     FormId form,
-                     std::vector<FormId>& output,
-                     std::size_t& steps) -> DiagnosticId;
     auto expand_form(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
+                     bool authored_root,
                      ExpansionId trace,
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto expand_into(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
+                     bool authored_root,
                      ExpansionId& trace,
                      std::vector<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto expand_list(ModuleLookups const& module_lookups,
                      FormId form,
+                     std::size_t count,
+                     bool binding,
                      unsigned depth,
                      ExpansionId trace,
                      std::vector<FormId>& output,
@@ -62,8 +62,10 @@ class MacroEvaluator {
     auto evaluate_macro(FormId form, StringId name, FormId declaration, ExpansionId& expansion)
         -> ErrorOr<FormId>;
     auto evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
-    auto collect(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
-    auto quasiquote(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
+    auto collect(FormId form, std::span<FormId const> children, std::vector<Binding>& bindings)
+        -> ErrorOr<FormId>;
+    auto quasiquote(FormId form, std::size_t count, std::vector<Binding>& bindings)
+        -> ErrorOr<FormId>;
 
     Diagnostics& diagnostics_;
     Sources const& sources_;
