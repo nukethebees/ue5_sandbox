@@ -1,4 +1,5 @@
 #include "declaration_emission.h"
+#include "enum_group_predicates.h"
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
@@ -14,6 +15,7 @@
 #include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/integer_scalars.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
@@ -637,19 +639,24 @@ class PackedEmitter : public CppIRBuilder {
         auto const tag_offset{offset + graph_.bit_width(logical) - graph_.bit_width(enumeration)};
         RETURN_IF_ERROR(field(enumeration, name, tag_offset, guard, false, false));
 
+        auto const tag{extract(name + "_layout")};
         auto const values{graph_.enums().values(enumeration)};
-        std::size_t ordinal{};
+        auto const payloads{graph_.tagged_unions().cases(logical)};
+        auto const count{payloads.size()};
+        auto code = [&](std::uint32_t id) { return graph_.enums().enumerator_code[id]; };
         std::vector<Predicate> cases;
-        Predicate group_active;
+        std::vector<std::uint32_t> group_members;
         Predicate group_unused_zero;
         std::uint32_t group_width{};
 
-        for (auto payload : graph_.tagged_unions().cases(logical)) {
-            auto const value{values[ordinal++]};
-            auto const active{binary(
-                BinaryOperator::Equal, extract(name + "_layout"), tag_code(enumeration, value))};
+        for (std::size_t ordinal{}; ordinal <= count; ++ordinal) {
+            auto const at_end{ordinal == count};
+            auto const payload{at_end ? std::nullopt : payloads[ordinal]};
+            Predicate active;
             Predicate check;
             if (payload) {
+                auto const value{values[ordinal]};
+                active = binary(BinaryOperator::Equal, tag, tag_code(enumeration, value));
                 ASSIGN_OR_RETURN(check,
                                  field(*payload,
                                        case_path(prefix, value),
@@ -660,14 +667,28 @@ class PackedEmitter : public CppIRBuilder {
             }
 
             auto const occupied_width{payload ? graph_.bit_width(*payload) : 0u};
-            if (group_active) {
-                if (!check && occupied_width == group_width) {
-                    group_active = binary(BinaryOperator::LogicalOr, *group_active, active);
+            if (!group_members.empty()) {
+                if (!at_end && !check && occupied_width == group_width) {
+                    group_members.push_back(values[ordinal]);
                     continue;
                 }
 
+                std::ranges::sort(group_members, {}, code);
+                auto const predicates{enum_group_predicates(
+                    context_.ir,
+                    tag,
+                    std::span<std::uint32_t const>{group_members},
+                    [&](auto id) { return tag_code(enumeration, id); },
+                    [&](auto left, auto right) { return consecutive(code(left), code(right)); },
+                    [&](auto id) { return code(id).magnitude == 0; })};
+                auto const group_active{
+                    any(std::vector<Predicate>{predicates.begin(), predicates.end()})};
                 cases.push_back(all({group_active, group_unused_zero}));
-                group_active.reset();
+                group_members.clear();
+            }
+
+            if (at_end) {
+                break;
             }
 
             auto const unused_offset{offset + occupied_width};
@@ -685,15 +706,12 @@ class PackedEmitter : public CppIRBuilder {
             if (check) {
                 cases.push_back(all({active, unused_zero, check}));
             } else {
-                group_active = active;
+                group_members.push_back(values[ordinal]);
                 group_unused_zero = unused_zero;
                 group_width = occupied_width;
             }
         }
 
-        if (group_active) {
-            cases.push_back(all({group_active, group_unused_zero}));
-        }
         return any(cases);
     }
 
