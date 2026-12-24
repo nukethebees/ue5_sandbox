@@ -19,12 +19,11 @@ class Forms {
     [[nodiscard]] auto add_list(Tokens const& tokens,
                                 TokenId token,
                                 std::span<FormId const> children,
-                                SourceSpan closing) -> FormId;
+                                SourceSpan end_span) -> FormId;
 
     [[nodiscard]] auto token(FormId id) const -> TokenId;
     [[nodiscard]] auto token_span(Tokens const& tokens, FormId id) const -> SourceSpan;
     [[nodiscard]] auto span(Tokens const& tokens, FormId id) const -> SourceSpan;
-    [[nodiscard]] auto closing_span(Tokens const& tokens, FormId id) const -> SourceSpan;
 
     [[nodiscard]] auto head_keyword(Tokens const& tokens, FormId id) const
         -> std::optional<LanguageKeyword>;

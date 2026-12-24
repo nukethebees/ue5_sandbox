@@ -32,14 +32,14 @@ auto Forms::add_leaf(TokenId const token, FormKind const kind, ExpansionId const
 auto Forms::add_list([[maybe_unused]] Tokens const& tokens,
                      TokenId const token,
                      std::span<FormId const> const children,
-                     SourceSpan const closing) -> FormId {
+                     SourceSpan const end_span) -> FormId {
     assert(tokens.kind(token) == TokenKind::LeftParenthesis);
 
     FormId const id{static_cast<std::uint32_t>(list_tokens_.size()), FormKind::List};
     list_tokens_.push_back(token);
-    list_expansions_.push_back(closing.expansion);
+    list_expansions_.push_back(end_span.expansion);
     list_child_spans_.push_back(append_ids(children));
-    list_end_offsets_.push_back(closing.end_offset);
+    list_end_offsets_.push_back(end_span.end_offset);
 
     return id;
 }
@@ -67,15 +67,6 @@ auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     if (id.kind() == FormKind::List) {
         result.end_offset = list_end_offsets_[id.index()];
     }
-
-    return result;
-}
-
-auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
-    assert(id.kind() == FormKind::List);
-
-    auto result{span(tokens, id)};
-    result.offset = result.end_offset - 1;
 
     return result;
 }

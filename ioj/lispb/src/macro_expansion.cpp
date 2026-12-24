@@ -55,10 +55,10 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
         children.push_back(traced_syntax(forms_.children(form)[i], trace));
     }
 
-    auto closing{forms_.closing_span(tokens_, form)};
-    closing.expansion = trace;
+    auto list_span{forms_.span(tokens_, form)};
+    list_span.expansion = trace;
 
-    return forms_.add_list(tokens_, forms_.token(form), children, closing);
+    return forms_.add_list(tokens_, forms_.token(form), children, list_span);
 }
 
 auto MacroEvaluator::evaluate_macro(FormId form,
@@ -93,7 +93,7 @@ auto MacroEvaluator::evaluate_macro(FormId form,
         auto const tail{arguments.subspan(parameter_count)};
         std::vector<FormId> rest_arguments{tail.begin(), tail.end()};
         auto list{forms_.add_list(
-            tokens_, forms_.token(form), rest_arguments, forms_.closing_span(tokens_, form))};
+            tokens_, forms_.token(form), rest_arguments, forms_.span(tokens_, form))};
         bindings.push_back({rest, list});
     }
 
@@ -282,7 +282,7 @@ auto MacroEvaluator::collect(FormId form,
     }
 
     return ok<Result>(
-        forms_.add_list(tokens_, forms_.token(form), results, forms_.closing_span(tokens_, form)));
+        forms_.add_list(tokens_, forms_.token(form), results, forms_.span(tokens_, form)));
 }
 
 auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Binding>& bindings)
@@ -342,8 +342,7 @@ auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Bind
     }
 
     return ok<Result>(
-        changed ? forms_.add_list(
-                      tokens_, forms_.token(form), children, forms_.closing_span(tokens_, form))
+        changed ? forms_.add_list(tokens_, forms_.token(form), children, forms_.span(tokens_, form))
                 : form);
 }
 
@@ -481,12 +480,12 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
             }
         }
 
-        auto closing{forms_.closing_span(tokens_, form)};
+        auto list_span{forms_.span(tokens_, form)};
         if (trace != ExpansionId{}) {
-            closing.expansion = trace;
+            list_span.expansion = trace;
         }
 
-        result = forms_.add_list(tokens_, forms_.token(form), children, closing);
+        result = forms_.add_list(tokens_, forms_.token(form), children, list_span);
     }
 
     output.resize(start);
