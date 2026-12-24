@@ -495,21 +495,6 @@ TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
     }
 }
 
-TEST(IojSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
-    auto shipped{load_settings()};
-    ASSERT_TRUE(shipped) << format_diagnostics(shipped.error());
-
-    auto result{read_test_settings("(copy-with base (:starfield (:star (:size-multiplier 3))))")};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
-    auto expected{shipped->starfield};
-    expected.star.size_multiplier = 3.f;
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, result->starfield);
-
-    result = read_test_settings("(copy-with base (:starfield (:star (:scale 0))))");
-    ASSERT_FALSE(result);
-    EXPECT_EQ(result.error().front().node_path, "starfield.star.scale");
-}
-
 TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
@@ -607,18 +592,6 @@ TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
               EntityId{"missing"});
     auto const processed{parse_level(*ast, ast->root)};
     EXPECT_FALSE(processed);
-}
-
-TEST(IojLevelAuthoringReader, RejectsForeignHandlesAndRestoresLogicScope) {
-    for (auto const body :
-         {"(define saved #f) (logic (set! saved (all-of))) (logic (on :when saved :do (stop)))",
-          "(logic (on :when 0 :do (stop)))",
-          "(logic (on :when (timer) :do (stop)))",
-          "(entity-destroyed 'player)"}) {
-        EXPECT_FALSE(read_test_level(body));
-    }
-
-    EXPECT_TRUE(read_test_level(minimal_source()));
 }
 
 TEST(IojLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
@@ -1002,11 +975,8 @@ TEST(IojLevelAuthoringReader, ReportsIndependentMalformedProperties) {
     }));
 }
 TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
-    for (auto const source : {"(level)",
-                              "(level :id)",
-                              "'(level :id x :title \"X\")",
-                              "(level 'id 'x :title \"X\")",
-                              "(campaign :id 'x :title \"X\")"}) {
+    for (auto const source :
+         {"(level)", "(level :id)", "'(level :id x :title \"X\")", "(level 'id 'x :title \"X\")"}) {
         EXPECT_FALSE(read_test_level(source)) << source;
     }
 

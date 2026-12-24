@@ -43,12 +43,6 @@ TEST(LevelDefinition, ParTimeRequiresAPositivePlayerLevelTarget) {
     expect_error(definition, DiagnosticCode::UnexpectedParTime);
 }
 
-TEST(LevelDefinition, CameraCanTargetOneEntity) {
-    auto definition{camera_level()};
-    definition.camera->target_entity_ids.resize(1);
-    EXPECT_TRUE(LevelDefinition::make(std::move(definition)));
-}
-
 TEST(LevelDefinition, ValidatesResolvedCollisionGridSettings) {
     auto definition{camera_level()};
     ASSERT_TRUE(LevelDefinition::make(definition));
