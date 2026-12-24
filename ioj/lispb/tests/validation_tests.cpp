@@ -90,6 +90,8 @@ TEST(Validation, RejectsInvalidMembersAndConstructors) {
 }
 
 TEST(Validation, RejectsInvalidDefaults) {
+    expect_rejected("(record outer (member x bool :default (record inner)))",
+                    K::UnknownEvaluationForm);
     expect_rejected(R"(
         (record outer (member inner inner :default 'default))
         (record inner (member x bool :default false) (constructor x)))",
