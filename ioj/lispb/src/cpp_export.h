@@ -4,17 +4,45 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/index.h>
+#include <lispb/syntax_indices.h>
 #include <lispb/type_id.h>
 
+#include <set>
 #include <vector>
 
 namespace lispb {
+class Interpreter;
 class TypeGraph;
 }
 
 namespace lispb::cpp {
 class CppTypes;
+
+auto analyze_map(Diagnostics& diagnostics,
+                 Tokens const& tokens,
+                 Forms const& forms,
+                 ModuleId module,
+                 FormId form,
+                 Interpreter const& interpreter,
+                 Requests& requests,
+                 std::set<TypeId>& assigned) -> DiagnosticId;
+auto analyze_header(Diagnostics& diagnostics,
+                    Tokens const& tokens,
+                    Forms const& forms,
+                    ModuleId module,
+                    FormId form,
+                    Interpreter const& interpreter,
+                    Requests& requests,
+                    std::set<TypeId>& assigned) -> DiagnosticId;
+auto analyze_post(Diagnostics& diagnostics,
+                  Tokens const& tokens,
+                  Forms const& forms,
+                  ModuleId module,
+                  FormId form,
+                  Interpreter const& interpreter,
+                  Requests& requests) -> DiagnosticId;
 
 struct ResolvedHeader {
     FileOptions file;

@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <set>
 #include <string_view>
 #include <vector>
 
@@ -34,9 +33,6 @@ struct SemanticAnalyzer {
     auto analyze_floating_point(TypeId type, FormId form) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
 
-    auto analyze_map(FormId form) -> DiagnosticId;
-    auto analyze_header(FormId form) -> DiagnosticId;
-    auto analyze_post(FormId form) -> DiagnosticId;
     auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
 
     ModuleId module_{};
@@ -53,18 +49,13 @@ struct SemanticAnalyzer {
     auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
-    auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
-
     auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
-
-    auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
 
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto analyze_initializer(FormId form) -> ErrorOr<Initializer>;
 
     auto analyze_column(FormId form) -> DiagnosticId;
-    auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
@@ -80,8 +71,6 @@ struct SemanticAnalyzer {
     Forms const& forms_;
     Interpreter& interpreter_;
     TypeGraph& graph_;
-
-    std::set<TypeId> assigned_;
 };
 
 }

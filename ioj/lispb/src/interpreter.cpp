@@ -1,5 +1,6 @@
 #include "interpreter.h"
 
+#include "cpp_export.h"
 #include "property.h"
 #include "semantic_analysis.h"
 
@@ -28,6 +29,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -112,6 +114,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
     RETURN_IF_ERROR(analysis.finalize());
 
+    std::set<TypeId> assigned;
     auto const module_count{root_form_spans.size()};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         analysis.module_ = ModuleId{module_index};
@@ -132,13 +135,33 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
                         switch (*head) {
                             case LanguageKeyword::Map:
-                                RETURN_IF_ERROR(analysis.analyze_map(child));
+                                RETURN_IF_ERROR(cpp::analyze_map(diagnostics_,
+                                                                 tokens_,
+                                                                 forms_,
+                                                                 analysis.module_,
+                                                                 child,
+                                                                 *this,
+                                                                 requests,
+                                                                 assigned));
                                 break;
                             case LanguageKeyword::Header:
-                                RETURN_IF_ERROR(analysis.analyze_header(child));
+                                RETURN_IF_ERROR(cpp::analyze_header(diagnostics_,
+                                                                    tokens_,
+                                                                    forms_,
+                                                                    analysis.module_,
+                                                                    child,
+                                                                    *this,
+                                                                    requests,
+                                                                    assigned));
                                 break;
                             case LanguageKeyword::Post:
-                                RETURN_IF_ERROR(analysis.analyze_post(child));
+                                RETURN_IF_ERROR(cpp::analyze_post(diagnostics_,
+                                                                  tokens_,
+                                                                  forms_,
+                                                                  analysis.module_,
+                                                                  child,
+                                                                  *this,
+                                                                  requests));
                                 break;
                             default:
                                 return unexpected_child(diagnostics_, tokens_, forms_, child);
