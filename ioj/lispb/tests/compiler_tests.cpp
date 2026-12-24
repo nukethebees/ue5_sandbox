@@ -116,7 +116,7 @@ TEST(TypeGraph, ResolvesFundamentalTypesWithoutRegistration) {
          {FloatingPointFormat::Ieee754Binary32, FloatingPointFormat::Ieee754Binary64}) {
         auto const id{TypeId::make_floating_point(format)};
         EXPECT_EQ(graph.floating_point_format(id), format);
-        EXPECT_EQ(graph.bit_width(id), 0u);
+        EXPECT_EQ(graph.bit_width(id), format == FloatingPointFormat::Ieee754Binary32 ? 32u : 64u);
     }
 
     EXPECT_EQ(graph.count(TypeKind::FloatingPoint), 0u);

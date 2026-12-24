@@ -149,7 +149,11 @@ static_assert(ioj::PackedFieldValue<bool const volatile, 1>);
 static_assert(!ioj::PackedFieldValue<bool, 2>);
 static_assert(ioj::PackedFieldValue<std::int8_t, 8>);
 static_assert(!ioj::PackedFieldValue<std::uint8_t, 0>);
+static_assert(ioj::PackedFieldValue<float, 32>);
+static_assert(ioj::PackedFieldValue<double const, 64>);
 static_assert(!ioj::PackedFieldValue<float, 8>);
+static_assert(!ioj::PackedFieldValue<float, 64>);
+static_assert(!ioj::PackedFieldValue<double, 32>);
 static_assert(!ioj::PackedEnumValue<std::uint8_t, 8>);
 
 enum class State : std::uint8_t { zero = 0, maximum = 7 };

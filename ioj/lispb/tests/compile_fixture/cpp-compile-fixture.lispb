@@ -1,4 +1,4 @@
-(import common-scalars float32 int64 int32 uint8 uint16)
+(import common-scalars float32 float64 int64 int32 uint8 uint16)
 
 (enum action
   :bit-width 3
@@ -129,6 +129,12 @@
   (member version network-header-version-encoding))
 (integer-scalar packed-wide-value-encoding :minimum 0 :maximum 18446744073709551615)
 (packed-record packed-wide (member value packed-wide-value-encoding))
+
+(packed-record packed-float (member low bool) (member value float32) (member high bool))
+(packed-record packed-double (member value float64))
+(floating-point reading :format ieee754-binary32)
+(tagged-union packed-sample (tag sample-kind) (case empty) (case reading reading))
+
 (integer-scalar signed-delta-delta-encoding :signed true :bit-width 17)
 (packed-record signed-delta (member delta signed-delta-delta-encoding))
 (integer-scalar signed-wide-delta-encoding
@@ -244,7 +250,7 @@
   (header "PackedValues.h"
     (namespace codegen_compile_fixture packed-single fighter-state packed-byte network-header
       packed-wide signed-delta signed-wide signed-temperature packed-tiny-state packed-opaque-state
-      checked-value))
+      checked-value packed-float packed-double packed-sample))
   (header "Mixed.h"
     (namespace codegen_compile_fixture::mixed uninitialized value-defaults span-value packet
       event-payload event payload position namespace-lookup hidden-lookup kind))

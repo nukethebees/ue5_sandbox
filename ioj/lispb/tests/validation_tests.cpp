@@ -164,6 +164,10 @@ TEST(Validation, RequiresOneTagAndUniqueNonnegativeCaseCodes) {
 
 TEST(Validation, RejectsInvalidPackedEncodings) {
     expect_rejected(R"(
+        (import common-scalars float64)
+        (tagged-union sample (tag kind) (case reading float64)))",
+                    K::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding);
+    expect_rejected(R"(
         (import common-scalars uint64)
         (tagged-union action (tag kind) (case move uint64)))",
                     K::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding);

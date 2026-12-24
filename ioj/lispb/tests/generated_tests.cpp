@@ -9,9 +9,11 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <limits>
 #include <type_traits>
 
 namespace {
@@ -76,6 +78,30 @@ TEST(GeneratedPackedValue, ClearsBooleanWithoutChangingAdjacentFields) {
 
     value.set_flag(false);
     EXPECT_EQ(value.raw_value(), 0xA5);
+}
+
+TEST(GeneratedPackedValue, PreservesFloatingPointBitsInRecordsAndUnionPayloads) {
+    static_assert(PackedFloat::storage.encoded_bits == 34 && PackedFloat::value_layout.offset == 1);
+    constexpr PackedFloat positive{true, 0.0f, true};
+    constexpr PackedFloat negative{true, -0.0f, true};
+    static_assert(negative.raw_value() == 0x3'0000'0001ULL);
+    static_assert(std::bit_cast<std::uint32_t>(negative.value()) == 0x80000000u);
+    static_assert(positive != negative && positive < negative);
+
+    auto changed{negative};
+    changed.set_value(std::numeric_limits<float>::infinity());
+    EXPECT_EQ(changed.raw_value(), 0x2'ff00'0001ULL);
+
+    constexpr std::uint64_t nan_bits{0x7ff8'0000'0000'1234ULL};
+    constexpr PackedDouble wide{std::bit_cast<double>(nan_bits)};
+    static_assert(PackedDouble::storage.encoded_bits == 64 && wide.raw_value() == nan_bits);
+    static_assert(std::bit_cast<std::uint64_t>(wide.value()) == nan_bits);
+
+    constexpr auto sample{PackedSample::make_reading(-1.5f)};
+    static_assert(PackedSample::storage.encoded_bits == 33 &&
+                  sample.raw_value() == 0x1'bfc0'0000ULL);
+    static_assert(sample.is_valid() && sample.kind() == SampleKind::Reading);
+    static_assert(std::bit_cast<std::uint32_t>(sample.reading()) == 0xbfc00000u);
 }
 
 TEST(GeneratedPackedValue, DecodesSignedFieldsAndAcceptsNamedSentinels) {
