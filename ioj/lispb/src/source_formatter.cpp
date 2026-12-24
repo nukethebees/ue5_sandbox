@@ -1,10 +1,10 @@
 #include <lispb/source_formatter.h>
 
+#include "property.h"
 #include "read_contents.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/fields.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
@@ -103,39 +103,39 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
             doc.forms.token_span(doc.tokens, root), LanguageKeyword::Format));
     }
 
-    auto make_result{Fields::make(diagnostics,
-                                  sources,
-                                  doc.tokens,
-                                  doc.forms,
-                                  {root, LanguageKeyword::Format},
-                                  0,
-                                  is_formatter_properties)};
-    RETURN_IF_ERROR(make_result);
-    auto fields{std::move(*make_result)};
-
-    auto number = [&](LanguageKeyword name, unsigned& result) -> DiagnosticId {
-        if (auto const id{fields.optional(name)}) {
-            if (id->kind() != FormKind::Integer) {
-                return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
-                    doc.forms.token_span(doc.tokens, *id));
-            }
-
-            auto const value{doc.tokens.literal_integer(doc.forms.token(*id))};
-            if (value.negative || value.magnitude == 0 ||
-                value.magnitude > std::numeric_limits<unsigned>::max()) {
-                return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
-                    doc.forms.token_span(doc.tokens, *id));
-            }
-
-            result = static_cast<unsigned>(value.magnitude);
+    auto number = [&](FormId id, unsigned& result) -> DiagnosticId {
+        if (id.kind() != FormKind::Integer) {
+            return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
+                doc.forms.token_span(doc.tokens, id));
         }
 
+        auto const value{doc.tokens.literal_integer(doc.forms.token(id))};
+        if (value.negative || value.magnitude == 0 ||
+            value.magnitude > std::numeric_limits<unsigned>::max()) {
+            return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
+                doc.forms.token_span(doc.tokens, id));
+        }
+
+        result = static_cast<unsigned>(value.magnitude);
         return {};
     };
 
-    RETURN_IF_ERROR(number(LanguageKeyword::LineLength, config.width));
-
-    RETURN_IF_ERROR(number(LanguageKeyword::IndentWidth, config.indent));
+    KeywordMask seen;
+    for (auto child : doc.forms.children(root).subspan(1)) {
+        auto key{unique_property(diagnostics, doc.tokens, doc.forms, child, seen)};
+        RETURN_IF_ERROR(key);
+        auto const operand{doc.forms.children(child)[1]};
+        switch (*key) {
+            case LanguageKeyword::LineLength:
+                RETURN_IF_ERROR(number(operand, config.width));
+                break;
+            case LanguageKeyword::IndentWidth:
+                RETURN_IF_ERROR(number(operand, config.indent));
+                break;
+            default:
+                return err<Result>(unexpected_child(diagnostics, doc.tokens, doc.forms, child));
+        }
+    }
 
     return ok<Result>(config);
 }

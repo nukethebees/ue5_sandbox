@@ -1,5 +1,7 @@
 #include <lispb/fields.h>
 
+#include "property.h"
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
@@ -15,22 +17,6 @@
 #include <utility>
 
 namespace lispb {
-
-auto property_key(Tokens const& tokens, Forms const& forms, std::span<FormId const> parts)
-    -> std::optional<FormId> {
-    if (parts.size() != 2 || parts[0].kind() != FormKind::List) {
-        return std::nullopt;
-    }
-
-    auto const quoted{forms.children(parts[0])};
-    if (quoted.size() != 2 || quoted[0].kind() != FormKind::Symbol ||
-        tokens.keyword(forms.token(quoted[0])) != LanguageKeyword::Quote ||
-        quoted[1].kind() != FormKind::Symbol) {
-        return std::nullopt;
-    }
-
-    return quoted[1];
-}
 
 auto Fields::make(Diagnostics& diagnostics,
                   Sources const& sources,
