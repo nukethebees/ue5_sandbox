@@ -17,13 +17,14 @@
 
 (integer-scalar type-local-idx :bit-width 24)
 (integer-scalar bit-width :minimum 1 :maximum 64)
+(enum floating-point-format (value ieee754-binary32) (value ieee754-binary64))
 (tagged-union type-id
   (tag type-kind :bit-width 8 :enum-array true)
   (case boolean)
   (case macro)
   (case export-cpp)
   (case export-s7)
-  (case floating-point type-local-idx)
+  (case floating-point-scalar type-local-idx :groups (floating-point))
   (case enumeration type-local-idx)
   (case integer-scalar type-local-idx :groups (integer))
   (case record type-local-idx)
@@ -31,7 +32,8 @@
   (case tagged-union type-local-idx)
   (case enum-array type-local-idx)
   (case signed-integer bit-width :groups (fundamental-integer integer))
-  (case unsigned-integer bit-width :groups (fundamental-integer integer)))
+  (case unsigned-integer bit-width :groups (fundamental-integer integer))
+  (case floating-point floating-point-format :groups (floating-point)))
 
 (enum form-kind
   (value symbol :groups (leaf))
@@ -173,7 +175,7 @@
 (export-cpp
   (header "value_id.h" (namespace lispb value-kind value-id))
   (header "expr_id.h" (namespace lispb expr-kind expr-local-idx expr-id))
-  (header "type_id.h" (namespace lispb type-local-idx bit-width type-id))
+  (header "type_id.h" (namespace lispb type-local-idx bit-width floating-point-format type-id))
   (header "form_id.h" (namespace lispb form-kind form-local-index form-id))
   (header "token_kind.h" (namespace lispb token-kind))
   (header "word_spelling.h" (namespace lispb word-spelling))
