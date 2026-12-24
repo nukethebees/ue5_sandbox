@@ -1,9 +1,7 @@
 #include <lispb/compiler.h>
 
-#include "cpp_requests.h"
 #include "interpreter.h"
 #include "s7_export.h"
-#include "semantic_analysis.h"
 #include "validation.h"
 
 #include <lispb/compilation_modules.h>
@@ -11,8 +9,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/evaluator.h>
-#include <lispb/exprs.h>
 #include <lispb/forms.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -27,7 +23,6 @@
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
-#include <lispb/type_graph.h>
 
 #include <algorithm>
 #include <cassert>
@@ -156,26 +151,18 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR((MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, module_lookups)));
 
-    Exprs exprs{};
-    exprs.add_macros(module_lookups);
-
-    Evaluator evaluator{diagnostics_, tokens, forms, module_lookups};
-    TypeGraph graph;
-    cpp::Requests requests;
-    SemanticAnalyzer semantic_analyser{
-        diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
-    Interpreter interpreter{exprs, semantic_analyser};
-
-    S7Exports exports;
-    RETURN_IF_ERROR(interpreter.run(root_form_spans, module_names, module_lookups, exports));
+    Interpreter interpreter;
+    RETURN_IF_ERROR(interpreter.run(
+        diagnostics_, sources_, tokens, forms, root_form_spans, module_names, module_lookups));
 
     cpp::CppTypes types{strings_};
-    auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(requests), types)};
+    auto output{detail::resolve_cpp_export(
+        diagnostics_, interpreter.graph, std::move(interpreter.requests), types)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
-    cpp::ModuleLowerer lowerer{diagnostics_, ir, graph};
-    auto const headers{lowerer.lower_modules(std::move(*output), exports)};
+    cpp::ModuleLowerer lowerer{diagnostics_, ir, interpreter.graph};
+    auto const headers{lowerer.lower_modules(std::move(*output), interpreter.exports)};
     RETURN_IF_ERROR(headers);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};
@@ -186,13 +173,16 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
     std::set<StringId> tags;
-    auto const constructor_count{exports.constructor_paths.size()};
+    auto const constructor_count{interpreter.exports.constructor_paths.size()};
     for (std::uint32_t row{}; row < constructor_count; ++row) {
-        auto constructors{scheme_constructors(
-            diagnostics_, graph, exports, exports.constructor_ranges[row], tags)};
+        auto constructors{scheme_constructors(diagnostics_,
+                                              interpreter.graph,
+                                              interpreter.exports,
+                                              interpreter.exports.constructor_ranges[row],
+                                              tags)};
         RETURN_IF_ERROR(constructors);
 
-        rendered->paths.emplace_back(strings_.view(exports.constructor_paths[row]));
+        rendered->paths.emplace_back(strings_.view(interpreter.exports.constructor_paths[row]));
         rendered->contents.push_back(std::move(*constructors));
     }
 

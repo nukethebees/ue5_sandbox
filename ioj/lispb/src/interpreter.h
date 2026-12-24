@@ -1,24 +1,31 @@
 #pragma once
 
+#include "cpp_requests.h"
+#include "s7_export.h"
+
+#include <lispb/exprs.h>
 #include <lispb/indices.h>
 #include <lispb/syntax_indices.h>
+#include <lispb/type_graph.h>
 
 #include <span>
 
 namespace lispb {
-class Exprs;
 struct ModuleLookups;
-struct S7Exports;
-struct SemanticAnalyzer;
 
 class Interpreter {
   public:
-    Exprs& exprs;
-    SemanticAnalyzer& analysis;
+    Exprs exprs{};
+    TypeGraph graph;
+    cpp::Requests requests;
+    S7Exports exports;
 
-    auto run(std::span<FormSpan const> root_form_spans,
+    auto run(Diagnostics& diagnostics,
+             Sources const& sources,
+             Tokens const& tokens,
+             Forms const& forms,
+             std::span<FormSpan const> root_form_spans,
              std::span<StringId const> module_names,
-             ModuleLookups& module_lookups,
-             S7Exports& exports) -> DiagnosticId;
+             ModuleLookups& module_lookups) -> DiagnosticId;
 };
 }
