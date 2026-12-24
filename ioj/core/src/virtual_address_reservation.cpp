@@ -52,23 +52,18 @@ auto VirtualAddressReservation::initialise(PageCount const page_count) noexcept 
     return InitResult::Success;
 }
 
-auto VirtualAddressReservation::request_regions(PageCount const pages_per_region,
-                                                std::uint32_t const region_count) noexcept
-    -> VirtualRegions {
+auto VirtualAddressReservation::request_regions(
+    Positive<VirtualRegions::PageCount> const pages_per_region,
+    Positive<std::uint32_t> const region_count) noexcept -> VirtualRegions {
     require(base_ != nullptr, "Virtual address reservation must be initialised");
-    require(pages_per_region != 0, "A virtual region must contain at least one page");
-    require(region_count != 0, "At least one virtual region must be requested");
-    require(pages_per_region <= std::numeric_limits<VirtualRegions::PageCount>::max(),
-            "Virtual region page count exceeds uint32_t");
 
     auto const remaining_pages{reserved_pages_ - assigned_pages_};
     require(pages_per_region <= remaining_pages / region_count,
             "Insufficient unassigned pages in virtual address reservation");
 
-    auto const total_pages{pages_per_region * region_count};
+    auto const total_pages{static_cast<PageCount>(pages_per_region) * region_count};
     auto* const start{base_ + assigned_pages_ * page_size()};
-    VirtualRegions regions{
-        start, static_cast<VirtualRegions::PageCount>(pages_per_region), region_count};
+    VirtualRegions regions{start, pages_per_region, region_count};
     assigned_pages_ += total_pages;
 
     return regions;

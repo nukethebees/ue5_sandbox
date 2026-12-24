@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/constrained_numbers.h>
 #include <ioj/memory/virtual_regions.h>
 
 #include <cstddef>
@@ -30,8 +31,9 @@ class VirtualAddressReservation {
     [[nodiscard]] auto initialise(PageCount page_count) noexcept -> InitResult;
     [[nodiscard]] auto capacity_pages() const noexcept -> PageCount { return reserved_pages_; }
 
-    [[nodiscard]] auto request_regions(PageCount pages_per_region,
-                                       std::uint32_t region_count) noexcept -> VirtualRegions;
+    [[nodiscard]] auto request_regions(Positive<VirtualRegions::PageCount> pages_per_region,
+                                       Positive<std::uint32_t> region_count) noexcept
+        -> VirtualRegions;
 
   private:
     std::byte* base_{nullptr};
