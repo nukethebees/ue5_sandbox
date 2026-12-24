@@ -719,12 +719,6 @@ inline constexpr std::array<LanguageKeyword, 10ULL> language_keyword_declaration
             return false;
     }
 }
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_cpp_exports_values{
-    LanguageKeyword::Map, LanguageKeyword::Post, LanguageKeyword::Header};
-[[nodiscard]] constexpr bool is_cpp_exports(LanguageKeyword const value) noexcept {
-    return (value >= LanguageKeyword::Map && value <= LanguageKeyword::Post) ||
-           value == LanguageKeyword::Header;
-}
 inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_type_declaration_values{
     LanguageKeyword::FloatingPoint,
     LanguageKeyword::Enum,
@@ -739,155 +733,15 @@ inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_type_declara
            (value >= LanguageKeyword::Enum && value <= LanguageKeyword::TaggedUnion) ||
            value == LanguageKeyword::EnumArray;
 }
-inline constexpr std::array<LanguageKeyword, 4ULL>
-    language_keyword_schema_enumerator_properties_values{LanguageKeyword::Value,
-                                                         LanguageKeyword::DisplayName,
-                                                         LanguageKeyword::SerializedName,
-                                                         LanguageKeyword::Groups};
-[[nodiscard]] constexpr bool is_schema_enumerator_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Value || value == LanguageKeyword::DisplayName ||
-           value == LanguageKeyword::SerializedName || value == LanguageKeyword::Groups;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_enum_declarations_values{
-    LanguageKeyword::Value};
-[[nodiscard]] constexpr bool is_schema_enum_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Value;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_integer_code_properties_values{LanguageKeyword::Value};
-[[nodiscard]] constexpr bool
-    is_schema_integer_code_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Value;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_enum_array_properties_values{LanguageKeyword::Value,
-                                                         LanguageKeyword::Index};
-[[nodiscard]] constexpr bool is_schema_enum_array_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Value || value == LanguageKeyword::Index;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_s7_record_properties_values{
-    LanguageKeyword::Form, LanguageKeyword::ReaderIncludes};
-[[nodiscard]] constexpr bool is_s7_record_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Form || value == LanguageKeyword::ReaderIncludes;
-}
 inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_float_format_values{
     LanguageKeyword::Ieee754Binary32, LanguageKeyword::Ieee754Binary64};
 [[nodiscard]] constexpr bool is_schema_float_format(LanguageKeyword const value) noexcept {
     return value >= LanguageKeyword::Ieee754Binary32 && value <= LanguageKeyword::Ieee754Binary64;
 }
-inline constexpr std::array<LanguageKeyword, 4ULL>
-    language_keyword_schema_integer_scalar_properties_values{LanguageKeyword::Signed,
-                                                             LanguageKeyword::BitWidth,
-                                                             LanguageKeyword::Maximum,
-                                                             LanguageKeyword::Minimum};
-[[nodiscard]] constexpr bool
-    is_schema_integer_scalar_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Signed || value == LanguageKeyword::BitWidth ||
-           (value >= LanguageKeyword::Maximum && value <= LanguageKeyword::Minimum);
-}
 inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_comparison_values{
     LanguageKeyword::None, LanguageKeyword::Equality, LanguageKeyword::ThreeWay};
 [[nodiscard]] constexpr bool is_schema_comparison(LanguageKeyword const value) noexcept {
     return value >= LanguageKeyword::None && value <= LanguageKeyword::ThreeWay;
-}
-inline constexpr std::array<LanguageKeyword, 5ULL> language_keyword_schema_enum_properties_values{
-    LanguageKeyword::BitWidth,
-    LanguageKeyword::Description,
-    LanguageKeyword::EnumArray,
-    LanguageKeyword::Helpers,
-    LanguageKeyword::ContiguousGroups};
-[[nodiscard]] constexpr bool is_schema_enum_properties(LanguageKeyword const value) noexcept {
-    switch (value) {
-        case LanguageKeyword::BitWidth:
-
-        case LanguageKeyword::Description:
-
-        case LanguageKeyword::EnumArray:
-
-        case LanguageKeyword::Helpers:
-
-        case LanguageKeyword::ContiguousGroups:
-            return true;
-        default:
-            return false;
-    }
-}
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_tagged_union_declarations_values{LanguageKeyword::Case,
-                                                             LanguageKeyword::Tag};
-[[nodiscard]] constexpr bool
-    is_schema_tagged_union_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Case || value == LanguageKeyword::Tag;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_record_member_properties_values{LanguageKeyword::EnumAccessor,
-                                                            LanguageKeyword::Default};
-[[nodiscard]] constexpr bool
-    is_schema_record_member_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::EnumAccessor || value == LanguageKeyword::Default;
-}
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_record_properties_values{
-    LanguageKeyword::Comparison,
-    LanguageKeyword::GenerateMemberNames,
-    LanguageKeyword::InvalidValue};
-[[nodiscard]] constexpr bool is_schema_record_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Comparison || value == LanguageKeyword::GenerateMemberNames ||
-           value == LanguageKeyword::InvalidValue;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_soa_member_properties_values{LanguageKeyword::EquivalentAccessor,
-                                                         LanguageKeyword::EquivalentMember};
-[[nodiscard]] constexpr bool is_schema_soa_member_properties(LanguageKeyword const value) noexcept {
-    return value >= LanguageKeyword::EquivalentAccessor &&
-           value <= LanguageKeyword::EquivalentMember;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_soa_properties_values{
-    LanguageKeyword::EquivalentType};
-[[nodiscard]] constexpr bool is_schema_soa_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::EquivalentType;
-}
-inline constexpr std::array<LanguageKeyword, 6ULL> language_keyword_s7_field_properties_values{
-    LanguageKeyword::Finite,
-    LanguageKeyword::Maximum,
-    LanguageKeyword::Minimum,
-    LanguageKeyword::Nonnegative,
-    LanguageKeyword::Positive,
-    LanguageKeyword::AllowNone};
-[[nodiscard]] constexpr bool is_s7_field_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Finite ||
-           (value >= LanguageKeyword::Maximum && value <= LanguageKeyword::Minimum) ||
-           (value >= LanguageKeyword::Nonnegative && value <= LanguageKeyword::Positive) ||
-           value == LanguageKeyword::AllowNone;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_float_properties_values{
-    LanguageKeyword::Format};
-[[nodiscard]] constexpr bool is_float_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Format;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_cpp_map_properties_values{
-    LanguageKeyword::Header};
-[[nodiscard]] constexpr bool is_cpp_map_properties(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Header;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_cpp_header_declarations_values{
-    LanguageKeyword::Namespace};
-[[nodiscard]] constexpr bool is_cpp_header_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Namespace;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_cpp_header_properties_values{
-    LanguageKeyword::Prelude, LanguageKeyword::Epilogue};
-[[nodiscard]] constexpr bool is_cpp_header_properties(LanguageKeyword const value) noexcept {
-    return value >= LanguageKeyword::Prelude && value <= LanguageKeyword::Epilogue;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_s7_exports_values{
-    LanguageKeyword::Constructors, LanguageKeyword::Readers};
-[[nodiscard]] constexpr bool is_s7_exports(LanguageKeyword const value) noexcept {
-    return value >= LanguageKeyword::Constructors && value <= LanguageKeyword::Readers;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_s7_declarations_values{
-    LanguageKeyword::Field};
-[[nodiscard]] constexpr bool is_s7_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Field;
 }
 inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_s7_form_values{
     LanguageKeyword::Named, LanguageKeyword::Positional};
@@ -914,28 +768,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
 [[nodiscard]] constexpr bool
     is_schema_enum_helper_string_conversion(LanguageKeyword const value) noexcept {
     return value >= LanguageKeyword::ToString && value <= LanguageKeyword::ToSerializedString;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_record_declarations_values{LanguageKeyword::Member,
-                                                       LanguageKeyword::Constructor};
-[[nodiscard]] constexpr bool is_schema_record_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Member || value == LanguageKeyword::Constructor;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_soa_declarations_values{
-    LanguageKeyword::Column};
-[[nodiscard]] constexpr bool is_schema_soa_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Column;
-}
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_integer_scalar_declarations_values{LanguageKeyword::Code};
-[[nodiscard]] constexpr bool
-    is_schema_integer_scalar_declarations(LanguageKeyword const value) noexcept {
-    return value == LanguageKeyword::Code;
-}
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_formatter_properties_values{
-    LanguageKeyword::LineLength, LanguageKeyword::IndentWidth};
-[[nodiscard]] constexpr bool is_formatter_properties(LanguageKeyword const value) noexcept {
-    return value >= LanguageKeyword::LineLength && value <= LanguageKeyword::IndentWidth;
 }
 } // namespace lispb
 namespace ioj {
