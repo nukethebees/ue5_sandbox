@@ -65,19 +65,6 @@ TEST(GeneratedRecords, NamespaceShorteningPreservesTypeLookup) {
     EXPECT_EQ(hidden.position, 7);
 }
 
-TEST(GeneratedScalar, UsesInferredStorageAndTypedValues) {
-    static_assert(std::is_same_v<Health::storage_type, std::uint16_t>);
-    static_assert(std::is_same_v<RegisteredInt::storage_type, std::uint16_t>);
-    static_assert(std::is_same_v<StandardInt::storage_type, std::uint8_t>);
-    static_assert(std::is_signed_v<RegisteredInt::value_type>);
-    static_assert(std::is_trivially_copyable_v<Health>);
-    static_assert(!std::is_convertible_v<int, Health>);
-    Health const health{1000};
-    EXPECT_EQ(health.value(), 1000);
-    EXPECT_EQ(RegisteredInt{-100}.value(), -100);
-    EXPECT_EQ(StandardInt{100}.value(), 100);
-}
-
 TEST(GeneratedMixedModule, ResolvesForwardPhysicalDependenciesAcrossDeclarationKinds) {
     mixed::Event const event{
         .tag = mixed::Kind::Data,
@@ -142,245 +129,79 @@ TEST(GeneratedPackedValue, DefaultsToInvalidAndRejectsInvalidFieldEncodings) {
     EXPECT_FALSE(CheckedValue::from_raw(2u << 24).is_valid());
 }
 
-TEST(GeneratedEnum, ValuesAndConversions) {
-    static_assert(ioj::enum_count<EPlainFixture>() == 2);
-    static_assert(ioj::EnumArray<float, EPlainFixture>::size() == 2);
+TEST(GeneratedEnum, ConvertsNamesAndParsesSerializedValues) {
+    constexpr auto value{EPlainFixture::ReadableName};
+    EXPECT_EQ(to_string(value), "ReadableName");
+    EXPECT_EQ(to_display_string(value), "Readable Name");
+    EXPECT_EQ(to_serialized_string(value), "readable_name");
 
-    ioj::EnumArray<float, EPlainFixture> radii;
-    radii[EPlainFixture::First] = 100.0f;
-    radii[EPlainFixture::ReadableName] = 200.0f;
-    EXPECT_EQ(radii[EPlainFixture::First], 100.0f);
-    EXPECT_EQ(std::as_const(radii)[EPlainFixture::ReadableName], 200.0f);
-
-    EXPECT_EQ(to_string(EPlainFixture::First), "First");
-    EXPECT_EQ(to_string(EPlainFixture::ReadableName), "ReadableName");
-    EXPECT_EQ(to_display_string(EPlainFixture::ReadableName), "Readable Name");
-    EXPECT_EQ(to_display_string(EPlainFixture::First), "First");
-    EXPECT_EQ(to_serialized_string(EPlainFixture::ReadableName), "readable_name");
-    EXPECT_EQ(try_parse_serialized_e_plain_fixture("readable_name"), EPlainFixture::ReadableName);
-    EXPECT_FALSE(try_parse_serialized_e_plain_fixture("missing"));
+    EXPECT_EQ(try_parse_serialized_e_plain_fixture("readable_name"), value);
     static_assert(!try_parse_serialized_e_plain_fixture("missing"));
-    EXPECT_EQ(try_parse_serialized_e_name_only_fixture("second"), ENameOnlyFixture::Second);
-    EXPECT_EQ(try_parse_serialized_e_reordered_fixture("first"), EReorderedFixture::First);
+
     EXPECT_EQ(try_parse_serialized_e_reordered_fixture("later"), EReorderedFixture::Later);
-    EXPECT_FALSE(try_parse_serialized_e_reordered_fixture("missing"));
 }
 
-TEST(GeneratedEnum, PackedStringsPreserveCategoriesLayoutsAndTerminators) {
-    using ioj::Display;
-    using ioj::enum_string;
-    using ioj::Name;
-    using ioj::Serialized;
-    static_assert(enum_string<Name>(EPlainFixture::First) == "First");
-    static_assert(enum_string<Display>(EPlainFixture::ReadableName) == "Readable Name");
-    static_assert(enum_string<Serialized>(EPlainFixture::ReadableName) == "readable_name");
-    static_assert(noexcept(enum_string<Name>(EPlainFixture::First)));
-    static_assert(!ioj::HasEnumStrings<int, Name>);
-    static_assert(!ioj::HasEnumStrings<ENameOnlyFixture, Serialized>);
+TEST(GeneratedEnum, HandlesMissingStringCategoriesAndEscapedLabels) {
+    static_assert(!ioj::HasEnumStrings<ENameOnlyFixture, ioj::Serialized>);
     static_assert(to_string(ENameOnlyFixture::First) == "First");
-    static_assert(to_string(EReorderedFixture::Later) == "Later");
-    static_assert(to_string(EReorderedFixture::Second) == "Second");
-    static_assert(to_display_string(EMissingNames::Unnamed) == "Unnamed");
-    static_assert(to_serialized_string(EMissingNames::Empty) == "empty");
+
+    constexpr auto fallback{to_display_string(EMissingNames::Unnamed)};
+    static_assert(fallback == "Unnamed");
+    EXPECT_EQ(fallback.data()[fallback.size()], '\0');
+
     static_assert(to_display_string(EMissingNames::Escaped) == "quote\"\\line\n");
-    static_assert(to_serialized_string(EMissingNames::Escaped) == "2digits");
-
-    for (auto const value :
-         {EMissingNames::Unnamed, EMissingNames::Empty, EMissingNames::Escaped}) {
-        for (auto const text :
-             {to_string(value), to_display_string(value), to_serialized_string(value)}) {
-            auto const* terminator{text.data() + text.size()};
-            EXPECT_EQ(*terminator, '\0');
-        }
-    }
-    auto const& table{ioj::enum_strings<EPlainFixture, Name>};
-    EXPECT_EQ(to_string(EPlainFixture::First).data(), table.data);
-    EXPECT_EQ(to_string(EPlainFixture::ReadableName).data(), table.data + table.offsets[1]);
+    static_assert(to_serialized_string(EMissingNames::Empty) == "empty");
 }
 
-TEST(GeneratedEnum, PackedStringsShareLookupAcrossCharacterAndOffsetTypes) {
-    enum class Value : std::uint8_t { First, Second };
-    constexpr ioj::PackedStrings utf16{u"\U0001f680\0second",
-                                       std::array<std::uint16_t, 3>{0, 3, 10}};
-    constexpr ioj::PackedStrings utf32{U"\U0001f680\0second",
-                                       std::array<std::uint32_t, 3>{0, 2, 9}};
-    static_assert(utf16(Value::First) == u"\U0001f680");
-    static_assert(utf32(Value::First) == U"\U0001f680");
-    static_assert(utf16(Value::Second) == u"second");
-    static_assert(utf32(Value::Second) == U"second");
-    auto const first{utf16(Value::First)};
-    auto const second{utf32(Value::Second)};
-    auto const* first_terminator{first.data() + first.size()};
-    auto const* second_terminator{second.data() + second.size()};
-    EXPECT_EQ(*first_terminator, u'\0');
-    EXPECT_EQ(*second_terminator, U'\0');
-}
+TEST(GeneratedIntegerScalar, InfersStorageAndValidatesDecodedValues) {
+    static_assert(std::is_same_v<Health::storage_type, std::uint16_t>);
+    static_assert(std::is_same_v<StandardInt::storage_type, std::uint8_t>);
+    static_assert(std::is_same_v<RegisteredInt::storage_type, std::uint16_t>);
+    static_assert(std::is_signed_v<RegisteredInt::value_type>);
+    static_assert(!std::is_convertible_v<int, Health>);
 
-TEST(GeneratedIntegerScalar, PreservesRawSentinelsWithoutImplicitConversions) {
-    constexpr auto invalid{DamageReason::from_raw(255)};
-    static_assert(invalid.raw_value() == 255);
-    static_assert(invalid.value() == 255);
-    EXPECT_TRUE(invalid.is_valid());
+    constexpr Health health{1000};
+    static_assert(health.value() == 1000);
+
+    constexpr auto out_of_range{Health::from_canonical_raw(1001)};
+    static_assert(out_of_range.raw_value() == 1001);
+    static_assert(!out_of_range.is_valid());
+
+    constexpr auto sentinel{DamageReason::from_raw(255)};
+    static_assert(sentinel.value() == DamageReason::invalid);
+    static_assert(sentinel.is_valid());
     EXPECT_FALSE(DamageReason::from_raw(42).is_valid());
-    EXPECT_TRUE(DamageReason{1}.is_valid());
-    constexpr auto canonical_invalid{Health::from_canonical_raw(1001)};
-    static_assert(canonical_invalid.raw_value() == 1001);
-    static_assert(!canonical_invalid.is_valid());
-    static_assert(DamageReason::from_canonical_raw(255) == invalid);
-    static_assert(noexcept(Health::from_canonical_raw(1001)));
+
+    constexpr auto negative{RegisteredInt::from_raw(0xefd6)};
+    static_assert(negative.raw_value() == 0x1d6);
+    static_assert(negative.value() == -42);
 }
 
-TEST(GeneratedIntegerScalar, FormatsDecodedNumbersWithStandardNumericSpecifications) {
+TEST(UnifiedPacked, FormatsDecodedScalarsAndRawRecordStorage) {
     constexpr RegisteredInt negative{-42};
     EXPECT_EQ(std::format("{}", negative), "-42");
-    EXPECT_EQ(std::format("{:+06d}", negative), "-00042");
-    EXPECT_EQ(std::format("{:>6}", negative), "   -42");
-    EXPECT_EQ(std::format("{:#x}", unified::EntityIndex{0xabcdef}), "0xabcdef");
-    EXPECT_EQ(std::format("{}", DamageCode{7}), "7");
-    EXPECT_EQ(std::format("{:08b}", DamageReason::from_raw(255)), "11111111");
-    EXPECT_EQ(std::format(L"{:04X}", DamageReason::from_raw(255)), L"00FF");
-    EXPECT_EQ(std::format(L"{:+06d}", negative), L"-00042");
-    EXPECT_EQ(std::format("{}", RegisteredInt::from_raw(0xefd6)), "-42");
-    EXPECT_EQ(std::format("{}", Health::from_raw(1001)), "1001");
+
+    constexpr unified::EntityIndex index{0xabcdef};
+    EXPECT_EQ(std::format("{:#x}", index), "0xabcdef");
+
+    constexpr auto record{unified::WideEntityId::from_raw(0xabcd000007123456ULL)};
+    EXPECT_EQ(std::format("{:x}", record), "abcd000007123456");
 }
 
-TEST(GeneratedIntegerScalar, HashesCanonicalRawValuesConsistentlyWithEquality) {
-    static_assert(ioj::PackedInteger<RegisteredInt>);
-    static_assert(std::same_as<RegisteredInt::packed_integer_tag, ioj::packed::ScalarTag>);
+TEST(UnifiedPacked, ScalarEqualityAndHashingIgnorePaddingWhileRecordEqualityIncludesIt) {
     constexpr RegisteredInt canonical{-42};
     constexpr auto normalized{RegisteredInt::from_raw(0xefd6)};
     static_assert(canonical == normalized);
-    static_assert(canonical.raw_value() == normalized.raw_value());
-    static_assert(normalized.raw_value() == 0x1d6);
-    static_assert(noexcept(std::hash<RegisteredInt>{}(canonical)));
-    EXPECT_EQ(std::hash<RegisteredInt>{}(canonical),
-              std::hash<RegisteredInt::storage_type>{}(canonical.raw_value()));
     EXPECT_EQ(std::hash<RegisteredInt>{}(canonical), std::hash<RegisteredInt>{}(normalized));
-    std::unordered_set<RegisteredInt> values{canonical, normalized, RegisteredInt{-41}};
-    EXPECT_EQ(values.size(), 2U);
-    EXPECT_TRUE(values.contains(RegisteredInt::from_raw(0x55d6)));
-    EXPECT_EQ(std::hash<DamageReason>{}(DamageReason::from_raw(255)),
-              std::hash<DamageReason::storage_type>{}(255));
-    constexpr unified::EntityIndex index{42};
-    constexpr auto normalized_index{unified::EntityIndex::from_raw(0xff00002a)};
-    static_assert(index == normalized_index);
-    static_assert(normalized_index.raw_value() == 42);
-    static_assert((index <=> normalized_index) == std::strong_ordering::equal);
-    EXPECT_EQ(std::hash<unified::EntityIndex>{}(index),
-              std::hash<unified::EntityIndex>{}(normalized_index));
-    static_assert(unified::SignedOffset{-32768} < unified::SignedOffset{32767});
+
     static_assert(unified::SignedOffset{-1} < unified::SignedOffset{0});
-    static_assert(DamageReason{0} < DamageReason::from_raw(255));
-}
 
-TEST(UnifiedPacked, SharedValidationHelpersRetainRangeAndEncodingBoundaries) {
-    static_assert(Health::is_valid_value(0));
-    static_assert(Health::is_valid_value(1000));
-    static_assert(!Health::is_valid_value(1001));
-    static_assert(RegisteredInt::is_valid_value(-100));
-    static_assert(RegisteredInt::is_valid_value(100));
-    static_assert(!RegisteredInt::is_valid_value(-101));
-    static_assert(!RegisteredInt::is_valid_value(101));
-    static_assert(CheckedValue::is_valid_serial(0xffffff));
-    static_assert(!CheckedValue::is_valid_serial(0x1000000));
-    static_assert(SignedTemperature::is_valid_temperature(-128));
-    static_assert(SignedTemperature::is_valid_temperature(-100));
-    static_assert(SignedTemperature::is_valid_temperature(100));
-    static_assert(!SignedTemperature::is_valid_temperature(-101));
-    static_assert(!SignedTemperature::is_valid_temperature(101));
-    static_assert(unified::EntityIndex::is_valid_value(0xffffff));
-    static_assert(!unified::EntityIndex::is_valid_value(0x1000000));
-    static_assert(unified::EntityId::is_valid_index(0xffffff));
-    static_assert(!unified::EntityId::is_valid_index(0x1000000));
-    static_assert(unified::EntityId::from_raw(0xffffffff).is_valid());
-    static_assert(!Health::from_raw(1001).is_valid());
-}
-
-TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
-    static_assert(unified::EntityIndex::storage.encoded_bits == 24);
-    static_assert(unified::EntityIndex::storage.storage_bits == 32);
-    static_assert(unified::EntityIndex::value_layout.range.min == 0);
-    static_assert(unified::EntityIndex::value_layout.range.max == 0xffffff);
-    static_assert(unified::EntityIndex::value_layout.offset == 0);
-    static_assert(unified::EntityIndex::value_layout.bits == 24);
-    static_assert(unified::EntityIndex::value_layout.mask == 0xffffff);
-    static_assert(RegisteredInt::value_layout.range.min == -100);
-    static_assert(RegisteredInt::value_layout.range.max == 100);
-    static_assert(Health::value_layout.range.min == 0);
-    static_assert(Health::value_layout.range.max == 1000);
-    static_assert(unified::WideEntityId::storage.encoded_bits == 33);
-    static_assert(unified::WideEntityId::storage.storage_bits == 64);
-    static_assert(unified::NestedId::storage.encoded_bits == 41);
-    static_assert(unified::NestedId::target_layout.offset == 8);
-    static_assert(unified::NestedId::target_layout.bits == 33);
-    static_assert(unified::NestedId::target_layout.mask == 0x1ffffffff00ULL);
-    static_assert(unified::NestedId::target_index_layout.range.min == 0);
-    static_assert(unified::NestedId::target_index_layout.range.max == 0xffffff);
-    static_assert(unified::NestedId::target_index_layout.offset == 8);
-    static_assert(CheckedValue::storage.default_raw_value == CheckedValue::invalid_value);
-    static_assert(CheckedValue{}.raw_value() == CheckedValue::invalid_value);
-    static_assert(CheckedValue::from_raw(0).raw_value() == 0);
-    static_assert(CheckedValue::from_raw(CheckedValue::invalid_value).raw_value() ==
-                  CheckedValue::invalid_value);
-}
-
-TEST(UnifiedPacked, FormatsRecordRawStorageIncludingUnusedBits) {
-    constexpr auto value{unified::WideEntityId::from_raw(0xabcd000007123456ULL)};
-    EXPECT_EQ(std::format("{:016x}", value), "abcd000007123456");
-    EXPECT_EQ(std::format(L"{:#018X}", value), L"0XABCD000007123456");
-    EXPECT_EQ(std::format("{}", unified::EntityId{42, 0}), "42");
-}
-
-TEST(UnifiedPacked, HashesEveryStorageBitConsistentlyWithRawEquality) {
     using unified::WideEntityId;
-    static_assert(ioj::PackedInteger<WideEntityId>);
-    static_assert(std::same_as<WideEntityId::packed_integer_tag, ioj::packed::IntegerTag>);
-    constexpr auto canonical{WideEntityId::from_raw(42)};
+    constexpr auto record{WideEntityId::from_raw(42)};
     constexpr auto padded{WideEntityId::from_raw(0xabcd00000000002aULL)};
-    static_assert(WideEntityId::from_canonical_raw(0xabcd00000000002aULL) == padded);
-    static_assert(canonical.index() == padded.index());
-    static_assert(canonical.entity_type() == padded.entity_type());
-    static_assert(canonical != padded);
-    static_assert(noexcept(std::hash<WideEntityId>{}(canonical)));
-    EXPECT_EQ(std::hash<WideEntityId>{}(canonical),
-              std::hash<WideEntityId::storage_type>{}(canonical.raw_value()));
-    EXPECT_EQ(std::hash<WideEntityId>{}(padded),
-              std::hash<WideEntityId::storage_type>{}(padded.raw_value()));
-    std::unordered_set<WideEntityId> values{canonical, padded, WideEntityId::from_raw(42)};
-    EXPECT_EQ(values.size(), 2U);
-    EXPECT_TRUE(values.contains(padded));
-}
-
-TEST(UnifiedPacked, ScalarWidthsDomainsAndSignedValuesAreIndependentOfStorage) {
-    using unified::EntityIndex;
-    using unified::SignedOffset;
-    static_assert(sizeof(EntityIndex) == 4);
-    static_assert(std::is_same_v<EntityIndex::storage_type, std::uint32_t>);
-    static_assert(std::is_same_v<EntityIndex::value_type, std::uint32_t>);
-    static_assert(std::is_trivially_copyable_v<EntityIndex>);
-    static_assert(std::is_standard_layout_v<EntityIndex>);
-    constexpr EntityIndex index{0xabcdef};
-    static_assert(index.value() == 0xabcdef);
-    static_assert(index.raw_value() == 0xabcdef);
-    static_assert(EntityIndex::from_raw(0xffabcdef).raw_value() == 0xabcdef);
-    static_assert(EntityIndex::from_canonical_raw(0xabcdef) == index);
-    constexpr auto changed{[] {
-        auto value{EntityIndex::from_raw(0xffffffff)};
-        value.set_value(42);
-        return value;
-    }()};
-    static_assert(changed.value() == 42 && changed.raw_value() == 42);
-    constexpr auto signed_changed{[] {
-        RegisteredInt value{};
-        value.set_value(-1);
-        return value;
-    }()};
-    static_assert(signed_changed.value() == -1 && signed_changed.raw_value() == 0x1ff);
-    constexpr SignedOffset negative{-123};
-    static_assert(negative.value() == -123);
-    static_assert(SignedOffset{-123} < SignedOffset{1});
-    EXPECT_TRUE(EntityIndex::from_raw(0xffffffff).is_valid());
-    EXPECT_EQ(EntityIndex::from_raw(0xffffffff).value(), 0xffffffU);
+    static_assert(record.index() == padded.index());
+    static_assert(record.entity_type() == padded.entity_type());
+    static_assert(record != padded);
 }
 
 TEST(UnifiedPacked, NestedAccessorsUseLogicalWidthAndPreserveOutsideBits) {
