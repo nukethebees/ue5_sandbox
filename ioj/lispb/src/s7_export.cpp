@@ -1,16 +1,18 @@
 #include "s7_export.h"
 
 #include "interpreter.h"
+#include "property.h"
 #include "semantic_analysis.h"
 #include "semantic_columns.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/fields.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
+#include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
+#include <lispb/s7_field_flags.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
@@ -95,13 +97,13 @@ static auto bound_exceeds(InitializerValues const& bounds, Initializer minimum, 
              : compare_integer_to_float(bounds.integers[maximum.index], value) < 0;
 }
 
-auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start)
+auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_t start)
     -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(item, 1, is_s7_field_properties)};
-    RETURN_IF_ERROR(fields);
-    auto name{
-        forms_.identifier(diagnostics_, sources_, tokens_, fields->positional(0), "S7 field")};
+
+    auto args{operands(form, P::Field, 1)};
+    RETURN_IF_ERROR(args);
+    auto name{forms_.identifier(diagnostics_, sources_, tokens_, args->front(), "S7 field")};
     RETURN_IF_ERROR(name);
 
     auto const& records{graph_.records_};
@@ -110,28 +112,13 @@ auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, st
         members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
     if (member == members.end()) {
         return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(
-            forms_.token_span(tokens_, item.form), *name);
+            forms_.token_span(tokens_, form), *name);
     }
 
-    auto positive{boolean_or(*fields, P::Positive)};
-    RETURN_IF_ERROR(positive);
-    auto nonnegative{boolean_or(*fields, P::Nonnegative)};
-    RETURN_IF_ERROR(nonnegative);
-    auto finite{boolean_or(*fields, P::Finite)};
-    RETURN_IF_ERROR(finite);
-    auto allow_none{boolean_or(*fields, P::AllowNone)};
-    RETURN_IF_ERROR(allow_none);
-    S7FieldFlags const flags{*positive, *nonnegative, *finite, *allow_none};
-
-    auto bound = [&](LanguageKeyword key) -> ErrorOr<Initializer> {
+    auto bound = [&](FormId operand) -> ErrorOr<Initializer> {
         using Result = ErrorOr<Initializer>;
 
-        auto const operand{fields->optional(key)};
-        if (!operand) {
-            return ok<Result>(Initializer{});
-        }
-
-        auto id_result{interpreter_.eval(*operand)};
+        auto id_result{interpreter_.eval(operand)};
         RETURN_IF_ERROR(id_result);
         auto const id{*id_result};
         if (interpreter_.is_float(id)) {
@@ -143,14 +130,14 @@ auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, st
 
         if (id.kind() != ValueKind::Integer) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericBound>(
-                forms_.token_span(tokens_, *operand)));
+                forms_.token_span(tokens_, operand)));
         }
 
         auto const integer{interpreter_.integer(id)};
         if (integer.negative && !packed_integer_fits(integer, 64, true)) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
-                    forms_.token_span(tokens_, *operand)));
+                    forms_.token_span(tokens_, operand)));
         }
 
         auto& values{exports.bounds.integers};
@@ -159,29 +146,62 @@ auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, st
         return ok<Result>(Initializer{InitializerKind::integer, index});
     };
 
-    auto minimum{bound(P::Minimum)};
-    RETURN_IF_ERROR(minimum);
-    auto maximum{bound(P::Maximum)};
-    RETURN_IF_ERROR(maximum);
-    auto const has_minimum{minimum->kind != InitializerKind::absent};
-    auto const has_maximum{maximum->kind != InitializerKind::absent};
+    S7FieldFlags flags{};
+    Initializer minimum;
+    Initializer maximum;
+    KeywordMask seen;
+    for (auto child : args->subspan(1)) {
+        auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
+        RETURN_IF_ERROR(key);
+        auto const value{forms_.children(child)[1]};
+        bool flag{};
+        switch (*key) {
+            case P::Minimum:
+                ASSIGN_OR_RETURN(minimum, bound(value));
+                break;
+            case P::Maximum:
+                ASSIGN_OR_RETURN(maximum, bound(value));
+                break;
+            case P::Positive:
+                ASSIGN_OR_RETURN(flag, interpreter_.boolean(value, "positive"));
+                flags.set_positive(flag);
+                break;
+            case P::Nonnegative:
+                ASSIGN_OR_RETURN(flag, interpreter_.boolean(value, "nonnegative"));
+                flags.set_nonnegative(flag);
+                break;
+            case P::Finite:
+                ASSIGN_OR_RETURN(flag, interpreter_.boolean(value, "finite"));
+                flags.set_finite(flag);
+                break;
+            case P::AllowNone:
+                ASSIGN_OR_RETURN(flag, interpreter_.boolean(value, "allow-none"));
+                flags.set_allow_none(flag);
+                break;
+            default:
+                return unexpected_child(diagnostics_, tokens_, forms_, child);
+        }
+    }
+
+    auto const has_minimum{minimum.kind != InitializerKind::absent};
+    auto const has_maximum{maximum.kind != InitializerKind::absent};
     if (!has_minimum && !has_maximum && flags == S7FieldFlags{}) {
         return {};
     }
-    if (has_minimum && has_maximum && bound_exceeds(exports.bounds, *minimum, *maximum)) {
+    if (has_minimum && has_maximum && bound_exceeds(exports.bounds, minimum, maximum)) {
         return diagnostics_.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
-            forms_.token_span(tokens_, item.form));
+            forms_.token_span(tokens_, form));
     }
 
     if (std::ranges::contains(std::span{exports.field_member}.subspan(start), *member)) {
         return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(
-            forms_.token_span(tokens_, item.form), *name);
+            forms_.token_span(tokens_, form), *name);
     }
 
     exports.field_member.push_back(*member);
     exports.field_flags.push_back(flags);
-    exports.field_minimum.push_back(*minimum);
-    exports.field_maximum.push_back(*maximum);
+    exports.field_minimum.push_back(minimum);
+    exports.field_maximum.push_back(maximum);
     return {};
 }
 
@@ -216,30 +236,44 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     exports.types.push_back(*type);
     detail::append_defaults(exports.flags, exports.reader_includes);
     if (list) {
-        auto fields{read_fields({form, array ? P::EnumArray : P::Record},
-                                0,
-                                array ? nullptr : is_s7_record_properties,
-                                array ? nullptr : is_s7_declarations)};
-        RETURN_IF_ERROR(fields);
-        if (auto invocation{fields->optional(P::Form)}) {
-            auto value{interpreter_.eval(*invocation)};
-            RETURN_IF_ERROR(value);
-            if (value->kind() != ValueKind::Syntax) {
-                return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
-                    forms_.token_span(tokens_, *invocation),
-                    "S7 form",
-                    tokens_.text_id(forms_.token(*invocation)));
+        KeywordMask seen;
+        for (auto child : children.subspan(1)) {
+            if (array) {
+                return unexpected_child(diagnostics_, tokens_, forms_, child);
             }
-            auto style{keyword(interpreter_.quoted(*value), "S7 form", is_s7_form)};
-            RETURN_IF_ERROR(style);
-            exports.flags[row].set_positional(*style == P::Positional);
-        }
+            if (forms_.head_keyword(tokens_, child) == P::Field) {
+                RETURN_IF_ERROR(bind_s7_field(child, exports, start));
+                continue;
+            }
 
-        auto includes{optional_list(*fields, P::ReaderIncludes)};
-        RETURN_IF_ERROR(includes);
-        exports.reader_includes.set(row, *includes);
-        for (auto const& field : fields->declarations()) {
-            RETURN_IF_ERROR(bind_s7_field(field, exports, start));
+            auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
+            RETURN_IF_ERROR(key);
+            auto const operand{forms_.children(child)[1]};
+            switch (*key) {
+                case P::Form: {
+                    auto value{interpreter_.eval(operand)};
+                    RETURN_IF_ERROR(value);
+                    if (value->kind() != ValueKind::Syntax) {
+                        return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
+                            forms_.token_span(tokens_, operand),
+                            "S7 form",
+                            tokens_.text_id(forms_.token(operand)));
+                    }
+
+                    auto style{keyword(interpreter_.quoted(*value), "S7 form", is_s7_form)};
+                    RETURN_IF_ERROR(style);
+                    exports.flags[row].set_positional(*style == P::Positional);
+                    break;
+                }
+                case P::ReaderIncludes: {
+                    auto includes{string_list(operand, *key)};
+                    RETURN_IF_ERROR(includes);
+                    exports.reader_includes.set(row, *includes);
+                    break;
+                }
+                default:
+                    return unexpected_child(diagnostics_, tokens_, forms_, child);
+            }
         }
     }
 
@@ -247,34 +281,33 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     return {};
 }
 
-auto SemanticAnalyzer::analyze_s7(ClassifiedForm item, S7Exports& exports) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto fields{read_fields(item, 0, nullptr, is_s7_exports)};
-    RETURN_IF_ERROR(fields);
 
-    for (auto const [request, keyword] : fields->declarations()) {
-        auto operands{forms_.children(request).subspan(1)};
-        auto const constructors{keyword == P::Constructors};
-        auto const required{constructors ? 2u : 1u};
-        if (operands.size() < required) {
-            return diagnostics_.add<DiagnosticKind::PositionalCount>(
-                forms_.token_span(tokens_, request), keyword, required);
+    for (auto request : forms_.children(form).subspan(1)) {
+        auto const head{forms_.head_keyword(tokens_, request)};
+        if (head != P::Constructors && head != P::Readers) {
+            return unexpected_child(diagnostics_, tokens_, forms_, request);
         }
 
+        auto const constructors{head == P::Constructors};
+        auto args{operands(request, *head, constructors ? 2u : 1u)};
+        RETURN_IF_ERROR(args);
+        auto entries{*args};
         if (constructors) {
-            auto path{forms_.text_id(diagnostics_, tokens_, operands.front(), "constructors path")};
+            auto path{forms_.text_id(diagnostics_, tokens_, entries.front(), "constructors path")};
             RETURN_IF_ERROR(path);
             if (!path->value) {
                 return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
-                    forms_.token_span(tokens_, operands.front()), "constructors path");
+                    forms_.token_span(tokens_, entries.front()), "constructors path");
             }
 
             exports.constructor_paths.push_back(*path);
-            operands = operands.subspan(1);
+            entries = entries.subspan(1);
         }
 
         auto const start{exports.types.size()};
-        for (auto entry : operands) {
+        for (auto entry : entries) {
             RETURN_IF_ERROR(bind_s7_type(entry, exports));
         }
 

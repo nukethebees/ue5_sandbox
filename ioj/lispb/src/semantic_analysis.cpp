@@ -8,7 +8,6 @@
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/exprs.h>
-#include <lispb/fields.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
@@ -135,14 +134,6 @@ auto SemanticAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<B
     return ok<Result>(BitWidth{static_cast<std::uint8_t>(*value)});
 }
 
-auto SemanticAnalyzer::read_fields(ClassifiedForm item,
-                                   std::size_t positionals,
-                                   Fields::Predicate properties,
-                                   Fields::Predicate children) -> ErrorOr<Fields> {
-    return Fields::make(
-        diagnostics_, sources_, tokens_, forms_, item, positionals, properties, children);
-}
-
 auto SemanticAnalyzer::string_list(FormId form, LanguageKeyword key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
@@ -168,17 +159,6 @@ auto SemanticAnalyzer::string_list(FormId form, LanguageKeyword key)
     return ok<Result>(std::move(result));
 }
 
-auto SemanticAnalyzer::optional_list(Fields const& fields, LanguageKeyword key)
-    -> ErrorOr<std::vector<StringId>> {
-    using Result = ErrorOr<std::vector<StringId>>;
-
-    if (auto const value{fields.optional(key)}) {
-        return string_list(*value, key);
-    }
-
-    return ok<Result>();
-}
-
 auto SemanticAnalyzer::cpp_lines(FormId value, LanguageKeyword key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
@@ -199,18 +179,6 @@ auto SemanticAnalyzer::cpp_lines(FormId value, LanguageKeyword key)
     }
 
     return ok<Result>(std::vector<StringId>{text});
-}
-
-auto SemanticAnalyzer::boolean_or(Fields const& fields, LanguageKeyword const key)
-    -> ErrorOr<bool> {
-    using Result = ErrorOr<bool>;
-
-    auto const value{fields.optional(key)};
-    if (value) {
-        return interpreter_.boolean(*value, to_serialized_string(key));
-    }
-
-    return ok<Result>(false);
 }
 
 auto SemanticAnalyzer::analyze_initializer(FormId form) -> ErrorOr<Initializer> {
@@ -1128,9 +1096,9 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         module_ = ModuleId{module_index};
         for (auto form : forms_.ids(root_form_spans[module_index])) {
-            auto const word{tokens_.keyword(forms_.token(forms_.children(form).front()))};
+            auto const word{forms_.head_keyword(tokens_, form)};
             if (word == P::ExportS7) {
-                RETURN_IF_ERROR(analyze_s7({form, *word}, exports));
+                RETURN_IF_ERROR(analyze_s7(form, exports));
                 exprs.add_export_s7(form);
             } else if (word == P::ExportCpp) {
                 for (auto child : forms_.children(form).subspan(1)) {

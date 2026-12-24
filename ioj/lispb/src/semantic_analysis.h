@@ -2,7 +2,6 @@
 #include "cpp_requests.h"
 
 #include <lispb/error_or.h>
-#include <lispb/fields.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
@@ -74,14 +73,8 @@ struct SemanticAnalyzer {
     auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
 
-    auto read_fields(ClassifiedForm item,
-                     std::size_t positionals,
-                     Fields::Predicate properties = nullptr,
-                     Fields::Predicate children = nullptr) -> ErrorOr<Fields>;
     auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
-    auto optional_list(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
-    auto boolean_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<bool>;
 
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto analyze_initializer(FormId form) -> ErrorOr<Initializer>;
@@ -89,9 +82,9 @@ struct SemanticAnalyzer {
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
-    auto analyze_s7(ClassifiedForm item, S7Exports& exports) -> DiagnosticId;
+    auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
-    auto bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start) -> DiagnosticId;
+    auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
     auto analyze_enum_array(FormId form) -> DiagnosticId;
     auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
