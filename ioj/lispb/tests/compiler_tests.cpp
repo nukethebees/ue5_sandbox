@@ -1,10 +1,10 @@
+#include "../src/interpreter.h"
 #include "temporary_project.h"
 #include "text_expectations.h"
 #include <ioj/enum_traits.h>
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
-#include <lispb/evaluator.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
@@ -211,7 +211,7 @@ TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
     }
 }
 
-TEST(Evaluator, PreservesQuotedFormHandles) {
+TEST(Interpreter, PreservesQuotedFormHandles) {
     Strings strings;
     Diagnostics diagnostics{strings};
     Sources sources{strings};
@@ -222,7 +222,7 @@ TEST(Evaluator, PreservesQuotedFormHandles) {
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
 
     ModuleLookups lookups;
-    Evaluator evaluator{diagnostics, tokens, forms, lookups};
+    Interpreter interpreter{diagnostics, tokens, forms, lookups};
     auto const roots{forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 2u);
     constexpr std::array operand_kinds{FormKind::Symbol, FormKind::List};
@@ -232,11 +232,11 @@ TEST(Evaluator, PreservesQuotedFormHandles) {
         auto const operand{forms.child(quote, 1)};
         EXPECT_EQ(operand.kind(), operand_kinds[i]);
 
-        auto const value{evaluator.evaluate(quote)};
+        auto const value{interpreter.eval(quote)};
         ASSERT_TRUE(value) << diagnostics.message(value.error());
         ASSERT_EQ(value->kind(), ValueKind::Syntax);
-        ASSERT_EQ(evaluator.origin(*value), quote);
-        EXPECT_EQ(evaluator.quoted(*value), operand);
+        ASSERT_EQ(interpreter.origin(*value), quote);
+        EXPECT_EQ(interpreter.quoted(*value), operand);
     }
 }
 
