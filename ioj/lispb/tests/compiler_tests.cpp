@@ -5,6 +5,7 @@
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
+#include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
@@ -220,8 +221,8 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
         auto const value{interpreter.eval(quote)};
         ASSERT_TRUE(value) << diagnostics.message(value.error());
         ASSERT_EQ(value->kind(), ValueKind::Syntax);
-        ASSERT_EQ(interpreter.origin(*value), quote);
-        EXPECT_EQ(interpreter.quoted(*value), operand);
+        ASSERT_EQ(interpreter.exprs.origin(*value), quote);
+        EXPECT_EQ(interpreter.exprs.quoted(forms, *value), operand);
     }
 }
 
