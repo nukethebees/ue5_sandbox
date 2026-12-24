@@ -49,7 +49,7 @@ flowchart LR
 | Definitions | After expansion, register each complete definition in module and source order. Each row indexes a cache entry for the value of the declaration's third child. |
 | Semantic analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Bind every declaration regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
-| Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `Records` owns member initializers and their payloads. Registration immediately allocates a name and a logical width for each type. `TypeId::kind()` selects their partition and `TypeId::index()` addresses the zero-based row directly. `TypeGraph::types()` visits types in registration order. |
+| Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members, ordered constructor member IDs and logical widths. `Records` owns member initializers and their payloads. Registration immediately allocates a name and a logical width for each type. `TypeId::kind()` selects the partition. The active case supplies the zero-based row. Payload-free cases use row zero in their respective partitions. `TypeGraph::types()` visits types in registration order. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
 | S7 export | Bind after logical resolution. Both requests append type IDs, flags, reader includes and field ranges to shared columns for native generation. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
@@ -198,7 +198,10 @@ errors and constructs the aggregate in declaration order after validation succee
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint8_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
   and metadata-owned property names remain strings.
-* Generated `TypeId` values pack a 24-bit kind-local index and a 4-bit semantic `TypeKind`.
+* `TypeId` is a packed tagged union with `TypeKind` in bits 31–24. `Boolean`, `Macro`,
+  `ExportCpp` and `ExportS7` leave bits 23–0 zero. Each other case stores a 24-bit
+  kind-local index there. Use the generated case factories and accessors. Zero denotes
+  `Boolean`. Represent absence with `std::optional<TypeId>`.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
   with qualified names in text or local namespace stripping. Opaque text is for authored C++ or syntax
   the IR cannot express.
