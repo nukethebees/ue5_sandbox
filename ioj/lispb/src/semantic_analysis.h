@@ -18,7 +18,6 @@
 
 namespace lispb {
 class Interpreter;
-struct S7Exports;
 
 struct SemanticAnalyzer {
     explicit SemanticAnalyzer(Interpreter& interpreter);
@@ -33,8 +32,6 @@ struct SemanticAnalyzer {
     auto analyze_floating_point(TypeId type, FormId form) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
 
-    auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
-
     ModuleId module_{};
 
   private:
@@ -42,7 +39,6 @@ struct SemanticAnalyzer {
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
-    auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;
     auto resolve_table(TypeId type) -> DiagnosticId;
@@ -56,8 +52,6 @@ struct SemanticAnalyzer {
     auto analyze_initializer(FormId form) -> ErrorOr<Initializer>;
 
     auto analyze_column(FormId form) -> DiagnosticId;
-    auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
-    auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;

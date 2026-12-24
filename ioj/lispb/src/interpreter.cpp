@@ -2,6 +2,7 @@
 
 #include "cpp_export.h"
 #include "property.h"
+#include "s7_export.h"
 #include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
@@ -117,13 +118,14 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     std::set<TypeId> assigned;
     auto const module_count{root_form_spans.size()};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        analysis.module_ = ModuleId{module_index};
+        ModuleId const module{module_index};
         for (auto form : forms_.ids(root_form_spans[module_index])) {
             auto const word{forms_.head_keyword(tokens_, form)};
             assert(word);
             switch (*word) {
                 case LanguageKeyword::ExportS7:
-                    RETURN_IF_ERROR(analysis.analyze_s7(form, exports));
+                    RETURN_IF_ERROR(
+                        analyze_s7(diagnostics_, tokens_, forms_, module, form, *this, exports));
                     exprs.add_export_s7(form);
                     break;
                 case LanguageKeyword::ExportCpp:
@@ -138,7 +140,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
                                 RETURN_IF_ERROR(cpp::analyze_map(diagnostics_,
                                                                  tokens_,
                                                                  forms_,
-                                                                 analysis.module_,
+                                                                 module,
                                                                  child,
                                                                  *this,
                                                                  requests,
@@ -148,20 +150,15 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
                                 RETURN_IF_ERROR(cpp::analyze_header(diagnostics_,
                                                                     tokens_,
                                                                     forms_,
-                                                                    analysis.module_,
+                                                                    module,
                                                                     child,
                                                                     *this,
                                                                     requests,
                                                                     assigned));
                                 break;
                             case LanguageKeyword::Post:
-                                RETURN_IF_ERROR(cpp::analyze_post(diagnostics_,
-                                                                  tokens_,
-                                                                  forms_,
-                                                                  analysis.module_,
-                                                                  child,
-                                                                  *this,
-                                                                  requests));
+                                RETURN_IF_ERROR(cpp::analyze_post(
+                                    diagnostics_, tokens_, forms_, module, child, *this, requests));
                                 break;
                             default:
                                 return unexpected_child(diagnostics_, tokens_, forms_, child);
