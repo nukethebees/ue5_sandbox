@@ -83,7 +83,7 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
         if (type.kind() == TypeKind::EnumArray) {
-            auto const index_type{ctx.graph.enum_arrays().index_type[type.index()]};
+            auto const index_type{ctx.graph.enum_arrays().index_type[type.enum_array().value()]};
             auto const index{ctx.output.lower_type(ctx.ir.types, index_type, ctx.header)};
             bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
                                                      NameOrigin::global,
@@ -121,7 +121,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<Syntax> absent;
         NodeListBuilder checks;
-        auto const start{records.member_ranges[type.index()].start()};
+        auto const start{records.member_ranges[type.record().value()].start()};
         for (auto i : rules) {
             auto const ordinal{exports.field_member[i] - start};
             if (exports.field_flags[i].allow_none()) {

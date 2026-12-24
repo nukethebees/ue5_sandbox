@@ -197,7 +197,7 @@ class Validator {
         }
 
         if (owner.kind() == TypeKind::Record) {
-            auto const invalid{graph_.records().invalid_value[owner.index()]};
+            auto const invalid{graph_.records().invalid_value[owner.record().value()]};
             if (invalid && *invalid > integer_mask(cpp::storage_bits(bits))) {
                 return diagnostics_.add<DiagnosticKind::InvalidValueExceedsTheOwningStorage>(
                     {}, view(graph_.name(owner)));
@@ -211,7 +211,7 @@ class Validator {
         using Result = DiagnosticId;
 
         assert(record.kind() == TypeKind::Record);
-        auto const row{record.index()};
+        auto const row{record.record().value()};
         auto const& records{graph_.records()};
 
         auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
@@ -260,7 +260,7 @@ class Validator {
         auto const& soas{graph_.soas()};
 
         for (auto const& schema : schemas) {
-            auto const row{schema.index()};
+            auto const row{schema.table().value()};
             auto const schema_name{text(graph_.name(schema))};
 
             auto const ctx{std::format("SOA '{}'", schema_name)};
@@ -347,7 +347,7 @@ class Validator {
                 RETURN_IF_ERROR(validate_packed_owner(declaration));
             }
 
-            if (declaration.kind() == TypeKind::Enum) {
+            if (declaration.kind() == TypeKind::Enumeration) {
                 auto const& enums{graph_.enums()};
                 std::set<std::string> enumerators;
                 for (auto item : enums.values(declaration)) {
@@ -373,11 +373,11 @@ class Validator {
                 auto const value{declaration};
 
                 switch (value.kind()) {
-                    case TypeKind::Enum:
+                    case TypeKind::Enumeration:
                         break;
                     case TypeKind::EnumArray: {
                         auto const& arrays{graph_.enum_arrays()};
-                        auto const row{value.index()};
+                        auto const row{value.enum_array().value()};
                         RETURN_IF_ERROR(require_representation(arrays.index_type[row], "index"));
                         RETURN_IF_ERROR(require_representation(arrays.value_type[row], "value"));
                         break;
@@ -392,8 +392,8 @@ class Validator {
                     }
                     case TypeKind::IntegerScalar: {
                         auto const domain{value};
-                        for (auto const& code :
-                             graph_.integer_scalars().named_codes[domain.index()]) {
+                        for (auto const& code : graph_.integer_scalars()
+                                                    .named_codes[domain.integer_scalar().value()]) {
                             RETURN_IF_ERROR(
                                 require_identifier(snake_case(view(code.name)), "integer code"));
                         }

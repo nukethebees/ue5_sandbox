@@ -50,12 +50,14 @@ auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types,
     if (integer.is_valid()) {
         return id.kind() == TypeKind::IntegerScalar &&
                graph.bit_width(id) <= bit_count(integer.width()) &&
-               integer.is_signed() == (graph.integer_scalars().signedness[id.index()] != 0);
+               integer.is_signed() ==
+                   (graph.integer_scalars().signedness[id.integer_scalar().value()] != 0);
     }
 
     if (name == "float" || name == "double") {
         auto const format{name == "float" ? K::Ieee754Binary32 : K::Ieee754Binary64};
-        return id.kind() == TypeKind::FloatingPoint && graph.float_formats()[id.index()] == format;
+        return id.kind() == TypeKind::FloatingPoint &&
+               graph.float_formats()[id.floating_point().value()] == format;
     }
 
     return name != "bool" && name != "char" && name != "void";
@@ -68,14 +70,15 @@ auto storage_bits(std::uint32_t bits) -> std::uint32_t {
 
 auto CppExport::representation(TypeId id) const -> Representation {
     auto const& rows{representations[id.kind()]};
-    assert(id.index() < rows.size());
-    return rows[id.index()];
+    auto const row{metadata_row(id)};
+    assert(row < rows.size());
+    return rows[row];
 }
 
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
     return owner(type) != HeaderId{} &&
            (type.kind() == TypeKind::TaggedUnion || type.kind() == TypeKind::IntegerScalar ||
-            (type.kind() == TypeKind::Record && graph.records().packed[type.index()]));
+            (type.kind() == TypeKind::Record && graph.records().packed[type.record().value()]));
 }
 
 auto CppExport::lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> CppTypeId {
@@ -125,8 +128,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 mapping.span, name);
         }
 
-        assert(id.index() < representations[id.kind()].size());
-        representations[id.kind()][id.index()] = {type, {}};
+        auto const row{metadata_row(id)};
+        assert(row < representations[id.kind()].size());
+        representations[id.kind()][row] = {type, {}};
     }
 
     auto const header_count{requests.headers.size()};
@@ -145,8 +149,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = std::format("{}::{}", text(scope), name);
             }
 
-            assert(id.index() < representations[id.kind()].size());
-            representations[id.kind()][id.index()] = {types.intern(name), group};
+            auto const row{metadata_row(id)};
+            assert(row < representations[id.kind()].size());
+            representations[id.kind()][row] = {types.intern(name), group};
         }
     }
 

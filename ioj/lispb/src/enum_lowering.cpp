@@ -134,7 +134,7 @@ class EnumLowering : public CppIRBuilder {
         auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
                                         NameOrigin::global)};
-        auto const row{schema.index()};
+        auto const row{schema.enumeration().value()};
         auto const helpers{enums.helpers[row]};
 
         emission.header_prefix.push_back(
@@ -256,7 +256,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
         return std_types().integer(ctx.graph.bit_width(schema),
-                                   ctx.graph.enums().signedness[schema.index()] != 0);
+                                   ctx.graph.enums().signedness[schema.enumeration().value()] != 0);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
@@ -295,7 +295,7 @@ class EnumLowering : public CppIRBuilder {
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
         auto const& enums{ctx.graph.enums()};
-        auto const row{schema.index()};
+        auto const row{schema.enumeration().value()};
         auto const values{enums.values(schema)};
         std::vector<StringId> groups;
         for (auto value : values) {
@@ -397,7 +397,7 @@ class EnumLowering : public CppIRBuilder {
         decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)));
         decls.add(enum_bit_width_comment(ctx, schema));
 
-        auto const row{schema.index()};
+        auto const row{schema.enumeration().value()};
         if (auto const description{enums.description[row]}) {
             decls.add(line_comment(ctx.text(*description)));
         }
@@ -426,7 +426,7 @@ class EnumLowering : public CppIRBuilder {
         auto const logical_name{ctx.text(ctx.graph.name(schema))};
         auto const name{pascal_case(logical_name)};
         auto const snake_name{snake_case(logical_name)};
-        auto const helpers{enums.helpers[schema.index()]};
+        auto const helpers{enums.helpers[schema.enumeration().value()]};
 
         NodeListBuilder parsers;
         if (!std::ranges::contains(helpers, LanguageKeyword::TryParseSerialized)) {
@@ -487,7 +487,7 @@ class EnumLowering : public CppIRBuilder {
         auto const members{enums.values(schema)};
         NodeListBuilder result;
 
-        auto const row{schema.index()};
+        auto const row{schema.enumeration().value()};
         if (std::ranges::contains(enums.helpers[row], lispb::LanguageKeyword::Traits)) {
             std::vector<Syntax> values;
             values.reserve(members.size());

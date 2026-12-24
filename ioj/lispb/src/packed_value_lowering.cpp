@@ -48,7 +48,6 @@ class PackedEmitter : public CppIRBuilder {
 
     auto emit() -> ErrorOr<Nodes> {
         using Result = ErrorOr<Nodes>;
-        auto const row{type_.index()};
         auto const bits{graph_.bit_width(type_)};
         auto const storage_type{std_types().integer(storage_bits(bits))};
         auto const invalid{record_invalid(type_)};
@@ -89,7 +88,7 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         if (type_.kind() == K::Record) {
-            if (auto const key{graph_.records().accessor_enum[row]}) {
+            if (auto const key{graph_.records().accessor_enum[type_.record().value()]}) {
                 auto const enumeration{context_.resolve(*key)};
                 enum_accessor(enumeration, false);
                 enum_accessor(enumeration, true);
@@ -101,7 +100,8 @@ class PackedEmitter : public CppIRBuilder {
         if (!factories(type_, "", selection)) {
             constructor("", selection);
         }
-        comparison(!scalar_owner() || !graph_.integer_scalars().signedness[row]);
+        comparison(!scalar_owner() ||
+                   !graph_.integer_scalars().signedness[type_.integer_scalar().value()]);
 
         Nodes members{access()};
         members.append_range(metadata_);
@@ -142,8 +142,9 @@ class PackedEmitter : public CppIRBuilder {
         return prefix + snake_case(context_.text(graph_.enums().enumerator_name[value]));
     }
     auto record_invalid(TypeId logical) const -> std::optional<std::uint64_t> {
-        return logical.kind() == K::Record ? graph_.records().invalid_value[logical.index()]
-                                           : std::nullopt;
+        return logical.kind() == K::Record
+                 ? graph_.records().invalid_value[logical.record().value()]
+                 : std::nullopt;
     }
     auto contains_union(TypeId logical) const -> bool {
         if (logical.kind() != K::Record) {
@@ -159,17 +160,18 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto value_type(TypeId logical, bool payload = false) -> CppTypeId {
-        if (typed(logical, payload) || logical == TypeId{0, TypeKind::Boolean} ||
+        if (typed(logical, payload) || logical == TypeId::make_boolean() ||
             context_.output.mapped(logical) ||
-            (logical.kind() == K::Enum && context_.output.owner(logical) != HeaderId{})) {
+            (logical.kind() == K::Enumeration && context_.output.owner(logical) != HeaderId{})) {
             return context_.resolve(logical);
         }
         if (composite(logical.kind())) {
             return type("storage_type");
         }
-        return std_types().integer(graph_.bit_width(logical),
-                                   logical.kind() == K::IntegerScalar &&
-                                       graph_.integer_scalars().signedness[logical.index()]);
+        return std_types().integer(
+            graph_.bit_width(logical),
+            logical.kind() == K::IntegerScalar &&
+                graph_.integer_scalars().signedness[logical.integer_scalar().value()]);
     }
 
     auto text(std::string_view value) -> StringId { return store_text(value); }
@@ -296,16 +298,18 @@ class PackedEmitter : public CppIRBuilder {
                       std::uint32_t offset,
                       bool raw_bits) {
 
-        auto const row{logical.index()};
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
+        bool signedness{};
 
         if (logical.kind() == TypeKind::IntegerScalar) {
+            auto const row{logical.integer_scalar().value()};
             minimum = graph_.integer_scalars().minimum_value[row];
             maximum = graph_.integer_scalars().maximum_value[row];
-        } else if (logical.kind() == TypeKind::Enum) {
+            signedness = graph_.integer_scalars().signedness[row] != 0;
+        } else if (logical.kind() == TypeKind::Enumeration) {
             if (context_.output.representation(logical).type == CppTypeId{}) {
-                if (auto const range{graph_.enums().contiguous[row]}) {
+                if (auto const range{graph_.enums().contiguous[logical.enumeration().value()]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
                 }
@@ -313,8 +317,6 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         auto initializer{init_list({})};
-        auto const signedness{logical.kind() == K::IntegerScalar &&
-                              graph_.integer_scalars().signedness[row]};
         auto const [physical_min, physical_max]{integer_range(bits, signedness)};
         auto const lower{minimum.value_or(physical_min)};
         auto const upper{maximum.value_or(physical_max)};
@@ -457,7 +459,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
         if (scalar.kind() == TypeKind::IntegerScalar) {
             auto const& scalars{graph_.integer_scalars()};
-            auto const row{scalar.index()};
+            auto const row{scalar.integer_scalar().value()};
             auto const signedness{scalars.signedness[row] != 0};
 
             auto const mapped{context_.output.mapped(scalar)
@@ -498,10 +500,10 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         switch (scalar.kind()) {
-            case TypeKind::Enum: {
+            case TypeKind::Enumeration: {
                 auto const& domains{graph_.enums()};
                 auto const enumeration{scalar};
-                if (auto const range{domains.contiguous[enumeration.index()]}) {
+                if (auto const range{domains.contiguous[enumeration.enumeration().value()]}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
                         checks.push_back(binary(
@@ -536,14 +538,13 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto needs_check(TypeId logical) const -> bool {
-        if (logical == TypeId{0, TypeKind::Boolean}) {
+        if (logical == TypeId::make_boolean()) {
             return false;
         }
         auto const bits{graph_.bit_width(logical)};
         if (bits != storage_bits(bits)) {
             return true;
         }
-        auto const row{logical.index()};
         if (logical.kind() == K::IntegerScalar) {
             if (context_.output.mapped(logical)) {
                 auto const mapped{fixed_width_integer(context_.spelling(logical))};
@@ -551,20 +552,20 @@ class PackedEmitter : public CppIRBuilder {
                     return true;
                 }
             }
-            return !graph_.integer_scalars().covers_encoding[row];
+            return !graph_.integer_scalars().covers_encoding[logical.integer_scalar().value()];
         }
-        assert(logical.kind() == K::Enum);
-        auto const range{graph_.enums().contiguous[row]};
+        assert(logical.kind() == K::Enumeration);
+        auto const range{graph_.enums().contiguous[logical.enumeration().value()]};
         return !range || range->min != 0 || range->max != integer_mask(bits);
     }
 
     auto scalar(TypeId logical, std::string const& name, CppTypeId decoded) -> Predicate {
-        auto const row{logical.index()};
         auto const bits{graph_.bit_width(logical)};
         auto const prefix{scalar_owner() ? "" : name + "_"};
         auto const layout{name + "_layout"};
         if (logical.kind() == K::IntegerScalar) {
-            for (auto const& code : graph_.integer_scalars().named_codes[row]) {
+            for (auto const& code :
+                 graph_.integer_scalars().named_codes[logical.integer_scalar().value()]) {
                 constant(prefix + snake_case(context_.text(code.name)),
                          decoded,
                          cast(decoded, integer(code.value)));
@@ -579,13 +580,13 @@ class PackedEmitter : public CppIRBuilder {
             scalar_domain(logical, bits, value(), scalar_owner() ? "" : name, decoded)};
         Predicate width;
         if (checked && !domain) {
-            if (logical.kind() == K::Enum &&
+            if (logical.kind() == K::Enumeration &&
                 context_.output.representation(logical).type != CppTypeId{}) {
                 width = binary(BinaryOperator::LessEqual,
                                call(std_types().to_underlying, {value()}),
                                member_access(named(layout), "value_mask"));
             } else if (logical.kind() == K::IntegerScalar &&
-                       graph_.integer_scalars().signedness[row]) {
+                       graph_.integer_scalars().signedness[logical.integer_scalar().value()]) {
                 width =
                     binary(BinaryOperator::Equal, extract(layout, pack(layout, value())), value());
             } else {
@@ -631,7 +632,7 @@ class PackedEmitter : public CppIRBuilder {
             return valid;
         }
 
-        auto const enumeration{graph_.tagged_unions().tags[logical.index()]};
+        auto const enumeration{graph_.tagged_unions().tags[logical.tagged_union().value()]};
         auto const name{prefix + "kind"};
         auto const tag_offset{offset + graph_.bit_width(logical) - graph_.bit_width(enumeration)};
         RETURN_IF_ERROR(field(enumeration, name, tag_offset, guard, false, false));
@@ -679,7 +680,8 @@ class PackedEmitter : public CppIRBuilder {
                bool writable,
                bool payload) -> ErrorOr<Predicate> {
         using Result = ErrorOr<Predicate>;
-        if (logical.kind() == K::Enum && graph_.enums().signedness[logical.index()]) {
+        if (logical.kind() == K::Enumeration &&
+            graph_.enums().signedness[logical.enumeration().value()]) {
             return err<Result>(context_.diagnostics
                                    .add<DiagnosticKind::PackedEnumMembersRequireAnUnsignedEncoding>(
                                        {}, context_.text(graph_.name(logical))));
@@ -767,7 +769,8 @@ class PackedEmitter : public CppIRBuilder {
             }
         } else if (logical.kind() == K::TaggedUnion) {
             auto const cases{graph_.tagged_unions().cases(logical)};
-            auto const values{graph_.enums().values(graph_.tagged_unions().tags[logical.index()])};
+            auto const values{
+                graph_.enums().values(graph_.tagged_unions().tags[logical.tagged_union().value()])};
             auto const count{cases.size()};
             for (std::size_t i{}; i < count; ++i) {
                 auto const target{cases[i]};
@@ -832,7 +835,7 @@ class PackedEmitter : public CppIRBuilder {
                     }
                 }
             } else if (logical.kind() == K::TaggedUnion) {
-                auto const tag{graph_.tagged_unions().tags[logical.index()]};
+                auto const tag{graph_.tagged_unions().tags[logical.tagged_union().value()]};
                 auto const index{route.front()};
                 auto const value{graph_.enums().values(tag)[index]};
                 encoded.push_back(pack(prefix + "kind_layout", tag_code(tag, value)));

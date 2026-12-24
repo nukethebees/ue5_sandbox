@@ -38,7 +38,7 @@ class RecordLowering : public CppIRBuilder {
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.graph.records()};
-        auto const row{record_id.index()};
+        auto const row{record_id.record().value()};
         auto const name{pascal_case(ctx.text(ctx.graph.name(record_id)))};
         NodeListBuilder members;
 

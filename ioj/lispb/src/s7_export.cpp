@@ -194,7 +194,8 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     auto type{named_type(list ? forms_.children(form).front() : form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == TypeKind::EnumArray};
-    if (!array && (type->kind() != TypeKind::Record || graph_.records_.packed[type->index()])) {
+    if (!array &&
+        (type->kind() != TypeKind::Record || graph_.records_.packed[type->record().value()])) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(
             forms_.token_span(tokens_, form), "S7", str(graph_.name(*type)));
     }
@@ -203,7 +204,8 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             forms_.token_span(tokens_, form), "S7", str(graph_.name(*type)));
     }
     if (array) {
-        RETURN_IF_ERROR(validate_enum_array_keys(graph_.enum_arrays_.index_type[type->index()]));
+        RETURN_IF_ERROR(
+            validate_enum_array_keys(graph_.enum_arrays_.index_type[type->enum_array().value()]));
     }
 
     auto const start{exports.field_member.size()};
@@ -323,11 +325,12 @@ auto scheme_constructors(Diagnostics& diagnostics,
         };
 
         if (type.kind() == TypeKind::EnumArray) {
-            for (auto value : graph.enums().values(graph.enum_arrays().index_type[type.index()])) {
+            for (auto value :
+                 graph.enums().values(graph.enum_arrays().index_type[type.enum_array().value()])) {
                 append_key(text(graph.enums().spelling(value)));
             }
         } else {
-            auto const parameters{records.constructor_members[type.index()]};
+            auto const parameters{records.constructor_members[type.record().value()]};
             if (!std::ranges::equal(parameters, records.members(type))) {
                 return err<Result>(diagnostics.add<DiagnosticKind::UnsupportedS7Constructor>(
                     {}, text(graph.name(type))));

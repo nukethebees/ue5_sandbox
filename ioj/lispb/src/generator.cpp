@@ -48,7 +48,7 @@ class ModuleLowering : public CppIRBuilder {
         -> ErrorOr<detail::DeclarationEmission> {
         switch (type.kind()) {
             case TypeKind::Record:
-                if (!ctx.graph.records().packed[type.index()]) {
+                if (!ctx.graph.records().packed[type.record().value()]) {
                     return detail::lower_record(ctx, type);
                 }
                 [[fallthrough]];
@@ -59,7 +59,7 @@ class ModuleLowering : public CppIRBuilder {
                 return detail::lower_soa_declaration(ctx, type);
             case TypeKind::EnumArray:
                 return enum_array(ctx, type);
-            case TypeKind::Enum:
+            case TypeKind::Enumeration:
                 return detail::lower_enum(ctx, type);
             default:
                 std::unreachable();
@@ -68,7 +68,7 @@ class ModuleLowering : public CppIRBuilder {
 
     auto enum_array(detail::LoweringContext& ctx, TypeId array) -> detail::DeclarationEmission {
         auto const& arrays{ctx.graph.enum_arrays()};
-        auto const row{array.index()};
+        auto const row{array.enum_array().value()};
         auto const index{ctx.resolve(arrays.index_type[row])};
         auto const value{ctx.resolve(arrays.value_type[row])};
         auto const alias{template_type(
@@ -117,8 +117,9 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
         using Result = DiagnosticId;
 
         auto& rows{states[type.kind()]};
-        assert(type.index() < rows.size());
-        auto& state{rows[type.index()]};
+        auto const row{metadata_row(type)};
+        assert(row < rows.size());
+        auto& state{rows[row]};
         if (state == State::completed) {
             return {};
         }
