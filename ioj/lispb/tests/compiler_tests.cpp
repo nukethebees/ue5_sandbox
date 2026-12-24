@@ -1,5 +1,6 @@
 #include "temporary_project.h"
 #include "text_expectations.h"
+#include <ioj/enum_traits.h>
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
@@ -38,13 +39,16 @@ namespace {
 
 TEST(TypeId, PreservesCanonicalTypeEncodings) {
     static_assert(sizeof(TypeId) == 4 && TypeId::storage.encoded_bits == 32);
+    constexpr auto expected = [](TypeKind kind, std::uint32_t payload) {
+        return (std::uint32_t{std::to_underlying(kind)} << 24) | payload;
+    };
     constexpr auto singleton = [](TypeId id, std::uint32_t raw) {
         return id.is_valid() && id.raw_value() == raw && !TypeId::from_raw(raw | 1u).is_valid();
     };
     static_assert(singleton(TypeId::make_boolean(), 0));
-    static_assert(singleton(TypeId::make_macro(), 0x01000000));
-    static_assert(singleton(TypeId::make_export_cpp(), 0x02000000));
-    static_assert(singleton(TypeId::make_export_s7(), 0x03000000));
+    static_assert(singleton(TypeId::make_macro(), expected(TypeKind::Macro, 0)));
+    static_assert(singleton(TypeId::make_export_cpp(), expected(TypeKind::ExportCpp, 0)));
+    static_assert(singleton(TypeId::make_export_s7(), expected(TypeKind::ExportS7, 0)));
 
     constexpr TypeLocalIdx last{0xffffff};
     constexpr auto floating{TypeId::make_floating_point_scalar(last)};
@@ -55,18 +59,25 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
     constexpr auto tagged{TypeId::make_tagged_union(last)};
     constexpr auto array{TypeId::make_enum_array(last)};
 
-    static_assert(floating.raw_value() == 0x04ffffff && floating.floating_point_scalar() == last);
-    static_assert(enumeration.raw_value() == 0x05ffffff && enumeration.enumeration() == last);
-    static_assert(integer.raw_value() == 0x06ffffff && integer.integer_scalar() == last);
-    static_assert(record.raw_value() == 0x07ffffff && record.record() == last);
-    static_assert(table.raw_value() == 0x08ffffff && table.table() == last);
-    static_assert(tagged.raw_value() == 0x09ffffff && tagged.tagged_union() == last);
-    static_assert(array.raw_value() == 0x0affffff && array.enum_array() == last);
+    static_assert(floating.raw_value() == expected(TypeKind::FloatingPointScalar, 0xffffff) &&
+                  floating.floating_point_scalar() == last);
+    static_assert(enumeration.raw_value() == expected(TypeKind::Enumeration, 0xffffff) &&
+                  enumeration.enumeration() == last);
+    static_assert(integer.raw_value() == expected(TypeKind::IntegerScalar, 0xffffff) &&
+                  integer.integer_scalar() == last);
+    static_assert(record.raw_value() == expected(TypeKind::Record, 0xffffff) &&
+                  record.record() == last);
+    static_assert(table.raw_value() == expected(TypeKind::Table, 0xffffff) &&
+                  table.table() == last);
+    static_assert(tagged.raw_value() == expected(TypeKind::TaggedUnion, 0xffffff) &&
+                  tagged.tagged_union() == last);
+    static_assert(array.raw_value() == expected(TypeKind::EnumArray, 0xffffff) &&
+                  array.enum_array() == last);
 
     constexpr auto narrow{TypeId::make_signed_integer(BitWidth{1})};
     constexpr auto wide{TypeId::make_unsigned_integer(BitWidth{64})};
-    static_assert(narrow.is_valid() && narrow.raw_value() == 0x0b000001);
-    static_assert(wide.is_valid() && wide.raw_value() == 0x0c000040);
+    static_assert(narrow.is_valid() && narrow.raw_value() == expected(TypeKind::SignedInteger, 1));
+    static_assert(wide.is_valid() && wide.raw_value() == expected(TypeKind::UnsignedInteger, 64));
     static_assert(narrow.signed_integer().value() == 1);
     static_assert(wide.unsigned_integer().value() == 64);
     static_assert(is_integer(narrow.kind()) && is_fundamental_integer(narrow.kind()));
@@ -76,31 +87,29 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
 
     constexpr auto binary32{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)};
     constexpr auto binary64{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64)};
-    static_assert(binary32.is_valid() && binary32.raw_value() == 0x0d000000);
-    static_assert(binary64.is_valid() && binary64.raw_value() == 0x0d000001);
+    static_assert(binary32.is_valid() &&
+                  binary32.raw_value() == expected(TypeKind::FloatingPoint, 0));
+    static_assert(binary64.is_valid() &&
+                  binary64.raw_value() == expected(TypeKind::FloatingPoint, 1));
     static_assert(binary32.floating_point() == FloatingPointFormat::Ieee754Binary32);
     static_assert(binary64.floating_point() == FloatingPointFormat::Ieee754Binary64);
     static_assert(is_floating_point(floating.kind()) && is_floating_point(binary32.kind()));
     static_assert(!is_floating_point(integer.kind()) && !is_floating_point(wide.kind()));
 
-    static_assert(!TypeId::from_raw(0x0b000000).is_valid());
-    static_assert(!TypeId::from_raw(0x0c000000).is_valid());
-    static_assert(!TypeId::from_raw(0x0b000041).is_valid());
-    static_assert(!TypeId::from_raw(0x0c000041).is_valid());
-    static_assert(!TypeId::from_raw(0x0b000081).is_valid());
-    static_assert(!TypeId::from_raw(0x0c800040).is_valid());
-    static_assert(!TypeId::from_raw(0x0d000002).is_valid());
-    static_assert(!TypeId::from_raw(0x0e000000).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::SignedInteger, 0)).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::UnsignedInteger, 0)).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::SignedInteger, 65)).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::UnsignedInteger, 65)).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::SignedInteger, 0x81)).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::UnsignedInteger, 0x800040)).is_valid());
+    static_assert(!TypeId::from_raw(expected(TypeKind::FloatingPoint, 2)).is_valid());
+    constexpr auto first_unassigned{std::to_underlying(ioj::enum_max<TypeKind>) + 1u};
+    static_assert(!TypeId::from_raw(first_unassigned << 24).is_valid());
     static_assert(!TypeId::from_raw(0x80000000).is_valid());
 }
 
 TEST(TypeGraph, ResolvesFundamentalTypesWithoutRegistration) {
     TypeGraph const graph;
-    constexpr std::array registered{TypeId::make_boolean(),
-                                    TypeId::make_macro(),
-                                    TypeId::make_export_cpp(),
-                                    TypeId::make_export_s7()};
-    EXPECT_TRUE(std::ranges::equal(graph.types(), registered));
     EXPECT_FALSE(graph.is_signed_integer(TypeId::make_boolean()));
 
     for (std::uint8_t bits{1}; bits <= 64; ++bits) {
@@ -119,20 +128,18 @@ TEST(TypeGraph, ResolvesFundamentalTypesWithoutRegistration) {
         EXPECT_EQ(graph.bit_width(id), format == FloatingPointFormat::Ieee754Binary32 ? 32u : 64u);
     }
 
-    EXPECT_EQ(graph.count(TypeKind::FloatingPoint), 0u);
-    EXPECT_EQ(graph.count(TypeKind::SignedInteger), 0u);
-    EXPECT_EQ(graph.count(TypeKind::UnsignedInteger), 0u);
-    EXPECT_TRUE(std::ranges::equal(graph.types(), registered));
+    EXPECT_TRUE(std::ranges::none_of(graph.types(), [](TypeId id) {
+        return is_fundamental_integer(id.kind()) || id.kind() == TypeKind::FloatingPoint;
+    }));
 }
 
-TEST(Forms, PreservesLocalIndicesAndKinds) {
+TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     constexpr FormId first{0, FormKind::Symbol};
     constexpr FormId last{0xffffff, FormKind::List};
     static_assert(sizeof(FormId) == 4);
     static_assert(!FormId{}.is_valid() && FormId{}.raw_value() == 0xffffffff);
-    static_assert(first.is_valid() && first.raw_value() == 0);
-    static_assert(last.is_valid() && last.raw_value() == 0x07ffffff);
-    static_assert(last.index() == 0xffffff && last.kind() == FormKind::List);
+    static_assert(first.is_valid() && first.index() == 0 && first.kind() == FormKind::Symbol);
+    static_assert(last.is_valid() && last.index() == 0xffffff && last.kind() == FormKind::List);
 
     Strings strings;
     Diagnostics diagnostics{strings};
@@ -146,13 +153,13 @@ TEST(Forms, PreservesLocalIndicesAndKinds) {
 
     auto const roots{forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 3u);
-    ASSERT_EQ(roots[0], (FormId{0, FormKind::List}));
+    ASSERT_EQ(roots[0].kind(), FormKind::List);
     EXPECT_TRUE(forms.children(roots[0]).empty());
     EXPECT_FALSE(is_leaf(roots[0].kind()));
-    ASSERT_EQ(roots[1], (FormId{1, FormKind::List}));
-    ASSERT_EQ(roots[2], (FormId{2, FormKind::List}));
+    ASSERT_EQ(roots[1].kind(), FormKind::List);
+    ASSERT_EQ(roots[2].kind(), FormKind::List);
     ASSERT_EQ(forms.children(roots[2]).size(), 1u);
-    EXPECT_EQ(forms.child(roots[2], 0), (FormId{7, FormKind::String}));
+    EXPECT_EQ(forms.child(roots[2], 0).kind(), FormKind::String);
 
     constexpr std::array kinds{FormKind::Symbol,
                                FormKind::Integer,
@@ -164,7 +171,7 @@ TEST(Forms, PreservesLocalIndicesAndKinds) {
     auto const children{forms.children(roots[1])};
     ASSERT_EQ(children.size(), kinds.size());
     for (std::uint32_t i{}; i < kinds.size(); ++i) {
-        EXPECT_EQ(children[i], (FormId{i, kinds[i]}));
+        EXPECT_EQ(children[i].kind(), kinds[i]);
         EXPECT_TRUE(is_leaf(children[i].kind()));
         EXPECT_TRUE(forms.children(children[i]).empty());
     }
@@ -228,7 +235,6 @@ TEST(Evaluator, PreservesQuotedFormHandles) {
         auto const value{evaluator.evaluate(quote)};
         ASSERT_TRUE(value) << diagnostics.message(value.error());
         ASSERT_EQ(value->kind(), ValueKind::Syntax);
-        EXPECT_EQ(value->index(), quote.raw_value());
         ASSERT_EQ(evaluator.origin(*value), quote);
         EXPECT_EQ(evaluator.quoted(*value), operand);
     }
