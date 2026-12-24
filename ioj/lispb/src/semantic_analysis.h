@@ -1,7 +1,6 @@
 #pragma once
 #include "cpp_requests.h"
 
-#include <lispb/bit_width.h>
 #include <lispb/error_or.h>
 #include <lispb/fields.h>
 #include <lispb/forms.h>

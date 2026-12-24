@@ -33,6 +33,7 @@ class TypeGraph {
     }
 
     auto bit_width(TypeId id) const -> TypeBitWidth;
+    auto is_signed_integer(TypeId id) const -> bool;
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
     auto count(TypeKind kind) const -> std::size_t { return names_[kind].size(); }
@@ -50,6 +51,7 @@ class TypeGraph {
 
     static auto declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId;
     auto register_type(TypeKind kind) -> TypeId;
+    auto integer_base_type(TypeId id) const -> TypeId;
 
     Enums enums_;
     EnumArrays enum_arrays_;

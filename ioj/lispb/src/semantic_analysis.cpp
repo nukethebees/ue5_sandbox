@@ -2,7 +2,6 @@
 
 #include "semantic_columns.h"
 
-#include <lispb/bit_width.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
@@ -120,7 +119,7 @@ auto SemanticAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<B
             forms_.span(tokens_, form), purpose, 1, 64, *value));
     }
 
-    return ok<Result>(BitWidth::make(static_cast<std::uint8_t>(*value)));
+    return ok<Result>(BitWidth{static_cast<std::uint8_t>(*value)});
 }
 
 auto SemanticAnalyzer::read_fields(FormId form,
@@ -488,7 +487,7 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
     if (auto value{fields->optional(P::BitWidth)}) {
         auto bits{width(*value, "enum bit width")};
         RETURN_IF_ERROR(bits);
-        requested_width = bits->get();
+        requested_width = bits->value();
     }
 
     ASSIGN_OR_RETURN(enums.enum_array[row], boolean_or(*fields, P::EnumArray));
@@ -705,7 +704,7 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
     }
 
     auto [minimum_value,
-          maximum_value]{integer_range(bit_width ? bit_width->get() : 64U, signedness)};
+          maximum_value]{integer_range(bit_width ? bit_width->value() : 64U, signedness)};
     if (lower) {
         ASSIGN_OR_RETURN(minimum_value, evaluator_.integer(*lower, "integer minimum"));
     }
@@ -768,13 +767,13 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
         return diagnostics_.add<DiagnosticKind::DomainDoesNotFitTheSupported164BitRange>(span, ctx);
     }
 
-    if (bit_width.has_value() && *bit_width < *minimum_bits) {
+    if (bit_width.has_value() && bit_width->value() < *minimum_bits) {
         return diagnostics_.add<DiagnosticKind::BitWidthIsSmallerThanTheRequiredBits>(
-            span, ctx, bit_width->get(), *minimum_bits);
+            span, ctx, bit_width->value(), *minimum_bits);
     }
 
-    auto const effective{bit_width.value_or(BitWidth::make(*minimum_bits))};
-    auto const range{integer_range(effective.get(), signedness)};
+    auto const effective{bit_width.value_or(BitWidth{*minimum_bits})};
+    auto const range{integer_range(effective.value(), signedness)};
     auto start{minimum_value};
     auto end{maximum_value};
 
@@ -791,13 +790,16 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
     }
 
     auto const row{type.integer_scalar().value()};
-    assert(row < graph_.bit_widths_[type.kind()].size());
-    graph_.bit_widths_[type.kind()][row] = effective.get();
-
     auto& domains{graph_.integer_scalars_};
+    assert(row == domains.base_types.size());
+    assert(row == domains.minimum_value.size());
+    assert(row == domains.maximum_value.size());
+    assert(row == domains.covers_encoding.size());
+
+    domains.base_types.push_back(signedness ? TypeId::make_signed_integer(effective)
+                                            : TypeId::make_unsigned_integer(effective));
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
-    domains.signedness.push_back(signedness);
     domains.named_codes.emplace_back();
     domains.named_codes.set(row, named_codes);
     domains.covers_encoding.push_back(range.min == start && range.max == end);

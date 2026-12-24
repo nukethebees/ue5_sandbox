@@ -184,6 +184,10 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
+    if (is_integer(type.kind())) {
+        return {};
+    }
+
     auto& widths{graph_.bit_widths_[type.kind()]};
     auto const row{metadata_row(type)};
     assert(row < widths.size());
@@ -295,6 +299,9 @@ auto metadata_row(TypeId id) -> std::uint32_t {
             return id.tagged_union().value();
         case TypeKind::EnumArray:
             return id.enum_array().value();
+        case TypeKind::SignedInteger:
+        case TypeKind::UnsignedInteger:
+            std::unreachable();
     }
     std::unreachable();
 }
@@ -315,16 +322,26 @@ auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
             return TypeId::make_tagged_union(index);
         case TypeKind::EnumArray:
             return TypeId::make_enum_array(index);
-        default:
+        case TypeKind::Boolean:
+        case TypeKind::Macro:
+        case TypeKind::ExportCpp:
+        case TypeKind::ExportS7:
+        case TypeKind::SignedInteger:
+        case TypeKind::UnsignedInteger:
             std::unreachable();
     }
+    std::unreachable();
 }
 
 auto TypeGraph::register_type(TypeKind kind) -> TypeId {
+    assert(!is_fundamental_integer(kind));
     auto& names{names_[kind]};
     auto const size{names.size()};
     assert(size <= TypeLocalIdx::value_layout.value_mask);
-    detail::append_defaults(names, bit_widths_[kind]);
+    names.emplace_back();
+    if (kind != TypeKind::IntegerScalar) {
+        bit_widths_[kind].emplace_back();
+    }
 
     switch (kind) {
         case TypeKind::Boolean:
@@ -370,16 +387,39 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
         case TypeKind::IntegerScalar:
         case TypeKind::EnumArray:
             break;
+        case TypeKind::SignedInteger:
+        case TypeKind::UnsignedInteger:
+            std::unreachable();
     }
 
     return types_.emplace_back(
         declaration_id(kind, TypeLocalIdx{static_cast<std::uint32_t>(size)}));
 }
 
+auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
+    if (is_fundamental_integer(id.kind())) {
+        return id;
+    }
+
+    auto const row{id.integer_scalar().value()};
+    assert(row < integer_scalars_.base_types.size());
+    return integer_scalars_.base_types[row];
+}
+
 auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
+    if (is_integer(id.kind())) {
+        auto const base{integer_base_type(id)};
+        return base.kind() == TypeKind::SignedInteger ? base.signed_integer().value()
+                                                      : base.unsigned_integer().value();
+    }
+
     auto const row{metadata_row(id)};
     assert(row < bit_widths_[id.kind()].size());
     return bit_widths_[id.kind()][row];
+}
+
+auto TypeGraph::is_signed_integer(TypeId id) const -> bool {
+    return is_integer(id.kind()) && integer_base_type(id).kind() == TypeKind::SignedInteger;
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
