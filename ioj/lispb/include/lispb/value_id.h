@@ -19,12 +19,13 @@ enum class ValueKind : std::uint8_t {
     Boolean = 3,
     String = 4,
     Syntax = 5,
+    Type = 6,
 };
 } // namespace lispb
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::ValueKind> enum_range<lispb::ValueKind>{lispb::ValueKind::Integer,
-                                                                       lispb::ValueKind::Syntax};
+                                                                       lispb::ValueKind::Type};
 } // namespace ioj
 namespace lispb {
 struct ValueId : ioj::PackedValueBase<ValueId, ioj::PackedStorage<std::uint64_t, 35>{}> {
