@@ -115,7 +115,7 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
   (header "include/game/grid.h" (namespace game grid-cell-count)))
 ```
 
-Floating-point declarations support `ieee754-binary32` and `ieee754-binary64`. Analysis rounds numeric member initializers to the declared precision, converts integers directly and preserves signed floating-point zero. A value outside the destination range is an error even without an export. Neither format provides a packed width.
+Floating-point declarations support `ieee754-binary32` and `ieee754-binary64`. Analysis rounds numeric member initializers to the declared precision, converts integers directly and preserves signed floating-point zero. A value outside the destination range is an error even without an export.
 
 Recognized C++ scalar mappings must match the logical category. Integer storage must match signedness and cover the declared width, including named codes. Map binary32 to `float` and binary64 to `double`. LispB trusts project type names and aliases. The C++ compiler checks their compatibility.
 
@@ -218,6 +218,10 @@ The index enum must declare `:enum-array true` and have contiguous codes startin
 ## Packed values
 
 Packed records place members in declaration order, starting at the least significant bit.
+
+Floating-point fields occupy 32 bits for `ieee754-binary32` and 64 bits for `ieee754-binary64`. Packing preserves every bit, including the sign of zero and NaN payloads. Packed records and tagged unions compare, order and hash their raw unsigned storage, so positive and negative zero produce distinct packed values.
+
+The C++ encoding limit is 64 bits. A binary64 field fills an entire packed record and leaves no room for a union tag.
 
 Each member occupies its type’s logical width, even when its standalone C++ storage is wider. The record width is the sum of those widths. Packed records require at least one member. A default-constructed record starts with its `:invalid-value` when supplied and zero otherwise. Records containing unions require explicit construction unless they declare an invalid value. [Entity IDs](../../lispb/schema/ioj-entity-id.lispb)
 
