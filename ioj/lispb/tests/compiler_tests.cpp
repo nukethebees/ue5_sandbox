@@ -47,7 +47,7 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
     static_assert(singleton(TypeId::make_export_s7(), 0x03000000));
 
     constexpr TypeLocalIdx last{0xffffff};
-    constexpr auto floating{TypeId::make_floating_point(last)};
+    constexpr auto floating{TypeId::make_floating_point_scalar(last)};
     constexpr auto enumeration{TypeId::make_enumeration(last)};
     constexpr auto integer{TypeId::make_integer_scalar(last)};
     constexpr auto record{TypeId::make_record(last)};
@@ -55,7 +55,7 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
     constexpr auto tagged{TypeId::make_tagged_union(last)};
     constexpr auto array{TypeId::make_enum_array(last)};
 
-    static_assert(floating.raw_value() == 0x04ffffff && floating.floating_point() == last);
+    static_assert(floating.raw_value() == 0x04ffffff && floating.floating_point_scalar() == last);
     static_assert(enumeration.raw_value() == 0x05ffffff && enumeration.enumeration() == last);
     static_assert(integer.raw_value() == 0x06ffffff && integer.integer_scalar() == last);
     static_assert(record.raw_value() == 0x07ffffff && record.record() == last);
@@ -74,17 +74,27 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
     static_assert(is_integer(integer.kind()) && !is_fundamental_integer(integer.kind()));
     static_assert(!is_integer(floating.kind()) && !is_fundamental_integer(floating.kind()));
 
+    constexpr auto binary32{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)};
+    constexpr auto binary64{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64)};
+    static_assert(binary32.is_valid() && binary32.raw_value() == 0x0d000000);
+    static_assert(binary64.is_valid() && binary64.raw_value() == 0x0d000001);
+    static_assert(binary32.floating_point() == FloatingPointFormat::Ieee754Binary32);
+    static_assert(binary64.floating_point() == FloatingPointFormat::Ieee754Binary64);
+    static_assert(is_floating_point(floating.kind()) && is_floating_point(binary32.kind()));
+    static_assert(!is_floating_point(integer.kind()) && !is_floating_point(wide.kind()));
+
     static_assert(!TypeId::from_raw(0x0b000000).is_valid());
     static_assert(!TypeId::from_raw(0x0c000000).is_valid());
     static_assert(!TypeId::from_raw(0x0b000041).is_valid());
     static_assert(!TypeId::from_raw(0x0c000041).is_valid());
     static_assert(!TypeId::from_raw(0x0b000081).is_valid());
     static_assert(!TypeId::from_raw(0x0c800040).is_valid());
-    static_assert(!TypeId::from_raw(0x0d000000).is_valid());
+    static_assert(!TypeId::from_raw(0x0d000002).is_valid());
+    static_assert(!TypeId::from_raw(0x0e000000).is_valid());
     static_assert(!TypeId::from_raw(0x80000000).is_valid());
 }
 
-TEST(TypeGraph, ResolvesFundamentalIntegersWithoutRegistration) {
+TEST(TypeGraph, ResolvesFundamentalTypesWithoutRegistration) {
     TypeGraph const graph;
     constexpr std::array registered{TypeId::make_boolean(),
                                     TypeId::make_macro(),
@@ -102,6 +112,14 @@ TEST(TypeGraph, ResolvesFundamentalIntegersWithoutRegistration) {
         EXPECT_FALSE(graph.is_signed_integer(unsigned_id));
     }
 
+    for (auto format :
+         {FloatingPointFormat::Ieee754Binary32, FloatingPointFormat::Ieee754Binary64}) {
+        auto const id{TypeId::make_floating_point(format)};
+        EXPECT_EQ(graph.floating_point_format(id), format);
+        EXPECT_EQ(graph.bit_width(id), 0u);
+    }
+
+    EXPECT_EQ(graph.count(TypeKind::FloatingPoint), 0u);
     EXPECT_EQ(graph.count(TypeKind::SignedInteger), 0u);
     EXPECT_EQ(graph.count(TypeKind::UnsignedInteger), 0u);
     EXPECT_TRUE(std::ranges::equal(graph.types(), registered));
