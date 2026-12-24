@@ -45,9 +45,9 @@ struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uin
   public:
     using Base = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, MenuDestinationKind, 0, 2> kind_layout{};
-    static constexpr PackedField<storage_type, MainMenuItem, 2, 4> page_layout{};
-    static constexpr PackedField<storage_type, host::PauseMenuItem, 2, 3> pause_item_layout{};
+    static constexpr PackedField<storage_type, MenuDestinationKind, 4, 2> kind_layout{};
+    static constexpr PackedField<storage_type, MainMenuItem, 0, 4> page_layout{};
+    static constexpr PackedField<storage_type, host::PauseMenuItem, 0, 3> pause_item_layout{};
     constexpr MenuDestination() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(MenuDestination const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(MenuDestinationKind const value) noexcept {

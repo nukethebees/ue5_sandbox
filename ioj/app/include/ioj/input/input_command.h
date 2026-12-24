@@ -34,10 +34,10 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
   public:
     using Base = PackedValueBase<InputCommand, PackedStorage<std::uint16_t, 12>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, InputCommandKind, 0, 2> kind_layout{};
-    static constexpr PackedField<storage_type, host::PlayerAction, 2, 3> action_layout{};
-    static constexpr PackedField<storage_type, MenuCommand, 2, 3> navigation_layout{};
-    static constexpr PackedField<storage_type, PhysicalKey, 2, 10> capture_layout{};
+    static constexpr PackedField<storage_type, InputCommandKind, 10, 2> kind_layout{};
+    static constexpr PackedField<storage_type, host::PlayerAction, 0, 3> action_layout{};
+    static constexpr PackedField<storage_type, MenuCommand, 0, 3> navigation_layout{};
+    static constexpr PackedField<storage_type, PhysicalKey, 0, 10> capture_layout{};
     constexpr InputCommand() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(InputCommand const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(InputCommandKind const value) noexcept {

@@ -194,12 +194,12 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
   public:
     using Base = PackedValueBase<ApplicationWork, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, LoopControl, 0, 3> kind_layout{};
-    static constexpr PackedField<storage_type, storage_type, 3, 29> launch_layout{};
-    static constexpr PackedField<storage_type, storage_type, 3, 29> recover_to_main_menu_layout{};
-    static constexpr PackedField<storage_type, SettingsPromptResult, 3, 2>
+    static constexpr PackedField<storage_type, LoopControl, 29, 3> kind_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 29> launch_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 29> recover_to_main_menu_layout{};
+    static constexpr PackedField<storage_type, SettingsPromptResult, 0, 2>
         close_settings_prompt_layout{};
-    static constexpr PackedField<storage_type, storage_type, 3, 6> navigate_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 6> navigate_layout{};
     constexpr ApplicationWork() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationWork const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {

@@ -52,10 +52,10 @@ struct Instruction : PackedValueBase<Instruction, PackedStorage<std::uint64_t, 3
   public:
     using Base = PackedValueBase<Instruction, PackedStorage<std::uint64_t, 34>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, InstructionKind, 0, 2> kind_layout{};
-    static constexpr PackedField<storage_type, storage_type, 2, 32> kill_layout{};
-    static constexpr PackedField<storage_type, storage_type, 2, 32> move_to_layout{};
-    static constexpr PackedField<storage_type, storage_type, 2, 32> jump_layout{};
+    static constexpr PackedField<storage_type, InstructionKind, 32, 2> kind_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 32> kill_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 32> move_to_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 32> jump_layout{};
     constexpr Instruction() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(Instruction const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(InstructionKind const value) noexcept {
