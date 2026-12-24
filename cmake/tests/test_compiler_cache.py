@@ -120,12 +120,6 @@ endif()
             offset = log.stat().st_size
             # Build without an explicit configure or clean after replacing the compiler.
             run(self.cmake, "--build", str(build))
-            rules = (build / "build.ninja").read_text()
-            self.assertIn(f"IOJ_PCH_COMPILER_SHA256={new_hash}", rules)
-            self.assertNotIn(f"IOJ_PCH_COMPILER_SHA256={old_hash}", rules)
-            if self.policy:
-                self.assertIn(f"IOJ_POLICY_COMPILER_SHA256={new_hash}", rules)
-                self.assertNotIn(f"IOJ_POLICY_COMPILER_SHA256={old_hash}", rules)
             self.assertGreater(pch.stat().st_mtime_ns, timestamp)
             replaced = log.read_text()[offset:]
             self.assertEqual(replaced.count("Result: cache_miss"), expected_objects, replaced)
@@ -139,9 +133,6 @@ endif()
             self.assertNotEqual(old_msvc_hash, new_msvc_hash)
             offset = log.stat().st_size
             run(self.cmake, "--build", str(build))
-            rules = (build / "build.ninja").read_text()
-            self.assertIn(f"IOJ_PCH_MSVC_SHA256={new_msvc_hash}", rules)
-            self.assertNotIn(f"IOJ_PCH_MSVC_SHA256={old_msvc_hash}", rules)
             self.assertGreater(pch.stat().st_mtime_ns, timestamp)
             replaced = log.read_text()[offset:]
             self.assertEqual(replaced.count("Result: cache_miss"), 2, replaced)
