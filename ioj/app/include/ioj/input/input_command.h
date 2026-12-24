@@ -149,12 +149,15 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                ((extract<decltype(kind_layout)>() == InputCommandKind::Action &&
+                 extract<PackedField<storage_type, storage_type, 3, 7>>() == 0 &&
                  is_valid_action(extract<decltype(action_layout)>())) ||
                 (extract<decltype(kind_layout)>() == InputCommandKind::Navigation &&
+                 extract<PackedField<storage_type, storage_type, 3, 7>>() == 0 &&
                  is_valid_navigation(extract<decltype(navigation_layout)>())) ||
                 (extract<decltype(kind_layout)>() == InputCommandKind::Capture &&
                  is_valid_capture(extract<decltype(capture_layout)>())) ||
-                extract<decltype(kind_layout)>() == InputCommandKind::ToggleFullscreen);
+                (extract<decltype(kind_layout)>() == InputCommandKind::ToggleFullscreen &&
+                 extract<PackedField<storage_type, storage_type, 0, 10>>() == 0));
     }
     [[nodiscard]] static constexpr InputCommand
         make_action(host::PlayerAction const action_value) noexcept {

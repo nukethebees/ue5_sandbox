@@ -85,7 +85,8 @@ struct Instruction : PackedValueBase<Instruction, PackedStorage<std::uint64_t, 3
                  EntityId::from_raw(
                      static_cast<EntityId::storage_type>(extract<decltype(kill_layout)>()))
                      .is_valid()) ||
-                extract<decltype(kind_layout)>() == InstructionKind::Idle ||
+                (extract<decltype(kind_layout)>() == InstructionKind::Idle &&
+                 extract<PackedField<storage_type, storage_type, 0, 32>>() == 0) ||
                 (extract<decltype(kind_layout)>() == InstructionKind::MoveTo &&
                  MoveTo::from_raw(
                      static_cast<MoveTo::storage_type>(extract<decltype(move_to_layout)>()))

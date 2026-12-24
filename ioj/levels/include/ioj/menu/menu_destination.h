@@ -73,10 +73,12 @@ struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uin
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               (extract<decltype(kind_layout)>() == MenuDestinationKind::None ||
+               ((extract<decltype(kind_layout)>() == MenuDestinationKind::None &&
+                 extract<PackedField<storage_type, storage_type, 0, 4>>() == 0) ||
                 (extract<decltype(kind_layout)>() == MenuDestinationKind::Page &&
                  is_valid_page(extract<decltype(page_layout)>())) ||
                 (extract<decltype(kind_layout)>() == MenuDestinationKind::PauseItem &&
+                 extract<PackedField<storage_type, storage_type, 3, 1>>() == 0 &&
                  is_valid_pause_item(extract<decltype(pause_item_layout)>())));
     }
     [[nodiscard]] static constexpr MenuDestination make_none() noexcept {
