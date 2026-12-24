@@ -11,14 +11,66 @@
 #include <lispb/tokens.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
 namespace lispb {
-void ModuleLookups::reserve_modules(std::size_t count) {
-    module_import_spans_.reserve(count);
-    module_macro_spans_.reserve(count);
+namespace {
+auto check_macro_signature(Diagnostics& diagnostics,
+                           Sources const& sources,
+                           Tokens const& tokens,
+                           Forms const& forms,
+                           FormId form,
+                           std::span<FormId const> children) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    auto const parameter_list{children[2]};
+    if (parameter_list.kind() != FormKind::List) {
+        return diagnostics.add<DiagnosticKind::ExpectedDefmacroNameParametersExpression>(
+            forms.token_span(tokens, form));
+    }
+
+    auto const keyword{tokens.keyword(forms.token(children[1]))};
+    if (keyword && is_reserved_macro_name(*keyword)) {
+        return diagnostics.add<DiagnosticKind::InvalidMacroName>(forms.token_span(tokens, form));
+    }
+
+    auto const parameters{forms.children(parameter_list)};
+    auto const count{parameters.size()};
+    auto const parameter_name{
+        [&forms, &tokens](FormId parameter) { return tokens.text_id(forms.token(parameter)); }};
+
+    for (std::size_t i{}; i < count; ++i) {
+        auto const preceding{parameters.first(i)};
+        auto token{forms.token(parameters[i])};
+        auto word{tokens.keyword(token)};
+        if (word == LanguageKeyword::Rest) {
+            if (i + 2 != count) {
+                return diagnostics.add<DiagnosticKind::RestRequiresOneFinalParameter>(
+                    forms.token_span(tokens, form));
+            }
+
+            ++i;
+            token = forms.token(parameters[i]);
+            word = tokens.keyword(token);
+        }
+
+        auto const parameter{parameters[i]};
+        if (parameter.kind() != FormKind::Symbol || word == LanguageKeyword::Rest ||
+            std::ranges::contains(preceding, tokens.text_id(token), parameter_name)) {
+            return diagnostics.add<DiagnosticKind::InvalidOrDuplicateMacroParameter>(
+                forms.token_span(tokens, parameter));
+        }
+
+        RETURN_IF_ERROR(
+            forms.identifier(diagnostics, sources, tokens, parameter, "macro parameter"));
+    }
+
+    return {};
+}
 }
 
 void ModuleLookups::begin_module_imports() {
@@ -34,34 +86,6 @@ void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
     imports = declaration_range(imports.offset, import_providers_.size());
 }
 
-void ModuleLookups::reserve_macros(std::size_t count) {
-    macro_names_.reserve(count);
-    macro_forms_.reserve(count);
-}
-
-void ModuleLookups::begin_module_macros() {
-    auto const start{macro_names_.size()};
-    module_macro_spans_.push_back(declaration_range(start, start));
-}
-
-auto ModuleLookups::bind_macro(Diagnostics& diagnostics,
-                               Tokens const& tokens,
-                               Forms const& forms,
-                               StringId name,
-                               FormId form) -> DiagnosticId {
-    auto& macros{module_macro_spans_.back()};
-    auto const registered{std::span{macro_names_}.subspan(macros.offset, macros.count)};
-    if (std::ranges::contains(registered, name)) {
-        return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(tokens, form),
-                                                                 diagnostics.strings().view(name));
-    }
-
-    macro_names_.push_back(name);
-    macro_forms_.push_back(form);
-    macros = declaration_range(macros.offset, macro_names_.size());
-    return {};
-}
-
 auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
     -> std::optional<std::size_t> {
     auto const count{declaration_count()};
@@ -74,61 +98,18 @@ auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
     return {};
 }
 
-auto ModuleLookups::lookup_local_macro(ModuleId module, StringId name) const
-    -> std::optional<std::size_t> {
-    auto const macros{module_macro_spans_[module.value]};
-    auto const end{macros.end()};
-    for (auto row{macros.offset}; row < end; ++row) {
-        if (macro_names_[row] == name) {
-            return row;
-        }
-    }
-
-    return {};
-}
-
-auto ModuleLookups::has_local(ModuleId module, StringId name) const -> bool {
-    return lookup_local_macro(module, name) || lookup_local(module, name);
-}
-
-auto ModuleLookups::lookup_import(Tokens const& tokens,
-                                  ModuleId consumer_module,
-                                  StringId name) const -> std::optional<ModuleId> {
-    auto const imports{module_import_spans_[consumer_module.value]};
-    auto const end{imports.end()};
-    for (auto row{imports.offset}; row < end; ++row) {
-        if (tokens.text_id(import_name_tokens_[row]) == name) {
-            return import_providers_[row];
-        }
-    }
-
-    return {};
-}
-
 auto ModuleLookups::lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
     -> std::optional<std::size_t> {
     if (auto local{lookup_local(consumer_module, name)}) {
         return local;
     }
 
-    auto const provider{lookup_import(tokens, consumer_module, name)};
-    if (provider && !lookup_local_macro(consumer_module, name)) {
-        return lookup_local(*provider, name);
-    }
-
-    return {};
-}
-
-auto ModuleLookups::lookup_macro(Tokens const& tokens,
-                                 ModuleId consumer_module,
-                                 StringId name) const -> std::optional<std::size_t> {
-    if (auto local{lookup_local_macro(consumer_module, name)}) {
-        return local;
-    }
-
-    auto const provider{lookup_import(tokens, consumer_module, name)};
-    if (provider) {
-        return lookup_local_macro(*provider, name);
+    auto const imports{module_import_spans_[consumer_module.value]};
+    auto const end{imports.end()};
+    for (auto row{imports.offset}; row < end; ++row) {
+        if (tokens.text_id(import_name_tokens_[row]) == name) {
+            return lookup_local(import_providers_[row], name);
+        }
     }
 
     return {};
@@ -147,16 +128,14 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
             auto const provider{import_providers_[i]};
             auto const span{tokens.span(import_name_tokens_[i])};
             auto const name{tokens.text_id(import_name_tokens_[i])};
-            auto const owner{has_local(consumer, name) ? consumer
-                                                       : *lookup_import(tokens, consumer, name)};
-
-            if (owner != provider) {
-                return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, strings.view(name));
-            }
-
-            if (!has_local(provider, name)) {
+            auto const row{lookup(tokens, consumer, name)};
+            if (!row) {
                 return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
                     span, strings.view(module_names[provider.value]), strings.view(name));
+            }
+
+            if (owner_module(*row) != provider) {
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, strings.view(name));
             }
         }
     }
@@ -168,7 +147,8 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                                      Sources const& sources,
                                      Tokens const& tokens,
                                      Forms const& forms,
-                                     std::span<FormSpan const> root_form_spans) -> DiagnosticId {
+                                     std::span<FormSpan const> root_form_spans,
+                                     bool macros_only) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const module_count{root_form_spans.size()};
@@ -177,23 +157,27 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
         for (auto form : forms.ids(root_form_spans[module_index])) {
             auto const children{form.kind() == FormKind::List ? forms.children(form)
                                                               : std::span<FormId const>{}};
-            if (children.empty() || children.front().kind() != FormKind::Symbol) {
-                return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
-                    forms.token_span(tokens, form), std::string_view{});
+            auto const has_head{!children.empty() && children.front().kind() == FormKind::Symbol};
+            auto const word{has_head ? tokens.keyword(forms.token(children.front()))
+                                     : std::nullopt};
+            if (macros_only && word != LanguageKeyword::Macro) {
+                continue;
             }
 
-            auto const head{forms.token(children.front())};
-            auto const word{tokens.keyword(head)};
-            auto const definition{word == LanguageKeyword::Definition};
-            if (definition) {
-                if (children.size() != 3 || children[1].kind() != FormKind::Symbol) {
+            auto const binding{macros_only || word == LanguageKeyword::Definition};
+            if (binding) {
+                auto const expected{macros_only ? 4u : 3u};
+                if (children.size() != expected || children[1].kind() != FormKind::Symbol) {
                     return diagnostics.add<DiagnosticKind::InvalidBindingDeclaration>(
                         forms.token_span(tokens, form));
                 }
             } else {
                 if (!word || !is_declaration_form(*word) || children.size() < 2) {
+                    auto const head{
+                        has_head ? tokens.text(sources.strings(), forms.token(children.front()))
+                                 : std::string_view{}};
                     return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
-                        forms.token_span(tokens, form), tokens.text(sources.strings(), head));
+                        forms.token_span(tokens, form), head);
                 }
 
                 if (!is_type_declaration(*word)) {
@@ -205,10 +189,15 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                                        sources,
                                        tokens,
                                        children[1],
-                                       definition ? "binding" : "declaration name")};
+                                       binding ? "binding" : "declaration name")};
             RETURN_IF_ERROR(name);
 
-            if (has_local(owner, *name)) {
+            if (macros_only) {
+                RETURN_IF_ERROR(
+                    check_macro_signature(diagnostics, sources, tokens, forms, form, children));
+            }
+
+            if (lookup_local(owner, *name)) {
                 return diagnostics.add<DiagnosticKind::DuplicateBinding>(
                     forms.span(tokens, form), diagnostics.strings().view(*name));
             }

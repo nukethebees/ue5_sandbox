@@ -14,27 +14,16 @@
 namespace lispb {
 class ModuleLookups {
   public:
-    void reserve_modules(std::size_t count);
     void begin_module_imports();
     void add_import(ModuleId provider, TokenId name_token);
-
-    void reserve_macros(std::size_t count);
-    void begin_module_macros();
-    auto bind_macro(Diagnostics& diagnostics,
-                    Tokens const& tokens,
-                    Forms const& forms,
-                    StringId name,
-                    FormId form) -> DiagnosticId;
-    auto macro_forms() const -> std::span<FormId const> { return macro_forms_; }
 
     auto register_symbols(Diagnostics& diagnostics,
                           Sources const& sources,
                           Tokens const& tokens,
                           Forms const& forms,
-                          std::span<FormSpan const> root_form_spans) -> DiagnosticId;
+                          std::span<FormSpan const> root_form_spans,
+                          bool macros_only) -> DiagnosticId;
     auto lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
-        -> std::optional<std::size_t>;
-    auto lookup_macro(Tokens const& tokens, ModuleId consumer_module, StringId name) const
         -> std::optional<std::size_t>;
     auto check_imports(Diagnostics& diagnostics,
                        Tokens const& tokens,
@@ -50,10 +39,6 @@ class ModuleLookups {
 
   private:
     auto lookup_local(ModuleId owner_module, StringId name) const -> std::optional<std::size_t>;
-    auto lookup_local_macro(ModuleId module, StringId name) const -> std::optional<std::size_t>;
-    auto has_local(ModuleId module, StringId name) const -> bool;
-    auto lookup_import(Tokens const& tokens, ModuleId consumer_module, StringId name) const
-        -> std::optional<ModuleId>;
 
     std::vector<ModuleId> owner_modules_;
     std::vector<StringId> names_;
@@ -63,9 +48,5 @@ class ModuleLookups {
     std::vector<ioj::IndexSpan> module_import_spans_;
     std::vector<ModuleId> import_providers_;
     std::vector<TokenId> import_name_tokens_;
-
-    std::vector<ioj::IndexSpan> module_macro_spans_;
-    std::vector<StringId> macro_names_;
-    std::vector<FormId> macro_forms_;
 };
 }

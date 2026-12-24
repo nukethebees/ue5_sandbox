@@ -21,98 +21,9 @@
 
 namespace lispb {
 
-auto MacroEvaluator::validate_macro(FormId form, std::span<FormId const> children) const
-    -> DiagnosticId {
+auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans,
+                            ModuleLookups const& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
-
-    auto const parameter_list{children[2]};
-    if (parameter_list.kind() != FormKind::List) {
-        return diagnostics_.add<DiagnosticKind::ExpectedDefmacroNameParametersExpression>(
-            forms_.token_span(tokens_, form));
-    }
-
-    auto const keyword{tokens_.keyword(forms_.token(children[1]))};
-    if (keyword && is_reserved_macro_name(*keyword)) {
-        return diagnostics_.add<DiagnosticKind::InvalidMacroName>(forms_.token_span(tokens_, form));
-    }
-
-    auto const parameters{forms_.children(parameter_list)};
-    auto const count{parameters.size()};
-    auto const parameter_name{
-        [this](FormId parameter) { return tokens_.text_id(forms_.token(parameter)); }};
-
-    for (std::size_t i{}; i < count; ++i) {
-        auto const preceding{parameters.first(i)};
-        auto token{forms_.token(parameters[i])};
-        auto word{tokens_.keyword(token)};
-        if (word == LanguageKeyword::Rest) {
-            if (i + 2 != count) {
-                return diagnostics_.add<DiagnosticKind::RestRequiresOneFinalParameter>(
-                    forms_.token_span(tokens_, form));
-            }
-
-            ++i;
-            token = forms_.token(parameters[i]);
-            word = tokens_.keyword(token);
-        }
-
-        auto const parameter{parameters[i]};
-        if (parameter.kind() != FormKind::Symbol || word == LanguageKeyword::Rest ||
-            std::ranges::contains(preceding, tokens_.text_id(token), parameter_name)) {
-            return diagnostics_.add<DiagnosticKind::InvalidOrDuplicateMacroParameter>(
-                forms_.token_span(tokens_, parameter));
-        }
-
-        RETURN_IF_ERROR(
-            forms_.identifier(diagnostics_, sources_, tokens_, parameter, "macro parameter"));
-    }
-
-    return {};
-}
-
-auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
-                                 ModuleLookups& module_lookups) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    std::size_t total{};
-    for (auto root_form_span : root_form_spans) {
-        for (auto form : forms_.ids(root_form_span)) {
-            if (forms_.head_keyword(tokens_, form) == LanguageKeyword::Macro) {
-                ++total;
-            }
-        }
-    }
-
-    module_lookups.reserve_macros(total);
-    for (auto root_form_span : root_form_spans) {
-        module_lookups.begin_module_macros();
-        for (auto form : forms_.ids(root_form_span)) {
-            if (forms_.head_keyword(tokens_, form) != LanguageKeyword::Macro) {
-                continue;
-            }
-
-            auto const children{forms_.children(form)};
-            if (children.size() != 4 || children[1].kind() != FormKind::Symbol) {
-                return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
-                    forms_.token_span(tokens_, form));
-            }
-
-            auto name{forms_.identifier(diagnostics_, sources_, tokens_, children[1], "binding")};
-            RETURN_IF_ERROR(name);
-            RETURN_IF_ERROR(validate_macro(form, children));
-
-            RETURN_IF_ERROR(module_lookups.bind_macro(diagnostics_, tokens_, forms_, *name, form));
-        }
-    }
-
-    return {};
-}
-
-auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans, ModuleLookups& module_lookups)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    RETURN_IF_ERROR(bind_macros(root_form_spans, module_lookups));
 
     std::vector<FormId> expanded_ids;
     for (auto& root_form_span : root_form_spans) {
@@ -531,13 +442,13 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
 
         auto const name{tokens_.text_id(head_token)};
         ModuleId const module{tokens_.span(head_token).file};
-        auto const row{module_lookups.lookup_macro(tokens_, module, name)};
+        auto const row{module_lookups.lookup(tokens_, module, name)};
         if (!row) {
             return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
         }
 
         ASSIGN_OR_RETURN(form,
-                         evaluate_macro(form, name, module_lookups.macro_forms()[*row], trace));
+                         evaluate_macro(form, name, module_lookups.declaration_form(*row), trace));
         authored_root = false;
         ++depth;
     }

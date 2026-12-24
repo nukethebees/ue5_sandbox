@@ -69,7 +69,6 @@ auto Compiler::process_imports(Tokens const& tokens,
                                ModuleLookups& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    module_lookups.reserve_modules(root_form_spans.size());
     for (auto& root_form_span : root_form_spans) {
         module_lookups.begin_module_imports();
         for (auto root : forms.ids(root_form_span)) {
@@ -142,12 +141,14 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     ModuleLookups module_lookups;
     RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, module_lookups));
+    RETURN_IF_ERROR(module_lookups.register_symbols(
+        diagnostics_, sources_, tokens, forms, root_form_spans, true));
 
     RETURN_IF_ERROR((MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, module_lookups)));
 
-    RETURN_IF_ERROR(
-        module_lookups.register_symbols(diagnostics_, sources_, tokens, forms, root_form_spans));
+    RETURN_IF_ERROR(module_lookups.register_symbols(
+        diagnostics_, sources_, tokens, forms, root_form_spans, false));
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));
 
     Interpreter interpreter{diagnostics_, tokens, forms, module_lookups};

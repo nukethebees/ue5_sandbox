@@ -24,8 +24,8 @@ class MacroEvaluator {
         , forms_{forms}
         , expansions_{expansions} {}
 
-    [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans, ModuleLookups& module_lookups)
-        -> DiagnosticId;
+    [[nodiscard]] auto expand(std::span<FormSpan> root_form_spans,
+                              ModuleLookups const& module_lookups) -> DiagnosticId;
 
   private:
     struct Binding {
@@ -33,9 +33,6 @@ class MacroEvaluator {
         FormId form;
     };
 
-    auto validate_macro(FormId form, std::span<FormId const> children) const -> DiagnosticId;
-    auto bind_macros(std::span<FormSpan const> root_form_spans, ModuleLookups& module_lookups)
-        -> DiagnosticId;
     auto expand_form(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
