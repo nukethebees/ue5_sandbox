@@ -515,8 +515,8 @@ struct Flag : ioj::PackedValueBase<Flag, ioj::PackedStorage<std::uint8_t, 2>{}> 
         return extract<decltype(kind_layout)>();
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && (extract<decltype(kind_layout)>() == FlagKind::Off ||
-                                    extract<decltype(kind_layout)>() == FlagKind::On);
+        return Base::is_valid() && (extract<decltype(kind_layout)>() >= FlagKind::Off &&
+                                    extract<decltype(kind_layout)>() <= FlagKind::On);
     }
     [[nodiscard]] static constexpr Flag make_off() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::Off));
