@@ -102,8 +102,7 @@ class PackedEmitter : public CppIRBuilder {
         if (!factories(type_, "", selection)) {
             constructor("", selection);
         }
-        comparison(!scalar_owner() ||
-                   !graph_.integer_scalars().signedness[type_.integer_scalar().value()]);
+        comparison(!graph_.is_signed_integer(type_));
 
         Nodes members{access()};
         members.append_range(metadata_);
@@ -170,10 +169,7 @@ class PackedEmitter : public CppIRBuilder {
         if (composite(logical.kind())) {
             return type("storage_type");
         }
-        return std_types().integer(
-            graph_.bit_width(logical),
-            logical.kind() == K::IntegerScalar &&
-                graph_.integer_scalars().signedness[logical.integer_scalar().value()]);
+        return std_types().integer(graph_.bit_width(logical), graph_.is_signed_integer(logical));
     }
 
     auto text(std::string_view value) -> StringId { return store_text(value); }
@@ -302,13 +298,11 @@ class PackedEmitter : public CppIRBuilder {
 
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
-        bool signedness{};
 
         if (logical.kind() == TypeKind::IntegerScalar) {
             auto const row{logical.integer_scalar().value()};
             minimum = graph_.integer_scalars().minimum_value[row];
             maximum = graph_.integer_scalars().maximum_value[row];
-            signedness = graph_.integer_scalars().signedness[row] != 0;
         } else if (logical.kind() == TypeKind::Enumeration) {
             if (context_.output.representation(logical).type == CppTypeId{}) {
                 if (auto const range{graph_.enums().contiguous[logical.enumeration().value()]}) {
@@ -319,7 +313,8 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         auto initializer{init_list({})};
-        auto const [physical_min, physical_max]{integer_range(bits, signedness)};
+        auto const [physical_min,
+                    physical_max]{integer_range(bits, graph_.is_signed_integer(logical))};
         auto const lower{minimum.value_or(physical_min)};
         auto const upper{maximum.value_or(physical_max)};
         if (!raw_bits && (lower != physical_min || upper != physical_max)) {
@@ -462,7 +457,7 @@ class PackedEmitter : public CppIRBuilder {
         if (scalar.kind() == TypeKind::IntegerScalar) {
             auto const& scalars{graph_.integer_scalars()};
             auto const row{scalar.integer_scalar().value()};
-            auto const signedness{scalars.signedness[row] != 0};
+            auto const signedness{graph_.is_signed_integer(scalar)};
 
             auto const mapped{context_.output.mapped(scalar)
                                   ? fixed_width_integer(context_.spelling(scalar))
@@ -587,8 +582,7 @@ class PackedEmitter : public CppIRBuilder {
                 width = binary(BinaryOperator::LessEqual,
                                call(std_types().to_underlying, {value()}),
                                member_access(named(layout), "value_mask"));
-            } else if (logical.kind() == K::IntegerScalar &&
-                       graph_.integer_scalars().signedness[logical.integer_scalar().value()]) {
+            } else if (graph_.is_signed_integer(logical)) {
                 width =
                     binary(BinaryOperator::Equal, extract(layout, pack(layout, value())), value());
             } else {

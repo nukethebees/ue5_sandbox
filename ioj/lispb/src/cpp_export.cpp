@@ -50,8 +50,7 @@ auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types,
     if (integer.is_valid()) {
         return id.kind() == TypeKind::IntegerScalar &&
                graph.bit_width(id) <= bit_count(integer.width()) &&
-               integer.is_signed() ==
-                   (graph.integer_scalars().signedness[id.integer_scalar().value()] != 0);
+               integer.is_signed() == graph.is_signed_integer(id);
     }
 
     if (name == "float" || name == "double") {
