@@ -62,7 +62,6 @@ class Interpreter {
         ValueId value{};
     };
 
-    auto evaluate_definitions() -> DiagnosticId;
     auto resolve(std::size_t row) -> ErrorOr<ValueId>;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto spelling(ValueId id) const -> std::string;

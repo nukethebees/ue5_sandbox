@@ -47,7 +47,12 @@ auto Interpreter::run(Sources const& sources,
         diagnostics_, sources, tokens_, forms_, module_lookups_, *this, graph, requests};
 
     RETURN_IF_ERROR(analysis.bind_definitions(root_form_spans, module_lookups_));
-    RETURN_IF_ERROR(evaluate_definitions());
+
+    auto const definition_count{module_lookups_.declaration_forms.size()};
+    definitions_.resize(definition_count);
+    for (std::size_t row{}; row < definition_count; ++row) {
+        RETURN_IF_ERROR(resolve(row));
+    }
 
     for (std::uint32_t module_index{}; module_index < root_form_spans.size(); ++module_index) {
         RETURN_IF_ERROR(analysis.bind_module(
@@ -57,18 +62,6 @@ auto Interpreter::run(Sources const& sources,
     RETURN_IF_ERROR(module_lookups_.check_imports(diagnostics_, tokens_, module_names));
 
     return analysis.analyze(root_form_spans, exports, exprs);
-}
-
-auto Interpreter::evaluate_definitions() -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto const count{module_lookups_.declaration_forms.size()};
-    definitions_.resize(count);
-    for (std::size_t row{}; row < count; ++row) {
-        RETURN_IF_ERROR(resolve(row));
-    }
-
-    return {};
 }
 
 auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {
