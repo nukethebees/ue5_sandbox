@@ -234,10 +234,8 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                (extract<decltype(kind_layout)>() == LoopControl::Launch ||
-                ((extract<decltype(kind_layout)>() == LoopControl::ReturnToMainMenu ||
-                  extract<decltype(kind_layout)>() == LoopControl::Quit ||
-                  extract<decltype(kind_layout)>() == LoopControl::Ready ||
-                  extract<decltype(kind_layout)>() == LoopControl::Completed) &&
+                (extract<decltype(kind_layout)>() >= LoopControl::ReturnToMainMenu &&
+                 extract<decltype(kind_layout)>() <= LoopControl::Completed &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
                 extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu ||
                 (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&

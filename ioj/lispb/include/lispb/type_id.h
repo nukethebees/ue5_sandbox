@@ -116,18 +116,10 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               (((extract<decltype(kind_layout)>() == TypeKind::Boolean ||
-                  extract<decltype(kind_layout)>() == TypeKind::Macro ||
-                  extract<decltype(kind_layout)>() == TypeKind::ExportCpp ||
-                  extract<decltype(kind_layout)>() == TypeKind::ExportS7) &&
+               ((extract<decltype(kind_layout)>() <= TypeKind::ExportS7 &&
                  extract<ioj::PackedField<storage_type, storage_type, 0, 24>>() == 0) ||
-                (extract<decltype(kind_layout)>() == TypeKind::FloatingPoint ||
-                 extract<decltype(kind_layout)>() == TypeKind::Enumeration ||
-                 extract<decltype(kind_layout)>() == TypeKind::IntegerScalar ||
-                 extract<decltype(kind_layout)>() == TypeKind::Record ||
-                 extract<decltype(kind_layout)>() == TypeKind::Table ||
-                 extract<decltype(kind_layout)>() == TypeKind::TaggedUnion ||
-                 extract<decltype(kind_layout)>() == TypeKind::EnumArray));
+                (extract<decltype(kind_layout)>() >= TypeKind::FloatingPoint &&
+                 extract<decltype(kind_layout)>() <= TypeKind::EnumArray));
     }
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
