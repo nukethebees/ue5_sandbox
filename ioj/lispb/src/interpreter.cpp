@@ -48,7 +48,7 @@ auto Interpreter::run(Sources const& sources,
 
     RETURN_IF_ERROR(analysis.bind_definitions(root_form_spans, module_lookups_));
 
-    auto const definition_count{module_lookups_.declaration_forms.size()};
+    auto const definition_count{module_lookups_.declaration_count()};
     definitions_.resize(definition_count);
     for (std::size_t row{}; row < definition_count; ++row) {
         RETURN_IF_ERROR(resolve(row));
@@ -67,13 +67,13 @@ auto Interpreter::run(Sources const& sources,
 auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
-    auto& definition{definitions_[module_lookups_.kind_payload_indices[row]]};
-    auto const declaration{module_lookups_.declaration_forms[row]};
+    auto& definition{definitions_[module_lookups_.kind_payload_index(row)]};
+    auto const declaration{module_lookups_.declaration_form(row)};
     auto const expression{forms_.child(declaration, 2)};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(tokens_, expression),
-            diagnostics_.strings().view(module_lookups_.names[row])));
+            diagnostics_.strings().view(module_lookups_.name(row))));
     }
 
     if (definition.state == DefinitionState::pending) {
@@ -226,7 +226,7 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
             auto const name{tokens_.text_id(token)};
             ModuleId const module{tokens_.span(token).file};
             auto const row{module_lookups_.lookup(tokens_, module, name)};
-            if (row && module_lookups_.declaration_kinds[*row] == LanguageKeyword::Definition) {
+            if (row && module_lookups_.declaration_kind(*row) == LanguageKeyword::Definition) {
                 return resolve(*row);
             }
 

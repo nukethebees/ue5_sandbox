@@ -13,7 +13,8 @@
 #include <vector>
 
 namespace lispb {
-struct ModuleLookups {
+class ModuleLookups {
+  public:
     auto bind(Diagnostics& diagnostics,
               Tokens const& tokens,
               Forms const& forms,
@@ -30,11 +31,16 @@ struct ModuleLookups {
                        Tokens const& tokens,
                        std::span<StringId const> module_names) const -> DiagnosticId;
 
-    std::vector<ModuleId> owner_modules;
-    std::vector<StringId> names;
-    std::vector<FormId> declaration_forms;
-    std::vector<LanguageKeyword> declaration_kinds;
-    std::vector<std::uint32_t> kind_payload_indices;
+    auto declaration_count() const -> std::size_t { return names_.size(); }
+    auto owner_module(std::size_t row) const -> ModuleId { return owner_modules_[row]; }
+    auto name(std::size_t row) const -> StringId { return names_[row]; }
+    auto declaration_form(std::size_t row) const -> FormId { return declaration_forms_[row]; }
+    auto declaration_kind(std::size_t row) const -> LanguageKeyword {
+        return declaration_kinds_[row];
+    }
+    auto kind_payload_index(std::size_t row) const -> std::uint32_t {
+        return kind_payload_indices_[row];
+    }
 
     std::vector<ioj::IndexSpan> module_macro_spans;
     std::vector<StringId> macro_names;
@@ -50,5 +56,11 @@ struct ModuleLookups {
     auto has_local(ModuleId module, StringId name) const -> bool;
     auto lookup_import(Tokens const& tokens, ModuleId consumer_module, StringId name) const
         -> std::optional<ModuleId>;
+
+    std::vector<ModuleId> owner_modules_;
+    std::vector<StringId> names_;
+    std::vector<FormId> declaration_forms_;
+    std::vector<LanguageKeyword> declaration_kinds_;
+    std::vector<std::uint32_t> kind_payload_indices_;
 };
 }

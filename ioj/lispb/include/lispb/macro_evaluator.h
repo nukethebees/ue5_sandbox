@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace lispb {
-struct ModuleLookups;
+class ModuleLookups;
 
 class MacroEvaluator {
   public:

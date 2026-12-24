@@ -24,7 +24,7 @@
 namespace lispb {
 class Exprs;
 class Interpreter;
-struct ModuleLookups;
+class ModuleLookups;
 struct S7Exports;
 
 struct SemanticAnalyzer {

@@ -9,9 +9,9 @@
 namespace lispb {
 auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
     -> std::optional<std::size_t> {
-    auto const count{names.size()};
+    auto const count{declaration_count()};
     for (std::size_t row{}; row < count; ++row) {
-        if (names[row] == name && owner_modules[row] == owner_module) {
+        if (names_[row] == name && owner_modules_[row] == owner_module) {
             return row;
         }
     }
@@ -122,11 +122,11 @@ auto ModuleLookups::bind(Diagnostics& diagnostics,
             forms.span(tokens, declaration_form), diagnostics.strings().view(name));
     }
 
-    owner_modules.push_back(owner_module);
-    names.push_back(name);
-    declaration_forms.push_back(declaration_form);
-    declaration_kinds.push_back(declaration_kind);
-    kind_payload_indices.push_back(kind_payload_index);
+    owner_modules_.push_back(owner_module);
+    names_.push_back(name);
+    declaration_forms_.push_back(declaration_form);
+    declaration_kinds_.push_back(declaration_kind);
+    kind_payload_indices_.push_back(kind_payload_index);
     return {};
 }
 }

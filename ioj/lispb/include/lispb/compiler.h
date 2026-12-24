@@ -12,7 +12,7 @@
 #include <span>
 
 namespace lispb {
-struct ModuleLookups;
+class ModuleLookups;
 
 class Compiler {
   public:

@@ -949,14 +949,14 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     auto name{symbol(form, use == TypeUse::operand ? "type reference" : "exported type")};
     RETURN_IF_ERROR(name);
     auto const row{module_lookups_.lookup(tokens_, module_, *name)};
-    if (!row || !is_type_declaration(module_lookups_.declaration_kinds[*row])) {
+    if (!row || !is_type_declaration(module_lookups_.declaration_kind(*row))) {
         return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms_.token_span(tokens_, form), sources_.strings().view(*name)));
     }
 
-    auto const kind{type_kind(module_lookups_.declaration_kinds[*row])};
+    auto const kind{type_kind(module_lookups_.declaration_kind(*row))};
     return ok<Result>(
-        TypeGraph::declaration_id(kind, TypeLocalIdx{module_lookups_.kind_payload_indices[*row]}));
+        TypeGraph::declaration_id(kind, TypeLocalIdx{module_lookups_.kind_payload_index(*row)}));
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
@@ -1060,19 +1060,19 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
     graph_.names_[TypeKind::ExportCpp][0] = sources_.strings().intern("export-cpp");
     graph_.names_[TypeKind::ExportS7][0] = sources_.strings().intern("export-s7");
 
-    auto const count{module_lookups_.declaration_kinds.size()};
+    auto const count{module_lookups_.declaration_count()};
     for (std::size_t row{}; row < count; ++row) {
-        auto const word{module_lookups_.declaration_kinds[row]};
+        auto const word{module_lookups_.declaration_kind(row)};
         if (!is_type_declaration(word)) {
             continue;
         }
 
-        auto const index{module_lookups_.kind_payload_indices[row]};
+        auto const index{module_lookups_.kind_payload_index(row)};
         auto const type{TypeGraph::declaration_id(type_kind(word), TypeLocalIdx{index})};
-        module_ = module_lookups_.owner_modules[row];
+        module_ = module_lookups_.owner_module(row);
         assert(index < graph_.names_[type.kind()].size());
-        graph_.names_[type.kind()][index] = module_lookups_.names[row];
-        RETURN_IF_ERROR(analyze_declaration(type, {module_lookups_.declaration_forms[row], word}));
+        graph_.names_[type.kind()][index] = module_lookups_.name(row);
+        RETURN_IF_ERROR(analyze_declaration(type, {module_lookups_.declaration_form(row), word}));
     }
 
     RETURN_IF_ERROR(finalize());
