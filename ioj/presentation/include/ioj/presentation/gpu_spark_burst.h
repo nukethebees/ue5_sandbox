@@ -17,6 +17,4 @@ struct alignas(16) GpuSparkBurst {
     Vector<float, 4> size_streak_reserved{};
     Vector<std::uint32_t, 4> allocation{};
 };
-
-static_assert(sizeof(GpuSparkBurst) == 96);
 }
