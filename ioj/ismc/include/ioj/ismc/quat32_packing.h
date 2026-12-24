@@ -70,6 +70,4 @@ inline constexpr float rotation_error_chord{0.006f};
     return quaternion;
 }
 
-static_assert(sizeof(Quat32) == 4);
-
 }

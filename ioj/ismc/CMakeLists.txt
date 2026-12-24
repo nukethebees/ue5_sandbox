@@ -6,6 +6,7 @@ target_sources(ioj
   PRIVATE
     src/packing.cpp
     src/packing_scalar.cpp
+    src/transform_check.cpp
 )
 
 set_source_files_properties(src/packing.cpp src/packing_scalar.cpp
