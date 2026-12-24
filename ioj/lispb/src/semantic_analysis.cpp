@@ -189,8 +189,8 @@ auto SemanticAnalyzer::analyze_initializer(FormId form) -> ErrorOr<Initializer> 
 
     auto id_result{interpreter_.eval(form)};
     RETURN_IF_ERROR(id_result);
-    auto const id{*id_result};
 
+    auto const id{interpreter_.exprs.get_value(*id_result)};
     switch (id.kind()) {
         case ExprKind::IntegerLiteral:
             return ok<Result>(

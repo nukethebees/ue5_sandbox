@@ -121,7 +121,8 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
 
         auto id_result{interpreter_.eval(operand)};
         RETURN_IF_ERROR(id_result);
-        auto const id{*id_result};
+
+        auto const id{interpreter_.exprs.get_value(*id_result)};
         if (interpreter_.exprs.is_float(id)) {
             auto& values{exports.bounds.float64_values};
             auto const index{static_cast<std::uint32_t>(values.size())};
@@ -252,16 +253,18 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             auto const operand{forms_.children(child)[1]};
             switch (*key) {
                 case P::Form: {
-                    auto value{interpreter_.eval(operand)};
-                    RETURN_IF_ERROR(value);
-                    if (value->kind() != ExprKind::Syntax) {
+                    auto id_result{interpreter_.eval(operand)};
+                    RETURN_IF_ERROR(id_result);
+
+                    auto const value{interpreter_.exprs.get_value(*id_result)};
+                    if (value.kind() != ExprKind::Syntax) {
                         return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
                             forms_.token_span(tokens_, operand),
                             "S7 form",
                             tokens_.text_id(forms_.token(operand)));
                     }
 
-                    auto style{keyword(interpreter_.exprs.quoted(*value), "S7 form", is_s7_form)};
+                    auto style{keyword(interpreter_.exprs.quoted(value), "S7 form", is_s7_form)};
                     RETURN_IF_ERROR(style);
                     exports.flags[row].set_positional(*style == P::Positional);
                     break;

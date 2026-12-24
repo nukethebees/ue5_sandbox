@@ -190,7 +190,8 @@ auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<Sign
 
     auto id_result{eval(form)};
     RETURN_IF_ERROR(id_result);
-    auto id = *id_result;
+
+    auto const id{exprs.get_value(*id_result)};
     if (id.kind() == ExprKind::Float32Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
             forms_.span(tokens_, form), purpose, exprs.float32(id)));
@@ -381,7 +382,8 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
 
     auto evaluate_result2{eval(operands.front())};
     RETURN_IF_ERROR(evaluate_result2);
-    auto first = *evaluate_result2;
+
+    auto const first{exprs.get_value(*evaluate_result2)};
     auto type = first.kind();
 
     if (exprs.is_float(first)) {
@@ -396,7 +398,8 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
             for (auto const operand : operands.subspan(1)) {
                 auto evaluate_result{eval(operand)};
                 RETURN_IF_ERROR(evaluate_result);
-                auto const rhs{*evaluate_result};
+
+                auto const rhs{exprs.get_value(*evaluate_result)};
                 if (rhs.kind() != type) {
                     return err<Result>(incompatible(rhs));
                 }
@@ -467,7 +470,8 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
     for (auto const operand : operands.subspan(1)) {
         auto evaluate_result3{eval(operand)};
         RETURN_IF_ERROR(evaluate_result3);
-        auto const rhs{*evaluate_result3};
+
+        auto const rhs{exprs.get_value(*evaluate_result3)};
         if (rhs.kind() != type) {
             return err<Result>(incompatible(rhs));
         }
@@ -514,7 +518,8 @@ auto Interpreter::boolean(FormId const form, std::string_view const purpose) -> 
 
     auto id_result{eval(form)};
     RETURN_IF_ERROR(id_result);
-    auto const id{*id_result};
+
+    auto const id{exprs.get_value(*id_result)};
     if (id.kind() != ExprKind::BooleanLiteral) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(
             forms_.span(tokens_, form), purpose));
