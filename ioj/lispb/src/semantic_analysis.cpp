@@ -3,6 +3,7 @@
 #include "interpreter.h"
 #include "property.h"
 #include "semantic_columns.h"
+#include <ioj/require.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -226,6 +227,7 @@ auto SemanticAnalyzer::analyze_initializer(FormId form) -> ErrorOr<Initializer> 
 
             break;
         case ValueKind::String:
+        case ValueKind::Type:
             break;
     }
 
@@ -822,56 +824,36 @@ auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, FormId form) -> Diagn
     return {};
 }
 
-auto SemanticAnalyzer::analyze_declaration(TypeId type, FormId form, P kind) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_floating_point(TypeId type, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    switch (kind) {
-        default:
-            std::unreachable();
-        case P::Enum:
-            return analyze_enum(type, form, type, graph_.enums_.enumerator_name.size());
-        case P::EnumArray:
-            assert(graph_.enum_arrays_.index_type.size() == type.enum_array().value());
-            assert(graph_.enum_arrays_.value_type.size() == type.enum_array().value());
-            return analyze_enum_array(form);
-        case P::FloatingPoint: {
-            std::optional<P> value;
-            for (auto child : forms_.children(form).subspan(2)) {
-                if (property_keyword(tokens_, forms_, child) != P::Format) {
-                    return unexpected_child(diagnostics_, tokens_, forms_, child);
-                }
-                if (value) {
-                    return duplicate_property(diagnostics_, tokens_, forms_, child);
-                }
-
-                ASSIGN_OR_RETURN(value,
-                                 keyword(forms_.children(child)[1],
-                                         "floating-point format",
-                                         is_schema_float_format));
-            }
-
-            if (!value) {
-                return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
-                    forms_.token_span(tokens_, form), P::Format);
-            }
-
-            auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
-                                                         : FloatingPointFormat::Ieee754Binary64};
-            auto& bases{graph_.floating_point_base_types_};
-            assert(type.floating_point_scalar().value() == bases.size());
-            bases.push_back(TypeId::make_floating_point(base));
-            return {};
+    std::optional<P> value;
+    for (auto child : forms_.children(form).subspan(2)) {
+        if (property_keyword(tokens_, forms_, child) != P::Format) {
+            return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
-        case P::IntegerScalar:
-            return analyze_integer_scalar(type, form);
-        case P::Record:
-        case P::PackedRecord:
-            return analyze_record(type, form, kind == P::PackedRecord);
-        case P::TaggedUnion:
-            return analyze_tagged_union(type, form);
-        case P::Table:
-            return analyze_soa(type, form);
+
+        if (value) {
+            return duplicate_property(diagnostics_, tokens_, forms_, child);
+        }
+
+        ASSIGN_OR_RETURN(
+            value,
+            keyword(forms_.children(child)[1], "floating-point format", is_schema_float_format));
     }
+
+    if (!value) {
+        return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
+            forms_.token_span(tokens_, form), P::Format);
+    }
+
+    auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
+                                                 : FloatingPointFormat::Ieee754Binary64};
+    auto& bases{graph_.floating_point_base_types_};
+    ioj::require(type.floating_point_scalar().value() == bases.size(),
+                 "Floating-point scalars must be built in registration order");
+    bases.push_back(TypeId::make_floating_point(base));
+    return {};
 }
 
 auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
@@ -1083,8 +1065,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
         assert(index < graph_.names_[type.kind()].size());
         graph_.names_[type.kind()][index] = module_lookups_.name(row);
 
-        RETURN_IF_ERROR(analyze_declaration(
-            type, module_lookups_.declaration_form(row), module_lookups_.declaration_kind(row)));
+        RETURN_IF_ERROR(interpreter_.eval(module_lookups_.declaration_form(row), this, type));
     }
 
     RETURN_IF_ERROR(finalize());

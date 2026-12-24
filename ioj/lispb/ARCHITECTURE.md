@@ -10,10 +10,11 @@ flowchart LR
     Expansion --> Symbols["Append definitions and types after the macro rows"]
     Symbols --> Imports["Check imported names"]
     Imports --> Interpreter["Construct interpreter"]
-    Interpreter --> Evaluation["Evaluate value definitions"]
+    Interpreter --> Evaluation["Register macros in Exprs and evaluate definitions with Interpreter::eval"]
     Evaluation --> Registration["Register semantic types"]
-    Registration --> Types["Analyze declaration bodies and resolve type references"]
-    Types --> Order["Check aggregate cycles and compute widths"]
+    Registration --> Dispatch["Interpreter::eval dispatches registered declarations in row order"]
+    Dispatch --> Types["SemanticAnalyzer builders populate TypeGraph"]
+    Types --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
     Order --> Graph["TypeGraph with logical widths"]
     Graph --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
@@ -52,7 +53,7 @@ flowchart LR
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
 | Definitions | The interpreter indexes its cache by declaration row. Evaluate only definitions, resolving forward references recursively and caching the value of each definition's third child. |
 | Semantic type registration | The temporary `SemanticAnalyzer` records the `TypeId` returned by `TypeGraph` for each type row before analyzing any bodies. Macro and definition rows remain empty. Register each implicit tag enum immediately before its union. |
-| Semantic analysis | Analyze each type in its owner's module. Resolve names through declaration rows and their recorded type IDs. Consume properties and nested forms in context, evaluating operands directly into semantic storage. |
+| Semantic analysis | In declaration order, set the owner module and graph name, then pass the analyzer and registered `TypeId` to `Interpreter::eval`. It selects the analyzer's builder and returns the type on success. Builders resolve references through registered rows. Operand evaluation passes only the form, so nested declarations produce `UnknownEvaluationForm`. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each registered type has a name row in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
@@ -96,10 +97,15 @@ flowchart TD
         Imports -->|Success| Values["Interpreter"]
         Lookups -->|Read macros and definitions| Values
         Values --> Cache["Definition state and value by declaration row"]
-        Values -->|After evaluation| Analysis["Temporary SemanticAnalyzer"]
+        Values -->|After definitions| Analysis["Temporary SemanticAnalyzer"]
         Lookups -->|Read declarations| Analysis
         Analysis --> Types["Optional TypeId by declaration row"]
-        Analysis -->|Register types and analyze bodies| Graph["TypeGraph"]
+        Analysis -->|Declaration form, analyzer and TypeId| Eval["Interpreter::eval"]
+        Eval -->|Declaration keyword| Builders["SemanticAnalyzer builders"]
+        Builders -->|Operand form only| Eval
+        Values -->|Owns| Graph["TypeGraph"]
+        Analysis -->|Register and finalize types| Graph
+        Builders -->|Populate declarations| Graph
         Analysis --> Requests["Bound C++ requests"]
         Analysis --> S7["S7Exports"]
     end
@@ -157,11 +163,12 @@ flowchart LR
     B --> M["MacroEvaluator"]
     M --> F["Expanded FormId"]
     F --> T["Source span and expansion trace"]
-    F --> E["Interpreter"]
+    F --> E["Interpreter::eval"]
     E --> V["ValueId"]
     V -->|Scalar index| N["Typed payload and origin FormId"]
-    V -->|Syntax index| Q["Originating quote FormId"]
+    V -->|Inline syntax payload| Q["Originating quote FormId"]
     Q -->|Second child| Operand["Quoted operand FormId"]
+    V -->|Inline type payload| Type["Registered TypeId in the 32-bit index, no origin"]
 ```
 
 Template literals retain their token payloads and source spans. Each macro invocation searches

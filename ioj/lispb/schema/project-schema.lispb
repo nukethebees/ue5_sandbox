@@ -8,7 +8,8 @@
   (value float64)
   (value boolean)
   (value string)
-  (value syntax))
+  (value syntax)
+  (value type))
 (packed-record value-id (member index uint32) (member kind value-kind))
 
 (enum expr-kind :enum-array true (value macro) (value export-cpp) (value export-s7))

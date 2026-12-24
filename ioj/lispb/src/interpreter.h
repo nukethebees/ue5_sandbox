@@ -10,11 +10,13 @@
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
+#include <lispb/type_id.h>
 #include <lispb/value_id.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -22,6 +24,7 @@
 
 namespace lispb {
 class ModuleLookups;
+struct SemanticAnalyzer;
 
 class Interpreter {
   public:
@@ -31,7 +34,9 @@ class Interpreter {
                 ModuleLookups const& module_lookups);
 
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
-    auto eval(FormId form) -> ErrorOr<ValueId>;
+    auto eval(FormId form,
+              SemanticAnalyzer* analyzer = nullptr,
+              std::optional<TypeId> declared_type = {}) -> ErrorOr<ValueId>;
 
     auto origin(ValueId id) const -> FormId;
     auto integer(ValueId id) const -> SignedMagnitude;

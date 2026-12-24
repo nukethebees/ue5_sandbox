@@ -3,6 +3,8 @@
 #include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
+#include <lispb/enum_arrays.h>
+#include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
@@ -13,6 +15,7 @@
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
+#include <lispb/type_id.h>
 #include <lispb/value_id.h>
 
 #include <cassert>
@@ -93,6 +96,7 @@ auto Interpreter::append(ValueKind kind, FormId origin, std::size_t index) -> Va
 }
 
 auto Interpreter::origin(ValueId id) const -> FormId {
+    assert(id.kind() <= ValueKind::Syntax);
     if (id.kind() == ValueKind::Syntax) {
         return FormId::from_raw(id.index());
     }
@@ -170,6 +174,8 @@ auto Interpreter::spelling(ValueId id) const -> std::string {
             return "string";
         case ValueKind::Syntax:
             return "quoted syntax";
+        case ValueKind::Type:
+            return "type";
         case ValueKind::Integer:
             return to_string(integer(id));
         case ValueKind::Float32:
@@ -181,8 +187,11 @@ auto Interpreter::spelling(ValueId id) const -> std::string {
     std::unreachable();
 }
 
-auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
+auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<TypeId> declared_type)
+    -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
+
+    assert(!analyzer || declared_type);
 
     auto store_integer = [&](SignedMagnitude n) {
         integers_.push_back(n);
@@ -231,16 +240,49 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
             break;
     }
 
-    auto const children{forms_.children(form)};
-    auto const operation{!children.empty() && children.front().kind() == FormKind::Symbol
-                             ? tokens_.keyword(forms_.token(children.front()))
-                             : std::nullopt};
-    if (!operation) {
+    auto unknown_form = [&] {
         return err<Result>(
             diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(tokens_, form)));
+    };
+    auto const operation{forms_.head_keyword(tokens_, form)};
+    if (!operation) {
+        return unknown_form();
     }
 
-    switch (*operation) {
+    auto const op{*operation};
+    auto const declaration{is_type_declaration(op)};
+    if (declaration && !analyzer) {
+        return unknown_form();
+    }
+
+    auto const children{forms_.children(form)};
+    switch (op) {
+        case LanguageKeyword::Enum:
+            RETURN_IF_ERROR(analyzer->analyze_enum(
+                *declared_type, form, *declared_type, graph.enums().enumerator_name.size()));
+            break;
+        case LanguageKeyword::EnumArray:
+            assert(graph.enum_arrays().index_type.size() == declared_type->enum_array().value());
+            assert(graph.enum_arrays().value_type.size() == declared_type->enum_array().value());
+            RETURN_IF_ERROR(analyzer->analyze_enum_array(form));
+            break;
+        case LanguageKeyword::FloatingPoint:
+            RETURN_IF_ERROR(analyzer->analyze_floating_point(*declared_type, form));
+            break;
+        case LanguageKeyword::IntegerScalar:
+            RETURN_IF_ERROR(analyzer->analyze_integer_scalar(*declared_type, form));
+            break;
+        case LanguageKeyword::Record:
+        case LanguageKeyword::PackedRecord:
+            RETURN_IF_ERROR(analyzer->analyze_record(
+                *declared_type, form, op == LanguageKeyword::PackedRecord));
+            break;
+        case LanguageKeyword::TaggedUnion:
+            RETURN_IF_ERROR(analyzer->analyze_tagged_union(*declared_type, form));
+            break;
+        case LanguageKeyword::Table:
+            RETURN_IF_ERROR(analyzer->analyze_soa(*declared_type, form));
+            break;
         case LanguageKeyword::Splice:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
@@ -265,11 +307,13 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
         case LanguageKeyword::Divide:
             break;
         default:
-            return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
-                forms_.span(tokens_, form)));
+            return unknown_form();
     }
 
-    auto const op{*operation};
+    if (declaration) {
+        return ok<Result>(ValueId{declared_type->raw_value(), ValueKind::Type});
+    }
+
     auto incompatible = [&](ValueId rhs) -> FailureId {
         auto const span{forms_.span(tokens_, origin(rhs))};
 

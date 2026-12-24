@@ -44,6 +44,14 @@ struct SemanticAnalyzer {
     auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports, Exprs& exprs)
         -> DiagnosticId;
 
+    auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_enum_array(FormId form) -> DiagnosticId;
+    auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
+    auto analyze_record(TypeId id, FormId form, bool packed) -> DiagnosticId;
+    auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
+    auto analyze_floating_point(TypeId type, FormId form) -> DiagnosticId;
+
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
@@ -78,24 +86,17 @@ struct SemanticAnalyzer {
     auto analyze_initializer(FormId form) -> ErrorOr<Initializer>;
 
     auto analyze_column(FormId form) -> DiagnosticId;
-    auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
-    auto analyze_enum_array(FormId form) -> DiagnosticId;
-    auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
     auto analyze_enumerator(TypeId owner, FormId form, std::size_t start) -> DiagnosticId;
 
     auto analyze_record_member(TypeId owner, FormId form, bool packed) -> DiagnosticId;
-    auto analyze_record(TypeId id, FormId form, bool packed) -> DiagnosticId;
-    auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_code(FormId form) -> ErrorOr<NamedCode>;
-    auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
-    auto analyze_declaration(TypeId type, FormId form, LanguageKeyword kind) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
     Tokens const& tokens_;
