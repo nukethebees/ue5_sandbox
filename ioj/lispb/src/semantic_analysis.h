@@ -45,11 +45,6 @@ struct SemanticAnalyzer {
         , graph_{graph}
         , requests_{requests} {}
 
-    auto bind_definitions(std::span<FormSpan const> root_form_spans, ModuleLookups& bindings)
-        -> DiagnosticId;
-    auto bind_module(ModuleId owner_module,
-                     std::span<FormId const> expanded_ids,
-                     ModuleLookups& bindings) -> DiagnosticId;
     auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports, Exprs& exprs)
         -> DiagnosticId;
 
@@ -137,6 +132,7 @@ struct SemanticAnalyzer {
     cpp::Requests& requests_;
 
     ModuleId module_{};
+    std::vector<std::optional<TypeId>> declaration_types_;
     std::set<TypeId> assigned_;
 };
 

@@ -7,7 +7,6 @@
 #include <lispb/syntax_indices.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -28,14 +27,11 @@ class ModuleLookups {
                     FormId form) -> DiagnosticId;
     auto macro_forms() const -> std::span<FormId const> { return macro_forms_; }
 
-    auto bind(Diagnostics& diagnostics,
-              Tokens const& tokens,
-              Forms const& forms,
-              ModuleId owner_module,
-              StringId name,
-              FormId declaration_form,
-              LanguageKeyword declaration_kind,
-              std::uint32_t kind_payload_index) -> DiagnosticId;
+    auto register_symbols(Diagnostics& diagnostics,
+                          Sources const& sources,
+                          Tokens const& tokens,
+                          Forms const& forms,
+                          std::span<FormSpan const> root_form_spans) -> DiagnosticId;
     auto lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
         -> std::optional<std::size_t>;
     auto lookup_macro(Tokens const& tokens, ModuleId consumer_module, StringId name) const
@@ -51,9 +47,6 @@ class ModuleLookups {
     auto declaration_kind(std::size_t row) const -> LanguageKeyword {
         return declaration_kinds_[row];
     }
-    auto kind_payload_index(std::size_t row) const -> std::uint32_t {
-        return kind_payload_indices_[row];
-    }
 
   private:
     auto lookup_local(ModuleId owner_module, StringId name) const -> std::optional<std::size_t>;
@@ -66,7 +59,6 @@ class ModuleLookups {
     std::vector<StringId> names_;
     std::vector<FormId> declaration_forms_;
     std::vector<LanguageKeyword> declaration_kinds_;
-    std::vector<std::uint32_t> kind_payload_indices_;
 
     std::vector<ioj::IndexSpan> module_import_spans_;
     std::vector<ModuleId> import_providers_;

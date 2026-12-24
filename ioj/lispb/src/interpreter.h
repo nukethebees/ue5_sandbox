@@ -28,11 +28,9 @@ class Interpreter {
     Interpreter(Diagnostics& diagnostics,
                 Tokens const& tokens,
                 Forms const& forms,
-                ModuleLookups& module_lookups);
+                ModuleLookups const& module_lookups);
 
-    auto run(Sources const& sources,
-             std::span<FormSpan const> root_form_spans,
-             std::span<StringId const> module_names) -> DiagnosticId;
+    auto run(Sources const& sources, std::span<FormSpan const> root_form_spans) -> DiagnosticId;
     auto eval(FormId form) -> ErrorOr<ValueId>;
 
     auto origin(ValueId id) const -> FormId;
@@ -69,7 +67,7 @@ class Interpreter {
     Diagnostics& diagnostics_;
     Tokens const& tokens_;
     Forms const& forms_;
-    ModuleLookups& module_lookups_;
+    ModuleLookups const& module_lookups_;
 
     std::vector<Definition> definitions_;
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax)> origins_;

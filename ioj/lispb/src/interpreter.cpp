@@ -31,44 +31,35 @@ namespace lispb {
 Interpreter::Interpreter(Diagnostics& diagnostics,
                          Tokens const& tokens,
                          Forms const& forms,
-                         ModuleLookups& module_lookups)
+                         ModuleLookups const& module_lookups)
     : diagnostics_{diagnostics}
     , tokens_{tokens}
     , forms_{forms}
     , module_lookups_{module_lookups} {}
 
-auto Interpreter::run(Sources const& sources,
-                      std::span<FormSpan const> root_form_spans,
-                      std::span<StringId const> module_names) -> DiagnosticId {
+auto Interpreter::run(Sources const& sources, std::span<FormSpan const> root_form_spans)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     exprs.add_macros(module_lookups_);
 
+    auto const declaration_count{module_lookups_.declaration_count()};
+    definitions_.resize(declaration_count);
+    for (std::size_t row{}; row < declaration_count; ++row) {
+        if (module_lookups_.declaration_kind(row) == LanguageKeyword::Definition) {
+            RETURN_IF_ERROR(resolve(row));
+        }
+    }
+
     SemanticAnalyzer analysis{
         diagnostics_, sources, tokens_, forms_, module_lookups_, *this, graph, requests};
-
-    RETURN_IF_ERROR(analysis.bind_definitions(root_form_spans, module_lookups_));
-
-    auto const definition_count{module_lookups_.declaration_count()};
-    definitions_.resize(definition_count);
-    for (std::size_t row{}; row < definition_count; ++row) {
-        RETURN_IF_ERROR(resolve(row));
-    }
-
-    for (std::uint32_t module_index{}; module_index < root_form_spans.size(); ++module_index) {
-        RETURN_IF_ERROR(analysis.bind_module(
-            ModuleId{module_index}, forms_.ids(root_form_spans[module_index]), module_lookups_));
-    }
-
-    RETURN_IF_ERROR(module_lookups_.check_imports(diagnostics_, tokens_, module_names));
-
     return analysis.analyze(root_form_spans, exports, exprs);
 }
 
 auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {
     using Result = ErrorOr<ValueId>;
 
-    auto& definition{definitions_[module_lookups_.kind_payload_index(row)]};
+    auto& definition{definitions_[row]};
     auto const declaration{module_lookups_.declaration_form(row)};
     auto const expression{forms_.children(declaration)[2]};
     if (definition.state == DefinitionState::resolving) {

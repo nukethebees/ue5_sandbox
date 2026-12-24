@@ -1,14 +1,19 @@
 #include <lispb/module_lookups.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
+#include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/semantic_range.h>
+#include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace lispb {
 void ModuleLookups::reserve_modules(std::size_t count) {
@@ -159,24 +164,62 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
     return {};
 }
 
-auto ModuleLookups::bind(Diagnostics& diagnostics,
-                         Tokens const& tokens,
-                         Forms const& forms,
-                         ModuleId owner_module,
-                         StringId name,
-                         FormId declaration_form,
-                         LanguageKeyword declaration_kind,
-                         std::uint32_t kind_payload_index) -> DiagnosticId {
-    if (has_local(owner_module, name)) {
-        return diagnostics.add<DiagnosticKind::DuplicateBinding>(
-            forms.span(tokens, declaration_form), diagnostics.strings().view(name));
+auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
+                                     Sources const& sources,
+                                     Tokens const& tokens,
+                                     Forms const& forms,
+                                     std::span<FormSpan const> root_form_spans) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    auto const module_count{root_form_spans.size()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        ModuleId const owner{module_index};
+        for (auto form : forms.ids(root_form_spans[module_index])) {
+            auto const children{form.kind() == FormKind::List ? forms.children(form)
+                                                              : std::span<FormId const>{}};
+            if (children.empty() || children.front().kind() != FormKind::Symbol) {
+                return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
+                    forms.token_span(tokens, form), std::string_view{});
+            }
+
+            auto const head{forms.token(children.front())};
+            auto const word{tokens.keyword(head)};
+            auto const definition{word == LanguageKeyword::Definition};
+            if (definition) {
+                if (children.size() != 3 || children[1].kind() != FormKind::Symbol) {
+                    return diagnostics.add<DiagnosticKind::InvalidBindingDeclaration>(
+                        forms.token_span(tokens, form));
+                }
+            } else {
+                if (!word || !is_declaration_form(*word) || children.size() < 2) {
+                    return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
+                        forms.token_span(tokens, form), tokens.text(sources.strings(), head));
+                }
+
+                if (!is_type_declaration(*word)) {
+                    continue;
+                }
+            }
+
+            auto name{forms.identifier(diagnostics,
+                                       sources,
+                                       tokens,
+                                       children[1],
+                                       definition ? "binding" : "declaration name")};
+            RETURN_IF_ERROR(name);
+
+            if (has_local(owner, *name)) {
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(
+                    forms.span(tokens, form), diagnostics.strings().view(*name));
+            }
+
+            owner_modules_.push_back(owner);
+            names_.push_back(*name);
+            declaration_forms_.push_back(form);
+            declaration_kinds_.push_back(*word);
+        }
     }
 
-    owner_modules_.push_back(owner_module);
-    names_.push_back(name);
-    declaration_forms_.push_back(declaration_form);
-    declaration_kinds_.push_back(declaration_kind);
-    kind_payload_indices_.push_back(kind_payload_index);
     return {};
 }
 }

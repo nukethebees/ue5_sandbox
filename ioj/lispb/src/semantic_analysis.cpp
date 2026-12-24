@@ -856,83 +856,6 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
     }
 }
 
-auto SemanticAnalyzer::bind_definitions(std::span<FormSpan const> root_form_spans,
-                                        ModuleLookups& bindings) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    assert(&bindings == &module_lookups_);
-
-    auto const module_count{root_form_spans.size()};
-    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        ModuleId const owner_module{module_index};
-        for (auto form : forms_.ids(root_form_spans[module_index])) {
-            if (forms_.head_keyword(tokens_, form) != P::Definition) {
-                continue;
-            }
-
-            auto const children{forms_.children(form)};
-            if (children.size() != 3 || children[1].kind() != FormKind::Symbol) {
-                return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
-                    forms_.token_span(tokens_, form));
-            }
-
-            auto name{symbol(children[1], "binding")};
-            RETURN_IF_ERROR(name);
-
-            auto const row{static_cast<std::uint32_t>(bindings.declaration_count())};
-            RETURN_IF_ERROR(bindings.bind(
-                diagnostics_, tokens_, forms_, owner_module, *name, form, P::Definition, row));
-        }
-    }
-
-    return {};
-}
-
-auto SemanticAnalyzer::bind_module(ModuleId owner_module,
-                                   std::span<FormId const> expanded_ids,
-                                   ModuleLookups& bindings) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    assert(&bindings == &module_lookups_);
-
-    for (auto form : expanded_ids) {
-        auto const children{form.kind() == FormKind::List ? forms_.children(form)
-                                                          : std::span<FormId const>{}};
-        if (children.empty() || children.front().kind() != FormKind::Symbol) {
-            return diagnostics_.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
-                forms_.token_span(tokens_, form), std::string_view{});
-        }
-
-        auto const head{forms_.token(children.front())};
-        auto const word{tokens_.keyword(head)};
-        if (word == P::Definition) {
-            continue;
-        }
-
-        if (!word || !is_declaration_form(*word) || children.size() < 2) {
-            return diagnostics_.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
-                forms_.token_span(tokens_, form), tokens_.text(sources_.strings(), head));
-        }
-
-        if (!is_type_declaration(*word)) {
-            continue;
-        }
-
-        auto name{symbol(children[1], "declaration name")};
-        RETURN_IF_ERROR(name);
-
-        if (*word == P::TaggedUnion) {
-            graph_.tagged_unions_.tags.push_back(graph_.register_type(TypeKind::Enumeration));
-        }
-        auto const type{graph_.register_type(type_kind(*word))};
-
-        RETURN_IF_ERROR(bindings.bind(
-            diagnostics_, tokens_, forms_, owner_module, *name, form, *word, metadata_row(type)));
-    }
-
-    return {};
-}
-
 auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
@@ -951,14 +874,12 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     auto name{symbol(form, use == TypeUse::operand ? "type reference" : "exported type")};
     RETURN_IF_ERROR(name);
     auto const row{module_lookups_.lookup(tokens_, module_, *name)};
-    if (!row || !is_type_declaration(module_lookups_.declaration_kind(*row))) {
+    if (!row || !declaration_types_[*row]) {
         return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms_.token_span(tokens_, form), sources_.strings().view(*name)));
     }
 
-    auto const kind{type_kind(module_lookups_.declaration_kind(*row))};
-    return ok<Result>(
-        TypeGraph::declaration_id(kind, TypeLocalIdx{module_lookups_.kind_payload_index(*row)}));
+    return ok<Result>(*declaration_types_[*row]);
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
@@ -1063,18 +984,33 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
     graph_.names_[TypeKind::ExportS7][0] = sources_.strings().intern("export-s7");
 
     auto const count{module_lookups_.declaration_count()};
+    declaration_types_.resize(count);
     for (std::size_t row{}; row < count; ++row) {
         auto const word{module_lookups_.declaration_kind(row)};
         if (!is_type_declaration(word)) {
             continue;
         }
 
-        auto const index{module_lookups_.kind_payload_index(row)};
-        auto const type{TypeGraph::declaration_id(type_kind(word), TypeLocalIdx{index})};
+        if (word == P::TaggedUnion) {
+            graph_.tagged_unions_.tags.push_back(graph_.register_type(TypeKind::Enumeration));
+        }
+
+        declaration_types_[row] = graph_.register_type(type_kind(word));
+    }
+
+    for (std::size_t row{}; row < count; ++row) {
+        if (!declaration_types_[row]) {
+            continue;
+        }
+
         module_ = module_lookups_.owner_module(row);
+        auto const type{*declaration_types_[row]};
+        auto const index{metadata_row(type)};
         assert(index < graph_.names_[type.kind()].size());
         graph_.names_[type.kind()][index] = module_lookups_.name(row);
-        RETURN_IF_ERROR(analyze_declaration(type, {module_lookups_.declaration_form(row), word}));
+
+        RETURN_IF_ERROR(analyze_declaration(
+            type, {module_lookups_.declaration_form(row), module_lookups_.declaration_kind(row)}));
     }
 
     RETURN_IF_ERROR(finalize());
