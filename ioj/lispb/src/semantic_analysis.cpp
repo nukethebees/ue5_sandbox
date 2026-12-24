@@ -542,7 +542,7 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
 
         auto& enumeration{records.accessor_enum[owner.index()]};
         if (!packed || records.member_type[member] != TypeId{0, TypeKind::Boolean} ||
-            (enumeration.is_valid() && enumeration != *accessor)) {
+            (enumeration && *enumeration != *accessor)) {
             return diagnostics.add<DiagnosticKind::UnknownProperty>(forms.token_span(tokens, *key),
                                                                     "enum-accessor");
         }

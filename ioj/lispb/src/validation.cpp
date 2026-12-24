@@ -221,8 +221,8 @@ class Validator {
                 .add<DiagnosticKind::PackedRecordDoesNotSupportNativeRecordMemberNames>({});
         }
 
-        if (auto const key{records.accessor_enum[row]}; key.is_valid()) {
-            RETURN_IF_ERROR(require_representation(key, "enum accessor"));
+        if (auto const key{records.accessor_enum[row]}) {
+            RETURN_IF_ERROR(require_representation(*key, "enum accessor"));
         }
 
         for (auto const member : records.members(record)) {

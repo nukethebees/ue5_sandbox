@@ -155,7 +155,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
                                        diagnostics.strings().view(records.member_name[member]))};
-            auto const type{records.accessor_enum[row]};
+            auto const type{*records.accessor_enum[row]};
             if (type.kind() != TypeKind::Enum) {
                 return diagnostics.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
             }

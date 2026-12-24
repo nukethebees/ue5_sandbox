@@ -24,7 +24,7 @@ struct Records {
     }
 
     std::vector<std::uint8_t> generate_member_names;
-    std::vector<TypeId> accessor_enum;
+    std::vector<std::optional<TypeId>> accessor_enum;
     std::vector<std::optional<std::uint64_t>> invalid_value;
     std::vector<std::uint8_t> packed;
     std::vector<lispb::LanguageKeyword> comparison;

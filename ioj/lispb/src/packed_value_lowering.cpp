@@ -88,8 +88,8 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         if (type_.kind() == K::Record) {
-            if (auto const key{graph_.records.accessor_enum[row]}; key.is_valid()) {
-                auto const enumeration{context_.resolve(key)};
+            if (auto const key{graph_.records.accessor_enum[row]}) {
+                auto const enumeration{context_.resolve(*key)};
                 enum_accessor(enumeration, false);
                 enum_accessor(enumeration, true);
             }
