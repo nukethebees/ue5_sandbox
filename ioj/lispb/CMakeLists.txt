@@ -11,6 +11,7 @@ target_sources(lispb
     src/cpp_types.cpp
     src/environment_guard.cpp
     src/environments.cpp
+    src/ids_check.cpp
     src/include.cpp
     src/node_list_builder.cpp
     src/render_state.cpp

@@ -16,6 +16,4 @@ struct NodeId {
     auto operator==(NodeId const&) const -> bool = default;
 };
 
-static_assert(sizeof(NodeId) == 4);
-
 } // namespace lispb::cpp

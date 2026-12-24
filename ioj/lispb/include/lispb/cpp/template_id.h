@@ -13,5 +13,4 @@ struct TemplateId {
     explicit operator bool() const { return value != 0; }
     auto operator==(TemplateId const&) const -> bool = default;
 };
-static_assert(sizeof(TemplateId) == 4);
 }

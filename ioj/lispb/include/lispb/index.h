@@ -15,8 +15,6 @@ struct Index {
     constexpr auto operator<=>(Index const&) const = default;
 };
 
-static_assert(sizeof(Index<void>) == 4);
-
 }
 
 template <typename Tag, std::uint32_t DefaultValue>

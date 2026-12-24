@@ -15,5 +15,4 @@ struct TemplateParameterId {
     auto index() const -> std::uint32_t { return value & index_mask; }
     auto operator==(TemplateParameterId const&) const -> bool = default;
 };
-static_assert(sizeof(TemplateParameterId) == 4);
 }

@@ -17,6 +17,4 @@ struct Expr {
     auto operator==(Expr const&) const -> bool = default;
 };
 
-static_assert(sizeof(Expr) == 4);
-
 } // namespace lispb::cpp

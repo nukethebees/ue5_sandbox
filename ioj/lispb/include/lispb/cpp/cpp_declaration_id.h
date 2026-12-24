@@ -48,5 +48,4 @@ struct CppDeclarationId {
   private:
     CppDeclarationId(CppDeclarationKind kind, std::uint32_t index);
 };
-static_assert(sizeof(CppDeclarationId) == 4);
 }
