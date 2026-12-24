@@ -392,9 +392,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_declaration(LoweringContext& ctx, TypeId const schema) -> Nodes {
         auto const& enums{ctx.graph.enums()};
-        auto const alias{pascal_case(ctx.text(ctx.graph.name(schema))) + "Underlying"};
         NodeListBuilder decls;
-        decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)));
         decls.add(enum_bit_width_comment(ctx, schema));
 
         auto const row{schema.enumeration().value()};
@@ -403,7 +401,7 @@ class EnumLowering : public CppIRBuilder {
         }
 
         decls.add(enumeration(store_text(pascal_case(ctx.text(ctx.graph.name(schema)))),
-                              intern_type(alias),
+                              enum_underlying_type(ctx, schema),
                               enum_values(ctx, schema)));
         auto const helpers{enums.helpers[row]};
 

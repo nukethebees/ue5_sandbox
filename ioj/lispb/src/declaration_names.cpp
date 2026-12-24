@@ -62,12 +62,10 @@ auto snake_case(std::string_view name) -> std::string {
 
 auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declaration)
     -> std::vector<StringId> {
-    auto const name{pascal_case(strings.view(graph.name(declaration)))};
-    auto const id{strings.intern(name)};
+    auto const id{strings.intern(pascal_case(strings.view(graph.name(declaration))))};
 
     switch (declaration.kind()) {
         case TypeKind::Enumeration:
-            return {id, strings.intern(name + "Underlying")};
         case TypeKind::EnumArray:
         case TypeKind::Record:
         case TypeKind::TaggedUnion:
