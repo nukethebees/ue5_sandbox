@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj::sim::player {
-using BoostBrakeStateUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class BoostBrakeState : BoostBrakeStateUnderlying {
+enum class BoostBrakeState : std::uint8_t {
     None = 0,
     Boost = 1,
     Brake = 2,

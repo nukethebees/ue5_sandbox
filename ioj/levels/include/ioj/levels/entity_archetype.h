@@ -12,9 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj::levels {
-using EntityArchetypeUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class EntityArchetype : EntityArchetypeUnderlying {
+enum class EntityArchetype : std::uint8_t {
     PlayerFighter = 0,
     CapitalShip = 1,
     StaticTurret = 2,

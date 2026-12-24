@@ -10,9 +10,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj::sim {
-using BlastKindUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class BlastKind : BlastKindUnderlying {
+enum class BlastKind : std::uint8_t {
     Mine = 0,
     Missile = 1,
 };

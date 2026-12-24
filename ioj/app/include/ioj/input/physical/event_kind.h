@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj {
-using PhysicalEventKindUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class PhysicalEventKind : PhysicalEventKindUnderlying {
+enum class PhysicalEventKind : std::uint8_t {
     Button = 0,
     PointerButton = 1,
     Axis = 2,

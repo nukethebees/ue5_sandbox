@@ -12,9 +12,8 @@
 #include <optional>
 #include <string_view>
 namespace lispb {
-using LanguageKeywordUnderlying = std::uint8_t;
 // Logical bit width: 7.
-enum class LanguageKeyword : LanguageKeywordUnderlying {
+enum class LanguageKeyword : std::uint8_t {
     Add = 0,
     Subtract = 1,
     Multiply = 2,

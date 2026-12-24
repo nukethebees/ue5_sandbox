@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace lispb::cpp {
-using BinaryOperatorUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class BinaryOperator : BinaryOperatorUnderlying {
+enum class BinaryOperator : std::uint8_t {
     Equal = 0,
     GreaterEqual = 1,
     Subtract = 2,

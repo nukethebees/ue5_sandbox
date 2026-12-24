@@ -12,9 +12,8 @@
 #include <compare>
 #include <cstdint>
 namespace lispb {
-using FormKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class FormKind : FormKindUnderlying {
+enum class FormKind : std::uint8_t {
     Symbol = 0,
     Integer = 1,
     Float32 = 2,

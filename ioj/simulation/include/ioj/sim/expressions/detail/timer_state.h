@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::sim::detail {
-using TimerStateUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class TimerState : TimerStateUnderlying {
+enum class TimerState : std::uint8_t {
     NotStarted = 0,
     Started = 1,
     Finished = 2,

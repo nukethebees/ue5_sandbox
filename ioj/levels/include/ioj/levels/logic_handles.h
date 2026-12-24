@@ -16,9 +16,8 @@
 #include <optional>
 #include <string_view>
 namespace ioj::levels {
-using EffectKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class EffectKind : EffectKindUnderlying {
+enum class EffectKind : std::uint8_t {
     Win = 0,
     ChangePoints = 1,
     Stop = 2,

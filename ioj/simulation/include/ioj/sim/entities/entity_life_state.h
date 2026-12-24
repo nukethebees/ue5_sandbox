@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::sim {
-using LifeStateUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class LifeState : LifeStateUnderlying {
+enum class LifeState : std::uint8_t {
     Alive = 0,
     Unknown = 1,
     Combat = 2,
@@ -22,9 +21,8 @@ inline constexpr MinMax<sim::LifeState> enum_range<sim::LifeState>{sim::LifeStat
                                                                    sim::LifeState::Combat};
 } // namespace ioj
 namespace ioj::sim {
-using DeathReasonUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class DeathReason : DeathReasonUnderlying {
+enum class DeathReason : std::uint8_t {
     Unknown = 1,
     Combat = 2,
 };

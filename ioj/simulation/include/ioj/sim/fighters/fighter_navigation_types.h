@@ -13,9 +13,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj::sim::fighters {
-using NavigationRiskTierUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class NavigationRiskTier : NavigationRiskTierUnderlying {
+enum class NavigationRiskTier : std::uint8_t {
     Clear = 0,
     Nearby = 1,
     Active = 2,

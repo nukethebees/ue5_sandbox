@@ -66,9 +66,8 @@ struct BitWidth : ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t
     }
 };
 static_assert(ioj::valid_packed_value_layout<BitWidth>());
-using FloatingPointFormatUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class FloatingPointFormat : FloatingPointFormatUnderlying {
+enum class FloatingPointFormat : std::uint8_t {
     Ieee754Binary32 = 0,
     Ieee754Binary64 = 1,
 };
@@ -79,9 +78,8 @@ inline constexpr MinMax<lispb::FloatingPointFormat> enum_range<lispb::FloatingPo
     lispb::FloatingPointFormat::Ieee754Binary32, lispb::FloatingPointFormat::Ieee754Binary64};
 } // namespace ioj
 namespace lispb {
-using TypeKindUnderlying = std::uint8_t;
 // Logical bit width: 8.
-enum class TypeKind : TypeKindUnderlying {
+enum class TypeKind : std::uint8_t {
     Boolean = 0,
     Macro = 1,
     ExportCpp = 2,

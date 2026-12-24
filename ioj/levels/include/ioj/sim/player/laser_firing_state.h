@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::sim {
-using LaserFiringStateUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class LaserFiringState : LaserFiringStateUnderlying {
+enum class LaserFiringState : std::uint8_t {
     Idle = 0,
     Burst = 1,
 };

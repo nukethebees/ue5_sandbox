@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using PhysicalKeyUnderlying = std::uint16_t;
 // Logical bit width: 10.
-enum class PhysicalKey : PhysicalKeyUnderlying {
+enum class PhysicalKey : std::uint16_t {
     Unbound = 0,
     A = 4,
     B = 5,

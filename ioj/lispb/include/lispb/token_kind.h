@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace lispb {
-using TokenKindUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class TokenKind : TokenKindUnderlying {
+enum class TokenKind : std::uint8_t {
     Symbol = 0,
     Boolean = 1,
     Integer = 2,

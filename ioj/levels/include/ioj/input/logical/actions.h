@@ -15,9 +15,8 @@
 #include <cstdint>
 #include <utility>
 namespace ioj {
-using DigitalActionUnderlying = std::uint8_t;
 // Logical bit width: 5.
-enum class DigitalAction : DigitalActionUnderlying {
+enum class DigitalAction : std::uint8_t {
     Pause = 0,
     Boost = 1,
     Brake = 2,
@@ -61,9 +60,8 @@ inline constexpr MinMax<DigitalAction> enum_range<DigitalAction>{DigitalAction::
                                                                  DigitalAction::BenchmarkEnd};
 } // namespace ioj
 namespace ioj {
-using Axis1dActionUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class Axis1dAction : Axis1dActionUnderlying {
+enum class Axis1dAction : std::uint8_t {
     Accelerate = 0,
 };
 } // namespace ioj
@@ -73,9 +71,8 @@ inline constexpr MinMax<Axis1dAction> enum_range<Axis1dAction>{Axis1dAction::Acc
                                                                Axis1dAction::Accelerate};
 } // namespace ioj
 namespace ioj {
-using Axis2dActionUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class Axis2dAction : Axis2dActionUnderlying {
+enum class Axis2dAction : std::uint8_t {
     FlightTurn = 0,
     ObserverLookDelta = 1,
 };
@@ -86,9 +83,8 @@ inline constexpr MinMax<Axis2dAction> enum_range<Axis2dAction>{Axis2dAction::Fli
                                                                Axis2dAction::ObserverLookDelta};
 } // namespace ioj
 namespace ioj {
-using MenuInputModeUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class MenuInputMode : MenuInputModeUnderlying {
+enum class MenuInputMode : std::uint8_t {
     Navigation = 0,
     BindingCapture = 1,
     TextEntry = 2,
@@ -100,9 +96,8 @@ inline constexpr MinMax<MenuInputMode> enum_range<MenuInputMode>{MenuInputMode::
                                                                  MenuInputMode::TextEntry};
 } // namespace ioj
 namespace ioj {
-using InputContextUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class InputContext : InputContextUnderlying {
+enum class InputContext : std::uint8_t {
     Menu = 0,
     Gameplay = 1,
     Observer = 2,
@@ -115,9 +110,8 @@ inline constexpr MinMax<InputContext> enum_range<InputContext>{InputContext::Men
                                                                InputContext::Benchmark};
 } // namespace ioj
 namespace ioj {
-using ObserverLookModeUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class ObserverLookMode : ObserverLookModeUnderlying {
+enum class ObserverLookMode : std::uint8_t {
     Pointer = 0,
     Camera = 1,
 };
@@ -128,9 +122,8 @@ inline constexpr MinMax<ObserverLookMode> enum_range<ObserverLookMode>{ObserverL
                                                                        ObserverLookMode::Camera};
 } // namespace ioj
 namespace ioj {
-using MenuCommandUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class MenuCommand : MenuCommandUnderlying {
+enum class MenuCommand : std::uint8_t {
     Up = 0,
     Down = 1,
     Left = 2,
@@ -151,9 +144,8 @@ template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 } // namespace ioj
 namespace ioj {
-using MenuControlUnderlying = std::uint8_t;
 // Logical bit width: 5.
-enum class MenuControl : MenuControlUnderlying {
+enum class MenuControl : std::uint8_t {
     ReturnToLevels = 0,
     Launch = 1,
     BattleSpeed = 2,
@@ -187,9 +179,8 @@ inline constexpr MinMax<MenuControl> enum_range<MenuControl>{MenuControl::Return
                                                              MenuControl::RevertDisplay};
 } // namespace ioj
 namespace ioj {
-using MainMenuItemUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class MainMenuItem : MainMenuItemUnderlying {
+enum class MainMenuItem : std::uint8_t {
     SelectLevel = 0,
     DataArchive = 1,
     Video = 2,
@@ -277,9 +268,8 @@ inline constexpr MinMax<MainMenuItem> enum_range<MainMenuItem>{MainMenuItem::Sel
                                                                MainMenuItem::Quit};
 } // namespace ioj
 namespace ioj {
-using BindingGroupUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class BindingGroup : BindingGroupUnderlying {
+enum class BindingGroup : std::uint8_t {
     Flight = 0,
     Combat = 1,
     Utility = 2,
@@ -291,9 +281,8 @@ inline constexpr MinMax<BindingGroup> enum_range<BindingGroup>{BindingGroup::Fli
                                                                BindingGroup::Utility};
 } // namespace ioj
 namespace ioj {
-using InputResponseUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class InputResponse : InputResponseUnderlying {
+enum class InputResponse : std::uint8_t {
     TurnPointerDelta = 0,
     GamepadTurn = 1,
 };
@@ -304,9 +293,8 @@ inline constexpr MinMax<InputResponse> enum_range<InputResponse>{InputResponse::
                                                                  InputResponse::GamepadTurn};
 } // namespace ioj
 namespace ioj {
-using FlightAxisUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class FlightAxis : FlightAxisUnderlying {
+enum class FlightAxis : std::uint8_t {
     None = 0,
     Pitch = 1,
     Yaw = 2,

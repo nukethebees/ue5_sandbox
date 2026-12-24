@@ -11,9 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj {
-using FlightMappingUnderlying = std::uint8_t;
 // Logical bit width: 5.
-enum class FlightMapping : FlightMappingUnderlying {
+enum class FlightMapping : std::uint8_t {
     GeneralPauseKeyboardMouse = 0,
     GeneralPauseGamepad = 1,
     FlightPitchKeyboardMouse = 2,

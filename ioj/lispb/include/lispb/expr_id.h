@@ -12,9 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace lispb {
-using ExprKindUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class ExprKind : ExprKindUnderlying {
+enum class ExprKind : std::uint8_t {
     Macro = 0,
     ExportCpp = 1,
     ExportS7 = 2,

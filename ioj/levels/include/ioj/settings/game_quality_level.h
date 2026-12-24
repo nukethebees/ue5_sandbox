@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using GameQualityLevelUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class GameQualityLevel : GameQualityLevelUnderlying {
+enum class GameQualityLevel : std::uint8_t {
     Low = 0,
     Medium = 1,
     High = 2,

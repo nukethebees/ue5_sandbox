@@ -13,9 +13,8 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-using SettingsPromptResultUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class SettingsPromptResult : SettingsPromptResultUnderlying {
+enum class SettingsPromptResult : std::uint8_t {
     Stay = 0,
     Discard = 1,
     Saved = 2,
@@ -27,9 +26,8 @@ inline constexpr MinMax<SettingsPromptResult> enum_range<SettingsPromptResult>{
     SettingsPromptResult::Stay, SettingsPromptResult::Saved};
 } // namespace ioj
 namespace ioj {
-using MenuDestinationKindUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class MenuDestinationKind : MenuDestinationKindUnderlying {
+enum class MenuDestinationKind : std::uint8_t {
     None = 0,
     Page = 1,
     PauseItem = 2,

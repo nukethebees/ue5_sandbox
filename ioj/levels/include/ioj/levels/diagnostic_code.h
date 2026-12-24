@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::levels {
-using DiagnosticCodeUnderlying = std::uint8_t;
 // Logical bit width: 6.
-enum class DiagnosticCode : DiagnosticCodeUnderlying {
+enum class DiagnosticCode : std::uint8_t {
     MissingLevelId = 0,
     MissingTitle = 1,
     InvalidParTime = 2,

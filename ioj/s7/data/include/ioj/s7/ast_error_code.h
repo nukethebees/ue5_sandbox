@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::s7 {
-using AstErrorCodeUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class AstErrorCode : AstErrorCodeUnderlying {
+enum class AstErrorCode : std::uint8_t {
     FileOpenFailed = 0,
     FileReadFailed = 1,
     EvaluationFailed = 2,

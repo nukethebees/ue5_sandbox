@@ -11,9 +11,8 @@
 #include <compare>
 #include <cstdint>
 namespace lispb::cpp {
-using IntegerWidthUnderlying = std::uint8_t;
 // Logical bit width: 7.
-enum class IntegerWidth : IntegerWidthUnderlying {
+enum class IntegerWidth : std::uint8_t {
     Bits8 = 3,
     Bits16 = 4,
     Bits32 = 5,

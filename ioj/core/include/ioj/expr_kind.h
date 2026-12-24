@@ -13,9 +13,8 @@
 #include <optional>
 #include <string_view>
 namespace ioj {
-using ExprKindUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class ExprKind : ExprKindUnderlying {
+enum class ExprKind : std::uint8_t {
     All = 0,
     Any = 1,
     Not = 2,

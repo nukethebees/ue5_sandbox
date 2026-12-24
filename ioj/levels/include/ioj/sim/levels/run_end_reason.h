@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj::sim {
-using RunEndReasonUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class RunEndReason : RunEndReasonUnderlying {
+enum class RunEndReason : std::uint8_t {
     LevelCompleted = 0,
     DurationReached = 1,
     OrchestratorReset = 2,

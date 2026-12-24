@@ -32,9 +32,8 @@ struct MoveTo : PackedValueBase<MoveTo, PackedStorage<std::uint32_t, 32>{}> {
     }
 };
 static_assert(valid_packed_value_layout<MoveTo>());
-using InstructionKindUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class InstructionKind : InstructionKindUnderlying {
+enum class InstructionKind : std::uint8_t {
     Kill = 0,
     Idle = 1,
     MoveTo = 2,

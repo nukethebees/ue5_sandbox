@@ -11,9 +11,8 @@
 #include <compare>
 #include <cstdint>
 namespace lispb {
-using ValueKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class ValueKind : ValueKindUnderlying {
+enum class ValueKind : std::uint8_t {
     Integer = 0,
     Float32 = 1,
     Float64 = 2,

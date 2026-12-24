@@ -12,9 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj {
-using TeamUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class Team : TeamUnderlying {
+enum class Team : std::uint8_t {
     White = 0,
     Red = 1,
     Green = 2,

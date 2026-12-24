@@ -11,9 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj::sim {
-using ShipTriggerModeUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class ShipTriggerMode : ShipTriggerModeUnderlying {
+enum class ShipTriggerMode : std::uint8_t {
     Single = 0,
     Burst3 = 1,
     FullAuto = 2,

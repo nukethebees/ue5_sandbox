@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::sim::player {
-using PlayerEventKindUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class PlayerEventKind : PlayerEventKindUnderlying {
+enum class PlayerEventKind : std::uint8_t {
     BoostStarted = 0,
     BoostStopped = 1,
 };

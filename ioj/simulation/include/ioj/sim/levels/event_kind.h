@@ -9,9 +9,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj::sim {
-using EventKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class EventKind : EventKindUnderlying {
+enum class EventKind : std::uint8_t {
     Win = 0,
     StopRun = 1,
     Pause = 2,

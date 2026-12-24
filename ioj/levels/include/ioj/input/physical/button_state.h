@@ -9,9 +9,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using ButtonStateUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class ButtonState : ButtonStateUnderlying {
+enum class ButtonState : std::uint8_t {
     Released = 0,
     Pressed = 1,
 };
@@ -22,9 +21,8 @@ inline constexpr MinMax<ButtonState> enum_range<ButtonState>{ButtonState::Releas
                                                              ButtonState::Pressed};
 } // namespace ioj
 namespace ioj {
-using WindowFocusUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class WindowFocus : WindowFocusUnderlying {
+enum class WindowFocus : std::uint8_t {
     Lost = 0,
     Gained = 1,
 };

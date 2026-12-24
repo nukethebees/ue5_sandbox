@@ -10,9 +10,8 @@
 #include <cassert>
 #include <cstdint>
 namespace ioj::host {
-using PlayerActionUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class PlayerAction : PlayerActionUnderlying {
+enum class PlayerAction : std::uint8_t {
     OpenPause = 0,
     RequestResume = 1,
     BenchmarkNext = 2,
@@ -27,9 +26,8 @@ inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
     host::PlayerAction::OpenPause, host::PlayerAction::EndBenchmark};
 } // namespace ioj
 namespace ioj::host {
-using BenchmarkActionUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class BenchmarkAction : BenchmarkActionUnderlying {
+enum class BenchmarkAction : std::uint8_t {
     ToggleSimulation = 0,
     End = 1,
 };
@@ -40,9 +38,8 @@ inline constexpr MinMax<host::BenchmarkAction> enum_range<host::BenchmarkAction>
     host::BenchmarkAction::ToggleSimulation, host::BenchmarkAction::End};
 } // namespace ioj
 namespace ioj::host {
-using PauseMenuItemUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class PauseMenuItem : PauseMenuItemUnderlying {
+enum class PauseMenuItem : std::uint8_t {
     Resume = 0,
     Audio = 1,
     Controls = 2,

@@ -9,9 +9,8 @@
 #include <cassert>
 #include <cstdint>
 namespace ioj::sim {
-using SimulationPhaseUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class SimulationPhase : SimulationPhaseUnderlying {
+enum class SimulationPhase : std::uint8_t {
     Preparation = 0,
     Thinking = 1,
     Action = 2,

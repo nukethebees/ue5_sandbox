@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using GameGraphicsPresetUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class GameGraphicsPreset : GameGraphicsPresetUnderlying {
+enum class GameGraphicsPreset : std::uint8_t {
     Custom = 0,
     Low = 1,
     Medium = 2,

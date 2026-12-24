@@ -41,9 +41,8 @@ struct PlayerResets : PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 
     }
 };
 static_assert(valid_packed_value_layout<PlayerResets>());
-using ApplicationErrorUnderlying = std::uint8_t;
 // Logical bit width: 5.
-enum class ApplicationError : ApplicationErrorUnderlying {
+enum class ApplicationError : std::uint8_t {
     LocateFiles = 0,
     LoadSettings = 1,
     OpenProfiles = 2,
@@ -171,9 +170,8 @@ struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 2
     }
 };
 static_assert(valid_packed_value_layout<ErrorHandle>());
-using LoopControlUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class LoopControl : LoopControlUnderlying {
+enum class LoopControl : std::uint8_t {
     Launch = 0,
     ReturnToMainMenu = 1,
     Quit = 2,

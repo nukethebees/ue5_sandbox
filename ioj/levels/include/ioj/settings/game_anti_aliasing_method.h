@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using GameAntiAliasingMethodUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class GameAntiAliasingMethod : GameAntiAliasingMethodUnderlying {
+enum class GameAntiAliasingMethod : std::uint8_t {
     Off = 0,
     Fxaa = 1,
     Taa = 2,

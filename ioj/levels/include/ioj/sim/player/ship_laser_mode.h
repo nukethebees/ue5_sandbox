@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj::sim {
-using ShipLaserModeUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class ShipLaserMode : ShipLaserModeUnderlying {
+enum class ShipLaserMode : std::uint8_t {
     Single = 0,
     Double = 1,
     Hyper = 2,

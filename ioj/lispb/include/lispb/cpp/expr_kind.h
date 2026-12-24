@@ -9,9 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace lispb::cpp {
-using ExprKindUnderlying = std::uint8_t;
 // Logical bit width: 5.
-enum class ExprKind : ExprKindUnderlying {
+enum class ExprKind : std::uint8_t {
     Invalid = 0,
     Literal = 1,
     BooleanLiteral = 2,

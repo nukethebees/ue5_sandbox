@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace lispb::cpp {
-using NodeKindUnderlying = std::uint8_t;
 // Logical bit width: 5.
-enum class NodeKind : NodeKindUnderlying {
+enum class NodeKind : std::uint8_t {
     Invalid = 0,
     Raw = 1,
     RawLines = 2,

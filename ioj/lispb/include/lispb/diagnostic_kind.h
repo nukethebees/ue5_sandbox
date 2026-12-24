@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace lispb {
-using DiagnosticKindUnderlying = std::uint8_t;
 // Logical bit width: 8.
-enum class DiagnosticKind : DiagnosticKindUnderlying {
+enum class DiagnosticKind : std::uint8_t {
     Success = 0,
     UnexpectedCharacter = 1,
     Float64DivisionByZero = 2,

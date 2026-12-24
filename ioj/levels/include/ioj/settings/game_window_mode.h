@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using GameWindowModeUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class GameWindowMode : GameWindowModeUnderlying {
+enum class GameWindowMode : std::uint8_t {
     Windowed = 0,
     Borderless = 1,
     Fullscreen = 2,

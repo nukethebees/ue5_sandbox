@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::sim::player {
-using PlayerInputKindUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class PlayerInputKind : PlayerInputKindUnderlying {
+enum class PlayerInputKind : std::uint8_t {
     BoostPressed = 0,
     BoostReleased = 1,
     BrakePressed = 2,

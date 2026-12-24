@@ -14,9 +14,8 @@
 #include <cstdint>
 #include <string_view>
 namespace ioj::levels {
-using MinefieldShapeUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class MinefieldShape : MinefieldShapeUnderlying {
+enum class MinefieldShape : std::uint8_t {
     Box = 0,
     Sphere = 1,
 };

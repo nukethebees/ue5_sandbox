@@ -10,9 +10,8 @@
 #include <array>
 #include <cstdint>
 namespace ioj {
-using LevelOutcomeUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class LevelOutcome : LevelOutcomeUnderlying {
+enum class LevelOutcome : std::uint8_t {
     Victory = 0,
     Defeat = 1,
     Stopped = 2,

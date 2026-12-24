@@ -15,9 +15,8 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-using InputCommandKindUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class InputCommandKind : InputCommandKindUnderlying {
+enum class InputCommandKind : std::uint8_t {
     Action = 0,
     Navigation = 1,
     Capture = 2,

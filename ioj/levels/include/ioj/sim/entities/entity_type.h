@@ -11,9 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace ioj::sim {
-using EntityTypeUnderlying = std::uint8_t;
 // Logical bit width: 8.
-enum class EntityType : EntityTypeUnderlying {
+enum class EntityType : std::uint8_t {
     PlayerShip = 0,
     Turret = 1,
     CapitalShip = 2,

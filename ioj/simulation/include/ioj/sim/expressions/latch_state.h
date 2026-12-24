@@ -8,9 +8,8 @@
 
 #include <cstdint>
 namespace ioj::sim {
-using LatchStateUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class LatchState : LatchStateUnderlying {
+enum class LatchState : std::uint8_t {
     Unset = 0,
     False = 1,
     True = 2,
