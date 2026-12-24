@@ -9,9 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 namespace codegen_compile_fixture {
-using PackedStateUnderlying = std::uint8_t;
 // Logical bit width: 8.
-enum class PackedState : PackedStateUnderlying {
+enum class PackedState : std::uint8_t {
     Zero = 0,
     Ab = 171,
     Max = 255,
@@ -24,9 +23,8 @@ inline constexpr MinMax<codegen_compile_fixture::PackedState>
                                                      codegen_compile_fixture::PackedState::Max};
 } // namespace ioj
 namespace codegen_compile_fixture {
-using OpaqueStateUnderlying = std::uint8_t;
 // Logical bit width: 7.
-enum class OpaqueState : OpaqueStateUnderlying {
+enum class OpaqueState : std::uint8_t {
     Zero = 0,
     Max = 127,
 };
@@ -38,9 +36,8 @@ inline constexpr MinMax<codegen_compile_fixture::OpaqueState>
                                                      codegen_compile_fixture::OpaqueState::Max};
 } // namespace ioj
 namespace codegen_compile_fixture {
-using TinyStateUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class TinyState : TinyStateUnderlying {
+enum class TinyState : std::uint8_t {
     Zero = 0,
     One = 1,
     Max = 3,
@@ -53,9 +50,8 @@ inline constexpr MinMax<codegen_compile_fixture::TinyState>
                                                    codegen_compile_fixture::TinyState::Max};
 } // namespace ioj
 namespace codegen_compile_fixture {
-using DomainStateUnderlying = std::uint8_t;
 // Logical bit width: 8.
-enum class DomainState : DomainStateUnderlying {
+enum class DomainState : std::uint8_t {
     Zero = 0,
     One = 1,
 };

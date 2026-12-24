@@ -37,9 +37,8 @@ struct Packet {
 struct EventPayload {
     Packet data;
 };
-using KindUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class Kind : KindUnderlying {
+enum class Kind : std::uint8_t {
     Data = 0,
 };
 } // namespace codegen_compile_fixture::mixed

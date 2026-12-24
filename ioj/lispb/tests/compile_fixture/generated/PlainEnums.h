@@ -14,9 +14,8 @@
 #include <optional>
 #include <string_view>
 namespace codegen_compile_fixture {
-using EPlainFixtureUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class EPlainFixture : EPlainFixtureUnderlying {
+enum class EPlainFixture : std::uint8_t {
     First = 0,
     ReadableName = 1,
 };
@@ -37,9 +36,8 @@ inline constexpr MinMax<codegen_compile_fixture::EPlainFixture>
         codegen_compile_fixture::EPlainFixture::ReadableName};
 } // namespace ioj
 namespace codegen_compile_fixture {
-using ENameOnlyFixtureUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class ENameOnlyFixture : ENameOnlyFixtureUnderlying {
+enum class ENameOnlyFixture : std::uint8_t {
     First = 0,
     Second = 1,
 };
@@ -58,9 +56,8 @@ inline constexpr MinMax<codegen_compile_fixture::ENameOnlyFixture>
         codegen_compile_fixture::ENameOnlyFixture::Second};
 } // namespace ioj
 namespace codegen_compile_fixture {
-using EReorderedFixtureUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class EReorderedFixture : EReorderedFixtureUnderlying {
+enum class EReorderedFixture : std::uint8_t {
     Later = 2,
     First = 0,
     Second = 1,
@@ -89,9 +86,8 @@ inline constexpr MinMax<codegen_compile_fixture::EReorderedFixture>
         codegen_compile_fixture::EReorderedFixture::Later};
 } // namespace ioj
 namespace codegen_compile_fixture {
-using EMissingNamesUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class EMissingNames : EMissingNamesUnderlying {
+enum class EMissingNames : std::uint8_t {
     Unnamed = 0,
     Empty = 1,
     Escaped = 2,

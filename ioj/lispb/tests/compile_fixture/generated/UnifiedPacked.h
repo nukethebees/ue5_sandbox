@@ -61,9 +61,8 @@ struct SignedOffset : ioj::PackedValueBase<SignedOffset, ioj::PackedStorage<std:
     }
 };
 static_assert(ioj::valid_packed_value_layout<SignedOffset>());
-using OpcodeUnderlying = std::uint8_t;
 // Logical bit width: 6.
-enum class Opcode : OpcodeUnderlying {
+enum class Opcode : std::uint8_t {
     KillEntity = 0,
     MoveTo = 1,
     Jump = 2,
@@ -265,9 +264,8 @@ struct EmbeddedPaddedInvalid
     }
 };
 static_assert(ioj::valid_packed_value_layout<EmbeddedPaddedInvalid>());
-using SelectionKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class SelectionKind : SelectionKindUnderlying {
+enum class SelectionKind : std::uint8_t {
     None = 0,
     First = 2,
     Second = 3,
@@ -429,9 +427,8 @@ struct TaggedEnvelope
     }
 };
 static_assert(ioj::valid_packed_value_layout<TaggedEnvelope>());
-using NestedKindUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class NestedKind : NestedKindUnderlying {
+enum class NestedKind : std::uint8_t {
     Empty = 0,
     Select = 1,
 };
@@ -486,9 +483,8 @@ struct NestedSelection
     }
 };
 static_assert(ioj::valid_packed_value_layout<NestedSelection>());
-using FlagKindUnderlying = std::uint8_t;
 // Logical bit width: 2.
-enum class FlagKind : FlagKindUnderlying {
+enum class FlagKind : std::uint8_t {
     Off = 2,
     On = 3,
 };
@@ -526,9 +522,8 @@ struct Flag : ioj::PackedValueBase<Flag, ioj::PackedStorage<std::uint8_t, 2>{}> 
     }
 };
 static_assert(ioj::valid_packed_value_layout<Flag>());
-using ContainerKindUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class ContainerKind : ContainerKindUnderlying {
+enum class ContainerKind : std::uint8_t {
     Void = 0,
     Choice = 1,
 };

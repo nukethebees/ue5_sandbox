@@ -18,9 +18,8 @@
 // NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.
 #include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::groups {
-using ActionUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class Action : ActionUnderlying {
+enum class Action : std::uint8_t {
     Kill = 0,
     Move = 1,
     Kills = 2,
@@ -102,9 +101,8 @@ struct ActionHandle : ioj::PackedValueBase<ActionHandle, ioj::PackedStorage<std:
     }
 };
 static_assert(ioj::valid_packed_value_layout<ActionHandle>());
-using OverlapUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class Overlap : OverlapUnderlying {
+enum class Overlap : std::uint8_t {
     One = 0,
     Two = 1,
     Three = 2,
@@ -162,9 +160,8 @@ inline constexpr MinMax<codegen_compile_fixture::groups::Overlap>
         codegen_compile_fixture::groups::Overlap::Six};
 } // namespace ioj
 namespace codegen_compile_fixture::groups {
-using SparseUnderlying = std::int8_t;
 // Logical bit width: 4.
-enum class Sparse : SparseUnderlying {
+enum class Sparse : std::int8_t {
     Positive = 5,
     Negative = -3,
     Next = -2,
@@ -185,9 +182,8 @@ inline constexpr MinMax<codegen_compile_fixture::groups::Sparse>
         codegen_compile_fixture::groups::Sparse::Other};
 } // namespace ioj
 namespace codegen_compile_fixture::groups {
-using SignedRangeUnderlying = std::int8_t;
 // Logical bit width: 5.
-enum class SignedRange : SignedRangeUnderlying {
+enum class SignedRange : std::int8_t {
     Zero = 0,
     Negative = -2,
     Middle = -1,
@@ -216,9 +212,8 @@ inline constexpr MinMax<codegen_compile_fixture::groups::SignedRange>
         codegen_compile_fixture::groups::SignedRange::Only};
 } // namespace ioj
 namespace codegen_compile_fixture::groups {
-using FragmentedUnderlying = std::uint8_t;
 // Logical bit width: 4.
-enum class Fragmented : FragmentedUnderlying {
+enum class Fragmented : std::uint8_t {
     A = 0,
     B = 1,
     C = 2,
@@ -257,9 +252,8 @@ inline constexpr MinMax<codegen_compile_fixture::groups::Fragmented>
         codegen_compile_fixture::groups::Fragmented::J};
 } // namespace ioj
 namespace codegen_compile_fixture::groups {
-using SymbolicUnderlying = std::uint8_t;
 // Logical bit width: 3.
-enum class Symbolic : SymbolicUnderlying {
+enum class Symbolic : std::uint8_t {
     One = 2,
     Two = 4,
 };

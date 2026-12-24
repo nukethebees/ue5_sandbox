@@ -403,9 +403,8 @@ struct PackedDouble : ioj::PackedValueBase<PackedDouble, ioj::PackedStorage<std:
     constexpr void set_value(double const value) noexcept { insert<decltype(value_layout)>(value); }
 };
 static_assert(ioj::valid_packed_value_layout<PackedDouble>());
-using SampleKindUnderlying = std::uint8_t;
 // Logical bit width: 1.
-enum class SampleKind : SampleKindUnderlying {
+enum class SampleKind : std::uint8_t {
     Empty = 0,
     Reading = 1,
 };
