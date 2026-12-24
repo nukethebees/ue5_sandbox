@@ -9,6 +9,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
+#include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
@@ -25,6 +26,7 @@
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
+#include <lispb/value_id.h>
 
 #include <algorithm>
 #include <cassert>
@@ -192,18 +194,19 @@ auto SemanticAnalyzer::analyze_initializer(FormId form) -> ErrorOr<Initializer> 
     switch (id.kind()) {
         case ValueKind::Integer:
             return ok<Result>(
-                add(InitializerKind::integer, values.integers, interpreter_.integer(id)));
+                add(InitializerKind::integer, values.integers, interpreter_.exprs.integer(id)));
         case ValueKind::Float32:
-            return ok<Result>(
-                add(InitializerKind::float32, values.float32_values, interpreter_.float32(id)));
+            return ok<Result>(add(
+                InitializerKind::float32, values.float32_values, interpreter_.exprs.float32(id)));
         case ValueKind::Float64:
-            return ok<Result>(
-                add(InitializerKind::float64, values.float64_values, interpreter_.float64(id)));
+            return ok<Result>(add(
+                InitializerKind::float64, values.float64_values, interpreter_.exprs.float64(id)));
         case ValueKind::Boolean:
-            return ok<Result>(Initializer{InitializerKind::boolean,
-                                          static_cast<std::uint32_t>(interpreter_.boolean(id))});
+            return ok<Result>(
+                Initializer{InitializerKind::boolean,
+                            static_cast<std::uint32_t>(interpreter_.exprs.boolean(id))});
         case ValueKind::Syntax:
-            if (auto const quoted{interpreter_.quoted(id)};
+            if (auto const quoted{interpreter_.exprs.quoted(forms_, id)};
                 quoted.kind() == FormKind::Symbol &&
                 tokens_.keyword(forms_.token(quoted)) == P::Default) {
                 return ok<Result>(Initializer{InitializerKind::type_default});

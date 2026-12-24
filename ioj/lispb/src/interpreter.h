@@ -13,7 +13,6 @@
 #include <lispb/type_id.h>
 #include <lispb/value_id.h>
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -38,16 +37,6 @@ class Interpreter {
               SemanticAnalyzer* analyzer = nullptr,
               std::optional<TypeId> declared_type = {}) -> ErrorOr<ValueId>;
 
-    auto origin(ValueId id) const -> FormId;
-    auto integer(ValueId id) const -> SignedMagnitude;
-    auto is_float(ValueId id) const -> bool;
-    auto float32(ValueId id) const -> float;
-    auto float64(ValueId id) const -> double;
-    auto float_as_double(ValueId id) const -> double;
-    auto boolean(ValueId id) const -> bool;
-    auto string(ValueId id) const -> StringId;
-    auto quoted(ValueId id) const -> FormId;
-
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer(FormId form, std::string_view purpose) -> ErrorOr<int>;
@@ -68,7 +57,6 @@ class Interpreter {
     };
 
     auto resolve(std::size_t row) -> ErrorOr<ValueId>;
-    auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto spelling(ValueId id) const -> std::string;
 
     Diagnostics& diagnostics_;
@@ -78,12 +66,5 @@ class Interpreter {
 
     std::vector<Definition> definitions_;
     std::vector<std::optional<TypeId>> declaration_types_;
-
-    std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax)> origins_;
-    std::vector<SignedMagnitude> integers_;
-    std::vector<float> float32_values_;
-    std::vector<double> float64_values_;
-    std::vector<std::uint8_t> booleans_;
-    std::vector<StringId> strings_;
 };
 }

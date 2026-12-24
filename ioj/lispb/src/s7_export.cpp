@@ -7,6 +7,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/initializer.h>
@@ -17,6 +18,7 @@
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
+#include <lispb/value_id.h>
 
 #include <algorithm>
 #include <cmath>
@@ -120,10 +122,10 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
         auto id_result{interpreter_.eval(operand)};
         RETURN_IF_ERROR(id_result);
         auto const id{*id_result};
-        if (interpreter_.is_float(id)) {
+        if (interpreter_.exprs.is_float(id)) {
             auto& values{exports.bounds.float64_values};
             auto const index{static_cast<std::uint32_t>(values.size())};
-            values.push_back(interpreter_.float_as_double(id));
+            values.push_back(interpreter_.exprs.float_as_double(id));
             return ok<Result>(Initializer{InitializerKind::float64, index});
         }
 
@@ -132,7 +134,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
                 forms_.token_span(tokens_, operand)));
         }
 
-        auto const integer{interpreter_.integer(id)};
+        auto const integer{interpreter_.exprs.integer(id)};
         if (integer.negative && !packed_integer_fits(integer, 64, true)) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
@@ -259,7 +261,8 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
                             tokens_.text_id(forms_.token(operand)));
                     }
 
-                    auto style{keyword(interpreter_.quoted(*value), "S7 form", is_s7_form)};
+                    auto style{
+                        keyword(interpreter_.exprs.quoted(forms_, *value), "S7 form", is_s7_form)};
                     RETURN_IF_ERROR(style);
                     exports.flags[row].set_positional(*style == P::Positional);
                     break;

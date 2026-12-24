@@ -185,61 +185,6 @@ auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {
     return ok<Result>(definition.value);
 }
 
-auto Interpreter::append(ValueKind kind, FormId origin, std::size_t index) -> ValueId {
-    auto& origins{origins_[static_cast<std::size_t>(kind)]};
-    assert(origins.size() == index);
-
-    origins.push_back(origin);
-    return ValueId{static_cast<std::uint32_t>(index), kind};
-}
-
-auto Interpreter::origin(ValueId id) const -> FormId {
-    assert(id.kind() <= ValueKind::Syntax);
-    if (id.kind() == ValueKind::Syntax) {
-        return FormId::from_raw(id.index());
-    }
-
-    return origins_[static_cast<std::size_t>(id.kind())][id.index()];
-}
-
-auto Interpreter::integer(ValueId id) const -> SignedMagnitude {
-    assert(id.kind() == ValueKind::Integer);
-    return integers_[id.index()];
-}
-
-auto Interpreter::is_float(ValueId id) const -> bool {
-    return id.kind() == ValueKind::Float32 || id.kind() == ValueKind::Float64;
-}
-
-auto Interpreter::float32(ValueId id) const -> float {
-    assert(id.kind() == ValueKind::Float32);
-    return float32_values_[id.index()];
-}
-
-auto Interpreter::float64(ValueId id) const -> double {
-    assert(id.kind() == ValueKind::Float64);
-    return float64_values_[id.index()];
-}
-
-auto Interpreter::float_as_double(ValueId id) const -> double {
-    return id.kind() == ValueKind::Float32 ? static_cast<double>(float32(id)) : float64(id);
-}
-
-auto Interpreter::boolean(ValueId id) const -> bool {
-    assert(id.kind() == ValueKind::Boolean);
-    return booleans_[id.index()] != 0;
-}
-
-auto Interpreter::string(ValueId id) const -> StringId {
-    assert(id.kind() == ValueKind::String);
-    return strings_[id.index()];
-}
-
-auto Interpreter::quoted(ValueId id) const -> FormId {
-    assert(id.kind() == ValueKind::Syntax);
-    return forms_.children(origin(id))[1];
-}
-
 auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude> {
     using Result = ErrorOr<SignedMagnitude>;
 
@@ -248,12 +193,12 @@ auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<Sign
     auto id = *id_result;
     if (id.kind() == ValueKind::Float32) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
-            forms_.span(tokens_, form), purpose, float32(id)));
+            forms_.span(tokens_, form), purpose, exprs.float32(id)));
     }
 
     if (id.kind() == ValueKind::Float64) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat64>(
-            forms_.span(tokens_, form), purpose, float64(id)));
+            forms_.span(tokens_, form), purpose, exprs.float64(id)));
     }
 
     if (id.kind() != ValueKind::Integer) {
@@ -261,13 +206,13 @@ auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<Sign
             forms_.span(tokens_, form), purpose, spelling(id)));
     }
 
-    return ok<Result>(integer(id));
+    return ok<Result>(exprs.integer(id));
 }
 
 auto Interpreter::spelling(ValueId id) const -> std::string {
     switch (id.kind()) {
         case ValueKind::Boolean:
-            return boolean(id) ? "true" : "false";
+            return exprs.boolean(id) ? "true" : "false";
         case ValueKind::String:
             return "string";
         case ValueKind::Syntax:
@@ -275,11 +220,11 @@ auto Interpreter::spelling(ValueId id) const -> std::string {
         case ValueKind::Type:
             return "type";
         case ValueKind::Integer:
-            return to_string(integer(id));
+            return to_string(exprs.integer(id));
         case ValueKind::Float32:
-            return format_float_literal(float32(id));
+            return format_float_literal(exprs.float32(id));
         case ValueKind::Float64:
-            return format_float_literal(float64(id));
+            return format_float_literal(exprs.float64(id));
     }
 
     std::unreachable();
@@ -291,34 +236,18 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
 
     assert(!analyzer || declared_type);
 
-    auto store_integer = [&](SignedMagnitude n) {
-        integers_.push_back(n);
-        return append(ValueKind::Integer, form, integers_.size() - 1);
-    };
-
-    auto store_float32 = [&](float n) {
-        float32_values_.push_back(n);
-        return append(ValueKind::Float32, form, float32_values_.size() - 1);
-    };
-
-    auto store_float64 = [&](double n) {
-        float64_values_.push_back(n);
-        return append(ValueKind::Float64, form, float64_values_.size() - 1);
-    };
-
     switch (form.kind()) {
         case FormKind::String:
-            strings_.push_back(tokens_.text_id(forms_.token(form)));
-            return ok<Result>(append(ValueKind::String, form, strings_.size() - 1));
+            return ok<Result>(exprs.add_string(form, tokens_.text_id(forms_.token(form))));
         case FormKind::Boolean:
-            booleans_.push_back(static_cast<std::uint8_t>(tokens_.payload(forms_.token(form))));
-            return ok<Result>(append(ValueKind::Boolean, form, booleans_.size() - 1));
+            return ok<Result>(exprs.add_boolean(
+                form, static_cast<std::uint8_t>(tokens_.payload(forms_.token(form)))));
         case FormKind::Integer:
-            return ok<Result>(store_integer(tokens_.literal_integer(forms_.token(form))));
+            return ok<Result>(exprs.add_integer(form, tokens_.literal_integer(forms_.token(form))));
         case FormKind::Float32:
-            return ok<Result>(store_float32(tokens_.literal_float32(forms_.token(form))));
+            return ok<Result>(exprs.add_float32(form, tokens_.literal_float32(forms_.token(form))));
         case FormKind::Float64:
-            return ok<Result>(store_float64(tokens_.literal_float64(forms_.token(form))));
+            return ok<Result>(exprs.add_float64(form, tokens_.literal_float64(forms_.token(form))));
         case FormKind::Symbol: {
             auto const token{forms_.token(form)};
             auto const name{tokens_.text_id(token)};
@@ -413,18 +342,18 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
     }
 
     auto incompatible = [&](ValueId rhs) -> FailureId {
-        auto const span{forms_.span(tokens_, origin(rhs))};
+        auto const span{forms_.span(tokens_, exprs.origin(rhs))};
 
         switch (rhs.kind()) {
             case ValueKind::Integer:
                 return diagnostics_.add<DiagnosticKind::IncompatibleIntegerOperand>(
-                    span, integer(rhs), op);
+                    span, exprs.integer(rhs), op);
             case ValueKind::Float32:
                 return diagnostics_.add<DiagnosticKind::IncompatibleFloat32Operand>(
-                    span, float32(rhs), op);
+                    span, exprs.float32(rhs), op);
             case ValueKind::Float64:
                 return diagnostics_.add<DiagnosticKind::IncompatibleFloat64Operand>(
-                    span, float64(rhs), op);
+                    span, exprs.float64(rhs), op);
             default:
                 return diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
                     span, spelling(rhs), op);
@@ -442,7 +371,8 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
     }
 
     if (operands.empty()) {
-        return ok<Result>(store_integer(SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
+        return ok<Result>(
+            exprs.add_integer(form, SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
     }
 
     auto evaluate_result2{eval(operands.front())};
@@ -450,7 +380,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
     auto first = *evaluate_result2;
     auto type = first.kind();
 
-    if (is_float(first)) {
+    if (exprs.is_float(first)) {
         auto fold = [&](auto result) -> ErrorOr<decltype(result)> {
             using Result = ErrorOr<decltype(result)>;
 
@@ -467,7 +397,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
                     return err<Result>(incompatible(rhs));
                 }
 
-                auto const value{static_cast<Float>(float_as_double(rhs))};
+                auto const value{static_cast<Float>(exprs.float_as_double(rhs))};
 
                 switch (op) {
                     case LanguageKeyword::Add:
@@ -508,24 +438,24 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
         };
 
         if (type == ValueKind::Float32) {
-            auto fold_result{fold(float32(first))};
+            auto fold_result{fold(exprs.float32(first))};
             RETURN_IF_ERROR(fold_result);
 
-            return ok<Result>(store_float32(*fold_result));
+            return ok<Result>(exprs.add_float32(form, *fold_result));
         }
 
-        auto fold_result2{fold(float64(first))};
+        auto fold_result2{fold(exprs.float64(first))};
         RETURN_IF_ERROR(fold_result2);
 
-        return ok<Result>(store_float64(*fold_result2));
+        return ok<Result>(exprs.add_float64(form, *fold_result2));
     }
 
     if (type != ValueKind::Integer) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
-            forms_.span(tokens_, origin(first)), spelling(first)));
+            forms_.span(tokens_, exprs.origin(first)), spelling(first)));
     }
 
-    auto n{integer(first)};
+    auto n{exprs.integer(first)};
     if (op == LanguageKeyword::Subtract && operands.size() == 1) {
         n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
     }
@@ -538,7 +468,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
             return err<Result>(incompatible(rhs));
         }
 
-        auto v = integer(rhs);
+        auto v = exprs.integer(rhs);
         auto a = n.magnitude;
         auto b = v.magnitude;
         constexpr auto max = std::numeric_limits<std::uint64_t>::max();
@@ -572,7 +502,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
         }
     }
 
-    return ok<Result>(store_integer(n));
+    return ok<Result>(exprs.add_integer(form, n));
 }
 
 auto Interpreter::boolean(FormId const form, std::string_view const purpose) -> ErrorOr<bool> {
@@ -586,7 +516,7 @@ auto Interpreter::boolean(FormId const form, std::string_view const purpose) -> 
             forms_.span(tokens_, form), purpose));
     }
 
-    return ok<Result>(boolean(id));
+    return ok<Result>(exprs.boolean(id));
 }
 
 auto Interpreter::bounded_integer(FormId const form, std::string_view const purpose)
