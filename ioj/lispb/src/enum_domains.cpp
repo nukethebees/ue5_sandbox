@@ -24,7 +24,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
                                     std::optional<std::uint8_t> requested_width) -> DiagnosticId {
     auto& enums{graph_.enums_};
     auto const values{enums.values(id)};
-    auto const row{id.index()};
+    auto const row{id.enumeration().value()};
     auto const enum_array{enums.enum_array[row]};
 
     auto const name{diagnostics_.strings().view(graph_.name(id))};

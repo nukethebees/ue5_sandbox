@@ -24,7 +24,7 @@ struct Soas {
     /* **************************************** */
     auto members(TypeId id) const {
         assert(id.kind() == TypeKind::Table);
-        auto const range{member_ranges[id.index()]};
+        auto const range{member_ranges[id.table().value()]};
         return std::views::iota(range.start(), range.end());
     }
 

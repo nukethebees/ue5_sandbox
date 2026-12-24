@@ -32,6 +32,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -61,9 +62,10 @@ auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const context{std::format("Enum-array '{}'", name)};
 
-    auto const row{array.index()};
+    auto const row{array.enum_array().value()};
     auto const index{arrays.index_type[row]};
-    if (index.kind() != TypeKind::Enum || !graph_.enums_.enum_array[index.index()]) {
+    if (index.kind() != TypeKind::Enumeration ||
+        !graph_.enums_.enum_array[index.enumeration().value()]) {
         return diagnostics_.add<DiagnosticKind::IndexMustBeAnEnumWithEnumArrayTrue>({}, context);
     }
 
@@ -102,8 +104,9 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto& rows{states[type.kind()]};
-        assert(type.index() < rows.size());
-        auto& state{rows[type.index()]};
+        auto const row{metadata_row(type)};
+        assert(row < rows.size());
+        auto& state{rows[row]};
         if (state == 2) {
             return {};
         }
@@ -159,7 +162,7 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
 
 auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
     auto const& soas{graph_.soas_};
-    auto const start{soas.member_ranges[type.index()].start()};
+    auto const start{soas.member_ranges[type.table().value()].start()};
     for (auto member : soas.members(type)) {
         auto const name{soas.column_name[member]};
         auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
@@ -182,8 +185,9 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 
 auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     auto& widths{graph_.bit_widths_[type.kind()]};
-    assert(type.index() < widths.size());
-    auto& width{widths[type.index()]};
+    auto const row{metadata_row(type)};
+    assert(row < widths.size());
+    auto& width{widths[row]};
 
     switch (type.kind()) {
         case TypeKind::Boolean:
@@ -199,7 +203,7 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                 width += bits;
             }
 
-            if (!width && graph_.records_.packed[type.index()]) {
+            if (!width && graph_.records_.packed[row]) {
                 return diagnostics_.add<DiagnosticKind::PackedProjectionHasNoFixedWidthEncoding>(
                     {}, str(graph_.name(type)));
             }
@@ -209,7 +213,6 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             auto const& unions{graph_.tagged_unions_};
             TypeBitWidth payload{};
             auto const cases{unions.cases(type)};
-            auto const row{type.index()};
             auto const count{cases.size()};
             for (std::size_t i{}; i < count; ++i) {
                 if (!cases[i]) {
@@ -247,7 +250,7 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
 
     switch (type.kind()) {
         case TypeKind::EnumArray:
-            RETURN_IF_ERROR(visit(graph_.enum_arrays_.value_type[type.index()]));
+            RETURN_IF_ERROR(visit(graph_.enum_arrays_.value_type[type.enum_array().value()]));
             break;
         case TypeKind::Record: {
             for (auto const id : graph_.records_.members(type)) {
@@ -256,7 +259,7 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
             break;
         }
         case TypeKind::TaggedUnion:
-            RETURN_IF_ERROR(visit(graph_.tagged_unions_.tags[type.index()]));
+            RETURN_IF_ERROR(visit(graph_.tagged_unions_.tags[type.tagged_union().value()]));
             for (auto payload : graph_.tagged_unions_.cases(type)) {
                 if (payload) {
                     RETURN_IF_ERROR(visit(*payload));
@@ -271,14 +274,68 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
     return {};
 }
 
+auto metadata_row(TypeId id) -> std::uint32_t {
+    switch (id.kind()) {
+        case TypeKind::Boolean:
+        case TypeKind::Macro:
+        case TypeKind::ExportCpp:
+        case TypeKind::ExportS7:
+            return 0;
+        case TypeKind::FloatingPoint:
+            return id.floating_point().value();
+        case TypeKind::Enumeration:
+            return id.enumeration().value();
+        case TypeKind::IntegerScalar:
+            return id.integer_scalar().value();
+        case TypeKind::Record:
+            return id.record().value();
+        case TypeKind::Table:
+            return id.table().value();
+        case TypeKind::TaggedUnion:
+            return id.tagged_union().value();
+        case TypeKind::EnumArray:
+            return id.enum_array().value();
+    }
+    std::unreachable();
+}
+
+auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
+    switch (kind) {
+        case TypeKind::FloatingPoint:
+            return TypeId::make_floating_point(index);
+        case TypeKind::Enumeration:
+            return TypeId::make_enumeration(index);
+        case TypeKind::IntegerScalar:
+            return TypeId::make_integer_scalar(index);
+        case TypeKind::Record:
+            return TypeId::make_record(index);
+        case TypeKind::Table:
+            return TypeId::make_table(index);
+        case TypeKind::TaggedUnion:
+            return TypeId::make_tagged_union(index);
+        case TypeKind::EnumArray:
+            return TypeId::make_enum_array(index);
+        default:
+            std::unreachable();
+    }
+}
+
 auto TypeGraph::register_type(TypeKind kind) -> TypeId {
     auto& names{names_[kind]};
     auto const size{names.size()};
-    assert(size <= TypeId::index_layout.value_mask);
-    auto const index{static_cast<std::uint32_t>(size)};
+    assert(size <= TypeLocalIdx::value_layout.value_mask);
+    detail::append_defaults(names, bit_widths_[kind]);
 
     switch (kind) {
-        case TypeKind::Enum:
+        case TypeKind::Boolean:
+            return types_.emplace_back(TypeId::make_boolean());
+        case TypeKind::Macro:
+            return types_.emplace_back(TypeId::make_macro());
+        case TypeKind::ExportCpp:
+            return types_.emplace_back(TypeId::make_export_cpp());
+        case TypeKind::ExportS7:
+            return types_.emplace_back(TypeId::make_export_s7());
+        case TypeKind::Enumeration:
             detail::append_defaults(enums_.value_ranges,
                                     enums_.description,
                                     enums_.enum_array,
@@ -310,22 +367,25 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
         case TypeKind::FloatingPoint:
             float_formats_.emplace_back();
             break;
-        default:
+        case TypeKind::IntegerScalar:
+        case TypeKind::EnumArray:
             break;
     }
 
-    detail::append_defaults(names, bit_widths_[kind]);
-    return types_.emplace_back(index, kind);
+    return types_.emplace_back(
+        declaration_id(kind, TypeLocalIdx{static_cast<std::uint32_t>(size)}));
 }
 
 auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
-    assert(id.index() < bit_widths_[id.kind()].size());
-    return bit_widths_[id.kind()][id.index()];
+    auto const row{metadata_row(id)};
+    assert(row < bit_widths_[id.kind()].size());
+    return bit_widths_[id.kind()][row];
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
-    assert(id.index() < names_[id.kind()].size());
-    return names_[id.kind()][id.index()];
+    auto const row{metadata_row(id)};
+    assert(row < names_[id.kind()].size());
+    return names_[id.kind()][row];
 }
 
 }

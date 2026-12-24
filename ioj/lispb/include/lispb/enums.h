@@ -28,8 +28,8 @@ struct Enums {
     auto distinct_members(TypeId id, StringId group) const -> std::vector<std::uint32_t>;
 
     auto values(TypeId id) const {
-        assert(id.kind() == TypeKind::Enum);
-        auto const range{value_ranges[id.index()]};
+        assert(id.kind() == TypeKind::Enumeration);
+        auto const range{value_ranges[id.enumeration().value()]};
         return std::views::iota(range.start(), range.end());
     }
 

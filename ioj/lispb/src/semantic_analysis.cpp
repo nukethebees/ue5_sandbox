@@ -52,7 +52,7 @@ static auto type_kind(LanguageKeyword keyword) -> TypeKind {
         case P::FloatingPoint:
             return TypeKind::FloatingPoint;
         case P::Enum:
-            return TypeKind::Enum;
+            return TypeKind::Enumeration;
         case P::IntegerScalar:
             return TypeKind::IntegerScalar;
         case P::Record:
@@ -333,7 +333,7 @@ auto SemanticAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagn
         }
     }
 
-    auto const row{record_id.index()};
+    auto const row{record_id.table().value()};
     soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
 
     if (auto const equivalent{fields->optional(P::EquivalentType)}) {
@@ -446,7 +446,7 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
                                     std::size_t start) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    assert(record_id.kind() == TypeKind::Enum);
+    assert(record_id.kind() == TypeKind::Enumeration);
     auto const head{owner.kind() == TypeKind::TaggedUnion ? P::Tag : P::Enum};
     auto fields{read_fields(form,
                             head,
@@ -456,7 +456,7 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
     RETURN_IF_ERROR(fields);
 
     auto& enums{graph_.enums_};
-    auto const row{record_id.index()};
+    auto const row{record_id.enumeration().value()};
     if (head == P::Tag) {
         assert(row < graph_.names_[record_id.kind()].size());
         ASSIGN_OR_RETURN(graph_.names_[record_id.kind()][row],
@@ -539,8 +539,8 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
         auto accessor{named_type(parts[0])};
         RETURN_IF_ERROR(accessor);
 
-        auto& enumeration{records.accessor_enum[owner.index()]};
-        if (!packed || records.member_type[member] != TypeId{0, TypeKind::Boolean} ||
+        auto& enumeration{records.accessor_enum[owner.record().value()]};
+        if (!packed || records.member_type[member] != TypeId::make_boolean() ||
             (enumeration && *enumeration != *accessor)) {
             return diagnostics_.add<DiagnosticKind::UnknownProperty>(
                 forms_.token_span(tokens_, *key), "enum-accessor");
@@ -578,7 +578,7 @@ auto SemanticAnalyzer::analyze_record(TypeId record_id,
 
     auto& records{graph_.records_};
 
-    auto const row{record_id.index()};
+    auto const row{record_id.record().value()};
     auto const packed{kind == LanguageKeyword::PackedRecord};
     records.packed[row] = packed;
     auto const start{records.member_name.size()};
@@ -670,7 +670,7 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Dia
             forms_.token_span(tokens_, form));
     }
 
-    auto const row{id.index()};
+    auto const row{id.tagged_union().value()};
     auto const tag{unions.tags[row]};
     RETURN_IF_ERROR(analyze_enum(tag, *tag_form, id, start));
     unions.case_ranges[row] = declaration_range(case_start, unions.case_types.size());
@@ -790,15 +790,16 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
         }
     }
 
-    assert(type.index() < graph_.bit_widths_[type.kind()].size());
-    graph_.bit_widths_[type.kind()][type.index()] = effective.get();
+    auto const row{type.integer_scalar().value()};
+    assert(row < graph_.bit_widths_[type.kind()].size());
+    graph_.bit_widths_[type.kind()][row] = effective.get();
 
     auto& domains{graph_.integer_scalars_};
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
     domains.named_codes.emplace_back();
-    domains.named_codes.set(type.index(), named_codes);
+    domains.named_codes.set(row, named_codes);
     domains.covers_encoding.push_back(range.min == start && range.max == end);
 
     return {};
@@ -829,15 +830,15 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
         case LanguageKeyword::Enum:
             return analyze_enum(type, form, type, graph_.enums_.enumerator_name.size());
         case LanguageKeyword::EnumArray:
-            assert(graph_.enum_arrays_.index_type.size() == type.index());
-            assert(graph_.enum_arrays_.value_type.size() == type.index());
+            assert(graph_.enum_arrays_.index_type.size() == type.enum_array().value());
+            assert(graph_.enum_arrays_.value_type.size() == type.enum_array().value());
             return analyze_enum_array(form);
         case LanguageKeyword::FloatingPoint: {
             auto fields{read_fields(form, kind, 1, is_float_properties)};
             RETURN_IF_ERROR(fields);
             auto format{fields->required(diagnostics_, P::Format)};
             RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(graph_.float_formats_[type.index()],
+            ASSIGN_OR_RETURN(graph_.float_formats_[type.floating_point().value()],
                              keyword(*format, "floating-point format", is_schema_float_format));
             return {};
         }
@@ -911,12 +912,12 @@ auto SemanticAnalyzer::bind_module(ModuleId owner_module,
         RETURN_IF_ERROR(name);
 
         if (*word == P::TaggedUnion) {
-            graph_.tagged_unions_.tags.push_back(graph_.register_type(TypeKind::Enum));
+            graph_.tagged_unions_.tags.push_back(graph_.register_type(TypeKind::Enumeration));
         }
         auto const type{graph_.register_type(type_kind(*word))};
 
         RETURN_IF_ERROR(bindings.bind(
-            diagnostics_, tokens_, forms_, owner_module, *name, form, *word, type.index()));
+            diagnostics_, tokens_, forms_, owner_module, *name, form, *word, metadata_row(type)));
     }
 
     return {};
@@ -933,7 +934,7 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
         }
 
         if (tokens_.keyword(token) == P::Bool) {
-            return ok<Result>(0, TypeKind::Boolean);
+            return ok<Result>(TypeId::make_boolean());
         }
     }
 
@@ -945,8 +946,9 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
             forms_.token_span(tokens_, form), sources_.strings().view(*name)));
     }
 
-    return ok<Result>(module_lookups_.kind_payload_indices[*row],
-                      type_kind(module_lookups_.declaration_kinds[*row]));
+    auto const kind{type_kind(module_lookups_.declaration_kinds[*row])};
+    return ok<Result>(
+        TypeGraph::declaration_id(kind, TypeLocalIdx{module_lookups_.kind_payload_indices[*row]}));
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
@@ -1028,7 +1030,7 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest
         }
 
         if (type.kind() == TypeKind::TaggedUnion) {
-            members.push_back(graph_.tagged_unions_.tags[type.index()]);
+            members.push_back(graph_.tagged_unions_.tags[type.tagged_union().value()]);
         }
         members.push_back(type);
     }
@@ -1057,10 +1059,11 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
             continue;
         }
 
-        TypeId const type{module_lookups_.kind_payload_indices[row], type_kind(word)};
+        auto const index{module_lookups_.kind_payload_indices[row]};
+        auto const type{TypeGraph::declaration_id(type_kind(word), TypeLocalIdx{index})};
         module_ = module_lookups_.owner_modules[row];
-        assert(type.index() < graph_.names_[type.kind()].size());
-        graph_.names_[type.kind()][type.index()] = module_lookups_.names[row];
+        assert(index < graph_.names_[type.kind()].size());
+        graph_.names_[type.kind()][index] = module_lookups_.names[row];
         RETURN_IF_ERROR(analyze_declaration(type, {module_lookups_.declaration_forms[row], word}));
     }
 

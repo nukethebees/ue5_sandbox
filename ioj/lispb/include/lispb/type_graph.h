@@ -21,6 +21,8 @@ namespace lispb {
 
 using TypeBitWidth = std::uint16_t;
 
+auto metadata_row(TypeId id) -> std::uint32_t;
+
 class TypeGraph {
   public:
     TypeGraph() {
@@ -46,6 +48,7 @@ class TypeGraph {
   private:
     friend struct SemanticAnalyzer;
 
+    static auto declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId;
     auto register_type(TypeKind kind) -> TypeId;
 
     Enums enums_;

@@ -66,7 +66,7 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
     auto const id{strings.intern(name)};
 
     switch (declaration.kind()) {
-        case TypeKind::Enum:
+        case TypeKind::Enumeration:
             return {id, strings.intern(name + "Underlying")};
         case TypeKind::EnumArray:
         case TypeKind::Record:

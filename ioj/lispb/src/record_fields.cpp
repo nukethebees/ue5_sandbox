@@ -37,7 +37,6 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             "Record '{}' member '{}'", declaration_name(record), str(records.member_name[member]));
     }};
     auto const type{records.member_type[member]};
-    auto const row{type.index()};
     auto& payloads{records.initializer_values};
     auto const propagate{kind == InitializerKind::type_default};
 
@@ -50,6 +49,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             }
             return {};
         case TypeKind::IntegerScalar: {
+            auto const row{type.integer_scalar().value()};
             auto const& domain{graph_.integer_scalars_};
             auto const minimum{domain.minimum_value[row]};
             auto const maximum{domain.maximum_value[row]};
@@ -114,16 +114,19 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 return {};
             };
 
-            if (graph_.float_formats_[row] == LanguageKeyword::Ieee754Binary32) {
+            if (graph_.float_formats_[type.floating_point().value()] ==
+                LanguageKeyword::Ieee754Binary32) {
                 return normalize(InitializerKind::float32, payloads.float32_values);
             }
             return normalize(InitializerKind::float64, payloads.float64_values);
         }
-        case TypeKind::Record:
+        case TypeKind::Record: {
+            auto const row{type.record().value()};
             if (propagate && !records.packed[row] && records.constructor_members[row].empty()) {
                 return {};
             }
             break;
+        }
         default:
             break;
     }
@@ -137,7 +140,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
 auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
     auto const& records{graph_.records_};
-    auto const row{record.index()};
+    auto const row{record.record().value()};
     auto const record_name{diagnostics_.strings().view(graph_.name(record))};
 
     std::set<SignedMagnitude> keys;
@@ -157,7 +160,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                                        record_name,
                                        diagnostics_.strings().view(records.member_name[member]))};
             auto const type{*records.accessor_enum[row]};
-            if (type.kind() != TypeKind::Enum) {
+            if (type.kind() != TypeKind::Enumeration) {
                 return diagnostics_.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
             }
 
@@ -229,7 +232,7 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
         }
     }
 
-    records.constructor_members.set(record.index(), selected);
+    records.constructor_members.set(record.record().value(), selected);
     return {};
 }
 }

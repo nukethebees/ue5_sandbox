@@ -27,18 +27,18 @@ class Exprs {
         auto const count{static_cast<std::uint32_t>(forms.size())};
 
         auto& types{types_[ExprKind::Macro]};
-        types.insert(types.end(), count, TypeId{0, TypeKind::Macro});
+        types.insert(types.end(), count, TypeId::make_macro());
         root_forms_[ExprKind::Macro].append_range(forms);
         macro_indices_.append_range(std::views::iota(std::uint32_t{}, count));
     }
 
     void add_export_cpp(FormId form) {
-        types_[ExprKind::ExportCpp].push_back(TypeId{0, TypeKind::ExportCpp});
+        types_[ExprKind::ExportCpp].push_back(TypeId::make_export_cpp());
         root_forms_[ExprKind::ExportCpp].push_back(form);
     }
 
     void add_export_s7(FormId form) {
-        types_[ExprKind::ExportS7].push_back(TypeId{0, TypeKind::ExportS7});
+        types_[ExprKind::ExportS7].push_back(TypeId::make_export_s7());
         root_forms_[ExprKind::ExportS7].push_back(form);
     }
 
