@@ -10,13 +10,17 @@ flowchart LR
     Expansion --> Symbols["Append definitions and types after the macro rows"]
     Symbols --> Imports["Check imported names"]
     Imports --> Interpreter["Construct interpreter"]
-    Interpreter --> Evaluation["Register macros in Exprs and evaluate definitions with Interpreter::eval"]
-    Evaluation --> Registration["Register semantic types"]
-    Registration --> Dispatch["Interpreter::eval dispatches registered declarations in row order"]
-    Dispatch --> Types["SemanticAnalyzer builders populate TypeGraph"]
-    Types --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
+    Interpreter --> Evaluation
+    subgraph Run["Interpreter::run()"]
+        Evaluation["Register macros in Exprs"] --> Definitions["Evaluate definitions"]
+        Definitions --> Registration["Name built-ins and register all semantic types"]
+        Registration --> Dispatch["Evaluate declaration bodies in row order with Interpreter::eval"]
+        Dispatch --> Types["SemanticAnalyzer builders populate TypeGraph"]
+        Types --> Finalize["Call SemanticAnalyzer::finalize once"]
+        Finalize --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
+        Order --> Binding["Visit C++ and S7 exports in module and source order"]
+    end
     Order --> Graph["TypeGraph with logical widths"]
-    Graph --> Binding["Bind output names to logical IDs"]
     Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> S7["S7Exports for constructors and readers"]
     S7 -->|Constructor ranges only| Scheme["One Scheme module per path"]
@@ -52,11 +56,11 @@ flowchart LR
 | Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
 | Definitions | The interpreter indexes its cache by declaration row. Evaluate only definitions, resolving forward references recursively and caching the value of each definition's third child. |
-| Semantic type registration | The temporary `SemanticAnalyzer` records the `TypeId` returned by `TypeGraph` for each type row before analyzing any bodies. Macro and definition rows remain empty. Register each implicit tag enum immediately before its union. |
-| Semantic analysis | In declaration order, set the owner module and graph name, then pass the analyzer and registered `TypeId` to `Interpreter::eval`. It selects the analyzer's builder and returns the type on success. Builders resolve references through registered rows. Operand evaluation passes only the form, so nested declarations produce `UnknownEvaluationForm`. |
+| Semantic type registration | `Interpreter::run()` names the built-ins and stores the `TypeId` returned by `TypeGraph` for each type row before evaluating any bodies. Macro and definition rows remain empty. Each implicit tag enum is registered immediately before its union. |
+| Semantic analysis | For each type row in order, `run()` sets the temporary analyzer's module and the graph name, then passes the analyzer and registered `TypeId` to `eval()`. It selects the builder and returns the type on success. Builders resolve references through the interpreter's registered rows. They pass only the form to `eval()` for operands, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each registered type has a name row in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
-| Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
+| Output binding | After finalization, `run()` visits roots in module and source order. It dispatches S7 exports and C++ maps, headers and posts to the analyzer, then records each successful export in `Exprs`. Handlers resolve imported and local names to logical IDs. Posts bind to type IDs without claiming export ownership. |
 | S7 export | Bind after logical resolution. Both requests append type IDs, flags, reader includes and field ranges to shared columns for native generation. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
 | Logical width | Integer and floating-point scalars have no width rows. The integer base kind gives the signedness and its payload gives the width. Fundamental and nominal floating-point types derive their width from the format (32 or 64 bits). All other registered types have width rows. Compute aggregate widths after their dependencies. Sum record member widths and add the largest payload width to the tag width for unions. Zero denotes no fixed encoding. |
@@ -95,19 +99,23 @@ flowchart TD
         Symbols -->|Append definition and type rows| Lookups
         Lookups --> Imports["Check imports"]
         Imports -->|Success| Values["Interpreter"]
-        Lookups -->|Read macros and definitions| Values
-        Values --> Cache["Definition state and value by declaration row"]
-        Values -->|After definitions| Analysis["Temporary SemanticAnalyzer"]
-        Lookups -->|Read declarations| Analysis
-        Analysis --> Types["Optional TypeId by declaration row"]
-        Analysis -->|Declaration form, analyzer and TypeId| Eval["Interpreter::eval"]
-        Eval -->|Declaration keyword| Builders["SemanticAnalyzer builders"]
-        Builders -->|Operand form only| Eval
+        Lookups -->|Read declaration rows| Values
+        Values -->|Owns| Cache["Definition state and value by declaration row"]
+        Values -->|Owns| Types["Optional TypeId by declaration row"]
         Values -->|Owns| Graph["TypeGraph"]
-        Analysis -->|Register and finalize types| Graph
-        Builders -->|Populate declarations| Graph
-        Analysis --> Requests["Bound C++ requests"]
-        Analysis --> S7["S7Exports"]
+        Values -->|Owns| Requests["Bound C++ requests"]
+        Values -->|Owns| S7["S7Exports"]
+        Values --> Run["Interpreter::run()"]
+        Run -->|Register and name types| Graph
+        Run -->|Declaration form, analyzer and TypeId| Eval["Interpreter::eval"]
+        Run -->|Finalize and handle exports| Analysis["Temporary SemanticAnalyzer"]
+        Eval -->|Call declaration builder| Analysis
+        Analysis -->|Evaluate operand form only| Eval
+        Analysis -->|Look up local and imported names| Lookups
+        Analysis -->|Read registered types by row| Types
+        Analysis -->|Populate and finalize types| Graph
+        Analysis -->|Bind| Requests
+        Analysis -->|Bind| S7
     end
     Requests -->|Move file options, declarations and posts| Export
     Graph --> Export["Validated C++ representations and ownership"]
