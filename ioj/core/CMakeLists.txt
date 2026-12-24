@@ -47,6 +47,7 @@ target_sources(ioj-core-tests
     tests/frame_memory_resource_tests.cpp
     tests/bump_resource_tests.cpp
     tests/virtual_address_reservation_tests.cpp
+    tests/virtual_array_tests.cpp
     tests/countdown_tests.cpp
     tests/enum_array_tests.cpp
     tests/loop_bounds_tests.cpp
