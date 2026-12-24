@@ -1,8 +1,11 @@
+#include <ioj/constrained_numbers.h>
 #include <ioj/memory/virtual_address_reservation.h>
+#include <ioj/memory/virtual_regions.h>
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <utility>
 
@@ -44,12 +47,14 @@ TEST(VirtualAddressReservationTest, AssignsContiguousRegionsAcrossRequests) {
     VirtualAddressReservation reservation;
     ASSERT_EQ(reservation.initialise(6), InitResult::Success);
 
-    auto large{reservation.request_regions(2, 2)};
+    auto large{reservation.request_regions(Positive<VirtualRegions::PageCount>{2},
+                                           Positive<std::uint32_t>{2})};
     EXPECT_EQ(large.remaining(), 2u);
     auto const first{large.claim_next()};
     EXPECT_EQ(large.remaining(), 1u);
 
-    auto small{reservation.request_regions(1, 2)};
+    auto small{reservation.request_regions(Positive<VirtualRegions::PageCount>{1},
+                                           Positive<std::uint32_t>{2})};
     auto const third{small.claim_next()};
     auto const second{large.claim_next()};
     auto const fourth{small.claim_next()};
@@ -73,7 +78,8 @@ TEST(VirtualAddressReservationTest, AssignsContiguousRegionsAcrossRequests) {
 TEST(VirtualAddressReservationTest, CommitsIndependentPrefixesWithoutShrinking) {
     VirtualAddressReservation reservation;
     ASSERT_EQ(reservation.initialise(6), InitResult::Success);
-    auto regions{reservation.request_regions(3, 2)};
+    auto regions{reservation.request_regions(Positive<VirtualRegions::PageCount>{3},
+                                             Positive<std::uint32_t>{2})};
     auto first{regions.claim_next()};
     auto second{regions.claim_next()};
 
@@ -107,7 +113,8 @@ TEST(VirtualAddressReservationTest, CommitsIndependentPrefixesWithoutShrinking) 
 TEST(VirtualAddressReservationTest, MovesRemainingRegionsAndCommittedOwnership) {
     VirtualAddressReservation reservation;
     ASSERT_EQ(reservation.initialise(4), InitResult::Success);
-    auto regions{reservation.request_regions(2, 2)};
+    auto regions{reservation.request_regions(Positive<VirtualRegions::PageCount>{2},
+                                             Positive<std::uint32_t>{2})};
     auto first{regions.claim_next()};
 
     auto remaining{std::move(regions)};
