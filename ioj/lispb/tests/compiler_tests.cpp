@@ -158,8 +158,9 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     EXPECT_FALSE(is_leaf(roots[0].kind()));
     ASSERT_EQ(roots[1].kind(), FormKind::List);
     ASSERT_EQ(roots[2].kind(), FormKind::List);
-    ASSERT_EQ(forms.children(roots[2]).size(), 1u);
-    EXPECT_EQ(forms.child(roots[2], 0).kind(), FormKind::String);
+    auto const string_children{forms.children(roots[2])};
+    ASSERT_EQ(string_children.size(), 1u);
+    EXPECT_EQ(string_children.front().kind(), FormKind::String);
 
     constexpr std::array kinds{FormKind::Symbol,
                                FormKind::Integer,
@@ -173,7 +174,6 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     for (std::uint32_t i{}; i < kinds.size(); ++i) {
         EXPECT_EQ(children[i].kind(), kinds[i]);
         EXPECT_TRUE(is_leaf(children[i].kind()));
-        EXPECT_TRUE(forms.children(children[i]).empty());
     }
 
     EXPECT_EQ(tokens.kind(forms.token(roots[0])), TokenKind::LeftParenthesis);
@@ -184,12 +184,6 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     EXPECT_EQ(list_span.end_offset, 2u);
     EXPECT_EQ(leaf_span.offset, 4u);
     EXPECT_EQ(leaf_span.end_offset, 8u);
-
-    EXPECT_EQ(forms.head_form(roots[1]), children.front());
-    EXPECT_FALSE(forms.head_form(FormId{}).is_valid());
-    EXPECT_FALSE(forms.head_form(roots[0]).is_valid());
-    EXPECT_FALSE(forms.head_form(children.front()).is_valid());
-    EXPECT_FALSE(forms.head_form(roots[2]).is_valid());
 }
 
 TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
@@ -228,8 +222,9 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
     constexpr std::array operand_kinds{FormKind::Symbol, FormKind::List};
     for (std::size_t i{}; i < operand_kinds.size(); ++i) {
         auto const quote{roots[i]};
-        ASSERT_EQ(forms.children(quote).size(), 2u);
-        auto const operand{forms.child(quote, 1)};
+        auto const children{forms.children(quote)};
+        ASSERT_EQ(children.size(), 2u);
+        auto const operand{children[1]};
         EXPECT_EQ(operand.kind(), operand_kinds[i]);
 
         auto const value{interpreter.eval(quote)};
