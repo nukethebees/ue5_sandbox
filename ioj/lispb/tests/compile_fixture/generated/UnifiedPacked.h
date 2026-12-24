@@ -288,14 +288,14 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
   public:
     using Base = ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint64_t, 35>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, SelectionKind, 0, 3> kind_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 3, 32> first_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 3, 32> second_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 3, 16> offset_layout{};
-    static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> limited_layout{
+    static constexpr ioj::PackedField<storage_type, SelectionKind, 32, 3> kind_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 32> first_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 32> second_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 16> offset_layout{};
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> limited_layout{
         {std::uint8_t{0}, std::uint8_t{10}}};
-    static constexpr ioj::PackedField<storage_type, storage_type, 3, 8> sample_layout{};
-    static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> sample_value_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 8> sample_layout{};
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> sample_value_layout{};
     constexpr Selection() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(Selection const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(SelectionKind const value) noexcept {
@@ -454,8 +454,8 @@ struct NestedSelection
   public:
     using Base = ioj::PackedValueBase<NestedSelection, ioj::PackedStorage<std::uint64_t, 36>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, NestedKind, 0, 1> kind_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 1, 35> select_layout{};
+    static constexpr ioj::PackedField<storage_type, NestedKind, 35, 1> kind_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 35> select_layout{};
     constexpr NestedSelection() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(NestedSelection const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(NestedKind const value) noexcept {
@@ -553,10 +553,10 @@ struct LogicalContainer
   public:
     using Base = ioj::PackedValueBase<LogicalContainer, ioj::PackedStorage<std::uint16_t, 11>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, ContainerKind, 0, 1> kind_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 1, 10> choice_layout{};
-    static constexpr ioj::PackedField<storage_type, std::uint8_t, 1, 2> choice_kind_layout{};
-    static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> choice_number_layout{
+    static constexpr ioj::PackedField<storage_type, ContainerKind, 10, 1> kind_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 10> choice_layout{};
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 8, 2> choice_kind_layout{};
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> choice_number_layout{
         {std::uint8_t{0}, std::uint8_t{10}}};
     constexpr LogicalContainer() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(LogicalContainer const&) const noexcept = default;
