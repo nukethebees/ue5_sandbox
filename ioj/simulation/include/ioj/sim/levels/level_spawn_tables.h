@@ -52,13 +52,11 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace level_spawn_groups
 // Columns (3 logical, 3 physical):
 // types: ioj::sim::EntityType
@@ -141,13 +139,11 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace level_capital_spawn_events
 // Columns (7 logical, 12 physical):
 // entity_indices: ioj::sim::LevelEntityRef
@@ -227,13 +223,11 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
 struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 } // namespace level_turret_spawn_events
 // Columns (6 logical, 11 physical):
 // entity_indices: ioj::sim::LevelEntityRef

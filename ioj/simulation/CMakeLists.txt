@@ -35,6 +35,7 @@ set(simulation_sources
   src/memory/game_memory.cpp
   src/player/sim.cpp
   src/turrets/sim.cpp
+  src/types_check.cpp
 )
 target_sources(ioj
   PRIVATE
