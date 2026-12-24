@@ -37,14 +37,14 @@ struct SemanticAnalyzer {
                      Evaluator& evaluator,
                      TypeGraph& graph,
                      cpp::Requests& requests)
-        : diagnostics{diagnostics}
-        , sources{sources}
-        , tokens{tokens}
-        , forms{forms}
-        , module_lookups{module_lookups}
-        , evaluator{evaluator}
-        , graph{graph}
-        , requests{requests} {}
+        : diagnostics_{diagnostics}
+        , sources_{sources}
+        , tokens_{tokens}
+        , forms_{forms}
+        , module_lookups_{module_lookups}
+        , evaluator_{evaluator}
+        , graph_{graph}
+        , requests_{requests} {}
 
     auto bind_definitions(std::span<FormSpan const> root_form_spans, ModuleLookups& bindings)
         -> DiagnosticId;
@@ -128,17 +128,17 @@ struct SemanticAnalyzer {
     auto analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
     auto read_integer_domain(FormId form, Fields const& fields, TypeId type) -> DiagnosticId;
 
-    Diagnostics& diagnostics;
-    Sources const& sources;
-    Tokens const& tokens;
-    Forms const& forms;
-    ModuleLookups const& module_lookups;
-    Evaluator& evaluator;
-    TypeGraph& graph;
-    cpp::Requests& requests;
+    Diagnostics& diagnostics_;
+    Sources const& sources_;
+    Tokens const& tokens_;
+    Forms const& forms_;
+    ModuleLookups const& module_lookups_;
+    Evaluator& evaluator_;
+    TypeGraph& graph_;
+    cpp::Requests& requests_;
 
-    ModuleId module{};
-    std::set<TypeId> assigned;
+    ModuleId module_{};
+    std::set<TypeId> assigned_;
 };
 
 }

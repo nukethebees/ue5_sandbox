@@ -22,12 +22,12 @@ namespace lispb {
 auto SemanticAnalyzer::resolve_enum(TypeId id,
                                     TypeId owner,
                                     std::optional<std::uint8_t> requested_width) -> DiagnosticId {
-    auto& enums{graph.enums};
+    auto& enums{graph_.enums};
     auto const values{enums.values(id)};
     auto const row{id.index()};
     auto const enum_array{enums.enum_array[row]};
 
-    auto const name{diagnostics.strings().view(graph.name(id))};
+    auto const name{diagnostics_.strings().view(graph_.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
 
     std::size_t ordinal{};
@@ -36,7 +36,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
                           std::ranges::contains(helpers, LanguageKeyword::TryParseSerialized)};
 
     if (values.empty()) {
-        return diagnostics.add<DiagnosticKind::MustHaveValues>({}, ctx);
+        return diagnostics_.add<DiagnosticKind::MustHaveValues>({}, ctx);
     }
 
     auto const& codes{enums.enumerator_code};
@@ -51,13 +51,13 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
         auto const previous{std::views::iota(values.front(), value)};
         if (std::ranges::contains(
                 previous, key, [&](std::uint32_t prior) { return enums.enumerator_name[prior]; })) {
-            return diagnostics.add<DiagnosticKind::ContainsDuplicateName>(
-                {}, ctx, diagnostics.strings().view(key));
+            return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
+                {}, ctx, diagnostics_.strings().view(key));
         }
 
-        auto const spelling{diagnostics.strings().view(key)};
+        auto const spelling{diagnostics_.strings().view(key)};
         if (enum_array && code != SignedMagnitude{ordinal}) {
-            return diagnostics
+            return diagnostics_
                 .add<DiagnosticKind::EnumArrayEnumValueMustHaveTheZeroBasedContiguous>(
                     {}, name, spelling, ordinal);
         }
@@ -66,11 +66,12 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
             if (std::ranges::contains(previous, label, [&](std::uint32_t prior) {
                     return enums.enumerator_serialized_name[prior];
                 })) {
-                return diagnostics.add<DiagnosticKind::ContainsDuplicateName>(
-                    {}, ctx + " serialized names", diagnostics.strings().view(label));
+                return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
+                    {}, ctx + " serialized names", diagnostics_.strings().view(label));
             }
         } else if (serialized) {
-            return diagnostics.add<DiagnosticKind::ValueRequiresASerializedName>({}, ctx, spelling);
+            return diagnostics_.add<DiagnosticKind::ValueRequiresASerializedName>(
+                {}, ctx, spelling);
         }
 
         auto const groups{enums.enumerator_groups[value]};
@@ -80,8 +81,8 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
             auto const group{groups[index]};
 
             if (std::ranges::contains(groups.first(index), group)) {
-                return diagnostics.add<DiagnosticKind::ContainsDuplicateName>(
-                    {}, ctx + " enumerator groups", diagnostics.strings().view(group));
+                return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
+                    {}, ctx + " enumerator groups", diagnostics_.strings().view(group));
             }
         }
 
@@ -90,7 +91,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
         if (alias == previous.end()) {
             ++distinct_count;
         } else if (!std::ranges::is_permutation(groups, enums.enumerator_groups[*alias])) {
-            return diagnostics
+            return diagnostics_
                 .add<DiagnosticKind::AliasesWithTheSameNumericValueMustHaveIdenticalGroups>({},
                                                                                             ctx);
         }
@@ -103,51 +104,51 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
     auto const unique_codes{distinct_count == values.size()};
     auto const required{minimum_packed_integer_bits(minimum, maximum, minimum.negative)};
     if (!required) {
-        return diagnostics.add<DiagnosticKind::EnumDomainOverflow>({}, ctx);
+        return diagnostics_.add<DiagnosticKind::EnumDomainOverflow>({}, ctx);
     }
 
     if (requested_width && *requested_width < *required) {
-        return diagnostics.add<DiagnosticKind::InsufficientEnumBitWidth>(
+        return diagnostics_.add<DiagnosticKind::InsufficientEnumBitWidth>(
             {}, name, *required, *requested_width);
     }
 
     enums.signedness[row] = minimum.negative;
-    assert(row < graph.bit_widths_[id.kind()].size());
-    graph.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
+    assert(row < graph_.bit_widths_[id.kind()].size());
+    graph_.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
 
-    auto const requests{enums.contiguous_groups[row]};
+    auto const requests_{enums.contiguous_groups[row]};
     std::size_t index{};
-    for (auto key : requests) {
+    for (auto key : requests_) {
         auto const context{
-            std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
+            std::format("{} contiguous group '{}'", ctx, diagnostics_.strings().view(key))};
         auto const members{enums.distinct_members(id, key)};
         if (members.empty()) {
-            return diagnostics.add<DiagnosticKind::IsUnknown>({}, context);
+            return diagnostics_.add<DiagnosticKind::IsUnknown>({}, context);
         }
 
-        if (std::ranges::contains(requests.first(index), key)) {
-            return diagnostics.add<DiagnosticKind::ContainsDuplicateName>(
-                {}, ctx + " contiguous groups", diagnostics.strings().view(key));
+        if (std::ranges::contains(requests_.first(index), key)) {
+            return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
+                {}, ctx + " contiguous groups", diagnostics_.strings().view(key));
         }
         ++index;
 
         auto const count{members.size()};
         for (std::size_t i{1}; i < count; ++i) {
             if (!consecutive(codes[members[i - 1]], codes[members[i]])) {
-                return diagnostics.add<DiagnosticKind::HasAGapInItsNumericValues>({}, context);
+                return diagnostics_.add<DiagnosticKind::HasAGapInItsNumericValues>({}, context);
             }
         }
     }
 
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::Formatter) &&
         !std::ranges::contains(helpers, lispb::LanguageKeyword::ToString)) {
-        return diagnostics.add<DiagnosticKind::EnumFormatterRequiresTheToStringHelper>({}, name);
+        return diagnostics_.add<DiagnosticKind::EnumFormatterRequiresTheToStringHelper>({}, name);
     }
 
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::CycleNext) ||
         std::ranges::contains(helpers, lispb::LanguageKeyword::CyclePrevious)) {
         if (!unique_codes) {
-            return diagnostics
+            return diagnostics_
                 .add<DiagnosticKind::EnumCyclingRequiresRealValuesWithKnownUniqueCodes>({}, ctx);
         }
     }
@@ -157,12 +158,12 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
         std::ranges::contains(helpers, lispb::LanguageKeyword::ToDisplayString) ||
         std::ranges::contains(helpers, lispb::LanguageKeyword::ToSerializedString)};
     if (has_string_lookup && !unique_codes) {
-        return diagnostics.add<DiagnosticKind::EnumStringConversionsRequireKnownUniqueCodes>({},
-                                                                                             name);
+        return diagnostics_.add<DiagnosticKind::EnumStringConversionsRequireKnownUniqueCodes>({},
+                                                                                              name);
     }
 
     if (owner.kind() == TypeKind::TaggedUnion && (!unique_codes || minimum.negative)) {
-        return diagnostics.add<DiagnosticKind::TaggedUnionNeedsUniqueNonnegativeNumericTagCodes>(
+        return diagnostics_.add<DiagnosticKind::TaggedUnionNeedsUniqueNonnegativeNumericTagCodes>(
             {}, declaration_name(owner));
     }
 

@@ -25,7 +25,7 @@
 namespace lispb {
 
 auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
-    auto& records{graph.records};
+    auto& records{graph_.records};
     auto& value{records.member_initializer[member]};
     auto const kind{value.kind};
     if (kind == InitializerKind::absent || kind == InitializerKind::target) {
@@ -46,11 +46,11 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             if (propagate) {
                 value = {InitializerKind::boolean, 0};
             } else if (kind != InitializerKind::boolean) {
-                return diagnostics.add<DiagnosticKind::RequiresABooleanInitializer>({}, context());
+                return diagnostics_.add<DiagnosticKind::RequiresABooleanInitializer>({}, context());
             }
             return {};
         case TypeKind::IntegerScalar: {
-            auto const& domain{graph.integer_scalars};
+            auto const& domain{graph_.integer_scalars};
             auto const minimum{domain.minimum_value[row]};
             auto const maximum{domain.maximum_value[row]};
             if (propagate) {
@@ -61,14 +61,15 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             }
 
             if (kind != InitializerKind::integer) {
-                return diagnostics.add<DiagnosticKind::RequiresAnIntegerInitializer>({}, context());
+                return diagnostics_.add<DiagnosticKind::RequiresAnIntegerInitializer>({},
+                                                                                      context());
             }
 
             auto const number{payloads.integers[value.index]};
             if ((number < minimum || number > maximum) &&
                 !std::ranges::contains(domain.named_codes[row], number, &NamedCode::value)) {
-                return diagnostics.add<DiagnosticKind::IntegerInitializerIsOutOfRange>({},
-                                                                                       context());
+                return diagnostics_.add<DiagnosticKind::IntegerInitializerIsOutOfRange>({},
+                                                                                        context());
             }
             return {};
         }
@@ -97,14 +98,14 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                     case InitializerKind::float64: {
                         auto const number{payloads.float64_values[value.index]};
                         if (std::abs(number) > std::numeric_limits<Float>::max()) {
-                            return diagnostics.add<DiagnosticKind::InitializerExceedsFloatRange>(
+                            return diagnostics_.add<DiagnosticKind::InitializerExceedsFloatRange>(
                                 {}, context());
                         }
                         result = static_cast<Float>(number);
                         break;
                     }
                     default:
-                        return diagnostics.add<DiagnosticKind::RequiresANumericInitializer>(
+                        return diagnostics_.add<DiagnosticKind::RequiresANumericInitializer>(
                             {}, context());
                 }
 
@@ -113,7 +114,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 return {};
             };
 
-            if (graph.float_formats[row] == LanguageKeyword::Ieee754Binary32) {
+            if (graph_.float_formats[row] == LanguageKeyword::Ieee754Binary32) {
                 return normalize(InitializerKind::float32, payloads.float32_values);
             }
             return normalize(InitializerKind::float64, payloads.float64_values);
@@ -128,16 +129,16 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
     }
 
     if (propagate) {
-        return diagnostics.add<DiagnosticKind::UnsupportedTypeDefault>({}, context());
+        return diagnostics_.add<DiagnosticKind::UnsupportedTypeDefault>({}, context());
     }
-    return diagnostics.add<DiagnosticKind::IncompatibleScalarInitializer>({}, context());
+    return diagnostics_.add<DiagnosticKind::IncompatibleScalarInitializer>({}, context());
 }
 
 auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& records{graph.records};
+    auto const& records{graph_.records};
     auto const row{record.index()};
-    auto const record_name{diagnostics.strings().view(graph.name(record))};
+    auto const record_name{diagnostics_.strings().view(graph_.name(record))};
 
     std::set<SignedMagnitude> keys;
 
@@ -145,8 +146,8 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     for (auto const member : records.members(record)) {
         auto const previous{std::span{records.member_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, records.member_name[member])) {
-            return diagnostics.add<DiagnosticKind::RecordHasAmbiguousField>(
-                {}, record_name, diagnostics.strings().view(records.member_name[member]));
+            return diagnostics_.add<DiagnosticKind::RecordHasAmbiguousField>(
+                {}, record_name, diagnostics_.strings().view(records.member_name[member]));
         }
 
         RETURN_IF_ERROR(resolve_initializer(record, member));
@@ -154,24 +155,24 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         if (auto const key{records.member_accessor_key[member]}; key.value) {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
-                                       diagnostics.strings().view(records.member_name[member]))};
+                                       diagnostics_.strings().view(records.member_name[member]))};
             auto const type{*records.accessor_enum[row]};
             if (type.kind() != TypeKind::Enum) {
-                return diagnostics.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
+                return diagnostics_.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
             }
 
-            auto const& enums{graph.enums};
+            auto const& enums{graph_.enums};
             auto const values{enums.values(type)};
             auto const it{std::ranges::find(
                 values, key, [&](std::uint32_t id) { return enums.enumerator_name[id]; })};
-            auto const name{diagnostics.strings().view(key)};
+            auto const name{diagnostics_.strings().view(key)};
             if (it == values.end()) {
-                return diagnostics.add<DiagnosticKind::UnknownAccessorEnumerator>({}, ctx, name);
+                return diagnostics_.add<DiagnosticKind::UnknownAccessorEnumerator>({}, ctx, name);
             }
 
             auto const enumerator{*it};
             if (!keys.insert(enums.enumerator_code[enumerator]).second) {
-                return diagnostics.add<DiagnosticKind::DuplicateEnumAccessorKey>({}, ctx, name);
+                return diagnostics_.add<DiagnosticKind::DuplicateEnumAccessorKey>({}, ctx, name);
             }
         }
     }
@@ -181,35 +182,35 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
 
 auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto& records{graph.records};
+    auto& records{graph_.records};
     auto const inferred{!constructor.is_valid()};
     auto const arguments{inferred ? std::span<FormId const>{}
-                                  : forms.children(constructor).subspan(1)};
+                                  : forms_.children(constructor).subspan(1)};
     bool all{};
     if (arguments.size() == 1 &&
-        forms.head_keyword(tokens, arguments.front()) == LanguageKeyword::Quote) {
-        auto const quoted{forms.children(arguments.front())};
+        forms_.head_keyword(tokens_, arguments.front()) == LanguageKeyword::Quote) {
+        auto const quoted{forms_.children(arguments.front())};
         all = quoted.size() == 2 && quoted[1].kind() == FormKind::Symbol &&
-              tokens.keyword(forms.token(quoted[1])) == LanguageKeyword::All;
+              tokens_.keyword(forms_.token(quoted[1])) == LanguageKeyword::All;
     }
 
     auto const members{records.members(record)};
     std::vector<std::uint32_t> selected;
     if (!inferred && !all) {
         for (auto const form : arguments) {
-            auto const span{forms.token_span(tokens, form)};
+            auto const span{forms_.token_span(tokens_, form)};
             auto const key{symbol(form, "constructor argument")};
             RETURN_IF_ERROR(key);
 
             auto const member{std::ranges::find(
                 members, *key, [&](std::uint32_t id) { return records.member_name[id]; })};
             if (member == members.end()) {
-                return diagnostics.add<DiagnosticKind::UnknownConstructorMember>(
+                return diagnostics_.add<DiagnosticKind::UnknownConstructorMember>(
                     span, declaration_name(record), str(*key));
             }
 
             if (std::ranges::contains(selected, *member)) {
-                return diagnostics.add<DiagnosticKind::DuplicateConstructorArgument>(span);
+                return diagnostics_.add<DiagnosticKind::DuplicateConstructorArgument>(span);
             }
 
             selected.push_back(*member);
@@ -221,8 +222,8 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
         if (all || (inferred && absent)) {
             selected.push_back(member);
         } else if (absent && !std::ranges::contains(selected, member)) {
-            return diagnostics.add<DiagnosticKind::OmittedMemberRequiresInitializer>(
-                forms.token_span(tokens, constructor),
+            return diagnostics_.add<DiagnosticKind::OmittedMemberRequiresInitializer>(
+                forms_.token_span(tokens_, constructor),
                 declaration_name(record),
                 str(records.member_name[member]));
         }
