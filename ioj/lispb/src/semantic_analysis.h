@@ -63,8 +63,9 @@ struct SemanticAnalyzer {
     enum class TypeUse { operand, export_target };
     auto named_type(FormId form, TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
-    auto analyze_map(ClassifiedForm item) -> DiagnosticId;
-    auto analyze_header(ClassifiedForm item) -> ErrorOr<cpp::HeaderRequest>;
+    auto analyze_map(FormId form) -> DiagnosticId;
+    auto analyze_header(FormId form) -> DiagnosticId;
+    auto analyze_post(FormId form) -> DiagnosticId;
 
     auto operands(FormId form, LanguageKeyword kind, std::size_t required)
         -> ErrorOr<std::span<FormId const>>;
@@ -77,11 +78,9 @@ struct SemanticAnalyzer {
                      std::size_t positionals,
                      Fields::Predicate properties = nullptr,
                      Fields::Predicate children = nullptr) -> ErrorOr<Fields>;
-    auto optional_string(Fields const& fields, LanguageKeyword key)
-        -> ErrorOr<std::optional<StringId>>;
     auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto optional_list(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
-    auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
+    auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto boolean_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<bool>;
 
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
@@ -90,7 +89,6 @@ struct SemanticAnalyzer {
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
-    auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;
     auto analyze_s7(ClassifiedForm item, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start) -> DiagnosticId;
