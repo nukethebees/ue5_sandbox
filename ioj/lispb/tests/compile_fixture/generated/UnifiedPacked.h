@@ -356,47 +356,41 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
                  extract<ioj::PackedField<storage_type, storage_type, 8, 24>>() == 0));
     }
     [[nodiscard]] static constexpr Selection make_none() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(SelectionKind::None))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(SelectionKind::None));
     }
     [[nodiscard]] static constexpr Selection make_first(EntityId const first_value) noexcept {
         assert((first_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::First) |
             ioj::packed_pack<decltype(first_layout)>(
-                static_cast<storage_type>(first_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(first_value.raw_value()))));
     }
     [[nodiscard]] static constexpr Selection make_second(EntityId const second_value) noexcept {
         assert((second_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Second) |
             ioj::packed_pack<decltype(second_layout)>(
-                static_cast<storage_type>(second_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(second_value.raw_value()))));
     }
     [[nodiscard]] static constexpr Selection make_offset(SignedOffset const offset_value) noexcept {
         assert((offset_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Offset) |
             ioj::packed_pack<decltype(offset_layout)>(
-                static_cast<storage_type>(offset_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(offset_value.raw_value()))));
     }
     [[nodiscard]] static constexpr Selection
         make_limited(std::uint8_t const limited_value) noexcept {
         assert((is_valid_limited(limited_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Limited) |
-            ioj::packed_pack<decltype(limited_layout)>(limited_value)))};
-        return result;
+            ioj::packed_pack<decltype(limited_layout)>(limited_value)));
     }
     [[nodiscard]] static constexpr Selection
         make_sample(std::uint8_t const sample_value_value) noexcept {
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Sample) |
-            ioj::packed_pack<decltype(sample_value_layout)>(sample_value_value)))};
-        return result;
+            ioj::packed_pack<decltype(sample_value_layout)>(sample_value_value)));
     }
 };
 static_assert(ioj::valid_packed_value_layout<Selection>());
@@ -483,17 +477,15 @@ struct NestedSelection
                      .is_valid()));
     }
     [[nodiscard]] static constexpr NestedSelection make_empty() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Empty))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Empty));
     }
     [[nodiscard]] static constexpr NestedSelection
         make_select(Selection const select_value) noexcept {
         assert((select_value.is_valid()));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Select) |
                                       ioj::packed_pack<decltype(select_layout)>(
-                                          static_cast<storage_type>(select_value.raw_value()))))};
-        return result;
+                                          static_cast<storage_type>(select_value.raw_value()))));
     }
 };
 static_assert(ioj::valid_packed_value_layout<NestedSelection>());
@@ -530,12 +522,10 @@ struct Flag : ioj::PackedValueBase<Flag, ioj::PackedStorage<std::uint8_t, 2>{}> 
                                     extract<decltype(kind_layout)>() == FlagKind::On);
     }
     [[nodiscard]] static constexpr Flag make_off() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::Off))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::Off));
     }
     [[nodiscard]] static constexpr Flag make_on() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::On))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::On));
     }
 };
 static_assert(ioj::valid_packed_value_layout<Flag>());
@@ -598,23 +588,20 @@ struct LogicalContainer
                    is_valid_choice_number(extract<decltype(choice_number_layout)>())))));
     }
     [[nodiscard]] static constexpr LogicalContainer make_void() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Void))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Void));
     }
     [[nodiscard]] static constexpr LogicalContainer make_choice_absent() noexcept {
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Choice) |
-            ioj::packed_pack<decltype(choice_kind_layout)>(std::uint8_t{0})))};
-        return result;
+            ioj::packed_pack<decltype(choice_kind_layout)>(std::uint8_t{0})));
     }
     [[nodiscard]] static constexpr LogicalContainer
         make_choice_number(std::uint8_t const choice_number_value) noexcept {
         assert((is_valid_choice_number(choice_number_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Choice) |
             ioj::packed_pack<decltype(choice_kind_layout)>(std::uint8_t{2}) |
-            ioj::packed_pack<decltype(choice_number_layout)>(choice_number_value)))};
-        return result;
+            ioj::packed_pack<decltype(choice_number_layout)>(choice_number_value)));
     }
 };
 static_assert(ioj::valid_packed_value_layout<LogicalContainer>());
