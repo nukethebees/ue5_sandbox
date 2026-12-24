@@ -654,10 +654,11 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Dia
 
         RETURN_IF_ERROR(analyze_enumerator(id, alternative, start));
 
-        auto& payload{unions.case_types.emplace_back()};
+        std::optional<TypeId> payload;
         if (has_payload) {
             ASSIGN_OR_RETURN(payload, named_type(alternative.positional(1)));
         }
+        unions.case_types.push_back(payload);
     }
 
     if (!tag_form) {

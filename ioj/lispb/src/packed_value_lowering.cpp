@@ -638,9 +638,9 @@ class PackedEmitter : public CppIRBuilder {
             auto const active{binary(
                 BinaryOperator::Equal, extract(name + "_layout"), tag_code(enumeration, value))};
             Predicate check;
-            if (payload.is_valid()) {
+            if (payload) {
                 ASSIGN_OR_RETURN(check,
-                                 field(payload,
+                                 field(*payload,
                                        case_path(prefix, value),
                                        offset,
                                        all({guard, active}),
@@ -753,12 +753,15 @@ class PackedEmitter : public CppIRBuilder {
                 auto const target{cases[i]};
                 auto const name{case_path(prefix, values[i])};
                 selection.push_back(i);
-                if (composite(target.kind()) && !typed(target, true)) {
-                    factories(target, name + "_", selection);
+
+                auto const expand{target && composite(target->kind()) && !typed(*target, true)};
+                if (expand) {
+                    factories(*target, name + "_", selection);
                 }
-                if (target.kind() != K::TaggedUnion || typed(target, true)) {
+                if (!expand || target->kind() != K::TaggedUnion) {
                     constructor("make_" + name, selection);
                 }
+
                 selection.pop_back();
             }
             emitted = true;
@@ -814,11 +817,15 @@ class PackedEmitter : public CppIRBuilder {
                 auto const value{graph_.enums.values(tag)[index]};
                 encoded.push_back(pack(prefix + "kind_layout", tag_code(tag, value)));
                 auto const target{graph_.tagged_unions.cases(logical)[index]};
+                if (!target) {
+                    return;
+                }
+
                 auto const name{case_path(prefix, value)};
-                if (route.size() > 1 || (target.kind() == K::Record && !typed(target, true))) {
-                    self(self, target, name + "_", route.subspan(1));
-                } else if (target.is_valid()) {
-                    input(target, name, true);
+                if (route.size() > 1 || (target->kind() == K::Record && !typed(*target, true))) {
+                    self(self, *target, name + "_", route.subspan(1));
+                } else {
+                    input(*target, name, true);
                 }
             } else {
                 input(logical, "value", false);

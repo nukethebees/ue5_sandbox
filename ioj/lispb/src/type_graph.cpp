@@ -213,11 +213,11 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             auto const row{type.index()};
             auto const count{cases.size()};
             for (std::size_t i{}; i < count; ++i) {
-                if (!cases[i].is_valid()) {
+                if (!cases[i]) {
                     continue;
                 }
 
-                auto const bits{graph.bit_width(cases[i])};
+                auto const bits{graph.bit_width(*cases[i])};
                 if (!bits) {
                     auto const value{graph.enums.values(unions.tags[row])[i]};
                     return diagnostics
@@ -259,8 +259,8 @@ auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnos
         case TypeKind::TaggedUnion:
             RETURN_IF_ERROR(visit(graph.tagged_unions.tags[type.index()]));
             for (auto payload : graph.tagged_unions.cases(type)) {
-                if (payload.is_valid()) {
-                    RETURN_IF_ERROR(visit(payload));
+                if (payload) {
+                    RETURN_IF_ERROR(visit(*payload));
                 }
             }
             break;
