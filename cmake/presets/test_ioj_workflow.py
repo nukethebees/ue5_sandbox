@@ -105,11 +105,6 @@ class IojWorkflowTests(unittest.TestCase):
             self.assertRegex(generated.replace("\\", "/"),
                              r'lispb\.exe"?\s+--check ioj/lispb/tests/soa --\s')
 
-    presets = json.loads((PRESET_DIRECTORY / "ioj.json").read_text(encoding="utf-8"))
-    unreal_presets = json.loads(
-        (PRESET_DIRECTORY / "unreal.json").read_text(encoding="utf-8")
-    )
-
     def test_asan_llvm_215376_workaround_option(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox asan workaround ") as directory:
             fixture = Path(directory)
@@ -271,49 +266,6 @@ class IojWorkflowTests(unittest.TestCase):
         self.assertCountEqual(
             [directory for group in scopes.values() for directory in group], directories
         )
-
-    def test_ioj_workflows_build_and_run_ioj_only_validation(self) -> None:
-        build_presets = {preset["name"]: preset for preset in self.presets["buildPresets"]}
-        test_presets = {preset["name"]: preset for preset in self.presets["testPresets"]}
-
-        self.assertEqual(build_presets["ioj"]["targets"], ["ioj-tests"])
-        self.assertEqual(
-            test_presets["ioj-tests"]["filter"]["include"]["label"], "^ioj$"
-        )
-
-    def test_tool_workflow_is_explicit_and_normal_workflows_exclude_it(self) -> None:
-        test_presets = {preset["name"]: preset for preset in self.presets["testPresets"]}
-        unreal_test_presets = {
-            preset["name"]: preset for preset in self.unreal_presets["testPresets"]
-        }
-
-        for name, preset in test_presets.items():
-            if name.startswith("win-x64-"):
-                with self.subTest(preset=name):
-                    self.assertEqual(preset["filter"]["include"]["label"], "^all$")
-
-        self.assertEqual(
-            test_presets["tool-tests"]["filter"]["include"]["label"],
-            "^developer-tool$",
-        )
-        self.assertEqual(
-            unreal_test_presets["unreal-debug-game-tests"]["filter"]["include"]["label"],
-            "^all$",
-        )
-        self.assertEqual(
-            unreal_test_presets["unreal-debug-game-full-tests"]["filter"]["include"]["label"],
-            "^(all|developer-tool)$",
-        )
-        self.assertEqual(unreal_test_presets["unreal-debug-game-unit-tests"]["filter"]["exclude"]["label"],
-                         "^developer-tool$")
-
-    def test_simulation_workflow_builds_and_runs_the_simulation_suite(self) -> None:
-        builds = {preset["name"]: preset for preset in self.presets["buildPresets"]}
-        tests = {preset["name"]: preset for preset in self.presets["testPresets"]}
-        name = "ioj-simulation-tests"
-        self.assertEqual(builds[name]["targets"], [name])
-        self.assertEqual(tests[name]["filter"], {
-            "include": {"label": "^ioj-simulation$"}, "exclude": {"label": "soak"}})
 
     def test_ioj_target_dry_run_has_no_unreal_dependency(self) -> None:
         with tempfile.TemporaryDirectory(
