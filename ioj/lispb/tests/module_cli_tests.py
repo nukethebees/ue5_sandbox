@@ -76,6 +76,13 @@ class ModuleTests(unittest.TestCase):
         self.write("flags", source.replace(":value 2", "((quote value) 2)"))
         self.invoke("--check", "flags")
 
+    def test_macro_diagnostic_preserves_literal_spelling(self):
+        self.write("entry", """
+            (defmacro invalid () `(record item (member x ,0x2A)))
+            (invalid)
+        """)
+        self.invoke("--compile", "entry", error="Unknown logical type reference: 0x2A")
+
     def test_selective_imports_and_lexical_macro_scope(self):
         self.write("records", """
             (record player)
