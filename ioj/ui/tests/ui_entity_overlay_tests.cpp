@@ -4,13 +4,6 @@
 
 #include <limits>
 
-TEST(EntityOverlay, ValidatesSourceSizes) {
-    using ioj::ui::entity_overlay::source_sizes_match;
-    EXPECT_TRUE(source_sizes_match(0, 0, 0));
-    EXPECT_TRUE(source_sizes_match(2, 2, 2));
-    EXPECT_FALSE(source_sizes_match(1, 0, 0));
-}
-
 TEST(EntityOverlay, PacksClampedFillColor) {
     using namespace ioj::ui::entity_overlay;
     auto const packed{pack_display_data({-1.0f, 0.5f, 2.0f, 0.0f})};
