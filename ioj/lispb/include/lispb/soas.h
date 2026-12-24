@@ -17,7 +17,7 @@
 namespace lispb {
 
 struct Soas {
-    [[nodiscard]] auto append_column() -> std::uint32_t;
+    [[nodiscard]] auto append_column(TypeId type) -> std::uint32_t;
 
     auto nested(std::uint32_t member) const -> TypeId {
         auto const id{column_type[member]};

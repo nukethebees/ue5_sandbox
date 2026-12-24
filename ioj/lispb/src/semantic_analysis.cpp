@@ -297,11 +297,14 @@ auto SemanticAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     auto fields{read_fields(form, LanguageKeyword::Column, 2, is_schema_soa_member_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto& soas{graph.soas};
-    auto const column{soas.append_column()};
+    auto name{symbol(fields->positional(0), "column name")};
+    RETURN_IF_ERROR(name);
+    auto type{named_type(fields->positional(1))};
+    RETURN_IF_ERROR(type);
 
-    ASSIGN_OR_RETURN(soas.column_name[column], symbol(fields->positional(0), "column name"));
-    ASSIGN_OR_RETURN(soas.column_type[column], named_type(fields->positional(1)));
+    auto& soas{graph.soas};
+    auto const column{soas.append_column(*type)};
+    soas.column_name[column] = *name;
 
     if (auto const mapping{fields->optional(P::EquivalentMember)}) {
         ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
@@ -414,22 +417,25 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
     return {};
 }
 
-auto SemanticAnalyzer::analyze_enum_array(TypeId id, FormId const form) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_enum_array(FormId const form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto fields{read_fields(form, LanguageKeyword::EnumArray, 1, is_schema_enum_array_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto& arrays{graph.enum_arrays};
-
-    auto const row{id.index()};
     auto index{fields->required(diagnostics, P::Index)};
     RETURN_IF_ERROR(index);
-    ASSIGN_OR_RETURN(arrays.index_type[row], named_type(*index));
+    auto index_type{named_type(*index)};
+    RETURN_IF_ERROR(index_type);
 
     auto value{fields->required(diagnostics, P::Value)};
     RETURN_IF_ERROR(value);
-    ASSIGN_OR_RETURN(arrays.value_type[row], named_type(*value));
+    auto value_type{named_type(*value)};
+    RETURN_IF_ERROR(value_type);
+
+    auto& arrays{graph.enum_arrays};
+    arrays.index_type.push_back(*index_type);
+    arrays.value_type.push_back(*value_type);
 
     return {};
 }
@@ -507,17 +513,17 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
                             packed ? +packed_property : is_schema_record_member_properties)};
     RETURN_IF_ERROR(fields);
 
+    auto name{symbol(fields->positional(0), "record member name")};
+    RETURN_IF_ERROR(name);
+    auto type{named_type(fields->positional(1))};
+    RETURN_IF_ERROR(type);
+
     auto& records{graph.records};
     assert(records.member_name.size() < std::numeric_limits<std::uint32_t>::max());
     auto const member{static_cast<std::uint32_t>(records.member_name.size())};
-    detail::append_defaults(records.member_name,
-                            records.member_type,
-                            records.member_accessor_key,
-                            records.member_initializer);
-
-    ASSIGN_OR_RETURN(records.member_name[member],
-                     symbol(fields->positional(0), "record member name"));
-    ASSIGN_OR_RETURN(records.member_type[member], named_type(fields->positional(1)));
+    records.member_name.push_back(*name);
+    records.member_type.push_back(*type);
+    detail::append_defaults(records.member_accessor_key, records.member_initializer);
 
     if (auto const key{fields->optional(P::EnumAccessor)}) {
         if (key->kind() != FormKind::List || forms.children(*key).size() != 2) {
@@ -824,7 +830,9 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
         case LanguageKeyword::Enum:
             return analyze_enum(type, form, type, graph.enums.enumerator_name.size());
         case LanguageKeyword::EnumArray:
-            return analyze_enum_array(type, form);
+            assert(graph.enum_arrays.index_type.size() == type.index());
+            assert(graph.enum_arrays.value_type.size() == type.index());
+            return analyze_enum_array(form);
         case LanguageKeyword::FloatingPoint: {
             auto fields{read_fields(form, kind, 1, is_float_properties)};
             RETURN_IF_ERROR(fields);
@@ -903,11 +911,10 @@ auto SemanticAnalyzer::bind_module(ModuleId owner_module,
         auto name{symbol(forms.child(form, 1), "declaration name")};
         RETURN_IF_ERROR(name);
 
-        auto const tag{*word == P::TaggedUnion ? graph.register_type(TypeKind::Enum) : TypeId{}};
-        auto const type{graph.register_type(type_kind(*word))};
-        if (tag.is_valid()) {
-            graph.tagged_unions.tags[type.index()] = tag;
+        if (*word == P::TaggedUnion) {
+            graph.tagged_unions.tags.push_back(graph.register_type(TypeKind::Enum));
         }
+        auto const type{graph.register_type(type_kind(*word))};
 
         RETURN_IF_ERROR(bindings.bind(
             diagnostics, tokens, forms, owner_module, *name, form, *word, type.index()));

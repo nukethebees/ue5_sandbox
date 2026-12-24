@@ -287,12 +287,6 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
                                     enums.helpers,
                                     enums.contiguous_groups);
             break;
-        case TypeKind::EnumArray: {
-            auto& rows{enum_arrays};
-
-            detail::append_defaults(rows.index_type, rows.value_type);
-            break;
-        }
         case TypeKind::Record: {
             auto& rows{records};
             rows.comparison.push_back(lispb::LanguageKeyword::None);
@@ -304,12 +298,9 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
                                     rows.constructor_members);
             break;
         }
-        case TypeKind::TaggedUnion: {
-            auto& rows{tagged_unions};
-
-            detail::append_defaults(rows.tags, rows.case_ranges);
+        case TypeKind::TaggedUnion:
+            tagged_unions.case_ranges.emplace_back();
             break;
-        }
         case TypeKind::Table: {
             auto& rows{soas};
 

@@ -111,7 +111,7 @@ struct SemanticAnalyzer {
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
-    auto analyze_enum_array(TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_enum_array(FormId form) -> DiagnosticId;
     auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
