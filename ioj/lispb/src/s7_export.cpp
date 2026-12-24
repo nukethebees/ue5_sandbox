@@ -7,6 +7,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
@@ -18,7 +19,6 @@
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
-#include <lispb/value_id.h>
 
 #include <algorithm>
 #include <cmath>
@@ -129,7 +129,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
             return ok<Result>(Initializer{InitializerKind::float64, index});
         }
 
-        if (id.kind() != ValueKind::Integer) {
+        if (id.kind() != ExprKind::IntegerLiteral) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericBound>(
                 forms_.token_span(tokens_, operand)));
         }
@@ -254,15 +254,14 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
                 case P::Form: {
                     auto value{interpreter_.eval(operand)};
                     RETURN_IF_ERROR(value);
-                    if (value->kind() != ValueKind::Syntax) {
+                    if (value->kind() != ExprKind::Syntax) {
                         return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
                             forms_.token_span(tokens_, operand),
                             "S7 form",
                             tokens_.text_id(forms_.token(operand)));
                     }
 
-                    auto style{
-                        keyword(interpreter_.exprs.quoted(forms_, *value), "S7 form", is_s7_form)};
+                    auto style{keyword(interpreter_.exprs.quoted(*value), "S7 form", is_s7_form)};
                     RETURN_IF_ERROR(style);
                     exports.flags[row].set_positional(*style == P::Positional);
                     break;

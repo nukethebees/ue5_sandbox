@@ -1,19 +1,18 @@
-(import common-scalars uint32)
 (import packed-flags packed-flags)
 
-(enum value-kind
-  :bit-width 3
-  (value integer)
-  (value float32)
-  (value float64)
-  (value boolean)
-  (value string)
+(enum expr-kind
+  :enum-array true
+  (value macro)
+  (value export-cpp)
+  (value export-s7)
+  (value integer-literal)
+  (value float32-literal)
+  (value float64-literal)
+  (value boolean-literal)
+  (value string-literal)
   (value syntax)
   (value type))
-(packed-record value-id (member index uint32) (member kind value-kind))
-
-(enum expr-kind :enum-array true (value macro) (value export-cpp) (value export-s7))
-(integer-scalar expr-local-idx :bit-width 24)
+(integer-scalar expr-local-idx :bit-width 32)
 (packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
 
 (integer-scalar type-local-idx :bit-width 24)
@@ -172,7 +171,6 @@
     ("false" "false" ())))
 
 (export-cpp
-  (header "value_id.h" (namespace lispb value-kind value-id))
   (header "expr_id.h" (namespace lispb expr-kind expr-local-idx expr-id))
   (header "type_id.h" (namespace lispb type-local-idx bit-width floating-point-format type-id))
   (header "form_id.h" (namespace lispb form-kind form-local-index form-id))

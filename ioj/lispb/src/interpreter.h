@@ -4,6 +4,7 @@
 #include "s7_export.h"
 
 #include <lispb/error_or.h>
+#include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
@@ -11,7 +12,6 @@
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
-#include <lispb/value_id.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -35,7 +35,7 @@ class Interpreter {
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
     auto eval(FormId form,
               SemanticAnalyzer* analyzer = nullptr,
-              std::optional<TypeId> declared_type = {}) -> ErrorOr<ValueId>;
+              std::optional<TypeId> declared_type = {}) -> ErrorOr<ExprId>;
 
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
@@ -53,11 +53,11 @@ class Interpreter {
 
     struct Definition {
         DefinitionState state{};
-        ValueId value{};
+        ExprId value{};
     };
 
-    auto resolve(std::size_t row) -> ErrorOr<ValueId>;
-    auto spelling(ValueId id) const -> std::string;
+    auto resolve(std::size_t row) -> ErrorOr<ExprId>;
+    auto spelling(ExprId id) const -> std::string;
 
     Diagnostics& diagnostics_;
     Tokens const& tokens_;

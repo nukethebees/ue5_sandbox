@@ -7,6 +7,7 @@
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
+#include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
@@ -19,7 +20,6 @@
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
-#include <lispb/value_id.h>
 
 #include <cassert>
 #include <cmath>
@@ -156,8 +156,8 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     return {};
 }
 
-auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {
-    using Result = ErrorOr<ValueId>;
+auto Interpreter::resolve(std::size_t row) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
 
     auto& definition{definitions_[row]};
     auto const declaration{module_lookups_.declaration_form(row)};
@@ -191,17 +191,17 @@ auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<Sign
     auto id_result{eval(form)};
     RETURN_IF_ERROR(id_result);
     auto id = *id_result;
-    if (id.kind() == ValueKind::Float32) {
+    if (id.kind() == ExprKind::Float32Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
             forms_.span(tokens_, form), purpose, exprs.float32(id)));
     }
 
-    if (id.kind() == ValueKind::Float64) {
+    if (id.kind() == ExprKind::Float64Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat64>(
             forms_.span(tokens_, form), purpose, exprs.float64(id)));
     }
 
-    if (id.kind() != ValueKind::Integer) {
+    if (id.kind() != ExprKind::IntegerLiteral) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAnIntegerGot>(
             forms_.span(tokens_, form), purpose, spelling(id)));
     }
@@ -209,21 +209,25 @@ auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<Sign
     return ok<Result>(exprs.integer(id));
 }
 
-auto Interpreter::spelling(ValueId id) const -> std::string {
+auto Interpreter::spelling(ExprId id) const -> std::string {
     switch (id.kind()) {
-        case ValueKind::Boolean:
+        case ExprKind::Macro:
+        case ExprKind::ExportCpp:
+        case ExprKind::ExportS7:
+            std::unreachable();
+        case ExprKind::BooleanLiteral:
             return exprs.boolean(id) ? "true" : "false";
-        case ValueKind::String:
+        case ExprKind::StringLiteral:
             return "string";
-        case ValueKind::Syntax:
+        case ExprKind::Syntax:
             return "quoted syntax";
-        case ValueKind::Type:
+        case ExprKind::Type:
             return "type";
-        case ValueKind::Integer:
+        case ExprKind::IntegerLiteral:
             return to_string(exprs.integer(id));
-        case ValueKind::Float32:
+        case ExprKind::Float32Literal:
             return format_float_literal(exprs.float32(id));
-        case ValueKind::Float64:
+        case ExprKind::Float64Literal:
             return format_float_literal(exprs.float64(id));
     }
 
@@ -231,8 +235,8 @@ auto Interpreter::spelling(ValueId id) const -> std::string {
 }
 
 auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<TypeId> declared_type)
-    -> ErrorOr<ValueId> {
-    using Result = ErrorOr<ValueId>;
+    -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
 
     assert(!analyzer || declared_type);
 
@@ -320,7 +324,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
                     forms_.span(tokens_, form)));
             }
 
-            return ok<Result>(ValueId{form.raw_value(), ValueKind::Syntax});
+            return ok<Result>(exprs.add_syntax(form, children[1]));
         case LanguageKeyword::Unquote:
             return err<Result>(diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
                 forms_.span(tokens_, form)));
@@ -338,20 +342,20 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
     }
 
     if (declaration) {
-        return ok<Result>(ValueId{declared_type->raw_value(), ValueKind::Type});
+        return ok<Result>(exprs.add_type(form, *declared_type));
     }
 
-    auto incompatible = [&](ValueId rhs) -> FailureId {
+    auto incompatible = [&](ExprId rhs) -> FailureId {
         auto const span{forms_.span(tokens_, exprs.origin(rhs))};
 
         switch (rhs.kind()) {
-            case ValueKind::Integer:
+            case ExprKind::IntegerLiteral:
                 return diagnostics_.add<DiagnosticKind::IncompatibleIntegerOperand>(
                     span, exprs.integer(rhs), op);
-            case ValueKind::Float32:
+            case ExprKind::Float32Literal:
                 return diagnostics_.add<DiagnosticKind::IncompatibleFloat32Operand>(
                     span, exprs.float32(rhs), op);
-            case ValueKind::Float64:
+            case ExprKind::Float64Literal:
                 return diagnostics_.add<DiagnosticKind::IncompatibleFloat64Operand>(
                     span, exprs.float64(rhs), op);
             default:
@@ -437,7 +441,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
             return ok<Result>(result);
         };
 
-        if (type == ValueKind::Float32) {
+        if (type == ExprKind::Float32Literal) {
             auto fold_result{fold(exprs.float32(first))};
             RETURN_IF_ERROR(fold_result);
 
@@ -450,7 +454,7 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
         return ok<Result>(exprs.add_float64(form, *fold_result2));
     }
 
-    if (type != ValueKind::Integer) {
+    if (type != ExprKind::IntegerLiteral) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
             forms_.span(tokens_, exprs.origin(first)), spelling(first)));
     }
@@ -511,7 +515,7 @@ auto Interpreter::boolean(FormId const form, std::string_view const purpose) -> 
     auto id_result{eval(form)};
     RETURN_IF_ERROR(id_result);
     auto const id{*id_result};
-    if (id.kind() != ValueKind::Boolean) {
+    if (id.kind() != ExprKind::BooleanLiteral) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(
             forms_.span(tokens_, form), purpose));
     }
