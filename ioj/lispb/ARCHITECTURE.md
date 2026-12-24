@@ -5,9 +5,9 @@ flowchart LR
     CMake --> CLI --> CompilationModules
     CompilationModules --> Lexer --> Parser --> Forms
     Forms --> Prefix["Process leading imports in each module"]
-    Prefix --> Macros["Count and register macros for all modules"]
-    Macros --> Expansion["Expand macros in all modules"]
-    Expansion --> Symbols["Register definitions and types in source order"]
+    Prefix --> Macros["Register authored macros across all modules"]
+    Macros --> Expansion["Expand with read-only macro lookup"]
+    Expansion --> Symbols["Append definitions and types after the macro rows"]
     Symbols --> Imports["Check imported names"]
     Imports --> Interpreter["Construct interpreter"]
     Interpreter --> Evaluation["Evaluate value definitions"]
@@ -45,12 +45,13 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | Each module has one source file. `ModuleId` aliases `SourceFileId` so a module in `CompilationModules` and its file in `Sources` share a zero-based index. Intern all exact filename stems before lexing. |
 | Imports | Each module's span owns its leading imports. Each row stores the provider's `ModuleId` and a token for the requested name and diagnostic span. Expansion rejects later imports. Lookup searches locally, then scans the consumer's span and checks only the first matching provider's own bindings. |
-| Macro registration | Each module has a contiguous range of macro names and declaration forms paired by row in source order. Registration validates all macro declarations before expansion. Each invocation reads the parameters and body directly from `Forms`. Macros, definitions and types share one namespace. |
-| Expansion | Resolve each call in the module where its head token originated. Retain complete expanded definitions among the root forms. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
-| Symbol registration | Scan expanded roots once in module and source order. `ModuleLookups` stores the owner, name, form and keyword for each definition or type. Report duplicates on the later ordinary declaration. Export forms have no symbol row. |
+| Symbol registration | Both passes visit modules in input order and roots in source order. `ModuleLookups` stores the owner, name, form and keyword for each declaration. After validation, reject a name already registered in the same module. |
+| Macro registration | The first pass visits only authored top-level `defmacro` forms. Validate each macro signature before checking for duplicates. Macro rows form a contiguous prefix of the declaration table. |
+| Expansion | Lookups are read-only and see only macros. Resolve each call in the module where its head token originated. Read parameters and bodies from `Forms`. Remove macro declarations and retain expanded definitions. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
+| Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
 | Definitions | The interpreter indexes its cache by declaration row. Evaluate only definitions, resolving forward references recursively and caching the value of each definition's third child. |
-| Semantic type registration | The temporary `SemanticAnalyzer` records the `TypeId` returned by `TypeGraph` for each type row before analyzing any bodies. Definition rows remain empty. Register each implicit tag enum immediately before its union. |
+| Semantic type registration | The temporary `SemanticAnalyzer` records the `TypeId` returned by `TypeGraph` for each type row before analyzing any bodies. Macro and definition rows remain empty. Register each implicit tag enum immediately before its union. |
 | Semantic analysis | Analyze each type in its owner's module. Resolve names through declaration rows and their recorded type IDs. Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each registered type has a name row in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
@@ -86,13 +87,14 @@ flowchart TD
         FrontEnd --> Lookups["ModuleLookups"]
         FrontEnd --> Prefix["Process each module's leading imports"]
         Prefix -->|Provider ModuleId and name token| Lookups
-        Prefix -->|Remaining root forms| Macros["Temporary MacroEvaluator"]
-        Macros -->|Register macros| Lookups
+        Prefix -->|Remaining root forms| Register["Register authored macros"]
+        Register -->|Initial declaration rows| Lookups
+        Lookups -->|Read macro prefix| Macros["Temporary MacroEvaluator"]
         Macros -->|Expanded roots| Symbols["Register ordinary symbols"]
-        Symbols -->|Declaration rows| Lookups
+        Symbols -->|Append definition and type rows| Lookups
         Lookups --> Imports["Check imports"]
         Imports -->|Success| Values["Interpreter"]
-        Lookups -->|Read definitions| Values
+        Lookups -->|Read macros and definitions| Values
         Values --> Cache["Definition state and value by declaration row"]
         Values -->|After evaluation| Analysis["Temporary SemanticAnalyzer"]
         Lookups -->|Read declarations| Analysis
