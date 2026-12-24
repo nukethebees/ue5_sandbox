@@ -43,11 +43,6 @@ class Forms {
     [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
     [[nodiscard]] auto append_ids(std::span<FormId const> ids) -> FormSpan;
 
-    [[nodiscard]] auto text(Diagnostics& diagnostics,
-                            Sources const& sources,
-                            Tokens const& tokens,
-                            FormId form,
-                            std::string_view diagnostic_label) const -> ErrorOr<std::string_view>;
     [[nodiscard]] auto text_id(Diagnostics& diagnostics,
                                Tokens const& tokens,
                                FormId form,
@@ -57,13 +52,6 @@ class Forms {
                                   Tokens const& tokens,
                                   FormId form,
                                   std::string_view diagnostic_label) const -> ErrorOr<StringId>;
-    [[nodiscard]] auto keyword(Diagnostics& diagnostics,
-                               Sources const& sources,
-                               Tokens const& tokens,
-                               FormId id,
-                               std::string_view diagnostic_label,
-                               bool (*allowed)(LanguageKeyword) noexcept) const
-        -> ErrorOr<LanguageKeyword>;
 
   private:
     std::vector<TokenId> leaf_tokens_;

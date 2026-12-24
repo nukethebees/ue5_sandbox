@@ -14,12 +14,10 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <limits>
 #include <optional>
 #include <span>
 #include <string_view>
-#include <utility>
 
 namespace lispb {
 
@@ -134,39 +132,6 @@ auto Forms::append_ids(std::span<FormId const> const ids) -> FormSpan {
     form_ids_.insert(form_ids_.end(), ids.begin(), ids.end());
 
     return span;
-}
-
-auto Forms::keyword(Diagnostics& diagnostics,
-                    Sources const& sources,
-                    Tokens const& tokens,
-                    FormId const id,
-                    std::string_view const diagnostic_label,
-                    bool (*allowed)(LanguageKeyword) noexcept) const -> ErrorOr<LanguageKeyword> {
-    using Result = ErrorOr<LanguageKeyword>;
-
-    auto spelling_result{text(diagnostics, sources, tokens, id, diagnostic_label)};
-    RETURN_IF_ERROR(spelling_result);
-    auto const spelling{*spelling_result};
-
-    if (auto const value{tokens.keyword(token(id))}; value && allowed(*value)) {
-        return ok<Result>(*value);
-    }
-
-    return err<Result>(diagnostics.add<DiagnosticKind::UnknownKeyword>(
-        token_span(tokens, id), diagnostic_label, spelling));
-}
-
-auto Forms::text(Diagnostics& diagnostics,
-                 Sources const& sources,
-                 Tokens const& tokens,
-                 FormId form,
-                 std::string_view diagnostic_label) const -> ErrorOr<std::string_view> {
-    using Result = ErrorOr<std::string_view>;
-
-    auto id{text_id(diagnostics, tokens, form, diagnostic_label)};
-    RETURN_IF_ERROR(id);
-
-    return ok<Result>(sources.strings().view(*id));
 }
 
 auto Forms::text_id(Diagnostics& diagnostics,

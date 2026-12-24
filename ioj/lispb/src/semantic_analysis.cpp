@@ -78,7 +78,16 @@ auto SemanticAnalyzer::symbol(FormId form, std::string_view purpose) -> ErrorOr<
 
 auto SemanticAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
     -> ErrorOr<P> {
-    return forms_.keyword(diagnostics_, sources_, tokens_, form, purpose, allowed);
+    using Result = ErrorOr<P>;
+
+    auto spelling{text_id(form, purpose)};
+    RETURN_IF_ERROR(spelling);
+    if (auto const value{tokens_.keyword(forms_.token(form))}; value && allowed(*value)) {
+        return ok<Result>(*value);
+    }
+
+    return err<Result>(diagnostics_.add<DiagnosticKind::UnknownKeyword>(
+        forms_.token_span(tokens_, form), purpose, sources_.strings().view(*spelling)));
 }
 
 auto SemanticAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate allowed)
@@ -204,18 +213,18 @@ auto SemanticAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const 
         return string_list(*value, to_serialized_string(key), &SemanticAnalyzer::text_id);
     }
 
-    if (tokens_.keyword(forms_.token(*value)) != LanguageKeyword::Cpp) {
+    auto const token{forms_.token(*value)};
+    if (tokens_.keyword(token) != LanguageKeyword::Cpp) {
         return err<Result>(diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, *value),
-            key,
-            tokens_.tag(sources_.strings(), forms_.token(*value))));
+            forms_.token_span(tokens_, *value), key, tokens_.tag(sources_.strings(), token)));
     }
 
-    if (tokens_.text(sources_.strings(), forms_.token(*value)).empty()) {
+    auto const text{tokens_.text_id(token)};
+    if (text == StringId{}) {
         return ok<Result>(std::vector<StringId>{});
     }
 
-    return ok<Result>(std::vector<StringId>{tokens_.text_id(forms_.token(*value))});
+    return ok<Result>(std::vector<StringId>{text});
 }
 
 auto SemanticAnalyzer::boolean_or(Fields const& fields,
@@ -248,13 +257,13 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Init
     };
 
     if (form->kind() == FormKind::RawLiteral) {
-        if (tokens_.keyword(forms_.token(*form)) != P::Cpp) {
+        auto const token{forms_.token(*form)};
+        if (tokens_.keyword(token) != P::Cpp) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedAInitializer>(
                 forms_.token_span(tokens_, *form), P::Cpp));
         }
 
-        return ok<Result>(
-            add(InitializerKind::target, values.texts, tokens_.text_id(forms_.token(*form))));
+        return ok<Result>(add(InitializerKind::target, values.texts, tokens_.text_id(token)));
     }
 
     auto id_result{interpreter_.eval(*form)};
@@ -979,20 +988,18 @@ auto SemanticAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     auto id{claim_cpp_export(fields->positional(0))};
     RETURN_IF_ERROR(id);
 
-    auto spelling{
-        forms_.text(diagnostics_, sources_, tokens_, fields->positional(1), "C++ spelling")};
+    auto spelling{text_id(fields->positional(1), "C++ spelling")};
     RETURN_IF_ERROR(spelling);
     auto header{optional_string(*fields, P::Header)};
     RETURN_IF_ERROR(header);
-    if (spelling->empty() || (*header && sources_.strings().view(**header).empty())) {
+    if (*spelling == StringId{} || *header == StringId{}) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(
             forms_.token_span(tokens_, form), "C++", sources_.strings().view(graph_.name(*id)));
     }
 
-    requests_.mappings.emplace(*id,
-                               cpp::Mapping{sources_.strings().intern(*spelling),
-                                            header->value_or(StringId{}),
-                                            forms_.token_span(tokens_, form)});
+    requests_.mappings.emplace(
+        *id,
+        cpp::Mapping{*spelling, header->value_or(StringId{}), forms_.token_span(tokens_, form)});
     return {};
 }
 
