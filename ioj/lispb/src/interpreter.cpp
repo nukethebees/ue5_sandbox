@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -69,7 +70,7 @@ auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {
 
     auto& definition{definitions_[module_lookups_.kind_payload_index(row)]};
     auto const declaration{module_lookups_.declaration_form(row)};
-    auto const expression{forms_.child(declaration, 2)};
+    auto const expression{forms_.children(declaration)[2]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(tokens_, expression),
@@ -144,7 +145,7 @@ auto Interpreter::string(ValueId id) const -> StringId {
 
 auto Interpreter::quoted(ValueId id) const -> FormId {
     assert(id.kind() == ValueKind::Syntax);
-    return forms_.child(origin(id), 1);
+    return forms_.children(origin(id))[1];
 }
 
 auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude> {
@@ -240,8 +241,10 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
             break;
     }
 
-    auto const count{forms_.children(form).size()};
-    auto const operation{forms_.head_keyword(tokens_, form)};
+    auto const children{forms_.children(form)};
+    auto const operation{!children.empty() && children.front().kind() == FormKind::Symbol
+                             ? tokens_.keyword(forms_.token(children.front()))
+                             : std::nullopt};
     if (!operation) {
         return err<Result>(
             diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(tokens_, form)));
@@ -253,7 +256,7 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
                     forms_.span(tokens_, form)));
         case LanguageKeyword::Quote:
-            if (count != 2) {
+            if (children.size() != 2) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
                     forms_.span(tokens_, form)));
             }
@@ -296,17 +299,21 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
         }
     };
 
-    if ((op == LanguageKeyword::Subtract && count < 2) ||
-        (op == LanguageKeyword::Divide && count < 3)) {
+    auto const operands{children.subspan(1)};
+    if ((op == LanguageKeyword::Subtract && operands.empty()) ||
+        (op == LanguageKeyword::Divide && operands.size() < 2)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
-            forms_.span(tokens_, form), op, op == LanguageKeyword::Divide ? 2 : 1, count - 1));
+            forms_.span(tokens_, form),
+            op,
+            op == LanguageKeyword::Divide ? 2 : 1,
+            operands.size()));
     }
 
-    if (count == 1) {
+    if (operands.empty()) {
         return ok<Result>(store_integer(SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
     }
 
-    auto evaluate_result2{eval(forms_.child(form, 1))};
+    auto evaluate_result2{eval(operands.front())};
     RETURN_IF_ERROR(evaluate_result2);
     auto first = *evaluate_result2;
     auto type = first.kind();
@@ -316,12 +323,12 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
             using Result = ErrorOr<decltype(result)>;
 
             using Float = decltype(result);
-            if (op == LanguageKeyword::Subtract && count == 2) {
+            if (op == LanguageKeyword::Subtract && operands.size() == 1) {
                 result = -result;
             }
 
-            for (std::size_t i{2}; i < count; ++i) {
-                auto evaluate_result{eval(forms_.child(form, i))};
+            for (auto const operand : operands.subspan(1)) {
+                auto evaluate_result{eval(operand)};
                 RETURN_IF_ERROR(evaluate_result);
                 auto const rhs{*evaluate_result};
                 if (rhs.kind() != type) {
@@ -387,12 +394,12 @@ auto Interpreter::eval(FormId form) -> ErrorOr<ValueId> {
     }
 
     auto n{integer(first)};
-    if (op == LanguageKeyword::Subtract && count == 2) {
+    if (op == LanguageKeyword::Subtract && operands.size() == 1) {
         n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
     }
 
-    for (std::size_t i{2}; i < count; ++i) {
-        auto evaluate_result3{eval(forms_.child(form, i))};
+    for (auto const operand : operands.subspan(1)) {
+        auto evaluate_result3{eval(operand)};
         RETURN_IF_ERROR(evaluate_result3);
         auto const rhs{*evaluate_result3};
         if (rhs.kind() != type) {

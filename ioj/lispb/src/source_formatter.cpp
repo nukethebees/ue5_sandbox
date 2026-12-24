@@ -23,6 +23,7 @@
 #include <format>
 #include <fstream>
 #include <limits>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -233,14 +234,14 @@ class Printer {
 
     auto reader_prefix(Tokens const& tokens,
                        Forms const& forms,
-                       lispb::FormId id,
+                       std::span<FormId const> children,
                        SourceByteOffset start) const -> View {
         if (source_[start] == '(') {
             return {};
         }
 
-        auto const end{source_[start] == ':' ? forms.span(tokens, forms.child(id, 1)).offset
-                                             : forms.span(tokens, forms.child(id, 0)).end_offset};
+        auto const end{source_[start] == ':' ? forms.span(tokens, children[1]).offset
+                                             : forms.span(tokens, children[0]).end_offset};
         return source_.substr(start, end - start);
     }
 
@@ -253,8 +254,10 @@ class Printer {
         }
 
         size_t width{};
-        if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)}; !prefix.empty()) {
-            auto const operand{forms.child(id, 1)};
+        auto const children{forms.children(id)};
+        if (auto const prefix{reader_prefix(tokens, forms, children, span.offset)};
+            !prefix.empty()) {
+            auto const operand{children[1]};
             auto const start{span.offset + prefix.size()};
             auto const gap{source_.substr(start, forms.span(tokens, operand).offset - start)};
             width = prefix.size() + measure(tokens, forms, operand);
@@ -272,7 +275,7 @@ class Printer {
                 }
             };
 
-            for (auto child : forms.children(id)) {
+            for (auto child : children) {
                 auto child_span{forms.span(tokens, child)};
                 account_gap(child_span.offset);
                 width =
@@ -300,16 +303,16 @@ class Printer {
             return;
         }
 
-        if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)}; !prefix.empty()) {
+        auto const children{forms.children(id)};
+        if (auto const prefix{reader_prefix(tokens, forms, children, span.offset)};
+            !prefix.empty()) {
             append(prefix);
-            compact(tokens, forms, forms.child(id, 1));
+            compact(tokens, forms, children[1]);
 
             return;
         }
 
         append("(");
-        auto const children{forms.children(id)};
-
         for (auto child : children) {
             if (child != children.front()) {
                 append(" ");
@@ -332,8 +335,10 @@ class Printer {
             return;
         }
 
-        if (auto const prefix{reader_prefix(tokens, forms, id, span.offset)}; !prefix.empty()) {
-            auto const operand{forms.child(id, 1)};
+        auto const children{forms.children(id)};
+        if (auto const prefix{reader_prefix(tokens, forms, children, span.offset)};
+            !prefix.empty()) {
+            auto const operand{children[1]};
             append(prefix);
             if (!prefix.starts_with(':')) {
                 auto const start{span.offset + prefix.size()};
@@ -353,8 +358,9 @@ class Printer {
 
         append("(");
         size_t cursor{span.offset + 1U};
-        auto const import_list{forms.head_keyword(tokens, id) == LanguageKeyword::ImportNames};
-        auto const children{forms.children(id)};
+        auto const import_list{!children.empty() && children.front().kind() == FormKind::Symbol &&
+                               tokens.keyword(forms.token(children.front())) ==
+                                   LanguageKeyword::ImportNames};
 
         for (auto child : children) {
             auto const child_span{forms.span(tokens, child)};
