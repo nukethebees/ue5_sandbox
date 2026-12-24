@@ -345,10 +345,7 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
                      static_cast<EntityId::storage_type>(extract<decltype(second_layout)>()))
                      .is_valid()) ||
                 (extract<decltype(kind_layout)>() == SelectionKind::Offset &&
-                 extract<ioj::PackedField<storage_type, storage_type, 16, 16>>() == 0 &&
-                 SignedOffset::from_raw(
-                     static_cast<SignedOffset::storage_type>(extract<decltype(offset_layout)>()))
-                     .is_valid()) ||
+                 extract<ioj::PackedField<storage_type, storage_type, 16, 16>>() == 0) ||
                 (extract<decltype(kind_layout)>() == SelectionKind::Limited &&
                  extract<ioj::PackedField<storage_type, storage_type, 8, 24>>() == 0 &&
                  is_valid_limited(extract<decltype(limited_layout)>())) ||
