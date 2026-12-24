@@ -233,10 +233,7 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               ((extract<decltype(kind_layout)>() == LoopControl::Launch &&
-                 LaunchRequestIndex::from_raw(static_cast<LaunchRequestIndex::storage_type>(
-                                                  extract<decltype(launch_layout)>()))
-                     .is_valid()) ||
+               (extract<decltype(kind_layout)>() == LoopControl::Launch ||
                 (extract<decltype(kind_layout)>() == LoopControl::ReturnToMainMenu &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
                 (extract<decltype(kind_layout)>() == LoopControl::Quit &&
@@ -245,10 +242,7 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
                 (extract<decltype(kind_layout)>() == LoopControl::Completed &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
-                (extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu &&
-                 ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
-                                           extract<decltype(recover_to_main_menu_layout)>()))
-                     .is_valid()) ||
+                extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu ||
                 (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
                  extract<PackedField<storage_type, storage_type, 2, 27>>() == 0 &&
                  is_valid_close_settings_prompt(

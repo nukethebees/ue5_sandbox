@@ -124,34 +124,13 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
                  extract<ioj::PackedField<storage_type, storage_type, 0, 24>>() == 0) ||
                 (extract<decltype(kind_layout)>() == TypeKind::ExportS7 &&
                  extract<ioj::PackedField<storage_type, storage_type, 0, 24>>() == 0) ||
-                (extract<decltype(kind_layout)>() == TypeKind::FloatingPoint &&
-                 TypeLocalIdx::from_raw(static_cast<TypeLocalIdx::storage_type>(
-                                            extract<decltype(floating_point_layout)>()))
-                     .is_valid()) ||
-                (extract<decltype(kind_layout)>() == TypeKind::Enumeration &&
-                 TypeLocalIdx::from_raw(static_cast<TypeLocalIdx::storage_type>(
-                                            extract<decltype(enumeration_layout)>()))
-                     .is_valid()) ||
-                (extract<decltype(kind_layout)>() == TypeKind::IntegerScalar &&
-                 TypeLocalIdx::from_raw(static_cast<TypeLocalIdx::storage_type>(
-                                            extract<decltype(integer_scalar_layout)>()))
-                     .is_valid()) ||
-                (extract<decltype(kind_layout)>() == TypeKind::Record &&
-                 TypeLocalIdx::from_raw(
-                     static_cast<TypeLocalIdx::storage_type>(extract<decltype(record_layout)>()))
-                     .is_valid()) ||
-                (extract<decltype(kind_layout)>() == TypeKind::Table &&
-                 TypeLocalIdx::from_raw(
-                     static_cast<TypeLocalIdx::storage_type>(extract<decltype(table_layout)>()))
-                     .is_valid()) ||
-                (extract<decltype(kind_layout)>() == TypeKind::TaggedUnion &&
-                 TypeLocalIdx::from_raw(static_cast<TypeLocalIdx::storage_type>(
-                                            extract<decltype(tagged_union_layout)>()))
-                     .is_valid()) ||
-                (extract<decltype(kind_layout)>() == TypeKind::EnumArray &&
-                 TypeLocalIdx::from_raw(static_cast<TypeLocalIdx::storage_type>(
-                                            extract<decltype(enum_array_layout)>()))
-                     .is_valid()));
+                extract<decltype(kind_layout)>() == TypeKind::FloatingPoint ||
+                extract<decltype(kind_layout)>() == TypeKind::Enumeration ||
+                extract<decltype(kind_layout)>() == TypeKind::IntegerScalar ||
+                extract<decltype(kind_layout)>() == TypeKind::Record ||
+                extract<decltype(kind_layout)>() == TypeKind::Table ||
+                extract<decltype(kind_layout)>() == TypeKind::TaggedUnion ||
+                extract<decltype(kind_layout)>() == TypeKind::EnumArray);
     }
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
