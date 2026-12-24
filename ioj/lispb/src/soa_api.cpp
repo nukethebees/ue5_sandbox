@@ -65,14 +65,13 @@ class SoaApiLowering : public CppIRBuilder {
                 .return_type = named_type("equivalent_type"),
                 .parameters = {parameter("this auto const&", "self"),
                                parameter(std_types().u32, "index")},
-                .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {assertion(binary(BinaryOperator::Less,
-                                                             named("index"),
-                                                             member_call(named("self"), "num"))),
-                                            variable("auto const&",
-                                                     "columns",
-                                                     member_call(named("self"), "view")),
-                                            return_stmt(value)}},
+                .implementation = {
+                    .kind = FunctionImplementationKind::body,
+                    .body = {assertion(binary(BinaryOperator::Less,
+                                              named("index"),
+                                              member_call(named("self"), "num"))),
+                             variable("auto const&", "columns", member_call(named("self"), "view")),
+                             return_stmt(value)}},
             };
             result.add(add_function(function));
         }
@@ -87,7 +86,8 @@ class SoaApiLowering : public CppIRBuilder {
                     return false;
                 }
 
-                if (auto const child{soas.nested(member)}; child.is_valid() && !self(self, child)) {
+                auto const type{soas.column_type[member]};
+                if (type.kind() == TypeKind::Table && !self(self, type)) {
                     return false;
                 }
             }
@@ -108,8 +108,9 @@ class SoaApiLowering : public CppIRBuilder {
                         value = call(value);
                     }
 
-                    if (auto const child{soas.nested(member)}; child.is_valid()) {
-                        self(self, child, value);
+                    auto const type{soas.column_type[member]};
+                    if (type.kind() == TypeKind::Table) {
+                        self(self, type, value);
                     } else {
                         values.push_back(value);
                     }
@@ -120,10 +121,9 @@ class SoaApiLowering : public CppIRBuilder {
             FunctionDefinition const function{
                 .name = this->name("equivalent_values"),
                 .return_type = intern_type("decltype(auto)"),
-                .parameters = {parameter(
-                                   decorate_type(named_type("equivalent_type"), "", " const&"),
-                                   "value"),
-                               parameter("auto&&", "func")},
+                .parameters = {
+                    parameter(decorate_type(named_type("equivalent_type"), "", " const&"), "value"),
+                    parameter("auto&&", "func")},
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = {return_stmt(call(this->name("func"), values))}},
                 .receiver = FunctionReceiver::static_,

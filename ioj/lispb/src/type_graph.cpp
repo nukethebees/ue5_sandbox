@@ -131,7 +131,8 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
         if (edges == Edges::tables) {
             if (type.kind() == TypeKind::Table) {
                 for (auto member : graph.soas.members(type)) {
-                    if (auto const child{graph.soas.nested(member)}; child.is_valid()) {
+                    auto const child{graph.soas.column_type[member]};
+                    if (child.kind() == TypeKind::Table) {
                         RETURN_IF_ERROR(follow(child));
                     }
                 }
@@ -170,7 +171,7 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 
     std::set<std::string> paths;
     return soas.visit_names(
-        diagnostics.strings(), type, [&](std::string const& name, TypeId) -> DiagnosticId {
+        diagnostics.strings(), type, [&](std::string const& name) -> DiagnosticId {
             if (!paths.insert(name).second) {
                 return diagnostics.add<DiagnosticKind::SingleAllocationFlattenedLeafNameCollision>(
                     {}, name);

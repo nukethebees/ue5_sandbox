@@ -278,9 +278,10 @@ class Validator {
             auto mapped_members{std::size_t{}};
 
             for (auto const member : soas.members(schema)) {
-                RETURN_IF_ERROR(require_representation(soas.column_type[member],
+                auto const type{soas.column_type[member]};
+                RETURN_IF_ERROR(require_representation(type,
                                                        "member " + text(soas.column_name[member]),
-                                                       soas.nested(member).is_valid()));
+                                                       type.kind() == TypeKind::Table));
 
                 if (soas.column_equivalent_member[member].value) {
                     RETURN_IF_ERROR(
@@ -309,8 +310,8 @@ class Validator {
                     name, std::format("Table '{}' column name", schema_name)));
             }
 
-            RETURN_IF_ERROR(soas.visit_names(
-                strings_, schema, [&](std::string const& path, TypeId) -> DiagnosticId {
+            RETURN_IF_ERROR(
+                soas.visit_names(strings_, schema, [&](std::string const& path) -> DiagnosticId {
                     auto const name{snake_case(path)};
                     if (name == "column_count" || name.contains("__") || name.ends_with('_')) {
                         return diagnostics_.add<

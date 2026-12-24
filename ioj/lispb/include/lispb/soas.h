@@ -19,11 +19,6 @@ namespace lispb {
 struct Soas {
     [[nodiscard]] auto append_column(TypeId type) -> std::uint32_t;
 
-    auto nested(std::uint32_t member) const -> TypeId {
-        auto const id{column_type[member]};
-        return id.kind() == TypeKind::Table ? id : TypeId{};
-    }
-
     /* **************************************** */
     // Tables
     /* **************************************** */
@@ -41,10 +36,11 @@ struct Soas {
         for (auto member : members(table)) {
             auto name{prefix};
             name += strings.view(column_name[member]);
-            auto const child{nested(member)};
-            RETURN_IF_ERROR(visit(name, child));
-            if (child.is_valid()) {
-                RETURN_IF_ERROR(visit_names(strings, child, visit, name + "-"));
+            RETURN_IF_ERROR(visit(name));
+
+            auto const type{column_type[member]};
+            if (type.kind() == TypeKind::Table) {
+                RETURN_IF_ERROR(visit_names(strings, type, visit, name + "-"));
             }
         }
         return {};
