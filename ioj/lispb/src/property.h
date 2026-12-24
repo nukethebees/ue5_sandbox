@@ -6,17 +6,83 @@
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
+#include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/tokens.h>
 
 #include <bitset>
+#include <cstddef>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace lispb {
 
 using KeywordMask = std::bitset<std::to_underlying(ioj::enum_max<LanguageKeyword>) + 1u>;
+
+inline auto operands(Diagnostics& diagnostics,
+                     Tokens const& tokens,
+                     Forms const& forms,
+                     FormId form,
+                     LanguageKeyword kind,
+                     std::size_t required) -> ErrorOr<std::span<FormId const>> {
+    using Result = ErrorOr<std::span<FormId const>>;
+    auto const args{forms.children(form).subspan(1)};
+    if (args.size() < required) {
+        return err<Result>(diagnostics.add<DiagnosticKind::PositionalCount>(
+            forms.token_span(tokens, form), kind, required));
+    }
+
+    return ok<Result>(args);
+}
+
+inline auto keyword(Diagnostics& diagnostics,
+                    Tokens const& tokens,
+                    Forms const& forms,
+                    FormId form,
+                    std::string_view purpose,
+                    bool (*allowed)(LanguageKeyword) noexcept) -> ErrorOr<LanguageKeyword> {
+    using Result = ErrorOr<LanguageKeyword>;
+
+    auto spelling{forms.text_id(diagnostics, tokens, form, purpose)};
+    RETURN_IF_ERROR(spelling);
+    if (auto const value{tokens.keyword(forms.token(form))}; value && allowed(*value)) {
+        return ok<Result>(*value);
+    }
+
+    return err<Result>(diagnostics.add<DiagnosticKind::UnknownKeyword>(
+        forms.token_span(tokens, form), purpose, *spelling));
+}
+
+inline auto string_list(Diagnostics& diagnostics,
+                        Tokens const& tokens,
+                        Forms const& forms,
+                        FormId form,
+                        LanguageKeyword key) -> ErrorOr<std::vector<StringId>> {
+    using Result = ErrorOr<std::vector<StringId>>;
+
+    auto const purpose{to_serialized_string(key)};
+    if (form.kind() != FormKind::List) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::MustBeAList>(forms.token_span(tokens, form), purpose));
+    }
+
+    auto const children{forms.children(form)};
+    std::vector<StringId> result;
+    result.reserve(children.size());
+
+    auto const identifiers{key == LanguageKeyword::Groups ||
+                           key == LanguageKeyword::ContiguousGroups};
+    for (auto const child : children) {
+        ASSIGN_OR_RETURN(result.emplace_back(),
+                         identifiers ? forms.identifier(diagnostics, tokens, child, purpose)
+                                     : forms.text_id(diagnostics, tokens, child, purpose));
+    }
+
+    return ok<Result>(std::move(result));
+}
 
 inline auto property_key(Tokens const& tokens, Forms const& forms, std::span<FormId const> parts)
     -> std::optional<FormId> {

@@ -102,7 +102,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto args{operands(form, P::Field, 1)};
+    auto args{operands(diagnostics_, tokens_, forms_, form, P::Field, 1)};
     RETURN_IF_ERROR(args);
     auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "S7 field")};
     RETURN_IF_ERROR(name);
@@ -216,7 +216,8 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             forms_.token_span(tokens_, form));
     }
 
-    auto type{named_type(list ? children.front() : form, TypeUse::export_target)};
+    auto type{interpreter_.named_type(
+        module_, list ? children.front() : form, Interpreter::TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == TypeKind::EnumArray};
     if (!array &&
@@ -264,13 +265,18 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
                             tokens_.text_id(forms_.token(operand)));
                     }
 
-                    auto style{keyword(interpreter_.exprs.quoted(value), "S7 form", is_s7_form)};
+                    auto style{keyword(diagnostics_,
+                                       tokens_,
+                                       forms_,
+                                       interpreter_.exprs.quoted(value),
+                                       "S7 form",
+                                       is_s7_form)};
                     RETURN_IF_ERROR(style);
                     exports.flags[row].set_positional(*style == P::Positional);
                     break;
                 }
                 case P::ReaderIncludes: {
-                    auto includes{string_list(operand, *key)};
+                    auto includes{string_list(diagnostics_, tokens_, forms_, operand, *key)};
                     RETURN_IF_ERROR(includes);
                     exports.reader_includes.set(row, *includes);
                     break;
@@ -295,7 +301,7 @@ auto SemanticAnalyzer::analyze_s7(FormId form, S7Exports& exports) -> Diagnostic
         }
 
         auto const constructors{head == P::Constructors};
-        auto args{operands(request, *head, constructors ? 2u : 1u)};
+        auto args{operands(diagnostics_, tokens_, forms_, request, *head, constructors ? 2u : 1u)};
         RETURN_IF_ERROR(args);
         auto entries{*args};
         if (constructors) {

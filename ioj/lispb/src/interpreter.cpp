@@ -156,6 +156,33 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     return {};
 }
 
+auto Interpreter::named_type(ModuleId module, FormId form, TypeUse use) const -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
+
+    if (use == TypeUse::operand) {
+        auto const token{forms_.token(form)};
+        if (form.kind() != FormKind::Symbol) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
+                forms_.token_span(tokens_, form), tokens_.text_id(token)));
+        }
+
+        if (tokens_.keyword(token) == LanguageKeyword::Bool) {
+            return ok<Result>(TypeId::make_boolean());
+        }
+    }
+
+    auto const purpose{use == TypeUse::operand ? "type reference" : "exported type"};
+    auto name{forms_.identifier(diagnostics_, tokens_, form, purpose)};
+    RETURN_IF_ERROR(name);
+    auto const row{module_lookups_.lookup(tokens_, module, *name)};
+    if (!row || !declaration_types_[*row]) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
+            forms_.token_span(tokens_, form), *name));
+    }
+
+    return ok<Result>(*declaration_types_[*row]);
+}
+
 auto Interpreter::resolve(std::size_t row) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 

@@ -14,7 +14,6 @@
 #include <cstdint>
 #include <optional>
 #include <set>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -54,18 +53,11 @@ struct SemanticAnalyzer {
     auto resolve_width(TypeId type) -> DiagnosticId;
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
-    enum class TypeUse { operand, export_target };
-    auto named_type(FormId form, TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
 
-    auto operands(FormId form, LanguageKeyword kind, std::size_t required)
-        -> ErrorOr<std::span<FormId const>>;
-    auto keyword(FormId form, std::string_view purpose, bool (*allowed)(LanguageKeyword) noexcept)
-        -> ErrorOr<LanguageKeyword>;
     auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
 
-    auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
 
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;

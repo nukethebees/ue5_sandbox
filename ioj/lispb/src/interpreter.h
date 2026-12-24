@@ -27,12 +27,16 @@ struct SemanticAnalyzer;
 
 class Interpreter {
   public:
+    enum class TypeUse { operand, export_target };
+
     Interpreter(Diagnostics& diagnostics,
                 Tokens const& tokens,
                 Forms const& forms,
                 ModuleLookups const& module_lookups);
 
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
+    auto named_type(ModuleId module, FormId form, TypeUse use = TypeUse::operand) const
+        -> ErrorOr<TypeId>;
     auto eval(FormId form,
               SemanticAnalyzer* analyzer = nullptr,
               std::optional<TypeId> declared_type = {}) -> ErrorOr<ExprId>;
