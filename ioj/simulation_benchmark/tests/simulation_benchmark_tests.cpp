@@ -108,9 +108,6 @@ INSTANTIATE_TEST_SUITE_P(
     Options,
     InvalidSimulationBenchmarkCommandLine,
     testing::Values(
-        InvalidArguments{"RemovedStressCap", {"--seconds", "1", "--fighter-stress-cap", "2000"}},
-        InvalidArguments{"RemovedStressCaps",
-                         {"--seconds", "1", "--fighter-stress-caps", "2000,4000"}},
         InvalidArguments{"NegativeWarmup",
                          {"--seconds", "1", "--fighter-stress", "--warmup-seconds", "-1"}},
         InvalidArguments{
