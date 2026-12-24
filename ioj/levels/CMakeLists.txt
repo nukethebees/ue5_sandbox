@@ -20,6 +20,7 @@ target_sources(ioj
     src/flight_input.cpp
     src/input_state.cpp
     src/main_menu.cpp
+    src/team_check.cpp
 )
 
 add_subdirectory(tests)
