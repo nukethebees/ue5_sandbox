@@ -47,7 +47,7 @@ class SoaApiLowering : public CppIRBuilder {
     }
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto const& soas{ctx.graph.soas};
+        auto const& soas{ctx.graph.soas()};
         NodeListBuilder result;
 
         if (auto const equivalent{soas.equivalent_type[schema.index()]}) {

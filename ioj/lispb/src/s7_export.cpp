@@ -38,7 +38,7 @@ auto S7Exports::find(TypeId type) const -> std::optional<std::uint32_t> {
 }
 
 auto SemanticAnalyzer::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
-    auto const& enums{graph_.enums};
+    auto const& enums{graph_.enums_};
     auto const values{enums.values(enumeration)};
     for (auto value : values) {
         auto const name{enums.spelling(value)};
@@ -102,7 +102,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
     auto name{symbol(fields->positional(0), "S7 field")};
     RETURN_IF_ERROR(name);
 
-    auto const& records{graph_.records};
+    auto const& records{graph_.records_};
     auto const members{records.members(exports.types.back())};
     auto const member{std::ranges::find(
         members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
@@ -194,7 +194,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     auto type{named_type(list ? forms_.children(form).front() : form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == TypeKind::EnumArray};
-    if (!array && (type->kind() != TypeKind::Record || graph_.records.packed[type->index()])) {
+    if (!array && (type->kind() != TypeKind::Record || graph_.records_.packed[type->index()])) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(
             forms_.token_span(tokens_, form), "S7", str(graph_.name(*type)));
     }
@@ -203,7 +203,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
             forms_.token_span(tokens_, form), "S7", str(graph_.name(*type)));
     }
     if (array) {
-        RETURN_IF_ERROR(validate_enum_array_keys(graph_.enum_arrays.index_type[type->index()]));
+        RETURN_IF_ERROR(validate_enum_array_keys(graph_.enum_arrays_.index_type[type->index()]));
     }
 
     auto const start{exports.field_member.size()};
@@ -291,7 +291,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
     std::string names;
     std::string source;
-    auto const& records{graph.records};
+    auto const& records{graph.records()};
     constexpr std::string_view reserved[]{"ioj-constructor",
                                           "ioj-register-record",
                                           "ioj-logic-record",
@@ -323,8 +323,8 @@ auto scheme_constructors(Diagnostics& diagnostics,
         };
 
         if (type.kind() == TypeKind::EnumArray) {
-            for (auto value : graph.enums.values(graph.enum_arrays.index_type[type.index()])) {
-                append_key(text(graph.enums.spelling(value)));
+            for (auto value : graph.enums().values(graph.enum_arrays().index_type[type.index()])) {
+                append_key(text(graph.enums().spelling(value)));
             }
         } else {
             auto const parameters{records.constructor_members[type.index()]};

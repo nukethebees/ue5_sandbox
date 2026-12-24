@@ -30,23 +30,31 @@ class TypeGraph {
         register_type(TypeKind::ExportS7);
     }
 
-    Enums enums;
-    EnumArrays enum_arrays;
-    IntegerScalars integer_scalars;
-    std::vector<LanguageKeyword> float_formats;
-    Records records;
-    Soas soas;
-    TaggedUnions tagged_unions;
-
     auto bit_width(TypeId id) const -> TypeBitWidth;
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
     auto count(TypeKind kind) const -> std::size_t { return names_[kind].size(); }
 
+    auto enums() const -> Enums const& { return enums_; }
+    auto enum_arrays() const -> EnumArrays const& { return enum_arrays_; }
+    auto integer_scalars() const -> IntegerScalars const& { return integer_scalars_; }
+    auto float_formats() const -> std::span<LanguageKeyword const> { return float_formats_; }
+    auto records() const -> Records const& { return records_; }
+    auto soas() const -> Soas const& { return soas_; }
+    auto tagged_unions() const -> TaggedUnions const& { return tagged_unions_; }
+
   private:
     friend struct SemanticAnalyzer;
 
     auto register_type(TypeKind kind) -> TypeId;
+
+    Enums enums_;
+    EnumArrays enum_arrays_;
+    IntegerScalars integer_scalars_;
+    std::vector<LanguageKeyword> float_formats_;
+    Records records_;
+    Soas soas_;
+    TaggedUnions tagged_unions_;
 
     std::vector<TypeId> types_;
     ioj::EnumArray<std::vector<StringId>, TypeKind> names_;

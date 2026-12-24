@@ -25,7 +25,7 @@
 namespace lispb {
 
 auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
-    auto& records{graph_.records};
+    auto& records{graph_.records_};
     auto& value{records.member_initializer[member]};
     auto const kind{value.kind};
     if (kind == InitializerKind::absent || kind == InitializerKind::target) {
@@ -50,7 +50,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             }
             return {};
         case TypeKind::IntegerScalar: {
-            auto const& domain{graph_.integer_scalars};
+            auto const& domain{graph_.integer_scalars_};
             auto const minimum{domain.minimum_value[row]};
             auto const maximum{domain.maximum_value[row]};
             if (propagate) {
@@ -114,7 +114,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 return {};
             };
 
-            if (graph_.float_formats[row] == LanguageKeyword::Ieee754Binary32) {
+            if (graph_.float_formats_[row] == LanguageKeyword::Ieee754Binary32) {
                 return normalize(InitializerKind::float32, payloads.float32_values);
             }
             return normalize(InitializerKind::float64, payloads.float64_values);
@@ -136,7 +136,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
 
 auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& records{graph_.records};
+    auto const& records{graph_.records_};
     auto const row{record.index()};
     auto const record_name{diagnostics_.strings().view(graph_.name(record))};
 
@@ -161,7 +161,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                 return diagnostics_.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
             }
 
-            auto const& enums{graph_.enums};
+            auto const& enums{graph_.enums_};
             auto const values{enums.values(type)};
             auto const it{std::ranges::find(
                 values, key, [&](std::uint32_t id) { return enums.enumerator_name[id]; })};
@@ -182,7 +182,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
 
 auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto& records{graph_.records};
+    auto& records{graph_.records_};
     auto const inferred{!constructor.is_valid()};
     auto const arguments{inferred ? std::span<FormId const>{}
                                   : forms_.children(constructor).subspan(1)};

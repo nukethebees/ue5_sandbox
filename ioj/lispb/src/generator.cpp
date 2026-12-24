@@ -48,7 +48,7 @@ class ModuleLowering : public CppIRBuilder {
         -> ErrorOr<detail::DeclarationEmission> {
         switch (type.kind()) {
             case TypeKind::Record:
-                if (!ctx.graph.records.packed[type.index()]) {
+                if (!ctx.graph.records().packed[type.index()]) {
                     return detail::lower_record(ctx, type);
                 }
                 [[fallthrough]];
@@ -67,7 +67,7 @@ class ModuleLowering : public CppIRBuilder {
     }
 
     auto enum_array(detail::LoweringContext& ctx, TypeId array) -> detail::DeclarationEmission {
-        auto const& arrays{ctx.graph.enum_arrays};
+        auto const& arrays{ctx.graph.enum_arrays()};
         auto const row{array.index()};
         auto const index{ctx.resolve(arrays.index_type[row])};
         auto const value{ctx.resolve(arrays.value_type[row])};

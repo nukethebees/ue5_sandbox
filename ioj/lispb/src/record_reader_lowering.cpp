@@ -73,7 +73,7 @@ class RecordReaderLowering : public CppIRBuilder {
                     NodeListBuilder& header,
                     NodeListBuilder& readers) {
         auto const type{exports.types[row]};
-        auto const& records{ctx.graph.records};
+        auto const& records{ctx.graph.records()};
         auto const value_type{named_type(ctx.spelling(type), NameOrigin::global)};
         auto const tag{ctx.graph.name(type)};
         NodeListBuilder schema;
@@ -83,14 +83,14 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
         if (type.kind() == TypeKind::EnumArray) {
-            auto const index_type{ctx.graph.enum_arrays.index_type[type.index()]};
+            auto const index_type{ctx.graph.enum_arrays().index_type[type.index()]};
             auto const index{ctx.output.lower_type(ctx.ir.types, index_type, ctx.header)};
             bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
                                                      NameOrigin::global,
                                                      {store_text("ioj/s7/record_projection.h")}),
                                           {index}));
-            for (auto field : ctx.graph.enums.values(index_type)) {
-                names.push_back(string_literal(ctx.graph.enums.spelling(field)));
+            for (auto field : ctx.graph.enums().values(index_type)) {
+                names.push_back(string_literal(ctx.graph.enums().spelling(field)));
             }
         } else {
             for (auto member : records.members(type)) {
@@ -219,7 +219,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
     auto reader_includes(LoweringContext const& ctx, S7Exports const& exports)
         -> std::vector<StringId> {
-        auto const& records{ctx.graph.records};
+        auto const& records{ctx.graph.records()};
         std::vector<StringId> includes{store_text("ioj/s7/record_reader.h")};
         auto add = [&](StringId header) {
             if (!std::ranges::contains(includes, header)) {

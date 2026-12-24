@@ -50,12 +50,12 @@ auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types,
     if (integer.is_valid()) {
         return id.kind() == TypeKind::IntegerScalar &&
                graph.bit_width(id) <= bit_count(integer.width()) &&
-               integer.is_signed() == (graph.integer_scalars.signedness[id.index()] != 0);
+               integer.is_signed() == (graph.integer_scalars().signedness[id.index()] != 0);
     }
 
     if (name == "float" || name == "double") {
         auto const format{name == "float" ? K::Ieee754Binary32 : K::Ieee754Binary64};
-        return id.kind() == TypeKind::FloatingPoint && graph.float_formats[id.index()] == format;
+        return id.kind() == TypeKind::FloatingPoint && graph.float_formats()[id.index()] == format;
     }
 
     return name != "bool" && name != "char" && name != "void";
@@ -75,7 +75,7 @@ auto CppExport::representation(TypeId id) const -> Representation {
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
     return owner(type) != HeaderId{} &&
            (type.kind() == TypeKind::TaggedUnion || type.kind() == TypeKind::IntegerScalar ||
-            (type.kind() == TypeKind::Record && graph.records.packed[type.index()]));
+            (type.kind() == TypeKind::Record && graph.records().packed[type.index()]));
 }
 
 auto CppExport::lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> CppTypeId {

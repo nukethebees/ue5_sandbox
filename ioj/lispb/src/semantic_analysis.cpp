@@ -240,7 +240,7 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Init
         return ok<Result>(Initializer{});
     }
 
-    auto& values{graph_.records.initializer_values};
+    auto& values{graph_.records_.initializer_values};
     auto const add = [&](InitializerKind kind, auto& column, auto value) {
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
@@ -302,7 +302,7 @@ auto SemanticAnalyzer::analyze_column(FormId const form) -> DiagnosticId {
     auto type{named_type(fields->positional(1))};
     RETURN_IF_ERROR(type);
 
-    auto& soas{graph_.soas};
+    auto& soas{graph_.soas_};
     auto const column{soas.append_column(*type)};
     soas.column_name[column] = *name;
 
@@ -324,7 +324,7 @@ auto SemanticAnalyzer::analyze_soa(TypeId record_id, FormId const form) -> Diagn
         form, LanguageKeyword::Table, 1, is_schema_soa_properties, is_schema_soa_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto& soas{graph_.soas};
+    auto& soas{graph_.soas_};
     auto const start{soas.column_name.size()};
 
     for (auto const [declaration, head] : fields->declarations()) {
@@ -370,7 +370,7 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto& enums{graph_.enums};
+    auto& enums{graph_.enums_};
     auto const id{enums.append_enumerator()};
     ASSIGN_OR_RETURN(enums.enumerator_name[id], symbol(value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::Value)}) {
@@ -433,7 +433,7 @@ auto SemanticAnalyzer::analyze_enum_array(FormId const form) -> DiagnosticId {
     auto value_type{named_type(*value)};
     RETURN_IF_ERROR(value_type);
 
-    auto& arrays{graph_.enum_arrays};
+    auto& arrays{graph_.enum_arrays_};
     arrays.index_type.push_back(*index_type);
     arrays.value_type.push_back(*value_type);
 
@@ -455,7 +455,7 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
                             head == P::Tag ? nullptr : is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto& enums{graph_.enums};
+    auto& enums{graph_.enums_};
     auto const row{record_id.index()};
     if (head == P::Tag) {
         assert(row < graph_.names_[record_id.kind()].size());
@@ -517,7 +517,7 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId const form, bo
     auto type{named_type(fields->positional(1))};
     RETURN_IF_ERROR(type);
 
-    auto& records{graph_.records};
+    auto& records{graph_.records_};
     assert(records.member_name.size() < std::numeric_limits<std::uint32_t>::max());
     auto const member{static_cast<std::uint32_t>(records.member_name.size())};
     records.member_name.push_back(*name);
@@ -576,7 +576,7 @@ auto SemanticAnalyzer::analyze_record(TypeId record_id,
         }
     }
 
-    auto& records{graph_.records};
+    auto& records{graph_.records_};
 
     auto const row{record_id.index()};
     auto const packed{kind == LanguageKeyword::PackedRecord};
@@ -625,11 +625,11 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Dia
         form, LanguageKeyword::TaggedUnion, 1, nullptr, is_schema_tagged_union_declarations)};
     RETURN_IF_ERROR(fields);
 
-    auto& unions{graph_.tagged_unions};
+    auto& unions{graph_.tagged_unions_};
 
     std::optional<FormId> tag_form;
     auto const case_start{unions.case_types.size()};
-    auto const start{graph_.enums.enumerator_name.size()};
+    auto const start{graph_.enums_.enumerator_name.size()};
 
     for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::Tag) {
@@ -793,7 +793,7 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
     assert(type.index() < graph_.bit_widths_[type.kind()].size());
     graph_.bit_widths_[type.kind()][type.index()] = effective.get();
 
-    auto& domains{graph_.integer_scalars};
+    auto& domains{graph_.integer_scalars_};
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
@@ -827,17 +827,17 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
         default:
             std::unreachable();
         case LanguageKeyword::Enum:
-            return analyze_enum(type, form, type, graph_.enums.enumerator_name.size());
+            return analyze_enum(type, form, type, graph_.enums_.enumerator_name.size());
         case LanguageKeyword::EnumArray:
-            assert(graph_.enum_arrays.index_type.size() == type.index());
-            assert(graph_.enum_arrays.value_type.size() == type.index());
+            assert(graph_.enum_arrays_.index_type.size() == type.index());
+            assert(graph_.enum_arrays_.value_type.size() == type.index());
             return analyze_enum_array(form);
         case LanguageKeyword::FloatingPoint: {
             auto fields{read_fields(form, kind, 1, is_float_properties)};
             RETURN_IF_ERROR(fields);
             auto format{fields->required(diagnostics_, P::Format)};
             RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(graph_.float_formats[type.index()],
+            ASSIGN_OR_RETURN(graph_.float_formats_[type.index()],
                              keyword(*format, "floating-point format", is_schema_float_format));
             return {};
         }
@@ -911,7 +911,7 @@ auto SemanticAnalyzer::bind_module(ModuleId owner_module,
         RETURN_IF_ERROR(name);
 
         if (*word == P::TaggedUnion) {
-            graph_.tagged_unions.tags.push_back(graph_.register_type(TypeKind::Enum));
+            graph_.tagged_unions_.tags.push_back(graph_.register_type(TypeKind::Enum));
         }
         auto const type{graph_.register_type(type_kind(*word))};
 
@@ -1028,7 +1028,7 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest
         }
 
         if (type.kind() == TypeKind::TaggedUnion) {
-            members.push_back(graph_.tagged_unions.tags[type.index()]);
+            members.push_back(graph_.tagged_unions_.tags[type.index()]);
         }
         members.push_back(type);
     }

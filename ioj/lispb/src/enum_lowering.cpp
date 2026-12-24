@@ -129,7 +129,7 @@ class EnumLowering : public CppIRBuilder {
     auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
 
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         DeclarationEmission emission;
         auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
@@ -202,7 +202,7 @@ class EnumLowering : public CppIRBuilder {
                              std::string_view category,
                              std::span<std::uint32_t const> dense) -> ErrorOr<NodeId> {
 
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const values{enums.values(schema)};
 
         auto const qualified{ctx.spelling(schema)};
@@ -238,7 +238,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumeratorDefinition> {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const members{enums.values(schema)};
         std::vector<EnumeratorDefinition> values;
         values.reserve(members.size());
@@ -256,7 +256,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
         return std_types().integer(ctx.graph.bit_width(schema),
-                                   ctx.graph.enums.signedness[schema.index()] != 0);
+                                   ctx.graph.enums().signedness[schema.index()] != 0);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
@@ -267,7 +267,7 @@ class EnumLowering : public CppIRBuilder {
     auto enum_range_declaration(LoweringContext& ctx,
                                 TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const values{enums.values(schema)};
         auto code = [&](std::uint32_t id) { return enums.enumerator_code[id]; };
         auto const first{std::ranges::min(values, {}, code)};
@@ -278,7 +278,7 @@ class EnumLowering : public CppIRBuilder {
             {enum_type})};
         auto enumerator_value = [&](std::uint32_t const value) {
             return scope_member(enum_type,
-                                pascal_case(ctx.text(ctx.graph.enums.enumerator_name[value])));
+                                pascal_case(ctx.text(ctx.graph.enums().enumerator_name[value])));
         };
 
         auto const variable_id{
@@ -294,7 +294,7 @@ class EnumLowering : public CppIRBuilder {
                             TypeId const schema,
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const row{schema.index()};
         auto const values{enums.values(schema)};
         std::vector<StringId> groups;
@@ -391,7 +391,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_declaration(LoweringContext& ctx, TypeId const schema) -> Nodes {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const alias{pascal_case(ctx.text(ctx.graph.name(schema))) + "Underlying"};
         NodeListBuilder decls;
         decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)));
@@ -422,7 +422,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_parser(LoweringContext& ctx, TypeId const schema) -> Nodes {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const logical_name{ctx.text(ctx.graph.name(schema))};
         auto const name{pascal_case(logical_name)};
         auto const snake_name{snake_case(logical_name)};
@@ -453,7 +453,7 @@ class EnumLowering : public CppIRBuilder {
                     TypeId const schema,
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const values{enums.values(schema)};
         auto enumerator = [&](std::size_t index) {
             return scope_member(enum_type,
@@ -483,7 +483,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
-        auto const& enums{ctx.graph.enums};
+        auto const& enums{ctx.graph.enums()};
         auto const members{enums.values(schema)};
         NodeListBuilder result;
 
@@ -499,8 +499,8 @@ class EnumLowering : public CppIRBuilder {
 
             auto const traits{add_record(
                 {.name = template_id(this->name("EnumTraits"), {type_reference(enum_type)}),
-                 .children = {constexpr_member(
-                     std_types().array, store_text("values"), init_list(values))},
+                 .children = {
+                     constexpr_member(std_types().array, store_text("values"), init_list(values))},
                  .template_declaration = template_specialization()})};
             result.add(traits);
         }

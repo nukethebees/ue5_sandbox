@@ -37,7 +37,7 @@ class SoaLowering : public CppIRBuilder {
     auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         NodeListBuilder header;
 
-        auto const& soas{ctx.graph.soas};
+        auto const& soas{ctx.graph.soas()};
         auto const namespace_name{store_text(snake_case(ctx.text(ctx.graph.name(schema))))};
         NodeListBuilder views;
         NodeListBuilder declarations;
@@ -71,7 +71,7 @@ class SoaLowering : public CppIRBuilder {
                           TypeId schema,
                           NodeListBuilder& result,
                           std::string const& indent) {
-        auto const& soas{ctx.graph.soas};
+        auto const& soas{ctx.graph.soas()};
 
         for (auto member : soas.members(schema)) {
             auto label{indent + snake_case(ctx.text(soas.column_name[member])) + ":"};
@@ -169,7 +169,7 @@ class SoaLowering : public CppIRBuilder {
     // Construction helpers
     /* **************************************** */
     auto schema_columns(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& soas{ctx.graph.soas};
+        auto const& soas{ctx.graph.soas()};
         std::vector<CppTypeId> types;
 
         for (auto member : soas.members(schema)) {
@@ -196,7 +196,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto emit_layout(LoweringContext& ctx, TypeId schema, NodeListBuilder& views) -> std::size_t {
-        auto const& soas{ctx.graph.soas};
+        auto const& soas{ctx.graph.soas()};
         auto const base{
             template_type(named_type("Pointers::apply"),
                           {named_type("ioj::single_allocation_layout::ColumnLayouts",
@@ -247,7 +247,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto schema_node(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& soas{ctx.graph.soas};
+        auto const& soas{ctx.graph.soas()};
         NodeListBuilder children;
         std::size_t index{};
 
