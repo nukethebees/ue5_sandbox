@@ -7,6 +7,7 @@
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
+#include <array>
 #include <cassert>
 #include <compare>
 #include <cstddef>
@@ -37,6 +38,34 @@ struct TypeLocalIdx : ioj::PackedValueBase<TypeLocalIdx, ioj::PackedStorage<std:
     }
 };
 static_assert(ioj::valid_packed_value_layout<TypeLocalIdx>());
+struct BitWidth : ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t, 7>{}> {
+  public:
+    using Base = ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t, 7>{}>;
+    using packed_integer_tag = ioj::packed::ScalarTag;
+    using value_type = std::uint8_t;
+    static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
+        value_layout{{value_type{1}, value_type{64}}};
+    constexpr BitWidth() noexcept = default;
+    constexpr explicit BitWidth(value_type const value) noexcept
+        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
+        assert((is_valid_value(value)));
+    }
+    [[nodiscard]] constexpr auto operator<=>(BitWidth const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
+        return value >= value_layout.range.min && value <= value_layout.range.max;
+    }
+    [[nodiscard]] constexpr value_type value() const noexcept {
+        return extract<decltype(value_layout)>();
+    }
+    constexpr void set_value(value_type const value) noexcept {
+        assert((is_valid_value(value)));
+        insert<decltype(value_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
+    }
+};
+static_assert(ioj::valid_packed_value_layout<BitWidth>());
 using TypeKindUnderlying = std::uint8_t;
 // Logical bit width: 8.
 enum class TypeKind : TypeKindUnderlying {
@@ -51,12 +80,25 @@ enum class TypeKind : TypeKindUnderlying {
     Table = 8,
     TaggedUnion = 9,
     EnumArray = 10,
+    SignedInteger = 11,
+    UnsignedInteger = 12,
 };
+inline constexpr std::array<TypeKind, 3ULL> type_kind_integer_values{
+    TypeKind::IntegerScalar, TypeKind::SignedInteger, TypeKind::UnsignedInteger};
+[[nodiscard]] constexpr bool is_integer(TypeKind const value) noexcept {
+    return value == TypeKind::IntegerScalar ||
+           (value >= TypeKind::SignedInteger && value <= TypeKind::UnsignedInteger);
+}
+inline constexpr std::array<TypeKind, 2ULL> type_kind_fundamental_integer_values{
+    TypeKind::SignedInteger, TypeKind::UnsignedInteger};
+[[nodiscard]] constexpr bool is_fundamental_integer(TypeKind const value) noexcept {
+    return value >= TypeKind::SignedInteger && value <= TypeKind::UnsignedInteger;
+}
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::TypeKind> enum_range<lispb::TypeKind>{lispb::TypeKind::Boolean,
-                                                                     lispb::TypeKind::EnumArray};
+inline constexpr MinMax<lispb::TypeKind> enum_range<lispb::TypeKind>{
+    lispb::TypeKind::Boolean, lispb::TypeKind::UnsignedInteger};
 } // namespace ioj
 namespace lispb {
 struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 32>{}> {
@@ -71,6 +113,8 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> table_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> tagged_union_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> enum_array_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 7> signed_integer_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 7> unsigned_integer_layout{};
     constexpr TypeId() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(TypeId const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(TypeKind const value) noexcept {
@@ -114,12 +158,32 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
         return TypeLocalIdx::from_raw(
             static_cast<TypeLocalIdx::storage_type>(extract<decltype(enum_array_layout)>()));
     }
+    [[nodiscard]] constexpr BitWidth signed_integer() const noexcept {
+        assert((extract<decltype(kind_layout)>() == TypeKind::SignedInteger));
+        return BitWidth::from_raw(
+            static_cast<BitWidth::storage_type>(extract<decltype(signed_integer_layout)>()));
+    }
+    [[nodiscard]] constexpr BitWidth unsigned_integer() const noexcept {
+        assert((extract<decltype(kind_layout)>() == TypeKind::UnsignedInteger));
+        return BitWidth::from_raw(
+            static_cast<BitWidth::storage_type>(extract<decltype(unsigned_integer_layout)>()));
+    }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                ((extract<decltype(kind_layout)>() <= TypeKind::ExportS7 &&
                  extract<ioj::PackedField<storage_type, storage_type, 0, 24>>() == 0) ||
                 (extract<decltype(kind_layout)>() >= TypeKind::FloatingPoint &&
-                 extract<decltype(kind_layout)>() <= TypeKind::EnumArray));
+                 extract<decltype(kind_layout)>() <= TypeKind::EnumArray) ||
+                (extract<decltype(kind_layout)>() == TypeKind::SignedInteger &&
+                 extract<ioj::PackedField<storage_type, storage_type, 7, 17>>() == 0 &&
+                 BitWidth::from_raw(static_cast<BitWidth::storage_type>(
+                                        extract<decltype(signed_integer_layout)>()))
+                     .is_valid()) ||
+                (extract<decltype(kind_layout)>() == TypeKind::UnsignedInteger &&
+                 extract<ioj::PackedField<storage_type, storage_type, 7, 17>>() == 0 &&
+                 BitWidth::from_raw(static_cast<BitWidth::storage_type>(
+                                        extract<decltype(unsigned_integer_layout)>()))
+                     .is_valid()));
     }
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
@@ -187,12 +251,28 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
             ioj::packed_pack<decltype(enum_array_layout)>(
                 static_cast<storage_type>(enum_array_value.raw_value()))));
     }
+    [[nodiscard]] static constexpr TypeId
+        make_signed_integer(BitWidth const signed_integer_value) noexcept {
+        assert((signed_integer_value.is_valid()));
+        return from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(TypeKind::SignedInteger) |
+            ioj::packed_pack<decltype(signed_integer_layout)>(
+                static_cast<storage_type>(signed_integer_value.raw_value()))));
+    }
+    [[nodiscard]] static constexpr TypeId
+        make_unsigned_integer(BitWidth const unsigned_integer_value) noexcept {
+        assert((unsigned_integer_value.is_valid()));
+        return from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(TypeKind::UnsignedInteger) |
+            ioj::packed_pack<decltype(unsigned_integer_layout)>(
+                static_cast<storage_type>(unsigned_integer_value.raw_value()))));
+    }
 };
 static_assert(ioj::valid_packed_value_layout<TypeId>());
 } // namespace lispb
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::TypeKind>() noexcept {
-    return 11ULL;
+    return 13ULL;
 }
 } // namespace ioj
