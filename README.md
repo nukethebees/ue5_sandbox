@@ -32,7 +32,7 @@ cd ../..
 Initialize submodules in a fresh checkout. Generate the local presets, then build and launch the editor.
 
 ```powershell
-git submodule update --init --recursive
+./PowerShell/InitializeSubmodules.ps1
 python cmake/presets/generate.py
 cmake --preset unreal-debug-game-editor
 cmake --build --preset unreal-debug-game-editor --target launch-editor
