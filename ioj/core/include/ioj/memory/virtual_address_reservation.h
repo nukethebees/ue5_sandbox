@@ -1,11 +1,11 @@
 #pragma once
 
+#include <ioj/memory/virtual_regions.h>
+
 #include <cstddef>
 #include <cstdint>
 
 namespace ioj::memory {
-
-class VirtualRegions;
 
 [[nodiscard]] auto page_size() noexcept -> std::size_t;
 
@@ -30,7 +30,8 @@ class VirtualAddressReservation {
     [[nodiscard]] auto initialise(PageCount page_count) noexcept -> InitResult;
     [[nodiscard]] auto capacity_pages() const noexcept -> PageCount { return reserved_pages_; }
 
-    auto request_regions(PageCount pages_per_region, std::uint32_t region_count) -> VirtualRegions;
+    [[nodiscard]] auto request_regions(PageCount pages_per_region,
+                                       std::uint32_t region_count) noexcept -> VirtualRegions;
 
   private:
     std::byte* base_{nullptr};

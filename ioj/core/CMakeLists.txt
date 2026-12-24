@@ -14,6 +14,8 @@ set(core_sources
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
   src/virtual_address_reservation.cpp
+  src/virtual_region.cpp
+  src/virtual_regions.cpp
   src/projectile_intercept.cpp
   src/structural_diff.cpp
 )
@@ -29,6 +31,7 @@ set_source_files_properties(
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
   src/virtual_address_reservation.cpp
+  src/virtual_region.cpp
   src/require.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES
