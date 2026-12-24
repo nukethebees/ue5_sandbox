@@ -862,18 +862,25 @@ class PackedEmitter : public CppIRBuilder {
         if (encoded.size() > 1) {
             bits = cast("storage_type", bits);
         }
+
+        auto const validate_result{check_result || record_invalid(type_)};
         if (!factory.empty()) {
-            body.push_back(variable("auto", "result", invoke("from_raw", {bits})));
-        }
-        if (check_result || record_invalid(type_)) {
-            body.push_back(assertion(factory.empty() ? invoke("is_valid")
-                                                     : member_call(named("result"), "is_valid")));
-        }
-        if (!factory.empty()) {
-            body.push_back(return_stmt(named("result")));
+            auto const value{invoke("from_raw", {bits})};
+            if (validate_result) {
+                body.push_back(variable("auto", "result", value));
+                body.push_back(assertion(member_call(named("result"), "is_valid")));
+                body.push_back(return_stmt(named("result")));
+            } else {
+                body.push_back(return_stmt(value));
+            }
+
             functions_.push_back(
                 emit_function(factory, name_, FunctionReceiver::static_, params, body));
         } else {
+            if (validate_result) {
+                body.push_back(assertion(invoke("is_valid")));
+            }
+
             std::array const initializers{MemberInitializer{text("Base"), bits}};
             constructors_.push_back(
                 add_function({.name = name(name_),
