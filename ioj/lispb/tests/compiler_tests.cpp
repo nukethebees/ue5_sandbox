@@ -17,6 +17,7 @@
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
+#include <lispb/type_id.h>
 #include <lispb/value_id.h>
 
 #include <gtest/gtest.h>
@@ -33,6 +34,36 @@
 
 namespace lispb {
 namespace {
+
+TEST(TypeId, PreservesCanonicalTypeEncodings) {
+    static_assert(sizeof(TypeId) == 4 && TypeId::storage.encoded_bits == 32);
+    constexpr auto singleton = [](TypeId id, std::uint32_t raw) {
+        return id.is_valid() && id.raw_value() == raw && !TypeId::from_raw(raw | 1u).is_valid();
+    };
+    static_assert(singleton(TypeId::make_boolean(), 0));
+    static_assert(singleton(TypeId::make_macro(), 0x01000000));
+    static_assert(singleton(TypeId::make_export_cpp(), 0x02000000));
+    static_assert(singleton(TypeId::make_export_s7(), 0x03000000));
+
+    constexpr TypeLocalIdx last{0xffffff};
+    constexpr auto floating{TypeId::make_floating_point(last)};
+    constexpr auto enumeration{TypeId::make_enumeration(last)};
+    constexpr auto integer{TypeId::make_integer_scalar(last)};
+    constexpr auto record{TypeId::make_record(last)};
+    constexpr auto table{TypeId::make_table(last)};
+    constexpr auto tagged{TypeId::make_tagged_union(last)};
+    constexpr auto array{TypeId::make_enum_array(last)};
+
+    static_assert(floating.raw_value() == 0x04ffffff && floating.floating_point() == last);
+    static_assert(enumeration.raw_value() == 0x05ffffff && enumeration.enumeration() == last);
+    static_assert(integer.raw_value() == 0x06ffffff && integer.integer_scalar() == last);
+    static_assert(record.raw_value() == 0x07ffffff && record.record() == last);
+    static_assert(table.raw_value() == 0x08ffffff && table.table() == last);
+    static_assert(tagged.raw_value() == 0x09ffffff && tagged.tagged_union() == last);
+    static_assert(array.raw_value() == 0x0affffff && array.enum_array() == last);
+    static_assert(!TypeId::from_raw(0x0b000000).is_valid());
+    static_assert(!TypeId::from_raw(0x80000000).is_valid());
+}
 
 TEST(Forms, PreservesLocalIndicesAndKinds) {
     constexpr FormId first{0, FormKind::Symbol};
