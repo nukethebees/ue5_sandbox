@@ -641,21 +641,46 @@ class PackedEmitter : public CppIRBuilder {
 
         auto const tag{extract(name + "_layout")};
         auto const values{graph_.enums().values(enumeration)};
-        auto const payloads{graph_.tagged_unions().cases(logical)};
-        auto const count{payloads.size()};
         auto code = [&](std::uint32_t id) { return graph_.enums().enumerator_code[id]; };
+        auto unused_zero = [&](std::uint32_t occupied_width) -> Predicate {
+            auto const unused_offset{offset + occupied_width};
+            if (unused_offset >= tag_offset) {
+                return {};
+            }
+
+            auto const descriptor{packed_field_type(
+                type("storage_type"), unused_offset, std::to_string(tag_offset - unused_offset))};
+            auto const unused{
+                template_call(this->name("extract"), {type_reference(descriptor)}, {})};
+            return binary(BinaryOperator::Equal, unused, literal(0));
+        };
+
         std::vector<Predicate> cases;
         std::vector<std::uint32_t> group_members;
-        Predicate group_unused_zero;
         std::uint32_t group_width{};
+        auto flush_group = [&] {
+            if (group_members.empty()) {
+                return;
+            }
 
-        for (std::size_t ordinal{}; ordinal <= count; ++ordinal) {
-            auto const at_end{ordinal == count};
-            auto const payload{at_end ? std::nullopt : payloads[ordinal]};
+            std::ranges::sort(group_members, {}, code);
+            auto const predicates{enum_group_predicates(
+                context_.ir,
+                tag,
+                std::span<std::uint32_t const>{group_members},
+                [&](auto id) { return tag_code(enumeration, id); },
+                [&](auto left, auto right) { return consecutive(code(left), code(right)); },
+                [&](auto id) { return code(id).magnitude == 0; })};
+            cases.push_back(all({any(predicates), unused_zero(group_width)}));
+            group_members.clear();
+        };
+
+        std::size_t ordinal{};
+        for (auto payload : graph_.tagged_unions().cases(logical)) {
+            auto const value{values[ordinal++]};
             Predicate active;
             Predicate check;
             if (payload) {
-                auto const value{values[ordinal]};
                 active = binary(BinaryOperator::Equal, tag, tag_code(enumeration, value));
                 ASSIGN_OR_RETURN(check,
                                  field(*payload,
@@ -667,50 +692,19 @@ class PackedEmitter : public CppIRBuilder {
             }
 
             auto const occupied_width{payload ? graph_.bit_width(*payload) : 0u};
-            if (!group_members.empty()) {
-                if (!at_end && !check && occupied_width == group_width) {
-                    group_members.push_back(values[ordinal]);
-                    continue;
-                }
-
-                std::ranges::sort(group_members, {}, code);
-                auto const predicates{enum_group_predicates(
-                    context_.ir,
-                    tag,
-                    std::span<std::uint32_t const>{group_members},
-                    [&](auto id) { return tag_code(enumeration, id); },
-                    [&](auto left, auto right) { return consecutive(code(left), code(right)); },
-                    [&](auto id) { return code(id).magnitude == 0; })};
-                auto const group_active{any(predicates)};
-                cases.push_back(all({group_active, group_unused_zero}));
-                group_members.clear();
-            }
-
-            if (at_end) {
-                break;
-            }
-
-            auto const unused_offset{offset + occupied_width};
-            Predicate unused_zero;
-            if (unused_offset < tag_offset) {
-                auto const descriptor{
-                    packed_field_type(type("storage_type"),
-                                      unused_offset,
-                                      std::to_string(tag_offset - unused_offset))};
-                auto const unused{
-                    template_call(this->name("extract"), {type_reference(descriptor)}, {})};
-                unused_zero = binary(BinaryOperator::Equal, unused, literal(0));
+            if (check || occupied_width != group_width) {
+                flush_group();
             }
 
             if (check) {
-                cases.push_back(all({active, unused_zero, check}));
+                cases.push_back(all({active, unused_zero(occupied_width), check}));
             } else {
-                group_members.push_back(values[ordinal]);
-                group_unused_zero = unused_zero;
                 group_width = occupied_width;
+                group_members.push_back(value);
             }
         }
 
+        flush_group();
         return any(cases);
     }
 
