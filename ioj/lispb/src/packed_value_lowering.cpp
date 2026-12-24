@@ -723,6 +723,11 @@ class PackedEmitter : public CppIRBuilder {
             }
         }
         if (object && (payload || logical.kind() == K::TaggedUnion)) {
+            if (logical.kind() == K::IntegerScalar &&
+                graph_.integer_scalars().covers_encoding[logical.integer_scalar().value()]) {
+                return Predicate{};
+            }
+
             return member_call(result, "is_valid");
         }
         if (raw) {
