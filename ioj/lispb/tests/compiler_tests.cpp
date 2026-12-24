@@ -17,6 +17,7 @@
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
+#include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 #include <lispb/value_id.h>
 
@@ -61,8 +62,49 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
     static_assert(table.raw_value() == 0x08ffffff && table.table() == last);
     static_assert(tagged.raw_value() == 0x09ffffff && tagged.tagged_union() == last);
     static_assert(array.raw_value() == 0x0affffff && array.enum_array() == last);
+
+    constexpr auto narrow{TypeId::make_signed_integer(BitWidth{1})};
+    constexpr auto wide{TypeId::make_unsigned_integer(BitWidth{64})};
+    static_assert(narrow.is_valid() && narrow.raw_value() == 0x0b000001);
+    static_assert(wide.is_valid() && wide.raw_value() == 0x0c000040);
+    static_assert(narrow.signed_integer().value() == 1);
+    static_assert(wide.unsigned_integer().value() == 64);
+    static_assert(is_integer(narrow.kind()) && is_fundamental_integer(narrow.kind()));
+    static_assert(is_integer(wide.kind()) && is_fundamental_integer(wide.kind()));
+    static_assert(is_integer(integer.kind()) && !is_fundamental_integer(integer.kind()));
+    static_assert(!is_integer(floating.kind()) && !is_fundamental_integer(floating.kind()));
+
     static_assert(!TypeId::from_raw(0x0b000000).is_valid());
+    static_assert(!TypeId::from_raw(0x0c000000).is_valid());
+    static_assert(!TypeId::from_raw(0x0b000041).is_valid());
+    static_assert(!TypeId::from_raw(0x0c000041).is_valid());
+    static_assert(!TypeId::from_raw(0x0b000081).is_valid());
+    static_assert(!TypeId::from_raw(0x0c800040).is_valid());
+    static_assert(!TypeId::from_raw(0x0d000000).is_valid());
     static_assert(!TypeId::from_raw(0x80000000).is_valid());
+}
+
+TEST(TypeGraph, ResolvesFundamentalIntegersWithoutRegistration) {
+    TypeGraph const graph;
+    constexpr std::array registered{TypeId::make_boolean(),
+                                    TypeId::make_macro(),
+                                    TypeId::make_export_cpp(),
+                                    TypeId::make_export_s7()};
+    EXPECT_TRUE(std::ranges::equal(graph.types(), registered));
+    EXPECT_FALSE(graph.is_signed_integer(TypeId::make_boolean()));
+
+    for (std::uint8_t bits{1}; bits <= 64; ++bits) {
+        auto const signed_id{TypeId::make_signed_integer(BitWidth{bits})};
+        auto const unsigned_id{TypeId::make_unsigned_integer(BitWidth{bits})};
+        EXPECT_EQ(graph.bit_width(signed_id), bits);
+        EXPECT_EQ(graph.bit_width(unsigned_id), bits);
+        EXPECT_TRUE(graph.is_signed_integer(signed_id));
+        EXPECT_FALSE(graph.is_signed_integer(unsigned_id));
+    }
+
+    EXPECT_EQ(graph.count(TypeKind::SignedInteger), 0u);
+    EXPECT_EQ(graph.count(TypeKind::UnsignedInteger), 0u);
+    EXPECT_TRUE(std::ranges::equal(graph.types(), registered));
 }
 
 TEST(Forms, PreservesLocalIndicesAndKinds) {
