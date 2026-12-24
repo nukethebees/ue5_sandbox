@@ -13,7 +13,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/s7_field_flags.h>
-#include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>

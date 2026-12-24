@@ -151,7 +151,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));
 
     Interpreter interpreter{diagnostics_, tokens, forms, module_lookups};
-    RETURN_IF_ERROR(interpreter.run(sources_, root_form_spans));
+    RETURN_IF_ERROR(interpreter.run(root_form_spans));
 
     cpp::CppTypes types{strings_};
     auto output{detail::resolve_cpp_export(

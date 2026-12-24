@@ -27,7 +27,6 @@ struct S7Exports;
 
 struct SemanticAnalyzer {
     SemanticAnalyzer(Diagnostics& diagnostics,
-                     Sources const& sources,
                      Tokens const& tokens,
                      Forms const& forms,
                      ModuleLookups const& module_lookups,
@@ -35,7 +34,6 @@ struct SemanticAnalyzer {
                      TypeGraph& graph,
                      cpp::Requests& requests)
         : diagnostics_{diagnostics}
-        , sources_{sources}
         , tokens_{tokens}
         , forms_{forms}
         , module_lookups_{module_lookups}
@@ -100,7 +98,6 @@ struct SemanticAnalyzer {
     auto analyze_declaration(TypeId type, FormId form, LanguageKeyword kind) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
-    Sources const& sources_;
     Tokens const& tokens_;
     Forms const& forms_;
     ModuleLookups const& module_lookups_;

@@ -37,8 +37,7 @@ Interpreter::Interpreter(Diagnostics& diagnostics,
     , forms_{forms}
     , module_lookups_{module_lookups} {}
 
-auto Interpreter::run(Sources const& sources, std::span<FormSpan const> root_form_spans)
-    -> DiagnosticId {
+auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId {
     using Result = DiagnosticId;
 
     exprs.add_macros(module_lookups_);
@@ -52,7 +51,7 @@ auto Interpreter::run(Sources const& sources, std::span<FormSpan const> root_for
     }
 
     SemanticAnalyzer analysis{
-        diagnostics_, sources, tokens_, forms_, module_lookups_, *this, graph, requests};
+        diagnostics_, tokens_, forms_, module_lookups_, *this, graph, requests};
     return analysis.analyze(root_form_spans, exports, exprs);
 }
 

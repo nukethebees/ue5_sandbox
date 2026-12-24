@@ -30,7 +30,7 @@ class Interpreter {
                 Forms const& forms,
                 ModuleLookups const& module_lookups);
 
-    auto run(Sources const& sources, std::span<FormSpan const> root_form_spans) -> DiagnosticId;
+    auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
     auto eval(FormId form) -> ErrorOr<ValueId>;
 
     auto origin(ValueId id) const -> FormId;

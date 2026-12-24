@@ -19,7 +19,6 @@
 #include <lispb/records.h>
 #include <lispb/semantic_range.h>
 #include <lispb/soas.h>
-#include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tagged_unions.h>
@@ -169,7 +168,7 @@ auto SemanticAnalyzer::cpp_lines(FormId value, LanguageKeyword key)
     auto const token{forms_.token(value)};
     if (tokens_.keyword(token) != P::Cpp) {
         return err<Result>(diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, value), key, tokens_.tag(sources_.strings(), token)));
+            forms_.token_span(tokens_, value), key, tokens_.tag(diagnostics_.strings(), token)));
     }
 
     auto const text{tokens_.text_id(token)};
@@ -305,7 +304,7 @@ auto SemanticAnalyzer::analyze_namespace(FormId form, StringId header_path) -> E
     if (!name->value) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
             forms_.token_span(tokens_, form),
-            std::format("Module '{}' namespace", sources_.strings().view(header_path))));
+            std::format("Module '{}' namespace", diagnostics_.strings().view(header_path))));
     }
     return name;
 }
@@ -356,8 +355,8 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, FormId form, std::size_t
                     return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
                         forms_.token_span(tokens_, value),
                         std::format("Enum '{}' value '{}' {} name",
-                                    sources_.strings().view(graph_.name(owner)),
-                                    sources_.strings().view(enums.enumerator_name[id]),
+                                    diagnostics_.strings().view(graph_.name(owner)),
+                                    diagnostics_.strings().view(enums.enumerator_name[id]),
                                     display ? "display" : "serialized"));
                 }
 
@@ -385,7 +384,7 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, FormId form, std::size_t
             auto const kind{is_case ? "Tagged union" : "Enum"};
             return diagnostics_.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
                 forms_.token_span(tokens_, args->front()),
-                std::format("{} '{}'", kind, sources_.strings().view(graph_.name(owner))),
+                std::format("{} '{}'", kind, diagnostics_.strings().view(graph_.name(owner))),
                 enums.enumerator_name[id]);
         } else {
             enums.enumerator_code[id] = SignedMagnitude{previous.magnitude + 1};
@@ -458,7 +457,7 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id, FormId form, TypeId owner,
                 auto& description{enums.description[row]};
                 ASSIGN_OR_RETURN(description,
                                  forms_.text_id(diagnostics_, tokens_, value, "description"));
-                auto const text{sources_.strings().view(*description)};
+                auto const text{diagnostics_.strings().view(*description)};
                 if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
                     return diagnostics_.add<DiagnosticKind::EnumDescriptionMustFitOnOneCommentLine>(
                         forms_.token_span(tokens_, parts[1]));
@@ -757,7 +756,8 @@ auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, FormId form) -> Diagn
     std::set<PackedIntegerValue> code_values;
 
     for (auto const& [name, value] : named_codes) {
-        auto const code_context{std::format("{} code '{}'", ctx, sources_.strings().view(name))};
+        auto const code_context{
+            std::format("{} code '{}'", ctx, diagnostics_.strings().view(name))};
 
         if (!code_names.insert(name).second) {
             return diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name);
@@ -1033,7 +1033,9 @@ auto SemanticAnalyzer::analyze_post(FormId form) -> DiagnosticId {
     auto const token{forms_.token(fragment)};
     if (fragment.kind() != FormKind::RawLiteral || tokens_.keyword(token) != P::Cpp) {
         return diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, fragment), P::Post, tokens_.tag(sources_.strings(), token));
+            forms_.token_span(tokens_, fragment),
+            P::Post,
+            tokens_.tag(diagnostics_.strings(), token));
     }
 
     requests_.post_targets.push_back(*target);
@@ -1050,10 +1052,10 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
     assert(!graph_.names_[TypeKind::Macro].empty());
     assert(!graph_.names_[TypeKind::ExportCpp].empty());
     assert(!graph_.names_[TypeKind::ExportS7].empty());
-    graph_.names_[TypeKind::Boolean][0] = sources_.strings().intern("bool");
-    graph_.names_[TypeKind::Macro][0] = sources_.strings().intern("macro");
-    graph_.names_[TypeKind::ExportCpp][0] = sources_.strings().intern("export-cpp");
-    graph_.names_[TypeKind::ExportS7][0] = sources_.strings().intern("export-s7");
+    graph_.names_[TypeKind::Boolean][0] = diagnostics_.strings().intern("bool");
+    graph_.names_[TypeKind::Macro][0] = diagnostics_.strings().intern("macro");
+    graph_.names_[TypeKind::ExportCpp][0] = diagnostics_.strings().intern("export-cpp");
+    graph_.names_[TypeKind::ExportS7][0] = diagnostics_.strings().intern("export-s7");
 
     auto const count{module_lookups_.declaration_count()};
     declaration_types_.resize(count);
