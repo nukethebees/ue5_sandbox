@@ -15,6 +15,10 @@
 namespace lispb {
 class ModuleLookups {
   public:
+    void reserve_modules(std::size_t count);
+    void begin_module_imports();
+    void add_import(ModuleId provider, TokenId name_token);
+
     auto bind(Diagnostics& diagnostics,
               Tokens const& tokens,
               Forms const& forms,
@@ -46,10 +50,6 @@ class ModuleLookups {
     std::vector<StringId> macro_names;
     std::vector<FormId> macro_forms;
 
-    std::vector<ioj::IndexSpan> module_import_spans;
-    std::vector<ModuleId> import_providers;
-    std::vector<TokenId> import_name_tokens;
-
   private:
     auto lookup_local(ModuleId owner_module, StringId name) const -> std::optional<std::size_t>;
     auto lookup_local_macro(ModuleId module, StringId name) const -> std::optional<std::size_t>;
@@ -62,5 +62,9 @@ class ModuleLookups {
     std::vector<FormId> declaration_forms_;
     std::vector<LanguageKeyword> declaration_kinds_;
     std::vector<std::uint32_t> kind_payload_indices_;
+
+    std::vector<ioj::IndexSpan> module_import_spans_;
+    std::vector<ModuleId> import_providers_;
+    std::vector<TokenId> import_name_tokens_;
 };
 }

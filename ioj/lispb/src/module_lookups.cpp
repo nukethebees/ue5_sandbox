@@ -3,10 +3,29 @@
 #include <lispb/diagnostics.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
+#include <lispb/semantic_range.h>
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
 
 namespace lispb {
+void ModuleLookups::reserve_modules(std::size_t count) {
+    module_import_spans_.reserve(count);
+    module_macro_spans.reserve(count);
+}
+
+void ModuleLookups::begin_module_imports() {
+    auto const start{import_providers_.size()};
+    module_import_spans_.push_back(declaration_range(start, start));
+}
+
+void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
+    import_providers_.push_back(provider);
+    import_name_tokens_.push_back(name_token);
+
+    auto& imports{module_import_spans_.back()};
+    imports = declaration_range(imports.offset, import_providers_.size());
+}
+
 auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
     -> std::optional<std::size_t> {
     auto const count{declaration_count()};
@@ -39,11 +58,11 @@ auto ModuleLookups::has_local(ModuleId module, StringId name) const -> bool {
 auto ModuleLookups::lookup_import(Tokens const& tokens,
                                   ModuleId consumer_module,
                                   StringId name) const -> std::optional<ModuleId> {
-    auto const imports{module_import_spans[consumer_module.value]};
+    auto const imports{module_import_spans_[consumer_module.value]};
     auto const end{imports.end()};
     for (auto row{imports.offset}; row < end; ++row) {
-        if (tokens.text_id(import_name_tokens[row]) == name) {
-            return import_providers[row];
+        if (tokens.text_id(import_name_tokens_[row]) == name) {
+            return import_providers_[row];
         }
     }
 
@@ -83,15 +102,15 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
                                   Tokens const& tokens,
                                   std::span<StringId const> module_names) const -> DiagnosticId {
     auto const& strings{diagnostics.strings()};
-    auto const module_count{module_import_spans.size()};
+    auto const module_count{module_import_spans_.size()};
     for (std::uint32_t module{}; module < module_count; ++module) {
         ModuleId const consumer{module};
-        auto const imports{module_import_spans[module]};
+        auto const imports{module_import_spans_[module]};
         auto const end{imports.end()};
         for (auto i{imports.offset}; i < end; ++i) {
-            auto const provider{import_providers[i]};
-            auto const span{tokens.span(import_name_tokens[i])};
-            auto const name{tokens.text_id(import_name_tokens[i])};
+            auto const provider{import_providers_[i]};
+            auto const span{tokens.span(import_name_tokens_[i])};
+            auto const name{tokens.text_id(import_name_tokens_[i])};
             auto const owner{has_local(consumer, name) ? consumer
                                                        : *lookup_import(tokens, consumer, name)};
 
