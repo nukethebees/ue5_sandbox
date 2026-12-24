@@ -143,7 +143,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(
         module_lookups.register_symbols(diagnostics_, tokens, forms, root_form_spans, true));
 
-    RETURN_IF_ERROR((MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
+    RETURN_IF_ERROR((MacroEvaluator{diagnostics_, tokens, forms, expansions_}.expand(
         root_form_spans, module_lookups)));
 
     RETURN_IF_ERROR(

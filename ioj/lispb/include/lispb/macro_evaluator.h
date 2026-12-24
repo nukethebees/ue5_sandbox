@@ -14,12 +14,10 @@ class ModuleLookups;
 class MacroEvaluator {
   public:
     MacroEvaluator(Diagnostics& diagnostics,
-                   Sources const& sources,
-                   Tokens& tokens,
+                   Tokens const& tokens,
                    Forms& forms,
                    MacroExpansions& expansions)
         : diagnostics_{diagnostics}
-        , sources_{sources}
         , tokens_{tokens}
         , forms_{forms}
         , expansions_{expansions} {}
@@ -65,8 +63,7 @@ class MacroEvaluator {
         -> ErrorOr<FormId>;
 
     Diagnostics& diagnostics_;
-    Sources const& sources_;
-    Tokens& tokens_;
+    Tokens const& tokens_;
     Forms& forms_;
     MacroExpansions& expansions_;
 };

@@ -6,8 +6,6 @@
 #include <lispb/macro_evaluator.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/module_lookups.h>
-#include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
 
@@ -79,7 +77,7 @@ auto MacroEvaluator::evaluate_macro(FormId form,
     auto const parameter_count{variadic ? size - 2 : size};
     if (arguments.size() < parameter_count || (!variadic && arguments.size() != parameter_count)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MacroExpectsArguments>(
-            forms_.token_span(tokens_, form), sources_.strings().view(name), parameter_count));
+            forms_.token_span(tokens_, form), name, parameter_count));
     }
 
     std::vector<Binding> bindings;
@@ -124,33 +122,23 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
 
     switch (form.kind()) {
         case FormKind::Symbol: {
-            auto const token{forms_.token(form)};
-            auto const name{tokens_.text_id(token)};
+            auto const name{tokens_.text_id(forms_.token(form))};
             for (auto const& binding : bindings | std::views::reverse) {
                 if (binding.name == name) {
                     return ok<Result>(binding.form);
                 }
             }
 
-            return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                forms_.span(tokens_, form), tokens_.text(sources_.strings(), token)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::UnboundSymbol>(forms_.span(tokens_, form), name));
         }
 
         case FormKind::String:
-            return ok<Result>(form);
         case FormKind::Integer:
         case FormKind::Float32:
         case FormKind::Float64:
-        case FormKind::Boolean: {
-            auto const token{forms_.token(form)};
-            auto const literal{tokens_.add(sources_.strings(),
-                                           tokens_.kind(token),
-                                           {},
-                                           forms_.span(tokens_, form),
-                                           {},
-                                           tokens_.payload(token))};
-            return ok<Result>(forms_.add_leaf(literal, form.kind()));
-        }
+        case FormKind::Boolean:
+            return ok<Result>(form);
         case FormKind::RawLiteral:
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
                 forms_.span(tokens_, form)));
