@@ -164,20 +164,10 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::Requests requests;
     SemanticAnalyzer semantic_analyser{
         diagnostics_, sources_, tokens, forms, module_lookups, evaluator, graph, requests};
-    [[maybe_unused]] Interpreter interpreter{exprs, semantic_analyser};
-
-    RETURN_IF_ERROR(semantic_analyser.bind_definitions(root_form_spans, module_lookups));
-    RETURN_IF_ERROR(evaluator.evaluate_definitions());
-
-    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        RETURN_IF_ERROR(semantic_analyser.bind_module(
-            ModuleId{module_index}, forms.ids(root_form_spans[module_index]), module_lookups));
-    }
-
-    RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));
+    Interpreter interpreter{exprs, semantic_analyser};
 
     S7Exports exports;
-    RETURN_IF_ERROR(semantic_analyser.analyze(root_form_spans, exports, exprs));
+    RETURN_IF_ERROR(interpreter.run(root_form_spans, module_names, module_lookups, exports));
 
     cpp::CppTypes types{strings_};
     auto output{detail::resolve_cpp_export(diagnostics_, graph, std::move(requests), types)};
