@@ -12,66 +12,63 @@
 #include <cstddef>
 #include <cstdint>
 namespace lispb {
-// Logical bit width: 2.
+// Logical bit width: 4.
 enum class ExprKind : std::uint8_t {
     Macro = 0,
     ExportCpp = 1,
     ExportS7 = 2,
+    IntegerLiteral = 3,
+    Float32Literal = 4,
+    Float64Literal = 5,
+    BooleanLiteral = 6,
+    StringLiteral = 7,
+    Syntax = 8,
+    Type = 9,
 };
 } // namespace lispb
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::ExprKind::Macro,
-                                                                     lispb::ExprKind::ExportS7};
+                                                                     lispb::ExprKind::Type};
 } // namespace ioj
 namespace lispb {
-struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}> {
+struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 32>{}> {
   public:
-    using Base = ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}>;
+    using Base = ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = ioj::packed::ScalarTag;
     using value_type = std::uint32_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{};
     constexpr ExprLocalIdx() noexcept = default;
     constexpr explicit ExprLocalIdx(value_type const value) noexcept
-        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
-        assert((is_valid_value(value)));
-    }
+        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {}
     [[nodiscard]] constexpr auto operator<=>(ExprLocalIdx const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return value <= value_layout.value_mask;
-    }
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
-        assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
     }
 };
 static_assert(ioj::valid_packed_value_layout<ExprLocalIdx>());
-struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 26>{}> {
+struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 36>{}> {
   public:
-    using Base = ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint32_t, 26>{}>;
+    using Base = ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 36>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
-    static constexpr ioj::PackedField<storage_type, ExprKind, 24, 2> kind_layout{};
+    static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};
+    static constexpr ioj::PackedField<storage_type, ExprKind, 32, 4> kind_layout{};
     constexpr ExprId() noexcept = default;
     constexpr explicit ExprId(std::uint32_t const index_value, ExprKind const kind_value) noexcept
         : Base{static_cast<storage_type>(ioj::packed_pack<decltype(index_layout)>(index_value) |
                                          ioj::packed_pack<decltype(kind_layout)>(kind_value))} {
-        assert((is_valid_index(index_value)));
         assert((is_valid_kind(kind_value)));
     }
     [[nodiscard]] constexpr auto operator<=>(ExprId const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return value <= index_layout.value_mask;
-    }
     [[nodiscard]] constexpr std::uint32_t index() const noexcept {
         return extract<decltype(index_layout)>();
     }
     constexpr void set_index(std::uint32_t const value) noexcept {
-        assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
     }
     [[nodiscard]] static constexpr bool is_valid_kind(ExprKind const value) noexcept {
@@ -93,6 +90,6 @@ static_assert(ioj::valid_packed_value_layout<ExprId>());
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
-    return 3ULL;
+    return 10ULL;
 }
 } // namespace ioj
