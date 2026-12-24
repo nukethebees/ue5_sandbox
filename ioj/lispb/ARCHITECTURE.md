@@ -52,7 +52,7 @@ flowchart LR
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
 | Definitions | The interpreter indexes its cache by declaration row. Evaluate only definitions, resolving forward references recursively and caching the value of each definition's third child. |
 | Semantic type registration | The temporary `SemanticAnalyzer` records the `TypeId` returned by `TypeGraph` for each type row before analyzing any bodies. Macro and definition rows remain empty. Register each implicit tag enum immediately before its union. |
-| Semantic analysis | Analyze each type in its owner's module. Resolve names through declaration rows and their recorded type IDs. Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
+| Semantic analysis | Analyze each type in its owner's module. Resolve names through declaration rows and their recorded type IDs. Consume properties and nested forms in context, evaluating operands directly into semantic storage. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each registered type has a name row in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
 | Output binding | Resolve imported and local names to logical IDs. Bind posts to type IDs without claiming export ownership. |
@@ -206,8 +206,9 @@ default-constructible records directly. For other aggregates it stages all field
 errors and constructs the aggregate in declaration order after validation succeeds.
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint8_t` enum.
-  Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
-  and metadata-owned property names remain strings.
+  Each consumer dispatches on cached declaration heads and property names. Generated groups
+  constrain registration, macro names and keyword values. Open identifiers and metadata-owned
+  property names remain strings.
 * `TypeId` is a packed tagged union with `TypeKind` in bits 31–24. Use the generated
   case factories and accessors. Zero denotes `Boolean`. Represent absence with
   `std::optional<TypeId>`.
