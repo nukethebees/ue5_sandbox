@@ -640,6 +640,10 @@ class PackedEmitter : public CppIRBuilder {
         auto const values{graph_.enums().values(enumeration)};
         std::size_t ordinal{};
         std::vector<Predicate> cases;
+        Predicate group_active;
+        Predicate group_unused_zero;
+        std::uint32_t group_width{};
+
         for (auto payload : graph_.tagged_unions().cases(logical)) {
             auto const value{values[ordinal++]};
             auto const active{binary(
@@ -656,6 +660,16 @@ class PackedEmitter : public CppIRBuilder {
             }
 
             auto const occupied_width{payload ? graph_.bit_width(*payload) : 0u};
+            if (group_active) {
+                if (!check && occupied_width == group_width) {
+                    group_active = binary(BinaryOperator::LogicalOr, *group_active, active);
+                    continue;
+                }
+
+                cases.push_back(all({group_active, group_unused_zero}));
+                group_active.reset();
+            }
+
             auto const unused_offset{offset + occupied_width};
             Predicate unused_zero;
             if (unused_offset < tag_offset) {
@@ -668,7 +682,17 @@ class PackedEmitter : public CppIRBuilder {
                 unused_zero = binary(BinaryOperator::Equal, unused, literal(0));
             }
 
-            cases.push_back(all({active, unused_zero, check}));
+            if (check) {
+                cases.push_back(all({active, unused_zero, check}));
+            } else {
+                group_active = active;
+                group_unused_zero = unused_zero;
+                group_width = occupied_width;
+            }
+        }
+
+        if (group_active) {
+            cases.push_back(all({group_active, group_unused_zero}));
         }
         return any(cases);
     }
