@@ -92,10 +92,8 @@ struct SemanticAnalyzer {
                        LanguageKeyword key,
                        StringReader read = &SemanticAnalyzer::text_id)
         -> ErrorOr<std::vector<StringId>>;
-    auto unsigned_integer(FormId form, std::string_view purpose) -> ErrorOr<std::uint64_t>;
     auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
-    auto boolean_or(Fields const& fields, LanguageKeyword key, bool fallback = false)
-        -> ErrorOr<bool>;
+    auto boolean_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<bool>;
 
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto analyze_initializer(Fields const& fields) -> ErrorOr<Initializer>;
@@ -118,9 +116,8 @@ struct SemanticAnalyzer {
     auto analyze_record_member(TypeId owner, ClassifiedForm item, bool packed) -> DiagnosticId;
     auto analyze_record(TypeId id, ClassifiedForm item) -> DiagnosticId;
     auto analyze_tagged_union(TypeId id, ClassifiedForm item) -> DiagnosticId;
-    auto analyze_integer_scalar(TypeId id, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_integer_scalar(TypeId type, ClassifiedForm declaration) -> DiagnosticId;
     auto analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
-    auto read_integer_domain(FormId form, Fields const& fields, TypeId type) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
     Sources const& sources_;

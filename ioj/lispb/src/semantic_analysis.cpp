@@ -185,21 +185,6 @@ auto SemanticAnalyzer::optional_list(Fields const& fields, LanguageKeyword key, 
     return ok<Result>();
 }
 
-auto SemanticAnalyzer::unsigned_integer(FormId const form, std::string_view const purpose)
-    -> ErrorOr<std::uint64_t> {
-    using Result = ErrorOr<std::uint64_t>;
-
-    auto value_result{interpreter_.integer(form, purpose)};
-    RETURN_IF_ERROR(value_result);
-    auto const value{*value_result};
-    if (value.negative) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::RequiresANonnegativeIntegerGot>(
-            forms_.span(tokens_, form), purpose, value.magnitude));
-    }
-
-    return ok<Result>(value.magnitude);
-}
-
 auto SemanticAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
@@ -227,9 +212,8 @@ auto SemanticAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const 
     return ok<Result>(std::vector<StringId>{text});
 }
 
-auto SemanticAnalyzer::boolean_or(Fields const& fields,
-                                  LanguageKeyword const key,
-                                  bool const fallback) -> ErrorOr<bool> {
+auto SemanticAnalyzer::boolean_or(Fields const& fields, LanguageKeyword const key)
+    -> ErrorOr<bool> {
     using Result = ErrorOr<bool>;
 
     auto const value{fields.optional(key)};
@@ -237,7 +221,7 @@ auto SemanticAnalyzer::boolean_or(Fields const& fields,
         return interpreter_.boolean(*value, to_serialized_string(key));
     }
 
-    return ok<Result>(fallback);
+    return ok<Result>(false);
 }
 
 auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Initializer> {
@@ -606,7 +590,15 @@ auto SemanticAnalyzer::analyze_record(TypeId record_id, ClassifiedForm item) -> 
     }
 
     if (auto const invalid{fields->optional(P::InvalidValue)}) {
-        ASSIGN_OR_RETURN(records.invalid_value[row], unsigned_integer(*invalid, "invalid value"));
+        auto const purpose{"invalid value"};
+        auto value{interpreter_.integer(*invalid, purpose)};
+        RETURN_IF_ERROR(value);
+        if (value->negative) {
+            return diagnostics_.add<DiagnosticKind::RequiresANonnegativeIntegerGot>(
+                forms_.span(tokens_, *invalid), purpose, value->magnitude);
+        }
+
+        records.invalid_value[row] = value->magnitude;
     }
 
     records.comparison[row] = comparison;
@@ -675,27 +667,28 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, ClassifiedForm item) -> D
     return {};
 }
 
-auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, TypeId type)
+auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, ClassifiedForm declaration)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const span{forms_.token_span(tokens_, form)};
+    auto fields{read_fields(declaration,
+                            1,
+                            is_schema_integer_scalar_properties,
+                            is_schema_integer_scalar_declarations)};
+    RETURN_IF_ERROR(fields);
+
+    auto const span{forms_.token_span(tokens_, declaration.form)};
     auto const ctx{"Integer scalar"};
     std::optional<BitWidth> bit_width;
-    auto const width_form{fields.optional(P::BitWidth)};
-    auto const sign{fields.optional(P::Signed)};
-
-    if (width_form) {
+    if (auto const width_form{fields->optional(P::BitWidth)}) {
         ASSIGN_OR_RETURN(bit_width, width(*width_form, "integer scalar bit width"));
     }
 
     bool signedness{};
-    if (sign) {
-        ASSIGN_OR_RETURN(signedness, interpreter_.boolean(*sign, to_serialized_string(P::Signed)));
-    }
+    ASSIGN_OR_RETURN(signedness, boolean_or(*fields, P::Signed));
 
-    auto const lower{fields.optional(P::Minimum)};
-    auto const upper{fields.optional(P::Maximum)};
+    auto const lower{fields->optional(P::Minimum)};
+    auto const upper{fields->optional(P::Maximum)};
     if (!bit_width && (!lower || !upper)) {
         return diagnostics_
             .add<DiagnosticKind::IntegerScalarRequiresBitWidthOrBothMinimumAndMaximum>(span);
@@ -726,7 +719,7 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
     std::set<StringId> code_names;
     std::set<PackedIntegerValue> code_values;
 
-    for (auto const child : fields.declarations()) {
+    for (auto const child : fields->declarations()) {
         auto item{read_fields(child, 1, is_schema_integer_code_properties)};
         RETURN_IF_ERROR(item);
 
@@ -802,18 +795,6 @@ auto SemanticAnalyzer::read_integer_domain(FormId form, Fields const& fields, Ty
     domains.named_codes.set(row, named_codes);
     domains.covers_encoding.push_back(range.min == start && range.max == end);
 
-    return {};
-}
-
-auto SemanticAnalyzer::analyze_integer_scalar(TypeId record_id, ClassifiedForm item)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto fields{read_fields(
-        item, 1, is_schema_integer_scalar_properties, is_schema_integer_scalar_declarations)};
-    RETURN_IF_ERROR(fields);
-
-    RETURN_IF_ERROR(read_integer_domain(item.form, *fields, record_id));
     return {};
 }
 
