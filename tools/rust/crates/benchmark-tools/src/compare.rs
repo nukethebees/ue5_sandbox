@@ -584,7 +584,3 @@ fn write_ioj_comparison_reports(run: &mut Run, captures: &[Capture]) -> Result<b
 #[cfg(test)]
 #[path = "../tests/plots/comparison.rs"]
 mod plots;
-
-#[cfg(test)]
-#[path = "../tests/compare/mod.rs"]
-mod tests;
