@@ -2,6 +2,7 @@ add_dependencies(ioj game-version)
 set(core_sources
   src/fixed_tick.cpp
   "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
+  src/math_types_check.cpp
   src/rotator_math.cpp
   src/transform3f.cpp
   src/files.cpp
