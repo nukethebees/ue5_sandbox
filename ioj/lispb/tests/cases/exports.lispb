@@ -1,6 +1,6 @@
 (import common-scalars int32 uint16)
 
-(integer-scalar count :minimum 3 :maximum 10 (code missing :value 0))
+(integer-scalar count :minimum 3 (code missing :value 0) :maximum 10)
 (integer-scalar engine-integer :signed true :bit-width 32)
 
 (record outer (member inner inner :default 'default))
@@ -13,7 +13,7 @@
 (record beta)
 
 (record point (member x int32) (member y int32))
-(record settings (member active bool :default 'default) (constructor 'all))
+(record settings (constructor 'all) (member active bool :default 'default))
 (record copy-with (member enabled bool :default true))
 (enum mapping
   :enum-array true
@@ -27,7 +27,7 @@
   (map engine-integer "int32" :header "EngineInteger.h")
   (post alpha #cpp{int first;}cpp#)
   (post beta #cpp{int middle;}cpp#)
-  (header "Records.h" :prelude ("class Forward;") outer inner node alpha beta)
+  (header "Records.h" outer inner :prelude ("class Forward;") node alpha beta)
   (post alpha #cpp{int last;}cpp#)
   (header "Inputs.h" (namespace ioj point settings copy-with mapping bindings))
   (header "Fields.h" flags))

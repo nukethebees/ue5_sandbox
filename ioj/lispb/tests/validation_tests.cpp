@@ -30,6 +30,25 @@ void expect_rejected(std::string_view source, DiagnosticKind expected_kind) {
         << diagnostics.message(result.error());
 }
 
+TEST(Validation, RejectsDuplicatePropertiesWithDefaultValues) {
+    expect_rejected("(integer-scalar count :bit-width 8 :signed false :signed true)",
+                    K::DuplicateProperty);
+    expect_rejected("(enum mode :helpers () :helpers () (value idle))", K::DuplicateProperty);
+    expect_rejected(R"(
+        (record config (member x bool))
+        (export-cpp (header "Config.h" config))
+        (export-s7 (readers (config (field x :allow-none false :allow-none true)))))",
+                    K::DuplicateProperty);
+}
+
+TEST(Validation, RequiresEnumArrayTypesAndIntegerCodeValues) {
+    expect_rejected("(enum-array values :value bool)", K::MissingRequiredProperty);
+    expect_rejected("(enum key :enum-array true (value idle)) (enum-array values :index key)",
+                    K::MissingRequiredProperty);
+    expect_rejected("(integer-scalar count :bit-width 8 (code missing))",
+                    K::MissingRequiredProperty);
+}
+
 TEST(Validation, RejectsInvalidWidthsAndIntegerDomains) {
     for (auto width : {0, 65, 257}) {
         expect_rejected(std::format("(enum choice :bit-width {} (value first))", width),
