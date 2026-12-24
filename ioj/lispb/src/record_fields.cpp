@@ -33,8 +33,10 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
     }
 
     auto const context{[&] {
-        return std::format(
-            "Record '{}' member '{}'", declaration_name(record), str(records.member_name[member]));
+        auto const& strings{diagnostics_.strings()};
+        return std::format("Record '{}' member '{}'",
+                           strings.view(graph_.name(record)),
+                           strings.view(records.member_name[member]));
     }};
     auto const type{records.member_type[member]};
     auto& payloads{records.initializer_values};
@@ -140,7 +142,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
     auto const& records{graph_.records_};
     auto const row{record.record().value()};
-    auto const record_name{diagnostics_.strings().view(graph_.name(record))};
+    auto const record_name{graph_.name(record)};
 
     std::set<SignedMagnitude> keys;
 
@@ -149,14 +151,14 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
         auto const previous{std::span{records.member_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, records.member_name[member])) {
             return diagnostics_.add<DiagnosticKind::RecordHasAmbiguousField>(
-                {}, record_name, diagnostics_.strings().view(records.member_name[member]));
+                {}, record_name, records.member_name[member]);
         }
 
         RETURN_IF_ERROR(resolve_initializer(record, member));
 
         if (auto const key{records.member_accessor_key[member]}; key.value) {
             auto const ctx{std::format("Record '{}' member '{}'",
-                                       record_name,
+                                       diagnostics_.strings().view(record_name),
                                        diagnostics_.strings().view(records.member_name[member]))};
             auto const type{*records.accessor_enum[row]};
             if (type.kind() != TypeKind::Enumeration) {
@@ -167,14 +169,13 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
             auto const values{enums.values(type)};
             auto const it{std::ranges::find(
                 values, key, [&](std::uint32_t id) { return enums.enumerator_name[id]; })};
-            auto const name{diagnostics_.strings().view(key)};
             if (it == values.end()) {
-                return diagnostics_.add<DiagnosticKind::UnknownAccessorEnumerator>({}, ctx, name);
+                return diagnostics_.add<DiagnosticKind::UnknownAccessorEnumerator>({}, ctx, key);
             }
 
             auto const enumerator{*it};
             if (!keys.insert(enums.enumerator_code[enumerator]).second) {
-                return diagnostics_.add<DiagnosticKind::DuplicateEnumAccessorKey>({}, ctx, name);
+                return diagnostics_.add<DiagnosticKind::DuplicateEnumAccessorKey>({}, ctx, key);
             }
         }
     }
@@ -209,7 +210,7 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
                 members, *key, [&](std::uint32_t id) { return records.member_name[id]; })};
             if (member == members.end()) {
                 return diagnostics_.add<DiagnosticKind::UnknownConstructorMember>(
-                    span, declaration_name(record), str(*key));
+                    span, graph_.name(record), *key);
             }
 
             if (std::ranges::contains(selected, *member)) {
@@ -227,8 +228,8 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
         } else if (absent && !std::ranges::contains(selected, member)) {
             return diagnostics_.add<DiagnosticKind::OmittedMemberRequiresInitializer>(
                 forms_.token_span(tokens_, constructor),
-                declaration_name(record),
-                str(records.member_name[member]));
+                graph_.name(record),
+                records.member_name[member]);
         }
     }
 

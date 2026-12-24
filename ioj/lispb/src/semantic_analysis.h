@@ -7,7 +7,6 @@
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
-#include <lispb/packed_integer_value.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
@@ -17,7 +16,6 @@
 #include <optional>
 #include <set>
 #include <span>
-#include <string>
 #include <string_view>
 #include <vector>
 
@@ -53,8 +51,6 @@ struct SemanticAnalyzer {
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
-    auto str(StringId id) const -> std::string;
-    auto declaration_name(TypeId id) const -> std::string;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto resolve_definition(TypeId type) -> DiagnosticId;

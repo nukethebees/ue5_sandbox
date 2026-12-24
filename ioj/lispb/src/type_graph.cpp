@@ -48,19 +48,10 @@ auto SemanticAnalyzer::finalize() -> DiagnosticId {
     return check_cycles(Edges::aggregate);
 }
 
-auto SemanticAnalyzer::str(StringId id) const -> std::string {
-    return std::string{diagnostics_.strings().view(id)};
-}
-auto SemanticAnalyzer::declaration_name(TypeId id) const -> std::string {
-    return str(graph_.name(id));
-}
-
 auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
-
     auto const& arrays{graph_.enum_arrays_};
-    auto const name{str(graph_.name(array))};
-
-    auto const context{std::format("Enum-array '{}'", name)};
+    auto const context{
+        std::format("Enum-array '{}'", diagnostics_.strings().view(graph_.name(array)))};
 
     auto const row{array.enum_array().value()};
     auto const index{arrays.index_type[row]};
@@ -113,17 +104,18 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
 
         if (state == 1) {
             if (edges == Edges::tables) {
-                return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({},
-                                                                         declaration_name(type));
+                return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, graph_.name(type));
             }
 
+            auto const& strings{diagnostics_.strings()};
             std::string message;
 
             for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
-                message += declaration_name(*it) + " -> ";
+                message += strings.view(graph_.name(*it));
+                message += " -> ";
             }
 
-            message += declaration_name(type);
+            message += strings.view(graph_.name(type));
             return diagnostics_.add<DiagnosticKind::IllegalByValueAggregateCycle>({}, message);
         }
 
@@ -168,7 +160,9 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
         auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, name)) {
             return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                {}, std::format("Table '{}' columns", str(graph_.name(type))), str(name));
+                {},
+                std::format("Table '{}' columns", diagnostics_.strings().view(graph_.name(type))),
+                name);
         }
     }
 
@@ -209,7 +203,7 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
 
             if (!width && graph_.records_.packed[row]) {
                 return diagnostics_.add<DiagnosticKind::PackedProjectionHasNoFixedWidthEncoding>(
-                    {}, str(graph_.name(type)));
+                    {}, graph_.name(type));
             }
             break;
         }
@@ -228,7 +222,7 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                     auto const value{graph_.enums_.values(unions.tags[row])[i]};
                     return diagnostics_
                         .add<DiagnosticKind::TaggedUnionPayloadHasNoFixedWidthEncoding>(
-                            {}, str(graph_.enums_.enumerator_name[value]), str(graph_.name(type)));
+                            {}, graph_.enums_.enumerator_name[value], graph_.name(type));
                 }
 
                 payload = std::max(payload, bits);
@@ -238,7 +232,7 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             if (payload > 64 - tag) {
                 return diagnostics_
                     .add<DiagnosticKind::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding>(
-                        {}, str(graph_.name(type)));
+                        {}, graph_.name(type));
             }
             width = static_cast<TypeBitWidth>(tag + payload);
             break;

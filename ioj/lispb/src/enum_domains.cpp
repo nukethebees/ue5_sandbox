@@ -27,8 +27,8 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
     auto const row{id.enumeration().value()};
     auto const enum_array{enums.enum_array[row]};
 
-    auto const name{diagnostics_.strings().view(graph_.name(id))};
-    auto const ctx{std::format("Enum '{}'", name)};
+    auto const name{graph_.name(id)};
+    auto const ctx{std::format("Enum '{}'", diagnostics_.strings().view(name))};
 
     std::size_t ordinal{};
     auto const helpers{enums.helpers[row]};
@@ -51,15 +51,13 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
         auto const previous{std::views::iota(values.front(), value)};
         if (std::ranges::contains(
                 previous, key, [&](std::uint32_t prior) { return enums.enumerator_name[prior]; })) {
-            return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                {}, ctx, diagnostics_.strings().view(key));
+            return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>({}, ctx, key);
         }
 
-        auto const spelling{diagnostics_.strings().view(key)};
         if (enum_array && code != SignedMagnitude{ordinal}) {
             return diagnostics_
                 .add<DiagnosticKind::EnumArrayEnumValueMustHaveTheZeroBasedContiguous>(
-                    {}, name, spelling, ordinal);
+                    {}, name, key, ordinal);
         }
 
         if (auto const label{enums.enumerator_serialized_name[value]}; label.value) {
@@ -67,11 +65,10 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
                     return enums.enumerator_serialized_name[prior];
                 })) {
                 return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                    {}, ctx + " serialized names", diagnostics_.strings().view(label));
+                    {}, ctx + " serialized names", label);
             }
         } else if (serialized) {
-            return diagnostics_.add<DiagnosticKind::ValueRequiresASerializedName>(
-                {}, ctx, spelling);
+            return diagnostics_.add<DiagnosticKind::ValueRequiresASerializedName>({}, ctx, key);
         }
 
         auto const groups{enums.enumerator_groups[value]};
@@ -82,7 +79,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
 
             if (std::ranges::contains(groups.first(index), group)) {
                 return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                    {}, ctx + " enumerator groups", diagnostics_.strings().view(group));
+                    {}, ctx + " enumerator groups", group);
             }
         }
 
@@ -128,7 +125,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
 
         if (std::ranges::contains(requests_.first(index), key)) {
             return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                {}, ctx + " contiguous groups", diagnostics_.strings().view(key));
+                {}, ctx + " contiguous groups", key);
         }
         ++index;
 
@@ -164,7 +161,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
 
     if (owner.kind() == TypeKind::TaggedUnion && (!unique_codes || minimum.negative)) {
         return diagnostics_.add<DiagnosticKind::TaggedUnionNeedsUniqueNonnegativeNumericTagCodes>(
-            {}, declaration_name(owner));
+            {}, graph_.name(owner));
     }
 
     if (!minimum.negative && maximum.magnitude - minimum.magnitude == distinct_count - 1) {

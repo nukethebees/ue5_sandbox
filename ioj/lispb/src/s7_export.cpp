@@ -24,6 +24,7 @@
 #include <iterator>
 #include <set>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace lispb {
@@ -47,13 +48,13 @@ auto SemanticAnalyzer::validate_enum_array_keys(TypeId enumeration) -> Diagnosti
             key.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
                 std::string_view::npos) {
-            return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>({}, key);
+            return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>({}, name);
         }
 
         auto const previous{std::views::iota(values.front(), value)};
         if (std::ranges::contains(
                 previous, name, [&](std::uint32_t prior) { return enums.spelling(prior); })) {
-            return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>({}, key);
+            return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>({}, name);
         }
     }
 
@@ -109,7 +110,7 @@ auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, st
         members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
     if (member == members.end()) {
         return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(
-            forms_.token_span(tokens_, item.form), str(*name));
+            forms_.token_span(tokens_, item.form), *name);
     }
 
     auto positive{boolean_or(*fields, P::Positive)};
@@ -174,7 +175,7 @@ auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, st
 
     if (std::ranges::contains(std::span{exports.field_member}.subspan(start), *member)) {
         return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(
-            forms_.token_span(tokens_, item.form), str(*name));
+            forms_.token_span(tokens_, item.form), *name);
     }
 
     exports.field_member.push_back(*member);
@@ -199,11 +200,11 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
     if (!array &&
         (type->kind() != TypeKind::Record || graph_.records_.packed[type->record().value()])) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(
-            forms_.token_span(tokens_, form), "S7", str(graph_.name(*type)));
+            forms_.token_span(tokens_, form), "S7", graph_.name(*type));
     }
     if (exports.find(*type)) {
         return diagnostics_.add<DiagnosticKind::DuplicateExport>(
-            forms_.token_span(tokens_, form), "S7", str(graph_.name(*type)));
+            forms_.token_span(tokens_, form), "S7", graph_.name(*type));
     }
     if (array) {
         RETURN_IF_ERROR(
@@ -227,7 +228,7 @@ auto SemanticAnalyzer::bind_s7_type(FormId form, S7Exports& exports) -> Diagnost
                 return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
                     forms_.token_span(tokens_, *invocation),
                     "S7 form",
-                    tokens_.text(sources_.strings(), forms_.token(*invocation)));
+                    tokens_.text_id(forms_.token(*invocation)));
             }
             auto style{keyword(interpreter_.quoted(*value), "S7 form", is_s7_form)};
             RETURN_IF_ERROR(style);
