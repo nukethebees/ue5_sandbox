@@ -55,9 +55,9 @@ flowchart LR
 | Expansion | Lookups are read-only and see only macros. Resolve each call in the module where its head token originated. Read parameters and bodies from `Forms`. Remove macro declarations and retain expanded definitions. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
 | Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
-| Definitions | `Interpreter` tracks resolution state by declaration row. For each definition, it evaluates the third child, resolves forward references recursively and caches the resulting `ValueId`. `Exprs` owns the scalar payloads and their origins. |
+| Definitions | `Interpreter` tracks resolution state by declaration row. It evaluates the third child, resolves forward references recursively and caches the resulting `ExprId`. Each reference returns that same identifier, preserving the producing form in `Exprs`. |
 | Semantic type registration | `Interpreter::run()` registers the built-ins first, then registers each declared type with its name from `ModuleLookups`. The analyzer validates each nested tag name so `run()` can register the implicit enum immediately before its union. The interpreter stores each declared `TypeId` by row before evaluating any bodies. Macro and definition rows remain empty. |
-| Semantic analysis | For each type row in order, `run()` sets the temporary analyzer's module and passes the analyzer and registered `TypeId` to `eval()`. It selects the builder and returns the type on success. Builders resolve references through the interpreter's registered rows. They pass only the form to `eval()` for operands, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
+| Semantic analysis | For each type row in order, `run()` sets the temporary analyzer's module and passes the analyzer and registered `TypeId` to `eval()`. When the selected builder succeeds, `eval()` returns the `ExprId` of a `Type` expression carrying that `TypeId`. Builders resolve references through the interpreter's registered rows. They pass only the form to `eval()` for operands, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each type’s name is fixed at registration and stored in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
 | Output binding | After finalization, `run()` visits roots in module and source order. It dispatches S7 exports and C++ maps, headers and posts to the analyzer, then records each successful export in `Exprs`. Handlers resolve imported and local names to logical IDs. Posts bind to type IDs without claiming export ownership. |
@@ -100,7 +100,7 @@ flowchart TD
         Lookups --> Imports["Check imports"]
         Imports -->|Success| Values["Interpreter"]
         Lookups -->|Read declaration rows| Values
-        Values -->|Owns| Cache["Definition state and ValueId by declaration row"]
+        Values -->|Owns| Cache["Definition state and ExprId by declaration row"]
         Values -->|Owns| Exprs
         Values -->|Owns| Types["Optional TypeId by declaration row"]
         Values -->|Owns| Graph["TypeGraph"]
@@ -110,10 +110,14 @@ flowchart TD
         Run -->|Register types with names| Graph
         Run -->|Declaration form, analyzer and TypeId| Eval["Interpreter::eval()"]
         Run -->|Validate tag names, finalize and handle exports| Analysis["Temporary SemanticAnalyzer"]
-        Eval -->|Insert and read evaluated values| Exprs
+        Eval -->|Store payload and root form| Exprs
+        Exprs -->|ExprId| Eval
+        Eval -->|Resolve definition to ExprId| Cache
+        Cache -->|Return cached ExprId| Eval
         Eval -->|Call declaration builder| Analysis
         Analysis -->|Evaluate operand form only| Eval
-        Analysis -->|Read evaluated values by ValueId| Exprs
+        Eval -->|Operand ExprId| Analysis
+        Analysis -->|Read payload by ExprId| Exprs
         Analysis -->|Look up local and imported names| Lookups
         Analysis -->|Read registered types by row| Types
         Analysis -->|Populate and finalize types| Graph
@@ -166,7 +170,7 @@ from the success value terminates through `ioj::require`. Propagation uses the e
 `Result` alias and evaluates its argument once. Recovery loops return
 their first error after recording independent failures.
 
-## Values and provenance
+## Expressions and provenance
 
 ```mermaid
 flowchart LR
@@ -175,15 +179,24 @@ flowchart LR
     M --> F["Expanded FormId"]
     F --> T["Source span and expansion trace"]
     F --> E["Interpreter::eval"]
-    E --> V["ValueId"]
-    V -->|Scalar kind and index| N["Exprs owns typed payload and origin FormId columns"]
-    V -->|Inline syntax payload| Q["Originating quote FormId"]
-    Q -->|Second child| Operand["Quoted operand FormId"]
-    V -->|Inline type payload| Type["Registered TypeId in the 32-bit index, no origin"]
+    E --> V["ExprId"]
+    subgraph Exprs
+        V --> Row["ExprKind and kind-local index"]
+        Row -->|Every kind| Root["root_forms_ holds the producing FormId"]
+        Row -->|Literal| Scalar["Integer, float32, float64, boolean or string column"]
+        Row -->|Syntax| Operand["quoted_forms_ holds the operand FormId"]
+        Row -->|Type| TypeValue["type_values_ holds the declared TypeId"]
+        Row -->|Macro or export| Result["types_ holds the expression result TypeId"]
+    end
+    Root --> T
 ```
 
 Template literals retain their token payloads and source spans. Each macro invocation searches
 its bindings from the innermost row out to the parameters.
+
+A quote retains the entire quote form as its root. Folding `(+ 1 2)` produces an
+`IntegerLiteral` with value `3` and the addition as its root. A diagnostic that reads
+the origin through a definition still points to the addition.
 
 ## Code generation
 
