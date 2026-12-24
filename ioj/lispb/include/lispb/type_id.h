@@ -154,81 +154,70 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
                      .is_valid()));
     }
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
     }
     [[nodiscard]] static constexpr TypeId make_macro() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Macro))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Macro));
     }
     [[nodiscard]] static constexpr TypeId make_export_cpp() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::ExportCpp))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::ExportCpp));
     }
     [[nodiscard]] static constexpr TypeId make_export_s7() noexcept {
-        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::ExportS7))};
-        return result;
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::ExportS7));
     }
     [[nodiscard]] static constexpr TypeId
         make_floating_point(TypeLocalIdx const floating_point_value) noexcept {
         assert((floating_point_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(TypeKind::FloatingPoint) |
             ioj::packed_pack<decltype(floating_point_layout)>(
-                static_cast<storage_type>(floating_point_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(floating_point_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId
         make_enumeration(TypeLocalIdx const enumeration_value) noexcept {
         assert((enumeration_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(TypeKind::Enumeration) |
             ioj::packed_pack<decltype(enumeration_layout)>(
-                static_cast<storage_type>(enumeration_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(enumeration_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId
         make_integer_scalar(TypeLocalIdx const integer_scalar_value) noexcept {
         assert((integer_scalar_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(TypeKind::IntegerScalar) |
             ioj::packed_pack<decltype(integer_scalar_layout)>(
-                static_cast<storage_type>(integer_scalar_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(integer_scalar_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId make_record(TypeLocalIdx const record_value) noexcept {
         assert((record_value.is_valid()));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Record) |
                                       ioj::packed_pack<decltype(record_layout)>(
-                                          static_cast<storage_type>(record_value.raw_value()))))};
-        return result;
+                                          static_cast<storage_type>(record_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId make_table(TypeLocalIdx const table_value) noexcept {
         assert((table_value.is_valid()));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Table) |
                                       ioj::packed_pack<decltype(table_layout)>(
-                                          static_cast<storage_type>(table_value.raw_value()))))};
-        return result;
+                                          static_cast<storage_type>(table_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId
         make_tagged_union(TypeLocalIdx const tagged_union_value) noexcept {
         assert((tagged_union_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(TypeKind::TaggedUnion) |
             ioj::packed_pack<decltype(tagged_union_layout)>(
-                static_cast<storage_type>(tagged_union_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(tagged_union_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId
         make_enum_array(TypeLocalIdx const enum_array_value) noexcept {
         assert((enum_array_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             ioj::packed_pack<decltype(kind_layout)>(TypeKind::EnumArray) |
             ioj::packed_pack<decltype(enum_array_layout)>(
-                static_cast<storage_type>(enum_array_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(enum_array_value.raw_value()))));
     }
 };
 static_assert(ioj::valid_packed_value_layout<TypeId>());

@@ -98,32 +98,26 @@ struct Instruction : PackedValueBase<Instruction, PackedStorage<std::uint64_t, 3
     }
     [[nodiscard]] static constexpr Instruction make_kill(EntityId const kill_value) noexcept {
         assert((kill_value.is_valid()));
-        auto result{from_raw(
-            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::Kill) |
-                                      packed_pack<decltype(kill_layout)>(
-                                          static_cast<storage_type>(kill_value.raw_value()))))};
-        return result;
+        return from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(InstructionKind::Kill) |
+            packed_pack<decltype(kill_layout)>(static_cast<storage_type>(kill_value.raw_value()))));
     }
     [[nodiscard]] static constexpr Instruction make_idle() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(InstructionKind::Idle))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(InstructionKind::Idle));
     }
     [[nodiscard]] static constexpr Instruction make_move_to(MoveTo const move_to_value) noexcept {
         assert((move_to_value.is_valid()));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::MoveTo) |
                                       packed_pack<decltype(move_to_layout)>(
-                                          static_cast<storage_type>(move_to_value.raw_value()))))};
-        return result;
+                                          static_cast<storage_type>(move_to_value.raw_value()))));
     }
     [[nodiscard]] static constexpr Instruction
         make_jump(InstructionHandle const jump_value) noexcept {
         assert((jump_value.is_valid()));
-        auto result{from_raw(
-            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::Jump) |
-                                      packed_pack<decltype(jump_layout)>(
-                                          static_cast<storage_type>(jump_value.raw_value()))))};
-        return result;
+        return from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(InstructionKind::Jump) |
+            packed_pack<decltype(jump_layout)>(static_cast<storage_type>(jump_value.raw_value()))));
     }
 };
 static_assert(valid_packed_value_layout<Instruction>());

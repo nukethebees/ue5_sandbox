@@ -262,53 +262,45 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     [[nodiscard]] static constexpr ApplicationWork
         make_launch(LaunchRequestIndex const launch_value) noexcept {
         assert((launch_value.is_valid()));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(LoopControl::Launch) |
                                       packed_pack<decltype(launch_layout)>(
-                                          static_cast<storage_type>(launch_value.raw_value()))))};
-        return result;
+                                          static_cast<storage_type>(launch_value.raw_value()))));
     }
     [[nodiscard]] static constexpr ApplicationWork make_return_to_main_menu() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ReturnToMainMenu))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ReturnToMainMenu));
     }
     [[nodiscard]] static constexpr ApplicationWork make_quit() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit));
     }
     [[nodiscard]] static constexpr ApplicationWork make_ready() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready));
     }
     [[nodiscard]] static constexpr ApplicationWork make_completed() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Completed))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Completed));
     }
     [[nodiscard]] static constexpr ApplicationWork
         make_recover_to_main_menu(ErrorHandle const recover_to_main_menu_value) noexcept {
         assert((recover_to_main_menu_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(LoopControl::RecoverToMainMenu) |
             packed_pack<decltype(recover_to_main_menu_layout)>(
-                static_cast<storage_type>(recover_to_main_menu_value.raw_value()))))};
-        return result;
+                static_cast<storage_type>(recover_to_main_menu_value.raw_value()))));
     }
     [[nodiscard]] static constexpr ApplicationWork make_close_settings_prompt(
         SettingsPromptResult const close_settings_prompt_value) noexcept {
         assert((is_valid_close_settings_prompt(close_settings_prompt_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(LoopControl::CloseSettingsPrompt) |
-            packed_pack<decltype(close_settings_prompt_layout)>(close_settings_prompt_value)))};
-        return result;
+            packed_pack<decltype(close_settings_prompt_layout)>(close_settings_prompt_value)));
     }
     [[nodiscard]] static constexpr ApplicationWork
         make_navigate(MenuDestination const navigate_value) noexcept {
         assert((navigate_value.is_valid()));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(LoopControl::Navigate) |
                                       packed_pack<decltype(navigate_layout)>(
-                                          static_cast<storage_type>(navigate_value.raw_value()))))};
-        return result;
+                                          static_cast<storage_type>(navigate_value.raw_value()))));
     }
 };
 static_assert(valid_packed_value_layout<ApplicationWork>());

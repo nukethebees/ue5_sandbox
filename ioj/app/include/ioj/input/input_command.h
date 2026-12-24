@@ -162,31 +162,26 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
     [[nodiscard]] static constexpr InputCommand
         make_action(host::PlayerAction const action_value) noexcept {
         assert((is_valid_action(action_value)));
-        auto result{from_raw(
+        return from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InputCommandKind::Action) |
-                                      packed_pack<decltype(action_layout)>(action_value)))};
-        return result;
+                                      packed_pack<decltype(action_layout)>(action_value)));
     }
     [[nodiscard]] static constexpr InputCommand
         make_navigation(MenuCommand const navigation_value) noexcept {
         assert((is_valid_navigation(navigation_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(InputCommandKind::Navigation) |
-            packed_pack<decltype(navigation_layout)>(navigation_value)))};
-        return result;
+            packed_pack<decltype(navigation_layout)>(navigation_value)));
     }
     [[nodiscard]] static constexpr InputCommand
         make_capture(PhysicalKey const capture_value) noexcept {
         assert((is_valid_capture(capture_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(InputCommandKind::Capture) |
-            packed_pack<decltype(capture_layout)>(capture_value)))};
-        return result;
+            packed_pack<decltype(capture_layout)>(capture_value)));
     }
     [[nodiscard]] static constexpr InputCommand make_toggle_fullscreen() noexcept {
-        auto result{
-            from_raw(packed_pack<decltype(kind_layout)>(InputCommandKind::ToggleFullscreen))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(InputCommandKind::ToggleFullscreen));
     }
 };
 static_assert(valid_packed_value_layout<InputCommand>());

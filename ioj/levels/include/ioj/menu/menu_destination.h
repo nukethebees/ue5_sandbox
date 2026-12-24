@@ -82,24 +82,21 @@ struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uin
                  is_valid_pause_item(extract<decltype(pause_item_layout)>())));
     }
     [[nodiscard]] static constexpr MenuDestination make_none() noexcept {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(MenuDestinationKind::None))};
-        return result;
+        return from_raw(packed_pack<decltype(kind_layout)>(MenuDestinationKind::None));
     }
     [[nodiscard]] static constexpr MenuDestination
         make_page(MainMenuItem const page_value) noexcept {
         assert((is_valid_page(page_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(MenuDestinationKind::Page) |
-            packed_pack<decltype(page_layout)>(page_value)))};
-        return result;
+            packed_pack<decltype(page_layout)>(page_value)));
     }
     [[nodiscard]] static constexpr MenuDestination
         make_pause_item(host::PauseMenuItem const pause_item_value) noexcept {
         assert((is_valid_pause_item(pause_item_value)));
-        auto result{from_raw(static_cast<storage_type>(
+        return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(MenuDestinationKind::PauseItem) |
-            packed_pack<decltype(pause_item_layout)>(pause_item_value)))};
-        return result;
+            packed_pack<decltype(pause_item_layout)>(pause_item_value)));
     }
 };
 static_assert(valid_packed_value_layout<MenuDestination>());
