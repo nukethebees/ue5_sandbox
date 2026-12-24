@@ -13,6 +13,7 @@ set(core_sources
   src/trigonometry.cpp
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
+  src/virtual_address_reservation.cpp
   src/projectile_intercept.cpp
   src/structural_diff.cpp
 )
@@ -27,6 +28,7 @@ set_source_files_properties(
   src/files.cpp
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
+  src/virtual_address_reservation.cpp
   src/require.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES
@@ -41,6 +43,7 @@ target_sources(ioj-core-tests
     tests/frame_array_tests.cpp
     tests/frame_memory_resource_tests.cpp
     tests/bump_resource_tests.cpp
+    tests/virtual_address_reservation_tests.cpp
     tests/countdown_tests.cpp
     tests/enum_array_tests.cpp
     tests/loop_bounds_tests.cpp
