@@ -1,7 +1,6 @@
 #include "interpreter.h"
 
 #include "property.h"
-#include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/enum_arrays.h>
@@ -83,7 +82,6 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     graph.register_type(TypeKind::ExportCpp, diagnostics_.strings().intern("export-cpp"));
     graph.register_type(TypeKind::ExportS7, diagnostics_.strings().intern("export-s7"));
 
-    SemanticAnalyzer analysis{*this};
     declaration_types_.resize(declaration_count);
     for (std::size_t row{}; row < declaration_count; ++row) {
         auto const word{module_lookups_.declaration_kind(row)};
@@ -92,7 +90,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
 
         if (word == LanguageKeyword::TaggedUnion) {
-            auto const name{analysis.tag_name(module_lookups_.declaration_form(row))};
+            auto const name{tag_name(module_lookups_.declaration_form(row))};
             RETURN_IF_ERROR(name);
             graph.register_tag(*name);
         }
@@ -105,22 +103,21 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
             continue;
         }
 
-        analysis.module_ = module_lookups_.owner_module(row);
-        auto const type{*declaration_types_[row]};
-        RETURN_IF_ERROR(eval(module_lookups_.declaration_form(row), &analysis, type));
+        module_ = module_lookups_.owner_module(row);
+        RETURN_IF_ERROR(eval(module_lookups_.declaration_form(row), declaration_types_[row]));
     }
 
-    RETURN_IF_ERROR(analysis.finalize());
+    RETURN_IF_ERROR(finalize());
 
     auto const module_count{root_form_spans.size()};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        analysis.module_ = ModuleId{module_index};
+        module_ = ModuleId{module_index};
         for (auto form : forms_.ids(root_form_spans[module_index])) {
             auto const word{forms_.head_keyword(tokens_, form)};
             assert(word);
             switch (*word) {
                 case LanguageKeyword::ExportS7:
-                    RETURN_IF_ERROR(analysis.analyze_s7(form, exports));
+                    RETURN_IF_ERROR(analyze_s7(form));
                     exprs.add_export_s7(form);
                     break;
                 case LanguageKeyword::ExportCpp:
@@ -132,13 +129,13 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
                         switch (*head) {
                             case LanguageKeyword::Map:
-                                RETURN_IF_ERROR(analysis.analyze_map(child));
+                                RETURN_IF_ERROR(analyze_map(child));
                                 break;
                             case LanguageKeyword::Header:
-                                RETURN_IF_ERROR(analysis.analyze_header(child));
+                                RETURN_IF_ERROR(analyze_header(child));
                                 break;
                             case LanguageKeyword::Post:
-                                RETURN_IF_ERROR(analysis.analyze_post(child));
+                                RETURN_IF_ERROR(analyze_post(child));
                                 break;
                             default:
                                 return unexpected_child(diagnostics_, tokens_, forms_, child);
@@ -153,6 +150,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
+    assigned_.clear();
     return {};
 }
 
@@ -235,11 +233,8 @@ auto Interpreter::spelling(ExprId id) const -> std::string {
     std::unreachable();
 }
 
-auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<TypeId> declared_type)
-    -> ErrorOr<ExprId> {
+auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
-
-    assert(!analyzer || declared_type);
 
     switch (form.kind()) {
         case FormKind::String:
@@ -283,37 +278,37 @@ auto Interpreter::eval(FormId form, SemanticAnalyzer* analyzer, std::optional<Ty
 
     auto const op{*operation};
     auto const declaration{is_type_declaration(op)};
-    if (declaration && !analyzer) {
+    if (declaration && !declared_type) {
         return unknown_form();
     }
 
     auto const children{forms_.children(form)};
     switch (op) {
         case LanguageKeyword::Enum:
-            RETURN_IF_ERROR(analyzer->analyze_enum(
+            RETURN_IF_ERROR(analyze_enum(
                 *declared_type, form, *declared_type, graph.enums().enumerator_name.size()));
             break;
         case LanguageKeyword::EnumArray:
             assert(graph.enum_arrays().index_type.size() == declared_type->enum_array().value());
             assert(graph.enum_arrays().value_type.size() == declared_type->enum_array().value());
-            RETURN_IF_ERROR(analyzer->analyze_enum_array(form));
+            RETURN_IF_ERROR(analyze_enum_array(form));
             break;
         case LanguageKeyword::FloatingPoint:
-            RETURN_IF_ERROR(analyzer->analyze_floating_point(*declared_type, form));
+            RETURN_IF_ERROR(analyze_floating_point(*declared_type, form));
             break;
         case LanguageKeyword::IntegerScalar:
-            RETURN_IF_ERROR(analyzer->analyze_integer_scalar(*declared_type, form));
+            RETURN_IF_ERROR(analyze_integer_scalar(*declared_type, form));
             break;
         case LanguageKeyword::Record:
         case LanguageKeyword::PackedRecord:
-            RETURN_IF_ERROR(analyzer->analyze_record(
-                *declared_type, form, op == LanguageKeyword::PackedRecord));
+            RETURN_IF_ERROR(
+                analyze_record(*declared_type, form, op == LanguageKeyword::PackedRecord));
             break;
         case LanguageKeyword::TaggedUnion:
-            RETURN_IF_ERROR(analyzer->analyze_tagged_union(*declared_type, form));
+            RETURN_IF_ERROR(analyze_tagged_union(*declared_type, form));
             break;
         case LanguageKeyword::Table:
-            RETURN_IF_ERROR(analyzer->analyze_soa(*declared_type, form));
+            RETURN_IF_ERROR(analyze_soa(*declared_type, form));
             break;
         case LanguageKeyword::Splice:
             return err<Result>(

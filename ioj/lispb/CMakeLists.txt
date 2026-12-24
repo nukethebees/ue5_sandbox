@@ -31,7 +31,8 @@ target_sources(lispb
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
     src/s7_export.cpp
-    src/semantic_analysis.cpp
+    src/interpreter_types.cpp
+    src/interpreter_exports.cpp
     src/soa_api.cpp
     src/soa_lowering.cpp
     src/soas.cpp

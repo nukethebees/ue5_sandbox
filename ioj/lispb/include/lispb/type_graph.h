@@ -42,7 +42,7 @@ class TypeGraph {
     auto tagged_unions() const -> TaggedUnions const& { return tagged_unions_; }
 
   private:
-    friend struct SemanticAnalyzer;
+    friend class Interpreter;
 
     static auto declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId;
     auto integer_base_type(TypeId id) const -> TypeId;

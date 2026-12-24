@@ -1,4 +1,4 @@
-#include "semantic_analysis.h"
+#include "interpreter.h"
 #include <ioj/min_max.h>
 
 #include <lispb/diagnostics.h>
@@ -19,15 +19,14 @@
 
 namespace lispb {
 
-auto SemanticAnalyzer::resolve_enum(TypeId id,
-                                    TypeId owner,
-                                    std::optional<std::uint8_t> requested_width) -> DiagnosticId {
-    auto& enums{graph_.enums_};
+auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
+    -> DiagnosticId {
+    auto& enums{graph.enums_};
     auto const values{enums.values(id)};
     auto const row{id.enumeration().value()};
     auto const enum_array{enums.enum_array[row]};
 
-    auto const name{graph_.name(id)};
+    auto const name{graph.name(id)};
     auto const ctx{std::format("Enum '{}'", diagnostics_.strings().view(name))};
 
     std::size_t ordinal{};
@@ -110,8 +109,8 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
     }
 
     enums.signedness[row] = minimum.negative;
-    assert(row < graph_.bit_widths_[id.kind()].size());
-    graph_.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
+    assert(row < graph.bit_widths_[id.kind()].size());
+    graph.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
 
     auto const requests_{enums.contiguous_groups[row]};
     std::size_t index{};
@@ -161,7 +160,7 @@ auto SemanticAnalyzer::resolve_enum(TypeId id,
 
     if (owner.kind() == TypeKind::TaggedUnion && (!unique_codes || minimum.negative)) {
         return diagnostics_.add<DiagnosticKind::TaggedUnionNeedsUniqueNonnegativeNumericTagCodes>(
-            {}, graph_.name(owner));
+            {}, graph.name(owner));
     }
 
     if (!minimum.negative && maximum.magnitude - minimum.magnitude == distinct_count - 1) {

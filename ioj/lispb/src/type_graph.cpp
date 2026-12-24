@@ -1,6 +1,6 @@
 #include <lispb/type_graph.h>
 
-#include "semantic_analysis.h"
+#include "interpreter.h"
 #include "semantic_columns.h"
 #include <ioj/enum_array.h>
 
@@ -37,26 +37,26 @@
 
 namespace lispb {
 
-auto SemanticAnalyzer::finalize() -> DiagnosticId {
+auto Interpreter::finalize() -> DiagnosticId {
     using Result = DiagnosticId;
 
     RETURN_IF_ERROR(check_cycles(Edges::tables));
-    for (auto type : graph_.types()) {
+    for (auto type : graph.types()) {
         RETURN_IF_ERROR(resolve_definition(type));
     }
 
     return check_cycles(Edges::aggregate);
 }
 
-auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
-    auto const& arrays{graph_.enum_arrays_};
+auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
+    auto const& arrays{graph.enum_arrays_};
     auto const context{
-        std::format("Enum-array '{}'", diagnostics_.strings().view(graph_.name(array)))};
+        std::format("Enum-array '{}'", diagnostics_.strings().view(graph.name(array)))};
 
     auto const row{array.enum_array().value()};
     auto const index{arrays.index_type[row]};
     if (index.kind() != TypeKind::Enumeration ||
-        !graph_.enums_.enum_array[index.enumeration().value()]) {
+        !graph.enums_.enum_array[index.enumeration().value()]) {
         return diagnostics_.add<DiagnosticKind::IndexMustBeAnEnumWithEnumArrayTrue>({}, context);
     }
 
@@ -67,7 +67,7 @@ auto SemanticAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
     return {};
 }
 
-auto SemanticAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
+auto Interpreter::resolve_definition(TypeId type) -> DiagnosticId {
     switch (type.kind()) {
         case TypeKind::EnumArray:
             return validate_enum_array(type);
@@ -80,14 +80,14 @@ auto SemanticAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
     }
 }
 
-auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
+auto Interpreter::check_cycles(Edges edges) -> DiagnosticId {
     using Result = DiagnosticId;
 
     ioj::EnumArray<std::vector<std::uint8_t>, TypeKind> states;
     auto const kind_count{states.size()};
     for (std::size_t i{}; i < kind_count; ++i) {
         auto const kind{static_cast<TypeKind>(i)};
-        states[kind].resize(graph_.count(kind));
+        states[kind].resize(graph.count(kind));
     }
 
     std::vector<TypeId> path;
@@ -104,18 +104,18 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
 
         if (state == 1) {
             if (edges == Edges::tables) {
-                return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, graph_.name(type));
+                return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, graph.name(type));
             }
 
             auto const& strings{diagnostics_.strings()};
             std::string message;
 
             for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
-                message += strings.view(graph_.name(*it));
+                message += strings.view(graph.name(*it));
                 message += " -> ";
             }
 
-            message += strings.view(graph_.name(type));
+            message += strings.view(graph.name(type));
             return diagnostics_.add<DiagnosticKind::IllegalByValueAggregateCycle>({}, message);
         }
 
@@ -125,8 +125,8 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
 
         if (edges == Edges::tables) {
             if (type.kind() == TypeKind::Table) {
-                for (auto member : graph_.soas_.members(type)) {
-                    auto const child{graph_.soas_.column_type[member]};
+                for (auto member : graph.soas_.members(type)) {
+                    auto const child{graph.soas_.column_type[member]};
                     if (child.kind() == TypeKind::Table) {
                         RETURN_IF_ERROR(follow(child));
                     }
@@ -145,15 +145,15 @@ auto SemanticAnalyzer::check_cycles(Edges edges) -> DiagnosticId {
         return {};
     };
 
-    for (auto type : graph_.types()) {
+    for (auto type : graph.types()) {
         RETURN_IF_ERROR(visit(visit, type));
     }
 
     return {};
 }
 
-auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
-    auto const& soas{graph_.soas_};
+auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
+    auto const& soas{graph.soas_};
     auto const start{soas.member_ranges[type.table().value()].start()};
     for (auto member : soas.members(type)) {
         auto const name{soas.column_name[member]};
@@ -161,7 +161,7 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
         if (std::ranges::contains(previous, name)) {
             return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
                 {},
-                std::format("Table '{}' columns", diagnostics_.strings().view(graph_.name(type))),
+                std::format("Table '{}' columns", diagnostics_.strings().view(graph.name(type))),
                 name);
         }
     }
@@ -177,12 +177,12 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
         });
 }
 
-auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
+auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
     if (is_integer(type.kind()) || is_floating_point(type.kind())) {
         return {};
     }
 
-    auto& widths{graph_.bit_widths_[type.kind()]};
+    auto& widths{graph.bit_widths_[type.kind()]};
     auto const row{metadata_row(type)};
     assert(row < widths.size());
     auto& width{widths[row]};
@@ -192,8 +192,8 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
             width = 1;
             break;
         case TypeKind::Record: {
-            for (auto member : graph_.records_.members(type)) {
-                auto const bits{graph_.bit_width(graph_.records_.member_type[member])};
+            for (auto member : graph.records_.members(type)) {
+                auto const bits{graph.bit_width(graph.records_.member_type[member])};
                 if (!bits || bits > std::numeric_limits<TypeBitWidth>::max() - width) {
                     width = 0;
                     break;
@@ -201,14 +201,14 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                 width += bits;
             }
 
-            if (!width && graph_.records_.packed[row]) {
+            if (!width && graph.records_.packed[row]) {
                 return diagnostics_.add<DiagnosticKind::PackedProjectionHasNoFixedWidthEncoding>(
-                    {}, graph_.name(type));
+                    {}, graph.name(type));
             }
             break;
         }
         case TypeKind::TaggedUnion: {
-            auto const& unions{graph_.tagged_unions_};
+            auto const& unions{graph.tagged_unions_};
             TypeBitWidth payload{};
             auto const cases{unions.cases(type)};
             auto const count{cases.size()};
@@ -217,22 +217,22 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
                     continue;
                 }
 
-                auto const bits{graph_.bit_width(*cases[i])};
+                auto const bits{graph.bit_width(*cases[i])};
                 if (!bits) {
-                    auto const value{graph_.enums_.values(unions.tags[row])[i]};
+                    auto const value{graph.enums_.values(unions.tags[row])[i]};
                     return diagnostics_
                         .add<DiagnosticKind::TaggedUnionPayloadHasNoFixedWidthEncoding>(
-                            {}, graph_.enums_.enumerator_name[value], graph_.name(type));
+                            {}, graph.enums_.enumerator_name[value], graph.name(type));
                 }
 
                 payload = std::max(payload, bits);
             }
 
-            auto const tag{graph_.bit_width(unions.tags[row])};
+            auto const tag{graph.bit_width(unions.tags[row])};
             if (payload > 64 - tag) {
                 return diagnostics_
                     .add<DiagnosticKind::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding>(
-                        {}, graph_.name(type));
+                        {}, graph.name(type));
             }
             width = static_cast<TypeBitWidth>(tag + payload);
             break;
@@ -243,22 +243,22 @@ auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
     return {};
 }
 
-auto SemanticAnalyzer::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
+auto Interpreter::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
     using Result = DiagnosticId;
 
     switch (type.kind()) {
         case TypeKind::EnumArray:
-            RETURN_IF_ERROR(visit(graph_.enum_arrays_.value_type[type.enum_array().value()]));
+            RETURN_IF_ERROR(visit(graph.enum_arrays_.value_type[type.enum_array().value()]));
             break;
         case TypeKind::Record: {
-            for (auto const id : graph_.records_.members(type)) {
-                RETURN_IF_ERROR(visit(graph_.records_.member_type[id]));
+            for (auto const id : graph.records_.members(type)) {
+                RETURN_IF_ERROR(visit(graph.records_.member_type[id]));
             }
             break;
         }
         case TypeKind::TaggedUnion:
-            RETURN_IF_ERROR(visit(graph_.tagged_unions_.tags[type.tagged_union().value()]));
-            for (auto payload : graph_.tagged_unions_.cases(type)) {
+            RETURN_IF_ERROR(visit(graph.tagged_unions_.tags[type.tagged_union().value()]));
+            for (auto payload : graph.tagged_unions_.cases(type)) {
                 if (payload) {
                     RETURN_IF_ERROR(visit(*payload));
                 }

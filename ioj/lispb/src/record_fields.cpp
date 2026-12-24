@@ -1,4 +1,4 @@
-#include "semantic_analysis.h"
+#include "interpreter.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -24,8 +24,8 @@
 
 namespace lispb {
 
-auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
-    auto& records{graph_.records_};
+auto Interpreter::resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId {
+    auto& records{graph.records_};
     auto& value{records.member_initializer[member]};
     auto const kind{value.kind};
     if (kind == InitializerKind::absent || kind == InitializerKind::target) {
@@ -35,7 +35,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
     auto const context{[&] {
         auto const& strings{diagnostics_.strings()};
         return std::format("Record '{}' member '{}'",
-                           strings.view(graph_.name(record)),
+                           strings.view(graph.name(record)),
                            strings.view(records.member_name[member]));
     }};
     auto const type{records.member_type[member]};
@@ -52,7 +52,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             return {};
         case TypeKind::IntegerScalar: {
             auto const row{type.integer_scalar().value()};
-            auto const& domain{graph_.integer_scalars_};
+            auto const& domain{graph.integer_scalars_};
             auto const minimum{domain.minimum_value[row]};
             auto const maximum{domain.maximum_value[row]};
             if (propagate) {
@@ -116,7 +116,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 return {};
             };
 
-            if (graph_.floating_point_format(type) == FloatingPointFormat::Ieee754Binary32) {
+            if (graph.floating_point_format(type) == FloatingPointFormat::Ieee754Binary32) {
                 return normalize(InitializerKind::float32, payloads.float32_values);
             }
             return normalize(InitializerKind::float64, payloads.float64_values);
@@ -138,11 +138,11 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
     return diagnostics_.add<DiagnosticKind::IncompatibleScalarInitializer>({}, context());
 }
 
-auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
+auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& records{graph_.records_};
+    auto const& records{graph.records_};
     auto const row{record.record().value()};
-    auto const record_name{graph_.name(record)};
+    auto const record_name{graph.name(record)};
 
     std::set<SignedMagnitude> keys;
 
@@ -165,7 +165,7 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                 return diagnostics_.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
             }
 
-            auto const& enums{graph_.enums_};
+            auto const& enums{graph.enums_};
             auto const values{enums.values(type)};
             auto const it{std::ranges::find(
                 values, key, [&](std::uint32_t id) { return enums.enumerator_name[id]; })};
@@ -183,9 +183,9 @@ auto SemanticAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
     return {};
 }
 
-auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
+auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto& records{graph_.records_};
+    auto& records{graph.records_};
     auto const inferred{!constructor.is_valid()};
     auto const arguments{inferred ? std::span<FormId const>{}
                                   : forms_.children(constructor).subspan(1)};
@@ -209,7 +209,7 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
                 members, *key, [&](std::uint32_t id) { return records.member_name[id]; })};
             if (member == members.end()) {
                 return diagnostics_.add<DiagnosticKind::UnknownConstructorMember>(
-                    span, graph_.name(record), *key);
+                    span, graph.name(record), *key);
             }
 
             if (std::ranges::contains(selected, *member)) {
@@ -227,7 +227,7 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
         } else if (absent && !std::ranges::contains(selected, member)) {
             return diagnostics_.add<DiagnosticKind::OmittedMemberRequiresInitializer>(
                 forms_.token_span(tokens_, constructor),
-                graph_.name(record),
+                graph.name(record),
                 records.member_name[member]);
         }
     }
