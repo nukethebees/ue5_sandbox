@@ -29,16 +29,22 @@ struct ModuleLookups;
 struct S7Exports;
 
 struct SemanticAnalyzer {
-    Diagnostics& diagnostics;
-    Sources const& sources;
-    Tokens const& tokens;
-    Forms const& forms;
-    ModuleLookups const& module_lookups;
-    Evaluator& evaluator;
-    TypeGraph& graph;
-    cpp::Requests& requests;
-
-    ModuleId module{};
+    SemanticAnalyzer(Diagnostics& diagnostics,
+                     Sources const& sources,
+                     Tokens const& tokens,
+                     Forms const& forms,
+                     ModuleLookups const& module_lookups,
+                     Evaluator& evaluator,
+                     TypeGraph& graph,
+                     cpp::Requests& requests)
+        : diagnostics{diagnostics}
+        , sources{sources}
+        , tokens{tokens}
+        , forms{forms}
+        , module_lookups{module_lookups}
+        , evaluator{evaluator}
+        , graph{graph}
+        , requests{requests} {}
 
     auto bind_definitions(std::span<FormSpan const> root_form_spans, ModuleLookups& bindings)
         -> DiagnosticId;
@@ -47,8 +53,6 @@ struct SemanticAnalyzer {
                      ModuleLookups& bindings) -> DiagnosticId;
     auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports, Exprs& exprs)
         -> DiagnosticId;
-
-    std::set<TypeId> assigned;
 
   private:
     enum class Edges { tables, aggregate };
@@ -123,6 +127,18 @@ struct SemanticAnalyzer {
     auto analyze_integer_scalar(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
     auto read_integer_domain(FormId form, Fields const& fields, TypeId type) -> DiagnosticId;
+
+    Diagnostics& diagnostics;
+    Sources const& sources;
+    Tokens const& tokens;
+    Forms const& forms;
+    ModuleLookups const& module_lookups;
+    Evaluator& evaluator;
+    TypeGraph& graph;
+    cpp::Requests& requests;
+
+    ModuleId module{};
+    std::set<TypeId> assigned;
 };
 
 }
