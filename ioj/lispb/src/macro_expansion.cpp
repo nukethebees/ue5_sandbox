@@ -6,7 +6,6 @@
 #include <lispb/macro_evaluator.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/module_lookups.h>
-#include <lispb/semantic_range.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
@@ -70,28 +69,19 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
                                  ModuleLookups& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto& spans{module_lookups.module_macro_spans};
-    auto const module_count{root_form_spans.size()};
-    spans.reserve(module_count);
     std::size_t total{};
     for (auto root_form_span : root_form_spans) {
-        auto const start{total};
         for (auto form : forms_.ids(root_form_span)) {
             if (forms_.head_keyword(tokens_, form) == LanguageKeyword::Macro) {
                 ++total;
             }
         }
-
-        spans.push_back(declaration_range(start, total));
     }
 
-    module_lookups.macro_names.resize(total);
-    module_lookups.macro_forms.resize(total);
-
-    for (std::size_t module{}; module < module_count; ++module) {
-        auto const start{spans[module].offset};
-        auto row{start};
-        for (auto form : forms_.ids(root_form_spans[module])) {
+    module_lookups.reserve_macros(total);
+    for (auto root_form_span : root_form_spans) {
+        module_lookups.begin_module_macros();
+        for (auto form : forms_.ids(root_form_span)) {
             if (forms_.head_keyword(tokens_, form) != LanguageKeyword::Macro) {
                 continue;
             }
@@ -106,16 +96,7 @@ auto MacroEvaluator::bind_macros(std::span<FormSpan const> root_form_spans,
             RETURN_IF_ERROR(name);
             RETURN_IF_ERROR(validate_macro(form));
 
-            auto const registered{
-                std::span{module_lookups.macro_names}.subspan(start, row - start)};
-            if (std::ranges::contains(registered, *name)) {
-                return diagnostics_.add<DiagnosticKind::DuplicateBinding>(
-                    forms_.span(tokens_, form), diagnostics_.strings().view(*name));
-            }
-
-            module_lookups.macro_names[row] = *name;
-            module_lookups.macro_forms[row] = form;
-            ++row;
+            RETURN_IF_ERROR(module_lookups.bind_macro(diagnostics_, tokens_, forms_, *name, form));
         }
     }
 
@@ -541,7 +522,8 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
             break;
         }
 
-        ASSIGN_OR_RETURN(form, evaluate_macro(form, name, module_lookups.macro_forms[*row], trace));
+        ASSIGN_OR_RETURN(form,
+                         evaluate_macro(form, name, module_lookups.macro_forms()[*row], trace));
         ++depth;
     }
 

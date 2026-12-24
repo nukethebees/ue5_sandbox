@@ -19,6 +19,15 @@ class ModuleLookups {
     void begin_module_imports();
     void add_import(ModuleId provider, TokenId name_token);
 
+    void reserve_macros(std::size_t count);
+    void begin_module_macros();
+    auto bind_macro(Diagnostics& diagnostics,
+                    Tokens const& tokens,
+                    Forms const& forms,
+                    StringId name,
+                    FormId form) -> DiagnosticId;
+    auto macro_forms() const -> std::span<FormId const> { return macro_forms_; }
+
     auto bind(Diagnostics& diagnostics,
               Tokens const& tokens,
               Forms const& forms,
@@ -46,10 +55,6 @@ class ModuleLookups {
         return kind_payload_indices_[row];
     }
 
-    std::vector<ioj::IndexSpan> module_macro_spans;
-    std::vector<StringId> macro_names;
-    std::vector<FormId> macro_forms;
-
   private:
     auto lookup_local(ModuleId owner_module, StringId name) const -> std::optional<std::size_t>;
     auto lookup_local_macro(ModuleId module, StringId name) const -> std::optional<std::size_t>;
@@ -66,5 +71,9 @@ class ModuleLookups {
     std::vector<ioj::IndexSpan> module_import_spans_;
     std::vector<ModuleId> import_providers_;
     std::vector<TokenId> import_name_tokens_;
+
+    std::vector<ioj::IndexSpan> module_macro_spans_;
+    std::vector<StringId> macro_names_;
+    std::vector<FormId> macro_forms_;
 };
 }

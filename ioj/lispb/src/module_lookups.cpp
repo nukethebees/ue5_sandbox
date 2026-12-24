@@ -7,10 +7,13 @@
 #include <lispb/strings.h>
 #include <lispb/tokens.h>
 
+#include <algorithm>
+#include <span>
+
 namespace lispb {
 void ModuleLookups::reserve_modules(std::size_t count) {
     module_import_spans_.reserve(count);
-    module_macro_spans.reserve(count);
+    module_macro_spans_.reserve(count);
 }
 
 void ModuleLookups::begin_module_imports() {
@@ -24,6 +27,34 @@ void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
 
     auto& imports{module_import_spans_.back()};
     imports = declaration_range(imports.offset, import_providers_.size());
+}
+
+void ModuleLookups::reserve_macros(std::size_t count) {
+    macro_names_.reserve(count);
+    macro_forms_.reserve(count);
+}
+
+void ModuleLookups::begin_module_macros() {
+    auto const start{macro_names_.size()};
+    module_macro_spans_.push_back(declaration_range(start, start));
+}
+
+auto ModuleLookups::bind_macro(Diagnostics& diagnostics,
+                               Tokens const& tokens,
+                               Forms const& forms,
+                               StringId name,
+                               FormId form) -> DiagnosticId {
+    auto& macros{module_macro_spans_.back()};
+    auto const registered{std::span{macro_names_}.subspan(macros.offset, macros.count)};
+    if (std::ranges::contains(registered, name)) {
+        return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(tokens, form),
+                                                                 diagnostics.strings().view(name));
+    }
+
+    macro_names_.push_back(name);
+    macro_forms_.push_back(form);
+    macros = declaration_range(macros.offset, macro_names_.size());
+    return {};
 }
 
 auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
@@ -40,10 +71,10 @@ auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
 
 auto ModuleLookups::lookup_local_macro(ModuleId module, StringId name) const
     -> std::optional<std::size_t> {
-    auto const macros{module_macro_spans[module.value]};
+    auto const macros{module_macro_spans_[module.value]};
     auto const end{macros.end()};
     for (auto row{macros.offset}; row < end; ++row) {
-        if (macro_names[row] == name) {
+        if (macro_names_[row] == name) {
             return row;
         }
     }

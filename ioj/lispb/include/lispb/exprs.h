@@ -23,7 +23,7 @@ class Exprs {
     // Macro row indices must remain stable throughout compilation and are independent
     // of expression indices even when their values coincide.
     void add_macros(ModuleLookups const& module_lookups) {
-        auto const& forms{module_lookups.macro_forms};
+        auto const forms{module_lookups.macro_forms()};
         auto const count{static_cast<std::uint32_t>(forms.size())};
 
         auto& types{types_[ExprKind::Macro]};
