@@ -230,14 +230,17 @@ A packed `tagged-union` requires exactly one `(tag name ...)` declaration. Give 
   (case stop))
 ```
 
-`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. Only the active payload participates in validation.
+`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`.
 
 ```text
-Highest logical bit                  Lowest logical bit
-| Resolved enum code | Space for the largest payload |
+Highest logical bit                            Lowest logical bit
+| Discriminator | Unused bits (zero) | Active payload           |
+                |<------- Space for the largest payload ------->|
 ```
 
-Each payload starts at the union’s lowest bit. The discriminator occupies the highest bits of the union’s logical width. This layout applies within each union’s own bit range, including when nested in another union or embedded in a packed record.
+`is_valid()` requires a declared discriminator, a valid active payload and zero in every unused bit between them. A case without a payload requires the entire payload region to be zero.
+
+Each union checks only its own logical bits, including when nested in another union or embedded in a packed record. `from_raw()` preserves the supplied bits without validation. Storage padding outside the union’s logical width does not affect its validity.
 
 ## Enum-keyed record members
 

@@ -26,6 +26,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -277,6 +278,17 @@ class PackedEmitter : public CppIRBuilder {
         metadata_.push_back(constexpr_member(target, text(name), initializer));
     }
 
+    auto packed_field_type(CppTypeId decoded, std::uint32_t offset, std::string_view bits)
+        -> CppTypeId {
+        auto const packed{
+            named_type("ioj::PackedField", NameOrigin::global, {store_text("ioj/packed_value.h")})};
+        return template_type(packed,
+                             {type("storage_type"),
+                              decoded,
+                              intern_type(std::to_string(offset)),
+                              intern_type(bits)});
+    }
+
     void field_layout(std::string const& name,
                       TypeId logical,
                       std::uint32_t bits,
@@ -311,16 +323,9 @@ class PackedEmitter : public CppIRBuilder {
                 {init_list({cast(decoded, integer(lower)), cast(decoded, integer(upper))})});
         }
 
-        auto const packed{
-            named_type("ioj::PackedField", NameOrigin::global, {store_text("ioj/packed_value.h")})};
-        auto const descriptor{template_type(
-            packed,
-            {type("storage_type"),
-             decoded,
-             intern_type(std::to_string(offset)),
-             intern_type(logical == type_ && !composite(type_.kind()) ? "storage.encoded_bits"
-                                                                      : std::to_string(bits))})};
-        constant(name, descriptor, initializer);
+        auto const width{logical == type_ && !composite(type_.kind()) ? "storage.encoded_bits"
+                                                                      : std::to_string(bits)};
+        constant(name, packed_field_type(decoded, offset, width), initializer);
     }
 
     auto range_bound(std::string const& layout, std::string_view bound) -> Expr {
@@ -648,7 +653,21 @@ class PackedEmitter : public CppIRBuilder {
                                        false,
                                        true));
             }
-            cases.push_back(all({active, check}));
+
+            auto const occupied_width{payload ? graph_.bit_width(*payload) : 0u};
+            auto const unused_offset{offset + occupied_width};
+            Predicate unused_zero;
+            if (unused_offset < tag_offset) {
+                auto const descriptor{
+                    packed_field_type(type("storage_type"),
+                                      unused_offset,
+                                      std::to_string(tag_offset - unused_offset))};
+                auto const unused{
+                    template_call(this->name("extract"), {type_reference(descriptor)}, {})};
+                unused_zero = binary(BinaryOperator::Equal, unused, literal(0));
+            }
+
+            cases.push_back(all({active, unused_zero, check}));
         }
         return any(cases);
     }
