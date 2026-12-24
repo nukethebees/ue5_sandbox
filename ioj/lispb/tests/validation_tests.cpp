@@ -173,6 +173,8 @@ TEST(Validation, RejectsInvalidEnumGroups) {
 
 TEST(Validation, RequiresOneTagAndUniqueNonnegativeCaseCodes) {
     expect_rejected("(tagged-union r (case a))", K::ExpectedForm);
+    expect_rejected("(tagged-union r (case a) (tag))", K::PositionalCount);
+    expect_rejected("(tagged-union r (tag BadName) (case a))", K::InvalidLogicalIdentifier);
     expect_rejected("(tagged-union r (tag kind) (tag other) (case a))",
                     K::TaggedUnionHasMoreThanOneTag);
     for (auto cases : {"(case a :value -1)", "(case a) (case b :value 0)"}) {
