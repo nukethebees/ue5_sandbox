@@ -6,6 +6,7 @@
 #include <lispb/forms.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
+#include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
@@ -65,7 +66,9 @@ struct SemanticAnalyzer {
     auto analyze_map(ClassifiedForm item) -> DiagnosticId;
     auto analyze_header(ClassifiedForm item) -> ErrorOr<cpp::HeaderRequest>;
 
-    auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
+    auto operands(FormId form, LanguageKeyword kind, std::size_t required)
+        -> ErrorOr<std::span<FormId const>>;
+    auto keyword(FormId form, std::string_view purpose, bool (*allowed)(LanguageKeyword) noexcept)
         -> ErrorOr<LanguageKeyword>;
     auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
         -> ErrorOr<std::vector<LanguageKeyword>>;
@@ -85,15 +88,15 @@ struct SemanticAnalyzer {
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto analyze_initializer(Fields const& fields) -> ErrorOr<Initializer>;
 
-    auto analyze_column(ClassifiedForm item) -> DiagnosticId;
-    auto analyze_soa(TypeId id, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_column(FormId form) -> DiagnosticId;
+    auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto analyze_header_options(Fields const& fields) -> ErrorOr<cpp::FileOptions>;
     auto analyze_s7(ClassifiedForm item, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_field(ClassifiedForm item, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
-    auto analyze_enum_array(ClassifiedForm item) -> DiagnosticId;
+    auto analyze_enum_array(FormId form) -> DiagnosticId;
     auto analyze_enum(TypeId id, ClassifiedForm item, TypeId owner, std::size_t start)
         -> DiagnosticId;
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
@@ -103,8 +106,9 @@ struct SemanticAnalyzer {
     auto analyze_record_member(TypeId owner, ClassifiedForm item, bool packed) -> DiagnosticId;
     auto analyze_record(TypeId id, ClassifiedForm item) -> DiagnosticId;
     auto analyze_tagged_union(TypeId id, ClassifiedForm item) -> DiagnosticId;
-    auto analyze_integer_scalar(TypeId type, ClassifiedForm declaration) -> DiagnosticId;
-    auto analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId;
+    auto analyze_integer_code(FormId form) -> ErrorOr<NamedCode>;
+    auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
+    auto analyze_declaration(TypeId type, FormId form, LanguageKeyword kind) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
     Sources const& sources_;

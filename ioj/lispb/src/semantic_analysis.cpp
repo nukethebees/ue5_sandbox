@@ -1,6 +1,7 @@
 #include "semantic_analysis.h"
 
 #include "interpreter.h"
+#include "property.h"
 #include "semantic_columns.h"
 
 #include <lispb/diagnostics.h>
@@ -68,7 +69,19 @@ static auto type_kind(LanguageKeyword keyword) -> TypeKind {
     }
 }
 
-auto SemanticAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
+auto SemanticAnalyzer::operands(FormId form, P kind, std::size_t required)
+    -> ErrorOr<std::span<FormId const>> {
+    using Result = ErrorOr<std::span<FormId const>>;
+    auto const args{forms_.children(form).subspan(1)};
+    if (args.size() < required) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::PositionalCount>(
+            forms_.token_span(tokens_, form), kind, required));
+    }
+
+    return ok<Result>(args);
+}
+
+auto SemanticAnalyzer::keyword(FormId form, std::string_view purpose, bool (*allowed)(P) noexcept)
     -> ErrorOr<P> {
     using Result = ErrorOr<P>;
 
@@ -280,54 +293,67 @@ auto SemanticAnalyzer::analyze_initializer(Fields const& fields) -> ErrorOr<Init
         forms_.token_span(tokens_, *form)));
 }
 
-auto SemanticAnalyzer::analyze_column(ClassifiedForm item) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_column(FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto fields{read_fields(item, 2, is_schema_soa_member_properties)};
-    RETURN_IF_ERROR(fields);
-
-    auto name{
-        forms_.identifier(diagnostics_, sources_, tokens_, fields->positional(0), "column name")};
+    auto args{operands(form, P::Column, 2)};
+    RETURN_IF_ERROR(args);
+    auto name{forms_.identifier(diagnostics_, sources_, tokens_, (*args)[0], "column name")};
     RETURN_IF_ERROR(name);
-    auto type{named_type(fields->positional(1))};
+    auto type{named_type((*args)[1])};
     RETURN_IF_ERROR(type);
 
     auto& soas{graph_.soas_};
     auto const column{soas.append_column(*type)};
     soas.column_name[column] = *name;
 
-    if (auto const mapping{fields->optional(P::EquivalentMember)}) {
-        ASSIGN_OR_RETURN(
-            soas.column_equivalent_member[column],
-            forms_.identifier(diagnostics_, sources_, tokens_, *mapping, "equivalent-member"));
+    KeywordMask seen;
+    for (auto child : args->subspan(2)) {
+        auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
+        RETURN_IF_ERROR(key);
+        auto const value{forms_.children(child)[1]};
+        switch (*key) {
+            case P::EquivalentMember:
+                ASSIGN_OR_RETURN(
+                    soas.column_equivalent_member[column],
+                    forms_.identifier(diagnostics_, sources_, tokens_, value, "equivalent-member"));
+                break;
+            case P::EquivalentAccessor:
+                ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
+                                 interpreter_.boolean(value, "equivalent-accessor"));
+                break;
+            default:
+                return unexpected_child(diagnostics_, tokens_, forms_, child);
+        }
     }
-
-    ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
-                     boolean_or(*fields, P::EquivalentAccessor));
 
     return {};
 }
 
-auto SemanticAnalyzer::analyze_soa(TypeId record_id, ClassifiedForm item) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_soa(TypeId record_id, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
-
-    auto fields{read_fields(item, 1, is_schema_soa_properties, is_schema_soa_declarations)};
-    RETURN_IF_ERROR(fields);
 
     auto& soas{graph_.soas_};
     auto const start{soas.column_name.size()};
-
-    for (auto const declaration : fields->declarations()) {
-        RETURN_IF_ERROR(analyze_column(declaration));
-    }
-
     auto const row{record_id.table().value()};
-    soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
+    auto& equivalent{soas.equivalent_type[row]};
+    for (auto child : forms_.children(form).subspan(2)) {
+        if (forms_.head_keyword(tokens_, child) == P::Column) {
+            RETURN_IF_ERROR(analyze_column(child));
+            continue;
+        }
 
-    if (auto const equivalent{fields->optional(P::EquivalentType)}) {
-        ASSIGN_OR_RETURN(soas.equivalent_type[row], named_type(*equivalent));
+        if (property_keyword(tokens_, forms_, child) != P::EquivalentType) {
+            return unexpected_child(diagnostics_, tokens_, forms_, child);
+        }
+        if (equivalent) {
+            return duplicate_property(diagnostics_, tokens_, forms_, child);
+        }
+
+        ASSIGN_OR_RETURN(equivalent, named_type(forms_.children(child)[1]));
     }
 
+    soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
     return {};
 }
 
@@ -408,26 +434,33 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
     return {};
 }
 
-auto SemanticAnalyzer::analyze_enum_array(ClassifiedForm item) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_enum_array(FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto fields{read_fields(item, 1, is_schema_enum_array_properties)};
-    RETURN_IF_ERROR(fields);
+    std::optional<TypeId> index_type;
+    std::optional<TypeId> value_type;
+    for (auto child : forms_.children(form).subspan(2)) {
+        auto const key{property_keyword(tokens_, forms_, child)};
+        if (key != P::Index && key != P::Value) {
+            return unexpected_child(diagnostics_, tokens_, forms_, child);
+        }
 
-    auto index{fields->required(diagnostics_, P::Index)};
-    RETURN_IF_ERROR(index);
-    auto index_type{named_type(*index)};
-    RETURN_IF_ERROR(index_type);
+        auto& type{key == P::Index ? index_type : value_type};
+        if (type) {
+            return duplicate_property(diagnostics_, tokens_, forms_, child);
+        }
 
-    auto value{fields->required(diagnostics_, P::Value)};
-    RETURN_IF_ERROR(value);
-    auto value_type{named_type(*value)};
-    RETURN_IF_ERROR(value_type);
+        ASSIGN_OR_RETURN(type, named_type(forms_.children(child)[1]));
+    }
+
+    if (!index_type || !value_type) {
+        return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
+            forms_.token_span(tokens_, form), index_type ? P::Value : P::Index);
+    }
 
     auto& arrays{graph_.enum_arrays_};
     arrays.index_type.push_back(*index_type);
     arrays.value_type.push_back(*value_type);
-
     return {};
 }
 
@@ -672,45 +705,82 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, ClassifiedForm item) -> D
     return {};
 }
 
-auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, ClassifiedForm declaration)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
+auto SemanticAnalyzer::analyze_integer_code(FormId form) -> ErrorOr<NamedCode> {
+    using Result = ErrorOr<NamedCode>;
 
-    auto fields{read_fields(declaration,
-                            1,
-                            is_schema_integer_scalar_properties,
-                            is_schema_integer_scalar_declarations)};
-    RETURN_IF_ERROR(fields);
+    auto args{operands(form, P::Code, 1)};
+    RETURN_IF_ERROR(args);
+    auto name{
+        forms_.identifier(diagnostics_, sources_, tokens_, args->front(), "integer code name")};
+    RETURN_IF_ERROR(name);
 
-    auto const span{forms_.token_span(tokens_, declaration.form)};
-    auto const ctx{"Integer scalar"};
-    std::optional<BitWidth> bit_width;
-    if (auto const width_form{fields->optional(P::BitWidth)}) {
-        ASSIGN_OR_RETURN(bit_width, width(*width_form, "integer scalar bit width"));
+    std::optional<PackedIntegerValue> value;
+    for (auto child : args->subspan(1)) {
+        if (property_keyword(tokens_, forms_, child) != P::Value) {
+            return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
+        }
+        if (value) {
+            return err<Result>(duplicate_property(diagnostics_, tokens_, forms_, child));
+        }
+
+        ASSIGN_OR_RETURN(value,
+                         interpreter_.integer(forms_.children(child)[1], "integer code value"));
     }
 
-    bool signedness{};
-    ASSIGN_OR_RETURN(signedness, boolean_or(*fields, P::Signed));
+    if (!value) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
+            forms_.token_span(tokens_, form), P::Value));
+    }
 
-    auto const lower{fields->optional(P::Minimum)};
-    auto const upper{fields->optional(P::Maximum)};
+    return ok<Result>(NamedCode{*name, *value});
+}
+
+auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    std::optional<BitWidth> bit_width;
+    bool signedness{};
+    std::optional<PackedIntegerValue> lower;
+    std::optional<PackedIntegerValue> upper;
+    std::vector<NamedCode> named_codes;
+    KeywordMask seen;
+    for (auto child : forms_.children(form).subspan(2)) {
+        if (forms_.head_keyword(tokens_, child) == P::Code) {
+            ASSIGN_OR_RETURN(named_codes.emplace_back(), analyze_integer_code(child));
+            continue;
+        }
+
+        auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
+        RETURN_IF_ERROR(key);
+        auto const value{forms_.children(child)[1]};
+        switch (*key) {
+            case P::BitWidth:
+                ASSIGN_OR_RETURN(bit_width, width(value, "integer scalar bit width"));
+                break;
+            case P::Signed:
+                ASSIGN_OR_RETURN(signedness, interpreter_.boolean(value, "signed"));
+                break;
+            case P::Minimum:
+                ASSIGN_OR_RETURN(lower, interpreter_.integer(value, "integer minimum"));
+                break;
+            case P::Maximum:
+                ASSIGN_OR_RETURN(upper, interpreter_.integer(value, "integer maximum"));
+                break;
+            default:
+                return unexpected_child(diagnostics_, tokens_, forms_, child);
+        }
+    }
+
+    auto const span{forms_.token_span(tokens_, form)};
+    auto const ctx{"Integer scalar"};
     if (!bit_width && (!lower || !upper)) {
         return diagnostics_
             .add<DiagnosticKind::IntegerScalarRequiresBitWidthOrBothMinimumAndMaximum>(span);
     }
 
-    auto [minimum_value,
-          maximum_value]{integer_range(bit_width ? bit_width->value() : 64U, signedness)};
-    if (lower) {
-        ASSIGN_OR_RETURN(minimum_value, interpreter_.integer(*lower, "integer minimum"));
-    }
-
-    if (upper) {
-        ASSIGN_OR_RETURN(maximum_value, interpreter_.integer(*upper, "integer maximum"));
-    }
-
-    std::vector<NamedCode> named_codes;
-
+    auto const defaults{integer_range(bit_width ? bit_width->value() : 64U, signedness)};
+    auto const minimum_value{lower.value_or(defaults.min)};
+    auto const maximum_value{upper.value_or(defaults.max)};
     if (maximum_value < minimum_value) {
         return diagnostics_.add<DiagnosticKind::MinimumExceedsMaximum>(span, ctx);
     }
@@ -724,22 +794,7 @@ auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, ClassifiedForm declar
     std::set<StringId> code_names;
     std::set<PackedIntegerValue> code_values;
 
-    for (auto const child : fields->declarations()) {
-        auto item{read_fields(child, 1, is_schema_integer_code_properties)};
-        RETURN_IF_ERROR(item);
-
-        NamedCode code{};
-        ASSIGN_OR_RETURN(
-            code.name,
-            forms_.identifier(
-                diagnostics_, sources_, tokens_, item->positional(0), "integer code name"));
-
-        auto operand{item->required(diagnostics_, P::Value)};
-        RETURN_IF_ERROR(operand);
-        ASSIGN_OR_RETURN(code.value, interpreter_.integer(*operand, "integer code value"));
-        named_codes.push_back(code);
-
-        auto const [name, value]{code};
+    for (auto const& [name, value] : named_codes) {
         auto const code_context{std::format("{} code '{}'", ctx, sources_.strings().view(name))};
 
         if (!code_names.insert(name).second) {
@@ -805,25 +860,38 @@ auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, ClassifiedForm declar
     return {};
 }
 
-auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> DiagnosticId {
+auto SemanticAnalyzer::analyze_declaration(TypeId type, FormId form, P kind) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    switch (item.keyword) {
+    switch (kind) {
         default:
             std::unreachable();
-        case LanguageKeyword::Enum:
-            return analyze_enum(type, item, type, graph_.enums_.enumerator_name.size());
-        case LanguageKeyword::EnumArray:
+        case P::Enum:
+            return analyze_enum(type, {form, kind}, type, graph_.enums_.enumerator_name.size());
+        case P::EnumArray:
             assert(graph_.enum_arrays_.index_type.size() == type.enum_array().value());
             assert(graph_.enum_arrays_.value_type.size() == type.enum_array().value());
-            return analyze_enum_array(item);
-        case LanguageKeyword::FloatingPoint: {
-            auto fields{read_fields(item, 1, is_float_properties)};
-            RETURN_IF_ERROR(fields);
-            auto format{fields->required(diagnostics_, P::Format)};
-            RETURN_IF_ERROR(format);
-            auto value{keyword(*format, "floating-point format", is_schema_float_format)};
-            RETURN_IF_ERROR(value);
+            return analyze_enum_array(form);
+        case P::FloatingPoint: {
+            std::optional<P> value;
+            for (auto child : forms_.children(form).subspan(2)) {
+                if (property_keyword(tokens_, forms_, child) != P::Format) {
+                    return unexpected_child(diagnostics_, tokens_, forms_, child);
+                }
+                if (value) {
+                    return duplicate_property(diagnostics_, tokens_, forms_, child);
+                }
+
+                ASSIGN_OR_RETURN(value,
+                                 keyword(forms_.children(child)[1],
+                                         "floating-point format",
+                                         is_schema_float_format));
+            }
+
+            if (!value) {
+                return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
+                    forms_.token_span(tokens_, form), P::Format);
+            }
 
             auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
                                                          : FloatingPointFormat::Ieee754Binary64};
@@ -832,15 +900,15 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
             bases.push_back(TypeId::make_floating_point(base));
             return {};
         }
-        case LanguageKeyword::IntegerScalar:
-            return analyze_integer_scalar(type, item);
-        case LanguageKeyword::Record:
-        case LanguageKeyword::PackedRecord:
-            return analyze_record(type, item);
-        case LanguageKeyword::TaggedUnion:
-            return analyze_tagged_union(type, item);
-        case LanguageKeyword::Table:
-            return analyze_soa(type, item);
+        case P::IntegerScalar:
+            return analyze_integer_scalar(type, form);
+        case P::Record:
+        case P::PackedRecord:
+            return analyze_record(type, {form, kind});
+        case P::TaggedUnion:
+            return analyze_tagged_union(type, {form, kind});
+        case P::Table:
+            return analyze_soa(type, form);
     }
 }
 
@@ -995,7 +1063,7 @@ auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
         graph_.names_[type.kind()][index] = module_lookups_.name(row);
 
         RETURN_IF_ERROR(analyze_declaration(
-            type, {module_lookups_.declaration_form(row), module_lookups_.declaration_kind(row)}));
+            type, module_lookups_.declaration_form(row), module_lookups_.declaration_kind(row)));
     }
 
     RETURN_IF_ERROR(finalize());
