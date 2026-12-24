@@ -6,8 +6,6 @@
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/semantic_range.h>
-#include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
@@ -15,12 +13,10 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <string_view>
 
 namespace lispb {
 namespace {
 auto check_macro_signature(Diagnostics& diagnostics,
-                           Sources const& sources,
                            Tokens const& tokens,
                            Forms const& forms,
                            FormId form,
@@ -65,8 +61,7 @@ auto check_macro_signature(Diagnostics& diagnostics,
                 forms.token_span(tokens, parameter));
         }
 
-        RETURN_IF_ERROR(
-            forms.identifier(diagnostics, sources, tokens, parameter, "macro parameter"));
+        RETURN_IF_ERROR(forms.identifier(diagnostics, tokens, parameter, "macro parameter"));
     }
 
     return {};
@@ -118,7 +113,6 @@ auto ModuleLookups::lookup(Tokens const& tokens, ModuleId consumer_module, Strin
 auto ModuleLookups::check_imports(Diagnostics& diagnostics,
                                   Tokens const& tokens,
                                   std::span<StringId const> module_names) const -> DiagnosticId {
-    auto const& strings{diagnostics.strings()};
     auto const module_count{module_import_spans_.size()};
     for (std::uint32_t module{}; module < module_count; ++module) {
         ModuleId const consumer{module};
@@ -131,11 +125,11 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
             auto const row{lookup(tokens, consumer, name)};
             if (!row) {
                 return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
-                    span, strings.view(module_names[provider.value]), strings.view(name));
+                    span, module_names[provider.value], name);
             }
 
             if (owner_module(*row) != provider) {
-                return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, strings.view(name));
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, name);
             }
         }
     }
@@ -144,7 +138,6 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
 }
 
 auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
-                                     Sources const& sources,
                                      Tokens const& tokens,
                                      Forms const& forms,
                                      std::span<FormSpan const> root_form_spans,
@@ -173,9 +166,8 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                 }
             } else {
                 if (!word || !is_declaration_form(*word) || children.size() < 2) {
-                    auto const head{
-                        has_head ? tokens.text(sources.strings(), forms.token(children.front()))
-                                 : std::string_view{}};
+                    auto const head{has_head ? tokens.text_id(forms.token(children.front()))
+                                             : StringId{}};
                     return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
                         forms.token_span(tokens, form), head);
                 }
@@ -185,21 +177,17 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                 }
             }
 
-            auto name{forms.identifier(diagnostics,
-                                       sources,
-                                       tokens,
-                                       children[1],
-                                       binding ? "binding" : "declaration name")};
+            auto name{forms.identifier(
+                diagnostics, tokens, children[1], binding ? "binding" : "declaration name")};
             RETURN_IF_ERROR(name);
 
             if (macros_only) {
-                RETURN_IF_ERROR(
-                    check_macro_signature(diagnostics, sources, tokens, forms, form, children));
+                RETURN_IF_ERROR(check_macro_signature(diagnostics, tokens, forms, form, children));
             }
 
             if (lookup_local(owner, *name)) {
-                return diagnostics.add<DiagnosticKind::DuplicateBinding>(
-                    forms.span(tokens, form), diagnostics.strings().view(*name));
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(tokens, form),
+                                                                         *name);
             }
 
             owner_modules_.push_back(owner);

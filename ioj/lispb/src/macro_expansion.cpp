@@ -252,8 +252,7 @@ auto MacroEvaluator::collect(FormId form,
                     forms_.span(tokens_, field)));
         }
 
-        auto const name{
-            forms_.identifier(diagnostics_, sources_, tokens_, field, "for/list binding")};
+        auto const name{forms_.identifier(diagnostics_, tokens_, field, "for/list binding")};
         RETURN_IF_ERROR(name);
         names.push_back(*name);
     }

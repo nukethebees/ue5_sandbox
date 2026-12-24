@@ -88,13 +88,12 @@ auto Compiler::process_imports(Tokens const& tokens,
             auto const provider_it{std::ranges::find(module_names, *module_name)};
             if (provider_it == module_names.end()) {
                 return diagnostics_.add<DiagnosticKind::UnknownLispbModule>(
-                    forms.token_span(tokens, children[1]), sources_.strings().view(*module_name));
+                    forms.token_span(tokens, children[1]), *module_name);
             }
 
             ModuleId const provider{static_cast<std::uint32_t>(provider_it - module_names.begin())};
             for (auto requested : children.subspan(2)) {
-                RETURN_IF_ERROR(
-                    forms.identifier(diagnostics_, sources_, tokens, requested, "import name"));
+                RETURN_IF_ERROR(forms.identifier(diagnostics_, tokens, requested, "import name"));
                 module_lookups.add_import(provider, forms.token(requested));
             }
 
@@ -141,14 +140,14 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     ModuleLookups module_lookups;
     RETURN_IF_ERROR(process_imports(tokens, forms, root_form_spans, module_names, module_lookups));
-    RETURN_IF_ERROR(module_lookups.register_symbols(
-        diagnostics_, sources_, tokens, forms, root_form_spans, true));
+    RETURN_IF_ERROR(
+        module_lookups.register_symbols(diagnostics_, tokens, forms, root_form_spans, true));
 
     RETURN_IF_ERROR((MacroEvaluator{diagnostics_, sources_, tokens, forms, expansions_}.expand(
         root_form_spans, module_lookups)));
 
-    RETURN_IF_ERROR(module_lookups.register_symbols(
-        diagnostics_, sources_, tokens, forms, root_form_spans, false));
+    RETURN_IF_ERROR(
+        module_lookups.register_symbols(diagnostics_, tokens, forms, root_form_spans, false));
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));
 
     Interpreter interpreter{diagnostics_, tokens, forms, module_lookups};

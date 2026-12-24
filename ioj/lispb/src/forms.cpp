@@ -5,8 +5,6 @@
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
 #include <lispb/source_span.h>
-#include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
@@ -135,7 +133,6 @@ auto Forms::text_id(Diagnostics& diagnostics,
 }
 
 auto Forms::identifier(Diagnostics& diagnostics,
-                       Sources const& sources,
                        Tokens const& tokens,
                        FormId form,
                        std::string_view diagnostic_label) const -> ErrorOr<StringId> {
@@ -147,7 +144,7 @@ auto Forms::identifier(Diagnostics& diagnostics,
 
     if (!tokens.spelling(token(form)).logical_identifier()) {
         return err<Result>(diagnostics.add<DiagnosticKind::InvalidLogicalIdentifier>(
-            token_span(tokens, form), sources.strings().view(value)));
+            token_span(tokens, form), value));
     }
 
     return ok<Result>(value);

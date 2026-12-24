@@ -18,7 +18,6 @@ class ModuleLookups {
     void add_import(ModuleId provider, TokenId name_token);
 
     auto register_symbols(Diagnostics& diagnostics,
-                          Sources const& sources,
                           Tokens const& tokens,
                           Forms const& forms,
                           std::span<FormSpan const> root_form_spans,

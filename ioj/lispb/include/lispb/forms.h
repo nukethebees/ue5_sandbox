@@ -13,8 +13,6 @@
 #include <vector>
 
 namespace lispb {
-class Sources;
-
 class Forms {
   public:
     [[nodiscard]] auto add_leaf(TokenId token, FormKind kind, ExpansionId expansion = {}) -> FormId;
@@ -43,7 +41,6 @@ class Forms {
                                FormId form,
                                std::string_view diagnostic_label) const -> ErrorOr<StringId>;
     [[nodiscard]] auto identifier(Diagnostics& diagnostics,
-                                  Sources const& sources,
                                   Tokens const& tokens,
                                   FormId form,
                                   std::string_view diagnostic_label) const -> ErrorOr<StringId>;

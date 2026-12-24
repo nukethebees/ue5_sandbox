@@ -202,8 +202,7 @@ auto SemanticAnalyzer::analyze_constructor(TypeId record, FormId constructor) ->
     if (!inferred && !all) {
         for (auto const form : arguments) {
             auto const span{forms_.token_span(tokens_, form)};
-            auto const key{
-                forms_.identifier(diagnostics_, sources_, tokens_, form, "constructor argument")};
+            auto const key{forms_.identifier(diagnostics_, tokens_, form, "constructor argument")};
             RETURN_IF_ERROR(key);
 
             auto const member{std::ranges::find(

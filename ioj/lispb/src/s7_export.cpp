@@ -103,7 +103,7 @@ auto SemanticAnalyzer::bind_s7_field(FormId form, S7Exports& exports, std::size_
 
     auto args{operands(form, P::Field, 1)};
     RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, sources_, tokens_, args->front(), "S7 field")};
+    auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "S7 field")};
     RETURN_IF_ERROR(name);
 
     auto const& records{graph_.records_};

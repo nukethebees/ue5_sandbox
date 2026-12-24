@@ -151,9 +151,8 @@ auto SemanticAnalyzer::string_list(FormId form, LanguageKeyword key)
     auto const identifiers{key == P::Groups || key == P::ContiguousGroups};
     for (auto const child : children) {
         ASSIGN_OR_RETURN(result.emplace_back(),
-                         identifiers
-                             ? forms_.identifier(diagnostics_, sources_, tokens_, child, purpose)
-                             : forms_.text_id(diagnostics_, tokens_, child, purpose));
+                         identifiers ? forms_.identifier(diagnostics_, tokens_, child, purpose)
+                                     : forms_.text_id(diagnostics_, tokens_, child, purpose));
     }
 
     return ok<Result>(std::move(result));
@@ -240,7 +239,7 @@ auto SemanticAnalyzer::analyze_column(FormId form) -> DiagnosticId {
 
     auto args{operands(form, P::Column, 2)};
     RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, sources_, tokens_, (*args)[0], "column name")};
+    auto name{forms_.identifier(diagnostics_, tokens_, (*args)[0], "column name")};
     RETURN_IF_ERROR(name);
     auto type{named_type((*args)[1])};
     RETURN_IF_ERROR(type);
@@ -258,7 +257,7 @@ auto SemanticAnalyzer::analyze_column(FormId form) -> DiagnosticId {
             case P::EquivalentMember:
                 ASSIGN_OR_RETURN(
                     soas.column_equivalent_member[column],
-                    forms_.identifier(diagnostics_, sources_, tokens_, value, "equivalent-member"));
+                    forms_.identifier(diagnostics_, tokens_, value, "equivalent-member"));
                 break;
             case P::EquivalentAccessor:
                 ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
@@ -321,9 +320,8 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, FormId form, std::size_t
 
     auto& enums{graph_.enums_};
     auto const id{enums.append_enumerator()};
-    ASSIGN_OR_RETURN(
-        enums.enumerator_name[id],
-        forms_.identifier(diagnostics_, sources_, tokens_, args->front(), "enumerator name"));
+    ASSIGN_OR_RETURN(enums.enumerator_name[id],
+                     forms_.identifier(diagnostics_, tokens_, args->front(), "enumerator name"));
 
     auto properties{args->subspan(1)};
     if (is_case) {
@@ -439,9 +437,8 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id, FormId form, TypeId owner,
         auto args{operands(form, P::Tag, 1)};
         RETURN_IF_ERROR(args);
         assert(row < graph_.names_[record_id.kind()].size());
-        ASSIGN_OR_RETURN(
-            graph_.names_[record_id.kind()][row],
-            forms_.identifier(diagnostics_, sources_, tokens_, args->front(), "enum name"));
+        ASSIGN_OR_RETURN(graph_.names_[record_id.kind()][row],
+                         forms_.identifier(diagnostics_, tokens_, args->front(), "enum name"));
     }
 
     std::optional<std::uint8_t> requested_width;
@@ -504,7 +501,7 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId form, bool pac
 
     auto args{operands(form, P::Member, 2)};
     RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, sources_, tokens_, (*args)[0], "record member name")};
+    auto name{forms_.identifier(diagnostics_, tokens_, (*args)[0], "record member name")};
     RETURN_IF_ERROR(name);
     auto type{named_type((*args)[1])};
     RETURN_IF_ERROR(type);
@@ -559,9 +556,8 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, FormId form, bool pac
         }
 
         enumeration = *accessor;
-        ASSIGN_OR_RETURN(
-            records.member_accessor_key[member],
-            forms_.identifier(diagnostics_, sources_, tokens_, parts[1], "accessor enumerator"));
+        ASSIGN_OR_RETURN(records.member_accessor_key[member],
+                         forms_.identifier(diagnostics_, tokens_, parts[1], "accessor enumerator"));
     }
 
     return {};
@@ -677,8 +673,7 @@ auto SemanticAnalyzer::analyze_integer_code(FormId form) -> ErrorOr<NamedCode> {
 
     auto args{operands(form, P::Code, 1)};
     RETURN_IF_ERROR(args);
-    auto name{
-        forms_.identifier(diagnostics_, sources_, tokens_, args->front(), "integer code name")};
+    auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "integer code name")};
     RETURN_IF_ERROR(name);
 
     std::optional<PackedIntegerValue> value;
@@ -895,7 +890,7 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     }
 
     auto const purpose{use == TypeUse::operand ? "type reference" : "exported type"};
-    auto name{forms_.identifier(diagnostics_, sources_, tokens_, form, purpose)};
+    auto name{forms_.identifier(diagnostics_, tokens_, form, purpose)};
     RETURN_IF_ERROR(name);
     auto const row{module_lookups_.lookup(tokens_, module_, *name)};
     if (!row || !declaration_types_[*row]) {
