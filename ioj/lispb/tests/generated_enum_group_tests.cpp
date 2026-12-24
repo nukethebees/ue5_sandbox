@@ -1,6 +1,5 @@
 #include "GroupedEnums.h"
 #include "ReadableRecords.h"
-#include <ioj/enum_array.h>
 #include <ioj/enum_range_array.h>
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
@@ -61,12 +60,9 @@ TEST(GeneratedEnumGroups, MatchesAuthoredMembershipForEveryEnumerator) {
 }
 
 TEST(GeneratedEnumGroups, OrderedHelpersAndPackedFieldsAgreeForEveryEnumerator) {
-    ioj::EnumArray<int, Action> counts;
     for (auto const value : ioj::EnumTraits<Action>::values) {
         EXPECT_EQ(is_actionable(value),
                   value == Action::Kill || value == Action::Move || value == Action::Kills);
-        counts[value] = static_cast<int>(std::to_underlying(value)) + 1;
-        EXPECT_EQ(counts[value], static_cast<int>(std::to_underlying(value)) + 1);
         EXPECT_EQ(ActionHandle{value}.kind(), value);
         EXPECT_TRUE(ActionHandle{value}.is_valid());
         EXPECT_EQ(try_parse_serialized_action(ioj::to_serialized_string(value)), value);

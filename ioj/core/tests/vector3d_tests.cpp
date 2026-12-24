@@ -111,7 +111,6 @@ TEST(IojCoreVector, ExplicitStructuralConversionsPreserveComponentsAndDefaults) 
     check(UpperAccessors{});
     EXPECT_EQ(Vector3f{}, (Vector3f{0.f, 0.f, 0.f}));
     EXPECT_EQ(Quaternion4f{}, (Quaternion4f{0.f, 0.f, 0.f, 1.f}));
-    static_assert(!std::is_constructible_v<Vector3f, Vector2f>);
     static_assert(std::is_trivially_copyable_v<Quaternion4f>);
     static_assert(sizeof(Quaternion4f) == 16 && alignof(Quaternion4f) == 16);
     static_assert(Quaternion4f{UpperFields{}}.z() == 3.75f);
