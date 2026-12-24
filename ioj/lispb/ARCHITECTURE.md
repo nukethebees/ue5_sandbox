@@ -14,9 +14,9 @@ flowchart LR
     subgraph Run["Interpreter::run()"]
         Evaluation["Register macros in Exprs"] --> Definitions["Evaluate definitions"]
         Definitions --> Registration["Register built-ins, declared types and implicit tags with their names"]
-        Registration --> Dispatch["Evaluate declaration bodies in row order with Interpreter::eval"]
-        Dispatch --> Types["SemanticAnalyzer builders populate TypeGraph"]
-        Types --> Finalize["Call SemanticAnalyzer::finalize once"]
+        Registration -->|Registered TypeId and form| Dispatch["Evaluate declaration bodies in row order with Interpreter::eval"]
+        Dispatch --> Types["Interpreter declaration builders populate TypeGraph"]
+        Types --> Finalize["Call Interpreter::finalize once"]
         Finalize --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
         Order --> Binding["Visit C++ and S7 exports in module and source order"]
     end
@@ -56,11 +56,11 @@ flowchart LR
 | Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
 | Definitions | `Interpreter` tracks resolution state by declaration row. It evaluates the third child, resolves forward references recursively and caches the resulting `ExprId`. Each reference returns that same identifier, preserving the producing form in `Exprs`. |
-| Semantic type registration | `Interpreter::run()` registers the built-ins first, then registers each declared type with its name from `ModuleLookups`. The analyzer validates each nested tag name so `run()` can register the implicit enum immediately before its union. The interpreter stores each declared `TypeId` by row before evaluating any bodies. Macro and definition rows remain empty. |
-| Semantic analysis | For each type row in order, `run()` sets the temporary analyzer's module and passes the analyzer and registered `TypeId` to `eval()`. When the selected builder succeeds, `eval()` returns the `ExprId` of a `Type` expression carrying that `TypeId`. Builders resolve references through the interpreter's registered rows. They pass only the form to `eval()` for operands, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
+| Semantic type registration | `Interpreter::run()` registers built-ins first, then declared types by name from `ModuleLookups`. It validates each nested tag name and registers the implicit enum immediately before its union. Before evaluating any declaration body, the interpreter stores each declared `TypeId` by row. Macro and definition rows remain empty. |
+| Semantic analysis | In row order, `run()` selects the owning module and passes the declaration form and registered `TypeId` to `eval()`. The interpreter's builders resolve references through registered rows. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each type’s name is fixed at registration and stored in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
-| Output binding | After finalization, `run()` visits roots in module and source order. It dispatches S7 exports and C++ maps, headers and posts to the analyzer, then records each successful export in `Exprs`. Handlers resolve imported and local names to logical IDs. Posts bind to type IDs without claiming export ownership. |
+| Output binding | After finalization, `run()` visits roots in module and source order. The interpreter resolves local and imported names to logical IDs, builds checked `cpp::Requests` and `S7Exports` payloads and records each successful export in `Exprs`. Maps and headers claim each C++ type at most once across all modules. Posts bind to type IDs without claiming ownership. |
 | S7 export | Bind after logical resolution. Both requests append type IDs, flags, reader includes and field ranges to shared columns for native generation. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
 | Logical width | Integer and floating-point scalars have no width rows. The integer base kind gives the signedness and its payload gives the width. Fundamental and nominal floating-point types derive their width from the format (32 or 64 bits). All other registered types have width rows. Compute aggregate widths after their dependencies. Sum record member widths and add the largest payload width to the tag width for unions. Zero denotes no fixed encoding. |
@@ -104,25 +104,28 @@ flowchart TD
         Values -->|Owns| Exprs
         Values -->|Owns| Types["Optional TypeId by declaration row"]
         Values -->|Owns| Graph["TypeGraph"]
-        Values -->|Owns| Requests["Bound C++ requests"]
+        Values -->|Owns| Requests["cpp::Requests"]
         Values -->|Owns| S7["S7Exports"]
         Values --> Run["Interpreter::run()"]
-        Run -->|Register types with names| Graph
-        Run -->|Declaration form, analyzer and TypeId| Eval["Interpreter::eval()"]
-        Run -->|Validate tag names, finalize and handle exports| Analysis["Temporary SemanticAnalyzer"]
+        Run -->|Validate tag names and register types| Graph
+        Run -->|Store registered IDs| Types
+        Types -->|Rows with a TypeId| Run
+        Run -->|Declaration form and registered TypeId| Eval["Interpreter::eval()"]
         Eval -->|Store payload and root form| Exprs
         Exprs -->|ExprId| Eval
         Eval -->|Resolve definition to ExprId| Cache
         Cache -->|Return cached ExprId| Eval
-        Eval -->|Call declaration builder| Analysis
-        Analysis -->|Evaluate operand form only| Eval
-        Eval -->|Operand ExprId| Analysis
-        Analysis -->|Read payload by ExprId| Exprs
-        Analysis -->|Look up local and imported names| Lookups
-        Analysis -->|Read registered types by row| Types
-        Analysis -->|Populate and finalize types| Graph
-        Analysis -->|Bind| Requests
-        Analysis -->|Bind| S7
+        Eval -->|Registered declaration| Builders["Interpreter declaration builders"]
+        Builders -->|Populate types| Graph
+        Run -->|After all declarations| Finalize["Interpreter::finalize()"]
+        Finalize --> Graph
+        Run -->|After finalization| Binding["Interpreter export handlers"]
+        Builders & Binding -->|Evaluate operand form only| Eval
+        Builders & Binding -->|Read payload by ExprId| Exprs
+        Builders & Binding -->|Look up local and imported names| Lookups
+        Builders & Binding -->|Read registered types by row| Types
+        Binding -->|Checked maps, headers and posts| Requests
+        Binding -->|Checked constructors and readers| S7
     end
     Requests -->|Move file options, declarations and posts| Export
     Graph --> Export["Validated C++ representations and ownership"]
