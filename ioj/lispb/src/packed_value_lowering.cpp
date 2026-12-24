@@ -257,10 +257,10 @@ class PackedEmitter : public CppIRBuilder {
         return all(std::span<Predicate const>{predicates});
     }
 
-    auto any(std::span<Predicate const> predicates) -> Predicate {
+    auto any(auto const& predicates) -> Predicate {
         Predicate result;
 
-        for (auto const predicate : predicates) {
+        for (Predicate const predicate : predicates) {
             if (!predicate) {
                 return {};
             }
@@ -681,8 +681,7 @@ class PackedEmitter : public CppIRBuilder {
                     [&](auto id) { return tag_code(enumeration, id); },
                     [&](auto left, auto right) { return consecutive(code(left), code(right)); },
                     [&](auto id) { return code(id).magnitude == 0; })};
-                auto const group_active{
-                    any(std::vector<Predicate>{predicates.begin(), predicates.end()})};
+                auto const group_active{any(predicates)};
                 cases.push_back(all({group_active, group_unused_zero}));
                 group_members.clear();
             }
