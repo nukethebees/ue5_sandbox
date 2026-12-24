@@ -207,27 +207,26 @@ concept HasKindSetter = requires(T value) { value.set_kind(value.kind()); };
 template <typename T>
 concept HasFirstSetter = requires(T value) { value.set_first(value.first()); };
 
-TEST(UnifiedPacked, HighBitTagsSelectAndValidateOnlyTheActivePayload) {
+TEST(UnifiedPacked, TaggedUnionsRequireCanonicalPayloads) {
     using unified::EntityId;
+    using unified::LogicalContainer;
     using unified::NestedSelection;
     using unified::Selection;
     using unified::SelectionKind;
 
-    static_assert(!HasKindSetter<Selection>);
-    static_assert(!HasFirstSetter<Selection>);
+    static_assert(!HasKindSetter<Selection> && !HasFirstSetter<Selection>);
 
     constexpr EntityId target{0x123456, 7};
     constexpr auto first{Selection::make_first(target)};
-    static_assert(first.kind() == SelectionKind::First);
-    static_assert(first.first() == target);
+    static_assert(first.kind() == SelectionKind::First && first.first() == target);
     static_assert(first.raw_value() == ((2ULL << 32) | 0x07123456ULL));
 
     // The low byte (0x56) would be invalid for the inactive limited case.
     static_assert(first.is_valid());
 
     constexpr auto none{Selection::make_none()};
-    static_assert(none.raw_value() == 0);
-    static_assert(none.is_valid());
+    static_assert(none.raw_value() == 0 && none.is_valid());
+    static_assert(!Selection::from_raw(none.raw_value() | 1ULL).is_valid());
 
     constexpr auto invalid_tag{Selection::from_raw(1ULL << 32)};
     static_assert(!invalid_tag.is_valid());
@@ -235,18 +234,29 @@ TEST(UnifiedPacked, HighBitTagsSelectAndValidateOnlyTheActivePayload) {
     constexpr auto limited{Selection::make_limited(10)};
     static_assert(limited.is_valid());
 
+    constexpr auto noncanonical_bits{limited.raw_value() | (1ULL << 8)};
+    constexpr auto noncanonical{Selection::from_raw(noncanonical_bits)};
+    static_assert(noncanonical.raw_value() == noncanonical_bits);
+    static_assert(!noncanonical.is_valid() &&
+                  !Selection::from_raw(limited.raw_value() | (1ULL << 31)).is_valid());
+    static_assert(Selection::from_raw(limited.raw_value() | (1ULL << 35)).is_valid());
+
     constexpr auto invalid_payload{Selection::from_raw((5ULL << 32) | 11ULL)};
     static_assert(!invalid_payload.is_valid());
 
     constexpr auto inner{Selection::make_limited(7)};
     constexpr auto outer{NestedSelection::make_select(inner)};
-    static_assert(NestedSelection::storage.encoded_bits == 36);
-    static_assert(outer.raw_value() == ((1ULL << 35) | (5ULL << 32) | 7ULL));
-    static_assert(outer.select() == inner);
-    static_assert(outer.is_valid());
+    static_assert(NestedSelection::storage.encoded_bits == 36 &&
+                  outer.raw_value() == ((1ULL << 35) | (5ULL << 32) | 7ULL));
+    static_assert(outer.select() == inner && outer.is_valid());
 
     constexpr auto invalid_inner{NestedSelection::from_raw((1ULL << 35) | (1ULL << 32))};
-    static_assert(!invalid_inner.is_valid());
+    constexpr auto noncanonical_inner{NestedSelection::from_raw(outer.raw_value() | (1ULL << 8))};
+    static_assert(!invalid_inner.is_valid() && !noncanonical_inner.is_valid());
+
+    constexpr auto absent{LogicalContainer::make_choice_absent()};
+    static_assert(absent.is_valid() &&
+                  !LogicalContainer::from_raw(absent.raw_value() | 1u).is_valid());
 }
 
 } // namespace
