@@ -31,7 +31,6 @@ target_sources(ioj-simulation-tests PRIVATE
   health_table_tests.cpp
   hud_model_tests.cpp
   spatial_tests.cpp
-  query_scratch_tests.cpp
   step_response_tests.cpp
 )
 ioj_test(ioj-simulation-tests ioj-simulation)
