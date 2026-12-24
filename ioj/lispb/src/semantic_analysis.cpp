@@ -68,19 +68,11 @@ static auto type_kind(LanguageKeyword keyword) -> TypeKind {
     }
 }
 
-auto SemanticAnalyzer::text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
-    return forms_.text_id(diagnostics_, tokens_, form, purpose);
-}
-
-auto SemanticAnalyzer::symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId> {
-    return forms_.identifier(diagnostics_, sources_, tokens_, form, purpose);
-}
-
 auto SemanticAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
     -> ErrorOr<P> {
     using Result = ErrorOr<P>;
 
-    auto spelling{text_id(form, purpose)};
+    auto spelling{forms_.text_id(diagnostics_, tokens_, form, purpose)};
     RETURN_IF_ERROR(spelling);
     if (auto const value{tokens_.keyword(forms_.token(form))}; value && allowed(*value)) {
         return ok<Result>(*value);
@@ -139,7 +131,7 @@ auto SemanticAnalyzer::read_fields(ClassifiedForm item,
         diagnostics_, sources_, tokens_, forms_, item, positionals, properties, children);
 }
 
-auto SemanticAnalyzer::optional_string(Fields const& fields, LanguageKeyword key, StringReader read)
+auto SemanticAnalyzer::optional_string(Fields const& fields, LanguageKeyword key)
     -> ErrorOr<std::optional<StringId>> {
     using Result = ErrorOr<std::optional<StringId>>;
 
@@ -148,16 +140,17 @@ auto SemanticAnalyzer::optional_string(Fields const& fields, LanguageKeyword key
         return ok<Result>(std::nullopt);
     }
 
-    auto id{(this->*read)(*value, to_serialized_string(key))};
+    auto id{forms_.text_id(diagnostics_, tokens_, *value, to_serialized_string(key))};
     RETURN_IF_ERROR(id);
 
     return ok<Result>(*id);
 }
 
-auto SemanticAnalyzer::string_list(FormId form, std::string_view purpose, StringReader read)
+auto SemanticAnalyzer::string_list(FormId form, LanguageKeyword key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
+    auto const purpose{to_serialized_string(key)};
     if (form.kind() != FormKind::List) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAList>(
             forms_.token_span(tokens_, form), purpose));
@@ -167,19 +160,23 @@ auto SemanticAnalyzer::string_list(FormId form, std::string_view purpose, String
     std::vector<StringId> result;
     result.reserve(children.size());
 
+    auto const identifiers{key == P::Groups || key == P::ContiguousGroups};
     for (auto const child : children) {
-        ASSIGN_OR_RETURN(result.emplace_back(), (this->*read)(child, purpose));
+        ASSIGN_OR_RETURN(result.emplace_back(),
+                         identifiers
+                             ? forms_.identifier(diagnostics_, sources_, tokens_, child, purpose)
+                             : forms_.text_id(diagnostics_, tokens_, child, purpose));
     }
 
     return ok<Result>(std::move(result));
 }
 
-auto SemanticAnalyzer::optional_list(Fields const& fields, LanguageKeyword key, StringReader read)
+auto SemanticAnalyzer::optional_list(Fields const& fields, LanguageKeyword key)
     -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
     if (auto const value{fields.optional(key)}) {
-        return string_list(*value, to_serialized_string(key), read);
+        return string_list(*value, key);
     }
 
     return ok<Result>();
@@ -195,7 +192,7 @@ auto SemanticAnalyzer::cpp_lines_or(Fields const& fields, LanguageKeyword const 
     }
 
     if (value->kind() != FormKind::RawLiteral) {
-        return string_list(*value, to_serialized_string(key), &SemanticAnalyzer::text_id);
+        return string_list(*value, key);
     }
 
     auto const token{forms_.token(*value)};
@@ -289,7 +286,8 @@ auto SemanticAnalyzer::analyze_column(ClassifiedForm item) -> DiagnosticId {
     auto fields{read_fields(item, 2, is_schema_soa_member_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto name{symbol(fields->positional(0), "column name")};
+    auto name{
+        forms_.identifier(diagnostics_, sources_, tokens_, fields->positional(0), "column name")};
     RETURN_IF_ERROR(name);
     auto type{named_type(fields->positional(1))};
     RETURN_IF_ERROR(type);
@@ -299,8 +297,9 @@ auto SemanticAnalyzer::analyze_column(ClassifiedForm item) -> DiagnosticId {
     soas.column_name[column] = *name;
 
     if (auto const mapping{fields->optional(P::EquivalentMember)}) {
-        ASSIGN_OR_RETURN(soas.column_equivalent_member[column],
-                         symbol(*mapping, "equivalent-member"));
+        ASSIGN_OR_RETURN(
+            soas.column_equivalent_member[column],
+            forms_.identifier(diagnostics_, sources_, tokens_, *mapping, "equivalent-member"));
     }
 
     ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
@@ -334,7 +333,7 @@ auto SemanticAnalyzer::analyze_soa(TypeId record_id, ClassifiedForm item) -> Dia
 
 auto SemanticAnalyzer::analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
-    auto name{text_id(form, "namespace")};
+    auto name{forms_.text_id(diagnostics_, tokens_, form, "namespace")};
     RETURN_IF_ERROR(name);
     if (!name->value) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
@@ -348,7 +347,8 @@ auto SemanticAnalyzer::analyze_header_options(Fields const& fields) -> ErrorOr<c
     using Result = ErrorOr<cpp::FileOptions>;
 
     cpp::FileOptions file_options;
-    ASSIGN_OR_RETURN(file_options.header, text_id(fields.positional(0), "header path"));
+    ASSIGN_OR_RETURN(file_options.header,
+                     forms_.text_id(diagnostics_, tokens_, fields.positional(0), "header path"));
 
     ASSIGN_OR_RETURN(file_options.prelude_lines, cpp_lines_or(fields, P::Prelude));
     ASSIGN_OR_RETURN(file_options.epilogue_lines, cpp_lines_or(fields, P::Epilogue));
@@ -361,7 +361,9 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
 
     auto& enums{graph_.enums_};
     auto const id{enums.append_enumerator()};
-    ASSIGN_OR_RETURN(enums.enumerator_name[id], symbol(value.positional(0), "enumerator name"));
+    ASSIGN_OR_RETURN(
+        enums.enumerator_name[id],
+        forms_.identifier(diagnostics_, sources_, tokens_, value.positional(0), "enumerator name"));
     if (auto const operand{value.optional(P::Value)}) {
         ASSIGN_OR_RETURN(enums.enumerator_code[id], interpreter_.integer(*operand, "enum value"));
     } else if (id > start) {
@@ -381,7 +383,7 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
 
     auto read_name = [&](P key, StringId& destination) -> DiagnosticId {
         if (auto form{value.optional(key)}) {
-            auto name{text_id(*form, to_serialized_string(key))};
+            auto name{forms_.text_id(diagnostics_, tokens_, *form, to_serialized_string(key))};
             RETURN_IF_ERROR(name);
             if (!name->value) {
                 return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
@@ -399,9 +401,9 @@ auto SemanticAnalyzer::analyze_enumerator(TypeId owner, Fields const& value, std
     RETURN_IF_ERROR(read_name(P::DisplayName, enums.enumerator_display_name[id]));
     RETURN_IF_ERROR(read_name(P::SerializedName, enums.enumerator_serialized_name[id]));
 
-    auto identifier_list_or_result{optional_list(value, P::Groups, &SemanticAnalyzer::symbol)};
-    RETURN_IF_ERROR(identifier_list_or_result);
-    enums.enumerator_groups.set(id, *identifier_list_or_result);
+    auto groups{optional_list(value, P::Groups)};
+    RETURN_IF_ERROR(groups);
+    enums.enumerator_groups.set(id, *groups);
 
     return {};
 }
@@ -445,8 +447,9 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
     auto const row{record_id.enumeration().value()};
     if (tag) {
         assert(row < graph_.names_[record_id.kind()].size());
-        ASSIGN_OR_RETURN(graph_.names_[record_id.kind()][row],
-                         symbol(fields->positional(0), "enum name"));
+        ASSIGN_OR_RETURN(
+            graph_.names_[record_id.kind()][row],
+            forms_.identifier(diagnostics_, sources_, tokens_, fields->positional(0), "enum name"));
     }
 
     for (auto const declaration : fields->declarations()) {
@@ -466,7 +469,7 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id,
     }
 
     enums.value_ranges[row] = declaration_range(start, enums.enumerator_name.size());
-    auto groups{optional_list(*fields, P::ContiguousGroups, &SemanticAnalyzer::symbol)};
+    auto groups{optional_list(*fields, P::ContiguousGroups)};
     RETURN_IF_ERROR(groups);
     enums.contiguous_groups.set(row, *groups);
 
@@ -496,7 +499,8 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, ClassifiedForm item, 
         read_fields(item, 2, packed ? +packed_property : is_schema_record_member_properties)};
     RETURN_IF_ERROR(fields);
 
-    auto name{symbol(fields->positional(0), "record member name")};
+    auto name{forms_.identifier(
+        diagnostics_, sources_, tokens_, fields->positional(0), "record member name")};
     RETURN_IF_ERROR(name);
     auto type{named_type(fields->positional(1))};
     RETURN_IF_ERROR(type);
@@ -532,8 +536,9 @@ auto SemanticAnalyzer::analyze_record_member(TypeId owner, ClassifiedForm item, 
         }
 
         enumeration = *accessor;
-        ASSIGN_OR_RETURN(records.member_accessor_key[member],
-                         symbol(parts[1], "accessor enumerator"));
+        ASSIGN_OR_RETURN(
+            records.member_accessor_key[member],
+            forms_.identifier(diagnostics_, sources_, tokens_, parts[1], "accessor enumerator"));
     }
 
     if (!packed) {
@@ -724,7 +729,10 @@ auto SemanticAnalyzer::analyze_integer_scalar(TypeId type, ClassifiedForm declar
         RETURN_IF_ERROR(item);
 
         NamedCode code{};
-        ASSIGN_OR_RETURN(code.name, symbol(item->positional(0), "integer code name"));
+        ASSIGN_OR_RETURN(
+            code.name,
+            forms_.identifier(
+                diagnostics_, sources_, tokens_, item->positional(0), "integer code name"));
 
         auto operand{item->required(diagnostics_, P::Value)};
         RETURN_IF_ERROR(operand);
@@ -852,7 +860,8 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
         }
     }
 
-    auto name{symbol(form, use == TypeUse::operand ? "type reference" : "exported type")};
+    auto const purpose{use == TypeUse::operand ? "type reference" : "exported type"};
+    auto name{forms_.identifier(diagnostics_, sources_, tokens_, form, purpose)};
     RETURN_IF_ERROR(name);
     auto const row{module_lookups_.lookup(tokens_, module_, *name)};
     if (!row || !declaration_types_[*row]) {
@@ -883,7 +892,7 @@ auto SemanticAnalyzer::analyze_map(ClassifiedForm item) -> DiagnosticId {
     auto id{claim_cpp_export(fields->positional(0))};
     RETURN_IF_ERROR(id);
 
-    auto spelling{text_id(fields->positional(1), "C++ spelling")};
+    auto spelling{forms_.text_id(diagnostics_, tokens_, fields->positional(1), "C++ spelling")};
     RETURN_IF_ERROR(spelling);
     auto header{optional_string(*fields, P::Header)};
     RETURN_IF_ERROR(header);

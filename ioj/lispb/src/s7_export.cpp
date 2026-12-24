@@ -99,7 +99,8 @@ auto SemanticAnalyzer::bind_s7_field(ClassifiedForm item, S7Exports& exports, st
     using Result = DiagnosticId;
     auto fields{read_fields(item, 1, is_s7_field_properties)};
     RETURN_IF_ERROR(fields);
-    auto name{symbol(fields->positional(0), "S7 field")};
+    auto name{
+        forms_.identifier(diagnostics_, sources_, tokens_, fields->positional(0), "S7 field")};
     RETURN_IF_ERROR(name);
 
     auto const& records{graph_.records_};
@@ -260,7 +261,7 @@ auto SemanticAnalyzer::analyze_s7(ClassifiedForm item, S7Exports& exports) -> Di
         }
 
         if (constructors) {
-            auto path{text_id(operands.front(), "constructors path")};
+            auto path{forms_.text_id(diagnostics_, tokens_, operands.front(), "constructors path")};
             RETURN_IF_ERROR(path);
             if (!path->value) {
                 return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(

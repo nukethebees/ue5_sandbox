@@ -74,24 +74,15 @@ struct SemanticAnalyzer {
     auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
         -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
-    auto text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
-    auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
 
-    using StringReader = decltype(&SemanticAnalyzer::text_id);
     auto read_fields(ClassifiedForm item,
                      std::size_t positionals,
                      Fields::Predicate properties = nullptr,
                      Fields::Predicate children = nullptr) -> ErrorOr<Fields>;
-    auto optional_string(Fields const& fields,
-                         LanguageKeyword key,
-                         StringReader read = &SemanticAnalyzer::text_id)
+    auto optional_string(Fields const& fields, LanguageKeyword key)
         -> ErrorOr<std::optional<StringId>>;
-    auto string_list(FormId form, std::string_view purpose, StringReader read)
-        -> ErrorOr<std::vector<StringId>>;
-    auto optional_list(Fields const& fields,
-                       LanguageKeyword key,
-                       StringReader read = &SemanticAnalyzer::text_id)
-        -> ErrorOr<std::vector<StringId>>;
+    auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
+    auto optional_list(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto boolean_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<bool>;
 
