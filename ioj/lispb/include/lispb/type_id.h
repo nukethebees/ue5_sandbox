@@ -66,6 +66,19 @@ struct BitWidth : ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t
     }
 };
 static_assert(ioj::valid_packed_value_layout<BitWidth>());
+using FloatingPointFormatUnderlying = std::uint8_t;
+// Logical bit width: 1.
+enum class FloatingPointFormat : FloatingPointFormatUnderlying {
+    Ieee754Binary32 = 0,
+    Ieee754Binary64 = 1,
+};
+} // namespace lispb
+namespace ioj {
+template <>
+inline constexpr MinMax<lispb::FloatingPointFormat> enum_range<lispb::FloatingPointFormat>{
+    lispb::FloatingPointFormat::Ieee754Binary32, lispb::FloatingPointFormat::Ieee754Binary64};
+} // namespace ioj
+namespace lispb {
 using TypeKindUnderlying = std::uint8_t;
 // Logical bit width: 8.
 enum class TypeKind : TypeKindUnderlying {
@@ -73,7 +86,7 @@ enum class TypeKind : TypeKindUnderlying {
     Macro = 1,
     ExportCpp = 2,
     ExportS7 = 3,
-    FloatingPoint = 4,
+    FloatingPointScalar = 4,
     Enumeration = 5,
     IntegerScalar = 6,
     Record = 7,
@@ -82,7 +95,13 @@ enum class TypeKind : TypeKindUnderlying {
     EnumArray = 10,
     SignedInteger = 11,
     UnsignedInteger = 12,
+    FloatingPoint = 13,
 };
+inline constexpr std::array<TypeKind, 2ULL> type_kind_floating_point_values{
+    TypeKind::FloatingPointScalar, TypeKind::FloatingPoint};
+[[nodiscard]] constexpr bool is_floating_point(TypeKind const value) noexcept {
+    return value == TypeKind::FloatingPointScalar || value == TypeKind::FloatingPoint;
+}
 inline constexpr std::array<TypeKind, 3ULL> type_kind_integer_values{
     TypeKind::IntegerScalar, TypeKind::SignedInteger, TypeKind::UnsignedInteger};
 [[nodiscard]] constexpr bool is_integer(TypeKind const value) noexcept {
@@ -98,7 +117,7 @@ inline constexpr std::array<TypeKind, 2ULL> type_kind_fundamental_integer_values
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::TypeKind> enum_range<lispb::TypeKind>{
-    lispb::TypeKind::Boolean, lispb::TypeKind::UnsignedInteger};
+    lispb::TypeKind::Boolean, lispb::TypeKind::FloatingPoint};
 } // namespace ioj
 namespace lispb {
 struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 32>{}> {
@@ -106,7 +125,8 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     using Base = ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr ioj::PackedField<storage_type, TypeKind, 24, 8> kind_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> floating_point_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 24>
+        floating_point_scalar_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> enumeration_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> integer_scalar_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> record_layout{};
@@ -115,6 +135,8 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 24> enum_array_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 7> signed_integer_layout{};
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 7> unsigned_integer_layout{};
+    static constexpr ioj::PackedField<storage_type, FloatingPointFormat, 0, 1>
+        floating_point_layout{};
     constexpr TypeId() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(TypeId const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(TypeKind const value) noexcept {
@@ -123,10 +145,10 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     [[nodiscard]] constexpr TypeKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
-    [[nodiscard]] constexpr TypeLocalIdx floating_point() const noexcept {
-        assert((extract<decltype(kind_layout)>() == TypeKind::FloatingPoint));
-        return TypeLocalIdx::from_raw(
-            static_cast<TypeLocalIdx::storage_type>(extract<decltype(floating_point_layout)>()));
+    [[nodiscard]] constexpr TypeLocalIdx floating_point_scalar() const noexcept {
+        assert((extract<decltype(kind_layout)>() == TypeKind::FloatingPointScalar));
+        return TypeLocalIdx::from_raw(static_cast<TypeLocalIdx::storage_type>(
+            extract<decltype(floating_point_scalar_layout)>()));
     }
     [[nodiscard]] constexpr TypeLocalIdx enumeration() const noexcept {
         assert((extract<decltype(kind_layout)>() == TypeKind::Enumeration));
@@ -168,11 +190,19 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
         return BitWidth::from_raw(
             static_cast<BitWidth::storage_type>(extract<decltype(unsigned_integer_layout)>()));
     }
+    [[nodiscard]] static constexpr bool
+        is_valid_floating_point(FloatingPointFormat const value) noexcept {
+        return value <= floating_point_layout.range.max;
+    }
+    [[nodiscard]] constexpr FloatingPointFormat floating_point() const noexcept {
+        assert((extract<decltype(kind_layout)>() == TypeKind::FloatingPoint));
+        return extract<decltype(floating_point_layout)>();
+    }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                ((extract<decltype(kind_layout)>() <= TypeKind::ExportS7 &&
                  extract<ioj::PackedField<storage_type, storage_type, 0, 24>>() == 0) ||
-                (extract<decltype(kind_layout)>() >= TypeKind::FloatingPoint &&
+                (extract<decltype(kind_layout)>() >= TypeKind::FloatingPointScalar &&
                  extract<decltype(kind_layout)>() <= TypeKind::EnumArray) ||
                 (extract<decltype(kind_layout)>() == TypeKind::SignedInteger &&
                  extract<ioj::PackedField<storage_type, storage_type, 7, 17>>() == 0 &&
@@ -183,7 +213,10 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
                  extract<ioj::PackedField<storage_type, storage_type, 7, 17>>() == 0 &&
                  BitWidth::from_raw(static_cast<BitWidth::storage_type>(
                                         extract<decltype(unsigned_integer_layout)>()))
-                     .is_valid()));
+                     .is_valid()) ||
+                (extract<decltype(kind_layout)>() == TypeKind::FloatingPoint &&
+                 extract<ioj::PackedField<storage_type, storage_type, 1, 23>>() == 0 &&
+                 is_valid_floating_point(extract<decltype(floating_point_layout)>())));
     }
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
@@ -198,12 +231,12 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::ExportS7));
     }
     [[nodiscard]] static constexpr TypeId
-        make_floating_point(TypeLocalIdx const floating_point_value) noexcept {
-        assert((floating_point_value.is_valid()));
+        make_floating_point_scalar(TypeLocalIdx const floating_point_scalar_value) noexcept {
+        assert((floating_point_scalar_value.is_valid()));
         return from_raw(static_cast<storage_type>(
-            ioj::packed_pack<decltype(kind_layout)>(TypeKind::FloatingPoint) |
-            ioj::packed_pack<decltype(floating_point_layout)>(
-                static_cast<storage_type>(floating_point_value.raw_value()))));
+            ioj::packed_pack<decltype(kind_layout)>(TypeKind::FloatingPointScalar) |
+            ioj::packed_pack<decltype(floating_point_scalar_layout)>(
+                static_cast<storage_type>(floating_point_scalar_value.raw_value()))));
     }
     [[nodiscard]] static constexpr TypeId
         make_enumeration(TypeLocalIdx const enumeration_value) noexcept {
@@ -267,12 +300,19 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
             ioj::packed_pack<decltype(unsigned_integer_layout)>(
                 static_cast<storage_type>(unsigned_integer_value.raw_value()))));
     }
+    [[nodiscard]] static constexpr TypeId
+        make_floating_point(FloatingPointFormat const floating_point_value) noexcept {
+        assert((is_valid_floating_point(floating_point_value)));
+        return from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(TypeKind::FloatingPoint) |
+            ioj::packed_pack<decltype(floating_point_layout)>(floating_point_value)));
+    }
 };
 static_assert(ioj::valid_packed_value_layout<TypeId>());
 } // namespace lispb
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::TypeKind>() noexcept {
-    return 13ULL;
+    return 14ULL;
 }
 } // namespace ioj
