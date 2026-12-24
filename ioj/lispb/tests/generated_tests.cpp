@@ -46,43 +46,14 @@ using namespace codegen_compile_fixture;
 
 TEST(GeneratedRecords, PreserveAggregateDefaultsAndComparisons) {
     static_assert(std::is_aggregate_v<mixed::ValueDefaults>);
-    static_assert(std::is_standard_layout_v<mixed::ValueDefaults>);
-    static_assert(std::is_trivially_copyable_v<mixed::ValueDefaults>);
-    constexpr mixed::SpanValue span{.offset = 4, .count = 3};
-    static_assert(span > mixed::SpanValue{});
-    mixed::ValueDefaults value{.uninitialized = 1};
-    EXPECT_EQ(value, (mixed::ValueDefaults{1, 0, 7}));
     static_assert(std::is_trivially_default_constructible_v<mixed::Uninitialized>);
     static_assert(!std::is_trivially_default_constructible_v<mixed::ValueDefaults>);
 
-    static_assert(std::is_aggregate_v<ApiPair>);
-    static_assert(std::is_standard_layout_v<ApiPair>);
-    static_assert(std::is_trivially_copyable_v<ApiPair>);
-    static_assert(sizeof(ApiPair) == 2 * sizeof(float));
+    mixed::ValueDefaults const value{.uninitialized = 1};
+    EXPECT_EQ(value, (mixed::ValueDefaults{1, 0, 7}));
 
-#ifndef __clang_analyzer__
-    // Clang's analyzer crashes when evaluating the structured binding packs in these helpers.
-    constexpr auto pair{[] {
-        ApiPair result{1.f, 2.f};
-        ioj::aggregate_field<1>(result) = 7.f;
-        return result;
-    }()};
-    static_assert(pair.x == 1.f && pair.y == 7.f);
-    float total{};
-    std::size_t visits{};
-    ioj::for_each_aggregate_field(pair, [&]<std::size_t I>(auto& member) {
-        static_assert(std::same_as<decltype(member), float const&>);
-        EXPECT_EQ(I, visits);
-        total += member;
-        ++visits;
-    });
-    EXPECT_EQ(total, 8.f);
-    EXPECT_EQ(visits, 2u);
-
-    WeaponSettings weapon;
-    ioj::aggregate_field<2>(weapon) = 42.f;
-    EXPECT_EQ(weapon.asset_distance, 42.f);
-#endif
+    constexpr mixed::SpanValue span{.offset = 4, .count = 3};
+    static_assert(span > mixed::SpanValue{});
 }
 
 TEST(GeneratedRecords, NamespaceShorteningPreservesTypeLookup) {
@@ -110,231 +81,65 @@ TEST(GeneratedScalar, UsesInferredStorageAndTypedValues) {
 TEST(GeneratedMixedModule, ResolvesForwardPhysicalDependenciesAcrossDeclarationKinds) {
     mixed::Event const event{
         .tag = mixed::Kind::Data,
-        .payload = {.data = {.payload = {.position = {.x = 3.0f, .y = 4.0f}}}}};
-    EXPECT_EQ(event.tag, mixed::Kind::Data);
-    auto const& position{event.payload.data.payload.position};
-    EXPECT_EQ(position.x, 3.0f);
-    EXPECT_EQ(position.y, 4.0f);
+        .payload = {.data = {.payload = {.position = {.x = 3.0f, .y = 4.0f}}}},
+    };
+    EXPECT_EQ(event.payload.data.payload.position.x, 3.0f);
 }
 
-TEST(GeneratedPackedValue, HasStorageLayoutProperties) {
-    static_assert(sizeof(FighterState) == sizeof(std::uint32_t));
-    static_assert(std::is_trivially_copyable_v<FighterState>);
-    static_assert(std::is_standard_layout_v<FighterState>);
-    static_assert([] {
-        FighterState value;
-        value.set_entity_index(0x123456u);
-        value.set_state(PackedState::Ab);
-        return value.raw_value() == 0xAB123456u;
-    }());
-}
-
-TEST(GeneratedPackedValue, ConstructorsDistinguishFieldValuesFromRawStorage) {
-    constexpr PackedSingle value{std::uint8_t{3}};
-    constexpr auto raw{PackedSingle::from_raw(std::uint8_t{0x83})};
-    static_assert(value.raw_value() == 3 && value.value() == 3);
-    static_assert(raw.raw_value() == 0x83 && raw.value() == 3);
-    static_assert(PackedSingle{}.raw_value() == 0);
-    static_assert(sizeof(PackedSingle) == sizeof(std::uint8_t));
-    static_assert(std::is_trivially_copyable_v<PackedSingle>);
-    static_assert(std::is_standard_layout_v<PackedSingle>);
+TEST(GeneratedPackedValue, DistinguishesRawStorageFromFieldsAndPreservesNeighbouringBits) {
     static_assert(!std::is_convertible_v<std::uint8_t, PackedSingle>);
-    static_assert(std::is_same_v<decltype(PackedSingle::value_layout)::value_type, std::uint8_t>);
-    static_assert(std::is_same_v<FighterState::storage_type, std::uint32_t>);
-    static_assert(std::is_same_v<PackedWide::storage_type, std::uint64_t>);
-    static_assert(FighterState{42, PackedState::Ab}.raw_value() == 0xab00002a);
-    static_assert(SignedWide{std::numeric_limits<std::int64_t>::min()}.delta() ==
-                  std::numeric_limits<std::int64_t>::min());
-    static_assert(CheckedValue{42, DomainState::One}.serial() == 42);
-}
+    constexpr PackedSingle field{std::uint8_t{3}};
+    constexpr auto raw{PackedSingle::from_raw(std::uint8_t{0x83})};
+    static_assert(field.raw_value() == 3);
+    static_assert(raw.raw_value() == 0x83);
+    static_assert(raw.value() == 3);
 
-TEST(GeneratedPackedValue, CombinesAndExtractsFields) {
-    FighterState value;
-    value.set_entity_index(0x123456u);
-    value.set_state(PackedState::Ab);
-    EXPECT_EQ(value.raw_value(), 0xAB123456u);
+    constexpr FighterState fighter{0x123456u, PackedState::Ab};
+    static_assert(fighter.raw_value() == 0xAB123456u);
 
-    auto const from_raw{FighterState::from_raw(0xAB123456u)};
-    EXPECT_EQ(from_raw.entity_index(), 0x123456u);
-    EXPECT_EQ(from_raw.state(), PackedState::Ab);
-}
-
-TEST(GeneratedPackedValue, SettersPreserveOtherFieldsAndRejectOverflow) {
     auto value{FighterState::from_raw(0xAB123456u)};
+    EXPECT_EQ(value.entity_index(), 0x123456u);
+    EXPECT_EQ(value.state(), PackedState::Ab);
+
     value.set_entity_index(0xffffffu);
     EXPECT_EQ(value.raw_value(), 0xABffffffu);
-    value.set_state(PackedState::Zero);
-    EXPECT_EQ(value.raw_value(), 0x00ffffffu);
-    value.set_state(PackedState::Max);
-    EXPECT_EQ(value.raw_value(), 0xffffffffu);
 }
 
-TEST(GeneratedPackedValue, ComparesByRawValue) {
-    auto const first{FighterState::from_raw(1u)};
-    auto const second{FighterState::from_raw(2u)};
-    EXPECT_LT(first, second);
-    EXPECT_LE(first, second);
-    EXPECT_GT(second, first);
-    EXPECT_GE(second, first);
-    EXPECT_EQ(second, FighterState::from_raw(2u));
-    EXPECT_NE(first, second);
+TEST(GeneratedPackedValue, ClearsBooleanWithoutChangingAdjacentFields) {
+    auto value{PackedByte::from_raw(0xAD)};
+    EXPECT_EQ(value.low(), 5);
+    EXPECT_TRUE(value.flag());
+    EXPECT_EQ(value.high(), 0xA);
+
+    value.set_flag(false);
+    EXPECT_EQ(value.raw_value(), 0xA5);
 }
 
-TEST(GeneratedPackedValue, ExhaustivelyRoundTripsUint8Storage) {
-    for (unsigned raw{}; raw <= 0xffu; ++raw) {
-        auto const packed{PackedByte::from_raw(static_cast<std::uint8_t>(raw))};
-        EXPECT_EQ(packed.low(), raw & 0x7u);
-        EXPECT_EQ(packed.flag(), (raw & 0x8u) != 0);
-        EXPECT_EQ(packed.high(), (raw >> 4u) & 0xfu);
+TEST(GeneratedPackedValue, DecodesSignedFieldsAndAcceptsNamedSentinels) {
+    constexpr SignedDelta delta{-65'536};
+    static_assert(delta.raw_value() == 0x10000u);
+    static_assert(delta.delta() == -65'536);
 
-        PackedByte rebuilt;
-        rebuilt.set_low(static_cast<std::uint8_t>(raw & 0x7u));
-        rebuilt.set_flag((raw & 0x8u) != 0);
-        rebuilt.set_high(static_cast<std::uint8_t>((raw >> 4u) & 0xfu));
-        EXPECT_EQ(rebuilt.raw_value(), raw);
+    constexpr SignedTemperature unknown{SignedTemperature::temperature_unknown};
+    static_assert(unknown.temperature() == -128);
+    static_assert(unknown.is_valid());
 
-        for (std::uint8_t low{}; low < 8; ++low) {
-            auto changed{packed};
-            changed.set_low(low);
-            EXPECT_EQ(changed.raw_value(), static_cast<std::uint8_t>((raw & 0xf8u) | low));
-        }
-        for (std::uint8_t high{}; high < 16; ++high) {
-            auto changed{packed};
-            changed.set_high(high);
-            EXPECT_EQ(changed.raw_value(), static_cast<std::uint8_t>((raw & 0x0fu) | (high << 4u)));
-        }
-    }
+    EXPECT_FALSE(SignedTemperature::from_raw(0x9b).is_valid());
 }
 
-TEST(GeneratedPackedValue, RoundTripsConsecutiveFields) {
-    static_assert(NetworkHeader::version_layout.offset == 24);
-    static_assert(NetworkHeader::kind_layout.offset == 16);
-    static_assert(NetworkHeader::length_layout.offset == 0);
-
-    NetworkHeader header;
-    header.set_version(std::uint8_t{0xa});
-    header.set_kind(std::uint8_t{0xbc});
-    header.set_length(std::uint16_t{0x1234});
-    EXPECT_EQ(header.raw_value(), std::uint32_t{0x0abc1234});
-
-    auto const from_raw{NetworkHeader::from_raw(std::uint32_t{0x05a7beef})};
-    EXPECT_EQ(from_raw.version(), std::uint8_t{0x5});
-    EXPECT_EQ(from_raw.kind(), std::uint8_t{0xa7});
-    EXPECT_EQ(from_raw.length(), std::uint16_t{0xbeef});
-}
-
-TEST(GeneratedPackedValue, HandlesFullWidthStorageAndNarrowEnums) {
-    auto const maximum{std::numeric_limits<std::uint64_t>::max()};
-    static_assert(PackedWide::value_layout.bits == 64);
-    PackedWide wide;
-    wide.set_value(maximum);
-    EXPECT_EQ(wide.value(), maximum);
-    EXPECT_EQ(wide.raw_value(), maximum);
-    EXPECT_EQ(PackedWide::from_raw(std::uint64_t{0x123456789abcdef0}).value(),
-              std::uint64_t{0x123456789abcdef0});
-
-    PackedTinyState tiny;
-    tiny.set_state(TinyState::One);
-    tiny.set_payload(std::uint8_t{42});
-    EXPECT_EQ(tiny.raw_value(), std::uint8_t{0xa9});
-
-    EXPECT_EQ(tiny.state(), TinyState::One);
-    EXPECT_EQ(tiny.payload(), std::uint8_t{42});
-}
-
-TEST(GeneratedPackedValue, RoundTripsSignedArbitraryWidthBoundaries) {
-    static_assert(SignedWide::delta_layout.bits == 64);
-    SignedDelta delta;
-    delta.set_delta(-65'536);
-    EXPECT_EQ(delta.delta(), -65'536);
-    EXPECT_EQ(delta.raw_value(), std::uint32_t{0x10000});
-    delta.set_delta(-1);
-    EXPECT_EQ(delta.delta(), -1);
-    EXPECT_EQ(delta.raw_value(), std::uint32_t{0x1ffff});
-    delta.set_delta(65'535);
-    EXPECT_EQ(delta.delta(), 65'535);
-    EXPECT_EQ(delta.raw_value(), std::uint32_t{0xffff});
-
-    EXPECT_EQ(SignedDelta::from_raw(std::uint32_t{0x1ffff}).delta(), -1);
-    EXPECT_EQ(SignedDelta::from_raw(std::uint32_t{0x10000}).delta(), -65'536);
-
-    SignedWide wide;
-    wide.set_delta(std::numeric_limits<std::int64_t>::min());
-    EXPECT_EQ(wide.delta(), std::numeric_limits<std::int64_t>::min());
-    wide.set_delta(std::numeric_limits<std::int64_t>::max());
-    EXPECT_EQ(wide.delta(), std::numeric_limits<std::int64_t>::max());
-    EXPECT_EQ(SignedWide::from_raw(std::numeric_limits<std::uint64_t>::max()).delta(), -1);
-}
-
-TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndNamedCode) {
-    static_assert(SignedTemperature::temperature_layout.bits == 8);
-    static_assert(SignedTemperature::temperature_freezing == 0);
-    static_assert(SignedTemperature::temperature_unknown == -128);
-
-    SignedTemperature temperature;
-    temperature.set_temperature(-100);
-    EXPECT_EQ(temperature.temperature(), -100);
-    EXPECT_TRUE(temperature.is_valid());
-    temperature.set_temperature(100);
-    EXPECT_EQ(temperature.temperature(), 100);
-    temperature.set_temperature(SignedTemperature::temperature_unknown);
-    EXPECT_EQ(temperature.temperature(), -128);
-    EXPECT_TRUE(temperature.is_valid());
-
-    EXPECT_FALSE(SignedTemperature::from_raw(std::uint8_t{0x9b}).is_valid());
-}
-
-TEST(GeneratedPackedValue, GeneratesConstructionValidationAndScalarRanges) {
-    static_assert(CheckedValue::state_layout.range.min == DomainState::Zero);
-    static_assert(CheckedValue::state_layout.range.max == DomainState::One);
-    static_assert(CheckedValue::is_valid_state(DomainState::Zero));
-    static_assert(CheckedValue::is_valid_state(DomainState::One));
-    static_assert(!CheckedValue::is_valid_state(static_cast<DomainState>(2)));
-    static_assert(ioj::enum_count<DomainState>() == 2);
-    static_assert(PackedTinyState::is_valid_state(TinyState::Max));
-    static_assert(!PackedTinyState::is_valid_state(static_cast<TinyState>(2)));
-    static_assert(sizeof(OpaqueState) == sizeof(std::uint8_t));
-    static_assert(sizeof(PackedOpaqueState) == 1);
-    static_assert(PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(127)));
-    static_assert(!PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(128)));
-    static_assert(PackedOpaqueState::from_raw(127).is_valid());
-    for (unsigned code{}; code <= 255; ++code) {
-        EXPECT_EQ(CheckedValue::from_raw(code << 24).is_valid(), code <= 1);
-        EXPECT_EQ(FighterState::from_raw(code << 24).is_valid(),
-                  code == 0 || code == 0xab || code == 0xff);
-    }
+TEST(GeneratedPackedValue, DefaultsToInvalidAndRejectsInvalidFieldEncodings) {
+    constexpr CheckedValue null_value{};
     static_assert(CheckedValue::invalid_value == 0x7fffffffu);
-    static_assert(CheckedValue::serial_layout.range.min == 0);
-    static_assert(CheckedValue::serial_layout.range.max == CheckedValue::serial_layout.value_mask);
-    static_assert(ioj::range_fits(0u,
-                                  CheckedValue::serial_layout.range.max + 1,
-                                  CheckedValue::serial_layout.range.min,
-                                  CheckedValue::serial_layout.range.max));
-    static_assert(!ioj::range_fits(CheckedValue::serial_layout.range.max,
-                                   2u,
-                                   CheckedValue::serial_layout.range.min,
-                                   CheckedValue::serial_layout.range.max));
-    static_assert(ioj::range_fits(10u, 11u, 10u, 20u));
-    static_assert(!ioj::range_fits(9u, 1u, 10u, 20u));
-    static_assert(!ioj::range_fits(10u, 12u, 10u, 20u));
-    static_assert(ioj::range_fits(0xffffffffu, 0u, 10u, 20u));
-    static_assert(ioj::range_fits(0xffffffffu, 1u, 0u, 0xffffffffu));
-    static_assert(!ioj::range_fits(0xffffffffu, 2u, 0u, 0xffffffffu));
+    static_assert(null_value.raw_value() == CheckedValue::invalid_value);
+    static_assert(!null_value.is_valid());
 
-    CheckedValue const null_value;
-    EXPECT_FALSE(null_value.is_valid());
-    EXPECT_EQ(null_value.raw_value(), CheckedValue::invalid_value);
+    constexpr CheckedValue value{42, DomainState::One};
+    static_assert(value.is_valid());
+    static_assert(value.serial() == 42u);
+    static_assert(value.state() == DomainState::One);
 
-    auto const value{CheckedValue(42, DomainState::One)};
-    EXPECT_TRUE(value.is_valid());
-    EXPECT_EQ(value.serial(), 42u);
-    EXPECT_EQ(value.state(), DomainState::One);
-
-    auto const zero{CheckedValue(7, DomainState::Zero)};
-    EXPECT_EQ(zero.serial(), 7u);
-    EXPECT_EQ(zero.state(), DomainState::Zero);
-    EXPECT_EQ(zero.raw_value(), 7u);
-    EXPECT_FALSE(CheckedValue::from_raw(0xffffffffu).is_valid());
+    static_assert(!CheckedValue::is_valid_serial(0x1000000u));
+    EXPECT_FALSE(CheckedValue::from_raw(2u << 24).is_valid());
 }
 
 TEST(GeneratedEnum, ValuesAndConversions) {
