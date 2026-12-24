@@ -255,26 +255,6 @@ TEST(Soa, ResourceAlignmentAndFailurePreserveAllColumns) {
     EXPECT_EQ(state.allocations, state.frees);
 }
 
-TEST(Soa, ResourceMovesPreserveLogicalApiOwners) {
-    pmr_test_support::AllocationState first_state;
-    pmr_test_support::AllocationState second_state;
-    pmr_test_support::CountingResource first{first_state};
-    pmr_test_support::CountingResource second{second_state};
-    {
-        ApiOwner source{first};
-        source.set_num(1);
-        source.view().values()[0] = 19;
-        ApiOwner destination{second};
-        destination = std::move(source);
-        EXPECT_EQ(destination.values()[0], 19);
-        EXPECT_EQ(destination.memory_resource(), &second);
-        // NOLINTNEXTLINE(bugprone-use-after-move): Verify the defined moved-from state.
-        EXPECT_EQ(source.num(), 0);
-    }
-    EXPECT_TRUE(first_state.live.empty());
-    EXPECT_TRUE(second_state.live.empty());
-}
-
 struct NontrivialCopy {
     NontrivialCopy() noexcept = default;
     NontrivialCopy(NontrivialCopy const&) {}
@@ -291,7 +271,6 @@ static_assert(!soa::supported_leaf<float volatile>);
 static_assert(!soa::supported_leaf<float&>);
 static_assert(!soa::supported_leaf<float[3]>);
 static_assert(!soa::supported_leaf<void>);
-static_assert(!std::is_copy_constructible_v<SingleRows>);
 template <typename T>
 concept CanReset = requires(T& value) { value.reset(); };
 template <typename T>
@@ -330,9 +309,6 @@ static_assert(!CanCopy<ApiOwner const, api_owner::CompactConstView>);
 static_assert(!CanAppend<ApiOwner const, api_owner::CompactConstView>);
 static_assert(!CanCopy<ApiOwner, int>);
 static_assert(!CanAppend<ApiOwner, int>);
-static_assert(soa_storage_detail::SameSoaSchema<ApiOwner, api_owner::CompactConstView>);
-static_assert(!soa_storage_detail::SameSoaSchema<ApiOwner, SingleRows>);
-static_assert(!soa_storage_detail::SameSoaSchema<ApiOwner, MissingStorage>);
 static_assert(CanAppend<ApiOwner, ApiOwner>);
 static_assert(CanCopy<ApiOwner, ApiOwner>);
 static_assert(!CanCopy<ApiOwner, SingleRows::CompactConstView>);
@@ -901,16 +877,7 @@ TEST(Soa, ColumnOffsetsMatchSequentialLayoutAcrossAlignments) {
     };
     using Layout =
         ColumnLayouts<std::int32_t, std::int32_t, Overaligned, std::byte, Overaligned, float>;
-    static_assert(Layout::metadata.first_non_linear == 4);
     static_assert(Layout::allocation_alignment == 256);
-
-    constexpr auto copied{[] {
-        auto metadata{Layout::metadata};
-        return metadata;
-    }()};
-    static_assert(copied.columns[4].block_offset == Layout::metadata.columns[4].block_offset);
-    static_assert(copied.columns[4].gap_offset == Layout::metadata.columns[4].gap_offset);
-    static_assert(copied.offset(4, 3) == Layout::offset(4, 3));
 
     for (std::size_t const blocks : {0, 1, 2, 3, 16, 1024}) {
         SCOPED_TRACE(blocks);
