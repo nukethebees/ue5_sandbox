@@ -58,7 +58,7 @@ auto VirtualAddressReservation::request_regions(PageCount const pages_per_region
     require(base_ != nullptr, "Virtual address reservation must be initialised");
     require(pages_per_region != 0, "A virtual region must contain at least one page");
     require(region_count != 0, "At least one virtual region must be requested");
-    require(pages_per_region <= std::numeric_limits<std::uint32_t>::max(),
+    require(pages_per_region <= std::numeric_limits<VirtualRegions::PageCount>::max(),
             "Virtual region page count exceeds uint32_t");
 
     auto const remaining_pages{reserved_pages_ - assigned_pages_};
@@ -67,7 +67,8 @@ auto VirtualAddressReservation::request_regions(PageCount const pages_per_region
 
     auto const total_pages{pages_per_region * region_count};
     auto* const start{base_ + assigned_pages_ * page_size()};
-    VirtualRegions regions{start, static_cast<std::uint32_t>(pages_per_region), region_count};
+    VirtualRegions regions{
+        start, static_cast<VirtualRegions::PageCount>(pages_per_region), region_count};
     assigned_pages_ += total_pages;
 
     return regions;

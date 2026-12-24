@@ -10,7 +10,7 @@
 
 namespace ioj::memory {
 
-VirtualRegion::VirtualRegion(std::byte* const base, std::uint32_t const capacity_pages) noexcept
+VirtualRegion::VirtualRegion(std::byte* const base, PageCount const capacity_pages) noexcept
     : base_{base}
     , capacity_pages_{capacity_pages} {}
 
@@ -23,11 +23,11 @@ auto VirtualRegion::data() const noexcept -> std::byte* {
     return base_;
 }
 
-auto VirtualRegion::capacity_pages() const noexcept -> std::uint32_t {
+auto VirtualRegion::capacity_pages() const noexcept -> PageCount {
     return capacity_pages_;
 }
 
-auto VirtualRegion::committed_pages() const noexcept -> std::uint32_t {
+auto VirtualRegion::committed_pages() const noexcept -> PageCount {
     return committed_pages_;
 }
 
@@ -47,7 +47,7 @@ auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
         return false;
     }
 
-    committed_pages_ = static_cast<std::uint32_t>(pages);
+    committed_pages_ = static_cast<PageCount>(pages);
     return true;
 }
 }

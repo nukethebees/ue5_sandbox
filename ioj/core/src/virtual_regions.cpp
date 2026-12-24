@@ -8,7 +8,7 @@
 namespace ioj::memory {
 
 VirtualRegions::VirtualRegions(std::byte* const base,
-                               std::uint32_t const pages_per_region,
+                               PageCount const pages_per_region,
                                std::uint32_t const region_count) noexcept
     : next_{base}
     , pages_per_region_{pages_per_region}

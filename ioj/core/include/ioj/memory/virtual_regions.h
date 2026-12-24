@@ -11,6 +11,8 @@ class VirtualRegions {
     friend class VirtualAddressReservation;
 
   public:
+    using PageCount = VirtualRegion::PageCount;
+
     VirtualRegions(VirtualRegions const&) = delete;
     auto operator=(VirtualRegions const&) -> VirtualRegions& = delete;
 
@@ -22,11 +24,11 @@ class VirtualRegions {
 
   private:
     VirtualRegions(std::byte* base,
-                   std::uint32_t pages_per_region,
+                   PageCount pages_per_region,
                    std::uint32_t region_count) noexcept;
 
     std::byte* next_;
-    std::uint32_t pages_per_region_;
+    PageCount pages_per_region_;
     std::uint32_t remaining_;
 };
 }
