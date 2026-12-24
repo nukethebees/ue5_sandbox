@@ -1,5 +1,4 @@
 #pragma once
-#include "cpp_requests.h"
 
 #include <lispb/error_or.h>
 #include <lispb/forms.h>
@@ -20,29 +19,11 @@
 #include <vector>
 
 namespace lispb {
-class Exprs;
 class Interpreter;
-class ModuleLookups;
 struct S7Exports;
 
 struct SemanticAnalyzer {
-    SemanticAnalyzer(Diagnostics& diagnostics,
-                     Tokens const& tokens,
-                     Forms const& forms,
-                     ModuleLookups const& module_lookups,
-                     Interpreter& interpreter,
-                     TypeGraph& graph,
-                     cpp::Requests& requests)
-        : diagnostics_{diagnostics}
-        , tokens_{tokens}
-        , forms_{forms}
-        , module_lookups_{module_lookups}
-        , interpreter_{interpreter}
-        , graph_{graph}
-        , requests_{requests} {}
-
-    auto analyze(std::span<FormSpan const> root_form_spans, S7Exports& exports, Exprs& exprs)
-        -> DiagnosticId;
+    explicit SemanticAnalyzer(Interpreter& interpreter);
 
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_enum_array(FormId form) -> DiagnosticId;
@@ -51,12 +32,19 @@ struct SemanticAnalyzer {
     auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
     auto analyze_floating_point(TypeId type, FormId form) -> DiagnosticId;
+    auto finalize() -> DiagnosticId;
+
+    auto analyze_map(FormId form) -> DiagnosticId;
+    auto analyze_header(FormId form) -> DiagnosticId;
+    auto analyze_post(FormId form) -> DiagnosticId;
+    auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
+
+    ModuleId module_{};
 
   private:
     enum class Edges { tables, aggregate };
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
-    auto finalize() -> DiagnosticId;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto resolve_definition(TypeId type) -> DiagnosticId;
@@ -68,9 +56,6 @@ struct SemanticAnalyzer {
     enum class TypeUse { operand, export_target };
     auto named_type(FormId form, TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
-    auto analyze_map(FormId form) -> DiagnosticId;
-    auto analyze_header(FormId form) -> DiagnosticId;
-    auto analyze_post(FormId form) -> DiagnosticId;
 
     auto operands(FormId form, LanguageKeyword kind, std::size_t required)
         -> ErrorOr<std::span<FormId const>>;
@@ -87,7 +72,6 @@ struct SemanticAnalyzer {
 
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
-    auto analyze_s7(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_type(FormId form, S7Exports& exports) -> DiagnosticId;
     auto bind_s7_field(FormId form, S7Exports& exports, std::size_t start) -> DiagnosticId;
 
@@ -101,13 +85,9 @@ struct SemanticAnalyzer {
     Diagnostics& diagnostics_;
     Tokens const& tokens_;
     Forms const& forms_;
-    ModuleLookups const& module_lookups_;
     Interpreter& interpreter_;
     TypeGraph& graph_;
-    cpp::Requests& requests_;
 
-    ModuleId module_{};
-    std::vector<std::optional<TypeId>> declaration_types_;
     std::set<TypeId> assigned_;
 };
 

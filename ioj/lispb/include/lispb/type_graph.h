@@ -31,6 +31,10 @@ class TypeGraph {
         register_type(TypeKind::ExportS7);
     }
 
+    auto register_type(TypeKind kind) -> TypeId;
+    void register_tag();
+    void set_name(TypeId id, StringId name);
+
     auto bit_width(TypeId id) const -> TypeBitWidth;
     auto is_signed_integer(TypeId id) const -> bool;
     auto floating_point_format(TypeId id) const -> FloatingPointFormat;
@@ -49,7 +53,6 @@ class TypeGraph {
     friend struct SemanticAnalyzer;
 
     static auto declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId;
-    auto register_type(TypeKind kind) -> TypeId;
     auto integer_base_type(TypeId id) const -> TypeId;
 
     Enums enums_;

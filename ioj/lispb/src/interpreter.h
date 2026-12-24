@@ -58,6 +58,8 @@ class Interpreter {
     S7Exports exports;
 
   private:
+    friend struct SemanticAnalyzer;
+
     enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
 
     struct Definition {
@@ -75,6 +77,8 @@ class Interpreter {
     ModuleLookups const& module_lookups_;
 
     std::vector<Definition> definitions_;
+    std::vector<std::optional<TypeId>> declaration_types_;
+
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::Syntax)> origins_;
     std::vector<SignedMagnitude> integers_;
     std::vector<float> float32_values_;

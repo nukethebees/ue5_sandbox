@@ -1,5 +1,6 @@
 #include "semantic_analysis.h"
 
+#include "cpp_requests.h"
 #include "interpreter.h"
 #include "property.h"
 #include "semantic_columns.h"
@@ -8,7 +9,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
-#include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
@@ -21,7 +21,6 @@
 #include <lispb/semantic_range.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
-#include <lispb/syntax_indices.h>
 #include <lispb/tagged_unions.h>
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
@@ -46,27 +45,12 @@
 namespace lispb {
 using P = LanguageKeyword;
 
-static auto type_kind(LanguageKeyword keyword) -> TypeKind {
-    switch (keyword) {
-        case P::FloatingPoint:
-            return TypeKind::FloatingPointScalar;
-        case P::Enum:
-            return TypeKind::Enumeration;
-        case P::IntegerScalar:
-            return TypeKind::IntegerScalar;
-        case P::Record:
-        case P::PackedRecord:
-            return TypeKind::Record;
-        case P::Table:
-            return TypeKind::Table;
-        case P::TaggedUnion:
-            return TypeKind::TaggedUnion;
-        case P::EnumArray:
-            return TypeKind::EnumArray;
-        default:
-            std::unreachable();
-    }
-}
+SemanticAnalyzer::SemanticAnalyzer(Interpreter& interpreter)
+    : diagnostics_{interpreter.diagnostics_}
+    , tokens_{interpreter.tokens_}
+    , forms_{interpreter.forms_}
+    , interpreter_{interpreter}
+    , graph_{interpreter.graph} {}
 
 auto SemanticAnalyzer::operands(FormId form, P kind, std::size_t required)
     -> ErrorOr<std::span<FormId const>> {
@@ -437,9 +421,10 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id, FormId form, TypeId owner,
     if (tag) {
         auto args{operands(form, P::Tag, 1)};
         RETURN_IF_ERROR(args);
-        assert(row < graph_.names_[record_id.kind()].size());
-        ASSIGN_OR_RETURN(graph_.names_[record_id.kind()][row],
-                         forms_.identifier(diagnostics_, tokens_, args->front(), "enum name"));
+
+        auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "enum name")};
+        RETURN_IF_ERROR(name);
+        graph_.set_name(record_id, *name);
     }
 
     std::optional<std::uint8_t> requested_width;
@@ -874,13 +859,13 @@ auto SemanticAnalyzer::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     auto const purpose{use == TypeUse::operand ? "type reference" : "exported type"};
     auto name{forms_.identifier(diagnostics_, tokens_, form, purpose)};
     RETURN_IF_ERROR(name);
-    auto const row{module_lookups_.lookup(tokens_, module_, *name)};
-    if (!row || !declaration_types_[*row]) {
+    auto const row{interpreter_.module_lookups_.lookup(tokens_, module_, *name)};
+    if (!row || !interpreter_.declaration_types_[*row]) {
         return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms_.token_span(tokens_, form), *name));
     }
 
-    return ok<Result>(*declaration_types_[*row]);
+    return ok<Result>(*interpreter_.declaration_types_[*row]);
 }
 
 auto SemanticAnalyzer::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
@@ -922,7 +907,8 @@ auto SemanticAnalyzer::analyze_map(FormId form) -> DiagnosticId {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(span, "C++", graph_.name(*id));
     }
 
-    requests_.mappings.emplace(*id, cpp::Mapping{*spelling, header.value_or(StringId{}), span});
+    interpreter_.requests.mappings.emplace(
+        *id, cpp::Mapping{*spelling, header.value_or(StringId{}), span});
     return {};
 }
 
@@ -931,7 +917,7 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> DiagnosticId {
 
     auto args{operands(form, P::Header, 1)};
     RETURN_IF_ERROR(args);
-    auto& request{requests_.headers.emplace_back()};
+    auto& request{interpreter_.requests.headers.emplace_back()};
     auto& file{request.file};
     ASSIGN_OR_RETURN(file.header,
                      forms_.text_id(diagnostics_, tokens_, args->front(), "header path"));
@@ -1020,83 +1006,8 @@ auto SemanticAnalyzer::analyze_post(FormId form) -> DiagnosticId {
             tokens_.tag(diagnostics_.strings(), token));
     }
 
-    requests_.post_targets.push_back(*target);
-    requests_.post_fragments.push_back(tokens_.text_id(token));
-    return {};
-}
-
-auto SemanticAnalyzer::analyze(std::span<FormSpan const> root_form_spans,
-                               S7Exports& exports,
-                               Exprs& exprs) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    assert(!graph_.names_[TypeKind::Boolean].empty());
-    assert(!graph_.names_[TypeKind::Macro].empty());
-    assert(!graph_.names_[TypeKind::ExportCpp].empty());
-    assert(!graph_.names_[TypeKind::ExportS7].empty());
-    graph_.names_[TypeKind::Boolean][0] = diagnostics_.strings().intern("bool");
-    graph_.names_[TypeKind::Macro][0] = diagnostics_.strings().intern("macro");
-    graph_.names_[TypeKind::ExportCpp][0] = diagnostics_.strings().intern("export-cpp");
-    graph_.names_[TypeKind::ExportS7][0] = diagnostics_.strings().intern("export-s7");
-
-    auto const count{module_lookups_.declaration_count()};
-    declaration_types_.resize(count);
-    for (std::size_t row{}; row < count; ++row) {
-        auto const word{module_lookups_.declaration_kind(row)};
-        if (!is_type_declaration(word)) {
-            continue;
-        }
-
-        if (word == P::TaggedUnion) {
-            graph_.tagged_unions_.tags.push_back(graph_.register_type(TypeKind::Enumeration));
-        }
-
-        declaration_types_[row] = graph_.register_type(type_kind(word));
-    }
-
-    for (std::size_t row{}; row < count; ++row) {
-        if (!declaration_types_[row]) {
-            continue;
-        }
-
-        module_ = module_lookups_.owner_module(row);
-        auto const type{*declaration_types_[row]};
-        auto const index{metadata_row(type)};
-        assert(index < graph_.names_[type.kind()].size());
-        graph_.names_[type.kind()][index] = module_lookups_.name(row);
-
-        RETURN_IF_ERROR(interpreter_.eval(module_lookups_.declaration_form(row), this, type));
-    }
-
-    RETURN_IF_ERROR(finalize());
-
-    auto const module_count{root_form_spans.size()};
-    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        module_ = ModuleId{module_index};
-        for (auto form : forms_.ids(root_form_spans[module_index])) {
-            auto const word{forms_.head_keyword(tokens_, form)};
-            if (word == P::ExportS7) {
-                RETURN_IF_ERROR(analyze_s7(form, exports));
-                exprs.add_export_s7(form);
-            } else if (word == P::ExportCpp) {
-                for (auto child : forms_.children(form).subspan(1)) {
-                    auto const head{forms_.head_keyword(tokens_, child)};
-                    if (head == P::Map) {
-                        RETURN_IF_ERROR(analyze_map(child));
-                    } else if (head == P::Header) {
-                        RETURN_IF_ERROR(analyze_header(child));
-                    } else if (head == P::Post) {
-                        RETURN_IF_ERROR(analyze_post(child));
-                    } else {
-                        return unexpected_child(diagnostics_, tokens_, forms_, child);
-                    }
-                }
-
-                exprs.add_export_cpp(form);
-            }
-        }
-    }
-
+    interpreter_.requests.post_targets.push_back(*target);
+    interpreter_.requests.post_fragments.push_back(tokens_.text_id(token));
     return {};
 }
 

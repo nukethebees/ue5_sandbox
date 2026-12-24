@@ -1,11 +1,13 @@
 #include "interpreter.h"
 
+#include "property.h"
 #include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
+#include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
@@ -15,6 +17,7 @@
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
+#include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 #include <lispb/value_id.h>
 
@@ -31,6 +34,28 @@
 #include <utility>
 
 namespace lispb {
+static auto type_kind(LanguageKeyword keyword) -> TypeKind {
+    switch (keyword) {
+        case LanguageKeyword::FloatingPoint:
+            return TypeKind::FloatingPointScalar;
+        case LanguageKeyword::Enum:
+            return TypeKind::Enumeration;
+        case LanguageKeyword::IntegerScalar:
+            return TypeKind::IntegerScalar;
+        case LanguageKeyword::Record:
+        case LanguageKeyword::PackedRecord:
+            return TypeKind::Record;
+        case LanguageKeyword::Table:
+            return TypeKind::Table;
+        case LanguageKeyword::TaggedUnion:
+            return TypeKind::TaggedUnion;
+        case LanguageKeyword::EnumArray:
+            return TypeKind::EnumArray;
+        default:
+            std::unreachable();
+    }
+}
+
 Interpreter::Interpreter(Diagnostics& diagnostics,
                          Tokens const& tokens,
                          Forms const& forms,
@@ -53,9 +78,81 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
-    SemanticAnalyzer analysis{
-        diagnostics_, tokens_, forms_, module_lookups_, *this, graph, requests};
-    return analysis.analyze(root_form_spans, exports, exprs);
+    graph.set_name(TypeId::make_boolean(), diagnostics_.strings().intern("bool"));
+    graph.set_name(TypeId::make_macro(), diagnostics_.strings().intern("macro"));
+    graph.set_name(TypeId::make_export_cpp(), diagnostics_.strings().intern("export-cpp"));
+    graph.set_name(TypeId::make_export_s7(), diagnostics_.strings().intern("export-s7"));
+
+    declaration_types_.resize(declaration_count);
+    for (std::size_t row{}; row < declaration_count; ++row) {
+        auto const word{module_lookups_.declaration_kind(row)};
+        if (!is_type_declaration(word)) {
+            continue;
+        }
+
+        if (word == LanguageKeyword::TaggedUnion) {
+            graph.register_tag();
+        }
+
+        declaration_types_[row] = graph.register_type(type_kind(word));
+    }
+
+    SemanticAnalyzer analysis{*this};
+    for (std::size_t row{}; row < declaration_count; ++row) {
+        if (!declaration_types_[row]) {
+            continue;
+        }
+
+        analysis.module_ = module_lookups_.owner_module(row);
+        auto const type{*declaration_types_[row]};
+        graph.set_name(type, module_lookups_.name(row));
+        RETURN_IF_ERROR(eval(module_lookups_.declaration_form(row), &analysis, type));
+    }
+
+    RETURN_IF_ERROR(analysis.finalize());
+
+    auto const module_count{root_form_spans.size()};
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        analysis.module_ = ModuleId{module_index};
+        for (auto form : forms_.ids(root_form_spans[module_index])) {
+            auto const word{forms_.head_keyword(tokens_, form)};
+            assert(word);
+            switch (*word) {
+                case LanguageKeyword::ExportS7:
+                    RETURN_IF_ERROR(analysis.analyze_s7(form, exports));
+                    exprs.add_export_s7(form);
+                    break;
+                case LanguageKeyword::ExportCpp:
+                    for (auto child : forms_.children(form).subspan(1)) {
+                        auto const head{forms_.head_keyword(tokens_, child)};
+                        if (!head) {
+                            return unexpected_child(diagnostics_, tokens_, forms_, child);
+                        }
+
+                        switch (*head) {
+                            case LanguageKeyword::Map:
+                                RETURN_IF_ERROR(analysis.analyze_map(child));
+                                break;
+                            case LanguageKeyword::Header:
+                                RETURN_IF_ERROR(analysis.analyze_header(child));
+                                break;
+                            case LanguageKeyword::Post:
+                                RETURN_IF_ERROR(analysis.analyze_post(child));
+                                break;
+                            default:
+                                return unexpected_child(diagnostics_, tokens_, forms_, child);
+                        }
+                    }
+
+                    exprs.add_export_cpp(form);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    return {};
 }
 
 auto Interpreter::resolve(std::size_t row) -> ErrorOr<ValueId> {

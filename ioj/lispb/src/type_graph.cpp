@@ -391,6 +391,16 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
         declaration_id(kind, TypeLocalIdx{static_cast<std::uint32_t>(size)}));
 }
 
+void TypeGraph::register_tag() {
+    tagged_unions_.tags.push_back(register_type(TypeKind::Enumeration));
+}
+
+void TypeGraph::set_name(TypeId id, StringId name) {
+    auto const row{metadata_row(id)};
+    assert(row < names_[id.kind()].size());
+    names_[id.kind()][row] = name;
+}
+
 auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
     if (is_fundamental_integer(id.kind())) {
         return id;
