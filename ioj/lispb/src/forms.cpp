@@ -12,7 +12,6 @@
 #include <lispb/tokens.h>
 
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -83,28 +82,18 @@ auto Forms::closing_span(Tokens const& tokens, FormId const id) const -> SourceS
     return result;
 }
 
-auto Forms::head_form(FormId const id) const -> FormId {
-    if (!id.is_valid() || id.kind() != FormKind::List) {
-        return {};
+auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
+    assert(id.is_valid());
+    if (is_leaf(id.kind())) {
+        return std::nullopt;
     }
 
     auto const child_ids{children(id)};
     if (child_ids.empty() || child_ids.front().kind() != FormKind::Symbol) {
-        return {};
+        return std::nullopt;
     }
 
-    return child_ids.front();
-}
-
-auto Forms::head(Strings const& strings, Tokens const& tokens, FormId id) const
-    -> std::string_view {
-    auto const symbol{head_form(id)};
-    return symbol.is_valid() ? tokens.text(strings, token(symbol)) : std::string_view{};
-}
-
-auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
-    auto const symbol{head_form(id)};
-    return symbol.is_valid() ? tokens.keyword(token(symbol)) : std::nullopt;
+    return tokens.keyword(token(child_ids.front()));
 }
 
 auto Forms::ids(FormSpan const span) const -> std::span<FormId const> {
@@ -113,15 +102,12 @@ auto Forms::ids(FormSpan const span) const -> std::span<FormId const> {
 
 auto Forms::children(FormId const id) const -> std::span<FormId const> {
     assert(id.is_valid());
-    if (is_leaf(id.kind())) {
-        return {};
-    }
+    assert(id.kind() == FormKind::List);
+    assert(id.index() < list_child_spans_.size());
 
-    return ids(list_child_spans_[id.index()]);
-}
-
-auto Forms::child(FormId const id, std::size_t const index) const -> FormId {
-    return children(id)[index];
+    auto const span{list_child_spans_[id.index()]};
+    assert(span.offset <= form_ids_.size() && span.count <= form_ids_.size() - span.offset);
+    return ids(span);
 }
 
 auto Forms::append_ids(std::span<FormId const> const ids) -> FormSpan {

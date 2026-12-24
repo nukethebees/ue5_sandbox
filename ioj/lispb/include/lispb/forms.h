@@ -7,7 +7,6 @@
 #include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
 
-#include <cstddef>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -15,7 +14,6 @@
 
 namespace lispb {
 class Sources;
-class Strings;
 
 class Forms {
   public:
@@ -30,17 +28,14 @@ class Forms {
     [[nodiscard]] auto span(Tokens const& tokens, FormId id) const -> SourceSpan;
     [[nodiscard]] auto closing_span(Tokens const& tokens, FormId id) const -> SourceSpan;
 
-    [[nodiscard]] auto head_form(FormId id) const -> FormId;
-    [[nodiscard]] auto head(Strings const& strings, Tokens const& tokens, FormId id) const
-        -> std::string_view;
     [[nodiscard]] auto head_keyword(Tokens const& tokens, FormId id) const
         -> std::optional<LanguageKeyword>;
 
     // Appending form IDs can invalidate views from ids() and children(). Retain FormId or FormSpan
     // across edits.
     [[nodiscard]] auto ids(FormSpan span) const -> std::span<FormId const>;
+    // Requires a valid list form.
     [[nodiscard]] auto children(FormId id) const -> std::span<FormId const>;
-    [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
     [[nodiscard]] auto append_ids(std::span<FormId const> ids) -> FormSpan;
 
     [[nodiscard]] auto text_id(Diagnostics& diagnostics,
