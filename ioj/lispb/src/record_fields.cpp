@@ -73,7 +73,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
             }
             return {};
         }
-        case TypeKind::FloatingPoint: {
+        case TypeKind::FloatingPointScalar: {
             auto const normalize = [&]<typename Float>(InitializerKind destination,
                                                        std::vector<Float>& column) -> DiagnosticId {
                 if (kind == destination) {
@@ -114,8 +114,7 @@ auto SemanticAnalyzer::resolve_initializer(TypeId record, std::uint32_t member) 
                 return {};
             };
 
-            if (graph_.float_formats_[type.floating_point().value()] ==
-                LanguageKeyword::Ieee754Binary32) {
+            if (graph_.floating_point_format(type) == FloatingPointFormat::Ieee754Binary32) {
                 return normalize(InitializerKind::float32, payloads.float32_values);
             }
             return normalize(InitializerKind::float64, payloads.float64_values);

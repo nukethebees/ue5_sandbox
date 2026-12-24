@@ -6,7 +6,6 @@
 #include <lispb/enums.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
-#include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/soas.h>
 #include <lispb/tagged_unions.h>
@@ -34,6 +33,7 @@ class TypeGraph {
 
     auto bit_width(TypeId id) const -> TypeBitWidth;
     auto is_signed_integer(TypeId id) const -> bool;
+    auto floating_point_format(TypeId id) const -> FloatingPointFormat;
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
     auto count(TypeKind kind) const -> std::size_t { return names_[kind].size(); }
@@ -41,7 +41,6 @@ class TypeGraph {
     auto enums() const -> Enums const& { return enums_; }
     auto enum_arrays() const -> EnumArrays const& { return enum_arrays_; }
     auto integer_scalars() const -> IntegerScalars const& { return integer_scalars_; }
-    auto float_formats() const -> std::span<LanguageKeyword const> { return float_formats_; }
     auto records() const -> Records const& { return records_; }
     auto soas() const -> Soas const& { return soas_; }
     auto tagged_unions() const -> TaggedUnions const& { return tagged_unions_; }
@@ -56,7 +55,7 @@ class TypeGraph {
     Enums enums_;
     EnumArrays enum_arrays_;
     IntegerScalars integer_scalars_;
-    std::vector<LanguageKeyword> float_formats_;
+    std::vector<TypeId> floating_point_base_types_;
     Records records_;
     Soas soas_;
     TaggedUnions tagged_unions_;

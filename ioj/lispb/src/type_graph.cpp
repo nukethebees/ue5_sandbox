@@ -184,7 +184,7 @@ auto SemanticAnalyzer::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto SemanticAnalyzer::resolve_width(TypeId type) -> DiagnosticId {
-    if (is_integer(type.kind())) {
+    if (is_integer(type.kind()) || is_floating_point(type.kind())) {
         return {};
     }
 
@@ -285,8 +285,8 @@ auto metadata_row(TypeId id) -> std::uint32_t {
         case TypeKind::ExportCpp:
         case TypeKind::ExportS7:
             return 0;
-        case TypeKind::FloatingPoint:
-            return id.floating_point().value();
+        case TypeKind::FloatingPointScalar:
+            return id.floating_point_scalar().value();
         case TypeKind::Enumeration:
             return id.enumeration().value();
         case TypeKind::IntegerScalar:
@@ -301,6 +301,7 @@ auto metadata_row(TypeId id) -> std::uint32_t {
             return id.enum_array().value();
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
+        case TypeKind::FloatingPoint:
             std::unreachable();
     }
     std::unreachable();
@@ -308,8 +309,8 @@ auto metadata_row(TypeId id) -> std::uint32_t {
 
 auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
     switch (kind) {
-        case TypeKind::FloatingPoint:
-            return TypeId::make_floating_point(index);
+        case TypeKind::FloatingPointScalar:
+            return TypeId::make_floating_point_scalar(index);
         case TypeKind::Enumeration:
             return TypeId::make_enumeration(index);
         case TypeKind::IntegerScalar:
@@ -328,18 +329,19 @@ auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
         case TypeKind::ExportS7:
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
+        case TypeKind::FloatingPoint:
             std::unreachable();
     }
     std::unreachable();
 }
 
 auto TypeGraph::register_type(TypeKind kind) -> TypeId {
-    assert(!is_fundamental_integer(kind));
+    assert(!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint);
     auto& names{names_[kind]};
     auto const size{names.size()};
     assert(size <= TypeLocalIdx::value_layout.value_mask);
     names.emplace_back();
-    if (kind != TypeKind::IntegerScalar) {
+    if (!is_integer(kind) && !is_floating_point(kind)) {
         bit_widths_[kind].emplace_back();
     }
 
@@ -381,14 +383,13 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
             detail::append_defaults(rows.member_ranges, rows.equivalent_type);
             break;
         }
-        case TypeKind::FloatingPoint:
-            float_formats_.emplace_back();
-            break;
+        case TypeKind::FloatingPointScalar:
         case TypeKind::IntegerScalar:
         case TypeKind::EnumArray:
             break;
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
+        case TypeKind::FloatingPoint:
             std::unreachable();
     }
 
@@ -407,6 +408,10 @@ auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
 }
 
 auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
+    if (is_floating_point(id.kind())) {
+        return 0;
+    }
+
     if (is_integer(id.kind())) {
         auto const base{integer_base_type(id)};
         return base.kind() == TypeKind::SignedInteger ? base.signed_integer().value()
@@ -420,6 +425,16 @@ auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
 
 auto TypeGraph::is_signed_integer(TypeId id) const -> bool {
     return is_integer(id.kind()) && integer_base_type(id).kind() == TypeKind::SignedInteger;
+}
+
+auto TypeGraph::floating_point_format(TypeId id) const -> FloatingPointFormat {
+    if (id.kind() == TypeKind::FloatingPoint) {
+        return id.floating_point();
+    }
+
+    auto const row{id.floating_point_scalar().value()};
+    assert(row < floating_point_base_types_.size());
+    return floating_point_base_types_[row].floating_point();
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {

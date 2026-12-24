@@ -4,7 +4,6 @@
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
-#include <lispb/language_keyword.h>
 #include <lispb/records.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
@@ -40,8 +39,6 @@ auto module_include_path(std::string_view const header) -> std::string {
 }
 
 namespace {
-using K = LanguageKeyword;
-
 auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types, CppTypeId type)
     -> bool {
     auto const name{types.spelling(type)};
@@ -54,9 +51,10 @@ auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types,
     }
 
     if (name == "float" || name == "double") {
-        auto const format{name == "float" ? K::Ieee754Binary32 : K::Ieee754Binary64};
-        return id.kind() == TypeKind::FloatingPoint &&
-               graph.float_formats()[id.floating_point().value()] == format;
+        auto const format{name == "float" ? FloatingPointFormat::Ieee754Binary32
+                                          : FloatingPointFormat::Ieee754Binary64};
+        return id.kind() == TypeKind::FloatingPointScalar &&
+               graph.floating_point_format(id) == format;
     }
 
     return name != "bool" && name != "char" && name != "void";

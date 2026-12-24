@@ -49,7 +49,7 @@ using P = LanguageKeyword;
 static auto type_kind(LanguageKeyword keyword) -> TypeKind {
     switch (keyword) {
         case P::FloatingPoint:
-            return TypeKind::FloatingPoint;
+            return TypeKind::FloatingPointScalar;
         case P::Enum:
             return TypeKind::Enumeration;
         case P::IntegerScalar:
@@ -840,8 +840,14 @@ auto SemanticAnalyzer::analyze_declaration(TypeId type, ClassifiedForm item) -> 
             RETURN_IF_ERROR(fields);
             auto format{fields->required(diagnostics_, P::Format)};
             RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(graph_.float_formats_[type.floating_point().value()],
-                             keyword(*format, "floating-point format", is_schema_float_format));
+            auto value{keyword(*format, "floating-point format", is_schema_float_format)};
+            RETURN_IF_ERROR(value);
+
+            auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
+                                                         : FloatingPointFormat::Ieee754Binary64};
+            auto& bases{graph_.floating_point_base_types_};
+            assert(type.floating_point_scalar().value() == bases.size());
+            bases.push_back(TypeId::make_floating_point(base));
             return {};
         }
         case LanguageKeyword::IntegerScalar:
@@ -1024,7 +1030,7 @@ auto SemanticAnalyzer::analyze_header(FormId form) -> ErrorOr<cpp::HeaderRequest
         auto binding{claim_cpp_export(name)};
         RETURN_IF_ERROR(binding);
         auto const type{*binding};
-        if (type.kind() == TypeKind::FloatingPoint) {
+        if (type.kind() == TypeKind::FloatingPointScalar) {
             return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
                 forms_.token_span(tokens_, name),
                 "C++",
