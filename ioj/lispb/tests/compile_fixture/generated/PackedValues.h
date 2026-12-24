@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "ioj/enum_traits.h"
+#include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 #include "PackedEnums.h"
 
@@ -361,4 +363,92 @@ struct CheckedValue
     }
 };
 static_assert(ioj::valid_packed_value_layout<CheckedValue>());
+struct PackedFloat : ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::uint64_t, 34>{}> {
+  public:
+    using Base = ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::uint64_t, 34>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, bool, 0, 1> low_layout{};
+    static constexpr ioj::PackedField<storage_type, float, 1, 32> value_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 33, 1> high_layout{};
+    constexpr PackedFloat() noexcept = default;
+    constexpr explicit PackedFloat(bool const low_value,
+                                   float const value_value,
+                                   bool const high_value) noexcept
+        : Base{static_cast<storage_type>(ioj::packed_pack<decltype(low_layout)>(low_value) |
+                                         ioj::packed_pack<decltype(value_layout)>(value_value) |
+                                         ioj::packed_pack<decltype(high_layout)>(high_value))} {}
+    [[nodiscard]] constexpr auto operator<=>(PackedFloat const&) const noexcept = default;
+    [[nodiscard]] constexpr bool low() const noexcept { return extract<decltype(low_layout)>(); }
+    constexpr void set_low(bool const value) noexcept { insert<decltype(low_layout)>(value); }
+    [[nodiscard]] constexpr float value() const noexcept {
+        return extract<decltype(value_layout)>();
+    }
+    constexpr void set_value(float const value) noexcept { insert<decltype(value_layout)>(value); }
+    [[nodiscard]] constexpr bool high() const noexcept { return extract<decltype(high_layout)>(); }
+    constexpr void set_high(bool const value) noexcept { insert<decltype(high_layout)>(value); }
+};
+static_assert(ioj::valid_packed_value_layout<PackedFloat>());
+struct PackedDouble : ioj::PackedValueBase<PackedDouble, ioj::PackedStorage<std::uint64_t, 64>{}> {
+  public:
+    using Base = ioj::PackedValueBase<PackedDouble, ioj::PackedStorage<std::uint64_t, 64>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, double, 0, 64> value_layout{};
+    constexpr PackedDouble() noexcept = default;
+    constexpr explicit PackedDouble(double const value_value) noexcept
+        : Base{ioj::packed_pack<decltype(value_layout)>(value_value)} {}
+    [[nodiscard]] constexpr auto operator<=>(PackedDouble const&) const noexcept = default;
+    [[nodiscard]] constexpr double value() const noexcept {
+        return extract<decltype(value_layout)>();
+    }
+    constexpr void set_value(double const value) noexcept { insert<decltype(value_layout)>(value); }
+};
+static_assert(ioj::valid_packed_value_layout<PackedDouble>());
+using SampleKindUnderlying = std::uint8_t;
+// Logical bit width: 1.
+enum class SampleKind : SampleKindUnderlying {
+    Empty = 0,
+    Reading = 1,
+};
+} // namespace codegen_compile_fixture
+namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::SampleKind>
+    enum_range<codegen_compile_fixture::SampleKind>{codegen_compile_fixture::SampleKind::Empty,
+                                                    codegen_compile_fixture::SampleKind::Reading};
+} // namespace ioj
+namespace codegen_compile_fixture {
+struct PackedSample : ioj::PackedValueBase<PackedSample, ioj::PackedStorage<std::uint64_t, 33>{}> {
+  public:
+    using Base = ioj::PackedValueBase<PackedSample, ioj::PackedStorage<std::uint64_t, 33>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, SampleKind, 32, 1> kind_layout{};
+    static constexpr ioj::PackedField<storage_type, float, 0, 32> reading_layout{};
+    constexpr PackedSample() noexcept = delete;
+    [[nodiscard]] constexpr auto operator<=>(PackedSample const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_kind(SampleKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
+    [[nodiscard]] constexpr SampleKind kind() const noexcept {
+        return extract<decltype(kind_layout)>();
+    }
+    [[nodiscard]] constexpr float reading() const noexcept {
+        assert((extract<decltype(kind_layout)>() == SampleKind::Reading));
+        return extract<decltype(reading_layout)>();
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() &&
+               ((extract<decltype(kind_layout)>() == SampleKind::Empty &&
+                 extract<ioj::PackedField<storage_type, storage_type, 0, 32>>() == 0) ||
+                extract<decltype(kind_layout)>() == SampleKind::Reading);
+    }
+    [[nodiscard]] static constexpr PackedSample make_empty() noexcept {
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(SampleKind::Empty));
+    }
+    [[nodiscard]] static constexpr PackedSample make_reading(float const reading_value) noexcept {
+        return from_raw(
+            static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(SampleKind::Reading) |
+                                      ioj::packed_pack<decltype(reading_layout)>(reading_value)));
+    }
+};
+static_assert(ioj::valid_packed_value_layout<PackedSample>());
 } // namespace codegen_compile_fixture
