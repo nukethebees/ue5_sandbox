@@ -5,6 +5,7 @@
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
+#include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
@@ -21,7 +22,6 @@
 #include <lispb/tokens.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
-#include <lispb/value_id.h>
 
 #include <gtest/gtest.h>
 
@@ -220,9 +220,9 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
 
         auto const value{interpreter.eval(quote)};
         ASSERT_TRUE(value) << diagnostics.message(value.error());
-        ASSERT_EQ(value->kind(), ValueKind::Syntax);
+        ASSERT_EQ(value->kind(), ExprKind::Syntax);
         ASSERT_EQ(interpreter.exprs.origin(*value), quote);
-        EXPECT_EQ(interpreter.exprs.quoted(forms, *value), operand);
+        EXPECT_EQ(interpreter.exprs.quoted(*value), operand);
     }
 }
 
@@ -356,6 +356,10 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
          "(/ 8. 2.)",
          K::IncompatibleFloat64Operand,
          "incompatible operand 4.0 for +"},
+        {"(define sum\n  (+ 1 2))\n(define result (+ 1.0 sum))",
+         "(+ 1 2)",
+         K::IncompatibleIntegerOperand,
+         "incompatible operand 3 for +"},
     };
 
     test_support::TemporaryProject files{"compiler", "diagnostics"};
