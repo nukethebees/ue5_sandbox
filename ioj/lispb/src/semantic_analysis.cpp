@@ -418,14 +418,6 @@ auto SemanticAnalyzer::analyze_enum(TypeId record_id, FormId form, TypeId owner,
     auto& enums{graph_.enums_};
     auto const row{record_id.enumeration().value()};
     auto const tag{owner.kind() == TypeKind::TaggedUnion};
-    if (tag) {
-        auto args{operands(form, P::Tag, 1)};
-        RETURN_IF_ERROR(args);
-
-        auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "enum name")};
-        RETURN_IF_ERROR(name);
-        graph_.set_name(record_id, *name);
-    }
 
     std::optional<std::uint8_t> requested_width;
     KeywordMask seen;
@@ -615,6 +607,23 @@ auto SemanticAnalyzer::analyze_record(TypeId record_id, FormId form, bool packed
     return {};
 }
 
+auto SemanticAnalyzer::tag_name(FormId form) -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+
+    for (auto child : forms_.children(form).subspan(2)) {
+        if (forms_.head_keyword(tokens_, child) != P::Tag) {
+            continue;
+        }
+
+        auto const args{operands(child, P::Tag, 1)};
+        RETURN_IF_ERROR(args);
+        return forms_.identifier(diagnostics_, tokens_, args->front(), "enum name");
+    }
+
+    return err<Result>(
+        diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(tokens_, form), P::Tag));
+}
+
 auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -638,10 +647,7 @@ auto SemanticAnalyzer::analyze_tagged_union(TypeId id, FormId form) -> Diagnosti
         }
     }
 
-    if (!tag_form.is_valid()) {
-        return diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(tokens_, form),
-                                                              P::Tag);
-    }
+    assert(tag_form.is_valid());
 
     if (case_start == unions.case_types.size()) {
         return diagnostics_.add<DiagnosticKind::TaggedUnionRequiresAtLeastOneCase>(

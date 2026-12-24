@@ -329,12 +329,12 @@ auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
     std::unreachable();
 }
 
-auto TypeGraph::register_type(TypeKind kind) -> TypeId {
+auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     assert(!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint);
     auto& names{names_[kind]};
     auto const size{names.size()};
     assert(size <= TypeLocalIdx::value_layout.value_mask);
-    names.emplace_back();
+    names.push_back(name);
     if (!is_integer(kind) && !is_floating_point(kind)) {
         bit_widths_[kind].emplace_back();
     }
@@ -391,14 +391,8 @@ auto TypeGraph::register_type(TypeKind kind) -> TypeId {
         declaration_id(kind, TypeLocalIdx{static_cast<std::uint32_t>(size)}));
 }
 
-void TypeGraph::register_tag() {
-    tagged_unions_.tags.push_back(register_type(TypeKind::Enumeration));
-}
-
-void TypeGraph::set_name(TypeId id, StringId name) {
-    auto const row{metadata_row(id)};
-    assert(row < names_[id.kind()].size());
-    names_[id.kind()][row] = name;
+void TypeGraph::register_tag(StringId name) {
+    tagged_unions_.tags.push_back(register_type(TypeKind::Enumeration, name));
 }
 
 auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {

@@ -25,6 +25,7 @@ struct S7Exports;
 struct SemanticAnalyzer {
     explicit SemanticAnalyzer(Interpreter& interpreter);
 
+    auto tag_name(FormId form) -> ErrorOr<StringId>;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_enum_array(FormId form) -> DiagnosticId;
     auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;

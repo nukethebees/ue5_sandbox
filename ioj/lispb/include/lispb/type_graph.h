@@ -24,16 +24,8 @@ auto metadata_row(TypeId id) -> std::uint32_t;
 
 class TypeGraph {
   public:
-    TypeGraph() {
-        register_type(TypeKind::Boolean);
-        register_type(TypeKind::Macro);
-        register_type(TypeKind::ExportCpp);
-        register_type(TypeKind::ExportS7);
-    }
-
-    auto register_type(TypeKind kind) -> TypeId;
-    void register_tag();
-    void set_name(TypeId id, StringId name);
+    auto register_type(TypeKind kind, StringId name) -> TypeId;
+    void register_tag(StringId name);
 
     auto bit_width(TypeId id) const -> TypeBitWidth;
     auto is_signed_integer(TypeId id) const -> bool;

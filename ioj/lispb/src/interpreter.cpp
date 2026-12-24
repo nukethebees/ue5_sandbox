@@ -78,11 +78,12 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
-    graph.set_name(TypeId::make_boolean(), diagnostics_.strings().intern("bool"));
-    graph.set_name(TypeId::make_macro(), diagnostics_.strings().intern("macro"));
-    graph.set_name(TypeId::make_export_cpp(), diagnostics_.strings().intern("export-cpp"));
-    graph.set_name(TypeId::make_export_s7(), diagnostics_.strings().intern("export-s7"));
+    graph.register_type(TypeKind::Boolean, diagnostics_.strings().intern("bool"));
+    graph.register_type(TypeKind::Macro, diagnostics_.strings().intern("macro"));
+    graph.register_type(TypeKind::ExportCpp, diagnostics_.strings().intern("export-cpp"));
+    graph.register_type(TypeKind::ExportS7, diagnostics_.strings().intern("export-s7"));
 
+    SemanticAnalyzer analysis{*this};
     declaration_types_.resize(declaration_count);
     for (std::size_t row{}; row < declaration_count; ++row) {
         auto const word{module_lookups_.declaration_kind(row)};
@@ -91,13 +92,14 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
 
         if (word == LanguageKeyword::TaggedUnion) {
-            graph.register_tag();
+            auto const name{analysis.tag_name(module_lookups_.declaration_form(row))};
+            RETURN_IF_ERROR(name);
+            graph.register_tag(*name);
         }
 
-        declaration_types_[row] = graph.register_type(type_kind(word));
+        declaration_types_[row] = graph.register_type(type_kind(word), module_lookups_.name(row));
     }
 
-    SemanticAnalyzer analysis{*this};
     for (std::size_t row{}; row < declaration_count; ++row) {
         if (!declaration_types_[row]) {
             continue;
@@ -105,7 +107,6 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
         analysis.module_ = module_lookups_.owner_module(row);
         auto const type{*declaration_types_[row]};
-        graph.set_name(type, module_lookups_.name(row));
         RETURN_IF_ERROR(eval(module_lookups_.declaration_form(row), &analysis, type));
     }
 
