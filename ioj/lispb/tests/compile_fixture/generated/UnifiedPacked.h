@@ -334,7 +334,8 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               (extract<decltype(kind_layout)>() == SelectionKind::None ||
+               ((extract<decltype(kind_layout)>() == SelectionKind::None &&
+                 extract<ioj::PackedField<storage_type, storage_type, 0, 32>>() == 0) ||
                 (extract<decltype(kind_layout)>() == SelectionKind::First &&
                  EntityId::from_raw(
                      static_cast<EntityId::storage_type>(extract<decltype(first_layout)>()))
@@ -344,12 +345,15 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
                      static_cast<EntityId::storage_type>(extract<decltype(second_layout)>()))
                      .is_valid()) ||
                 (extract<decltype(kind_layout)>() == SelectionKind::Offset &&
+                 extract<ioj::PackedField<storage_type, storage_type, 16, 16>>() == 0 &&
                  SignedOffset::from_raw(
                      static_cast<SignedOffset::storage_type>(extract<decltype(offset_layout)>()))
                      .is_valid()) ||
                 (extract<decltype(kind_layout)>() == SelectionKind::Limited &&
+                 extract<ioj::PackedField<storage_type, storage_type, 8, 24>>() == 0 &&
                  is_valid_limited(extract<decltype(limited_layout)>())) ||
-                extract<decltype(kind_layout)>() == SelectionKind::Sample);
+                (extract<decltype(kind_layout)>() == SelectionKind::Sample &&
+                 extract<ioj::PackedField<storage_type, storage_type, 8, 24>>() == 0));
     }
     [[nodiscard]] static constexpr Selection make_none() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(SelectionKind::None))};
@@ -470,11 +474,13 @@ struct NestedSelection
             static_cast<Selection::storage_type>(extract<decltype(select_layout)>()));
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && (extract<decltype(kind_layout)>() == NestedKind::Empty ||
-                                    (extract<decltype(kind_layout)>() == NestedKind::Select &&
-                                     Selection::from_raw(static_cast<Selection::storage_type>(
-                                                             extract<decltype(select_layout)>()))
-                                         .is_valid()));
+        return Base::is_valid() &&
+               ((extract<decltype(kind_layout)>() == NestedKind::Empty &&
+                 extract<ioj::PackedField<storage_type, storage_type, 0, 35>>() == 0) ||
+                (extract<decltype(kind_layout)>() == NestedKind::Select &&
+                 Selection::from_raw(
+                     static_cast<Selection::storage_type>(extract<decltype(select_layout)>()))
+                     .is_valid()));
     }
     [[nodiscard]] static constexpr NestedSelection make_empty() noexcept {
         auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Empty))};
@@ -583,9 +589,11 @@ struct LogicalContainer
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               (extract<decltype(kind_layout)>() == ContainerKind::Void ||
+               ((extract<decltype(kind_layout)>() == ContainerKind::Void &&
+                 extract<ioj::PackedField<storage_type, storage_type, 0, 10>>() == 0) ||
                 (extract<decltype(kind_layout)>() == ContainerKind::Choice &&
-                 (extract<decltype(choice_kind_layout)>() == std::uint8_t{0} ||
+                 ((extract<decltype(choice_kind_layout)>() == std::uint8_t{0} &&
+                   extract<ioj::PackedField<storage_type, storage_type, 0, 8>>() == 0) ||
                   (extract<decltype(choice_kind_layout)>() == std::uint8_t{2} &&
                    is_valid_choice_number(extract<decltype(choice_number_layout)>())))));
     }
