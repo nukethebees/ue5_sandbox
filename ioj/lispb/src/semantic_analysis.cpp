@@ -885,7 +885,7 @@ auto SemanticAnalyzer::bind_definitions(std::span<FormSpan const> root_form_span
             auto name{symbol(children[1], "binding")};
             RETURN_IF_ERROR(name);
 
-            auto const row{static_cast<std::uint32_t>(bindings.declaration_forms.size())};
+            auto const row{static_cast<std::uint32_t>(bindings.declaration_count())};
             RETURN_IF_ERROR(bindings.bind(
                 diagnostics_, tokens_, forms_, owner_module, *name, form, P::Definition, row));
         }
