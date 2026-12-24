@@ -8,6 +8,7 @@
 #include <compare>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <functional>
 #include <limits>
@@ -28,6 +29,8 @@ concept PackedEnumValue =
 template <typename T, int Bits>
 concept PackedFieldValue =
     Bits > 0 && ((std::same_as<std::remove_cv_t<T>, bool> && Bits == 1) ||
+                 (std::same_as<std::remove_cv_t<T>, float> && Bits == 32) ||
+                 (std::same_as<std::remove_cv_t<T>, double> && Bits == 64) ||
                  (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool> &&
                   std::numeric_limits<T>::digits + (std::signed_integral<T> ? 1 : 0) >= Bits) ||
                  PackedEnumValue<T, Bits>);
@@ -116,8 +119,8 @@ struct PackedField {
                   "Packed field must fit in storage");
     static_assert(
         PackedFieldValue<Value, Bits>,
-        "Packed field requires an integer, one-bit bool, or unsigned enum value type wide enough "
-        "for its bits");
+        "Packed field requires a one-bit bool, 32-bit float, 64-bit double, or an integer or "
+        "unsigned enum wide enough for its bits");
 
     static constexpr int offset{Offset};
     static constexpr int bits{Bits};
@@ -140,6 +143,8 @@ struct PackedField {
     [[nodiscard]] static constexpr auto default_range() noexcept -> MinMax<Value> {
         if constexpr (HasEnumRange<Value>) {
             return {enum_min<Value>, enum_max<Value>};
+        } else if constexpr (std::floating_point<Value>) {
+            return {std::numeric_limits<Value>::lowest(), (std::numeric_limits<Value>::max)()};
         } else if constexpr (std::is_signed_v<Value>) {
             auto const maximum{static_cast<Value>(value_mask >> 1)};
             return MinMax<Value>{static_cast<Value>(-maximum - Value{1}), maximum};
@@ -158,7 +163,10 @@ template <typename Field>
     using Value = typename Field::value_type;
     auto const encoded{static_cast<Storage>((raw >> Field::offset) & Field::value_mask)};
 
-    if constexpr (std::is_signed_v<Value>) {
+    if constexpr (std::floating_point<Value>) {
+        using Bits = std::conditional_t<Field::bits == 32, std::uint32_t, std::uint64_t>;
+        return std::bit_cast<Value>(static_cast<Bits>(encoded));
+    } else if constexpr (std::is_signed_v<Value>) {
         auto const sign_bit{static_cast<Storage>(Storage{1} << (Field::bits - 1))};
         if ((encoded & sign_bit) != 0) {
             // The complemented magnitude fits even when the decoded value is the signed minimum.
@@ -175,7 +183,14 @@ template <typename Field>
     typename Field::storage_type {
     // Schema-specific range checks belong to the caller; packing retains only the field's bits.
     using Storage = typename Field::storage_type;
-    auto const encoded{static_cast<Storage>(value)};
+    Storage encoded{};
+    if constexpr (std::floating_point<typename Field::value_type>) {
+        using Bits = std::conditional_t<Field::bits == 32, std::uint32_t, std::uint64_t>;
+        encoded = std::bit_cast<Bits>(value);
+    } else {
+        encoded = static_cast<Storage>(value);
+    }
+
     return static_cast<Storage>((encoded & Field::value_mask) << Field::offset);
 }
 

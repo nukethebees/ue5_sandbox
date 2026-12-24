@@ -409,7 +409,7 @@ auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
 
 auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
     if (is_floating_point(id.kind())) {
-        return 0;
+        return floating_point_format(id) == FloatingPointFormat::Ieee754Binary32 ? 32 : 64;
     }
 
     if (is_integer(id.kind())) {

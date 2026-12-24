@@ -169,6 +169,9 @@ class PackedEmitter : public CppIRBuilder {
         if (composite(logical.kind())) {
             return type("storage_type");
         }
+        if (is_floating_point(logical.kind())) {
+            return graph_.bit_width(logical) == 32 ? std_types().f32 : std_types().f64;
+        }
         return std_types().integer(graph_.bit_width(logical), graph_.is_signed_integer(logical));
     }
 
@@ -535,7 +538,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto needs_check(TypeId logical) const -> bool {
-        if (logical == TypeId::make_boolean()) {
+        if (logical == TypeId::make_boolean() || is_floating_point(logical.kind())) {
             return false;
         }
         auto const bits{graph_.bit_width(logical)};
