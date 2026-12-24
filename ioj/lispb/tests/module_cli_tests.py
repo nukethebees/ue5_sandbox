@@ -203,6 +203,12 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("struct Value", (self.root / "Value.h").read_text())
         self.invoke("--check", "model", "user")
 
+    def test_reports_missing_import_before_evaluating_definition(self):
+        self.write("provider", "")
+        self.write("entry", "(import provider missing) (define value missing)")
+        self.invoke("--compile", "entry", "provider",
+                    error="module 'provider' does not define 'missing'")
+
     def test_rejects_unused_transitive_import(self):
         self.write("provider", "(record value)")
         self.write("middle", "(import provider value)")
