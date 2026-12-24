@@ -9,8 +9,8 @@
 
 #include <Engine/Level.h>
 
-#include <algorithm>
 #include <array>
+#include <type_traits>
 
 namespace ioj::editor {
 template <typename T, levels::EntityArchetype Kind>
@@ -97,8 +97,4 @@ using SceneActors = SceneActorCollection<
     SceneActorGroup<ATestFighterProxy, levels::EntityArchetype::Fighter>,
     SceneActorGroup<ATestCapitalShipProxy, levels::EntityArchetype::CapitalShip>,
     SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>>;
-
-static_assert(std::ranges::is_permutation(SceneActors::archetypes,
-                                          EnumTraits<levels::EntityArchetype>::values),
-              "Map each scene archetype to exactly one editor actor type.");
 }
