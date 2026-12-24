@@ -628,8 +628,9 @@ class PackedEmitter : public CppIRBuilder {
 
         auto const enumeration{graph_.tagged_unions().tags[logical.index()]};
         auto const name{prefix + "kind"};
-        RETURN_IF_ERROR(field(enumeration, name, offset, guard, false, false));
-        offset += graph_.bit_width(enumeration);
+        auto const tag_offset{offset + graph_.bit_width(logical) - graph_.bit_width(enumeration)};
+        RETURN_IF_ERROR(field(enumeration, name, tag_offset, guard, false, false));
+
         auto const values{graph_.enums().values(enumeration)};
         std::size_t ordinal{};
         std::vector<Predicate> cases;
