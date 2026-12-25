@@ -3,6 +3,7 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_partitioned_table.h>
 #include <ioj/sim/entities/health_table.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/entities/team_table.h>
 #include <ioj/sim/tasks/executor_table.h>
 
@@ -32,7 +33,7 @@ struct EntityTables {
 
     auto& executors(this auto& self) { return self.executors_; }
     auto teams(this auto& self) { return self.teams_.values(); }
-    auto healths(this auto& self) { return self.healths_.values(); }
+    auto& healths(this auto& self) { return self.healths_; }
 
     // Spatial columns indexed by dense row within each kind's chunk.
     auto motion(this auto& self, EntityType type) {
@@ -61,8 +62,10 @@ struct EntityTables {
         return ids_by_row_.view(type).entity_ids();
     }
 
-    // Require a nonempty range of newly issued, kind-local lifetime indices.
+    // Append a nonempty batch of newly issued lifetime IDs. Only mines and missiles omit health.
     void append(EntityType type, std::uint32_t first_index, std::uint32_t count);
+    void append(EntityType type, std::uint32_t first_index, std::span<Health const> healths);
+    void append(EntityType type, std::uint32_t first_index, std::uint32_t count, Health health);
 
     // Victims may be empty. Otherwise, IDs must be unique, live and of one entity type.
     // The span must not alias this table's storage.
@@ -72,12 +75,16 @@ struct EntityTables {
     void integrate_motion(float dt);
 
   private:
+    void append_spatial(EntityType type, std::uint32_t first_index, std::uint32_t count);
+
     // Lifetime ID slots.
     tasks::ExecutorTable executors_;
     std::pmr::vector<std::uint32_t> ids_to_dense_row_indices_;
 
-    // Lifetime ID slots for team agents, indexed by team_agent_index(id).
+    // Health grows by lifetime ordinal within each health-bearing type.
     HealthTable healths_;
+
+    // Fixed lifetime slots indexed by team_agent_index(id).
     TeamTable teams_;
 
     // Dense rows within fixed-capacity chunks for each kind.

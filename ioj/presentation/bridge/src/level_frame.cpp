@@ -95,23 +95,23 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     auto const lasers{view.lasers().instances()};
     auto const& tables{view.entity_tables()};
     using enum sim::EntityType;
-    auto const healths{tables.healths()};
     auto const teams{tables.teams()};
-    auto const gather_team_agent{
-        [&](std::span<sim::EntityId const> ids, TeamAgentDisplayRows& rows) {
-            rows.set_num(static_cast<std::uint32_t>(ids.size()));
-            auto const output_healths{rows.healths()};
-            auto const output_teams{rows.teams()};
-            auto const count{ids.size()};
-            for (std::size_t i{}; i < count; ++i) {
-                auto const index{sim::team_agent_index(ids[i])};
-                output_healths[i] = healths[index];
-                output_teams[i] = teams[index];
-            }
-        }};
-    gather_team_agent(tables.ids(CapitalShip), storage.capitals);
-    gather_team_agent(tables.ids(Fighter), storage.fighters);
-    gather_team_agent(tables.ids(Turret), storage.turrets);
+    auto const gather_team_agent{[&](sim::EntityType type, TeamAgentDisplayRows& rows) {
+        auto const ids{tables.ids(type)};
+        auto const healths{tables.healths().values(type)};
+        rows.set_num(static_cast<std::uint32_t>(ids.size()));
+        auto const output_healths{rows.healths()};
+        auto const output_teams{rows.teams()};
+        auto const count{ids.size()};
+        for (std::size_t i{}; i < count; ++i) {
+            auto const id{ids[i]};
+            output_healths[i] = healths[id.index()];
+            output_teams[i] = teams[sim::team_agent_index(id)];
+        }
+    }};
+    gather_team_agent(CapitalShip, storage.capitals);
+    gather_team_agent(Fighter, storage.fighters);
+    gather_team_agent(Turret, storage.turrets);
     auto const directions{[&](sim::EntityType type, Vectors3f& result) {
         auto const orientation{tables.orientations(type)};
         auto const count{orientation.num()};
@@ -125,10 +125,9 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     directions(Missile, storage.missile_directions);
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
     presentation::LevelFrame frame{
-        .status =
-            {
-                .state = level.state(),
-            },
+        .status = {
+            .state = level.state(),
+        },
         .agents = {{{CapitalShip,
                      tables.ids(CapitalShip),
                      vectors(tables.locations(CapitalShip)),

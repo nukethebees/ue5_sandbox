@@ -2,9 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
@@ -68,18 +66,13 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
     entities_.add_uninitialised(n_to_add);
 
     auto const spawn_teams{spawn_data.teams()};
-    auto const spawn_healths{spawn_data.healths()};
     auto const new_entity_ids{entities_.right(n_to_add).entity_ids()};
-    context.ledger.record_spawns(context.tables.teams(),
-                                 EntityType::CapitalShip,
-                                 spawn_teams,
-                                 spawn_healths,
-                                 new_entity_ids);
-    context.tables.append(EntityType::CapitalShip, new_entity_ids.front().index(), n_to_add);
+    context.ledger.record_spawns(
+        context.tables.teams(), EntityType::CapitalShip, spawn_teams, new_entity_ids);
+    context.tables.append(
+        EntityType::CapitalShip, new_entity_ids.front().index(), spawn_data.healths());
     local_rows_.append(new_entity_ids, first_new_index);
 
-    auto const healths{
-        context.tables.healths().subspan(team_agent_index(new_entity_ids.front()), n_to_add)};
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -87,7 +80,6 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
     auto const locations{spawn_data.locations().resolve()};
     auto const rotations{spawn_data.rotations().resolve()};
     for (std::uint32_t i{}; i < n_to_add; ++i) {
-        healths[i] = spawn_healths[i];
         stationary.set(i, locations[i]);
         fixed.set(i, rotations[i]);
         changes.add(EntityFrameChangeKind::Spawn,

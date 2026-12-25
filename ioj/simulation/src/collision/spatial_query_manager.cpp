@@ -30,6 +30,7 @@
 #include <format>
 #include <limits>
 #include <memory_resource>
+#include <span>
 #include <utility>
 
 namespace ioj::sim {
@@ -647,7 +648,6 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-    auto const healths{tables.healths()};
     std::uint64_t max_entity_count{};
     for (auto const type : types) {
         max_entity_count += tables.ids(type).size();
@@ -660,6 +660,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     entity_cell_data_.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{entity_cell_data_.view().resolve()};
     EntityAabbRow output_row{};
+    constexpr std::span<Health const> no_health{};
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -667,6 +668,8 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
 #endif
     for (auto const type : types) {
         auto const ids{tables.ids(type)};
+        auto const has_health{is_health_bearing(type)};
+        auto const healths{has_health ? tables.healths().values(type) : no_health};
         auto const locations{tables.locations(type)};
         auto const orientations{is_turning(type) || is_fixed_orientation(type)
                                     ? tables.orientations(type)
@@ -675,7 +678,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         assert(count == locations.num());
         for (std::uint32_t i{}; i < count; ++i) {
             auto const id{ids[i]};
-            if (is_team_agent(type) && is_dead(healths[team_agent_index(id)])) {
+            if (has_health && is_dead(healths[id.index()])) {
                 continue;
             }
 

@@ -9,7 +9,7 @@ class CombatStatistics {
   public:
     void reset() noexcept;
 
-    void record_spawn(Team team, EntityType type, bool alive) noexcept;
+    void record_spawn(Team team, EntityType type) noexcept;
     void record_death(Team team, EntityType type) noexcept;
     void record_kill(Team killer_team) noexcept;
 

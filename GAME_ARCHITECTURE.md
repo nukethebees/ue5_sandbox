@@ -170,7 +170,9 @@ flowchart TD
 ## Simulation property tables
 
 [Entity type groups](lispb/schema/ioj-entity-type.lispb) define membership at compile time.
-[Table schemas](lispb/schema/batch-game.lispb) define spatial, health and team columns.
+[Table schemas](lispb/schema/batch-game.lispb) define spatial and team columns.
+[HealthTable](ioj/simulation/include/ioj/sim/entities/health_table.h) owns one independent
+`VirtualArray<Health>` per health-bearing type.
 
 ```mermaid
 flowchart LR
@@ -191,8 +193,10 @@ flowchart LR
 * Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
   permutation. Gathers preserve caller order.
   Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
-* Health and team each use one allocation with fixed lifetime ranges for each team agent type.
-  Index both spans with `team_agent_index(id)`. Retirement preserves both values for combat accounting.
+* Every health-bearing entity starts alive with positive health. Once the ledger issues IDs,
+  `EntityTables` appends health and spatial rows together. After each spawn batch,
+  `healths.size(type) == ledger.issued_counts()[type]` for each health-bearing type.
+  Team slots share one fixed allocation indexed by `team_agent_index(id)`.
 * Each spatial table has one allocation split into fixed type ranges. The player has one
   concurrent slot and one lifetime ID. [Simulation limits](LevelScripts/Settings/simulation.scm)
   set concurrent capacities for the other types.
@@ -203,7 +207,7 @@ flowchart LR
 * The player controller integrates position, velocity and orientation once per tick.
   Presentation reads live columns and the player's fixed spawn scale. During `ResolutionCommit`,
   the controller saves the final transform and velocity in `PlayerPresentationState` immediately
-  before removing the row. A player spawned dead uses the spawn pose without a live row.
+  before removing the row.
 
 ### Dense spatial lookups
 
@@ -230,8 +234,9 @@ Physical chunk offsets can differ.
 ```mermaid
 flowchart TD
     ID["EntityId: kind + lifetime index"]
+    ID -->|health-bearing kinds| HealthArray["healths_.values(kind)"]
+    HealthArray -->|id.index()| Health["Health for this lifetime ID"]
     ID -->|team-agent kinds| TeamIndex["team_agent_index(id)<br/>team-agent kind offset + id.index()"]
-    TeamIndex --> Health["healths_.values()[index]"]
     TeamIndex --> Team["teams_.values()[index]"]
 
     ID --> ExecutorView["executors_.view(kind)<br/>select the kind's lifetime range"]
