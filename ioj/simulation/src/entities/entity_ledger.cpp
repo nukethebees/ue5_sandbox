@@ -1,6 +1,8 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <ioj/diagnostics.h>
+#include <ioj/enum_traits.h>
+#include <ioj/require.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/team_table.h>
 
@@ -9,30 +11,40 @@
 #include <type_traits>
 
 namespace ioj::sim {
-EntityLedger::EntityLedger(std::pmr::memory_resource& memory)
-    : history_{memory} {
-    history_.set_num(entity_identity_capacity);
+EntityLedger::EntityLedger()
+    : history_{make_enum_array<EntityType>([] { return EntityHistory{0, 0}; })} {
+    for (auto const type : EnumTraits<EntityType>::values) {
+        history_[type] = {entity_lifetime_capacities[type], 0};
+    }
 }
 
-auto EntityLedger::require_history_index(EntityId const id) const -> HistoryIndex {
-    auto const index{history_index(id)};
-    if (index == invalid_history_index) {
+void EntityLedger::require_issued(EntityId const id) const {
+    if (!is_valid_unique_id(id)) {
         fatal_error(
             std::format("Combat accounting references unknown entity ID {}", id.raw_value()));
     }
-    return index;
 }
+
+void EntityLedger::append_history(EntityType type, std::uint32_t count) {
+    auto& history{history_[type]};
+    assert(history.size() == issued_counts_[type]);
+    history.reserve(history.size() + count);
+    history.unchecked_add_defaulted(count);
+}
+
 void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
     assert(!is_team_agent(type));
     auto& issued{issued_counts_[type]};
     if (ids.size() > entity_lifetime_capacities[type] - issued) {
         fatal_error("Entity lifetime capacity exhausted");
     }
-    auto const states{history_.view().life_state()};
+
+    append_history(type, static_cast<std::uint32_t>(ids.size()));
     for (auto& id : ids) {
         id = EntityId{issued++, type};
-        states[entity_identity_offsets[type] + id.index()] = LifeState::Alive;
     }
+
+    assert(history_[type].size() == issued);
 }
 
 template <typename Teams>
@@ -62,19 +74,15 @@ void EntityLedger::record_spawns_impl(TeamTable& teams,
         teams.append(type, initial_teams);
     }
 
+    append_history(type, static_cast<std::uint32_t>(count));
     auto const spawned_teams{teams.values(type).subspan(issued, count)};
-    auto const history{
-        history_.view(entity_identity_offsets[type] + issued, static_cast<HistoryIndex>(count))};
-    auto const life_states{history.life_state()};
-
     for (std::size_t index{}; index < count; ++index) {
-        auto const id{EntityId{issued++, type}};
-        ids[index] = id;
-        life_states[index] = LifeState::Alive;
+        ids[index] = EntityId{issued++, type};
         statistics_.record_spawn(spawned_teams[index], type);
     }
 
     assert(teams.size(type) == issued);
+    assert(history_[type].size() == issued);
 }
 
 void EntityLedger::record_spawns(TeamTable& teams,
@@ -97,8 +105,16 @@ void EntityLedger::record_death(TeamTable const& teams,
                                 Vector3f const location,
                                 SimTick const tick,
                                 EntityDeathInfo& deaths) {
-    auto const row{require_history_index(victim)};
-    auto const history{history_.view()};
+    require_issued(victim);
+    if (killer.is_valid()) {
+        require_issued(killer);
+    }
+
+    require(deaths.size() < deaths.max_size(), "Death event storage exhausted");
+    deaths.reserve(deaths.size() + 1);
+
+    auto const row{victim.index()};
+    auto const history{history_[victim.entity_type()].view()};
     auto const life_states{history.life_state()};
     assert(life_states[row] == LifeState::Alive);
 
@@ -112,16 +128,26 @@ void EntityLedger::record_death(TeamTable const& teams,
     }
 
     if (killer.is_valid()) {
-        ++history.kills()[require_history_index(killer)];
+        ++history_[killer.entity_type()].kills()[killer.index()];
         if (is_team_agent(killer.entity_type())) {
             statistics_.record_kill(teams[killer]);
         }
     }
 
-    deaths.add(reason, victim, killer, location);
+    auto const event{deaths.unchecked_add_uninitialised()};
+    event.reasons()[0] = reason;
+    event.victims()[0] = victim;
+    event.killers()[0] = killer;
+    event.locations()[0] = location;
+}
+
+auto EntityLedger::life_state(EntityId const id) const -> LifeState {
+    require_issued(id);
+    return history_[id.entity_type()].life_state()[id.index()];
 }
 
 auto EntityLedger::kills(EntityId const id) const -> KillCount {
-    return history_.const_view().kills()[require_history_index(id)];
+    require_issued(id);
+    return history_[id.entity_type()].kills()[id.index()];
 }
 }
