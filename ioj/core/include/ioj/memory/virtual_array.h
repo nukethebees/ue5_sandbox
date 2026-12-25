@@ -58,12 +58,13 @@ class VirtualArray {
 
     template <typename... Args>
     auto emplace_back(Args&&... args) -> T& {
-        if (size_ == capacity_) [[unlikely]] {
-            grow(size_ + 1);
+        auto const index{size_};
+        if (index == capacity_) [[unlikely]] {
+            grow(index + 1);
         }
 
-        auto* const element{std::construct_at(data() + size_, std::forward<Args>(args)...)};
-        ++size_;
+        auto* const element{std::construct_at(data() + index, std::forward<Args>(args)...)};
+        size_ = index + 1;
         return *element;
     }
 
