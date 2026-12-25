@@ -101,7 +101,7 @@ struct Sim {
     /* **************************************** */
     // Combat
     /* **************************************** */
-    void handle_firing(EntityStorage::CompactView data, ThinkingInputs inputs);
+    void handle_firing(EntityStorage::View<false> data, ThinkingInputs inputs);
 
     /* **************************************** */
     // Spawning

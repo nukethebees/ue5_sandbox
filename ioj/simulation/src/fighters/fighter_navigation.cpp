@@ -1,5 +1,7 @@
 #include "ioj/sim/fighters/fighter_navigation.h"
 
+#include "ioj/column_math.h"
+#include "ioj/sim/collision/trace_hits.h"
 #include "ioj/sim/deterministic_bias.h"
 #include "ioj/trigonometry.h"
 #include "ioj/vector_math.h"
@@ -292,16 +294,16 @@ auto choose_navigation_alternative(Vector3f const fighter_location,
                                    float const safe_progress_distance,
                                    std::span<std::int8_t const> const choices,
                                    std::span<SphereInBoundsResult const> const in_world,
-                                   std::span<EntityId const> const hit_entities,
-                                   vectors3f::ConstView const hit_locations,
+                                   TraceHits::View<true> const hits,
                                    std::int8_t const stop_choice) noexcept -> std::int8_t {
     assert(choices.size() == in_world.size());
-    assert(choices.size() == hit_entities.size());
-    assert(choices.size() == static_cast<std::size_t>(hit_locations.num()));
+    assert(choices.size() == hits.size());
 
+    auto const hit_entities{hits.entities()};
+    auto const hit_locations{hits.locations()};
     auto chosen_choice{stop_choice};
     auto best_distance_squared{safe_progress_distance * safe_progress_distance};
-    auto const count{static_cast<std::uint32_t>(choices.size())};
+    auto const count{hits.size()};
     for (std::uint32_t index{}; index < count; ++index) {
         auto const element{static_cast<std::size_t>(index)};
         if (in_world[element].value() == 0) {
@@ -311,7 +313,7 @@ auto choose_navigation_alternative(Vector3f const fighter_location,
             return choices[element];
         }
 
-        auto const hit_location{hit_locations[index]};
+        auto const hit_location{vector_at(hit_locations, index)};
         auto const dx{fighter_location.x() - hit_location.x()};
         auto const dy{fighter_location.y() - hit_location.y()};
         auto const dz{fighter_location.z() - hit_location.z()};

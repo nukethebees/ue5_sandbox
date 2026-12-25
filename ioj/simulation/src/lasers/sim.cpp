@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <numbers>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace ioj::sim::lasers {
@@ -161,25 +162,26 @@ void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending
     }
 }
 void Sim::handle_collisions(ActionInputs const inputs) {
-    auto* const scratch_resource{&inputs.scratch_resource};
     auto const dt{inputs.dt};
 
     SANDBOX_PROFILE_SCOPE("lasers::Sim::handle_collisions");
 
-    auto const n{instances_.num()};
-    if (n < 1) {
+    auto const n{instances_.size()};
+    if (n == 0) {
         return;
     }
 
-    Vectors3f end_storage{*scratch_resource};
-    TraceHits hit_storage{*scratch_resource};
-    end_storage.set_num(n);
-    hit_storage.set_num(n);
-    auto const trace_ends{end_storage.view().resolve()};
-    auto const trace_results{hit_storage.view()};
-    auto const instances{instances_.const_view()};
-    auto const locations{instances.locations().const_view().resolve()};
-    auto const velocities{instances.velocities().const_view().resolve()};
+    Vectors3f end_storage{n, 0};
+    TraceHits hit_storage{n, 0};
+    end_storage.reserve(n);
+    hit_storage.reserve(n);
+    auto const output_ends{end_storage.unchecked_add_uninitialised(n)};
+    auto const trace_results{hit_storage.unchecked_add_uninitialised(n)};
+    auto const trace_ends{std::as_const(end_storage).view()};
+
+    auto const instances{std::as_const(instances_).view()};
+    auto const locations{instances.locations()};
+    auto const velocities{instances.velocities()};
     auto const lifetimes{instances.lifetimes_remaining()};
 
     parallel_for(n, [=](std::uint32_t const begin, std::uint32_t const end) {
@@ -188,17 +190,17 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         auto const trace_count{end - begin};
         auto const trace_locations{locations.slice(begin, trace_count)};
         auto const trace_velocities{velocities.slice(begin, trace_count)};
-        auto const ends{trace_ends.slice(begin, trace_count)};
+        auto const ends{output_ends.slice(begin, trace_count)};
         for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
             auto const start{vector_at(trace_locations, trace_index)};
             auto const index{begin + trace_index};
             auto const step{std::min(dt, std::max(0.f, lifetimes[index]))};
-            ends.set(trace_index, start + vector_at(trace_velocities, trace_index) * step);
+            set_vector(ends, trace_index, start + vector_at(trace_velocities, trace_index) * step);
         }
 
         auto const hits{trace_results.slice(begin, trace_count)};
         inputs.spatial_query_manager.trace_closest_lines(
-            &inputs.tables, trace_locations, ends.const_view(), hits);
+            &inputs.tables, trace_locations, trace_ends.slice(begin, trace_count), hits);
     });
 
     auto const hit_entities{trace_results.entities()};
@@ -226,7 +228,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 
     auto const writable{instances_.view()};
     auto const remaining{writable.lifetimes_remaining()};
-    auto const output_locations{writable.locations().resolve()};
+    auto const output_locations{writable.locations()};
 
     constexpr float safe_normal_tolerance{1.e-8f};
     std::uint32_t output{};

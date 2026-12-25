@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/frame_memory_resource.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/lasers/laser_instances.h>
 #include <ioj/sim/lasers/laser_sim_config.h>
