@@ -451,7 +451,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
     auto const instigators{events.instigators()};
     auto const states{entity_ledger_.history().life_state()};
     auto const rows{entity_tables_.rows()};
-    auto const healths{entity_tables_.healths()};
+    auto& healths{entity_tables_.healths()};
     auto const count{events.num()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const amount{amounts[i]};
@@ -468,8 +468,8 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
             continue;
         }
 
-        if (is_team_agent(id.entity_type())) {
-            auto& health{healths[team_agent_index(id)]};
+        if (is_health_bearing(id.entity_type())) {
+            auto& health{healths[id]};
             health.set_value(health.value() - amount);
             if (is_alive(health)) {
                 continue;

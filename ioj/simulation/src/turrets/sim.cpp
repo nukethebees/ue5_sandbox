@@ -89,7 +89,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
     auto const spawn_data_teams{spawn_data.teams()};
     auto const spawn_data_laser_damages{spawn_data.laser_damages()};
     auto const spawn_data_rotations{spawn_data.rotations().resolve()};
-    auto const spawn_data_healths{spawn_data.healths()};
 
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
         auto const index{first_new_index + local_index};
@@ -106,16 +105,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
     }
 
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
-    context.ledger.record_spawns(context.tables.teams(),
-                                 EntityType::Turret,
-                                 spawn_data_teams,
-                                 spawn_data_healths,
-                                 new_entity_ids);
-    context.tables.append(EntityType::Turret, new_entity_ids.front().index(), n_to_add);
+    context.ledger.record_spawns(
+        context.tables.teams(), EntityType::Turret, spawn_data_teams, new_entity_ids);
+    context.tables.append(EntityType::Turret, new_entity_ids.front().index(), spawn_data.healths());
     local_rows_.append(new_entity_ids, first_new_index);
 
-    auto const healths{
-        context.tables.healths().subspan(team_agent_index(new_entity_ids.front()), n_to_add)};
     auto const fixed{
         context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -126,7 +120,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
-        healths[i] = spawn_data_healths[i];
         stationary.set(i, spawn_data_locations[i]);
         fixed.set(i, spawn_data_rotations[i]);
         changes.add(EntityFrameChangeKind::Spawn,

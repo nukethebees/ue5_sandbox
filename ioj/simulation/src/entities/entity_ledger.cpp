@@ -34,17 +34,18 @@ void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
     }
 }
 
-template <typename Teams, typename Healths>
+template <typename Teams>
 void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
                                       EntityType const type,
                                       Teams const& teams,
-                                      Healths const& healths,
                                       std::span<EntityId> const ids) {
     auto const count{ids.size()};
-    assert(std::ranges::size(teams) == count && std::ranges::size(healths) == count);
+    assert(std::ranges::size(teams) == count);
     if (!is_valid(type)) {
         fatal_error("Cannot allocate an entity ID with an invalid type");
     }
+
+    assert(is_team_agent(type));
     auto& issued{issued_counts_[type]};
     auto const capacity{entity_lifetime_capacities[type]};
     if (count > capacity - issued) {
@@ -53,43 +54,31 @@ void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
                                 capacity));
     }
 
+    assert(ids.empty() || team_slots.size() >= team_agent_layout.offsets[type] + issued + count);
+
     auto const history{
         history_.view(entity_identity_offsets[type] + issued, static_cast<HistoryIndex>(count))};
     auto const life_states{history.life_state()};
 
     for (std::size_t index{}; index < count; ++index) {
-        auto const alive{is_alive(healths[index])};
         auto const id{EntityId{issued++, type}};
         ids[index] = id;
         team_slots[team_agent_index(id)] = teams[index];
-        life_states[index] = alive ? LifeState::Alive : LifeState::Unknown;
-        statistics_.record_spawn(teams[index], type, alive);
+        life_states[index] = LifeState::Alive;
+        statistics_.record_spawn(teams[index], type);
     }
 }
 void EntityLedger::record_spawns(std::span<Team> team_slots,
                                  EntityType const type,
                                  std::span<Team const> const teams,
-                                 std::span<Health const> const healths,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(team_slots, type, teams, healths, ids);
-}
-void EntityLedger::record_spawns(std::span<Team> team_slots,
-                                 EntityType const type,
-                                 std::span<Team const> const teams,
-                                 Health const health,
-                                 std::span<EntityId> const ids) {
-    record_spawns_impl(team_slots, type, teams, std::views::repeat(health, ids.size()), ids);
+    record_spawns_impl(team_slots, type, teams, ids);
 }
 void EntityLedger::record_spawns(std::span<Team> team_slots,
                                  EntityType const type,
                                  Team const team,
-                                 Health const health,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(team_slots,
-                       type,
-                       std::views::repeat(team, ids.size()),
-                       std::views::repeat(health, ids.size()),
-                       ids);
+    record_spawns_impl(team_slots, type, std::views::repeat(team, ids.size()), ids);
 }
 
 void EntityLedger::record_death(std::span<Team const> teams,

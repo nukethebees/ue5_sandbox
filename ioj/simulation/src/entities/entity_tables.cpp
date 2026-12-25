@@ -2,25 +2,25 @@
 
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
+#include <ioj/require.h>
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <span>
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors_{memory}
     , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory)
-    , healths_{memory}
     , teams_{memory}
     , motion_{memory, limits}
     , stationary_locations_{memory, limits}
     , turning_orientations_{memory, limits}
     , fixed_orientations_{memory, limits}
     , ids_by_row_{memory, limits} {
-    healths_.set_num(team_agent_layout.capacity);
     teams_.set_num(team_agent_layout.capacity);
 }
 
@@ -31,6 +31,28 @@ auto EntityTables::available(EntityType type, EntityLedger const& ledger) const 
 }
 
 void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint32_t count) {
+    require(!is_health_bearing(type), "Entity type requires initial health");
+    append_spatial(type, first_index, count);
+}
+
+void EntityTables::append(EntityType type,
+                          std::uint32_t first_index,
+                          std::span<Health const> healths) {
+    assert(healths_.size(type) == first_index);
+    healths_.append(type, healths);
+    append_spatial(type, first_index, static_cast<std::uint32_t>(healths.size()));
+}
+
+void EntityTables::append(EntityType type,
+                          std::uint32_t first_index,
+                          std::uint32_t count,
+                          Health health) {
+    assert(healths_.size(type) == first_index);
+    healths_.append(type, count, health);
+    append_spatial(type, first_index, count);
+}
+
+void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, std::uint32_t count) {
     assert(count > 0);
     assert(first_index < entity_lifetime_capacities[type]);
     assert(count <= entity_lifetime_capacities[type] - first_index);

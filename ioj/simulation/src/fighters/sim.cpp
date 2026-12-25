@@ -125,15 +125,12 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
     }
 
     auto const entity_ids{new_data.entity_ids()};
-    inputs.ledger.record_spawns(inputs.entity_tables.teams(),
-                                EntityType::Fighter,
-                                teams,
-                                config_.settings.health,
-                                entity_ids);
-    inputs.entity_tables.append(EntityType::Fighter, entity_ids.front().index(), n_new);
+    inputs.ledger.record_spawns(
+        inputs.entity_tables.teams(), EntityType::Fighter, teams, entity_ids);
+    inputs.entity_tables.append(
+        EntityType::Fighter, entity_ids.front().index(), n_new, config_.settings.health);
     local_rows_.append(entity_ids, n_cur);
-    auto const healths{
-        inputs.entity_tables.healths().subspan(team_agent_index(entity_ids.front()), n_new)};
+
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter).right(n_new)};
     auto const velocities{motion.velocities()};
     auto const locations{motion.locations()};
@@ -147,7 +144,6 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
                                  config_.settings.turn_speed_unitless *
                                      static_cast<float>(inputs.clock.tick_period()))};
     for (std::uint32_t i{}; i < n_new; ++i) {
-        healths[i] = config_.settings.health;
         locations.set(i, origins[i]);
         velocities.set(i, Vector3f{});
         auto const orientation{quaternion_from_forward(safe_normal(directions[i]))};

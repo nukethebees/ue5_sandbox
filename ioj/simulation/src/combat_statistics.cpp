@@ -10,12 +10,8 @@ void CombatStatistics::reset() noexcept {
     kill_counts_ = {};
 }
 
-void CombatStatistics::record_spawn(Team const team,
-                                    EntityType const type,
-                                    bool const alive) noexcept {
-    if (alive) {
-        adjust_alive_count(team, type, 1);
-    }
+void CombatStatistics::record_spawn(Team const team, EntityType const type) noexcept {
+    adjust_alive_count(team, type, 1);
 }
 
 void CombatStatistics::record_death(Team const team, EntityType const type) noexcept {

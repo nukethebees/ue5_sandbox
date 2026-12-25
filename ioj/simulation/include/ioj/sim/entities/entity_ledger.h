@@ -6,7 +6,6 @@
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_history.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/entities/health.h>
 
 #include <limits>
 #include <memory_resource>
@@ -22,21 +21,14 @@ class EntityLedger {
     explicit EntityLedger(std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
 
     void record_spawns(EntityType type, std::span<EntityId> ids);
-    // Require equally sized columns and output IDs. Do not borrow inputs from this ledger.
+    // Supply one team per output ID or a single team for the batch.
     void record_spawns(std::span<Team> team_slots,
                        EntityType type,
                        std::span<Team const> teams,
-                       std::span<Health const> healths,
-                       std::span<EntityId> ids);
-    void record_spawns(std::span<Team> team_slots,
-                       EntityType type,
-                       std::span<Team const> teams,
-                       Health health,
                        std::span<EntityId> ids);
     void record_spawns(std::span<Team> team_slots,
                        EntityType type,
                        Team team,
-                       Health health,
                        std::span<EntityId> ids);
     void record_death(std::span<Team const> teams,
                       EntityId victim,
@@ -64,11 +56,10 @@ class EntityLedger {
     }
     auto count_kills(Team team) const noexcept -> KillCount { return statistics_.kill_count(team); }
   private:
-    template <typename Teams, typename Healths>
+    template <typename Teams>
     void record_spawns_impl(std::span<Team> team_slots,
                             EntityType type,
                             Teams const& teams,
-                            Healths const& healths,
                             std::span<EntityId> ids);
     auto require_history_index(EntityId id) const -> HistoryIndex;
 

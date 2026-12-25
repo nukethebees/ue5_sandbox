@@ -63,22 +63,15 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     middle_socket = spawn.middle_socket;
     laser_mode = spawn.laser_mode;
     max_health_ = spawn.health.max_health;
-    ledger.record_spawns(tables.teams(),
-                         EntityType::PlayerShip,
-                         spawn.team,
-                         spawn.health.health,
-                         {&unique_entity_id, 1});
-    tables.healths()[team_agent_index(unique_entity_id)] = spawn.health.health;
-    if (sim::is_alive(spawn.health.health)) {
-        constexpr auto type{EntityType::PlayerShip};
-        tables.append(type, unique_entity_id.index(), 1);
-        auto const motion{tables.motion(type)};
-        motion.locations().set(0, spawn.transform.location);
-        motion.velocities().set(0, Vector3f{});
-        tables.orientations(type).set(0, spawn.transform.rotation);
-    } else {
-        presentation_.final_transform = spawn.transform;
-    }
+
+    constexpr auto type{EntityType::PlayerShip};
+    ledger.record_spawns(tables.teams(), type, spawn.team, {&unique_entity_id, 1});
+    tables.append(type, unique_entity_id.index(), 1, spawn.health.health);
+
+    auto const motion{tables.motion(type)};
+    motion.locations().set(0, spawn.transform.location);
+    motion.velocities().set(0, Vector3f{});
+    tables.orientations(type).set(0, spawn.transform.rotation);
 
     resources_.thrust_energy = config_.thrust_energy_max;
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
@@ -183,7 +176,7 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
 
 // Resolution
 void Sim::apply_health_changes(EntityTables& tables) {
-    auto& health{tables.healths()[team_agent_index(unique_entity_id)]};
+    auto& health{tables.healths()[unique_entity_id]};
     for (auto const delta : health_changes_) {
         health = std::min(Health{health.value() + delta.value()}, max_health_);
         if (is_dead(health)) {
@@ -439,12 +432,11 @@ void Sim::add_health(Health const delta) {
 }
 
 auto Sim::health(EntityTables const& tables) const -> ShipHealth {
-    return {tables.healths()[team_agent_index(unique_entity_id)], max_health_};
+    return {tables.healths()[unique_entity_id], max_health_};
 }
 
 auto Sim::is_alive(EntityTables const& tables) const -> bool {
-    return unique_entity_id.is_valid() &&
-           sim::is_alive(tables.healths()[team_agent_index(unique_entity_id)]);
+    return unique_entity_id.is_valid() && sim::is_alive(tables.healths()[unique_entity_id]);
 }
 
 auto Sim::energy() const -> float {
