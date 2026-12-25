@@ -14,7 +14,7 @@ class SpawnInterface {
         : simulation_{new_target} {}
 
     std::span<ioj::sim::EntityId const>
-        register_ships(LevelCapitalSpawnEvents::CompactConstView const spawns,
+        register_ships(LevelCapitalSpawnEvents::View<true> const spawns,
                        SpawnContext const context,
                        EntityFrameChanges& changes) {
         return simulation_.register_ships(spawns, context, changes);

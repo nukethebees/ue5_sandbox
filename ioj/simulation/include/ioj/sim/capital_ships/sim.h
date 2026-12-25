@@ -28,8 +28,8 @@ class SpawnInterface;
 struct Sim {
     using EntityStorage = CapitalEntityData;
 
-    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory}
+    Sim(std::pmr::memory_resource& memory, std::uint32_t limit)
+        : entities_{limit, 0}
         , local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
@@ -39,7 +39,7 @@ struct Sim {
     /* **************************************** */
     // Configuration
     /* **************************************** */
-    auto get_entities() const -> EntityStorage::CompactConstView { return entities_.const_view(); }
+    auto get_entities() const -> EntityStorage::View<true> { return entities_.view(); }
 
     /* **************************************** */
     // Accessors
@@ -57,7 +57,7 @@ struct Sim {
     /* **************************************** */
     // Ship spawning
     /* **************************************** */
-    auto register_ships(LevelCapitalSpawnEvents::CompactConstView spawn_data,
+    auto register_ships(LevelCapitalSpawnEvents::View<true> spawn_data,
                         SpawnContext context,
                         EntityFrameChanges& changes) -> std::span<EntityId const>;
 
@@ -70,7 +70,7 @@ struct Sim {
 
     settings::PositiveHealth max_health_{Health{5000}};
 
-    EntityStorage entities_{};
+    EntityStorage entities_;
     EntityRowLookup local_rows_;
 };
 } // namespace ioj::sim::capital_ships

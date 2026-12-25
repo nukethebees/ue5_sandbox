@@ -2,7 +2,6 @@
 
 #include <ioj/column_math.h>
 #include <ioj/require.h>
-#include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/levels/spawn_context.h>
@@ -45,30 +44,29 @@ void Sim::finish_action() {
 // Accessors
 /* **************************************** */
 auto Sim::num_instances() const noexcept -> std::uint32_t {
-    return entities_.num();
+    return entities_.size();
 }
 
 /* **************************************** */
 // Ship spawning
 /* **************************************** */
-auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const requested,
+auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
                          SpawnContext const context,
                          EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
     auto const available{context.tables.available(EntityType::CapitalShip, context.ledger)};
-    auto const n_to_add{std::min(requested.num(), available)};
+    auto const n_to_add{std::min(requested.size(), available)};
     auto const spawn_data{requested.slice(0, n_to_add)};
     if (n_to_add == 0) {
         return {};
     }
 
-    auto const first_new_index{entities_.num()};
+    auto const first_new_index{entities_.size()};
     assert(is_preparation_mutation_allowed(context.clock));
-    spawn_data.validate();
-    entities_.add_uninitialised(n_to_add);
+    entities_.reserve(first_new_index + n_to_add);
 
     auto const spawn_teams{spawn_data.teams()};
-    auto const new_entity_ids{entities_.right(n_to_add).entity_ids()};
+    auto const new_entity_ids{entities_.unchecked_add_uninitialised(n_to_add).entity_ids()};
     context.ledger.record_spawns(
         context.tables.teams(), EntityType::CapitalShip, spawn_teams, new_entity_ids);
     context.tables.append(
@@ -79,8 +77,16 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{
         context.tables.locations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
-    auto const locations{spawn_data.locations().resolve()};
-    auto const rotations{spawn_data.rotations().resolve()};
+    auto const locations{spawn_data.locations()};
+    auto const rotations{spawn_data.rotations()};
+    auto const rotations_xs{rotations.xs()};
+    auto const rotations_ys{rotations.ys()};
+    auto const rotations_zs{rotations.zs()};
+    auto const rotations_ws{rotations.ws()};
+    auto const fixed_xs{fixed.xs()};
+    auto const fixed_ys{fixed.ys()};
+    auto const fixed_zs{fixed.zs()};
+    auto const fixed_ws{fixed.ws()};
 
     require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
     changes.reserve(changes.size() + n_to_add);
@@ -92,11 +98,17 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
     auto const ids{batch.ids()};
 
     for (std::uint32_t i{}; i < n_to_add; ++i) {
-        stationary.set(i, locations[i]);
-        fixed.set(i, rotations[i]);
+        auto const location{vector_at(locations, i)};
+        auto const rotation{
+            Quaternion4f{rotations_xs[i], rotations_ys[i], rotations_zs[i], rotations_ws[i]}};
+        set_vector(stationary, i, location);
+        fixed_xs[i] = rotation.x();
+        fixed_ys[i] = rotation.y();
+        fixed_zs[i] = rotation.z();
+        fixed_ws[i] = rotation.w();
         kinds[i] = EntityFrameChangeKind::Spawn;
-        change_locations[i] = locations[i];
-        change_rotations[i] = rotations[i];
+        change_locations[i] = location;
+        change_rotations[i] = rotation;
         teams[i] = spawn_teams[i];
         ids[i] = new_entity_ids[i];
     }
@@ -124,8 +136,8 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     inputs.tables.remove(inputs.removals);
     auto const local_ids{entities_.entity_ids()};
     for (auto const id : inputs.removals) {
-        auto const row{local_rows_.remove(id, local_ids[entities_.num() - 1])};
-        entities_.remove_at_swap(row, 1);
+        auto const row{local_rows_.remove(id, local_ids[entities_.size() - 1])};
+        entities_.unchecked_remove_at_swap(row);
     }
 }
 
