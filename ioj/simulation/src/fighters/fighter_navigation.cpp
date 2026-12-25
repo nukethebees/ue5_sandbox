@@ -1,6 +1,5 @@
 #include "ioj/sim/fighters/fighter_navigation.h"
 
-#include "ioj/column_math.h"
 #include "ioj/sim/collision/trace_hits.h"
 #include "ioj/sim/deterministic_bias.h"
 #include "ioj/trigonometry.h"
@@ -313,7 +312,7 @@ auto choose_navigation_alternative(Vector3f const fighter_location,
             return choices[element];
         }
 
-        auto const hit_location{vector_at(hit_locations, index)};
+        auto const hit_location{hit_locations[index]};
         auto const dx{fighter_location.x() - hit_location.x()};
         auto const dy{fighter_location.y() - hit_location.y()};
         auto const dz{fighter_location.z() - hit_location.z()};

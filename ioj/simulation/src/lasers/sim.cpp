@@ -1,6 +1,5 @@
 #include "ioj/sim/lasers/sim.h"
 
-#include <ioj/column_math.h>
 #include <ioj/parallel_for.h>
 #include <ioj/require.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -99,10 +98,6 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     auto const output{instances_.unchecked_add_uninitialised(n_to_add)};
     auto const output_locations{output.locations()};
     auto const output_rotations{output.rotations()};
-    auto const output_rotations_xs{output_rotations.xs()};
-    auto const output_rotations_ys{output_rotations.ys()};
-    auto const output_rotations_zs{output_rotations.zs()};
-    auto const output_rotations_ws{output_rotations.ws()};
     auto const output_velocities{output.velocities()};
     auto const output_sources{output.sources()};
     auto const output_damages{output.damages()};
@@ -114,10 +109,6 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     auto const requests_speeds{requests.speeds()};
     auto const requests_max_distances{requests.max_distances()};
     auto const requests_rotations{requests.rotations()};
-    auto const requests_rotations_xs{requests_rotations.xs()};
-    auto const requests_rotations_ys{requests_rotations.ys()};
-    auto const requests_rotations_zs{requests_rotations.zs()};
-    auto const requests_rotations_ws{requests_rotations.ws()};
     auto const requests_locations{requests.locations()};
     auto const requests_base_velocities{requests.base_velocities()};
     auto const requests_sources{requests.sources()};
@@ -127,23 +118,15 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     for (std::uint32_t spawn_index{}; spawn_index < n_to_add; ++spawn_index) {
         auto const speed{requests_speeds[spawn_index]};
         auto const lifetime{requests_max_distances[spawn_index] / speed};
-        auto const rotation{Quaternion4f{requests_rotations_xs[spawn_index],
-                                         requests_rotations_ys[spawn_index],
-                                         requests_rotations_zs[spawn_index],
-                                         requests_rotations_ws[spawn_index]}};
+        auto const rotation{requests_rotations[spawn_index]};
         auto const direction{rotate_vector(rotation, Vector3f{1.f, 0.f, 0.f})};
         auto const forward_velocity{direction * speed};
 
-        set_vector(output_locations,
-                   spawn_index,
-                   vector_at(requests_locations, spawn_index) + direction * fixed_spawn_offset);
-        output_rotations_xs[spawn_index] = rotation.x();
-        output_rotations_ys[spawn_index] = rotation.y();
-        output_rotations_zs[spawn_index] = rotation.z();
-        output_rotations_ws[spawn_index] = rotation.w();
-        set_vector(output_velocities,
-                   spawn_index,
-                   vector_at(requests_base_velocities, spawn_index) + forward_velocity);
+        output_locations.set(spawn_index,
+                             requests_locations[spawn_index] + direction * fixed_spawn_offset);
+        output_rotations.set(spawn_index, rotation);
+        output_velocities.set(spawn_index,
+                              requests_base_velocities[spawn_index] + forward_velocity);
         output_sources[spawn_index] = requests_sources[spawn_index];
         output_damages[spawn_index] = requests_damages[spawn_index];
         output_instigator_ids[spawn_index] = requests_instigator_ids[spawn_index];
@@ -206,10 +189,10 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         auto const trace_velocities{velocities.slice(begin, trace_count)};
         auto const ends{output_ends.slice(begin, trace_count)};
         for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
-            auto const start{vector_at(trace_locations, trace_index)};
+            auto const start{trace_locations[trace_index]};
             auto const index{begin + trace_index};
             auto const step{std::min(dt, std::max(0.f, lifetimes[index]))};
-            set_vector(ends, trace_index, start + vector_at(trace_velocities, trace_index) * step);
+            ends.set(trace_index, start + trace_velocities[trace_index] * step);
         }
 
         auto const hits{trace_results.slice(begin, trace_count)};
@@ -249,7 +232,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     for (std::uint32_t laser_index{}; laser_index < n; ++laser_index) {
         auto const element{static_cast<std::size_t>(laser_index)};
         if (!hit_entities[element].is_valid()) {
-            set_vector(output_locations, laser_index, vector_at(trace_ends, laser_index));
+            output_locations.set(laser_index, trace_ends[laser_index]);
             continue;
         }
 
@@ -258,13 +241,13 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         amounts[output] = damages[element];
         instigators[output] = instigator_ids[element];
 
-        auto const velocity{vector_at(velocities, laser_index)};
+        auto const velocity{velocities[laser_index]};
         auto const length_squared{size_squared(velocity)};
         auto const emission_direction{length_squared < safe_normal_tolerance
                                           ? Vector3f{0.f, 0.f, -1.f}
                                           : velocity * (-1.f / std::sqrt(length_squared))};
-        set_vector(impact_locations, output, vector_at(hit_locations, laser_index));
-        set_vector(directions, output, emission_direction);
+        impact_locations.set(output, hit_locations[laser_index]);
+        directions.set(output, emission_direction);
         impact_sources[output] = sources[element];
         ++output;
     }

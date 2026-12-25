@@ -1,6 +1,5 @@
 #include <ioj/sim/mines/mines.h>
 
-#include <ioj/column_math.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 
@@ -27,7 +26,7 @@ void Mines::initialise(std::span<Vector3f const> positions,
     auto const shared_locations{tables.locations(EntityType::Mine)};
     auto const first_row{shared_locations.size() - count};
     for (std::uint32_t i{}; i < count; ++i) {
-        set_vector(shared_locations, first_row + i, positions[i]);
+        shared_locations.set(first_row + i, positions[i]);
     }
 }
 

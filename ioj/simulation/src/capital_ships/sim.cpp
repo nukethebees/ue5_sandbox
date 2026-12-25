@@ -1,6 +1,5 @@
 #include "ioj/sim/capital_ships/sim.h"
 
-#include <ioj/column_math.h>
 #include <ioj/require.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -79,14 +78,6 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
         context.tables.locations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const locations{spawn_data.locations()};
     auto const rotations{spawn_data.rotations()};
-    auto const rotations_xs{rotations.xs()};
-    auto const rotations_ys{rotations.ys()};
-    auto const rotations_zs{rotations.zs()};
-    auto const rotations_ws{rotations.ws()};
-    auto const fixed_xs{fixed.xs()};
-    auto const fixed_ys{fixed.ys()};
-    auto const fixed_zs{fixed.zs()};
-    auto const fixed_ws{fixed.ws()};
 
     require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
     changes.reserve(changes.size() + n_to_add);
@@ -98,14 +89,10 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
     auto const ids{batch.ids()};
 
     for (std::uint32_t i{}; i < n_to_add; ++i) {
-        auto const location{vector_at(locations, i)};
-        auto const rotation{
-            Quaternion4f{rotations_xs[i], rotations_ys[i], rotations_zs[i], rotations_ws[i]}};
-        set_vector(stationary, i, location);
-        fixed_xs[i] = rotation.x();
-        fixed_ys[i] = rotation.y();
-        fixed_zs[i] = rotation.z();
-        fixed_ws[i] = rotation.w();
+        auto const location{locations[i]};
+        auto const rotation{rotations[i]};
+        stationary.set(i, location);
+        fixed.set(i, rotation);
         kinds[i] = EntityFrameChangeKind::Spawn;
         change_locations[i] = location;
         change_rotations[i] = rotation;

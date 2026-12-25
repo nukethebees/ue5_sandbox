@@ -1,6 +1,5 @@
 #include <ioj/sim/missiles/missiles.h>
 
-#include <ioj/column_math.h>
 #include <ioj/duration.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/damage_queue.h>
@@ -46,19 +45,12 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const motion_rows{tables.motion(EntityType::Missile).slice(first, count)};
     auto const locations{motion_rows.locations()};
     auto const speeds{motion_rows.velocities()};
-    auto const orientations_xs{orientations.xs()};
-    auto const orientations_ys{orientations.ys()};
-    auto const orientations_zs{orientations.zs()};
-    auto const orientations_ws{orientations.ws()};
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const heading{vector_at(headings, i)};
+        auto const heading{headings[i]};
         auto const rotation{quaternion_from_forward(heading)};
-        set_vector(locations, i, vector_at(origins, i));
-        set_vector(speeds, i, heading * speed_.get());
-        orientations_xs[i] = rotation.x();
-        orientations_ys[i] = rotation.y();
-        orientations_zs[i] = rotation.z();
-        orientations_ws[i] = rotation.w();
+        locations.set(i, origins[i]);
+        speeds.set(i, heading * speed_.get());
+        orientations.set(i, rotation);
         instigators[i] = sources[i];
         ticks[i] = lifetime_;
     }

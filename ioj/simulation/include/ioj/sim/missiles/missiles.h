@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/column_math.h>
 #include <ioj/constrained_numbers.h>
 #include <ioj/settings/ordnance.h>
 #include <ioj/sim/entities/entity_row_lookup.h>
@@ -28,8 +27,8 @@ class Missiles {
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.reserve(launches_.size() + 1);
         auto const request{launches_.unchecked_add_uninitialised()};
-        set_vector(request.origins(), 0, origin);
-        set_vector(request.directions(), 0, direction);
+        request.origins().set(0, origin);
+        request.directions().set(0, direction);
         request.instigator_ids()[0] = instigator;
     }
     void expire(DamageQueue& damage);

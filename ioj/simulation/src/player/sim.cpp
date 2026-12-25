@@ -1,6 +1,5 @@
 #include "ioj/sim/player/sim.h"
 
-#include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/rotator_math.h>
@@ -68,13 +67,10 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     tables.append(type, unique_entity_id.index(), 1, spawn.health.health);
 
     auto const motion{tables.motion(type)};
-    set_vector(motion.locations(), 0, spawn.transform.location);
-    set_vector(motion.velocities(), 0, Vector3f{});
+    motion.locations().set(0, spawn.transform.location);
+    motion.velocities().set(0, Vector3f{});
     auto const orientations{tables.orientations(type)};
-    orientations.xs()[0] = spawn.transform.rotation.x();
-    orientations.ys()[0] = spawn.transform.rotation.y();
-    orientations.zs()[0] = spawn.transform.rotation.z();
-    orientations.ws()[0] = spawn.transform.rotation.w();
+    orientations.set(0, spawn.transform.rotation);
 
     resources_.thrust_energy = config_.thrust_energy_max;
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
@@ -123,12 +119,9 @@ void Sim::prepare_tick(float const dt) {
 void Sim::think(float const dt, EntityTables const& tables, PlayerEvents& events) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
     constexpr auto type{EntityType::PlayerShip};
-    auto const velocity{vector_at(tables.motion(type).velocities(), 0)};
+    auto const velocity{tables.motion(type).velocities()[0]};
     auto const orientations{tables.orientations(type)};
-    auto const forward{rotate_vector(
-        Quaternion4f{
-            orientations.xs()[0], orientations.ys()[0], orientations.zs()[0], orientations.ws()[0]},
-        Vector3f{1.f, 0.f, 0.f})};
+    auto const forward{rotate_vector(orientations[0], Vector3f{1.f, 0.f, 0.f})};
     auto const speed{dot(velocity, forward)};
 
     apply_inputs(speed, events);
@@ -199,11 +192,8 @@ void Sim::retire(EntityTables& tables, std::span<EntityId const> removals) {
     auto const motion{tables.motion(type)};
     auto const orientations{tables.orientations(type)};
     presentation_.final_transform = {
-        Quaternion4f{
-            orientations.xs()[0], orientations.ys()[0], orientations.zs()[0], orientations.ws()[0]},
-        vector_at(motion.locations(), 0),
-        presentation_.spawn_scale};
-    presentation_.final_velocity = vector_at(motion.velocities(), 0);
+        orientations[0], motion.locations()[0], presentation_.spawn_scale};
+    presentation_.final_velocity = motion.velocities()[0];
     tables.remove(removals);
 }
 
@@ -228,12 +218,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto const dt{inputs.dt};
     auto const motion{inputs.tables.motion(type)};
     auto const orientations{inputs.tables.orientations(type)};
-    auto velocity{vector_at(motion.velocities(), 0)};
-    Transform3f world{
-        Quaternion4f{
-            orientations.xs()[0], orientations.ys()[0], orientations.zs()[0], orientations.ws()[0]},
-        vector_at(motion.locations(), 0),
-        presentation_.spawn_scale};
+    auto velocity{motion.velocities()[0]};
+    Transform3f world{orientations[0], motion.locations()[0], presentation_.spawn_scale};
 
     auto const pitch{static_cast<double>(flight_intent_.pitch * config_.turn_rate) * dt};
     auto const yaw{static_cast<double>(flight_intent_.yaw * config_.turn_rate) * dt};
@@ -273,12 +259,9 @@ void Sim::apply_movement(ActionInputs const inputs) {
 
     velocity = forward * std::min(size(velocity), limit);
     world.location += velocity * dt;
-    set_vector(motion.locations(), 0, world.location);
-    set_vector(motion.velocities(), 0, velocity);
-    orientations.xs()[0] = world.rotation.x();
-    orientations.ys()[0] = world.rotation.y();
-    orientations.zs()[0] = world.rotation.z();
-    orientations.ws()[0] = world.rotation.w();
+    motion.locations().set(0, world.location);
+    motion.velocities().set(0, velocity);
+    orientations.set(0, world.rotation);
 
     if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
         missile_cooldown_ == 0) {
@@ -422,22 +405,15 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
     auto const laser_columns{inputs.laser_simulation.append_spawn_requests(laser_count)};
     auto const locations{laser_columns.locations()};
     auto const rotations{laser_columns.rotations()};
-    auto const rotations_xs{rotations.xs()};
-    auto const rotations_ys{rotations.ys()};
-    auto const rotations_zs{rotations.zs()};
-    auto const rotations_ws{rotations.ws()};
     auto const base_velocities{laser_columns.base_velocities()};
 
     // Rotation can put the sockets inside the player's world AABB.
     constexpr float laser_clearance_cm{150.f};
     for (std::uint32_t i{}; i < laser_count; ++i) {
         auto const& socket{fire_points[i]};
-        set_vector(locations, i, Vector3f{socket.location} + socket.forward() * laser_clearance_cm);
-        rotations_xs[i] = socket.rotation.x();
-        rotations_ys[i] = socket.rotation.y();
-        rotations_zs[i] = socket.rotation.z();
-        rotations_ws[i] = socket.rotation.w();
-        set_vector(base_velocities, i, velocity);
+        locations.set(i, Vector3f{socket.location} + socket.forward() * laser_clearance_cm);
+        rotations.set(i, socket.rotation);
+        base_velocities.set(i, velocity);
     }
 
     std::ranges::fill(laser_columns.damages(), config_.laser.damage);
