@@ -8,6 +8,7 @@
 #include <ioj/sim/time/sim_clock.h>
 
 #include <algorithm>
+#include <cstdint>
 
 namespace ioj::sim {
 Missiles::Missiles(std::pmr::memory_resource& memory,
@@ -57,7 +58,7 @@ void Missiles::expire(DamageQueue& damage) {
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     auto const ticks{rows.remaining_ticks()};
-    auto const count{rows.num()};
+    auto const count{rows.size()};
     for (std::uint32_t i{}; i < count; ++i) {
         if (--ticks[i] == TickCount{}) {
             damage.add(ids[i], 1, {});

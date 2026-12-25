@@ -203,9 +203,13 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const trace_hits{hit_storage.const_view()};
     auto const hit_entities{trace_hits.entities()};
     auto const hit_locations{trace_hits.locations().resolve()};
-    auto const hit_count{
-        static_cast<std::uint32_t>(std::ranges::count_if(hit_entities, &EntityId::is_valid))};
-    inputs.damage_queue.reserve_additional(hit_count);
+    auto const valid_hits{std::ranges::count_if(hit_entities, &EntityId::is_valid)};
+    auto const damage{
+        inputs.damage_queue.append_uninitialised(static_cast<std::size_t>(valid_hits))};
+    auto const hit_count{damage.size()};
+    auto const recipients{damage.damaged_entities()};
+    auto const amounts{damage.damage_amounts()};
+    auto const instigators{damage.instigators()};
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
     inputs.impacts.reserve(inputs.impacts.num() + hit_count);
     auto const damages{instances.damages()};
@@ -217,6 +221,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const output_locations{writable.locations().resolve()};
 
     constexpr float safe_normal_tolerance{1.e-8f};
+    std::uint32_t output{};
     for (std::uint32_t laser_index{}; laser_index < n; ++laser_index) {
         auto const element{static_cast<std::size_t>(laser_index)};
         if (!hit_entities[element].is_valid()) {
@@ -225,7 +230,10 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         }
 
         remaining[element] = 0.f;
-        inputs.damage_queue.add(hit_entities[element], damages[element], instigator_ids[element]);
+        recipients[output] = hit_entities[element];
+        amounts[output] = damages[element];
+        instigators[output] = instigator_ids[element];
+        ++output;
 
         auto const velocity{vector_at(velocities, laser_index)};
         auto const length_squared{size_squared(velocity)};
