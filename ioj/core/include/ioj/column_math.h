@@ -12,7 +12,7 @@ concept VectorColumns = requires(View const& view) {
     view.xs();
     view.ys();
     view.zs();
-    view.num();
+    view.size();
 };
 
 template <VectorColumns View>
@@ -38,6 +38,7 @@ template <typename View>
         view.pitches();
         view.yaws();
         view.rolls();
+        view.size();
     }
 auto rotation_at(View const& view, std::uint32_t const index) -> Rotator3f {
     return {view.pitches()[index], view.yaws()[index], view.rolls()[index]};
@@ -48,6 +49,7 @@ template <typename View>
         view.pitches();
         view.yaws();
         view.rolls();
+        view.size();
     }
 void set_rotation(View&& view, std::uint32_t const index, Rotator3f const value) {
     view.pitches()[index] = value.pitch;
