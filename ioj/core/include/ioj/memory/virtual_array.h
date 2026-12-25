@@ -66,15 +66,12 @@ class VirtualArray {
 
     template <typename... Args>
     auto emplace_back(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args...>) -> T& {
-        auto const index{size_};
-        if (index == capacity_) [[unlikely]] {
-            require(index < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
-            grow(index + 1);
+        if (size_ == capacity_) [[unlikely]] {
+            require(size_ < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
+            grow(size_ + 1);
         }
 
-        auto* const element{std::construct_at(data() + index, std::forward<Args>(args)...)};
-        size_ = index + 1;
-        return *element;
+        return unchecked_emplace_back(std::forward<Args>(args)...);
     }
 
     void push_back(T const& value) noexcept(std::is_nothrow_copy_constructible_v<T>) {
@@ -82,6 +79,26 @@ class VirtualArray {
     }
     void push_back(T&& value) noexcept(std::is_nothrow_move_constructible_v<T>) {
         emplace_back(std::move(value));
+    }
+
+    // Unchecked insertion requires size() < capacity().
+    template <typename... Args>
+    auto
+        unchecked_emplace_back(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args...>)
+            -> T& {
+        assert(size_ < capacity_);
+
+        auto const index{size_};
+        auto* const element{std::construct_at(data() + index, std::forward<Args>(args)...)};
+        size_ = index + 1;
+        return *element;
+    }
+
+    void unchecked_push_back(T const& value) noexcept(std::is_nothrow_copy_constructible_v<T>) {
+        unchecked_emplace_back(value);
+    }
+    void unchecked_push_back(T&& value) noexcept(std::is_nothrow_move_constructible_v<T>) {
+        unchecked_emplace_back(std::move(value));
     }
 
     auto data() noexcept -> T* { return reinterpret_cast<T*>(region_.data()); }
