@@ -1,5 +1,6 @@
 #include <ioj/sim/expressions/condition_manager.h>
 
+#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
@@ -343,9 +344,13 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
         }
     }
 
-    Vectors3f positions{inputs.scratch};
-    positions.add_uninitialised(live_count);
-    auto const output{positions.view().resolve()};
+    FrameArray<float> xs{&inputs.scratch};
+    FrameArray<float> ys{&inputs.scratch};
+    FrameArray<float> zs{&inputs.scratch};
+    xs.set_num(live_count);
+    ys.set_num(live_count);
+    zs.set_num(live_count);
+    Vectors3f::View<false> const output{live_count, xs.data(), ys.data(), zs.data()};
 
     EntityQueryScratch query{&inputs.scratch};
     gather_motion(inputs.tables, query.prepare({ids.data(), live_count}), output);
@@ -353,7 +358,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     for (std::uint32_t row{}; row < live_count; ++row) {
         auto const leaf{live_leaves[row]};
         auto const data{leaves.data_handles[leaf].index()};
-        auto const position{output[row]};
+        auto const position{vector_at(output, row)};
         auto const target{leaves.positions[data]};
 
         if (size_squared(position - target) <= leaves.radius_squared[data]) {
