@@ -280,6 +280,27 @@ flowchart TD
 * Observe queued pause for one advance before resume.
 * One presentation frame may follow multiple fixed ticks.
 
+### Damage and frame events
+
+| Owner | Table | Maximum rows | Virtual reservation |
+| --- | --- | ---: | ---: |
+| `DamageQueue` | `DirectDamageEvents` | 4,294,967,295 | 48 GiB + 128 KiB |
+| `SimulationFrameEvents` | `EntityDeathInfo` | 1,300,001 | 26.1875 MiB |
+| `SimulationFrameEvents` | Capital `EntityFrameChanges` | 400,000 | 13.1875 MiB |
+| `SimulationFrameEvents` | Turret `EntityFrameChanges` | 400,000 | 13.1875 MiB |
+| `SimulationFrameEvents` | `LaserHitDetails` | 4,294,967,295 | 104 GiB + 384 KiB |
+
+Each simulation reserves **163,264,397,312 bytes (152.0518 GiB)** of virtual address space
+for these tables, including column padding and 64 KiB rounding. All start empty with zero
+committed rows and zero growth increment. Checked appends commit pages on demand.
+Resets retain capacity. Each lifetime ID can produce one death and, for capitals and
+turrets, one spawn and one removal.
+
+`LevelSim` clears frame events after initial setup and at the start of every outer advance,
+including paused and stopped advances. The base tick is the completed tick count at that point.
+Each completed tick adds the cumulative exclusive ends of deaths, impacts, capital changes,
+turret changes and explosions. Tick counts, explosions and player events use PMR storage.
+
 ## Missiles and mines
 
 ```mermaid
@@ -287,17 +308,21 @@ flowchart TD
     Launcher[Launch request] -->|next tick| Move[Integrate straight-line missile motion]
     Move --> Overlap[Check every indexed entity for overlaps each tick]
     Overlap --> Contact[One hit per distinct overlapping entity]
-    Contact --> Queue[Damage queue]
+    Contact --> Queue["DamageQueue<br/>Keep insertion order and repeated recipients"]
     Laser[Laser hit] --> Queue
+    Laser --> Impacts[Frame impacts]
     Expiry[120 seconds in simulation ticks] --> Queue
     Queue --> Damage[Traverse queued events once and apply positive damage to live entities]
     Damage -->|lethal hit| Death[Record death immediately in the ledger and frame events]
     Death -->|missile or mine destroyed| Pending[Queue blast]
     Death -->|capital destroyed| Effect[Visual effect only]
     Death --> Conditions[Evaluate conditions before retirement]
-    Conditions --> Commit[Retire dead entities in ResolutionCommit]
+    Conditions -->|capital or turret| Changes[Record frame removals]
+    Changes --> Commit[Retire dead entities in ResolutionCommit]
+    Conditions -->|other types| Commit
+    Commit --> Reset[Reset damage queue after tick completion]
     Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
-    Blast --> Queue
+    Blast -->|each intersection| Queue
     Blast --> Effect
 ```
 
