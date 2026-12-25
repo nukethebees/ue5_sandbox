@@ -11,19 +11,21 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     EXPECT_EQ(ledger.count_alive(), 0);
 
     EntityId killer;
-    ledger.record_spawns(indexes.teams(), EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
+    ledger.record_spawns(indexes.teams(), EntityType::Turret, Team::Green, {&killer, 1});
     EXPECT_EQ(ledger.kills(killer), 0);
+
     EntityId first_victim;
     ledger.record_spawns(
-        indexes.teams(), EntityType::CapitalShip, Team::Yellow, Health{1}, {&first_victim, 1});
+        indexes.teams(), EntityType::CapitalShip, Team::Yellow, {&first_victim, 1});
+    EXPECT_EQ(ledger.count_alive(), 2);
 
     EntityDeathInfo deaths;
     ledger.record_death(indexes.teams(), first_victim, killer, {1.f, 2.f, 3.f}, SimTick{4}, deaths);
     ledger.record_death(indexes.teams(), killer, {}, {}, SimTick{4}, deaths);
 
     EntityId second_victim;
-    ledger.record_spawns(
-        indexes.teams(), EntityType::Fighter, Team::Blue, Health{1}, {&second_victim, 1});
+    ledger.record_spawns(indexes.teams(), EntityType::Fighter, Team::Blue, {&second_victim, 1});
+    EXPECT_EQ(ledger.count_alive(), 1);
     ledger.record_death(indexes.teams(), second_victim, killer, {}, SimTick{6}, deaths);
 
     EXPECT_EQ(ledger.kills(killer), 2u);

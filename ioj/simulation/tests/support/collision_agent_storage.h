@@ -4,9 +4,9 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/health_type.h>
 
 namespace ioj::sim::tests {
 struct CollisionAgentStorage {
@@ -15,12 +15,10 @@ struct CollisionAgentStorage {
                Rotator3f rotation = {},
                Health::value_type health_value = 100,
                Team team = Team::Blue) -> EntityId {
-        Health const health{health_value};
         EntityId id;
-        ledger.record_spawns(entity_tables.teams(), type, team, health, {&id, 1});
-        entity_tables.append(type, id.index(), 1);
+        ledger.record_spawns(entity_tables.teams(), type, team, {&id, 1});
+        entity_tables.append(type, id.index(), 1, Health{health_value});
 
-        entity_tables.healths()[team_agent_index(id)] = health;
         set_location(id, location);
         orient(id, rotation);
         return id;
