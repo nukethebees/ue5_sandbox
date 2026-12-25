@@ -37,7 +37,6 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.phase_memory_capacity_bytes,
       }
     , frame_events_{memory_manager_.level_memory()}
-    , entity_ledger_{memory_manager_.level_memory()}
     , damage_queue_{memory_manager_.level_memory()}
     , explosions_{memory_manager_.level_memory()}
     , missiles_{memory_manager_.level_memory(), data.missiles, clock_}
@@ -447,7 +446,6 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
     auto const ids{events.damaged_entities()};
     auto const amounts{events.damage_amounts()};
     auto const instigators{events.instigators()};
-    auto const states{entity_ledger_.history().life_state()};
     auto const rows{entity_tables_.rows()};
     auto& healths{entity_tables_.healths()};
     auto const count{events.num()};
@@ -460,9 +458,12 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
 
         auto const id{ids[i]};
         assert(is_entity_identity_offset(id));
-        auto const index{entity_ledger_.history_index(id)};
-        if (index == EntityLedger::invalid_history_index ||
-            rows[index] == EntityTables::missing_row || states[index] != LifeState::Alive) {
+        if (!entity_ledger_.is_valid_unique_id(id)) {
+            continue;
+        }
+
+        auto const row{rows[entity_identity_offsets[id.entity_type()] + id.index()]};
+        if (row == EntityTables::missing_row || entity_ledger_.life_state(id) != LifeState::Alive) {
             continue;
         }
 
@@ -474,7 +475,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
             }
         }
 
-        record_death(id, instigators[i], rows[index]);
+        record_death(id, instigators[i], row);
     }
 }
 

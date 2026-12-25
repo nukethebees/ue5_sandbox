@@ -5,6 +5,7 @@
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -69,14 +70,6 @@ auto expression_order(levels::LogicPayloadStore const& payloads,
     }
 
     return order;
-}
-}
-
-namespace expr_evaluation_detail {
-auto destroyed(EntityId const id,
-               EntityLedger const& ledger,
-               std::span<LifeState const> const life_states) -> bool {
-    return life_states[ledger.history_index(id)] != LifeState::Alive;
 }
 }
 
@@ -287,13 +280,12 @@ void ConditionManager::evaluate_leaves(ExprEvaluationContext const& inputs) {
 void ConditionManager::evaluate_destroyed(std::span<LeafIndex const> const run,
                                           ExprEvaluationContext const& inputs) {
     auto const& leaves{leaves_};
-    auto const life_states{inputs.ledger.history().life_state()};
 
     for (auto const leaf : run) {
         auto const data{leaves.data_handles[leaf].index()};
         auto const id{inputs.entities[leaves.destroyed_entities[data].index()]};
 
-        if (id.is_valid() && expr_evaluation_detail::destroyed(id, inputs.ledger, life_states)) {
+        if (id.is_valid() && inputs.ledger.life_state(id) != LifeState::Alive) {
             leaves_.results[leaf] = true;
         }
     }
@@ -330,7 +322,6 @@ void ConditionManager::evaluate_kills(std::span<LeafIndex const> const run,
 void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> const run,
                                                  ExprEvaluationContext const& inputs) {
     auto const& leaves{leaves_};
-    auto const life_states{inputs.ledger.history().life_state()};
 
     FrameArray<EntityId> ids{&inputs.scratch};
     FrameArray<LeafIndex> live_leaves{&inputs.scratch};
@@ -346,7 +337,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
             continue;
         }
 
-        if (!expr_evaluation_detail::destroyed(id, inputs.ledger, life_states)) {
+        if (inputs.ledger.life_state(id) == LifeState::Alive) {
             ids[live_count] = id;
             live_leaves[live_count++] = leaf;
         }

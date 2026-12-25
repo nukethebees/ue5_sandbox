@@ -3,6 +3,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/tasks/executor_table.h>
@@ -74,10 +75,7 @@ void TaskManager::finish_task(Team const team, EntityId const entity) {
 }
 void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) {
     constexpr auto type{EntityType::Fighter};
-    auto const offset{entity_identity_offsets[type]};
-    auto const issued{ledger.issued_counts()[type]};
-    auto const history{ledger.history()};
-    auto const life_states{history.life_state().subspan(offset, issued)};
+    auto const life_states{ledger.history(type).life_state()};
 
     for (auto const team : EnumTraits<Team>::values) {
         auto& free{free_entities_[team, type]};
@@ -97,7 +95,6 @@ void collect_live_targets(ExprHandle const condition,
                           std::pmr::vector<ExprHandle>& visited_exprs,
                           std::pmr::vector<EntityId>& targets) {
     auto const& ledger{ctx.level.entity_ledger()};
-    auto const life_states{ledger.history().life_state()};
     pending_exprs.clear();
     visited_exprs.clear();
     targets.clear();
@@ -147,8 +144,7 @@ void collect_live_targets(ExprHandle const condition,
                     break;
                 }
 
-                auto const row{ledger.history_index(target)};
-                if (life_states[row] != LifeState::Alive) {
+                if (ledger.life_state(target) != LifeState::Alive) {
                     break;
                 }
 
@@ -278,14 +274,13 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
 
     // Assign free entities by team.
     auto const& ledger{ctx.level.entity_ledger()};
-    auto const life_states{ledger.history().life_state()};
     for (auto const team : EnumTraits<Team>::values) {
         auto& team_tasks{active_tasks_[team]};
 
         // Retire tasks whose targets died since discovery.
         std::erase_if(team_tasks, [&](TaskId const task) {
             auto const target{instruction(first_instruction(task)).kill()};
-            return life_states[ledger.history_index(target)] != LifeState::Alive;
+            return ledger.life_state(target) != LifeState::Alive;
         });
 
         if (team_tasks.empty()) {
