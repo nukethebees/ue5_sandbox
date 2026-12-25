@@ -25,6 +25,8 @@ using ioj::to_serialized_string;
 using ioj::to_string;
 inline constexpr std::array<EntityType, 4ULL> entity_type_team_agent_values{
     EntityType::PlayerShip, EntityType::Turret, EntityType::CapitalShip, EntityType::Fighter};
+inline constexpr EnumeratorRange<EntityType> entity_type_team_agent_range{EntityType::PlayerShip,
+                                                                          EntityType::Fighter};
 [[nodiscard]] constexpr bool is_team_agent(EntityType const value) noexcept {
     return value <= EntityType::Fighter;
 }
