@@ -18,6 +18,27 @@ auto round_up_pages(VirtualRegion::PageCount const pages) noexcept -> VirtualReg
 }
 }
 
+auto reserve_bytes(std::size_t const bytes) noexcept -> std::byte* {
+    auto* const reservation{VirtualAlloc2(
+        nullptr, nullptr, bytes, MEM_RESERVE | MEM_64K_PAGES, PAGE_NOACCESS, nullptr, 0)};
+    require(reservation != nullptr, "Virtual memory reservation failed");
+
+    // Start the array lifetime without touching uncommitted pages.
+    return ::new (reservation) std::byte[bytes];
+}
+
+void commit_bytes(std::byte* const start, std::size_t const bytes) noexcept {
+    auto* const committed{VirtualAlloc2(
+        nullptr, start, bytes, MEM_COMMIT | MEM_64K_PAGES, PAGE_READWRITE, nullptr, 0)};
+    require(committed != nullptr, "Virtual memory commitment failed");
+}
+
+void release_bytes(std::byte* const base) noexcept {
+    if (base != nullptr) {
+        VirtualFree(base, 0, MEM_RELEASE);
+    }
+}
+
 VirtualRegion::VirtualRegion() noexcept
     : capacity_pages_{static_cast<PageCount>((1u << 30) / os_page_size)} {}
 
@@ -55,46 +76,26 @@ auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
         return false;
     }
 
-    return unchecked_ensure_committed(static_cast<PageCount>(pages));
+    unchecked_ensure_committed(static_cast<PageCount>(pages));
+    return true;
 }
 
-auto VirtualRegion::unchecked_ensure_committed(PageCount const pages) noexcept -> bool {
+void VirtualRegion::unchecked_ensure_committed(PageCount const pages) noexcept {
     assert(committed_pages_ < pages);
     assert(pages <= capacity_pages_);
 
     auto const rounded_pages{round_up_pages(pages)};
     if (base_ == nullptr) {
-        auto const reserved_bytes{capacity_pages_ * os_page_size};
-        auto* const reservation{VirtualAlloc2(nullptr,
-                                              nullptr,
-                                              reserved_bytes,
-                                              MEM_RESERVE | MEM_64K_PAGES,
-                                              PAGE_NOACCESS,
-                                              nullptr,
-                                              0)};
-        if (reservation == nullptr) [[unlikely]] {
-            return false;
-        }
-
-        // Start the array lifetime without touching uncommitted pages.
-        base_ = ::new (reservation) std::byte[reserved_bytes];
+        base_ = reserve_bytes(capacity_pages_ * os_page_size);
     }
 
     auto* const start{base_ + committed_pages_ * os_page_size};
     auto const bytes{(rounded_pages - committed_pages_) * os_page_size};
-    if (VirtualAlloc2(
-            nullptr, start, bytes, MEM_COMMIT | MEM_64K_PAGES, PAGE_READWRITE, nullptr, 0) ==
-        nullptr) [[unlikely]] {
-        return false;
-    }
-
+    commit_bytes(start, bytes);
     committed_pages_ = rounded_pages;
-    return true;
 }
 
 void VirtualRegion::release() noexcept {
-    if (base_ != nullptr) {
-        VirtualFree(base_, 0, MEM_RELEASE);
-    }
+    release_bytes(base_);
 }
 }

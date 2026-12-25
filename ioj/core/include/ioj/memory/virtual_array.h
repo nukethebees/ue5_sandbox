@@ -202,7 +202,7 @@ class VirtualArray {
         assert(element_count <= max_size());
 
         auto const pages{required_pages(element_count)};
-        require(region_.unchecked_ensure_committed(pages), "Failed to commit VirtualArray pages");
+        region_.unchecked_ensure_committed(pages);
 
         capacity_ = element_capacity(region_.committed_pages() * os_page_size);
     }
