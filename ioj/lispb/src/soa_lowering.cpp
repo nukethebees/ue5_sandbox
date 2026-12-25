@@ -8,6 +8,7 @@
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_exception_kind.h>
+#include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
@@ -28,7 +29,6 @@
 
 #include <array>
 #include <cstddef>
-#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -73,7 +73,7 @@ class SoaLowering : public CppIRBuilder {
         NodeListBuilder members;
         members.add(view(projections, columns));
         members.add(constructor(owner));
-        members.add(special_members(ctx.ir, owner));
+        members.append(special_members(ctx.ir, owner));
         for (auto const field : {"size", "capacity", "max_size"}) {
             members.add(row_count(field));
         }
@@ -165,7 +165,9 @@ class SoaLowering : public CppIRBuilder {
 
     auto element_type(CppTypeId type) -> CppTypeId {
         return template_type(intern_type("std::conditional_t", {store_text("type_traits")}),
-                             {intern_type("ReadOnly"), decorate_type(type, "", " const"), type});
+                             {named("ReadOnly"),
+                              type_reference(decorate_type(type, "", " const")),
+                              type_reference(type)});
     }
 
     auto span_accessor(std::string const& column, PhysicalColumn const& leaf) -> NodeId {
@@ -181,7 +183,7 @@ class SoaLowering : public CppIRBuilder {
     auto nested_view(std::string const& column,
                      CppTypeId table,
                      std::span<PhysicalColumn const> leaves) -> NodeId {
-        auto const result{template_type(nested_type(table, "View"), {intern_type("ReadOnly")})};
+        auto const result{template_type(nested_type(table, "View"), {named("ReadOnly")})};
         std::vector<Syntax> arguments{named("size_")};
         for (auto const& leaf : leaves) {
             arguments.push_back(named(leaf.field));
@@ -194,12 +196,16 @@ class SoaLowering : public CppIRBuilder {
     auto view(NodeListBuilder& projections, std::span<PhysicalColumn const> columns) -> NodeId {
         NodeListBuilder members;
         members.add(row_count("size"));
+        auto const remaining{binary(BinaryOperator::Subtract, named("size_"), named("first"))};
+        auto const in_bounds{
+            binary(BinaryOperator::LogicalAnd,
+                   binary(BinaryOperator::LessEqual, named("first"), named("size_")),
+                   binary(BinaryOperator::LessEqual, named("count"), remaining))};
         members.add(
             operation("slice",
                       intern_type("View"),
                       {parameter(std_types().u32, "first"), parameter(std_types().u32, "count")},
-                      {raw(R"(assert(first <= size_ && count <= size_ - first);
-auto const& [rows, ...columns]{*this};
+                      {assertion(in_bounds), raw(R"(auto const& [rows, ...columns]{*this};
 return {count, (columns + first)...};)")},
                       FunctionReceiver::const_));
         members.append(projections.build());
@@ -254,24 +260,46 @@ return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, colu
              .exception_kind = FunctionExceptionKind::noexcept_});
     }
 
-    auto special_members(CppIR& ir, std::string const& owner) -> NodeId {
-        auto const node{raw(std::format(R"(~{0}() noexcept {{ ioj::memory::release_bytes(base_); }}
+    auto special_members(CppIR& ir, std::string const& owner) -> Nodes {
+        auto const destructor{
+            raw("~" + owner + "() noexcept { ioj::memory::release_bytes(base_); }")};
+        ir.set_scope_bindings(destructor, {});
 
-{0}({0} const&) = delete;
-auto operator=({0} const&) -> {0}& = delete;
+        auto const type{named_type(owner, NameOrigin::enclosing)};
+        auto const reference{decorate_type(type, "", "&")};
+        auto const copy_source{decorate_type(type, "", " const&")};
+        auto const move_source{decorate_type(type, "", "&&")};
+        auto const release{named_type("ioj::memory::release_bytes",
+                                      NameOrigin::global,
+                                      {store_text("ioj/memory/virtual_region.h")})};
+        auto const distinct{binary(BinaryOperator::NotEqual,
+                                   named("this"),
+                                   unary(UnaryOperator::AddressOf, named("other")))};
+        auto const transfer{call(name("take_storage"), {named("other")})};
 
-{0}({0}&& other) noexcept {{ take_storage(other); }}
-auto operator=({0}&& other) noexcept -> {0}& {{
-    if (this != &other) {{
-        ioj::memory::release_bytes(base_);
-        take_storage(other);
-    }}
-
-    return *this;
-}})",
-                                        owner))};
-        ir.set_scope_bindings(node, {});
-        return node;
+        return {
+            destructor,
+            add_function({.name = name(owner),
+                          .kind = FunctionKind::constructor,
+                          .parameters = {parameter(copy_source)},
+                          .implementation = {.kind = FunctionImplementationKind::deleted}}),
+            add_function({.name = name("operator="),
+                          .return_type = reference,
+                          .parameters = {parameter(copy_source)},
+                          .implementation = {.kind = FunctionImplementationKind::deleted}}),
+            add_function({.name = name(owner),
+                          .kind = FunctionKind::constructor,
+                          .parameters = {parameter(move_source, "other")},
+                          .implementation = {.body = {expr_stmt(transfer)}},
+                          .exception_kind = FunctionExceptionKind::noexcept_}),
+            operation("operator=",
+                      reference,
+                      {parameter(move_source, "other")},
+                      {if_stmt(distinct,
+                               save_nodes({expr_stmt(call(release, {named("base_")})),
+                                           expr_stmt(transfer)})),
+                       return_stmt(unary(UnaryOperator::Dereference, named("this")))}),
+        };
     }
 
     auto take_storage() -> NodeId {
@@ -444,40 +472,41 @@ View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
     }
 
     auto append_rows() -> NodeId {
-        return operation("append_rows",
-                         intern_type("View<false>"),
-                         {parameter(std_types().u32, "count")},
-                         {raw(R"(assert(count <= capacity_ - size_);
-auto const first{size_};
-auto& [base, rows, committed, limit, growth, ...columns]{*this};
-if (count != 0) {
-    template for (auto* column : {columns...}) {
-        if constexpr (Defaulted) {
-            std::uninitialized_value_construct_n(column + first, count);
-        } else {
-            std::uninitialized_default_construct_n(column + first, count);
-        }
+        auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("size_"))};
+        auto const construct{raw(R"(template for (auto* column : {columns...}) {
+    if constexpr (Defaulted) {
+        std::uninitialized_value_construct_n(column + first, count);
+    } else {
+        std::uninitialized_default_construct_n(column + first, count);
     }
+})")};
+        auto const increment{
+            expr_stmt(binary(BinaryOperator::AddAssign, named("rows"), named("count")))};
 
-    rows += count;
-}
-
-return {count, (columns + first)...};)")},
+        return operation("append_rows",
+                         template_type(intern_type("View"), {literal(false)}),
+                         {parameter(std_types().u32, "count")},
+                         {assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
+                          variable("auto const", "first", named("size_")),
+                          raw("auto& [base, rows, committed, limit, growth, ...columns]{*this};"),
+                          if_stmt(binary(BinaryOperator::NotEqual, named("count"), literal(0)),
+                                  save_nodes({construct, increment})),
+                          raw("return {count, (columns + first)...};")},
                          FunctionReceiver::unqualified,
                          template_declaration({value_template_parameter(std_types().bool_,
                                                                         store_text("Defaulted"))}));
     }
 
     auto remove_at_swap() -> NodeId {
-        return operation("unchecked_remove_at_swap",
-                         std_types().void_,
-                         {parameter("this auto&", "self"), parameter(std_types().u32, "index")},
-                         {raw(R"(auto& [base, rows, committed, limit, growth, ...columns]{self};
-assert(index < rows);
-auto const last{--rows};
-if (index != last) {
-    ((columns[index] = columns[last]), ...);
-})")});
+        return operation(
+            "unchecked_remove_at_swap",
+            std_types().void_,
+            {parameter("this auto&", "self"), parameter(std_types().u32, "index")},
+            {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
+             assertion(binary(BinaryOperator::Less, named("index"), named("rows"))),
+             variable("auto const", "last", unary(UnaryOperator::PrefixDecrement, named("rows"))),
+             if_stmt(binary(BinaryOperator::NotEqual, named("index"), named("last")),
+                     save_nodes({raw("((columns[index] = columns[last]), ...);")}))});
     }
 };
 
