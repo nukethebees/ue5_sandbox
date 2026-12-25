@@ -327,6 +327,12 @@ class CppIRBuilder {
         return ir_.binary(operation, left, right);
     }
 
+    Expr size_of(CppTypeId type) { return ir_.size_of(type); }
+
+    Expr size_of(Expr operand) { return ir_.size_of(operand); }
+
+    Expr align_of(CppTypeId type) { return ir_.align_of(type); }
+
     Syntax type_reference(CppTypeId type) { return ir_.type_reference(type); }
 
     CppTypeId decltype_type(Expr operand) { return ir_.decltype_type(operand); }

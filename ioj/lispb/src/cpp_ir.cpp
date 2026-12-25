@@ -565,6 +565,27 @@ auto CppIR::binary(BinaryOperator operation, Expr left, Expr right) -> Expr {
     return dependent_expression(result);
 }
 
+auto CppIR::size_of(CppTypeId type) -> Expr {
+    auto const result{expr_detail::handle(ExprKind::SizeOfType, size_of_types_.size())};
+    size_of_types_.push_back(type);
+
+    return finish_expression(result, types.std.size_t);
+}
+
+auto CppIR::size_of(Expr operand) -> Expr {
+    auto const result{expr_detail::handle(ExprKind::SizeOfExpr, size_of_operands_.size())};
+    size_of_operands_.push_back(operand);
+
+    return finish_expression(result, types.std.size_t);
+}
+
+auto CppIR::align_of(CppTypeId type) -> Expr {
+    auto const result{expr_detail::handle(ExprKind::AlignOfType, align_of_types_.size())};
+    align_of_types_.push_back(type);
+
+    return finish_expression(result, types.std.size_t);
+}
+
 auto CppIR::static_cast_expr(CppTypeId type, Expr operand) -> Expr {
     auto const result{expr_detail::handle(ExprKind::StaticCast, cast_exprs_.type.size())};
     cast_exprs_.type.push_back(type);
@@ -809,6 +830,15 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
             break;
         case ExprKind::Unary:
             collect_dependencies(unary_exprs_.operand[index], result);
+            break;
+        case ExprKind::SizeOfType:
+            append(types.dependencies(size_of_types_[index]));
+            break;
+        case ExprKind::SizeOfExpr:
+            collect_dependencies(size_of_operands_[index], result);
+            break;
+        case ExprKind::AlignOfType:
+            append(types.dependencies(align_of_types_[index]));
             break;
         case ExprKind::StaticCast:
             append(types.dependencies(cast_exprs_.type[index]));

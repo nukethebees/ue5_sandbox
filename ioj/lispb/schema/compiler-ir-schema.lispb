@@ -26,7 +26,10 @@
   (value static-cast)
   (value initializer-list)
   (value parenthesized)
-  (value symbol-reference))
+  (value symbol-reference)
+  (value size-of-type)
+  (value size-of-expr)
+  (value align-of-type))
 
 (enum binary-operator
   :helpers (to-serialized-string)

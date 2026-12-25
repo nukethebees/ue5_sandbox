@@ -287,6 +287,9 @@ class CppIR {
     auto unary(UnaryOperator operation, Expr operand) -> Expr;
     auto subscript(Expr object, Expr index) -> Expr;
     auto binary(BinaryOperator operation, Expr left, Expr right) -> Expr;
+    auto size_of(CppTypeId type) -> Expr;
+    auto size_of(Expr operand) -> Expr;
+    auto align_of(CppTypeId type) -> Expr;
 
     auto type_reference(CppTypeId type) -> Syntax;
     auto decltype_type(Expr operand) -> CppTypeId;
@@ -394,6 +397,9 @@ class CppIR {
     ir::Subscripts subscript_exprs_;
     ir::BinaryExprs binary_exprs_;
     ir::UnaryExprs unary_exprs_;
+    std::vector<CppTypeId> size_of_types_;
+    std::vector<Expr> size_of_operands_;
+    std::vector<CppTypeId> align_of_types_;
     ir::Casts cast_exprs_;
     ir::InitializerExprs initializer_exprs_;
 

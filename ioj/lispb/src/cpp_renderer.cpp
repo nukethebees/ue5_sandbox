@@ -766,6 +766,10 @@ auto CppRenderer::expr_precedence(Expr expr) -> int {
             return expr_detail::binary_precedence(ir_.binary_exprs_.operation[expr.index()]);
         case ExprKind::Unary:
             return expr_detail::is_postfix(ir_.unary_exprs_.operation[expr.index()]) ? 12 : 11;
+        case ExprKind::SizeOfType:
+        case ExprKind::SizeOfExpr:
+        case ExprKind::AlignOfType:
+            return 11;
         default:
             return 12;
     }
@@ -1324,6 +1328,21 @@ auto CppRenderer::append_expr(std::string& output,
 
             break;
         }
+        case ExprKind::SizeOfType:
+            output += "sizeof(";
+            RETURN_IF_ERROR(append_type(output, ir_.size_of_types_[index], ctx));
+            output += ')';
+            break;
+        case ExprKind::SizeOfExpr:
+            output += "sizeof(";
+            RETURN_IF_ERROR(append_expr(output, ir_.size_of_operands_[index], ctx));
+            output += ')';
+            break;
+        case ExprKind::AlignOfType:
+            output += "alignof(";
+            RETURN_IF_ERROR(append_type(output, ir_.align_of_types_[index], ctx));
+            output += ')';
+            break;
         case ExprKind::StaticCast: {
             auto const target{ir_.cast_exprs_.type[index]};
             auto const operand{ir_.cast_exprs_.operand[index]};
