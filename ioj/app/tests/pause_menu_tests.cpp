@@ -66,10 +66,11 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    sim::LevelSim simulation{level_data(), arena, simulation_tick_zero_result};
+    auto data{level_data()};
+    bridge::LevelFrameStorage frame_storage{data.entity_limits};
+    sim::LevelSim simulation{std::move(data), arena, simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
     host::NativeEndpoint endpoint;
-    bridge::LevelFrameStorage frame_storage;
     auto const publish = [&] {
         presentation::LevelPresentationSetup setup{};
         setup.source_path = source_path;
