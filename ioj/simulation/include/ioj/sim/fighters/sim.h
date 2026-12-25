@@ -10,6 +10,7 @@
 #include <ioj/sim/fighters/phase_inputs.h>
 #include <ioj/sim/fighters/runtime_config.h>
 #include <ioj/sim/tasks/task_id.h>
+#include <ioj/vectors3f.h>
 
 #include <cassert>
 #include <cstddef>
@@ -34,8 +35,8 @@ class ResolutionCommitInterface;
 struct Sim {
     using EntityStorage = FighterEntityData;
 
-    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory}
+    Sim(std::pmr::memory_resource& memory, std::uint32_t limit)
+        : entities_{limit, 0}
         , local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
@@ -45,7 +46,7 @@ struct Sim {
     /* **************************************** */
     // Accessors
     /* **************************************** */
-    auto entities() const -> EntityStorage::CompactConstView { return entities_.const_view(); }
+    auto entities() const -> EntityStorage::View<true> { return entities_.view(); }
     auto num_instances() const noexcept -> std::uint32_t;
 
   private:
@@ -67,8 +68,8 @@ struct Sim {
     void think(ThinkingInputs inputs);
     void plan_instructions(ThinkingInputs inputs);
     void change_task(std::uint32_t row, tasks::TaskId task, ThinkingInputs inputs);
-    void clear_task_intent(std::uint32_t row, vectors3f::ConstView locations);
-    void plan_attack_positions(vectors3f::ConstView locations);
+    void clear_task_intent(std::uint32_t row, Vectors3f::View<true> locations);
+    void plan_attack_positions(Vectors3f::View<true> locations);
     void plan_movement(ThinkingInputs inputs);
     void emit_fire_commands(ActionInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
@@ -95,7 +96,7 @@ struct Sim {
                                    ThinkingInputs inputs);
     void select_navigation_alternatives(NavigationScratch& scratch,
                                         float safe_progress_distance,
-                                        vectors3f::ConstView locations);
+                                        Vectors3f::View<true> locations);
     void apply_navigation_choices(NavigationScratch& scratch);
 
     /* **************************************** */
@@ -106,7 +107,7 @@ struct Sim {
     /* **************************************** */
     // Spawning
     /* **************************************** */
-    auto spawn(FighterSpawnQueue::CompactConstView spawns, PreparationInputs inputs)
+    auto spawn(FighterSpawnQueue::View<true> spawns, PreparationInputs inputs)
         -> std::span<EntityId const>;
 
     /* **************************************** */
@@ -125,7 +126,7 @@ struct Sim {
     RuntimeConfig config_{};
     TeamCounts live_carrier_fighters_{};
     std::int16_t attack_cleaner_{};
-    EntityStorage entities_{};
+    EntityStorage entities_;
     EntityRowLookup local_rows_;
 };
 } // namespace ioj::sim::fighters

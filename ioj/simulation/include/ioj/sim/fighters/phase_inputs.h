@@ -37,7 +37,7 @@ struct PreparationInputs {
 
 struct ThinkingInputs {
     EntityTables& entity_tables;
-    vectors3f::ConstView locations;
+    Vectors3f::View<true> locations;
     SimClock const& clock;
     tasks::TaskManager& task_manager;
     float collision_radius;
