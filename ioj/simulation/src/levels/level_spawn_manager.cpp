@@ -35,7 +35,7 @@ LevelSpawnManager::LevelSpawnManager(std::span<settings::FighterLaunchPoint cons
     , max_live_carrier_fighters_per_team_{team_count == 0 ? 0
                                                           : max_live_carrier_fighters / team_count}
     , carrier_launches_{&memory}
-    , launch_placements_{memory}
+    , launch_placements_{fighters_per_carrier_launch_, 0}
     , clearance_buffer_{clearance_buffer}
     , fighter_spawn_sources_{&memory} {
     if (!std::in_range<SpawnRequestCount>(launch_points_.size())) {
@@ -61,30 +61,29 @@ void LevelSpawnManager::process_event(EventHandle const event,
                                level.fighter_inputs.ledger,
                                level.fighter_inputs.clock};
     auto const range{events.spawn_event(event)};
-    auto const groups{events.spawn_groups().const_view(range.offset, range.count)};
+    auto const groups{events.spawn_groups().view().slice(range.offset, range.count)};
     auto const types{groups.types()};
     auto const offsets{groups.offsets()};
     auto const counts{groups.counts()};
-    auto const group_count{groups.num()};
+    auto const fighters{events.fighter_spawns().view()};
+    auto const capitals{events.capital_spawns().view()};
+    auto const turrets{events.turret_spawns().view()};
+    auto const group_count{groups.size()};
 
     for (std::uint32_t index{}; index < group_count; ++index) {
-        auto const offset{offsets[index]};
+        auto const offset{static_cast<std::uint32_t>(offsets[index])};
         auto const count{counts[index].value()};
         switch (types[index]) {
             case EntityType::Fighter:
-                spawn_fighters(events.fighter_spawns().const_view(offset, count), level);
+                spawn_fighters(fighters.slice(offset, count), level);
                 break;
             case EntityType::CapitalShip:
-                spawn_capitals(events.capital_spawns().const_view(offset, count),
-                               level.capitals,
-                               context,
-                               level.capital_changes);
+                spawn_capitals(
+                    capitals.slice(offset, count), level.capitals, context, level.capital_changes);
                 break;
             case EntityType::Turret:
-                spawn_turrets(events.turret_spawns().const_view(offset, count),
-                              level.turrets,
-                              context,
-                              level.turret_changes);
+                spawn_turrets(
+                    turrets.slice(offset, count), level.turrets, context, level.turret_changes);
                 break;
             default:
                 fatal_error("Unsupported level spawn entity type");
@@ -92,7 +91,7 @@ void LevelSpawnManager::process_event(EventHandle const event,
     }
 }
 
-void LevelSpawnManager::spawn_fighters(FighterSpawnQueue::CompactConstView const placements,
+void LevelSpawnManager::spawn_fighters(FighterSpawnQueue::View<true> const placements,
                                        LevelSpawnContext const& level) {
     auto const refs{placements.entity_indices()};
     if (entity_ids_[refs.front().index()].is_valid()) {
@@ -106,7 +105,7 @@ void LevelSpawnManager::spawn_fighters(FighterSpawnQueue::CompactConstView const
     }
 }
 
-void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView const events,
+void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::View<true> const events,
                                        capital_ships::Sim& capital_ships,
                                        SpawnContext const context,
                                        EntityFrameChanges& changes) {
@@ -134,6 +133,10 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
     auto const rows{tables.rows(EntityType::CapitalShip)};
     auto const locations{tables.locations(EntityType::CapitalShip)};
     auto const orientations{tables.orientations(EntityType::CapitalShip)};
+    auto const orientations_xs{orientations.xs()};
+    auto const orientations_ys{orientations.ys()};
+    auto const orientations_zs{orientations.zs()};
+    auto const orientations_ws{orientations.ws()};
     std::erase_if(fighter_spawn_sources_, [rows](FighterSpawnSource const& source) {
         return rows[source.capital_id.index()] == EntityTables::missing_row;
     });
@@ -151,8 +154,11 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
         }
 
         auto const row{rows[source.capital_id.index()]};
-        auto const location{locations[row]};
-        auto const rotation{orientations[row]};
+        auto const location{vector_at(locations, row)};
+        auto const rotation{Quaternion4f{orientations_xs[row],
+                                         orientations_ys[row],
+                                         orientations_zs[row],
+                                         orientations_ws[row]}};
         carrier_launches_.push_back(
             {team,
              fighter_launch_frame(
@@ -180,17 +186,25 @@ void LevelSpawnManager::commit_carrier_launches(LevelSpawnContext const& level) 
 void LevelSpawnManager::spawn_carrier_fighters(CarrierLaunch const& launch,
                                                SpawnRequestCount count,
                                                LevelSpawnContext const& level) {
-    launch_placements_.add_uninitialised(count);
-    auto const placements{launch_placements_.view()};
+    launch_placements_.reserve(count);
+    auto const placements{launch_placements_.unchecked_add_uninitialised(count)};
+    auto const entity_indices{placements.entity_indices()};
+    auto const locations{placements.locations()};
+    auto const directions{placements.directions()};
+    auto const teams{placements.teams()};
+
     for (SpawnRequestCount slot{}; slot < count; ++slot) {
         auto const point{launch.frame.point(launch_points_, slot)};
-        placements.set(slot, LevelEntityRef{}, point.position, point.direction, launch.team);
+        entity_indices[slot] = LevelEntityRef{};
+        set_vector(locations, slot, point.position);
+        set_vector(directions, slot, point.direction);
+        teams[slot] = launch.team;
     }
-    level.fighters.spawn(launch_placements_.const_view(), level.fighter_inputs);
+    level.fighters.spawn(std::as_const(launch_placements_).view(), level.fighter_inputs);
     launch_placements_.reset();
 }
 
-void LevelSpawnManager::spawn_turrets(LevelTurretSpawnEvents::CompactConstView const events,
+void LevelSpawnManager::spawn_turrets(LevelTurretSpawnEvents::View<true> const events,
                                       turrets::Sim& turrets,
                                       SpawnContext const context,
                                       EntityFrameChanges& changes) {

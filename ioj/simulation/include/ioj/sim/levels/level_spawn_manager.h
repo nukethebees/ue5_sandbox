@@ -79,16 +79,15 @@ class LevelSpawnManager {
     auto entity_ids() const noexcept -> std::span<EntityId const> { return entity_ids_; }
 
   private:
-    void spawn_fighters(FighterSpawnQueue::CompactConstView placements,
-                        LevelSpawnContext const& level);
+    void spawn_fighters(FighterSpawnQueue::View<true> placements, LevelSpawnContext const& level);
     void spawn_carrier_fighters(CarrierLaunch const& launch,
                                 SpawnRequestCount count,
                                 LevelSpawnContext const& level);
-    void spawn_capitals(LevelCapitalSpawnEvents::CompactConstView events,
+    void spawn_capitals(LevelCapitalSpawnEvents::View<true> events,
                         capital_ships::Sim& capital_ships,
                         SpawnContext context,
                         EntityFrameChanges& changes);
-    void spawn_turrets(LevelTurretSpawnEvents::CompactConstView events,
+    void spawn_turrets(LevelTurretSpawnEvents::View<true> events,
                        turrets::Sim& turrets,
                        SpawnContext context,
                        EntityFrameChanges& changes);
