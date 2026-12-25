@@ -1,6 +1,5 @@
 #include "ioj/sim/levels/level_spawn_manager.h"
 
-#include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -133,10 +132,6 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
     auto const rows{tables.rows(EntityType::CapitalShip)};
     auto const locations{tables.locations(EntityType::CapitalShip)};
     auto const orientations{tables.orientations(EntityType::CapitalShip)};
-    auto const orientations_xs{orientations.xs()};
-    auto const orientations_ys{orientations.ys()};
-    auto const orientations_zs{orientations.zs()};
-    auto const orientations_ws{orientations.ws()};
     std::erase_if(fighter_spawn_sources_, [rows](FighterSpawnSource const& source) {
         return rows[source.capital_id.index()] == EntityTables::missing_row;
     });
@@ -154,11 +149,8 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
         }
 
         auto const row{rows[source.capital_id.index()]};
-        auto const location{vector_at(locations, row)};
-        auto const rotation{Quaternion4f{orientations_xs[row],
-                                         orientations_ys[row],
-                                         orientations_zs[row],
-                                         orientations_ws[row]}};
+        auto const location{locations[row]};
+        auto const rotation{orientations[row]};
         carrier_launches_.push_back(
             {team,
              fighter_launch_frame(
@@ -196,8 +188,8 @@ void LevelSpawnManager::spawn_carrier_fighters(CarrierLaunch const& launch,
     for (SpawnRequestCount slot{}; slot < count; ++slot) {
         auto const point{launch.frame.point(launch_points_, slot)};
         entity_indices[slot] = LevelEntityRef{};
-        set_vector(locations, slot, point.position);
-        set_vector(directions, slot, point.direction);
+        locations.set(slot, point.position);
+        directions.set(slot, point.direction);
         teams[slot] = launch.team;
     }
     level.fighters.spawn(std::as_const(launch_placements_).view(), level.fighter_inputs);

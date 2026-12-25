@@ -1,6 +1,5 @@
 #include <ioj/sim/expressions/condition_manager.h>
 
-#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
@@ -358,7 +357,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     for (std::uint32_t row{}; row < live_count; ++row) {
         auto const leaf{live_leaves[row]};
         auto const data{leaves.data_handles[leaf].index()};
-        auto const position{vector_at(output, row)};
+        auto const position{output[row]};
         auto const target{leaves.positions[data]};
 
         if (size_squared(position - target) <= leaves.radius_squared[data]) {

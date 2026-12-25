@@ -1,6 +1,5 @@
 #include <ioj/sim/levels/level_sim.h>
 
-#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/require.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
@@ -278,9 +277,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 Vectors3f::View<false> const local_locations{
                     fighter_count, xs.data(), ys.data(), zs.data()};
                 for (std::uint32_t row{}; row < fighter_count; ++row) {
-                    set_vector(local_locations,
-                               row,
-                               vector_at(shared_locations, shared_rows[fighter_ids[row].index()]));
+                    local_locations.set(row,
+                                        shared_locations[shared_rows[fighter_ids[row].index()]]);
                 }
 
                 fighters::ThinkingInputs const fighter_inputs{
@@ -429,7 +427,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
 
     auto const record_death{[&](EntityId victim, EntityId instigator, std::uint32_t row) {
         auto const type{victim.entity_type()};
-        auto const location{vector_at(entity_tables_.locations(type), row)};
+        auto const location{entity_tables_.locations(type)[row]};
         auto const killer{type == EntityType::Mine ? EntityId{} : instigator};
         entity_ledger_.record_death(teams, victim, killer, location, tick, frame_events_.deaths);
         removals[type].push_back(victim);

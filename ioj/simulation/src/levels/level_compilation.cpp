@@ -1,6 +1,5 @@
 #include <ioj/sim/levels/level_compilation.h>
 
-#include <ioj/column_math.h>
 #include <ioj/expected.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
@@ -116,19 +115,16 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         if (entity.archetype == EntityArchetype::Fighter) {
             auto const fighter{fighter_spawns.unchecked_add_uninitialised()};
             fighter.entity_indices()[0] = entity_index_value;
-            set_vector(fighter.locations(), 0, Vector3f{entity.position});
-            set_vector(fighter.directions(), 0, forward_direction(Rotator3f{entity.rotation}));
+            fighter.locations().set(0, Vector3f{entity.position});
+            fighter.directions().set(0, forward_direction(Rotator3f{entity.rotation}));
             fighter.teams()[0] = entity.team;
         } else if (entity.archetype == EntityArchetype::CapitalShip) {
             auto const row{capital_end++};
             capital_events.entity_indices()[row] = entity_index_value;
-            set_vector(capital_events.locations(), row, Vector3f{entity.position});
+            capital_events.locations().set(row, Vector3f{entity.position});
             auto const rotation{to_quaternion(Rotator3f{entity.rotation})};
             auto const rotations{capital_events.rotations()};
-            rotations.xs()[row] = rotation.x();
-            rotations.ys()[row] = rotation.y();
-            rotations.zs()[row] = rotation.z();
-            rotations.ws()[row] = rotation.w();
+            rotations.set(row, rotation);
             capital_events.teams()[row] = entity.team;
             capital_events.healths()[row] = entity.health.value_or(capital_config.max_health).get();
             capital_events.initial_fighter_spawn_delays()[row] =
@@ -138,13 +134,10 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         } else if (entity.archetype == EntityArchetype::StaticTurret) {
             auto const row{turret_end++};
             turret_events.entity_indices()[row] = entity_index_value;
-            set_vector(turret_events.locations(), row, Vector3f{entity.position});
+            turret_events.locations().set(row, Vector3f{entity.position});
             auto const rotation{to_quaternion(Rotator3f{entity.rotation})};
             auto const rotations{turret_events.rotations()};
-            rotations.xs()[row] = rotation.x();
-            rotations.ys()[row] = rotation.y();
-            rotations.zs()[row] = rotation.z();
-            rotations.ws()[row] = rotation.w();
+            rotations.set(row, rotation);
             turret_events.teams()[row] = entity.team;
             turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(

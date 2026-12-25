@@ -1,6 +1,5 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 
-#include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/expected.h>
 #include <ioj/levels/collision_grid_geometry.h>
@@ -95,33 +94,22 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     auto const fighter_count{fighters.size()};
     for (std::uint32_t row{}; row < fighter_count; ++row) {
         check_spawn(EntityType::Fighter,
-                    vector_at(fighter_locations, row),
-                    quaternion_from_forward(vector_at(fighter_directions, row)));
+                    fighter_locations[row],
+                    quaternion_from_forward(fighter_directions[row]));
     }
     auto const capitals{data.level_events.capital_spawns().view()};
     auto const capital_locations{capitals.locations()};
-    auto const capital_xs{capitals.rotations().xs()};
-    auto const capital_ys{capitals.rotations().ys()};
-    auto const capital_zs{capitals.rotations().zs()};
-    auto const capital_ws{capitals.rotations().ws()};
+    auto const capital_rotations{capitals.rotations()};
     auto const capital_count{capitals.size()};
     for (std::uint32_t row{}; row < capital_count; ++row) {
-        check_spawn(
-            EntityType::CapitalShip,
-            vector_at(capital_locations, row),
-            Quaternion4f{capital_xs[row], capital_ys[row], capital_zs[row], capital_ws[row]});
+        check_spawn(EntityType::CapitalShip, capital_locations[row], capital_rotations[row]);
     }
     auto const turrets{data.level_events.turret_spawns().view()};
     auto const turret_locations{turrets.locations()};
-    auto const turret_xs{turrets.rotations().xs()};
-    auto const turret_ys{turrets.rotations().ys()};
-    auto const turret_zs{turrets.rotations().zs()};
-    auto const turret_ws{turrets.rotations().ws()};
+    auto const turret_rotations{turrets.rotations()};
     auto const turret_count{turrets.size()};
     for (std::uint32_t row{}; row < turret_count; ++row) {
-        check_spawn(EntityType::Turret,
-                    vector_at(turret_locations, row),
-                    Quaternion4f{turret_xs[row], turret_ys[row], turret_zs[row], turret_ws[row]});
+        check_spawn(EntityType::Turret, turret_locations[row], turret_rotations[row]);
     }
     if (!errors.empty()) {
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));
