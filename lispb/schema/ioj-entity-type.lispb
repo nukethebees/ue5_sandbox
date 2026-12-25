@@ -2,22 +2,23 @@
   :bit-width 8
   :helpers (to-string traits to-serialized-string)
   :enum-array true
+  :contiguous-groups (health-bearing)
   (value player-ship
     :display-name "Player Ship"
     :serialized-name "player_ship"
-    :groups (team-agent moving turning))
+    :groups (team-agent health-bearing moving turning))
   (value turret
     :display-name "Turret"
     :serialized-name "turret"
-    :groups (team-agent fixed-orientation))
+    :groups (team-agent health-bearing fixed-orientation))
   (value capital-ship
     :display-name "Capital Ship"
     :serialized-name "capital_ship"
-    :groups (team-agent fixed-orientation))
+    :groups (team-agent health-bearing fixed-orientation))
   (value fighter
     :display-name "Capital Ship Fighter"
     :serialized-name "capital_ship_fighter"
-    :groups (team-agent moving turning))
+    :groups (team-agent health-bearing moving turning))
   (value mine :display-name "Mine" :serialized-name "mine")
   (value missile
     :display-name "Missile"

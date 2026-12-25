@@ -5,6 +5,7 @@
 
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
+#include "ioj/enumerator_range.h"
 #include "ioj/min_max.h"
 
 #include <array>
@@ -25,6 +26,13 @@ using ioj::to_string;
 inline constexpr std::array<EntityType, 4ULL> entity_type_team_agent_values{
     EntityType::PlayerShip, EntityType::Turret, EntityType::CapitalShip, EntityType::Fighter};
 [[nodiscard]] constexpr bool is_team_agent(EntityType const value) noexcept {
+    return value <= EntityType::Fighter;
+}
+inline constexpr std::array<EntityType, 4ULL> entity_type_health_bearing_values{
+    EntityType::PlayerShip, EntityType::Turret, EntityType::CapitalShip, EntityType::Fighter};
+inline constexpr EnumeratorRange<EntityType> entity_type_health_bearing_range{
+    EntityType::PlayerShip, EntityType::Fighter};
+[[nodiscard]] constexpr bool is_health_bearing(EntityType const value) noexcept {
     return value <= EntityType::Fighter;
 }
 inline constexpr std::array<EntityType, 3ULL> entity_type_moving_values{
