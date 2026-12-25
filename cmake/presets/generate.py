@@ -54,7 +54,7 @@ def make_base_document() -> dict[str, Any]:
             },
             "vendor": {
                 "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                    "intelliSenseMode": "windows-clang-x64",
+                    "intelliSenseMode": "windows-clangcl-x64",
                 }
             },
         },
