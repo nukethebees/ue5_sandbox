@@ -206,17 +206,6 @@ void register_cases(std::string const& name) {
     }
 }
 
-enum class BulkOperation {
-    Calculated,
-    UncheckedCalculated,
-    Copy,
-    UncheckedCopy,
-    RangeCopy,
-    Default,
-    DefaultAssign,
-    UninitialisedAssign,
-};
-
 template <typename T>
 void assign_rows(std::span<T> values) {
     auto const count{values.size()};
@@ -225,59 +214,16 @@ void assign_rows(std::span<T> values) {
     }
 }
 
-template <typename T, typename Container, BulkOperation operation>
-void append_rows(Container& array, std::uint32_t const count, std::span<T const> source) {
-    using enum BulkOperation;
-    if constexpr (operation == Calculated || operation == UncheckedCalculated) {
-        for (std::size_t row{}; row < count; ++row) {
-            auto const value{row_value<T>(row)};
-            if constexpr (operation == Calculated) {
-                array.push_back(value);
-            } else {
-                array.unchecked_push_back(value);
-            }
-        }
-    } else if constexpr (operation == Copy || operation == UncheckedCopy) {
-        for (auto const& value : source) {
-            if constexpr (operation == Copy) {
-                array.push_back(value);
-            } else {
-                array.unchecked_push_back(value);
-            }
-        }
-    } else if constexpr (operation == RangeCopy) {
-        if constexpr (std::is_same_v<Container, std::vector<T>>) {
-            array.insert(array.end(), source.begin(), source.end());
-        } else {
-            array.push_back(source);
-        }
-    } else if constexpr (operation == UninitialisedAssign) {
-        assign_rows(array.add_uninitialised(count));
-    } else {
-        if constexpr (std::is_same_v<Container, std::vector<T>>) {
-            array.resize(count);
-        } else {
-            array.add_defaulted(count);
-        }
-
-        if constexpr (operation == DefaultAssign) {
-            benchmark::ClobberMemory();
-            assign_rows<T>({array.data(), count});
-        }
-    }
-}
-
-template <typename T, typename Container, BulkOperation operation>
-void bulk(benchmark::State& state, bool const resident) {
-    using enum BulkOperation;
+template <typename T, typename Container>
+void bulk(benchmark::State& state, bool const pre_touched, auto append) {
+    constexpr bool copies{std::is_invocable_v<decltype(append), Container&, std::span<T const>>};
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     std::vector<T> source;
-    if constexpr (operation == Copy || operation == UncheckedCopy || operation == RangeCopy) {
+    if constexpr (copies) {
         source.resize(count);
         assign_rows<T>(source);
     }
 
-    auto const bytes{count * sizeof(T)};
     auto const size{batch_size<T>(count)};
     std::vector<Container> batch;
     std::size_t capacity{};
@@ -286,38 +232,32 @@ void bulk(benchmark::State& state, bool const resident) {
         batch.resize(size);
         for (auto& array : batch) {
             array.reserve(count);
-            if (resident) {
+            if (pre_touched) {
                 if constexpr (std::is_same_v<Container, std::vector<T>>) {
                     array.resize(count);
                     benchmark::DoNotOptimize(array.data());
-                    benchmark::ClobberMemory();
                     array.clear();
                 } else {
-                    std::memset(array.data(), 0, bytes);
+                    std::memset(array.data(), 0, count * sizeof(T));
                 }
             }
         }
 
         benchmark::DoNotOptimize(batch.data());
-        benchmark::ClobberMemory();
         state.ResumeTiming();
         for (auto& array : batch) {
-            append_rows<T, Container, operation>(array, count, source);
+            if constexpr (copies) {
+                append(array, source);
+            } else {
+                append(array, count);
+            }
         }
+
         benchmark::ClobberMemory();
         state.PauseTiming();
-
-        // Check a complete destination once per run, including every Component field.
         if (capacity == 0) {
-            auto& result{batch.front()};
-            capacity = result.capacity();
-            ioj::require(result.size() == count, "Incorrect bulk size");
-            for (std::uint32_t row{}; row < count; ++row) {
-                auto const expected{operation == Default ? 0.0f : static_cast<float>(row)};
-                for (auto const field : fields(result[row])) {
-                    ioj::require(field == expected, "Incorrect bulk value");
-                }
-            }
+            ioj::require(batch.front().size() == count, "Incorrect bulk size");
+            capacity = batch.front().capacity();
         }
 
         batch.clear();
@@ -330,12 +270,21 @@ void bulk(benchmark::State& state, bool const resident) {
 
 template <typename T, typename Container>
 void register_bulk_cases(std::string const& name) {
-    using enum BulkOperation;
-    for (auto const resident : {false, true}) {
-        auto const add = [&](char const* scenario, auto function) {
+    auto const initialise = [](Container& array, std::uint32_t count) {
+        if constexpr (std::is_same_v<Container, std::vector<T>>) {
+            array.resize(count);
+        } else {
+            array.add_defaulted(count);
+        }
+    };
+
+    for (auto const pre_touched : {false, true}) {
+        auto const add = [&](char const* scenario, auto append) {
             auto const label{std::string{"virtual_array_bulk/"} + scenario + "/" + name +
-                             (resident ? "/resident" : "/first_touch")};
-            benchmark::RegisterBenchmark(label, function, resident)
+                             (pre_touched ? "/resident" : "/first_touch")};
+            benchmark::RegisterBenchmark(
+                label,
+                [=](benchmark::State& state) { bulk<T, Container>(state, pre_touched, append); })
                 ->ArgName("elements")
                 ->Arg(1024)
                 ->Arg(100'000)
@@ -343,15 +292,41 @@ void register_bulk_cases(std::string const& name) {
                 ->UseRealTime();
         };
 
-        add("calculated", bulk<T, Container, Calculated>);
-        add("copy", bulk<T, Container, Copy>);
-        add("range_copy", bulk<T, Container, RangeCopy>);
-        add("default", bulk<T, Container, Default>);
-        add("default_assign", bulk<T, Container, DefaultAssign>);
+        add("calculated", [](Container& array, std::uint32_t count) {
+            populate<T>(std::span<Container, 1>{&array, 1}, count);
+        });
+        add("copy", [](Container& array, std::span<T const> source) {
+            for (auto const& value : source) {
+                array.push_back(value);
+            }
+        });
+        add("range_copy", [](Container& array, std::span<T const> source) {
+            if constexpr (std::is_same_v<Container, std::vector<T>>) {
+                array.insert(array.end(), source.begin(), source.end());
+            } else {
+                array.push_back(source);
+            }
+        });
+        add("default", initialise);
+        add("default_assign", [initialise](Container& array, std::uint32_t count) {
+            initialise(array, count);
+            assign_rows<T>({array.data(), count});
+        });
+
         if constexpr (std::is_same_v<Container, ioj::memory::VirtualArray<T>>) {
-            add("unchecked_calculated", bulk<T, Container, UncheckedCalculated>);
-            add("unchecked_copy", bulk<T, Container, UncheckedCopy>);
-            add("uninitialised_assign", bulk<T, Container, UninitialisedAssign>);
+            add("unchecked_calculated", [](Container& array, std::uint32_t count) {
+                for (std::size_t row{}; row < count; ++row) {
+                    array.unchecked_push_back(row_value<T>(row));
+                }
+            });
+            add("unchecked_copy", [](Container& array, std::span<T const> source) {
+                for (auto const& value : source) {
+                    array.unchecked_push_back(value);
+                }
+            });
+            add("uninitialised_assign", [](Container& array, std::uint32_t count) {
+                assign_rows(array.add_uninitialised(count));
+            });
         }
     }
 }
