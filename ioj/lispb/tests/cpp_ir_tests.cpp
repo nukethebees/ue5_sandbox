@@ -6,6 +6,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/name_origin.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/unary_operator.h>
@@ -48,6 +49,30 @@ struct CppIRTest : testing::Test {
     CppTypes types{strings};
     CppIR ir{strings, types};
 };
+
+TEST_F(CppIRTest, RendersExplicitBlankLines) {
+    auto const u32{types.standard_types().u32};
+    auto const point{ir.add_record({.name = ir.name("Point"),
+                                    .children = {ir.instance_member(u32, strings.intern("x")),
+                                                 ir.blank_line(),
+                                                 ir.instance_member(u32, strings.intern("y"))}})};
+    auto const type{types.named("Point")};
+    auto const local{ir.variable(type, "p", ir.init_list({ir.literal(1u), ir.literal(2u)}))};
+    auto const function{ir.add_function({
+        .name = ir.name("example"),
+        .return_type = type,
+        .kind = FunctionKind::trailing_return,
+        .implementation = {.body = {local, ir.blank_line(), ir.return_stmt(ir.name("p"))}},
+    })};
+
+    CppRenderer renderer{ir, diagnostics};
+    auto const output{renderer.render({.nodes = {point, ir.blank_line(), function}})};
+    ASSERT_TRUE(output);
+    test_support::expect_contains_all(*output,
+                                      {"std::uint32_t x;\n\nstd::uint32_t y;",
+                                       "};\n\nauto example() -> Point {",
+                                       "Point p{1, 2};\n\nreturn p;"});
+}
 
 TEST_F(CppIRTest, RendersBinaryPrecedenceAndAssociativity) {
     using enum BinaryOperator;
