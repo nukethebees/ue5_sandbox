@@ -4,7 +4,6 @@
 #include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_id.h>
 
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 
@@ -28,25 +27,6 @@ inline auto concurrent_capacities(settings::EntityLimits const& limits) -> Entit
     result[EntityType::Mine] = static_cast<std::uint32_t>(limits.mines.get());
     result[EntityType::Missile] = static_cast<std::uint32_t>(limits.missiles.get());
     return result;
-}
-
-inline constexpr auto team_agent_layout{[] {
-    struct TeamAgentLayout {
-        EntityTypeSizes offsets{};
-        std::uint32_t capacity{};
-    };
-    TeamAgentLayout layout;
-    for (auto const type : entity_type_team_agent_values) {
-        layout.offsets[type] = layout.capacity;
-        layout.capacity += entity_lifetime_capacities[type];
-    }
-    return layout;
-}()};
-
-[[nodiscard]] inline constexpr auto team_agent_index(EntityId id) noexcept -> std::uint32_t {
-    auto const type{id.entity_type()};
-    assert(is_team_agent(type));
-    return team_agent_layout.offsets[type] + id.index();
 }
 
 inline constexpr EntityTypeSizes entity_identity_offsets{[] {

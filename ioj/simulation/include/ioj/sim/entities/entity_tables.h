@@ -32,7 +32,7 @@ struct EntityTables {
     }
 
     auto& executors(this auto& self) { return self.executors_; }
-    auto teams(this auto& self) { return self.teams_.values(); }
+    auto& teams(this auto& self) { return self.teams_; }
     auto& healths(this auto& self) { return self.healths_; }
 
     // Spatial columns indexed by dense row within each kind's chunk.
@@ -81,10 +81,8 @@ struct EntityTables {
     tasks::ExecutorTable executors_;
     std::pmr::vector<std::uint32_t> ids_to_dense_row_indices_;
 
-    // Health grows by lifetime ordinal within each health-bearing type.
+    // Health and team membership grow by lifetime ordinal per type and survive removal.
     HealthTable healths_;
-
-    // Fixed lifetime slots indexed by team_agent_index(id).
     TeamTable teams_;
 
     // Dense rows within fixed-capacity chunks for each kind.

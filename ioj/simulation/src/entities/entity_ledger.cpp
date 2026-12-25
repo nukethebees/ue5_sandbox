@@ -2,10 +2,11 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/team_table.h>
 
 #include <cassert>
 #include <format>
-#include <ranges>
+#include <type_traits>
 
 namespace ioj::sim {
 EntityLedger::EntityLedger(std::pmr::memory_resource& memory)
@@ -35,12 +36,11 @@ void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
 }
 
 template <typename Teams>
-void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
+void EntityLedger::record_spawns_impl(TeamTable& teams,
                                       EntityType const type,
-                                      Teams const& teams,
+                                      Teams const initial_teams,
                                       std::span<EntityId> const ids) {
     auto const count{ids.size()};
-    assert(std::ranges::size(teams) == count);
     if (!is_valid(type)) {
         fatal_error("Cannot allocate an entity ID with an invalid type");
     }
@@ -54,8 +54,15 @@ void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
                                 capacity));
     }
 
-    assert(ids.empty() || team_slots.size() >= team_agent_layout.offsets[type] + issued + count);
+    assert(teams.size(type) == issued);
+    if constexpr (std::is_same_v<Teams, Team>) {
+        teams.append(type, static_cast<std::uint32_t>(count), initial_teams);
+    } else {
+        assert(initial_teams.size() == count);
+        teams.append(type, initial_teams);
+    }
 
+    auto const spawned_teams{teams.values(type).subspan(issued, count)};
     auto const history{
         history_.view(entity_identity_offsets[type] + issued, static_cast<HistoryIndex>(count))};
     auto const life_states{history.life_state()};
@@ -63,25 +70,28 @@ void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
     for (std::size_t index{}; index < count; ++index) {
         auto const id{EntityId{issued++, type}};
         ids[index] = id;
-        team_slots[team_agent_index(id)] = teams[index];
         life_states[index] = LifeState::Alive;
-        statistics_.record_spawn(teams[index], type);
+        statistics_.record_spawn(spawned_teams[index], type);
     }
+
+    assert(teams.size(type) == issued);
 }
-void EntityLedger::record_spawns(std::span<Team> team_slots,
+
+void EntityLedger::record_spawns(TeamTable& teams,
                                  EntityType const type,
-                                 std::span<Team const> const teams,
+                                 std::span<Team const> const initial_teams,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(team_slots, type, teams, ids);
+    record_spawns_impl(teams, type, initial_teams, ids);
 }
-void EntityLedger::record_spawns(std::span<Team> team_slots,
+
+void EntityLedger::record_spawns(TeamTable& teams,
                                  EntityType const type,
                                  Team const team,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(team_slots, type, std::views::repeat(team, ids.size()), ids);
+    record_spawns_impl(teams, type, team, ids);
 }
 
-void EntityLedger::record_death(std::span<Team const> teams,
+void EntityLedger::record_death(TeamTable const& teams,
                                 EntityId const victim,
                                 EntityId const killer,
                                 Vector3f const location,
@@ -98,13 +108,13 @@ void EntityLedger::record_death(std::span<Team const> teams,
     history.death_locations()[row] = location;
 
     if (is_team_agent(victim.entity_type())) {
-        statistics_.record_death(teams[team_agent_index(victim)], victim.entity_type());
+        statistics_.record_death(teams[victim], victim.entity_type());
     }
 
     if (killer.is_valid()) {
         ++history.kills()[require_history_index(killer)];
         if (is_team_agent(killer.entity_type())) {
-            statistics_.record_kill(teams[team_agent_index(killer)]);
+            statistics_.record_kill(teams[killer]);
         }
     }
 

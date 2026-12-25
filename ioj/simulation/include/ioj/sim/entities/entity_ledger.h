@@ -12,6 +12,8 @@
 #include <span>
 
 namespace ioj::sim {
+class TeamTable;
+
 // Record lifetime identities. Accumulate combat history.
 class EntityLedger {
   public:
@@ -22,15 +24,12 @@ class EntityLedger {
 
     void record_spawns(EntityType type, std::span<EntityId> ids);
     // Supply one team per output ID or a single team for the batch.
-    void record_spawns(std::span<Team> team_slots,
+    void record_spawns(TeamTable& teams,
                        EntityType type,
-                       std::span<Team const> teams,
+                       std::span<Team const> initial_teams,
                        std::span<EntityId> ids);
-    void record_spawns(std::span<Team> team_slots,
-                       EntityType type,
-                       Team team,
-                       std::span<EntityId> ids);
-    void record_death(std::span<Team const> teams,
+    void record_spawns(TeamTable& teams, EntityType type, Team team, std::span<EntityId> ids);
+    void record_death(TeamTable const& teams,
                       EntityId victim,
                       EntityId killer,
                       Vector3f location,
@@ -57,9 +56,9 @@ class EntityLedger {
     auto count_kills(Team team) const noexcept -> KillCount { return statistics_.kill_count(team); }
   private:
     template <typename Teams>
-    void record_spawns_impl(std::span<Team> team_slots,
+    void record_spawns_impl(TeamTable& teams,
                             EntityType type,
-                            Teams const& teams,
+                            Teams initial_teams,
                             std::span<EntityId> ids);
     auto require_history_index(EntityId id) const -> HistoryIndex;
 

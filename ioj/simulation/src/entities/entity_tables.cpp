@@ -14,14 +14,11 @@ namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors_{memory}
     , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory)
-    , teams_{memory}
     , motion_{memory, limits}
     , stationary_locations_{memory, limits}
     , turning_orientations_{memory, limits}
     , fixed_orientations_{memory, limits}
-    , ids_by_row_{memory, limits} {
-    teams_.set_num(team_agent_layout.capacity);
-}
+    , ids_by_row_{memory, limits} {}
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
     auto const slots{is_moving(type) ? motion_.available(type)
