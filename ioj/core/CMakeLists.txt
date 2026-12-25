@@ -13,6 +13,7 @@ set(core_sources
   src/trigonometry.cpp
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
+  src/virtual_region.cpp
   src/projectile_intercept.cpp
   src/structural_diff.cpp
 )
@@ -27,6 +28,7 @@ set_source_files_properties(
   src/files.cpp
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
+  src/virtual_region.cpp
   src/require.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES
