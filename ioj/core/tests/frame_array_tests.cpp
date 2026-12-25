@@ -172,6 +172,9 @@ template <typename Array>
 concept ResizesElements = requires(Array& array) { array.set_num(1); };
 
 template <typename Array>
+concept ResizesUninitialised = requires(Array& array) { array.set_num_uninitialised(1); };
+
+template <typename Array>
 concept RemovesElements = requires(Array& array) { array.remove_at_swap(0); };
 
 TEST(IojCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
@@ -190,6 +193,8 @@ TEST(IojCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
     static_assert(CopiesElements<Array>);
     static_assert(!CopiesElements<ioj::FrameArray<MoveOnlyValue>>);
     static_assert(!ResizesElements<ioj::FrameArray<MoveOnlyValue>>);
+    static_assert(ResizesUninitialised<ioj::FrameArray<float>>);
+    static_assert(!ResizesUninitialised<ioj::FrameArray<TrackedValue>>);
     static_assert(RemovesElements<ioj::FrameArray<MoveOnlyValue>>);
     static_assert(!RemovesElements<ioj::FrameArray<ThrowingValue>>);
 
@@ -302,6 +307,32 @@ TEST(IojCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
     EXPECT_EQ(values.num(), 2050);
     EXPECT_EQ(values[2], 0);
     EXPECT_EQ(values[2049], 2047);
+}
+
+TEST(IojCoreFrameArray, ResizesUninitialisedAndReusesStorageAfterShrinking) {
+    std::pmr::unsynchronized_pool_resource resource;
+    ioj::FrameArray<float> values{&resource};
+    values.set_num_uninitialised(2);
+    ASSERT_EQ(values.num(), 2);
+    values[0] = 1.0f;
+    values[1] = 2.0f;
+
+    values.set_num_uninitialised(3);
+    ASSERT_EQ(values.num(), 3);
+    EXPECT_EQ(values[0], 1.0f);
+    EXPECT_EQ(values[1], 2.0f);
+    values[2] = 3.0f;
+    auto* const storage{values.data()};
+
+    values.set_num_uninitialised(1);
+    ASSERT_EQ(values.num(), 1);
+    values.set_num_uninitialised(3);
+    ASSERT_EQ(values.num(), 3);
+    EXPECT_EQ(values.data(), storage);
+    EXPECT_EQ(values[0], 1.0f);
+
+    values.set_num_uninitialised(0);
+    EXPECT_TRUE(values.is_empty());
 }
 
 TEST(IojCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedStorage) {
