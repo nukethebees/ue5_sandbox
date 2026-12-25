@@ -59,71 +59,25 @@ class Validator {
         return {};
     }
 
-    auto is_generated_storage_member_name(std::string_view const value) -> bool {
-        static constexpr std::string_view names[]{
-            "allocated_bytes",
-            "apply_permutation",
-            "capacity",
-            "column_at",
-            "column_count",
-            "column_types",
-            "columns",
-            "compact_view_for",
-            "const_view",
-            "copy_element",
-            "copy_elements",
-            "data",
-            "each_column",
-            "equivalent_values",
-            "generated_set",
-            "has_strided_columns",
-            "implementation_type",
-            "is_empty",
-            "left",
-            "memory_resource",
-            "nested_at",
-            "num",
-            "physical_pointers",
-            "resolve",
-            "resolved_view_for",
-            "resolved_view_type",
-            "right",
-            "slice",
-            "soa_schema",
-            "sort",
-            "stable_sort",
-            "validate",
-            "view",
-            "with_columns",
-            "writable_equivalent",
-        };
-        static_assert(std::ranges::is_sorted(names));
-
-        return std::ranges::binary_search(names, value);
-    }
-
-    auto is_generated_mutation_name(std::string_view const value) -> bool {
-        static constexpr std::string_view names[]{
-            "add",
-            "add_defaulted",
-            "add_uninitialised",
-            "append_from",
-            "remove_at_swap",
-            "reserve",
-            "reset",
-            "set",
-            "set_num",
-            "set_num_uninitialised",
-        };
-        static_assert(std::ranges::is_sorted(names));
-
-        return std::ranges::binary_search(names, value);
-    }
-
-    auto reject_generated_name_collision(std::string_view const value, std::string const& ctx)
+    auto validate_soa_storage(TypeId table, std::string const& prefix, std::string const& ctx)
         -> DiagnosticId {
-        if (is_generated_storage_member_name(value) || is_generated_mutation_name(value)) {
-            return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>({}, ctx, value);
+        using Result = DiagnosticId;
+
+        auto const& soas{graph_.soas()};
+        for (auto const member : soas.members(table)) {
+            auto const path{prefix + snake_case(view(soas.column_name[member]))};
+            auto const type{soas.column_type[member]};
+            if (type.kind() == TypeKind::Table) {
+                RETURN_IF_ERROR(validate_soa_storage(type, path + "_", ctx));
+                continue;
+            }
+
+            static constexpr std::string_view metadata[]{
+                "base", "capacity", "growth_rows", "max_size", "size"};
+            if (std::ranges::contains(metadata, path)) {
+                return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>(
+                    {}, ctx, path + "_");
+            }
         }
 
         return {};
@@ -264,7 +218,9 @@ class Validator {
             auto const schema_name{text(graph_.name(schema))};
 
             auto const ctx{std::format("SOA '{}'", schema_name)};
-            RETURN_IF_ERROR(require_identifier(snake_case(schema_name), ctx + " namespace"));
+            if (pascal_case(schema_name) == "View") {
+                return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>({}, ctx, "View");
+            }
 
             if (soas.members(schema).empty()) {
                 return diagnostics_.add<DiagnosticKind::TableMustHaveColumns>({}, schema_name);
@@ -301,25 +257,31 @@ class Validator {
                     "Table '{}' column '{}'", schema_name, text(soas.column_name[member]))};
                 auto const name{snake_case(view(soas.column_name[member]))};
                 RETURN_IF_ERROR(require_identifier(name, ctx));
-                if (name == "validate" || name == "capacity_blocks") {
-                    return diagnostics_.add<DiagnosticKind::MemberCollidesWithCompactViewApi>({},
-                                                                                              name);
-                }
 
-                RETURN_IF_ERROR(reject_generated_name_collision(
-                    name, std::format("Table '{}' column name", schema_name)));
+                static constexpr std::string_view operations[]{
+                    "append_rows",
+                    "capacity",
+                    "column_extent",
+                    "column_padding",
+                    "initialise_storage",
+                    "max_size",
+                    "reserve",
+                    "reset",
+                    "size",
+                    "slice",
+                    "take_storage",
+                    "unchecked_add_defaulted",
+                    "unchecked_add_uninitialised",
+                    "unchecked_remove_at_swap",
+                    "view",
+                };
+                if (std::ranges::contains(operations, name)) {
+                    return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>(
+                        {}, ctx, name);
+                }
             }
 
-            RETURN_IF_ERROR(
-                soas.visit_names(strings_, schema, [&](std::string const& path) -> DiagnosticId {
-                    auto const name{snake_case(path)};
-                    if (name == "column_count" || name.contains("__") || name.ends_with('_')) {
-                        return diagnostics_.add<
-                            DiagnosticKind::SingleAllocationLeafWouldGenerateReservedIdentifiers>(
-                            {}, name);
-                    }
-                    return {};
-                }));
+            RETURN_IF_ERROR(validate_soa_storage(schema, {}, ctx));
 
             if (mapped_members != 0 && mapped_members != soas.member_ranges[row].count) {
                 return diagnostics_

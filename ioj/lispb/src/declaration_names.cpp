@@ -7,37 +7,11 @@
 #include <lispb/type_id.h>
 
 #include <algorithm>
-#include <format>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace lispb {
-namespace {
-
-auto soa_generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId schema)
-    -> std::vector<StringId> {
-    auto const scope{snake_case(strings.view(graph.name(schema)))};
-    std::vector<StringId> result{strings.intern(scope)};
-
-    for (auto const name : {"Schema",
-                            "Layout",
-                            "CompactView",
-                            "CompactConstView",
-                            "Columns",
-                            "Pointers",
-                            "View",
-                            "ConstView"}) {
-        result.push_back(strings.intern(std::format("{}::{}", scope, name)));
-    }
-
-    result.push_back(strings.intern(pascal_case(strings.view(graph.name(schema)))));
-
-    return result;
-}
-
-} // namespace
-
 auto pascal_case(std::string_view name) -> std::string {
     std::string result;
     result.reserve(name.size());
@@ -70,9 +44,8 @@ auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declar
         case TypeKind::Record:
         case TypeKind::TaggedUnion:
         case TypeKind::IntegerScalar:
-            return {id};
         case TypeKind::Table:
-            return soa_generated_cpp_names(strings, graph, declaration);
+            return {id};
         default:
             return {};
     }
