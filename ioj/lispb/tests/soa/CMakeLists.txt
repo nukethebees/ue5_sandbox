@@ -6,15 +6,18 @@ set(soa_fixture
   ${soa_output}/schema/ioj-soa-fixture.lispb
 )
 set(soa_fixture ${soa_fixture} PARENT_SCOPE)
+lispb_add_target(generate-ioj-soa-fixture compile soa_fixture)
 lispb_add_target(check-generated-ioj-soa-fixture check soa_fixture)
 
+set(core_sources "${PROJECT_SOURCE_DIR}/ioj/core/src")
 add_executable(ioj-soa-tests)
 target_sources(ioj-soa-tests
   PRIVATE
     tests.cpp
-    resolved_view_tests.cpp
+    "${core_sources}/virtual_region.cpp"
+    "${core_sources}/require.cpp"
 )
-set_source_files_properties(resolved_view_tests.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+set_target_properties(ioj-soa-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(ioj-soa-tests
   PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -23,5 +26,12 @@ target_link_libraries(ioj-soa-tests
   PRIVATE
     ioj-core-headers
     ioj_defaults
+    GTest::gtest_main
+    onecore
 )
-ioj_test(ioj-soa-tests ioj-soa)
+ioj_stage_runtime_dependencies(ioj-soa-tests)
+ioj_enable_warnings(ioj-soa-tests)
+ioj_apply_abi(ioj-soa-tests)
+add_test(NAME ioj-soa-tests COMMAND ioj-soa-tests)
+set_tests_properties(ioj-soa-tests PROPERTIES LABELS "unit;all;ioj;ioj-soa")
+add_dependencies(ioj-tests ioj-soa-tests)

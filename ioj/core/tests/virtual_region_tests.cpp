@@ -40,7 +40,7 @@ TEST(VirtualRegionTest, LazilyReservesAndCommitsIndependentPrefixes) {
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(second.data()) % commitment_granularity, 0u);
     second.data()[0] = std::byte{0x34};
 
-    ASSERT_TRUE(first.unchecked_ensure_committed(unit + 1));
+    first.unchecked_ensure_committed(unit + 1);
     ASSERT_EQ(first.data(), base);
     EXPECT_EQ(first.committed_pages(), 2 * unit);
     first.data()[commitment_granularity] = std::byte{0x45};

@@ -219,8 +219,46 @@ TEST(Validation, RejectsInvalidTableColumnsAndNestedCycles) {
         (table child (column small bool))
         (table rows (column nested-small bool) (column nested child)))",
                     K::SingleAllocationFlattenedLeafNameCollision);
-    expect_rejected(R"((table rows (column reset bool)) (export-cpp (header "Rows.h" rows)))",
+}
+
+TEST(Validation, RejectsTableOperationAndStorageCollisions) {
+    for (auto column : {"reset",
+                        "size",
+                        "max-size",
+                        "view",
+                        "slice",
+                        "unchecked-add-defaulted",
+                        "unchecked-add-uninitialised",
+                        "unchecked-remove-at-swap",
+                        "base",
+                        "growth-rows"}) {
+        expect_rejected(
+            std::format(R"((table rows (column {} bool)) (export-cpp (header "Rows.h" rows)))",
+                        column),
+            K::CollidesWithGeneratedApi);
+    }
+
+    expect_rejected(R"(
+        (table child (column rows bool))
+        (table rows (column growth child))
+        (export-cpp (header "Rows.h" child rows)))",
                     K::CollidesWithGeneratedApi);
+    expect_rejected(R"((table view (column xs bool)) (export-cpp (header "Rows.h" view)))",
+                    K::CollidesWithGeneratedApi);
+}
+
+TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
+    test_support::TemporaryProject project{"validation", "table-names"};
+    project.write("input.lispb", R"(
+        (table child (column xs bool))
+        (table class (column resolve bool) (column validate bool) (column sort bool)
+                     (column column-count bool) (column capacity-blocks bool)
+                     (column num bool) (column add bool) (column base child))
+        (export-cpp (header "Rows.h" child class)))");
+    std::filesystem::path const sources[]{"input.lispb"};
+    Compiler compiler;
+    auto const result{compiler.compile(sources, project.path({}))};
+    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
 }
 
 TEST(Validation, RejectsIncompleteEquivalentMappings) {
