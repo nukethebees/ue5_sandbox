@@ -1,15 +1,15 @@
 #include "ioj/sim/lasers/sim.h"
 
+#include <ioj/frame_memory_resource.h>
 #include <ioj/parallel_for.h>
 #include <ioj/require.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/collision/trace_scratch.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
-#include <ioj/vectors3f.h>
 
 #include <algorithm>
 #include <cassert>
@@ -168,13 +168,11 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         return;
     }
 
-    Vectors3f end_storage{n, 0};
-    TraceHits hit_storage{n, 0};
-    end_storage.reserve(n);
-    hit_storage.reserve(n);
-    auto const output_ends{end_storage.unchecked_add_uninitialised(n)};
-    auto const trace_results{hit_storage.unchecked_add_uninitialised(n)};
-    auto const trace_ends{std::as_const(end_storage).view()};
+    TracePositions end_storage{&inputs.scratch_resource};
+    TraceHitScratch hit_storage{&inputs.scratch_resource};
+    auto const output_ends{end_storage.prepare(n)};
+    auto const trace_results{hit_storage.prepare(n)};
+    auto const trace_ends{end_storage.view(n)};
 
     auto const instances{std::as_const(instances_).view()};
     auto const locations{instances.locations()};

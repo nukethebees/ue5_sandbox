@@ -319,6 +319,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         damage_queue_,
                         spatial_queries_,
                         entity_tables_,
+                        phase_memory,
                         laser_removals,
                     };
                     lasers_phase.simulate(inputs);
