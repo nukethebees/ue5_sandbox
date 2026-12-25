@@ -11,7 +11,7 @@ TEST(VirtualRegionTest, LazilyReservesAndCommitsIndependentPrefixes) {
     VirtualRegion first{Positive<VirtualRegion::PageCount>{3}};
     VirtualRegion second;
     EXPECT_EQ(first.capacity_pages(), 3u);
-    EXPECT_EQ(second.capacity_pages() * page_size(), 1u << 30);
+    EXPECT_EQ(second.capacity_pages() * os_page_size, 1u << 30);
     EXPECT_EQ(first.data(), nullptr);
     EXPECT_EQ(second.data(), nullptr);
 
@@ -33,7 +33,7 @@ TEST(VirtualRegionTest, LazilyReservesAndCommitsIndependentPrefixes) {
     second.data()[0] = std::byte{0x34};
     ASSERT_TRUE(first.ensure_committed(3));
     ASSERT_EQ(first.data(), base);
-    auto const last_byte{3 * page_size() - 1};
+    auto const last_byte{3 * os_page_size - 1};
     first.data()[last_byte] = std::byte{0x56};
 
     EXPECT_TRUE(first.ensure_committed(3));

@@ -99,20 +99,19 @@ TEST(VirtualArrayTest, ClampsPageRoundedMaximumWithoutCommittingStorage) {
 
 TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
     using Element = std::array<std::size_t, 3>;
-    auto const page_bytes{page_size()};
-    ASSERT_NE(page_bytes % sizeof(Element), 0u);
+    ASSERT_NE(os_page_size % sizeof(Element), 0u);
 
-    auto const requested{static_cast<Size>(2 * page_bytes / sizeof(Element) + 1)};
+    constexpr auto requested{static_cast<Size>(2 * os_page_size / sizeof(Element) + 1)};
     VirtualArray<Element> values{Positive<Size>::make(requested)};
     EXPECT_EQ(values.data(), nullptr);
     EXPECT_EQ(values.capacity(), 0u);
-    EXPECT_EQ(values.max_size(), 3 * page_bytes / sizeof(Element));
+    EXPECT_EQ(values.max_size(), 3 * os_page_size / sizeof(Element));
 
     Element const initial{0, 1, 2};
     values.push_back(initial);
     auto* const first{&values[0]};
     for (std::size_t pages{1}; pages < 3; ++pages) {
-        auto const limit{static_cast<Size>(pages * page_bytes / sizeof(Element))};
+        auto const limit{static_cast<Size>(pages * os_page_size / sizeof(Element))};
         for (auto index{values.size()}; index < limit; ++index) {
             values.push_back(Element{index, index + 1, index + 2});
         }
@@ -120,7 +119,7 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
 
         auto* const previous{&values[limit - 1]};
         values.push_back(Element{limit, limit + 1, limit + 2});
-        EXPECT_EQ(values.capacity(), (pages + 1) * page_bytes / sizeof(Element));
+        EXPECT_EQ(values.capacity(), (pages + 1) * os_page_size / sizeof(Element));
         EXPECT_EQ(&values.at(limit - 1), previous);
         EXPECT_EQ(values.data(), first);
     }
@@ -136,7 +135,7 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
 }
 
 TEST(VirtualArrayTest, ReservesAndTransfersNonTrivialElements) {
-    auto const per_page{static_cast<Size>(page_size() / sizeof(TrackedElement))};
+    constexpr auto per_page{static_cast<Size>(os_page_size / sizeof(TrackedElement))};
     TrackedElement::constructions = 0;
     TrackedElement::destructions = {};
     {
@@ -218,7 +217,7 @@ TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
 
 TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
     using LargeElement = std::array<std::byte, 128 * 1024>;
-    ASSERT_GT(sizeof(LargeElement), page_size());
+    ASSERT_GT(sizeof(LargeElement), os_page_size);
     constexpr auto maximum{std::numeric_limits<Size>::max()};
     EXPECT_DEATH(VirtualArray<LargeElement>{Positive<Size>{maximum}},
                  "VirtualArray page count overflows");

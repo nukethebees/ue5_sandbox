@@ -173,9 +173,9 @@ void register_cases(std::string const& name) {
         };
 
     constexpr std::array<std::size_t, 5> counts{1024, 10'000, 100'000, 1'000'000, 10'000'000};
-    auto const page{ioj::memory::page_size()};
-    auto const first_over_page{page / sizeof(T) + 1};
-    for (auto count{(page - 1) / sizeof(T)}; count <= first_over_page; ++count) {
+    constexpr auto first_over_page{ioj::memory::os_page_size / sizeof(T) + 1};
+    for (auto count{(ioj::memory::os_page_size - 1) / sizeof(T)}; count <= first_over_page;
+         ++count) {
         if (std::ranges::find(counts, count) == counts.end()) {
             add("incremental", 1, count, growth<T, Container, 1, false>);
         }
