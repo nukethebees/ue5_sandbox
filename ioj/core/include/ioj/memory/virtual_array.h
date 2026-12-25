@@ -90,9 +90,7 @@ class VirtualArray {
     }
 
     auto begin(this auto& self) noexcept { return self.data(); }
-    auto end(this auto& self) noexcept {
-        return self.empty() ? self.data() : self.data() + self.size_;
-    }
+    auto end(this auto& self) noexcept { return self.data() + self.size_; }
 
   private:
     static auto element_capacity(std::size_t const bytes) noexcept -> size_type {
