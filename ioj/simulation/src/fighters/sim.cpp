@@ -6,7 +6,7 @@
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/collision/trace_scratch.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -433,7 +433,7 @@ void Sim::update_navigation_steering(ThinkingInputs const inputs) {
         config_.navigation_tick_periods[NavigationRiskTier::Active] * inputs.clock.tick_period())};
     // Partial progress must leave room until the next active scan, including its margin.
     auto const safe_progress_distance{speed * (active_update_interval * 1.25f)};
-    NavigationScratch scratch{&inputs.scratch_resource, entities_.size() * n_avoidance_choices_};
+    NavigationScratch scratch{&inputs.scratch_resource};
 
     // Only expired countdowns observe the world. Held steering is applied to every mover.
     collect_navigation_updates(scratch);
@@ -607,8 +607,8 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 
     auto const data{entities_.view()};
     auto const count{scratch.ready_fighter_indices.num()};
-    scratch.line_of_sight_starts.reserve(count);
-    scratch.line_of_sight_ends.reserve(count);
+    auto const starts{scratch.line_of_sight_starts.prepare(count)};
+    auto const ends{scratch.line_of_sight_ends.prepare(count)};
     scratch.trace_fighter_indices.reserve(count);
     scratch.blocked_fighter_indices.reserve(count);
 
@@ -627,9 +627,9 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 
         auto const distance{std::min(move_distance, scan_distance)};
         auto const start{locations[index]};
-        scratch.line_of_sight_starts.unchecked_add_uninitialised().set(0, start);
-        scratch.line_of_sight_ends.unchecked_add_uninitialised().set(0,
-                                                                     start + direction * distance);
+        auto const trace_index{scratch.trace_fighter_indices.num()};
+        starts.set(trace_index, start);
+        ends.set(trace_index, start + direction * distance);
         scratch.trace_fighter_indices.add(index);
     }
 
@@ -638,8 +638,8 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 
     auto const n_direct_traces{scratch.trace_fighter_indices.num()};
     if (n_direct_traces > 0) {
-        execute_navigation_sweeps(scratch, clearance, inputs);
-        auto const hit_entities{std::as_const(scratch.trace_hits).entities()};
+        execute_navigation_sweeps(scratch, n_direct_traces, clearance, inputs);
+        auto const hit_entities{scratch.trace_hits.view().entities()};
 
         for (std::uint32_t index{}; index < n_direct_traces; ++index) {
             auto const fighter_index{scratch.trace_fighter_indices[index]};
@@ -674,16 +674,11 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
     auto const data{std::as_const(entities_).view()};
     scratch.trace_fighter_indices.clear();
     scratch.trace_choice_indices.clear();
-    scratch.line_of_sight_starts.reset();
-    scratch.line_of_sight_ends.reset();
     scratch.line_of_sight_results.clear();
-    scratch.trace_hits.reset();
 
     auto const count{scratch.blocked_fighter_indices.num() * n_avoidance_choices_};
-    scratch.line_of_sight_starts.reserve(count);
-    scratch.line_of_sight_ends.reserve(count);
-    auto const starts{scratch.line_of_sight_starts.unchecked_add_uninitialised(count)};
-    auto const ends{scratch.line_of_sight_ends.unchecked_add_uninitialised(count)};
+    auto const starts{scratch.line_of_sight_starts.prepare(count)};
+    auto const ends{scratch.line_of_sight_ends.prepare(count)};
     scratch.trace_choice_indices.reserve(count);
 
     auto const move_distances{data.move_distances()};
@@ -711,26 +706,26 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
             scratch.trace_choice_indices.add(choice);
         }
     }
-    execute_navigation_sweeps(scratch, clearance, inputs);
+
+    execute_navigation_sweeps(scratch, count, clearance, inputs);
 }
 void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
+                                    std::uint32_t const trace_count,
                                     float const clearance,
                                     ThinkingInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::execute_navigation_sweeps");
 
-    auto const trace_count{scratch.line_of_sight_ends.size()};
     if (trace_count == 0) {
         return;
     }
 
-    auto const starts{std::as_const(scratch.line_of_sight_starts).view()};
-    auto const ends{std::as_const(scratch.line_of_sight_ends).view()};
+    auto const starts{scratch.line_of_sight_starts.view(trace_count)};
+    auto const ends{scratch.line_of_sight_ends.view(trace_count)};
     scratch.line_of_sight_results.set_num(trace_count);
     inputs.spatial_query_manager.are_spheres_in_bounds(
         ends, clearance, scratch.line_of_sight_results.view());
 
-    scratch.trace_hits.reserve(trace_count);
-    auto const hits{scratch.trace_hits.unchecked_add_uninitialised(trace_count)};
+    auto const hits{scratch.trace_hits.prepare(trace_count)};
     auto const moving_half_extent{Vector3f{clearance, clearance, clearance}};
     // Fighters contribute soft steering; solid entities (including the parent capital) block.
     inputs.spatial_query_manager.sweep_closest_aabbs(starts, ends, moving_half_extent, hits);
@@ -744,7 +739,7 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
     auto const data{entities_.view()};
     auto const n_blocked_fighters{scratch.blocked_fighter_indices.num()};
     auto const choices{data.avoidance_choice_indices()};
-    auto const trace_results{std::as_const(scratch.trace_hits).view()};
+    auto const trace_results{scratch.trace_hits.view()};
 
     for (std::uint32_t blocked_index{}; blocked_index < n_blocked_fighters; ++blocked_index) {
         auto const fighter_index{scratch.blocked_fighter_indices[blocked_index]};
@@ -961,12 +956,10 @@ void Sim::handle_firing(EntityStorage::View<false> const data, ThinkingInputs co
         return;
     }
 
-    Vectors3f line_of_sight_starts{firing_count, 0};
-    Vectors3f line_of_sight_ends{firing_count, 0};
-    line_of_sight_starts.reserve(firing_count);
-    line_of_sight_ends.reserve(firing_count);
-    auto const starts{line_of_sight_starts.unchecked_add_uninitialised(firing_count)};
-    auto const ends{line_of_sight_ends.unchecked_add_uninitialised(firing_count)};
+    TracePositions line_of_sight_starts{&inputs.scratch_resource};
+    TracePositions line_of_sight_ends{&inputs.scratch_resource};
+    auto const starts{line_of_sight_starts.prepare(firing_count)};
+    auto const ends{line_of_sight_ends.prepare(firing_count)};
     auto const target_radii{data.target_radii()};
     auto const target_locations{data.target_locations()};
     for (std::uint32_t index{}; index < firing_count; ++index) {
@@ -979,12 +972,11 @@ void Sim::handle_firing(EntityStorage::View<false> const data, ThinkingInputs co
         ends.set(index, target_locations[fighter_index] - direction * end_offset);
     }
 
-    TraceHits trace_hits{firing_count, 0};
-    trace_hits.reserve(firing_count);
-    auto const hits{trace_hits.unchecked_add_uninitialised(firing_count)};
+    TraceHitScratch trace_hits{&inputs.scratch_resource};
+    auto const hits{trace_hits.prepare(firing_count)};
     inputs.spatial_query_manager.trace_closest_lines(nullptr,
-                                                     std::as_const(line_of_sight_starts).view(),
-                                                     std::as_const(line_of_sight_ends).view(),
+                                                     line_of_sight_starts.view(firing_count),
+                                                     line_of_sight_ends.view(firing_count),
                                                      hits);
 
     auto const hit_entities{hits.entities()};

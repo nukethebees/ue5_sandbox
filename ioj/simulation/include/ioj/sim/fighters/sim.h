@@ -1,6 +1,5 @@
 #pragma once
 #include <ioj/frame_memory_resource.h>
-#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
@@ -92,6 +91,7 @@ struct Sim {
                                      float scan_distance,
                                      ThinkingInputs inputs);
     void execute_navigation_sweeps(NavigationScratch& scratch,
+                                   std::uint32_t trace_count,
                                    float clearance,
                                    ThinkingInputs inputs);
     void select_navigation_alternatives(NavigationScratch& scratch,

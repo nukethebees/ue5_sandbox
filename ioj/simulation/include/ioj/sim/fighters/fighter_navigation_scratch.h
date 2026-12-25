@@ -2,32 +2,30 @@
 
 #include "ioj/frame_array.h"
 #include "ioj/sim/collision/collision_data.h"
-#include "ioj/sim/collision/trace_hits.h"
+#include "ioj/sim/collision/trace_scratch.h"
 #include "ioj/sim/fighters/navigation_counters.h"
-#include "ioj/vectors3f.h"
 
 #include <cstdint>
 #include <memory_resource>
 
 namespace ioj::sim::fighters {
 struct NavigationScratch {
-    NavigationScratch(std::pmr::memory_resource* const scratch_resource,
-                      std::uint32_t const max_traces)
+    explicit NavigationScratch(std::pmr::memory_resource* const scratch_resource)
         : ready_fighter_indices{scratch_resource}
-        , line_of_sight_starts{max_traces, 0}
-        , line_of_sight_ends{max_traces, 0}
+        , line_of_sight_starts{scratch_resource}
+        , line_of_sight_ends{scratch_resource}
         , line_of_sight_results{scratch_resource}
-        , trace_hits{max_traces, 0}
+        , trace_hits{scratch_resource}
         , blocked_fighter_indices{scratch_resource}
         , trace_fighter_indices{scratch_resource}
         , trace_choice_indices{scratch_resource}
         , observed_risk_tiers{scratch_resource} {}
 
     FrameArray<std::uint32_t> ready_fighter_indices;
-    Vectors3f line_of_sight_starts;
-    Vectors3f line_of_sight_ends;
+    TracePositions line_of_sight_starts;
+    TracePositions line_of_sight_ends;
     FrameArray<SphereInBoundsResult> line_of_sight_results;
-    TraceHits trace_hits;
+    TraceHitScratch trace_hits;
     FrameArray<std::uint32_t> blocked_fighter_indices;
     FrameArray<std::uint32_t> trace_fighter_indices;
     FrameArray<std::int8_t> trace_choice_indices;
