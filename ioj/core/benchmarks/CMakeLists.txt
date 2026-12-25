@@ -3,6 +3,7 @@ ioj_stage_runtime_dependencies(ioj-core-benchmarks)
 target_sources(ioj-core-benchmarks
   PRIVATE
     projectile_intercept_benchmarks.cpp
+    virtual_array_benchmarks.cpp
 )
 target_link_libraries(ioj-core-benchmarks
   PRIVATE
