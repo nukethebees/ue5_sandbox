@@ -27,11 +27,16 @@ struct CollisionAgentStorage {
     void orient(EntityId id, Rotator3f rotation) {
         auto const q{to_quaternion(rotation)};
         auto const type{id.entity_type()};
-        entity_tables.orientations(type).set(entity_tables.rows(type)[id.index()], q);
+        auto const row{entity_tables.rows(type)[id.index()]};
+        auto const orientations{entity_tables.orientations(type)};
+        orientations.xs()[row] = q.x();
+        orientations.ys()[row] = q.y();
+        orientations.zs()[row] = q.z();
+        orientations.ws()[row] = q.w();
     }
     void set_location(EntityId id, Vector3f location) {
         auto const type{id.entity_type()};
-        entity_tables.locations(type).set(entity_tables.rows(type)[id.index()], location);
+        set_vector(entity_tables.locations(type), entity_tables.rows(type)[id.index()], location);
     }
 
     void refresh(SpatialQueryManager& queries) const {
