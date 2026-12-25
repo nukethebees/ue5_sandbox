@@ -1,3 +1,4 @@
+#include <ioj/column_math.h>
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/presentation/entity_overlay_team_colours.h>
@@ -7,6 +8,8 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -15,7 +18,7 @@ namespace {
 struct Entities {
     auto num() const noexcept -> std::int32_t { return static_cast<std::int32_t>(healths.size()); }
 
-    Vectors3f positions;
+    Vectors3f positions{std::numeric_limits<std::uint32_t>::max(), 0};
     std::vector<sim::Health> healths;
     std::vector<sim::EntityId> entity_ids;
     std::vector<Team> teams;
@@ -27,12 +30,13 @@ auto make_view(Entities const& entities) -> std::vector<::ioj::presentation::Age
     std::vector<::ioj::presentation::AgentDisplayBatch> batches;
     auto const count{entities.num()};
     batches.reserve(count);
+    auto const xs{entities.positions.xs()};
+    auto const ys{entities.positions.ys()};
+    auto const zs{entities.positions.zs()};
     for (std::int32_t i{}; i < count; ++i) {
         batches.push_back({entities.entity_types[static_cast<std::size_t>(i)],
                            std::span{entities.entity_ids}.subspan(i, 1),
-                           {entities.positions.xs().subspan(i, 1),
-                            entities.positions.ys().subspan(i, 1),
-                            entities.positions.zs().subspan(i, 1)},
+                           {xs.subspan(i, 1), ys.subspan(i, 1), zs.subspan(i, 1)},
                            {},
                            std::span{entities.healths}.subspan(i, 1),
                            std::span{entities.teams}.subspan(i, 1)});
@@ -60,7 +64,9 @@ auto make_forward_x_view() -> OverlayView {
 class EntityOverlaySource : public testing::Test {
   protected:
     void add_entity(EntityInput const input) {
-        auto const index{entities_.positions.add(input.position)};
+        auto const index{entities_.positions.size()};
+        entities_.positions.reserve(index + 1);
+        set_vector(entities_.positions.unchecked_add_uninitialised(), 0, input.position);
         entities_.healths.push_back(input.health);
         entities_.entity_ids.emplace_back(index, input.type);
         entities_.teams.push_back(input.team);
@@ -159,7 +165,7 @@ TEST_F(EntityOverlaySource, RetainsAndSwitchesWithHysteresis) {
     SoftTargetState state;
     auto markers{state.advance(make_view(entities_), retained, {{}, duration, duration})};
     EXPECT_EQ(state.current_target(), retained.id);
-    EXPECT_EQ(markers[0].location, entities_.positions.const_view()[1]);
+    EXPECT_EQ(markers[0].location, vector_at(entities_.positions.view(), 1));
 
     entities_.positions.view().ys()[0] = 50.0f;
     auto const switched{select_target(entity_id(1))};
