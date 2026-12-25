@@ -22,6 +22,10 @@
         "value": "x64",
         "strategy": "external"
       },
+      "toolset": {
+        "value": "host=x64,version=14.50.35717",
+        "strategy": "external"
+      },
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -35,7 +39,10 @@
       },
       "vendor": {
         "microsoft.com/VisualStudioSettings/CMake/1.0": {
-          "intelliSenseMode": "windows-clangcl-x64"
+          "intelliSenseMode": "windows-clangcl-x64",
+          "intelliSenseOptions": {
+            "useCompilerDefaults": false
+          }
         }
       }
     }

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from configparser import ConfigParser
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,11 @@ def generated_header() -> dict[str, Any]:
 
 
 def make_base_document() -> dict[str, Any]:
+    # Unreal settings can repeat sections and array keys.
+    engine = ConfigParser(strict=False, interpolation=None)
+    engine.read(PRESET_DIRECTORY.parents[1] / "unreal/Config/DefaultEngine.ini", encoding="utf-8-sig")
+    toolchain_version = engine["/Script/WindowsTargetPlatform.WindowsTargetSettings"]["ToolchainVersion"]
+
     document = generated_header()
     document["configurePresets"] = [
         {
@@ -45,6 +51,7 @@ def make_base_document() -> dict[str, Any]:
             "hidden": True,
             "inherits": "base",
             "architecture": {"value": "x64", "strategy": "external"},
+            "toolset": {"value": f"host=x64,version={toolchain_version}", "strategy": "external"},
             "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"},
             "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang-cl.cmake",
             "cacheVariables": {
@@ -55,6 +62,7 @@ def make_base_document() -> dict[str, Any]:
             "vendor": {
                 "microsoft.com/VisualStudioSettings/CMake/1.0": {
                     "intelliSenseMode": "windows-clangcl-x64",
+                    "intelliSenseOptions": {"useCompilerDefaults": False},
                 }
             },
         },
