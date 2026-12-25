@@ -158,14 +158,23 @@ void EntityTables::remove(std::span<EntityId const> victims) {
 }
 
 void EntityTables::update_orientations() {
-    auto const rows{turning_orientations_.view(EntityType::Fighter)};
+    auto const rows{turning(EntityType::Fighter)};
     auto const current{rows.current()};
+    auto const current_xs{current.xs()};
+    auto const current_ys{current.ys()};
+    auto const current_zs{current.zs()};
+    auto const current_ws{current.ws()};
     auto const desired{rows.desired()};
+    auto const desired_xs{desired.xs()};
+    auto const desired_ys{desired.ys()};
+    auto const desired_zs{desired.zs()};
+    auto const desired_ws{desired.ws()};
     auto const fractions{rows.fractions()};
-    parallel_for(rows.num(), [=](std::uint32_t first, std::uint32_t end) {
+
+    parallel_for(rows.size(), [=](std::uint32_t first, std::uint32_t end) {
         for (auto i{first}; i < end; ++i) {
-            auto const a{current[i]};
-            auto const b{desired[i]};
+            Quaternion4f const a{current_xs[i], current_ys[i], current_zs[i], current_ws[i]};
+            Quaternion4f const b{desired_xs[i], desired_ys[i], desired_zs[i], desired_ws[i]};
             if (a == b) {
                 continue;
             }
@@ -179,12 +188,16 @@ void EntityTables::update_orientations() {
                 left = std::sin(left * angle);
                 right = std::sin(right * angle);
             }
+
             right = std::copysign(right, product);
-            current.set(i,
-                        normalized(Quaternion4f{a.x() * left + b.x() * right,
-                                                a.y() * left + b.y() * right,
-                                                a.z() * left + b.z() * right,
-                                                a.w() * left + b.w() * right}));
+            auto const result{normalized(Quaternion4f{a.x() * left + b.x() * right,
+                                                      a.y() * left + b.y() * right,
+                                                      a.z() * left + b.z() * right,
+                                                      a.w() * left + b.w() * right})};
+            current_xs[i] = result.x();
+            current_ys[i] = result.y();
+            current_zs[i] = result.z();
+            current_ws[i] = result.w();
         }
     });
 }
@@ -195,8 +208,8 @@ void EntityTables::integrate_motion(float dt) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-        auto const rows{motion_.view(type)};
-        if (rows.is_empty()) {
+        auto const rows{motion(type)};
+        if (rows.size() == 0) {
             continue;
         }
 
@@ -211,7 +224,7 @@ void EntityTables::integrate_motion(float dt) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-        auto const count{rows.num()};
+        auto const count{rows.size()};
         auto const advance{[=](auto p, auto v) {
             for (std::uint32_t i{}; i < count; ++i) {
                 p[i] += v[i] * dt;

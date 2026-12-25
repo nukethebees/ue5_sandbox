@@ -1,7 +1,9 @@
 #include <ioj/column_math.h>
+#include <ioj/math_types.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/vectors3f.h>
 
 #include <cassert>
 #include <cstdint>
@@ -11,13 +13,13 @@ namespace ioj::sim {
 namespace {
 void gather_run(EntityTables const& tables,
                 EntityTypeRun const& run,
-                vectors3f::View output,
-                vectors3f::View speeds,
+                Vectors3f::View<false> output,
+                Vectors3f::View<false> speeds,
                 std::span<std::uint8_t> found) {
     auto const positions{tables.locations(run.type)};
-    auto const velocities{is_moving(run.type) && !speeds.is_empty()
+    auto const velocities{is_moving(run.type) && speeds.size() != 0
                               ? tables.motion(run.type).velocities()
-                              : vectors3f::ConstView{}};
+                              : Vectors3f::View<true>{}};
     auto const rows{tables.rows(run.type)};
     auto const end{static_cast<std::uint32_t>(run.ids.size())};
     for (std::uint32_t i{}; i < end; ++i) {
@@ -25,9 +27,12 @@ void gather_run(EntityTables const& tables,
         auto const dest{run.caller_index(i)};
         auto const source{index < rows.size() ? rows[index] : EntityTables::missing_row};
         auto const present{source != EntityTables::missing_row};
-        output.set(dest, present ? positions[source] : Vector3f{});
-        if (!speeds.is_empty()) {
-            speeds.set(dest, present && !velocities.is_empty() ? velocities[source] : Vector3f{});
+        set_vector(output, dest, present ? vector_at(positions, source) : Vector3f{});
+        if (speeds.size() != 0) {
+            set_vector(speeds,
+                       dest,
+                       present && velocities.size() != 0 ? vector_at(velocities, source)
+                                                         : Vector3f{});
         }
         if (!found.empty()) {
             found[dest] = present;
@@ -38,11 +43,11 @@ void gather_run(EntityTables const& tables,
 
 void gather_motion(EntityTables const& tables,
                    EntityRuns const& batch,
-                   vectors3f::View positions,
-                   vectors3f::View velocities,
+                   Vectors3f::View<false> positions,
+                   Vectors3f::View<false> velocities,
                    std::span<std::uint8_t> found) {
-    auto const count{positions.num()};
-    assert(count == batch.ids.size() && (velocities.is_empty() || velocities.num() == count));
+    auto const count{positions.size()};
+    assert(count == batch.ids.size() && (velocities.size() == 0 || velocities.size() == count));
     assert(found.empty() || found.size() == count);
 
     std::uint32_t processed{};
@@ -53,9 +58,9 @@ void gather_motion(EntityTables const& tables,
 
     for (auto i{processed}; i < count; ++i) {
         auto const dest{batch.output_row(i)};
-        positions.set(dest, Vector3f{});
-        if (!velocities.is_empty()) {
-            velocities.set(dest, Vector3f{});
+        set_vector(positions, dest, Vector3f{});
+        if (velocities.size() != 0) {
+            set_vector(velocities, dest, Vector3f{});
         }
         if (!found.empty()) {
             found[dest] = false;
