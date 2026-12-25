@@ -228,7 +228,9 @@ flowchart LR
     Types --> Columns["Table columns with type IDs"]
     Columns --> Walk["Visit nested tables in declaration order"]
     Walk --> Names["Validate generated names"]
-    Walk --> Views["Layout, nested schemas, views and equivalent values"] --> Resolve
+    Walk --> Leaves["Flatten paths into typed physical columns"]
+    Leaves --> Owner["Move-only owner with one reservation and shared row counts"] --> Resolve
+    Leaves & Walk --> Views["Borrowing views with nested projections and leaf spans"] --> Resolve
     Types --> Groups["Authored group memberships and range requests"]
     Groups --> Ordered["Declaration order with aliases"] --> IR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR

@@ -89,7 +89,7 @@ Names match `[a-z][a-z0-9]*(-[a-z0-9]+)*`. Imports and references use the exact 
 | Member `screen-width` | `screen_width` | `:screen-width` |
 | Enumerator `fire-secondary` | `FireSecondary` | Serialized spelling or `fire-secondary` |
 
-C++ uses PascalCase for types and enumerators and snake_case for members, columns and table namespaces.
+C++ uses PascalCase for types and enumerators and snake_case for members and columns.
 `to_string` returns the C++ enumerator name. `to_display_string` uses that name unless a display label is supplied.
 Explicit serialized names, C++ namespaces, mappings and raw fragments preserve their spelling.
 
@@ -142,9 +142,25 @@ Use `(post type #cpp{...}cpp#)` to append opaque C++ text after the generated me
 (export-cpp (header "include/game/traces.h" (namespace game line-traces)))
 ```
 
-A nested table contributes its columns recursively. Other column types store one element per row. Use `traces.starts().xs()` to access the first nested column.
+### Table storage and views
 
-Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
+Each table generates a move-only owner. Construct it with a maximum row count and a growth increment. The owner reserves virtual address space for every leaf column immediately and commits memory only on demand. A zero maximum needs no reservation.
+
+```cpp
+game::LineTraces traces{100'000, 512};
+traces.reserve(2);
+auto added = traces.unchecked_add_defaulted(2);
+added.starts().xs()[0] = 3.0f;
+auto second = traces.slice(1, 1);
+```
+
+`reserve(required)` grows from the current capacity by at least the increment, up to `max_size()`. Use a zero increment to request only the rows needed. Each column commits in 64 KiB units. `capacity()` reports how many rows fit across all columns, capped at the maximum. Requests above the maximum are fatal.
+
+Reserve space before appending. Both unchecked insertions require `count <= capacity() - size()`, default to one row and return a mutable view of the appended rows. `unchecked_add_defaulted` value-initialises elements, including zeroing scalars. `unchecked_add_uninitialised` runs required default constructors and leaves trivial elements unwritten. Assign them before reading. Column elements must be trivially copyable, trivially destructible, default constructible and copy assignable.
+
+`view()` captures the current row count. `slice(first, count)` borrows a range within those rows. Nested tables return views and leaf columns return spans. Const owners give read-only access throughout. Growth preserves addresses and existing view lengths. Moves transfer the storage to the new owner. Borrowed data expires when its storage is released.
+
+`unchecked_remove_at_swap(index)` fills the gap with the final row. `reset()` clears all rows and retains capacity. Reacquire views after removal or reset.
 
 ## Ordinary record constructors
 
