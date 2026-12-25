@@ -1,6 +1,5 @@
 #include <ioj/bridge/level_frame.h>
 
-#include <ioj/column_math.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/rotator_math.h>
@@ -52,21 +51,16 @@ auto player_frame(sim::player::Sim const& player, sim::EntityTables const& table
     constexpr auto type{sim::EntityType::PlayerShip};
     auto const alive{player.is_alive(tables)};
     auto const orientations{tables.orientations(type)};
-    auto const transform{alive ? Transform3f{Quaternion4f{orientations.xs()[0],
-                                                          orientations.ys()[0],
-                                                          orientations.zs()[0],
-                                                          orientations.ws()[0]},
-                                             vector_at(tables.locations(type), 0),
-                                             state.spawn_scale}
-                               : state.final_transform};
+    auto const transform{
+        alive ? Transform3f{orientations[0], tables.locations(type)[0], state.spawn_scale}
+              : state.final_transform};
     return {.team = team,
             .transform = transform,
             .body_transform = state.body_transform,
             .middle_socket = player.middle_socket * state.body_transform * transform,
             .weapon_range = player.laser_effective_range(),
             .health = player.health(tables),
-            .velocity =
-                alive ? vector_at(tables.motion(type).velocities(), 0) : state.final_velocity,
+            .velocity = alive ? tables.motion(type).velocities()[0] : state.final_velocity,
             .boost_brake_state = player.controller_state().effective_action};
 }
 }
@@ -131,21 +125,11 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     auto const directions{[&](sim::EntityType type, Vectors3f& result) {
         auto const orientation{tables.orientations(type)};
         auto const count{orientation.size()};
-        auto const orientation_xs{orientation.xs()};
-        auto const orientation_ys{orientation.ys()};
-        auto const orientation_zs{orientation.zs()};
-        auto const orientation_ws{orientation.ws()};
         result.reset();
         result.reserve(count);
         auto const output{result.unchecked_add_uninitialised(count)};
         for (std::uint32_t i{}; i < count; ++i) {
-            set_vector(output,
-                       i,
-                       rotate_vector(Quaternion4f{orientation_xs[i],
-                                                  orientation_ys[i],
-                                                  orientation_zs[i],
-                                                  orientation_ws[i]},
-                                     Vector3f{1.f, 0.f, 0.f}));
+            output.set(i, rotate_vector(orientation[i], Vector3f{1.f, 0.f, 0.f}));
         }
     }};
     directions(Fighter, storage.fighter_aim);
