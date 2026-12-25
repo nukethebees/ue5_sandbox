@@ -220,6 +220,27 @@ TEST(VirtualArrayTest, AssignsUninitialisedElementsAndCopiesSpansAcrossCommitmen
     }
 }
 
+TEST(VirtualArrayTest, UncheckedSpanSelfAppendFillsReservedStorage) {
+    FloatArray values;
+    values.reserve(2);
+    auto const capacity{values.capacity()};
+    auto* const base{values.data()};
+    auto const half{capacity / 2};
+    for (Size index{}; index < half; ++index) {
+        values.push_back(static_cast<float>(index + 1));
+    }
+
+    values.unchecked_push_back(std::span{values.data(), values.size()});
+    ASSERT_EQ(values.size(), capacity);
+    EXPECT_EQ(values.capacity(), capacity);
+    EXPECT_EQ(values.data(), base);
+    for (Size index{}; index < half; ++index) {
+        auto const expected{static_cast<float>(index + 1)};
+        EXPECT_EQ(values[index], expected);
+        EXPECT_EQ(values[half + index], expected);
+    }
+}
+
 TEST(VirtualArrayTest, EmptyAppendsPreserveStorageAndEnd) {
     FloatArray values;
     auto const check_empty = [&] {
@@ -229,6 +250,7 @@ TEST(VirtualArrayTest, EmptyAppendsPreserveStorageAndEnd) {
         auto const defaulted{values.add_defaulted(0)};
         auto const uninitialised{values.add_uninitialised(0)};
         values.push_back(std::span<float const>{});
+        values.unchecked_push_back(std::span<float const>{});
         EXPECT_TRUE(defaulted.empty());
         EXPECT_TRUE(uninitialised.empty());
         EXPECT_EQ(defaulted.data(), last);
@@ -281,6 +303,16 @@ TEST(VirtualArrayTest, RollsBackFailedConstructionAndReusesStorage) {
         EXPECT_EQ(ThrowingElement::live, 3);
         EXPECT_EQ(ThrowingElement::destroyed, 3);
 
+        ThrowingElement::remaining = 1;
+        EXPECT_THROW(values.unchecked_push_back(source), std::runtime_error);
+        ThrowingElement::remaining = -1;
+        ASSERT_EQ(values.size(), 3u);
+        EXPECT_EQ(values[0].value, 42);
+        EXPECT_EQ(values[1].value, 7);
+        EXPECT_EQ(values[2].value, 7);
+        EXPECT_EQ(ThrowingElement::live, 3);
+        EXPECT_EQ(ThrowingElement::destroyed, 4);
+
         values.push_back(source);
         ASSERT_EQ(values.size(), 6u);
         EXPECT_EQ(ThrowingElement::live, 6);
@@ -291,7 +323,7 @@ TEST(VirtualArrayTest, RollsBackFailedConstructionAndReusesStorage) {
         }
     }
     EXPECT_EQ(ThrowingElement::live, 0);
-    EXPECT_EQ(ThrowingElement::destroyed, 9);
+    EXPECT_EQ(ThrowingElement::destroyed, 10);
 }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
@@ -420,13 +452,14 @@ TEST(VirtualArrayTest, DefaultConstructsIndependentEnumArrays) {
 
 TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
     FloatArray values{Positive<Size>{1}};
-    EXPECT_DEATH(values.reserve(values.max_size() + 1),
-                 "VirtualArray reservation exceeds the region");
+    EXPECT_DEATH(values.reserve(values.max_size() + 1), "VirtualArray reservation exceeded");
     values.push_back(1.0f);
-    EXPECT_DEATH(values.add_defaulted(values.max_size()),
-                 "VirtualArray reservation exceeds the region");
+    EXPECT_DEATH(values.add_defaulted(values.max_size()), "VirtualArray reservation exceeded");
     EXPECT_DEATH(values.add_uninitialised(std::numeric_limits<Size>::max()),
-                 "VirtualArray size overflows");
+                 "VirtualArray reservation exceeded");
+
+    values.add_defaulted(values.max_size() - values.size());
+    EXPECT_DEATH(values.emplace_back(2.0f), "VirtualArray capacity exhausted");
 }
 
 TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
