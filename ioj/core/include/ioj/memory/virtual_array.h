@@ -143,6 +143,19 @@ class VirtualArray {
         size_ = final_size;
     }
 
+    // The entire span must fit in the remaining committed capacity.
+    void unchecked_push_back(std::span<T const> const values) {
+        assert(values.size() <= capacity_ - size_);
+
+        if (values.empty()) {
+            return;
+        }
+
+        auto const final_size{size_ + static_cast<size_type>(values.size())};
+        std::uninitialized_copy_n(values.data(), values.size(), end());
+        size_ = final_size;
+    }
+
     auto data() noexcept -> T* { return reinterpret_cast<T*>(region_.data()); }
     auto data() const noexcept -> T const* { return reinterpret_cast<T const*>(region_.data()); }
 
