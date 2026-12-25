@@ -14,6 +14,54 @@
 #include <vector>
 
 namespace ioj::sim::tests {
+TEST(DamageQueue, PreservesBatchesAcrossGrowthAndReset) {
+    DamageQueue damage;
+    auto const& events{damage.all_events()};
+    EXPECT_EQ(events.size(), 0U);
+    EXPECT_EQ(events.capacity(), 0U);
+
+    EntityId const player{0, EntityType::PlayerShip};
+    EntityId const target{3, EntityType::CapitalShip};
+    auto const first{damage.append_uninitialised(1)};
+    first.damaged_entities()[0] = target;
+    first.damage_amounts()[0] = 17;
+    first.instigators()[0] = player;
+
+    auto const capacity{events.capacity()};
+    EXPECT_EQ(damage.append_uninitialised(0).size(), 0U);
+    EXPECT_EQ(events.size(), 1U);
+    EXPECT_EQ(events.capacity(), capacity);
+
+    auto const next{damage.append_uninitialised(capacity)};
+    ASSERT_EQ(next.size(), capacity);
+    std::ranges::fill(next.damaged_entities(), target);
+    std::ranges::fill(next.damage_amounts(), 23);
+    std::ranges::fill(next.instigators(), EntityId{});
+
+    auto const grown{events.capacity()};
+    EXPECT_GT(grown, capacity);
+    ASSERT_EQ(events.size(), capacity + 1);
+    EXPECT_EQ(events.damaged_entities()[0], target);
+    EXPECT_EQ(events.damage_amounts()[0], 17);
+    EXPECT_EQ(events.instigators()[0], player);
+    auto const tail{events.slice(1, capacity)};
+    EXPECT_EQ(std::ranges::count(tail.damaged_entities(), target), capacity);
+    EXPECT_EQ(std::ranges::count(tail.damage_amounts(), 23), capacity);
+    EXPECT_EQ(std::ranges::count(tail.instigators(), EntityId{}), capacity);
+
+    damage.reset();
+    EXPECT_EQ(events.size(), 0U);
+    EXPECT_EQ(events.capacity(), grown);
+    auto const reused{damage.append_uninitialised(1)};
+    reused.damaged_entities()[0] = player;
+    reused.damage_amounts()[0] = 42;
+    reused.instigators()[0] = target;
+    ASSERT_EQ(events.size(), 1U);
+    EXPECT_EQ(events.damaged_entities()[0], player);
+    EXPECT_EQ(events.damage_amounts()[0], 42);
+    EXPECT_EQ(events.instigators()[0], target);
+}
+
 TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     CollisionQueryFixture fixture;
     auto const player{fixture.owners.spawn(EntityType::PlayerShip)};
@@ -23,21 +71,26 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
 
     auto& memory{*std::pmr::new_delete_resource()};
     ExplosionSystem queue{memory};
-    DamageQueue damage{memory};
+    DamageQueue damage;
     std::pmr::vector<ExplosionEvent> events;
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
     queue.enqueue({{}, BlastKind::Missile, player});
     queue.enqueue({{}, BlastKind::Mine});
     queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
-    auto const hits{damage.all_events().const_view()};
-    ASSERT_EQ(hits.num(), 4U);
-    auto const ids{hits.damaged_entities()};
-    EXPECT_EQ(std::ranges::count(ids, player), 2);
-    EXPECT_EQ(std::ranges::count(ids, edge), 2);
+    EXPECT_EQ(events[0].configuration, BlastKind::Missile);
+    EXPECT_EQ(events[1].configuration, BlastKind::Mine);
+    auto const hits{damage.all_events().view()};
+    ASSERT_EQ(hits.size(), 4U);
+    EXPECT_TRUE(
+        std::ranges::equal(hits.damaged_entities(), std::array{player, edge, player, edge}));
+    EXPECT_TRUE(std::ranges::equal(hits.damage_amounts(), std::array{250, 250, 100, 100}));
+    EXPECT_TRUE(
+        std::ranges::equal(hits.instigators(), std::array{player, player, EntityId{}, EntityId{}}));
 
     queue.resolve(fixture.queries, damage, events);
     EXPECT_EQ(events.size(), 2U);
+    EXPECT_EQ(damage.all_events().size(), 4U);
 }
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {

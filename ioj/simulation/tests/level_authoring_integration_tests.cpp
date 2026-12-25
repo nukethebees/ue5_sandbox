@@ -1,6 +1,8 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/rotator_math.h>
+#include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 
@@ -86,8 +88,8 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
         :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-20000 0 0) :initial-spawn-delay 60)
-          (entity :id 'reserve :archetype 'capital-ship :team 'red :position #(20000 0 0) :initial-spawn-delay 60)
-          (entity :id 'turret :archetype 'static-turret :team 'red :position #(0 20000 0)))
+          (entity :id 'reserve :archetype 'capital-ship :team 'red :position #(20000 0 0) :rotation #(0 90 0) :initial-spawn-delay 60)
+          (entity :id 'turret :archetype 'static-turret :team 'red :position #(0 20000 0) :rotation #(0 -45 0)))
         :logic (logic
           (define group (spawn-group 'reserve '(reserve turret)))
           (define ready (timer))
@@ -102,13 +104,39 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
+    auto const& events{simulation.read_access().frame_events()};
+    EXPECT_TRUE(events.ticks.empty());
+    EXPECT_EQ(events.capital_changes.size(), 0U);
+    EXPECT_EQ(events.turret_changes.size(), 0U);
+
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
     simulation.advance(dt);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
+    ASSERT_EQ(events.ticks.size(), 1U);
+    EXPECT_EQ(events.ticks[0].capital_changes, 0U);
+    EXPECT_EQ(events.ticks[0].turret_changes, 0U);
+
     simulation.advance(dt);
     ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
+    ASSERT_EQ(events.ticks.size(), 1U);
+    EXPECT_EQ(events.ticks[0].capital_changes, 1U);
+    EXPECT_EQ(events.ticks[0].turret_changes, 1U);
+
+    auto const expect_spawn{
+        [](EntityFrameChanges const& changes, EntityId id, Vector3f location, float yaw) {
+            ASSERT_EQ(changes.size(), 1U);
+            EXPECT_EQ(changes.kinds()[0], EntityFrameChangeKind::Spawn);
+            EXPECT_EQ(changes.ids()[0], id);
+            EXPECT_EQ(changes.locations()[0], location);
+            EXPECT_EQ(changes.rotations()[0], to_quaternion(Rotator3f{0.f, yaw, 0.f}));
+            EXPECT_EQ(changes.teams()[0], Team::Red);
+        }};
+    auto const& tables{simulation.entity_tables()};
+    expect_spawn(
+        events.capital_changes, tables.ids(EntityType::CapitalShip)[1], {20000, 0, 0}, 90.f);
+    expect_spawn(events.turret_changes, tables.ids(EntityType::Turret)[0], {0, 20000, 0}, -45.f);
 }
 
 TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {

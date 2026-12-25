@@ -1,9 +1,11 @@
 #include "../support/simulation_test_support.h"
+#include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/turrets/sim.h>
 
+#include <algorithm>
 #include <memory_resource>
 #include <optional>
 
@@ -75,8 +77,28 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         make_turret_duel(100), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    auto const blue{simulation.entity_tables().ids(EntityType::Turret)[0]};
+    auto const red{simulation.entity_tables().ids(EntityType::Turret)[1]};
     simulation.start();
     simulation.advance(3.0);
+
+    auto const& events{simulation.read_access().frame_events()};
+    ASSERT_GT(events.ticks.size(), 1U);
+    EXPECT_TRUE(std::ranges::is_sorted(events.ticks, {}, &FrameEventCounts::impacts));
+    EXPECT_GT(events.laser_impacts.size(), 0U);
+    EXPECT_EQ(events.ticks.back().impacts, events.laser_impacts.size());
+    EXPECT_EQ(events.ticks.back().deaths, 1U);
+    EXPECT_EQ(events.ticks.back().turret_changes, 1U);
+    ASSERT_EQ(events.deaths.size(), 1U);
+    EXPECT_EQ(events.deaths.reasons()[0], DeathReason::Combat);
+    EXPECT_EQ(events.deaths.victims()[0], red);
+    EXPECT_EQ(events.deaths.killers()[0], blue);
+    ASSERT_EQ(events.turret_changes.size(), 1U);
+    EXPECT_EQ(events.turret_changes.kinds()[0], EntityFrameChangeKind::Remove);
+    EXPECT_EQ(events.turret_changes.ids()[0], red);
+    EXPECT_EQ(events.turret_changes.locations()[0], Vector3f{});
+    EXPECT_EQ(events.turret_changes.rotations()[0], Quaternion4f{});
+    EXPECT_EQ(events.turret_changes.teams()[0], Team{});
 
     auto const survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.num(), 1);
