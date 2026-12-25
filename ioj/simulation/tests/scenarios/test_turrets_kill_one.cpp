@@ -1,5 +1,5 @@
 #include "../support/simulation_test_support.h"
-#include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/turrets/sim.h>
@@ -80,8 +80,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 
     auto const survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.num(), 1);
-    EXPECT_EQ(simulation.entity_tables().teams()[team_agent_index(survivors.entity_ids()[0])],
-              Team::Blue);
+    EXPECT_EQ(simulation.entity_tables().teams()[survivors.entity_ids()[0]], Team::Blue);
     EXPECT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);
     EXPECT_FALSE(survivors.target_ids()[0].is_valid());
 }

@@ -2,7 +2,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
@@ -373,11 +373,11 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     auto const turret_count{turrets.num()};
     auto const rotations{health_table.orientations(EntityType::Turret).zs()};
     auto const turret_ids{turrets.entity_ids()};
-    auto const teams{health_table.teams()};
+    auto const teams{health_table.teams().values(EntityType::Turret)};
     auto const healths{health_table.healths().values(EntityType::Turret)};
     for (std::uint32_t i{}; i < turret_count; ++i) {
         auto const id{turret_ids[i]};
-        auto const rotated{teams[team_agent_index(id)] == Team::Green};
+        auto const rotated{teams[id.index()] == Team::Green};
         EXPECT_EQ(healths[id.index()].value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
         EXPECT_NEAR(rotations[i], rotated ? 0.70710678f : 0.f, 1.e-6f)

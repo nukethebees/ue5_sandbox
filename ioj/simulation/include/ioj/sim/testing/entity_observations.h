@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/column_math.h>
+#include <ioj/levels/team.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -29,8 +30,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId id)
         return {};
     }
     EntityObservation result{.location = tables.locations(type)[row],
-                             .team = is_team_agent(type) ? tables.teams()[team_agent_index(id)]
-                                                         : Team::White,
+                             .team = is_team_agent(type) ? tables.teams()[id] : Team::White,
                              .health = is_health_bearing(type) ? tables.healths()[id] : Health{1}};
     if (is_moving(type)) {
         result.velocity = tables.motion(type).velocities()[row];

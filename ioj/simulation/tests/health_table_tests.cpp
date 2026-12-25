@@ -1,6 +1,5 @@
 #include "support/collision_agent_storage.h"
 #include <ioj/memory/virtual_region.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_table.h>
@@ -76,14 +75,15 @@ TEST(EntityTables, PreservesHealthAndTeamAfterRetirement) {
     auto& tables{owners.entity_tables};
     auto const first{owners.spawn(EntityType::Fighter, {}, {}, 50, Team::Red)};
     auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 75)};
-    auto const second{owners.spawn(EntityType::Fighter, {}, {}, 25)};
+    auto const second{owners.spawn(EntityType::Fighter, {}, {}, 25, Team::Blue)};
 
     tables.remove({&first, 1});
 
     auto const& healths{tables.healths()};
     EXPECT_EQ(healths[first], Health{50});
     EXPECT_EQ(healths[second], Health{25});
-    EXPECT_EQ(tables.teams()[team_agent_index(first)], Team::Red);
+    EXPECT_EQ(tables.teams()[first], Team::Red);
+    EXPECT_EQ(tables.teams()[second], Team::Blue);
     EXPECT_EQ(healths[capital], Health{75});
 }
 
