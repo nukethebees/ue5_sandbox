@@ -15,9 +15,12 @@
 
 namespace ioj::memory {
 
-// T must have alignment no greater than the system page size.
 template <typename T>
 class VirtualArray {
+    static_assert(alignof(T) <= os_page_size);
+    static_assert(std::numeric_limits<VirtualRegion::PageCount>::max() <=
+                  std::numeric_limits<std::size_t>::max() / os_page_size);
+
   public:
     using size_type = std::uint32_t;
 
@@ -98,26 +101,28 @@ class VirtualArray {
             std::min<std::size_t>(bytes / sizeof(T), std::numeric_limits<size_type>::max()));
     }
 
+    static auto required_pages(size_type const count) noexcept -> VirtualRegion::PageCount {
+        auto const bytes{count * sizeof(T)};
+        return static_cast<VirtualRegion::PageCount>(1 + (bytes - 1) / os_page_size);
+    }
+
     static auto capacity_pages(Positive<size_type> const count) noexcept
         -> Positive<VirtualRegion::PageCount> {
-        require(count <= std::numeric_limits<std::size_t>::max() / sizeof(T),
-                "VirtualArray byte count overflows");
-        auto const bytes{count * sizeof(T)};
-        auto const pages{1 + (bytes - 1) / os_page_size};
-        require(std::in_range<VirtualRegion::PageCount>(pages),
-                "VirtualArray page count overflows");
+        constexpr auto maximum{std::numeric_limits<VirtualRegion::PageCount>::max() * os_page_size /
+                               sizeof(T)};
+        if constexpr (maximum < std::numeric_limits<size_type>::max()) {
+            require(count <= maximum, "VirtualArray page count overflows");
+        }
 
-        return Positive<VirtualRegion::PageCount>::make(
-            static_cast<VirtualRegion::PageCount>(pages));
+        return Positive<VirtualRegion::PageCount>::make(required_pages(count));
     }
 
     void grow(size_type const count) noexcept {
-        require(count <= region_.capacity_pages() * os_page_size / sizeof(T),
-                "VirtualArray reservation exceeds the region");
+        assert(count > capacity_);
+        require(count <= max_size(), "VirtualArray reservation exceeds the region");
 
-        auto const bytes{count * sizeof(T)};
-        auto const pages{1 + (bytes - 1) / os_page_size};
-        require(region_.ensure_committed(pages), "Failed to commit VirtualArray pages");
+        auto const pages{required_pages(count)};
+        require(region_.unchecked_ensure_committed(pages), "Failed to commit VirtualArray pages");
 
         capacity_ = element_capacity(pages * os_page_size);
     }

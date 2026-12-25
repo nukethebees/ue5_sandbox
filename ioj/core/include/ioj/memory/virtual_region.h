@@ -28,6 +28,7 @@ class VirtualRegion {
     auto committed_pages() const noexcept -> PageCount { return committed_pages_; }
 
     [[nodiscard]] auto ensure_committed(std::size_t pages) noexcept -> bool;
+    [[nodiscard]] auto unchecked_ensure_committed(PageCount pages) noexcept -> bool;
 
   private:
     void release() noexcept;

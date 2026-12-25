@@ -4,6 +4,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
+#include <cassert>
 #include <new>
 #include <utility>
 
@@ -40,14 +41,21 @@ auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
         return true;
     }
 
-    if (pages > capacity_pages_) {
+    if (pages > capacity_pages_) [[unlikely]] {
         return false;
     }
+
+    return unchecked_ensure_committed(static_cast<PageCount>(pages));
+}
+
+auto VirtualRegion::unchecked_ensure_committed(PageCount const pages) noexcept -> bool {
+    assert(committed_pages_ < pages);
+    assert(pages <= capacity_pages_);
 
     if (base_ == nullptr) {
         auto const reserved_bytes{capacity_pages_ * os_page_size};
         auto* const reservation{VirtualAlloc(nullptr, reserved_bytes, MEM_RESERVE, PAGE_NOACCESS)};
-        if (reservation == nullptr) {
+        if (reservation == nullptr) [[unlikely]] {
             return false;
         }
 
@@ -57,11 +65,11 @@ auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
 
     auto* const start{base_ + committed_pages_ * os_page_size};
     auto const bytes{(pages - committed_pages_) * os_page_size};
-    if (VirtualAlloc(start, bytes, MEM_COMMIT, PAGE_READWRITE) == nullptr) {
+    if (VirtualAlloc(start, bytes, MEM_COMMIT, PAGE_READWRITE) == nullptr) [[unlikely]] {
         return false;
     }
 
-    committed_pages_ = static_cast<PageCount>(pages);
+    committed_pages_ = pages;
     return true;
 }
 
