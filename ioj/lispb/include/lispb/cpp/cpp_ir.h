@@ -101,7 +101,10 @@ class CppIR {
         return save_nodes(std::span<NodeId const>{children});
     }
 
-    auto if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr = false) -> NodeId;
+    auto if_stmt(Expr condition,
+                 ioj::IndexSpan then_block,
+                 bool is_constexpr = false,
+                 std::optional<ioj::IndexSpan> else_block = {}) -> NodeId;
     auto switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> NodeId;
 
     // Annotate the following declaration without introducing bindings into its scope.
@@ -428,6 +431,9 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
             break;
         case NodeKind::IfStmt:
             visit_range(if_stmt_nodes_.then_children[i]);
+            if (auto const children{if_stmt_nodes_.else_children[i]}) {
+                visit_range(*children);
+            }
             break;
         case NodeKind::SwitchStmt: {
             auto const range{switch_stmt_nodes_.case_ranges[i]};

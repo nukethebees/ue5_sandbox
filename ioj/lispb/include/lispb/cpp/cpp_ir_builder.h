@@ -10,6 +10,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
+#include <optional>
 #include <utility>
 
 namespace lispb::cpp {
@@ -126,8 +127,11 @@ class CppIRBuilder {
         return ir_.save_nodes(children);
     }
 
-    NodeId if_stmt(Expr condition, ioj::IndexSpan then_block, bool is_constexpr = false) {
-        return ir_.if_stmt(condition, then_block, is_constexpr);
+    NodeId if_stmt(Expr condition,
+                   ioj::IndexSpan then_block,
+                   bool is_constexpr = false,
+                   std::optional<ioj::IndexSpan> else_block = {}) {
+        return ir_.if_stmt(condition, then_block, is_constexpr, else_block);
     }
 
     NodeId switch_stmt(Expr condition, std::span<SwitchCase const> cases) {

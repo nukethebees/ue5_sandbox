@@ -1676,6 +1676,11 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             RETURN_IF_ERROR(expr(ir_.if_stmt_nodes_.condition[i]));
             output += ") {\n";
             RETURN_IF_ERROR(scoped_nodes(ir_.if_stmt_nodes_.then_children[i]));
+            if (auto const children{ir_.if_stmt_nodes_.else_children[i]}) {
+                close("} else {\n");
+                RETURN_IF_ERROR(scoped_nodes(*children));
+            }
+
             close("}");
             break;
         case NodeKind::SwitchStmt: {
