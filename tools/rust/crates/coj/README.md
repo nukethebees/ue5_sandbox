@@ -1,6 +1,6 @@
 # coj
 
-Install from the pinned Rust workspace using the [setup instructions](../../../../README.md#setup).
+Install from the pinned Rust workspace using the [repository CLI command](../../../../README.md#commands).
 
 | Command | Purpose |
 |---|---|

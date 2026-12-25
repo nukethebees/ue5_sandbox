@@ -18,4 +18,4 @@ flowchart TD
     R --> T
 ```
 
-[Build and play](../README.md#build-and-play) · [Tests](../README.md#tests) · [CMake style](STYLE.md)
+[Commands](../README.md#commands) · [CMake style](STYLE.md)

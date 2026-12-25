@@ -1,90 +1,49 @@
 # Space combat sandbox
 
-A C++ space combat game. The [game application](ioj/app/README.md) runs the simulation and loads the Unreal Engine 5.8 game DLL. The [Unreal project](unreal/Sandbox.uproject) contains the editor, presentation code, and assets.
+A C++ space combat game using Unreal Engine 5.8 for presentation.
 
-## Setup
+## Software prerequisites
 
-Prerequisites:
-
-- Windows with Developer Mode enabled. Win64 game builds use the [patched Unreal Engine 5.8.4 source tree](unreal/engine/README.md).
+- Windows with Developer Mode enabled
+- [Patched Unreal Engine 5.8.4 source tree](unreal/engine/README.md) with Development UnrealPak
 - Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](unreal/Config/DefaultEngine.ini))
 - Clang 24 with `clang-cl` and `clang-format`, plus DirectX Shader Compiler (`dxc`)
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7
-- Rust via rustup, which selects the project's pinned toolchain
+- Rust via rustup (project-pinned toolchain)
 
-Set these before running commands from the repository root:
+## Environment variables
 
-- `UE_ROOT` points to the Unreal source tree used for the game. Set the CMake cache variable of the same name when switching an existing build directory.
-- `IOJ_ROOT` points to an absolute directory for shared tools and temporary files, such as `C:\dev\ioj`.
-- Add the command-line tools and `%IOJ_ROOT%\tools\coj\bin` to `PATH`.
-- Optionally set `LLVM_ROOT` to select a specific LLVM installation.
+| Variable | Value | Required |
+|---|---|---|
+| `UE_ROOT` | Unreal Engine source directory (update the `UE_ROOT` CMake cache entry when switching engines) | Yes |
+| `IOJ_ROOT` | Absolute path to the shared tools and temporary file directory | Yes |
+| `LLVM_ROOT` | LLVM installation directory | No |
+| `PATH` | Development tools and `%IOJ_ROOT%\tools\coj\bin` | Yes |
 
-Install the repository CLI and refresh it when its commands change.
+## Commands
 
-```powershell
-cd tools/rust
-cargo install --locked --path crates/coj --root "$env:IOJ_ROOT/tools/coj"
-cd ../..
-```
+Run from the repository root using PowerShell 7.
 
-## Build and play
-
-Initialize submodules in a fresh checkout. Generate the local presets, then build and launch the editor.
-
-```powershell
-./PowerShell/InitializeSubmodules.ps1
-python cmake/presets/generate.py
-cmake --preset unreal-debug-game-editor
-cmake --build --preset unreal-debug-game-editor --target launch-editor
-```
-
-Use the `debug-editor` target to wait for a debugger. Regenerate schema outputs with `cmake --workflow --preset generate-code` after schema changes.
-
-After changing preset definitions, rerun `python cmake/presets/generate.py`. Check the generated presets with `python cmake/presets/generate.py --check`. Edit Unreal modules in their `.Build.cs` files and targets in their `.Target.cs` files.
-
-Use **Play Mission** in the editor or [launch a level directly](ioj/app/README.md).
-
-## Other builds
-
-- **Standalone game library** — `cmake --workflow --preset ioj-lean`
-- **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
-- **Game executable and Unreal DLL** - `cmake --build --preset unreal-development-editor --target ioj-game`
-- **Stage the game** - `cmake --workflow --preset unreal-development-staged-game`. Use [a direct launch command](ioj/app/README.md) to play or observe a level.
-- **Build the Windows installer** - `cmake --workflow --preset unreal-shipping-installer` packages a current Development cook. See the [Shipping installer instructions](ioj/app/README.md#shipping-installer).
-- **Package the game** — `cmake --workflow --preset unreal-development-package`
-
-Editor builds, cooking, and automation share Unreal's local Zen derived data cache. Keep it between builds.
-
-## Tests
-
-- **Simulation suite** — `cmake --workflow --preset ioj-simulation-tests`
-- **Full standalone suite**, including soak — `cmake --workflow --preset ioj-tests`
-- **Developer tools** — `cmake --workflow --preset tool-tests`
-- **Unreal unit tests** — `cmake --workflow --preset unreal-debug-game-unit-tests`
-- **All editor automation** with an existing editor build — `ctest --preset unreal-debug-game-all-unreal-tests`
-
-For a focused simulation run:
-
-```powershell
-cmake --build --preset ioj --target ioj-simulation-tests
-ctest --test-dir out/build/ioj -L '^ioj-simulation$' -LE 'soak' --output-on-failure
-```
-
-### Build coordination
-
-Stable tools live in `%IOJ_ROOT%\tools\<ToolName>\bin`; invoke them from PATH.
-Use `%IOJ_ROOT%\tmp\<worktree-name>` for Windows temporary files and scope sandbox access there,
-rather than granting user-profile access.
-
-## Guides
-
-- [Game architecture](GAME_ARCHITECTURE.md)
-- [Author a level](LevelScripts/README.md)
-- [Regenerate C++ or assets](ioj/lispb/README.md)
-- [Open a shader or UI showcase](unreal/Plugins/SandboxExperiments/README.md)
-- [Compare revisions or capture a trace](docs/benchmarks.md)
-- [Run the developer tools](tools/README.md)
-
-[Game library](ioj/README.md) · [Unreal plugins](unreal/Plugins/README.md) · [Material sources](unreal/FabAssets.md)
-
-[Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Ioj C++ policy](docs/ioj-policy.md) · [Clang-tidy](docs/clang-tidy.md)
+| Action | Command |
+|---|---|
+| Initialize submodules | `./PowerShell/InitializeSubmodules.ps1` |
+| Install or update the repository CLI | `cmake -E chdir tools/rust cargo install --locked --path crates/coj --root "$env:IOJ_ROOT/tools/coj"` |
+| Generate CMake presets | `python cmake/presets/generate.py` |
+| Check CMake presets | `python cmake/presets/generate.py --check` |
+| Configure the editor build | `cmake --preset unreal-debug-game-editor` |
+| Build the editor | `cmake --build --preset unreal-debug-game-editor` |
+| Build and launch the editor | `cmake --build --preset unreal-debug-game-editor --target launch-editor` |
+| Launch the editor and wait for a debugger | `cmake --build --preset unreal-debug-game-editor --target debug-editor` |
+| Regenerate code | `cmake --workflow --preset generate-code` |
+| Build the standalone game library | `cmake --workflow --preset ioj-lean` |
+| Configure the game build | `cmake --preset unreal-development-editor` |
+| Build the game | `cmake --build --preset unreal-development-editor --target ioj-game` |
+| Stage the game | `cmake --workflow --preset unreal-development-staged-game` |
+| Launch the staged game | `& (Get-Content ./unreal/Saved/IojGame.path)` |
+| Package the game | `cmake --workflow --preset unreal-development-package` |
+| Build the Windows installer (NSIS 3 and a current Development cook) | `cmake --workflow --preset unreal-shipping-installer` |
+| Run simulation tests | `cmake --workflow --preset ioj-simulation-tests` |
+| Run all standalone tests | `cmake --workflow --preset ioj-tests` |
+| Run developer tool tests | `cmake --workflow --preset tool-tests` |
+| Run Unreal unit tests | `cmake --workflow --preset unreal-debug-game-unit-tests` |
+| Run editor automation tests (existing DebugGame editor build) | `ctest --preset unreal-debug-game-all-unreal-tests` |
