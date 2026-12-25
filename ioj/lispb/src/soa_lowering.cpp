@@ -28,7 +28,6 @@
 #include <lispb/type_id.h>
 
 #include <array>
-#include <cstddef>
 #include <span>
 #include <string>
 #include <string_view>
@@ -96,8 +95,9 @@ class SoaLowering : public CppIRBuilder {
         members.add(initialise_storage());
         members.add(append_rows());
 
+        auto const byte{named_type("std::byte", NameOrigin::global, {store_text("cstddef")})};
         members.add(
-            instance_member(intern_type("std::byte*"), store_text("base_"), named("nullptr")));
+            instance_member(decorate_type(byte, "", "*"), store_text("base_"), named("nullptr")));
         members.add(instance_member(std_types().u32, store_text("size_"), literal(0u)));
         members.add(instance_member(std_types().u32, store_text("capacity_"), literal(0u)));
         members.add(instance_member(std_types().u32, store_text("max_size_")));
@@ -110,14 +110,7 @@ class SoaLowering : public CppIRBuilder {
         return {.header = {add_record({
                     .name = name(owner),
                     .children = members.build(),
-                    .dependencies = {store_text("ioj/memory/virtual_region.h"),
-                                     store_text("ioj/require.h"),
-                                     store_text("algorithm"),
-                                     store_text("cassert"),
-                                     store_text("cstddef"),
-                                     store_text("limits"),
-                                     store_text("memory"),
-                                     store_text("utility")},
+                    .dependencies = {store_text("memory"), store_text("utility")},
                 })}};
     }
 
@@ -397,29 +390,30 @@ auto& [...source]{other};
     }
 
     auto initialise_storage() -> NodeId {
-        return operation("initialise_storage",
-                         std_types().void_,
-                         {parameter("this auto&", "self")},
-                         {raw(R"(auto& [base, rows, committed, limit, growth, ...columns]{self};
-if (limit == 0) {
-    return;
-}
-
-std::size_t ordinal{};
-std::size_t total{};
-template for (auto* column : {columns...}) {
+        auto const reserve_bytes{named_type("ioj::memory::reserve_bytes",
+                                            NameOrigin::global,
+                                            {store_text("ioj/memory/virtual_region.h")})};
+        return operation(
+            "initialise_storage",
+            std_types().void_,
+            {parameter("this auto&", "self")},
+            {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
+             if_stmt(binary(BinaryOperator::Equal, named("limit"), literal(0)),
+                     save_nodes({return_stmt()})),
+             variable(std_types().size_t, "ordinal"),
+             variable(std_types().size_t, "total"),
+             raw(R"(template for (auto* column : {columns...}) {
     using T = std::remove_pointer_t<decltype(column)>;
     auto const padding{column_padding<T>(ordinal++)};
     auto const bytes{column_extent<T>(padding, limit)};
     ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total, "Table reservation overflow");
     total += bytes;
-}
-
-base = ioj::memory::reserve_bytes(total);
-
-ordinal = 0;
-auto* start{base};
-template for (auto& column : {columns...}) {
+})"),
+             expr_stmt(binary(
+                 BinaryOperator::Assign, named("base"), call(reserve_bytes, {named("total")}))),
+             expr_stmt(binary(BinaryOperator::Assign, named("ordinal"), literal(0))),
+             variable("auto*", "start", named("base")),
+             raw(R"(template for (auto& column : {columns...}) {
     using T = std::remove_reference_t<decltype(*column)>;
     auto const padding{column_padding<T>(ordinal++)};
     column = reinterpret_cast<T*>(start + padding);
@@ -428,19 +422,29 @@ template for (auto& column : {columns...}) {
     }
 
     auto reserve() -> NodeId {
-        return operation("reserve",
-                         std_types().void_,
-                         {parameter("this auto&", "self"), parameter(std_types().u32, "required")},
-                         {raw(R"(auto& [base, rows, committed, limit, growth, ...columns]{self};
-if (required <= committed) {
-    return;
-}
+        auto const require{
+            named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
+        auto const within_limit{
+            binary(BinaryOperator::LessEqual, named("required"), named("limit"))};
+        auto const maximum{named_type("std::max", NameOrigin::global, {store_text("algorithm")})};
+        auto const minimum{named_type("std::min", NameOrigin::global, {store_text("algorithm")})};
+        auto const remaining{binary(BinaryOperator::Subtract, named("limit"), named("committed"))};
+        auto const growth{call(minimum, {named("growth"), remaining})};
+        auto const target{call(
+            maximum, {named("required"), binary(BinaryOperator::Add, named("committed"), growth)})};
 
-ioj::require(required <= limit, "Table reservation exceeded");
-auto const target{std::max(required, committed + std::min(growth, limit - committed))};
-std::size_t usable{limit};
-std::size_t ordinal{};
-template for (auto* column : {columns...}) {
+        return operation(
+            "reserve",
+            std_types().void_,
+            {parameter("this auto&", "self"), parameter(std_types().u32, "required")},
+            {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
+             if_stmt(binary(BinaryOperator::LessEqual, named("required"), named("committed")),
+                     save_nodes({return_stmt()})),
+             expr_stmt(call(require, {within_limit, string_literal("Table reservation exceeded")})),
+             variable("auto const", "target", target),
+             variable(std_types().size_t, "usable", named("limit")),
+             variable(std_types().size_t, "ordinal"),
+             raw(R"(template for (auto* column : {columns...}) {
     using T = std::remove_pointer_t<decltype(column)>;
     auto const padding{column_padding<T>(ordinal++)};
     auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
@@ -451,9 +455,10 @@ template for (auto* column : {columns...}) {
     }
 
     usable = std::min(usable, (next - padding) / sizeof(T));
-}
-
-committed = static_cast<std::uint32_t>(usable);)")});
+})"),
+             expr_stmt(binary(BinaryOperator::Assign,
+                              named("committed"),
+                              static_cast_expr(std_types().u32, named("usable"))))});
     }
 
     auto insertions(CppIR& ir) -> NodeId {
