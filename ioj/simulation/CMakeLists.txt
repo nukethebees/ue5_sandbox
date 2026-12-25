@@ -3,13 +3,18 @@ target_include_directories(ioj-common
     include
 )
 set(simulation_sources
+  src/deterministic_bias.cpp
+  src/fighters/fighter_navigation.cpp
+  src/fighters/runtime_config.cpp
+  src/step_response.cpp
+  src/time/sim_time.cpp
+)
+set(simulation_exception_sources
   src/entities/entity_ledger.cpp
   src/entities/entity_tables.cpp
   src/damage_queue.cpp
   src/batch_operations.cpp
-  src/deterministic_bias.cpp
   src/combat_statistics.cpp
-  src/fighters/fighter_navigation.cpp
   src/levels/level_memory_manager.cpp
   src/levels/level_read_access.cpp
   src/levels/level_sim.cpp
@@ -18,13 +23,10 @@ set(simulation_sources
   src/explosions/explosions.cpp
   src/missiles/missiles.cpp
   src/mines/mines.cpp
-  src/time/sim_time.cpp
   src/collision/spatial_query_manager.cpp
-  src/step_response.cpp
   src/tasks/task_manager.cpp
   src/tasks/executor_table.cpp
   src/capital_ships/sim.cpp
-  src/fighters/runtime_config.cpp
   src/fighters/sim.cpp
   src/lasers/sim.cpp
   src/levels/level_compilation.cpp
@@ -41,7 +43,14 @@ target_sources(ioj
   PRIVATE
     ${simulation_sources}
 )
+target_sources(ioj-exceptions
+  PRIVATE
+    ${simulation_exception_sources}
+)
 
-ioj_unreal_avx2_sources(${simulation_sources})
+ioj_unreal_avx2_sources(
+  ${simulation_sources}
+  ${simulation_exception_sources}
+)
 
 add_subdirectory(tests)

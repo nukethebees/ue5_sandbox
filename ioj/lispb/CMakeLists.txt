@@ -122,6 +122,10 @@ target_link_libraries(lispb-form-output
 )
 ioj_enable_warnings(lispb-form-output CODEGEN)
 target_link_libraries(ioj PUBLIC lispb-form-output)
+target_link_libraries(ioj-exceptions
+  PRIVATE
+    lispb-form-output
+)
 
 include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
 

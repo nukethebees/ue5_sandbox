@@ -4,10 +4,13 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
+    src/gpu_layout_check.cpp
+)
+target_sources(ioj-exceptions
+  PRIVATE
     src/soft_target.cpp
     src/entity_overlay.cpp
     src/explosions.cpp
-    src/gpu_layout_check.cpp
     src/level_presentation_systems.cpp
     src/observer_camera.cpp
     src/hud_model.cpp

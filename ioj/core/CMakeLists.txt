@@ -5,28 +5,37 @@ set(core_sources
   src/math_types_check.cpp
   src/rotator_math.cpp
   src/transform3f.cpp
-  src/files.cpp
-  src/paths.cpp
   src/require.cpp
   src/rotator3d.cpp
-  src/display_name.cpp
   src/trigonometry.cpp
-  src/frame_memory_resource.cpp
-  src/bump_resource.cpp
   src/virtual_region.cpp
   src/projectile_intercept.cpp
+)
+set(core_exception_sources
+  src/files.cpp
+  src/paths.cpp
+  src/display_name.cpp
+  src/frame_memory_resource.cpp
+  src/bump_resource.cpp
   src/structural_diff.cpp
 )
 target_sources(ioj
   PRIVATE
     ${core_sources}
 )
+target_sources(ioj-exceptions
+  PRIVATE
+    ${core_exception_sources}
+)
 target_link_libraries(ioj
   PRIVATE
     onecore
 )
 
-ioj_unreal_avx2_sources(${core_sources})
+ioj_unreal_avx2_sources(
+  ${core_sources}
+  ${core_exception_sources}
+)
 
 set_source_files_properties(
   src/files.cpp

@@ -8,6 +8,13 @@ target_compile_options(ioj_no_rtti INTERFACE
   "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-rtti>"
 )
 
+add_library(ioj_no_exceptions INTERFACE)
+target_compile_options(ioj_no_exceptions
+  INTERFACE
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/EHs-c->"
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-exceptions>"
+)
+
 add_library(ioj_defaults INTERFACE)
 target_link_libraries(ioj_defaults INTERFACE
   ioj_no_rtti
@@ -67,14 +74,41 @@ target_compile_definitions(ioj-common
 )
 
 add_library(ioj STATIC)
+add_library(ioj-exceptions OBJECT)
 target_link_libraries(ioj
   PUBLIC
     ioj-common
   PRIVATE
-    ioj::core_pch
+    ioj_no_exceptions
+    ioj-exceptions
 )
-ioj_enable_warnings(ioj)
-ioj_apply_abi(ioj)
+target_link_libraries(ioj-exceptions
+  PRIVATE
+    ioj-common
+)
+target_compile_options(ioj-exceptions
+  PRIVATE
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/EHsc>"
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fexceptions>"
+)
+
+foreach(target IN ITEMS ioj ioj-exceptions)
+  target_link_libraries(${target}
+    PRIVATE
+      ioj::core_pch
+  )
+  ioj_enable_warnings(${target})
+  ioj_apply_abi(${target})
+endforeach()
+
+function(ioj_link_private_libraries)
+  foreach(target IN ITEMS ioj ioj-exceptions)
+    target_link_libraries(${target}
+      PRIVATE
+        ${ARGN}
+    )
+  endforeach()
+endfunction()
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 

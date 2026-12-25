@@ -4,9 +4,12 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
-    src/packing.cpp
     src/packing_scalar.cpp
     src/transform_check.cpp
+)
+target_sources(ioj-exceptions
+  PRIVATE
+    src/packing.cpp
 )
 
 set_source_files_properties(src/packing.cpp src/packing_scalar.cpp
@@ -15,9 +18,9 @@ set_source_files_properties(src/packing.cpp src/packing_scalar.cpp
     SKIP_UNITY_BUILD_INCLUSION ON
     COMPILE_OPTIONS "$<$<BOOL:${IOJ_IS_CLANG_CL}>:-Xclang>;-ffp-contract=off"
 )
+ioj_link_private_libraries(hwy)
 target_link_libraries(ioj
   PRIVATE
-    hwy
     ioj-ismc-highway-avx2
 )
 

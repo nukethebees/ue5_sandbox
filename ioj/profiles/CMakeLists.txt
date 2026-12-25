@@ -2,7 +2,7 @@ target_include_directories(ioj-common
   INTERFACE
     include
 )
-target_sources(ioj
+target_sources(ioj-exceptions
   PRIVATE
     src/level_score.cpp
     src/profile.cpp

@@ -4,6 +4,12 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
+    src/player_settings_view.cpp
+    src/game_settings.cpp
+    src/input_response.cpp
+)
+target_sources(ioj-exceptions
+  PRIVATE
     src/level_definition.cpp
     src/minefield.cpp
     src/entity_validation.cpp
@@ -13,10 +19,7 @@ target_sources(ioj
     src/collision_grid_validation.cpp
     src/campaign_definition.cpp
     src/diagnostics.cpp
-    src/player_settings_view.cpp
-    src/game_settings.cpp
     src/game_settings_edit_state.cpp
-    src/input_response.cpp
     src/flight_input.cpp
     src/input_state.cpp
     src/main_menu.cpp

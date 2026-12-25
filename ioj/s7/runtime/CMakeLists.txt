@@ -3,12 +3,14 @@ target_include_directories(ioj-common
     include
 )
 set(runtime_sources
+  src/platform/windows/file_handle.cpp
+)
+set(runtime_exception_sources
   src/interpreter.cpp
   src/ast_materialization.cpp
   src/s7_ownership.cpp
   src/sandbox_policy.cpp
   src/script_bindings.cpp
-  src/platform/windows/file_handle.cpp
   src/platform/windows/utf_encoding.cpp
   src/platform/windows/canonical_path.cpp
   src/platform/windows/script_files.cpp
@@ -18,9 +20,13 @@ target_sources(ioj
   PRIVATE
     ${runtime_sources}
 )
-
-ioj_unreal_avx2_sources(${runtime_sources})
-target_link_libraries(ioj
+target_sources(ioj-exceptions
   PRIVATE
-    sandbox-s7-third-party
+    ${runtime_exception_sources}
 )
+
+ioj_unreal_avx2_sources(
+  ${runtime_sources}
+  ${runtime_exception_sources}
+)
+ioj_link_private_libraries(sandbox-s7-third-party)

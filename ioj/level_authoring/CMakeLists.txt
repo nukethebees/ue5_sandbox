@@ -2,7 +2,7 @@ target_include_directories(ioj-common
   INTERFACE
     include
 )
-target_sources(ioj
+target_sources(ioj-exceptions
   PRIVATE
     s7/src/input_readers.cpp
     s7/src/settings_parser.cpp
