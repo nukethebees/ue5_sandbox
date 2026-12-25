@@ -24,10 +24,7 @@
   (column xs float32 :equivalent-member x)
   (column ys float32 :equivalent-member y))
 (table api-owner (column values float32) (column positions api-coordinates))
-(table equivalent-owner
-  :equivalent-type api-pair
-  (column xs float32 :equivalent-member x)
-  (column ys float32 :equivalent-member y))
+(table equivalent-owner :equivalent-type api-pair (column xs float32) (column ys float32))
 (table accessor-owner
   :equivalent-type ioj-vector-3f
   (column horizontal float32 :equivalent-member x :equivalent-accessor true)

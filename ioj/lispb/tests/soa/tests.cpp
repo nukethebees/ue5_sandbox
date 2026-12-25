@@ -1,3 +1,5 @@
+#include <ioj/math_types.h>
+
 #include <gtest/gtest.h>
 #include <soa/types.hpp>
 
@@ -38,6 +40,46 @@ TEST(Soa, CapturesQualifiedSpansAndSlicesStaggeredColumns) {
     EXPECT_EQ(rows.unchecked_add_defaulted(0).xs().data(), rows.xs().data() + 3);
     EXPECT_TRUE(rows.unchecked_add_uninitialised(0).ys().empty());
     EXPECT_EQ(rows.size(), 3u);
+}
+
+template <typename View>
+concept CanSetPair = requires(View const view, ApiPair value) { view.set(0, value); };
+
+TEST(Soa, ReadsAndWritesEquivalentValuesThroughViews) {
+    static_assert(CanSetPair<ApiCoordinates::View<false>>);
+    static_assert(!CanSetPair<ApiCoordinates::View<true>>);
+    static_assert(!CanSetPair<EquivalentOwner::View<false>>);
+
+    ApiOwner rows{3, 0};
+    rows.reserve(3);
+    auto const positions{rows.unchecked_add_defaulted(3).slice(1, 2).positions()};
+    ApiPair const first{2.f, -3.f};
+    ApiPair const second{5.f, 7.f};
+    positions.set(0, first);
+    positions.set(1, second);
+    EXPECT_EQ(positions.xs()[0], first.x);
+    EXPECT_EQ(positions.ys()[0], first.y);
+    auto const input{std::as_const(rows).positions()};
+    EXPECT_EQ(input[0], ApiPair{});
+    EXPECT_EQ(input[1], first);
+    EXPECT_EQ(input[2], second);
+
+    AccessorOwner vectors{1, 0};
+    vectors.reserve(1);
+    auto const output{vectors.unchecked_add_uninitialised()};
+    Vector3f const vector{11.f, -13.f, 17.f};
+    output.set(0, vector);
+    EXPECT_EQ(output.horizontal()[0], vector.x());
+    EXPECT_EQ(output.vertical()[0], vector.y());
+    EXPECT_EQ(output.depth()[0], vector.z());
+    EXPECT_EQ(std::as_const(vectors).view()[0], vector);
+
+    EquivalentOwner unmapped{1, 0};
+    unmapped.reserve(1);
+    auto const pair{unmapped.unchecked_add_uninitialised()};
+    pair.xs()[0] = second.x;
+    pair.ys()[0] = second.y;
+    EXPECT_EQ(pair[0], second);
 }
 
 void set_vector(Vectors::View<false> row, float first) {
