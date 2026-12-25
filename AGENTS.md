@@ -46,6 +46,11 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Keep writing concise. Don't document inconsequential details.
 * Keep READMEs to the minimum needed to get started. No implementation details, design history
   or exhaustive reference material.
+* Keep the root README a concise getting-started and command reference. Include only a short
+  project description, software prerequisites, environment variables and executable commands.
+  Use a two-column command table with imperative actions. Keep architecture, implementation
+  details, development policies and extended workflows in their respective documentation.
+  Update the existing table when build commands change.
 
 # C++ and generation
 
@@ -65,6 +70,7 @@ If a reference member would substantially simplify the code, ask the maintainer 
 # Build and validation
 
 * Drive all builds through CMake. Read [CMake's style](cmake/STYLE.md) before editing.
+* Limit sandbox access for Windows temporary files to the [worktree temporary directory](tools/README.md).
 * Run the smallest existing checks covering affected behavior.
 * Format changed C++ and LispB with the prepared `coj format-files <path-to-lispb> --changed`.
   Use the worktree's built `coj` and the LispB executable selected by CMake for that worktree.
