@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <utility>
 
@@ -24,12 +25,17 @@ void LevelEventManager::add_spawn_group(EntityType const type,
     assert(offset >= 0 && count >= 0);
 
     constexpr auto max_count{std::numeric_limits<LevelEventCount::value_type>::max()};
-    while (count > 0) {
+    auto const group_count{(static_cast<std::uint32_t>(count) + max_count - 1) / max_count};
+    auto const groups{spawn_groups_.unchecked_add_uninitialised(group_count)};
+    auto const types{groups.types()};
+    auto const offsets{groups.offsets()};
+    auto const counts{groups.counts()};
+
+    for (std::uint32_t row{}; row < group_count; ++row) {
         auto const added{std::min(count, static_cast<std::int32_t>(max_count))};
-        auto const group{spawn_groups_.unchecked_add_uninitialised()};
-        group.types()[0] = type;
-        group.offsets()[0] = offset;
-        group.counts()[0] = LevelEventCount{static_cast<LevelEventCount::value_type>(added)};
+        types[row] = type;
+        offsets[row] = offset;
+        counts[row] = LevelEventCount{static_cast<LevelEventCount::value_type>(added)};
         offset += added;
         count -= added;
     }
