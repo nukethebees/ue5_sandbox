@@ -70,7 +70,7 @@ class SoaLowering : public CppIRBuilder {
         }
 
         NodeListBuilder members;
-        members.add(view(projections, columns));
+        members.add(view(ctx, schema, projections, columns));
         members.add(blank_line());
         members.add(constructor(owner));
         members.add(blank_line());
@@ -215,10 +215,80 @@ class SoaLowering : public CppIRBuilder {
             column, result, {}, {return_stmt(init_list(arguments))}, FunctionReceiver::const_);
     }
 
-    auto view(NodeListBuilder& projections, std::span<PhysicalColumn const> columns) -> NodeId {
+    static auto writable(Soas const& soas, TypeId schema) -> bool {
+        if (!soas.equivalent_type[schema.table().value()]) {
+            return false;
+        }
+
+        for (auto const member : soas.members(schema)) {
+            auto const type{soas.column_type[member]};
+            if (!soas.column_equivalent_member[member].value ||
+                (type.kind() == TypeKind::Table && !writable(soas, type))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    void equivalent_operations(LoweringContext& ctx, TypeId schema, NodeListBuilder& members) {
+        auto const& soas{ctx.graph.soas()};
+        auto const equivalent{soas.equivalent_type[schema.table().value()]};
+        if (!equivalent) {
+            return;
+        }
+
+        auto const result{ctx.resolve(*equivalent)};
+        auto const can_set{writable(soas, schema)};
+        auto const index{named("index")};
+        auto const bounds{assertion(binary(BinaryOperator::Less, index, named("size_")))};
+        std::vector<Syntax> values;
+        Nodes assignments{bounds};
+        for (auto const member : soas.members(schema)) {
+            auto const column{snake_case(ctx.text(soas.column_name[member]))};
+            auto const nested{soas.column_type[member].kind() == TypeKind::Table};
+            auto const source{nested ? call(name(column)) : named(column + "_")};
+            auto const element{subscript(source, index)};
+            values.push_back(element);
+
+            if (!can_set) {
+                continue;
+            }
+
+            auto const mapping{snake_case(ctx.text(soas.column_equivalent_member[member]))};
+            auto const value{soas.column_equivalent_accessor[member]
+                                 ? member_call(named("value"), mapping)
+                                 : member_access(named("value"), mapping)};
+            assignments.push_back(expr_stmt(nested
+                                                ? member_call(source, "set", {index, value})
+                                                : binary(BinaryOperator::Assign, element, value)));
+        }
+
+        members.add(operation("operator[]",
+                              result,
+                              {parameter(std_types().u32, "index")},
+                              {bounds, return_stmt(init_list(values, result))},
+                              FunctionReceiver::const_));
+        members.add(blank_line());
+        if (can_set) {
+            auto const constrained{decorate_type(std_types().void_, "", " requires (!ReadOnly)")};
+            members.add(operation("set",
+                                  constrained,
+                                  {parameter(std_types().u32, "index"), parameter(result, "value")},
+                                  std::move(assignments),
+                                  FunctionReceiver::const_));
+            members.add(blank_line());
+        }
+    }
+
+    auto view(LoweringContext& ctx,
+              TypeId schema,
+              NodeListBuilder& projections,
+              std::span<PhysicalColumn const> columns) -> NodeId {
         NodeListBuilder members;
         members.add(column_alias());
         members.add(blank_line());
+        equivalent_operations(ctx, schema, members);
         members.add(row_count("size"));
         members.add(blank_line());
         auto const remaining{binary(BinaryOperator::Subtract, named("size_"), named("first"))};
