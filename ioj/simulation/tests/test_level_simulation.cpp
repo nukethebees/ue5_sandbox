@@ -370,7 +370,7 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     EXPECT_TRUE(player->is_alive(simulation.entity_tables()));
     auto const& turret_view{simulation.turrets()};
     auto const turrets{turret_view.get_entities()};
-    auto const turret_count{turrets.num()};
+    auto const turret_count{turrets.size()};
     auto const rotations{health_table.orientations(EntityType::Turret).zs()};
     auto const turret_ids{turrets.entity_ids()};
     auto const teams{health_table.teams().values(EntityType::Turret)};
@@ -384,7 +384,7 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
             << "Compiled turret rotation is retained";
     }
 
-    EXPECT_EQ(turrets.num(), 2) << "Both compiled turrets are registered";
+    EXPECT_EQ(turrets.size(), 2) << "Both compiled turrets are registered";
 }
 
 } // namespace tests

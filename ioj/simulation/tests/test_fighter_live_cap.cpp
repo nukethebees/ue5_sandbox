@@ -1,4 +1,5 @@
 #include "support/simulation_test_support.h"
+#include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -53,10 +54,14 @@ void start_and_tick(LevelSim& simulation) {
 }
 
 auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
-    return rotate_vector(
-        simulation.entity_tables().orientations(
-            EntityType::Fighter)[simulation.entity_tables().rows(EntityType::Fighter)[id.index()]],
-        Vector3f{1, 0, 0});
+    auto const& tables{simulation.entity_tables()};
+    auto const orientations{tables.orientations(EntityType::Fighter)};
+    auto const row{tables.rows(EntityType::Fighter)[id.index()]};
+    return rotate_vector(Quaternion4f{orientations.xs()[row],
+                                      orientations.ys()[row],
+                                      orientations.zs()[row],
+                                      orientations.ws()[row]},
+                         Vector3f{1, 0, 0});
 }
 
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
@@ -86,8 +91,8 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
     start_and_tick(simulation);
 
     auto const fighters{simulation.fighters().entities()};
-    ASSERT_EQ(fighters.num(), 1u);
-    auto const position{simulation.entity_tables().locations(EntityType::Fighter)[0]};
+    ASSERT_EQ(fighters.size(), 1u);
+    auto const position{vector_at(simulation.entity_tables().locations(EntityType::Fighter), 0)};
     EXPECT_NEAR(position.x(), 0.f, 0.01f);
     EXPECT_NEAR(position.y(), 100.f, 0.01f);
     EXPECT_NEAR(position.z(), 100.f, 0.01f);
@@ -176,7 +181,7 @@ TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     start_and_tick(scheduled_simulation);
     EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 3)
         << "Blue shares the carrier allowance with the scheduled red turret";
-    EXPECT_EQ(scheduled_simulation.read_access().turrets().get_entities().num(), 0);
+    EXPECT_EQ(scheduled_simulation.read_access().turrets().get_entities().size(), 0);
 }
 
 } // namespace tests

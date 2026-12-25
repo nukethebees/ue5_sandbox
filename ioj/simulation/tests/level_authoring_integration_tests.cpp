@@ -54,14 +54,14 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
         std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const capitals{simulation.capital_ships().get_entities()};
-    ASSERT_EQ(capitals.num(), 2);
+    ASSERT_EQ(capitals.size(), 2);
     auto const red{capitals.entity_ids()[1]};
 
     simulation.start();
     simulation.advance(10.0);
 
     auto const fighters{simulation.fighters().entities()};
-    ASSERT_EQ(fighters.num(), 1);
+    ASSERT_EQ(fighters.size(), 1);
     EXPECT_EQ(simulation.entity_tables().teams()[fighters.entity_ids()[0]], Team::Blue);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.issued_counts()[EntityType::Fighter], 1);
@@ -133,10 +133,11 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built) << built.error().front();
-    auto const capital{built->level_events.capital_spawns().const_view()};
-    auto const turret{built->level_events.turret_spawns().const_view()};
-    ASSERT_EQ(capital.num(), 1);
-    ASSERT_EQ(turret.num(), 1);
+    auto const& events{built->level_events};
+    auto const capital{events.capital_spawns().view()};
+    auto const turret{events.turret_spawns().view()};
+    ASSERT_EQ(capital.size(), 1);
+    ASSERT_EQ(turret.size(), 1);
     EXPECT_EQ(capital.healths()[0], Health{345});
     EXPECT_EQ(capital.initial_fighter_spawn_delays()[0], 60.f);
     EXPECT_EQ(capital.fighter_spawn_cooldowns()[0], 75.f);
@@ -149,7 +150,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
     auto const fighters{simulation.fighters().entities()};
-    ASSERT_EQ(fighters.num(), 1u);
+    ASSERT_EQ(fighters.size(), 1u);
     EXPECT_EQ(simulation.entity_tables().teams()[fighters.entity_ids()[0]], Team::Red);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
 

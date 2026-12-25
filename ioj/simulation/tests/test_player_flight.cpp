@@ -52,7 +52,7 @@ auto player_sim(LevelSim const& simulation) -> player::Sim const& {
 }
 
 auto velocity(LevelSim& simulation) -> Vector3f {
-    return simulation.entity_tables().motion(EntityType::PlayerShip).velocities()[0];
+    return vector_at(simulation.entity_tables().motion(EntityType::PlayerShip).velocities(), 0);
 }
 
 }
@@ -99,9 +99,10 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 1);
-    auto const origin{simulation.entity_tables().locations(EntityType::PlayerShip)[0].x()};
+    auto const origin{
+        vector_at(simulation.entity_tables().locations(EntityType::PlayerShip), 0).x()};
     advance_ticks(simulation, 1);
-    EXPECT_EQ(simulation.missiles().num(), 0U);
+    EXPECT_EQ(simulation.missiles().size(), 0U);
     auto const& events{simulation.read_access().frame_events()};
     ASSERT_EQ(events.explosions.size(), 2U);
     advance_ticks(simulation, 1);
@@ -190,7 +191,7 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
         advance_ticks(simulation, 2);
 
         if (input == Input::FireSecondaryPressed) {
-            EXPECT_EQ(simulation.missiles().num(), 1u);
+            EXPECT_EQ(simulation.missiles().size(), 1u);
         } else {
             EXPECT_EQ(simulation.lasers().get_number_spawned(),
                       mode == ShipLaserMode::Single ? 1u : 2u);
@@ -236,9 +237,10 @@ TEST(PlayerFlight, MissileExpirySchedulesBlastWithoutContact) {
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 1);
-    auto const origin{simulation.entity_tables().locations(EntityType::PlayerShip)[0].x()};
+    auto const origin{
+        vector_at(simulation.entity_tables().locations(EntityType::PlayerShip), 0).x()};
     advance_ticks(simulation, 1);
-    EXPECT_EQ(simulation.missiles().num(), 0U);
+    EXPECT_EQ(simulation.missiles().size(), 0U);
     EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
     advance_ticks(simulation, 1);
     auto const& blasts{simulation.read_access().frame_events().explosions};
@@ -255,18 +257,18 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
-    ASSERT_EQ(simulation.missiles().num(), 1U);
-    auto const first{simulation.entity_tables().locations(EntityType::Missile)[0]};
+    ASSERT_EQ(simulation.missiles().size(), 1U);
+    auto const first{vector_at(simulation.entity_tables().locations(EntityType::Missile), 0)};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 58);
-    ASSERT_EQ(simulation.missiles().num(), 1U);
-    auto const second{simulation.entity_tables().locations(EntityType::Missile)[0]};
+    ASSERT_EQ(simulation.missiles().size(), 1U);
+    auto const second{vector_at(simulation.entity_tables().locations(EntityType::Missile), 0)};
     EXPECT_NEAR(second.x() - first.x(), 50000.f * 58.f / 60.f, 1.f);
     EXPECT_FLOAT_EQ(first.y(), second.y());
     EXPECT_FLOAT_EQ(first.z(), second.z());
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
-    EXPECT_EQ(simulation.missiles().num(), 2U);
+    EXPECT_EQ(simulation.missiles().size(), 2U);
 }
 
 TEST(PlayerFlight, MissileDetonatesOnImpact) {
@@ -281,7 +283,7 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
-    EXPECT_EQ(simulation.missiles().num(), 0U);
+    EXPECT_EQ(simulation.missiles().size(), 0U);
     auto const contact_health{simulation.entity_tables().healths()[id]};
     EXPECT_LT(contact_health, initial);
     EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
@@ -422,14 +424,18 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
                         simulation_tick_zero_result};
     simulation.start();
     auto const& ship{player_sim(simulation)};
-    auto const orientations{simulation.entity_tables().orientations(EntityType::PlayerShip)};
+    auto const orientation{[&simulation] {
+        auto const orientations{simulation.entity_tables().orientations(EntityType::PlayerShip)};
+        return Quaternion4f{
+            orientations.xs()[0], orientations.ys()[0], orientations.zs()[0], orientations.ws()[0]};
+    }};
     simulation.append_player_input({.pitch = 0.25f, .yaw = 0.5f});
     advance_ticks(simulation, 30);
-    auto const turn{to_rotator(orientations[0])};
+    auto const turn{to_rotator(orientation())};
     EXPECT_LT(turn.pitch, 0.f);
     EXPECT_GT(turn.yaw, 0.f);
     auto const current_velocity{velocity(simulation)};
-    auto const forward{rotate_vector(orientations[0], Vector3f{1.f, 0.f, 0.f})};
+    auto const forward{rotate_vector(orientation(), Vector3f{1.f, 0.f, 0.f})};
     EXPECT_NEAR(dot(current_velocity, forward), size(current_velocity), 0.01);
 
     constexpr std::array boost{player::PlayerInputKind::BoostPressed};
@@ -443,7 +449,7 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
     simulation.append_player_input({.events = release});
     advance_ticks(simulation, 420);
     EXPECT_NEAR(ship.energy(), 1.f, 0.001f);
-    EXPECT_NEAR(to_rotator(orientations[0]).roll, 0.0, 0.001);
+    EXPECT_NEAR(to_rotator(orientation()).roll, 0.0, 0.001);
 }
 
 }

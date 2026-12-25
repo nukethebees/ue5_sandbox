@@ -59,7 +59,7 @@ TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     WorldlessSimulationTest harness{std::move(data).compile()};
 
     presentation::HudModel hud;
-    bridge::LevelFrameStorage storage;
+    bridge::LevelFrameStorage storage{fixture.data.entity_limits};
     auto const initial{bridge::level_frame(harness.simulation(), storage)};
     hud.initialise(initial.entity_counts, initial.player);
     ASSERT_TRUE(hud.player_data());

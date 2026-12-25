@@ -117,7 +117,7 @@ TEST(TickPhases, CarrierSpawnClearsTheCarrier) {
 
     auto const view{simulation.read_access()};
     auto const& fighters{view.fighters().entities()};
-    ASSERT_EQ(fighters.num(), 1);
+    ASSERT_EQ(fighters.size(), 1);
     auto const fighter{fighters.entity_ids()[0]};
     EXPECT_TRUE(entity_is_alive(simulation, fighter));
     EXPECT_EQ(observe_entity(simulation, fighter)->health.value(), 100);
