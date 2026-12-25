@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <span>
 #include <type_traits>
 #include <utility>
 
@@ -101,6 +102,43 @@ class VirtualArray {
         unchecked_emplace_back(std::move(value));
     }
 
+    auto add_defaulted(size_type const count) -> std::span<T> {
+        if (count == 0) {
+            return {end(), 0};
+        }
+
+        auto const final_size{reserve_append(count)};
+        auto* const first{end()};
+        std::uninitialized_value_construct_n(first, count);
+        size_ = final_size;
+        return {first, count};
+    }
+
+    // Assign every appended element before reading it.
+    auto add_uninitialised(size_type const count) -> std::span<T>
+        requires std::is_trivially_default_constructible_v<T>
+    {
+        if (count == 0) {
+            return {end(), 0};
+        }
+
+        auto const final_size{reserve_append(count)};
+        auto* const first{end()};
+        std::uninitialized_default_construct_n(first, count);
+        size_ = final_size;
+        return {first, count};
+    }
+
+    void push_back(std::span<T const> const values) {
+        if (values.empty()) {
+            return;
+        }
+
+        auto const final_size{reserve_append(values.size())};
+        std::uninitialized_copy_n(values.data(), values.size(), end());
+        size_ = final_size;
+    }
+
     auto data() noexcept -> T* { return reinterpret_cast<T*>(region_.data()); }
     auto data() const noexcept -> T const* { return reinterpret_cast<T const*>(region_.data()); }
 
@@ -132,6 +170,15 @@ class VirtualArray {
         }
 
         return Positive<VirtualRegion::PageCount>::make(required_pages(count));
+    }
+
+    auto reserve_append(std::size_t const count) noexcept -> size_type {
+        require(count <= std::numeric_limits<size_type>::max() - size_,
+                "VirtualArray size overflows");
+
+        auto const final_size{size_ + static_cast<size_type>(count)};
+        reserve(final_size);
+        return final_size;
     }
 
     void grow(size_type const count) noexcept {
