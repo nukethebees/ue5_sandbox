@@ -1,5 +1,7 @@
 #include <ioj/projectile_intercept.h>
 
+#include <ioj/column_math.h>
+
 #include <cmath>
 #include <limits>
 
@@ -10,19 +12,14 @@ auto dot_product(ioj::Vector3f const lhs, ioj::Vector3f const rhs) noexcept -> f
     return ioj::dot(lhs, rhs);
 }
 
-auto at(ioj::vectors3f::ConstView const values, std::uint32_t const index) noexcept
-    -> ioj::Vector3f {
-    return values[index];
-}
-
 auto validate_batch([[maybe_unused]] float const* const out_intercept_times,
-                    ioj::vectors3f::ConstView const shooter_positions,
-                    [[maybe_unused]] ioj::vectors3f::ConstView const target_positions,
-                    [[maybe_unused]] ioj::vectors3f::ConstView const target_velocities) noexcept
+                    ioj::Vectors3f::View<true> const shooter_positions,
+                    [[maybe_unused]] ioj::Vectors3f::View<true> const target_positions,
+                    [[maybe_unused]] ioj::Vectors3f::View<true> const target_velocities) noexcept
     -> std::uint32_t {
-    auto const count{shooter_positions.num()};
-    assert(count == target_positions.num());
-    assert(count == target_velocities.num());
+    auto const count{shooter_positions.size()};
+    assert(count == target_positions.size());
+    assert(count == target_velocities.size());
     assert(count == 0 || out_intercept_times != nullptr);
     return count;
 }
@@ -73,16 +70,16 @@ auto solve_intercept_time(Vector3f const shooter_position,
 
 namespace ioj::detail::solve_intercept_times_aos {
 void solve_intercept_times(float* const out_intercept_times,
-                           vectors3f::ConstView const shooter_positions,
-                           vectors3f::ConstView const target_positions,
-                           vectors3f::ConstView const target_velocities,
+                           Vectors3f::View<true> const shooter_positions,
+                           Vectors3f::View<true> const target_positions,
+                           Vectors3f::View<true> const target_velocities,
                            float const projectile_speed) noexcept {
     auto const count{validate_batch(
         out_intercept_times, shooter_positions, target_positions, target_velocities)};
     for (std::uint32_t i{}; i < count; ++i) {
-        out_intercept_times[i] = ioj::solve_intercept_time(at(shooter_positions, i),
-                                                           at(target_positions, i),
-                                                           at(target_velocities, i),
+        out_intercept_times[i] = ioj::solve_intercept_time(vector_at(shooter_positions, i),
+                                                           vector_at(target_positions, i),
+                                                           vector_at(target_velocities, i),
                                                            projectile_speed);
     }
 }
@@ -90,9 +87,9 @@ void solve_intercept_times(float* const out_intercept_times,
 
 namespace ioj::detail::solve_intercept_times_struct_loop {
 void solve_intercept_times(float* const out_intercept_times,
-                           vectors3f::ConstView const shooter_positions,
-                           vectors3f::ConstView const target_positions,
-                           vectors3f::ConstView const target_velocities,
+                           Vectors3f::View<true> const shooter_positions,
+                           Vectors3f::View<true> const target_positions,
+                           Vectors3f::View<true> const target_velocities,
                            float const projectile_speed) noexcept {
     constexpr float no_intercept{};
     constexpr float epsilon{1e-8f};
@@ -101,9 +98,9 @@ void solve_intercept_times(float* const out_intercept_times,
         out_intercept_times, shooter_positions, target_positions, target_velocities)};
 
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const shooter_position{at(shooter_positions, i)};
-        auto const target_position{at(target_positions, i)};
-        auto const target_velocity{at(target_velocities, i)};
+        auto const shooter_position{vector_at(shooter_positions, i)};
+        auto const target_position{vector_at(target_positions, i)};
+        auto const target_velocity{vector_at(target_velocities, i)};
         auto const relative_position{target_position - shooter_position};
         auto const a{size_squared(target_velocity) - projectile_speed_squared};
         auto const b{2.0f * dot_product(relative_position, target_velocity)};

@@ -1,7 +1,9 @@
 #pragma once
 
-#include "ioj/vectors3f.h"
+#include <ioj/math_types.h>
+#include <ioj/vectors3f.h>
 
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -15,32 +17,32 @@ auto solve_intercept_time(Vector3f shooter_position,
 
 namespace ioj::detail::solve_intercept_times_aos {
 void solve_intercept_times(float* out_intercept_times,
-                           vectors3f::ConstView shooter_positions,
-                           vectors3f::ConstView target_positions,
-                           vectors3f::ConstView target_velocities,
+                           Vectors3f::View<true> shooter_positions,
+                           Vectors3f::View<true> target_positions,
+                           Vectors3f::View<true> target_velocities,
                            float projectile_speed) noexcept;
 }
 
 namespace ioj::detail::solve_intercept_times_struct_loop {
 void solve_intercept_times(float* out_intercept_times,
-                           vectors3f::ConstView shooter_positions,
-                           vectors3f::ConstView target_positions,
-                           vectors3f::ConstView target_velocities,
+                           Vectors3f::View<true> shooter_positions,
+                           Vectors3f::View<true> target_positions,
+                           Vectors3f::View<true> target_velocities,
                            float projectile_speed) noexcept;
 }
 
 namespace ioj::detail::solve_intercept_times_soa_loop {
 inline void solve_intercept_times(float* const out_intercept_times,
-                                  auto const shooter_positions,
-                                  auto const target_positions,
-                                  auto const target_velocities,
+                                  Vectors3f::View<true> const shooter_positions,
+                                  Vectors3f::View<true> const target_positions,
+                                  Vectors3f::View<true> const target_velocities,
                                   float const projectile_speed) noexcept {
     constexpr float no_intercept{};
     constexpr float epsilon{1e-8f};
     auto const projectile_speed_squared{projectile_speed * projectile_speed};
     constexpr float no_intercept_candidate_time{std::numeric_limits<float>::infinity()};
-    auto const count{shooter_positions.num()};
-    assert(count == target_positions.num() && count == target_velocities.num());
+    auto const count{shooter_positions.size()};
+    assert(count == target_positions.size() && count == target_velocities.size());
     assert(count == 0 || out_intercept_times != nullptr);
 
     auto const shooter_positions_xs{shooter_positions.xs()};
