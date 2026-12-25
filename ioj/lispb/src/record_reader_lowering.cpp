@@ -200,8 +200,8 @@ class RecordReaderLowering : public CppIRBuilder {
 
     auto array_member(std::string_view name, CppTypeId type, std::span<Syntax const> values)
         -> NodeId {
-        auto const array_type{
-            template_type(std_types().array, {type, intern_type(std::to_string(values.size()))})};
+        auto const array_type{template_type(
+            std_types().array, {type_reference(type), literal(static_cast<int>(values.size()))})};
         return constexpr_member(array_type, store_text(name), init_list(values));
     }
 

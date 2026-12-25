@@ -19,7 +19,6 @@
 #include <lispb/type_id.h>
 
 #include <optional>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -50,9 +49,9 @@ class RecordLowering : public CppIRBuilder {
                     string_literal(store_text(snake_case(ctx.text(records.member_name[field])))));
             }
 
-            auto const array_type{template_type(
-                std_types().array,
-                {std_types().string_view, intern_type(std::to_string(names.size()))})};
+            auto const array_type{template_type(std_types().array,
+                                                {type_reference(std_types().string_view),
+                                                 literal(static_cast<int>(names.size()))})};
             members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)));
         }
 

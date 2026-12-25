@@ -219,9 +219,9 @@ class StringEnumParserLowering : public CppIRBuilder {
             names.push_back(string_literal(entry.key));
         }
 
-        auto const array_type{
-            template_type(std_types().array,
-                          {std_types().string_view, intern_type(std::to_string(names.size()))})};
+        auto const array_type{template_type(
+            std_types().array,
+            {type_reference(std_types().string_view), literal(static_cast<int>(names.size()))})};
         return {variable(decorate_type(array_type, "", " constexpr"), "names", init_list(names)),
                 return_stmt(call(lookup, {input, named("names")}))};
     }
