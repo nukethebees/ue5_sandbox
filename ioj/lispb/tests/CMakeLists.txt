@@ -29,6 +29,7 @@ target_sources(lispb-tests
     generator_tests.cpp
     diagnostics_tests.cpp
     compiler_tests.cpp
+    cpp_ir_tests.cpp
     validation_tests.cpp
 )
 target_compile_definitions(lispb-tests
