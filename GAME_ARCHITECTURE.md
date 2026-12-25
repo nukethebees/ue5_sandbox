@@ -125,7 +125,8 @@ flowchart TD
     P --> S[Query indices, overlap counts, sphere results and gathered positions]
     V[Independent virtual reservations] --> C[Generated entity, spawn, event and display tables]
     V --> D[Entity bounds and per-cell world bounds]
-    V --> B[Trace endpoints and hits]
+    P --> B[Variable-sized trace endpoints and hits]
+    W[Worker-local stack] --> R[Bounded turret acquisition scratch]
 ```
 
 ## Settings and configuration
