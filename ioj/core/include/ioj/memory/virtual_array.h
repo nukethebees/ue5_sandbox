@@ -12,28 +12,27 @@
 
 namespace ioj::memory {
 
+// T must have alignment no greater than the system page size.
 template <typename T>
 class VirtualArray {
   public:
-    VirtualArray() noexcept {
-        require(alignof(T) <= page_size(), "VirtualArray element alignment exceeds page size");
-    }
+    VirtualArray() noexcept = default;
     explicit VirtualArray(Positive<std::size_t> const capacity) noexcept
-        : region_{capacity_pages(capacity)} {
-        require(alignof(T) <= page_size(), "VirtualArray element alignment exceeds page size");
-    }
+        : region_{capacity_pages(capacity)} {}
     ~VirtualArray() noexcept { destroy_elements(); }
 
     VirtualArray(VirtualArray const&) = delete;
     VirtualArray(VirtualArray&& other) noexcept
         : region_{std::move(other.region_)}
-        , size_{std::exchange(other.size_, 0)} {}
+        , size_{std::exchange(other.size_, 0)}
+        , capacity_{std::exchange(other.capacity_, 0)} {}
     auto operator=(VirtualArray const&) -> VirtualArray& = delete;
     auto operator=(VirtualArray&& other) noexcept -> VirtualArray& {
         if (this != &other) {
             destroy_elements();
             region_ = std::move(other.region_);
             size_ = std::exchange(other.size_, 0);
+            capacity_ = std::exchange(other.capacity_, 0);
         }
 
         return *this;
@@ -46,27 +45,22 @@ class VirtualArray {
 
     auto size() const noexcept -> std::size_t { return size_; }
     auto empty() const noexcept -> bool { return size_ == 0; }
-    auto capacity() const noexcept -> std::size_t {
-        return region_.committed_pages() * page_size() / sizeof(T);
-    }
+    auto capacity() const noexcept -> std::size_t { return capacity_; }
     auto max_size() const noexcept -> std::size_t {
         return region_.capacity_pages() * page_size() / sizeof(T);
     }
 
     void reserve(std::size_t const count) noexcept {
-        if (count <= capacity()) {
-            return;
+        if (count > capacity_) {
+            grow(count);
         }
-
-        require(count <= max_size(), "VirtualArray reservation exceeds the region");
-        auto const bytes{count * sizeof(T)};
-        auto const pages{1 + (bytes - 1) / page_size()};
-        require(region_.ensure_committed(pages), "Failed to commit VirtualArray pages");
     }
 
     template <typename... Args>
     auto emplace_back(Args&&... args) -> T& {
-        reserve(size_ + 1);
+        if (size_ == capacity_) [[unlikely]] {
+            grow(size_ + 1);
+        }
 
         auto* const element{std::construct_at(data() + size_, std::forward<Args>(args)...)};
         ++size_;
@@ -103,6 +97,18 @@ class VirtualArray {
             static_cast<VirtualRegion::PageCount>(pages));
     }
 
+    void grow(std::size_t const count) noexcept {
+        auto const page_bytes{page_size()};
+        require(count <= region_.capacity_pages() * page_bytes / sizeof(T),
+                "VirtualArray reservation exceeds the region");
+
+        auto const bytes{count * sizeof(T)};
+        auto const pages{1 + (bytes - 1) / page_bytes};
+        require(region_.ensure_committed(pages), "Failed to commit VirtualArray pages");
+
+        capacity_ = pages * page_bytes / sizeof(T);
+    }
+
     void destroy_elements() noexcept {
         if (!empty()) {
             std::destroy_n(data(), size_);
@@ -110,6 +116,7 @@ class VirtualArray {
     }
 
     VirtualRegion region_;
-    std::size_t size_{};
+    std::size_t size_{0};
+    std::size_t capacity_{0};
 };
 }
