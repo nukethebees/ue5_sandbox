@@ -41,7 +41,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
       }
     , frame_events_{memory_manager_.level_memory()}
     , explosions_{memory_manager_.level_memory()}
-    , missiles_{memory_manager_.level_memory(), data.missiles, clock_}
+    , missiles_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.missiles.get()), data.missiles, clock_}
     , mines_{memory_manager_.level_memory()}
     , entity_tables_{memory_manager_.level_memory(),data.entity_limits}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory_manager_.level_memory()}
