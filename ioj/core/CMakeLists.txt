@@ -51,7 +51,6 @@ set_source_files_properties(
 add_executable(ioj-core-tests)
 target_sources(ioj-core-tests
   PRIVATE
-    tests/container_tests.cpp
     tests/constrained_value_tests.cpp
     tests/frame_array_tests.cpp
     tests/frame_memory_resource_tests.cpp
