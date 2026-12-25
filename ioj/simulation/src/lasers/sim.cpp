@@ -37,9 +37,9 @@ void Sim::initialise(LaserSimConfig const& new_config) {
     number_spawned_ = 0;
     preallocate_instances();
 }
-auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnRequests::CompactView {
-    pending_spawns_.add_uninitialised(count);
-    return pending_spawns_.right(count);
+auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnRequests::View<false> {
+    pending_spawns_.reserve(pending_spawns_.size() + count);
+    return pending_spawns_.unchecked_add_uninitialised(count);
 }
 
 // Preparation
@@ -72,7 +72,7 @@ void Sim::finish_action() {
 }
 
 auto Sim::num_instances() const noexcept -> std::uint32_t {
-    return instances_.num();
+    return instances_.size();
 }
 
 /* **************************************** */
@@ -80,26 +80,30 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 /* **************************************** */
 
 void Sim::preallocate_instances() {
-    instances_.reserve(config_.n_preallocated_instances);
+    instances_.reserve(static_cast<std::uint32_t>(config_.n_preallocated_instances.get()));
 }
 
 void Sim::process_pending_spawns(PreparationInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::process_pending_spawns");
 
-    auto const n_to_add{pending_spawns_.num()};
+    auto const n_to_add{pending_spawns_.size()};
 
     if (n_to_add <= 0) {
         return;
     }
 
-    auto const requests{pending_spawns_.const_view()};
+    auto const requests{std::as_const(pending_spawns_).view()};
     auto const simulation_time{static_cast<float>(inputs.clock.simulation_time())};
     constexpr float fixed_spawn_offset{10.f};
-    instances_.add_uninitialised(n_to_add);
-    auto const output{instances_.view().right(n_to_add)};
-    auto const output_locations{output.locations().resolve()};
-    auto const output_rotations{output.rotations().resolve()};
-    auto const output_velocities{output.velocities().resolve()};
+    instances_.reserve(instances_.size() + n_to_add);
+    auto const output{instances_.unchecked_add_uninitialised(n_to_add)};
+    auto const output_locations{output.locations()};
+    auto const output_rotations{output.rotations()};
+    auto const output_rotations_xs{output_rotations.xs()};
+    auto const output_rotations_ys{output_rotations.ys()};
+    auto const output_rotations_zs{output_rotations.zs()};
+    auto const output_rotations_ws{output_rotations.ws()};
+    auto const output_velocities{output.velocities()};
     auto const output_sources{output.sources()};
     auto const output_damages{output.damages()};
     auto const output_instigator_ids{output.instigator_ids()};
@@ -109,9 +113,13 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 
     auto const requests_speeds{requests.speeds()};
     auto const requests_max_distances{requests.max_distances()};
-    auto const requests_rotations{requests.rotations().resolve()};
-    auto const requests_locations{requests.locations().resolve()};
-    auto const requests_base_velocities{requests.base_velocities().resolve()};
+    auto const requests_rotations{requests.rotations()};
+    auto const requests_rotations_xs{requests_rotations.xs()};
+    auto const requests_rotations_ys{requests_rotations.ys()};
+    auto const requests_rotations_zs{requests_rotations.zs()};
+    auto const requests_rotations_ws{requests_rotations.ws()};
+    auto const requests_locations{requests.locations()};
+    auto const requests_base_velocities{requests.base_velocities()};
     auto const requests_sources{requests.sources()};
     auto const requests_damages{requests.damages()};
     auto const requests_instigator_ids{requests.instigator_ids()};
@@ -119,14 +127,20 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     for (std::uint32_t spawn_index{}; spawn_index < n_to_add; ++spawn_index) {
         auto const speed{requests_speeds[spawn_index]};
         auto const lifetime{requests_max_distances[spawn_index] / speed};
-        auto const rotation{requests_rotations[spawn_index]};
+        auto const rotation{Quaternion4f{requests_rotations_xs[spawn_index],
+                                         requests_rotations_ys[spawn_index],
+                                         requests_rotations_zs[spawn_index],
+                                         requests_rotations_ws[spawn_index]}};
         auto const direction{rotate_vector(rotation, Vector3f{1.f, 0.f, 0.f})};
         auto const forward_velocity{direction * speed};
 
         set_vector(output_locations,
                    spawn_index,
                    vector_at(requests_locations, spawn_index) + direction * fixed_spawn_offset);
-        output_rotations.set(spawn_index, rotation);
+        output_rotations_xs[spawn_index] = rotation.x();
+        output_rotations_ys[spawn_index] = rotation.y();
+        output_rotations_zs[spawn_index] = rotation.z();
+        output_rotations_ws[spawn_index] = rotation.w();
         set_vector(output_velocities,
                    spawn_index,
                    vector_at(requests_base_velocities, spawn_index) + forward_velocity);
@@ -153,7 +167,7 @@ void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending
         lifetime -= dt;
     }
 
-    auto const count{instances.num()};
+    auto const count{instances.size()};
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         if (lifetimes[index] <= 0.f) {
@@ -258,7 +272,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::remove_instances");
     for (auto const index : indices) {
-        instances_.remove_at_swap(index, 1);
+        instances_.unchecked_remove_at_swap(index);
     }
 }
 

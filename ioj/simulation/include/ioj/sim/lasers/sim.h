@@ -6,6 +6,7 @@
 #include <ioj/sim/lasers/phase_inputs.h>
 
 #include <cstdint>
+#include <limits>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -30,15 +31,15 @@ struct Sim {
     /* **************************************** */
     // Construction and access
     /* **************************************** */
-    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : instances_{memory}
-        , pending_spawns_{memory} {}
+    explicit Sim(std::uint32_t request_limit)
+        : instances_{std::numeric_limits<std::uint32_t>::max(), 0}
+        , pending_spawns_{request_limit, 0} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
-    auto instances() const -> InstanceStorage::CompactConstView { return instances_.const_view(); }
+    auto instances() const -> InstanceStorage::View<true> { return instances_.view(); }
     auto num_instances() const noexcept -> std::uint32_t;
     auto get_number_spawned() const noexcept -> std::uint32_t { return number_spawned_; }
 
@@ -47,7 +48,7 @@ struct Sim {
     /* **************************************** */
     // Fill every appended column before another append or commit. Serialize appends and
     // discard the returned view and its spans before either operation can invalidate them.
-    auto append_spawn_requests(std::uint32_t count) -> LaserSpawnRequests::CompactView;
+    auto append_spawn_requests(std::uint32_t count) -> LaserSpawnRequests::View<false>;
   private:
     /* **************************************** */
     // Tick phases

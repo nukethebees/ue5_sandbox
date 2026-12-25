@@ -46,7 +46,8 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , entity_tables_{memory_manager_.level_memory(),data.entity_limits}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory_manager_.level_memory()}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
-    , lasers_simulation_{memory_manager_.level_memory()}
+    , lasers_simulation_{static_cast<std::uint32_t>(data.entity_limits.fighters.get()) +
+                         static_cast<std::uint32_t>(data.entity_limits.turrets.get()) + 2}
     , fighters_simulation_{memory_manager_.level_memory()}
     , capital_ships_simulation_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.capital_ships.get())}
     , turrets_simulation_{memory_manager_.level_memory()}
