@@ -71,30 +71,46 @@ class SoaLowering : public CppIRBuilder {
 
         NodeListBuilder members;
         members.add(view(projections, columns));
+        members.add(blank_line());
         members.add(constructor(owner));
+        members.add(blank_line());
         members.append(special_members(ctx.ir, owner));
+        members.add(blank_line());
         for (auto const field : {"size", "capacity", "max_size"}) {
             members.add(row_count(field));
         }
 
+        members.add(blank_line());
         members.add(reserve());
+        members.add(blank_line());
         members.add(insertions(ctx.ir));
+        members.add(blank_line());
         members.add(remove_at_swap());
+        members.add(blank_line());
         members.add(
             operation("reset",
                       std_types().void_,
                       {},
                       {expr_stmt(binary(BinaryOperator::Assign, named("size_"), literal(0)))}));
+        members.add(blank_line());
         members.add(capture_view());
+        members.add(blank_line());
         members.add(owner_accessor("slice"));
+        members.add(blank_line());
         members.append(accessors.build());
+        members.add(blank_line());
         members.add(access(LanguageKeyword::Private));
         members.add(take_storage());
+        members.add(blank_line());
         members.add(column_padding(ctx.ir));
+        members.add(blank_line());
         members.add(column_extent());
+        members.add(blank_line());
         members.add(initialise_storage());
+        members.add(blank_line());
         members.add(append_rows());
 
+        members.add(blank_line());
         auto const byte{named_type("std::byte", NameOrigin::global, {store_text("cstddef")})};
         members.add(
             instance_member(decorate_type(byte, "", "*"), store_text("base_"), named("nullptr")));
@@ -198,7 +214,9 @@ class SoaLowering : public CppIRBuilder {
     auto view(NodeListBuilder& projections, std::span<PhysicalColumn const> columns) -> NodeId {
         NodeListBuilder members;
         members.add(column_alias());
+        members.add(blank_line());
         members.add(row_count("size"));
+        members.add(blank_line());
         auto const remaining{binary(BinaryOperator::Subtract, named("size_"), named("first"))};
         auto const in_bounds{
             binary(BinaryOperator::LogicalAnd,
@@ -211,7 +229,9 @@ class SoaLowering : public CppIRBuilder {
                       {assertion(in_bounds), raw(R"(auto const& [rows, ...columns]{*this};
 return {count, (columns + first)...};)")},
                       FunctionReceiver::const_));
+        members.add(blank_line());
         members.append(projections.build());
+        members.add(blank_line());
         members.add(instance_member(std_types().u32, store_text("size_")));
         for (auto const& column : columns) {
             members.add(instance_member(decorate_type(element_type(column.type), "", "*"),
@@ -282,6 +302,7 @@ return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, colu
 
         return {
             destructor,
+            blank_line(),
             add_function({.name = name(owner),
                           .kind = FunctionKind::constructor,
                           .parameters = {parameter(copy_source)},
@@ -290,17 +311,20 @@ return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, colu
                           .return_type = reference,
                           .parameters = {parameter(copy_source)},
                           .implementation = {.kind = FunctionImplementationKind::deleted}}),
+            blank_line(),
             add_function({.name = name(owner),
                           .kind = FunctionKind::constructor,
                           .parameters = {parameter(move_source, "other")},
                           .implementation = {.body = {expr_stmt(transfer)}},
                           .exception_kind = FunctionExceptionKind::noexcept_}),
+            blank_line(),
             operation("operator=",
                       reference,
                       {parameter(move_source, "other")},
                       {if_stmt(distinct,
                                save_nodes({expr_stmt(call(release, {named("base_")})),
                                            expr_stmt(transfer)})),
+                       blank_line(),
                        return_stmt(unary(UnaryOperator::Dereference, named("this")))}),
         };
     }
@@ -344,12 +368,14 @@ auto& [...source]{other};
                          {parameter(std_types().size_t, "ordinal")},
                          {static_assertion(trivial),
                           static_assertion(assignable),
+                          blank_line(),
                           variable(intern_type("auto"),
                                    name("unit"),
                                    scope_member(memory, "commitment_granularity"),
                                    local),
                           variable(intern_type("auto"), name("stride"), stride, local),
                           static_assertion(binary(BinaryOperator::Equal, remainder, literal(0))),
+                          blank_line(),
                           return_stmt(binary(BinaryOperator::Multiply, slot, named("stride")))},
                          FunctionReceiver::static_,
                          template_declaration({type_template_parameter(store_text("T"))}));
@@ -390,8 +416,10 @@ auto& [...source]{other};
                       scope_member(memory, "commitment_granularity"),
                       local),
              variable(intern_type("auto"), name("limit"), call(scope_name(limits, "max")), local),
+             blank_line(),
              expr_stmt(call(require, {fits, string_literal("Table column size overflow")})),
              variable("auto const", "bytes", bytes),
+             blank_line(),
              expr_stmt(
                  call(require, {can_round, string_literal("Table column rounding overflow")})),
              return_stmt(binary(BinaryOperator::Multiply, units, named("unit")))},
@@ -410,6 +438,7 @@ auto& [...source]{other};
             {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
              if_stmt(binary(BinaryOperator::Equal, named("limit"), literal(0)),
                      save_nodes({return_stmt()})),
+             blank_line(),
              variable(std_types().size_t, "ordinal"),
              variable(std_types().size_t, "total"),
              raw(R"(template for (auto* column : {columns...}) {
@@ -419,8 +448,10 @@ auto& [...source]{other};
     ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total, "Table reservation overflow");
     total += bytes;
 })"),
+             blank_line(),
              expr_stmt(binary(
                  BinaryOperator::Assign, named("base"), call(reserve_bytes, {named("total")}))),
+             blank_line(),
              expr_stmt(binary(BinaryOperator::Assign, named("ordinal"), literal(0))),
              variable("auto*", "start", named("base")),
              raw(R"(template for (auto& column : {columns...}) {
@@ -450,8 +481,10 @@ auto& [...source]{other};
             {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
              if_stmt(binary(BinaryOperator::LessEqual, named("required"), named("committed")),
                      save_nodes({return_stmt()})),
+             blank_line(),
              expr_stmt(call(require, {within_limit, string_literal("Table reservation exceeded")})),
              variable("auto const", "target", target),
+             blank_line(),
              variable(std_types().size_t, "usable", named("limit")),
              variable(std_types().size_t, "ordinal"),
              raw(R"(template for (auto* column : {columns...}) {
@@ -466,6 +499,7 @@ auto& [...source]{other};
 
     usable = std::min(usable, (next - padding) / sizeof(T));
 })"),
+             blank_line(),
              expr_stmt(binary(BinaryOperator::Assign,
                               named("committed"),
                               static_cast_expr(std_types().u32, named("usable"))))});
@@ -502,10 +536,13 @@ View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
                          template_type(intern_type("View"), {literal(false)}),
                          {parameter(std_types().u32, "count")},
                          {assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
+                          blank_line(),
                           variable("auto const", "first", named("size_")),
                           raw("auto& [base, rows, committed, limit, growth, ...columns]{*this};"),
+                          blank_line(),
                           if_stmt(binary(BinaryOperator::NotEqual, named("count"), literal(0)),
                                   save_nodes({construct, increment})),
+                          blank_line(),
                           raw("return {count, (columns + first)...};")},
                          FunctionReceiver::unqualified,
                          template_declaration({value_template_parameter(std_types().bool_,
@@ -519,6 +556,7 @@ View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
             {parameter("this auto&", "self"), parameter(std_types().u32, "index")},
             {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
              assertion(binary(BinaryOperator::Less, named("index"), named("rows"))),
+             blank_line(),
              variable("auto const", "last", unary(UnaryOperator::PrefixDecrement, named("rows"))),
              if_stmt(binary(BinaryOperator::NotEqual, named("index"), named("last")),
                      save_nodes({raw("((columns[index] = columns[last]), ...);")}))});
