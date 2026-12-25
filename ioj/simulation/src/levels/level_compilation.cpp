@@ -56,7 +56,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }
 
-    std::pmr::monotonic_buffer_resource scratch{definitions.spawn_groups().memory_resource()};
+    std::pmr::monotonic_buffer_resource scratch{definitions.memory_resource()};
     auto const& logic{definition.logic()};
     std::pmr::unordered_set<EntityId> grouped{&scratch};
     for (auto const& group : logic.spawn_groups) {
@@ -83,17 +83,30 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                 left.source_index < right.source_index);
     });
 
-    auto& fighter_spawns{definitions.fighter_spawns()};
-    std::int32_t capital_count{};
-    std::int32_t turret_count{};
+    std::uint32_t fighter_count{};
+    std::uint32_t capital_count{};
+    std::uint32_t turret_count{};
     for (auto const& entity : level_entities) {
+        fighter_count += entity.archetype == EntityArchetype::Fighter ? 1 : 0;
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
     }
-    definitions.capital_spawns().add_uninitialised(capital_count);
-    definitions.turret_spawns().add_uninitialised(turret_count);
-    auto const capital_events{definitions.capital_spawns().view()};
-    auto const turret_events{definitions.turret_spawns().view()};
+
+    auto const group_limit{fighter_count + capital_count + turret_count};
+    definitions.spawn_groups() = sim::LevelSpawnGroups{group_limit, 0};
+    definitions.spawn_groups().reserve(group_limit);
+    auto& fighter_spawns{definitions.fighter_spawns()};
+    fighter_spawns = sim::FighterSpawnQueue{fighter_count, 0};
+    fighter_spawns.reserve(fighter_count);
+    auto& capital_spawns{definitions.capital_spawns()};
+    capital_spawns = sim::LevelCapitalSpawnEvents{capital_count, 0};
+    capital_spawns.reserve(capital_count);
+    auto const capital_events{capital_spawns.unchecked_add_uninitialised(capital_count)};
+    auto& turret_spawns{definitions.turret_spawns()};
+    turret_spawns = sim::LevelTurretSpawnEvents{turret_count, 0};
+    turret_spawns.reserve(turret_count);
+    auto const turret_events{turret_spawns.unchecked_add_uninitialised(turret_count)};
+
     std::int32_t capital_end{};
     std::int32_t turret_end{};
 
@@ -101,16 +114,21 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                                    sim::LevelEntityRef const entity_index_value) {
         auto const& entity{level_entities[entity_index_value.index()]};
         if (entity.archetype == EntityArchetype::Fighter) {
-            fighter_spawns.add(entity_index_value,
-                               Vector3f{entity.position},
-                               forward_direction(Rotator3f{entity.rotation}),
-                               entity.team);
+            auto const fighter{fighter_spawns.unchecked_add_uninitialised()};
+            fighter.entity_indices()[0] = entity_index_value;
+            set_vector(fighter.locations(), 0, Vector3f{entity.position});
+            set_vector(fighter.directions(), 0, forward_direction(Rotator3f{entity.rotation}));
+            fighter.teams()[0] = entity.team;
         } else if (entity.archetype == EntityArchetype::CapitalShip) {
             auto const row{capital_end++};
             capital_events.entity_indices()[row] = entity_index_value;
             set_vector(capital_events.locations(), row, Vector3f{entity.position});
-            capital_events.rotations().resolve().set(row,
-                                                     to_quaternion(Rotator3f{entity.rotation}));
+            auto const rotation{to_quaternion(Rotator3f{entity.rotation})};
+            auto const rotations{capital_events.rotations()};
+            rotations.xs()[row] = rotation.x();
+            rotations.ys()[row] = rotation.y();
+            rotations.zs()[row] = rotation.z();
+            rotations.ws()[row] = rotation.w();
             capital_events.teams()[row] = entity.team;
             capital_events.healths()[row] = entity.health.value_or(capital_config.max_health).get();
             capital_events.initial_fighter_spawn_delays()[row] =
@@ -121,7 +139,12 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             auto const row{turret_end++};
             turret_events.entity_indices()[row] = entity_index_value;
             set_vector(turret_events.locations(), row, Vector3f{entity.position});
-            turret_events.rotations().resolve().set(row, to_quaternion(Rotator3f{entity.rotation}));
+            auto const rotation{to_quaternion(Rotator3f{entity.rotation})};
+            auto const rotations{turret_events.rotations()};
+            rotations.xs()[row] = rotation.x();
+            rotations.ys()[row] = rotation.y();
+            rotations.zs()[row] = rotation.z();
+            rotations.ws()[row] = rotation.w();
             turret_events.teams()[row] = entity.team;
             turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(
@@ -133,7 +156,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     std::size_t first{};
     while (first < source_count) {
         auto const tick{sources[first].execution_tick};
-        auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
+        auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.size())};
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
         auto end{first};
@@ -142,17 +165,17 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             ++end;
         }
 
-        auto const group_offset{definitions.spawn_groups().num()};
+        auto const group_offset{definitions.spawn_groups().size()};
         definitions.add_spawn_group(sim::EntityType::Fighter,
                                     fighter_offset,
-                                    static_cast<std::int32_t>(fighter_spawns.num()) -
+                                    static_cast<std::int32_t>(fighter_spawns.size()) -
                                         fighter_offset);
         definitions.add_spawn_group(
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
         auto const spawn{definitions.add_spawn_event(
-            {group_offset, definitions.spawn_groups().num() - group_offset})};
+            {group_offset, definitions.spawn_groups().size() - group_offset})};
         if (tick == 0) {
             definitions.enqueue(spawn);
         } else {
@@ -165,23 +188,23 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     }
     std::pmr::vector<sim::EventHandle> spawn_effects{&scratch};
     for (auto const& group : logic.spawn_groups) {
-        auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
+        auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.size())};
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
         for (auto const& id : group.entities) {
             append_entity(entity_index(definition, id));
         }
-        auto const first_group{definitions.spawn_groups().num()};
+        auto const first_group{definitions.spawn_groups().size()};
         definitions.add_spawn_group(sim::EntityType::Fighter,
                                     fighter_offset,
-                                    static_cast<std::int32_t>(fighter_spawns.num()) -
+                                    static_cast<std::int32_t>(fighter_spawns.size()) -
                                         fighter_offset);
         definitions.add_spawn_group(
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
         spawn_effects.push_back(definitions.add_spawn_event(
-            {first_group, definitions.spawn_groups().num() - first_group}));
+            {first_group, definitions.spawn_groups().size() - first_group}));
     }
     auto const timers{output.timers.add(logic.timer_count, scratch)};
     std::unordered_map<EntityId, sim::LevelEntityRef> entities;

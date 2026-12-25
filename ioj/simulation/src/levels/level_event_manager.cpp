@@ -26,8 +26,10 @@ void LevelEventManager::add_spawn_group(EntityType const type,
     constexpr auto max_count{std::numeric_limits<LevelEventCount::value_type>::max()};
     while (count > 0) {
         auto const added{std::min(count, static_cast<std::int32_t>(max_count))};
-        spawn_groups_.add(
-            type, offset, LevelEventCount{static_cast<LevelEventCount::value_type>(added)});
+        auto const group{spawn_groups_.unchecked_add_uninitialised()};
+        group.types()[0] = type;
+        group.offsets()[0] = offset;
+        group.counts()[0] = LevelEventCount{static_cast<LevelEventCount::value_type>(added)};
         offset += added;
         count -= added;
     }
@@ -54,8 +56,11 @@ auto LevelEventManager::add_win_event(Team const team) -> EventHandle {
 }
 auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const effect)
     -> EventHandle {
-    auto const index{change_points_events_.num()};
-    change_points_events_.add(effect.delta, effect.team);
+    auto const index{change_points_events_.size()};
+    change_points_events_.reserve(index + 1);
+    auto const event{change_points_events_.unchecked_add_uninitialised()};
+    event.deltas()[0] = effect.delta;
+    event.teams()[0] = effect.team;
     return EventHandle{index, EventKind::ChangePoints};
 }
 void LevelEventManager::add_trigger(ExprHandle const condition,

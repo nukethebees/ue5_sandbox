@@ -35,15 +35,11 @@ class LevelEventManager {
 
     explicit LevelEventManager(
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : spawn_groups_{memory}
-        , fighter_spawns_{memory}
-        , capital_spawns_{memory}
-        , turret_spawns_{memory}
-        , spawn_events_{&memory}
+        : spawn_events_{&memory}
         , stop_events_{&memory}
         , start_timer_events_{&memory}
         , win_events_{&memory}
-        , change_points_events_{memory}
+        , change_points_events_{EventHandle::index_layout.value_mask + 1, 0}
         , triggers_{&memory}
         , trigger_events_{&memory}
         , active_triggers_{&memory}
@@ -61,13 +57,17 @@ class LevelEventManager {
     auto add_change_points_event(levels::ChangePointsEffect effect) -> EventHandle;
     auto change_points_event(EventHandle event) const -> levels::ChangePointsEffect {
         auto const index{event.index()};
-        return {.team = change_points_events_.teams()[index],
-                .delta = change_points_events_.deltas()[index]};
+        auto const events{change_points_events_.view()};
+        return {.team = events.teams()[index], .delta = events.deltas()[index]};
     }
 
     void add_trigger(ExprHandle condition, std::span<EventHandle const> events);
     auto spawn_count() const -> std::uint32_t {
-        return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num();
+        return fighter_spawns_.size() + capital_spawns_.size() + turret_spawns_.size();
+    }
+
+    auto memory_resource() const -> std::pmr::memory_resource* {
+        return spawn_events_.get_allocator().resource();
     }
 
     auto spawn_groups() -> LevelSpawnGroups& { return spawn_groups_; }
@@ -114,10 +114,10 @@ class LevelEventManager {
     }
 
   private:
-    LevelSpawnGroups spawn_groups_;
-    FighterSpawnQueue fighter_spawns_;
-    LevelCapitalSpawnEvents capital_spawns_;
-    LevelTurretSpawnEvents turret_spawns_;
+    LevelSpawnGroups spawn_groups_{0, 0};
+    FighterSpawnQueue fighter_spawns_{0, 0};
+    LevelCapitalSpawnEvents capital_spawns_{0, 0};
+    LevelTurretSpawnEvents turret_spawns_{0, 0};
     std::pmr::vector<IndexSpan> spawn_events_;
     std::pmr::vector<RunEndReason> stop_events_;
     std::pmr::vector<StartTimerEvent> start_timer_events_;
