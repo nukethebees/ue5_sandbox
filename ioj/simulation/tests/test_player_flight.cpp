@@ -325,7 +325,7 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     ASSERT_EQ(events.deaths.num(), 1u);
     EXPECT_EQ(events.deaths.victims()[0], id);
     auto const& ledger{simulation.entity_ledger()};
-    EXPECT_EQ(ledger.history().death_ticks()[ledger.history_index(id)], events.base_tick);
+    EXPECT_EQ(ledger.history(id.entity_type()).death_ticks()[id.index()], events.base_tick);
 
     simulation.stop_run(RunEndReason::WorldEnd);
     EXPECT_EQ(events.deaths.num(), 1u);

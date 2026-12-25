@@ -65,7 +65,7 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     EXPECT_EQ(simulation.entity_tables().teams()[fighters.entity_ids()[0]], Team::Blue);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.issued_counts()[EntityType::Fighter], 1);
-    EXPECT_EQ(ledger.history().life_state()[ledger.history_index(red)], LifeState::Combat);
+    EXPECT_EQ(ledger.life_state(red), LifeState::Combat);
     EXPECT_EQ(ledger.kills(fighters.entity_ids()[0]), 1u);
 }
 }

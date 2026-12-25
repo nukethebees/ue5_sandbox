@@ -80,9 +80,7 @@ TEST(WorldlessSpaceGameSimulation, EntitiesCollisionOverlapDamagesAndKills) {
         << "Capital death commits in the third overlap tick";
     EXPECT_FALSE(tests::has_recorded_kills(harness.ledger()))
         << "Collision death grants no combat kill";
-    EXPECT_TRUE(
-        harness.ledger().history().life_state()[harness.ledger().history_index(capital_id)] ==
-        LifeState::Unknown)
+    EXPECT_EQ(harness.ledger().life_state(capital_id), LifeState::Unknown)
         << "Collision death is environmental";
 }
 }
