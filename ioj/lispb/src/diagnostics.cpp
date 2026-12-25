@@ -8,12 +8,13 @@
 #include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 
+#include <cassert>
 #include <limits>
 #include <utility>
 namespace lispb {
 
 auto Diagnostics::index(DiagnosticId id) const -> std::size_t {
-    ioj::require(id.value < size(), "Invalid diagnostic ID");
+    assert(id.value < size());
     return id.value;
 }
 
@@ -22,9 +23,9 @@ auto Diagnostics::intern(std::string_view text) -> StringId {
 }
 
 auto Diagnostics::append(DiagnosticKind kind, SourceSpan span, DiagnosticId cause) -> FailureId {
-    ioj::require((cause == DiagnosticId{} || cause.value < size()) &&
-                     size() < std::numeric_limits<std::uint32_t>::max(),
-                 "Invalid diagnostic link or capacity");
+    assert(cause == DiagnosticId{} || cause.value < size());
+    ioj::require(size() < std::numeric_limits<std::uint32_t>::max(),
+                 "Diagnostic ID capacity exhausted");
 
     auto const id{DiagnosticId{static_cast<std::uint32_t>(size())}};
     kinds_.push_back(kind);

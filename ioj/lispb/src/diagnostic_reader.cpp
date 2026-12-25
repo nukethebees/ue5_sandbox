@@ -1,7 +1,6 @@
 #include <lispb/diagnostic_reader.h>
 
 #include <ioj/enum_traits.h>
-#include <ioj/require.h>
 
 #include <lispb/diagnostic_kind.h>
 #include <lispb/indices.h>
@@ -11,6 +10,7 @@
 #include <lispb/tokens.h>
 
 #include <array>
+#include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <format>
@@ -20,14 +20,12 @@
 namespace lispb {
 
 void DiagnosticReader::finish() const {
-    ioj::require(
-        position_ == diagnostics_.size() && strings_ == diagnostics_.strings_.size() &&
-            keywords_ == diagnostics_.keywords_.size() && int32s_ == diagnostics_.int32s_.size() &&
-            uint32s_ == diagnostics_.uint32s_.size() && uint64s_ == diagnostics_.uint64s_.size() &&
-            floats_ == diagnostics_.floats_.size() && doubles_ == diagnostics_.doubles_.size() &&
-            magnitudes_ == diagnostics_.magnitudes_.size() &&
-            characters_ == diagnostics_.characters_.size(),
-        "Diagnostic stream length mismatch");
+    assert(position_ == diagnostics_.size() && strings_ == diagnostics_.strings_.size() &&
+           keywords_ == diagnostics_.keywords_.size() && int32s_ == diagnostics_.int32s_.size() &&
+           uint32s_ == diagnostics_.uint32s_.size() && uint64s_ == diagnostics_.uint64s_.size() &&
+           floats_ == diagnostics_.floats_.size() && doubles_ == diagnostics_.doubles_.size() &&
+           magnitudes_ == diagnostics_.magnitudes_.size() &&
+           characters_ == diagnostics_.characters_.size());
 }
 
 namespace {
@@ -76,7 +74,7 @@ auto DiagnosticReader::next_message() -> std::string {
         std::make_index_sequence<std::to_underlying(ioj::enum_range<DiagnosticKind>.max)>{})};
     auto const kind{diagnostics_.kind(DiagnosticId{position_})};
     auto const number{std::to_underlying(kind)};
-    ioj::require(number && number <= table.size(), "Unknown diagnostic kind");
+    assert(number && number <= table.size());
 
     return table[number - 1](*this, diagnostics_.store_);
 }

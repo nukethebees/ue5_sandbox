@@ -1,11 +1,10 @@
 #pragma once
 
-#include <ioj/require.h>
-
 #include <lispb/diagnostic_kind.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -22,8 +21,8 @@ class DiagnosticReader {
     template <DiagnosticKind kind>
         requires (kind != DiagnosticKind::Success)
     void read(auto&& consume) {
-        ioj::require(diagnostics_.kind(DiagnosticId{position_++}) == kind,
-                     "Unexpected diagnostic kind");
+        assert(diagnostics_.kind(DiagnosticId{position_}) == kind);
+        ++position_;
         extract(diagnostic_detail::signature<kind>(), consume);
     }
 
@@ -35,7 +34,7 @@ class DiagnosticReader {
     auto take() -> T {
         auto const& values{Diagnostics::stream<T>(diagnostics_)};
         auto& cursor{Diagnostics::stream<T>(*this)};
-        ioj::require(cursor < values.size(), "Missing diagnostic payload");
+        assert(cursor < values.size());
 
         return values[cursor++];
     }
