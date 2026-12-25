@@ -180,10 +180,12 @@ flowchart LR
     ID[Entity ID] --> Access[EntityTables]
     Access --> Health[HealthTable]
     Access --> Team[TeamTable]
-    Access --> Motion[MotionTable]
-    Access --> Stationary[StationaryLocationsTable]
-    Access --> Turning[TurningOrientationsTable]
-    Access --> Fixed[FixedOrientationsTable]
+    Access -->|per type| Dense[Live rows]
+    Dense --> IDs[EntityIdColumns]
+    Dense --> Motion[MotionColumns]
+    Dense --> Stationary[StationaryLocationsColumns]
+    Dense --> Turning[TurningOrientationsColumns]
+    Dense --> Fixed[FixedOrientationsColumns]
     Motion -->|Fighter span| Move[Integrate positions]
     Motion -->|Missile span| Move
     Turning -->|Fighter span| Turn[Parallel quaternion SLERP]
@@ -199,13 +201,12 @@ flowchart LR
   `healths.size(type) == ledger.issued_counts()[type]` for each health-bearing type.
 * The ledger appends teams in lifetime ID order. After each team-bearing spawn batch,
   `tables.teams().size(type) == ledger.issued_counts()[type]`.
-* Each spatial table has one allocation split into fixed type ranges. The player has one
-  concurrent slot and one lifetime ID. [Simulation limits](LevelScripts/Settings/simulation.scm)
-  set concurrent capacities for the other types.
-  Spawn batches accept the prefix that fits the remaining live and lifetime slots.
-* Only the live prefix of each range participates in simulation and presentation.
-  `EntityTables` maintains matching per-kind row ordering across its spatial and ID tables through
-  coordinated append and swap-removal. Subsystem-owned storage has separate mappings.
+* `EntityTables` owns an independent ID table and the applicable spatial tables for each type.
+  They start empty and grow on demand. The player has one concurrent slot and one lifetime ID.
+  [Simulation limits](LevelScripts/Settings/simulation.scm) set concurrent capacities for the
+  other types. Spawn batches accept the prefix that fits the remaining live and lifetime slots.
+* Append and swap removal keep the same dense row order across a type's ID and spatial tables.
+  Subsystem-owned storage has separate mappings.
 * The player controller integrates position, velocity and orientation once per tick.
   Presentation reads live columns and the player's fixed spawn scale. During `ResolutionCommit`,
   the controller saves the final transform and velocity in `PlayerPresentationState` immediately
@@ -215,21 +216,21 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    ID["EntityId: kind + lifetime index"] --> Slot["entity_identity_offsets[kind] + id.index()"]
+    ID["EntityId with type and lifetime index"] --> Slot["entity_identity_offsets[type] + id.index()"]
     Slot --> Lookup["ids_to_dense_row_indices_[slot]"]
-    Lookup --> Missing["missing_row: no spatial row"]
-    Lookup -->|present| Row["Dense row r within this kind"]
-    ID -->|kind selects each chunk| Views["Applicable per-kind table views"]
+    Lookup -->|absent| Missing["missing_row"]
+    Lookup -->|present| Row["Dense row r within this type"]
+    ID -->|type| Views["Views of this type's tables"]
     Row -->|use the same row r| Views
-    Views --> Motion["MotionTable<br/>PlayerShip, Fighter, Missile"]
-    Views --> Stationary["StationaryLocationsTable<br/>Turret, CapitalShip, Mine"]
-    Views --> Turning["TurningOrientationsTable<br/>PlayerShip, Fighter"]
-    Views --> Fixed["FixedOrientationsTable<br/>Turret, CapitalShip, Missile"]
-    Views --> IDs["ids_by_row_<br/>row r returns the EntityId"]
+    Views --> Motion["MotionColumns<br/>PlayerShip, Fighter, Missile"]
+    Views --> Stationary["StationaryLocationsColumns<br/>Turret, CapitalShip, Mine"]
+    Views --> Turning["TurningOrientationsColumns<br/>PlayerShip, Fighter"]
+    Views --> Fixed["FixedOrientationsColumns<br/>Turret, CapitalShip, Missile"]
+    Views --> IDs["EntityIdColumns<br/>ids(type)[r] returns the EntityId"]
 ```
 
-Matching row numbers identify the same entity within each applicable kind chunk.
-Physical chunk offsets can differ.
+Removal marks the retired ID's slot as `missing_row`. If the type's last row moves,
+its ID's slot now points to the vacated row.
 
 ### Lifetime-ID lookups
 
