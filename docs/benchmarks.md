@@ -4,6 +4,67 @@ Build the revision-local driver with `cmake --build --preset ioj --target benchm
 
 Build first. Keep all measurement runs within three minutes and avoid competing workloads. Warm up before sampling. Results go under `.local/benchmarks/`.
 
+## VirtualArray
+
+Build the Release target and list its 116 VirtualArray and vector cases from the repository root.
+
+```powershell
+cmake --preset ioj-benchmark
+cmake --build out/build/ioj-benchmark --target ioj-core-benchmarks
+$bench = './out/build/ioj-benchmark/ioj/core/benchmarks/ioj-core-benchmarks.exe'
+& $bench --benchmark_list_tests=true --benchmark_filter='^virtual_array/'
+```
+
+The **everyday subset** runs 20 cases across both containers. It covers single-column incremental growth of both types at 100,000 and 1,000,000 elements, incremental and reserved growth of 32 float or 6 Component columns at 100,000 rows, and float span copy at 100,000 elements with both preparation states.
+
+```powershell
+$daily = '^virtual_array/(single_column/growth/incremental/.*/elements:(100000|1000000)/|multi_column/growth/.*/(float/columns:32|Component/columns:6)/|single_column/bulk/span_copy/[^/]+/float/)'
+$timing = '--benchmark_min_time=0.03s', '--benchmark_repetitions=5', '--benchmark_enable_random_interleaving=true'
+& $bench --benchmark_filter=$daily --benchmark_dry_run=true
+& $bench --benchmark_filter=$daily @timing
+& $bench --benchmark_filter='^virtual_array/multi_column/growth/' @timing
+```
+
+Replace the filter to select a different group. Include the slashes around `pre_touched` to exclude `not_pre_touched`.
+
+| Selection | Filter | Cases |
+| --- | --- | ---: |
+| Single-column growth | `^virtual_array/single_column/growth/` | 24 |
+| Multi-column growth | `^virtual_array/multi_column/growth/` | 16 |
+| Bulk insertion | `^virtual_array/single_column/bulk/` | 52 |
+| Reserve and destroy | `^virtual_array/single_column/allocation/` | 8 |
+| Sequential access | `^virtual_array/single_column/sequential/` | 16 |
+| Pre-touched destinations | `^virtual_array/.*/pre_touched/` | 26 |
+| Component growth | `^virtual_array/.*/growth/.*/Component/` | 20 |
+| One million elements | `^virtual_array/.*/elements:1000000/` | 20 |
+
+To save a round from a clean, freshly built revision, run the following block in place of the timed command. Repeat the block for five rounds to collect 25 observations per case.
+
+```powershell
+$revision = git rev-parse --short HEAD
+$timestamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$directory = '.local/benchmarks/virtual-array/runs'
+New-Item -ItemType Directory -Force -Path $directory
+$output = "$directory/$revision-$timestamp.json"
+& $bench --benchmark_filter=$daily @timing --benchmark_out=$output --benchmark_out_format=json
+```
+
+### Reading historical results
+
+Match the container, type, counts, preparation and timed work before comparing results. Single-column names omit `columns:1`. Multi-column names use `rows` for the old per-column `elements` count.
+
+| Previous operation | Current group and timing |
+| --- | --- |
+| `incremental`, `reserved`, `multi_incremental`, `multi_reserved` | `single_column/growth` or `multi_column/growth` includes construction, optional reservation, row-wise insertion and destruction. |
+| `reserve`, `destroy` | `single_column/allocation` isolates reservation of empty storage or destruction of populated storage. Reserve now uses one pause per batch for cleanup and reconstruction. |
+| `read`, `read_write` | `single_column/sequential` sums or increments every float in previously populated storage. |
+| `preallocated_append` | Use `single_column/bulk/calculated_append` with `not_pre_touched` at matching sizes. |
+| `virtual_array_bulk/` | `virtual_array/single_column/bulk/` times insertion into reserved storage. Preparation, size checking and destruction are excluded. |
+
+Bulk `calculated`, `copy`, `range_copy` and `default` became `calculated_append`, `element_copy`, `span_copy` and `default_initialise`. The same renames apply to the `unchecked_` variants. **Start a new baseline for `default_assign`** because the compiler can now remove redundant initialisation before assignment. The old benchmark forced both writes.
+
+The old `resident` label is now `pre_touched`. Writing the destination before timing cannot guarantee continued residency. The old `first_touch` label is now `not_pre_touched` because allocators may reuse pages.
+
 ## Compare revisions
 
 From the candidate checkout, compare local edits against `dev`:
