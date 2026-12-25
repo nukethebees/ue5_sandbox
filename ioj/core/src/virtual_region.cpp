@@ -9,13 +9,10 @@
 
 namespace ioj::memory {
 
-auto page_size() noexcept -> std::size_t {
-    static auto const page_bytes{[]() noexcept -> std::size_t {
-        SYSTEM_INFO info{};
-        GetSystemInfo(&info);
-        return info.dwPageSize;
-    }()};
-    return page_bytes;
+auto detail::query_page_size() noexcept -> std::size_t {
+    SYSTEM_INFO info{};
+    GetSystemInfo(&info);
+    return info.dwPageSize;
 }
 
 VirtualRegion::VirtualRegion() noexcept
@@ -42,18 +39,6 @@ auto VirtualRegion::operator=(VirtualRegion&& other) noexcept -> VirtualRegion& 
     }
 
     return *this;
-}
-
-auto VirtualRegion::data() const noexcept -> std::byte* {
-    return base_;
-}
-
-auto VirtualRegion::capacity_pages() const noexcept -> PageCount {
-    return capacity_pages_;
-}
-
-auto VirtualRegion::committed_pages() const noexcept -> PageCount {
-    return committed_pages_;
 }
 
 auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
