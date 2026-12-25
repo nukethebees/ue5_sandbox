@@ -21,22 +21,19 @@ namespace ioj::bridge {
 struct TeamAgentDisplayRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, sim::Health const, sim::Health>>
-            healths() const noexcept {
-            return {healths_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Team const, Team>> teams() const noexcept {
-            return {teams_, size_};
-        }
+        std::span<Col<sim::Health>> healths() const noexcept { return {healths_, size_}; }
+        std::span<Col<Team>> teams() const noexcept { return {teams_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, sim::Health const, sim::Health>* healths_;
-        std::conditional_t<ReadOnly, Team const, Team>* teams_;
+        Col<sim::Health>* healths_;
+        Col<Team>* teams_;
     };
     TeamAgentDisplayRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

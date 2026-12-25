@@ -21,6 +21,8 @@ namespace ioj::sim {
 struct MissileLaunchRequests {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -33,18 +35,17 @@ struct MissileLaunchRequests {
         Vectors3f::View<ReadOnly> directions() const noexcept {
             return {size_, directions_xs_, directions_ys_, directions_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            instigator_ids() const noexcept {
+        std::span<Col<EntityId>> instigator_ids() const noexcept {
             return {instigator_ids_, size_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* origins_xs_;
-        std::conditional_t<ReadOnly, float const, float>* origins_ys_;
-        std::conditional_t<ReadOnly, float const, float>* origins_zs_;
-        std::conditional_t<ReadOnly, float const, float>* directions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* directions_ys_;
-        std::conditional_t<ReadOnly, float const, float>* directions_zs_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* instigator_ids_;
+        Col<float>* origins_xs_;
+        Col<float>* origins_ys_;
+        Col<float>* origins_zs_;
+        Col<float>* directions_xs_;
+        Col<float>* directions_ys_;
+        Col<float>* directions_zs_;
+        Col<EntityId>* instigator_ids_;
     };
     MissileLaunchRequests(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

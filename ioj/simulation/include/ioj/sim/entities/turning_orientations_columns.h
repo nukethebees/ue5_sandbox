@@ -20,6 +20,8 @@ namespace ioj::sim {
 struct TurningOrientationsColumns {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -32,19 +34,17 @@ struct TurningOrientationsColumns {
         Quaternion4fs::View<ReadOnly> desired() const noexcept {
             return {size_, desired_xs_, desired_ys_, desired_zs_, desired_ws_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> fractions() const noexcept {
-            return {fractions_, size_};
-        }
+        std::span<Col<float>> fractions() const noexcept { return {fractions_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* current_xs_;
-        std::conditional_t<ReadOnly, float const, float>* current_ys_;
-        std::conditional_t<ReadOnly, float const, float>* current_zs_;
-        std::conditional_t<ReadOnly, float const, float>* current_ws_;
-        std::conditional_t<ReadOnly, float const, float>* desired_xs_;
-        std::conditional_t<ReadOnly, float const, float>* desired_ys_;
-        std::conditional_t<ReadOnly, float const, float>* desired_zs_;
-        std::conditional_t<ReadOnly, float const, float>* desired_ws_;
-        std::conditional_t<ReadOnly, float const, float>* fractions_;
+        Col<float>* current_xs_;
+        Col<float>* current_ys_;
+        Col<float>* current_zs_;
+        Col<float>* current_ws_;
+        Col<float>* desired_xs_;
+        Col<float>* desired_ys_;
+        Col<float>* desired_zs_;
+        Col<float>* desired_ws_;
+        Col<float>* fractions_;
     };
     TurningOrientationsColumns(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

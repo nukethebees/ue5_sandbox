@@ -22,14 +22,15 @@ namespace ioj::sim {
 struct FighterSpawnQueue {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, LevelEntityRef const, LevelEntityRef>>
-            entity_indices() const noexcept {
+        std::span<Col<LevelEntityRef>> entity_indices() const noexcept {
             return {entity_indices_, size_};
         }
         Vectors3f::View<ReadOnly> locations() const noexcept {
@@ -38,18 +39,16 @@ struct FighterSpawnQueue {
         Vectors3f::View<ReadOnly> directions() const noexcept {
             return {size_, directions_xs_, directions_ys_, directions_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, Team const, Team>> teams() const noexcept {
-            return {teams_, size_};
-        }
+        std::span<Col<Team>> teams() const noexcept { return {teams_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, LevelEntityRef const, LevelEntityRef>* entity_indices_;
-        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* directions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* directions_ys_;
-        std::conditional_t<ReadOnly, float const, float>* directions_zs_;
-        std::conditional_t<ReadOnly, Team const, Team>* teams_;
+        Col<LevelEntityRef>* entity_indices_;
+        Col<float>* locations_xs_;
+        Col<float>* locations_ys_;
+        Col<float>* locations_zs_;
+        Col<float>* directions_xs_;
+        Col<float>* directions_ys_;
+        Col<float>* directions_zs_;
+        Col<Team>* teams_;
     };
     FighterSpawnQueue(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

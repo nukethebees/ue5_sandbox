@@ -19,6 +19,8 @@ namespace ioj::sim {
 struct FixedOrientationsColumns {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -29,10 +31,10 @@ struct FixedOrientationsColumns {
             return {size_, orientations_xs_, orientations_ys_, orientations_zs_, orientations_ws_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* orientations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* orientations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* orientations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* orientations_ws_;
+        Col<float>* orientations_xs_;
+        Col<float>* orientations_ys_;
+        Col<float>* orientations_zs_;
+        Col<float>* orientations_ws_;
     };
     FixedOrientationsColumns(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

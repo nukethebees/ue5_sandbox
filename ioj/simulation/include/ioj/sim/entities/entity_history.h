@@ -22,33 +22,25 @@ namespace ioj::sim {
 struct EntityHistory {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>>
-            kills() const noexcept {
-            return {kills_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, LifeState const, LifeState>>
-            life_state() const noexcept {
-            return {life_state_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, SimTick const, SimTick>>
-            death_ticks() const noexcept {
-            return {death_ticks_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Vector3f const, Vector3f>>
-            death_locations() const noexcept {
+        std::span<Col<std::uint32_t>> kills() const noexcept { return {kills_, size_}; }
+        std::span<Col<LifeState>> life_state() const noexcept { return {life_state_, size_}; }
+        std::span<Col<SimTick>> death_ticks() const noexcept { return {death_ticks_, size_}; }
+        std::span<Col<Vector3f>> death_locations() const noexcept {
             return {death_locations_, size_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>* kills_;
-        std::conditional_t<ReadOnly, LifeState const, LifeState>* life_state_;
-        std::conditional_t<ReadOnly, SimTick const, SimTick>* death_ticks_;
-        std::conditional_t<ReadOnly, Vector3f const, Vector3f>* death_locations_;
+        Col<std::uint32_t>* kills_;
+        Col<LifeState>* life_state_;
+        Col<SimTick>* death_ticks_;
+        Col<Vector3f>* death_locations_;
     };
     EntityHistory(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

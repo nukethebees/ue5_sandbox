@@ -21,18 +21,16 @@ namespace ioj::sim {
 struct TurretEntityData {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            entity_ids() const noexcept {
-            return {entity_ids_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>>
-            integral_biases() const noexcept {
+        std::span<Col<EntityId>> entity_ids() const noexcept { return {entity_ids_, size_}; }
+        std::span<Col<std::uint32_t>> integral_biases() const noexcept {
             return {integral_biases_, size_};
         }
         Vectors3f::View<ReadOnly> fire_point_locations() const noexcept {
@@ -41,26 +39,19 @@ struct TurretEntityData {
                     fire_point_locations_ys_,
                     fire_point_locations_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
-            laser_cooldowns() const noexcept {
+        std::span<Col<std::int16_t>> laser_cooldowns() const noexcept {
             return {laser_cooldowns_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            laser_damages() const noexcept {
+        std::span<Col<std::int32_t>> laser_damages() const noexcept {
             return {laser_damages_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
-            target_refresh_countdowns_periods() const noexcept {
+        std::span<Col<std::int16_t>> target_refresh_countdowns_periods() const noexcept {
             return {target_refresh_countdowns_periods_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
-            target_refresh_countdowns_remaining_ticks() const noexcept {
+        std::span<Col<std::int16_t>> target_refresh_countdowns_remaining_ticks() const noexcept {
             return {target_refresh_countdowns_remaining_ticks_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            target_ids() const noexcept {
-            return {target_ids_, size_};
-        }
+        std::span<Col<EntityId>> target_ids() const noexcept { return {target_ids_, size_}; }
         Vectors3f::View<ReadOnly> target_locations() const noexcept {
             return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
         }
@@ -68,24 +59,22 @@ struct TurretEntityData {
             return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
-        std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>* integral_biases_;
-        std::conditional_t<ReadOnly, float const, float>* fire_point_locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* fire_point_locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* fire_point_locations_zs_;
-        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>* laser_cooldowns_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* laser_damages_;
-        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
-            target_refresh_countdowns_periods_;
-        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
-            target_refresh_countdowns_remaining_ticks_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* target_ids_;
-        std::conditional_t<ReadOnly, float const, float>* target_locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* target_locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* target_locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* target_velocities_xs_;
-        std::conditional_t<ReadOnly, float const, float>* target_velocities_ys_;
-        std::conditional_t<ReadOnly, float const, float>* target_velocities_zs_;
+        Col<EntityId>* entity_ids_;
+        Col<std::uint32_t>* integral_biases_;
+        Col<float>* fire_point_locations_xs_;
+        Col<float>* fire_point_locations_ys_;
+        Col<float>* fire_point_locations_zs_;
+        Col<std::int16_t>* laser_cooldowns_;
+        Col<std::int32_t>* laser_damages_;
+        Col<std::int16_t>* target_refresh_countdowns_periods_;
+        Col<std::int16_t>* target_refresh_countdowns_remaining_ticks_;
+        Col<EntityId>* target_ids_;
+        Col<float>* target_locations_xs_;
+        Col<float>* target_locations_ys_;
+        Col<float>* target_locations_zs_;
+        Col<float>* target_velocities_xs_;
+        Col<float>* target_velocities_ys_;
+        Col<float>* target_velocities_zs_;
     };
     TurretEntityData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

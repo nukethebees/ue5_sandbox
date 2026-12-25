@@ -93,28 +93,21 @@ struct CellCoordBounds {
 struct CellCoords {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            xs() const noexcept {
-            return {xs_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            ys() const noexcept {
-            return {ys_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            zs() const noexcept {
-            return {zs_, size_};
-        }
+        std::span<Col<std::int32_t>> xs() const noexcept { return {xs_, size_}; }
+        std::span<Col<std::int32_t>> ys() const noexcept { return {ys_, size_}; }
+        std::span<Col<std::int32_t>> zs() const noexcept { return {zs_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* xs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* ys_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* zs_;
+        Col<std::int32_t>* xs_;
+        Col<std::int32_t>* ys_;
+        Col<std::int32_t>* zs_;
     };
     CellCoords(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -262,6 +255,8 @@ struct CellCoords {
 struct EntityCellData {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -280,24 +275,21 @@ struct EntityCellData {
         CellCoords::View<ReadOnly> max_cells() const noexcept {
             return {size_, max_cells_xs_, max_cells_ys_, max_cells_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            entity_ids() const noexcept {
-            return {entity_ids_, size_};
-        }
+        std::span<Col<EntityId>> entity_ids() const noexcept { return {entity_ids_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* min_points_xs_;
-        std::conditional_t<ReadOnly, float const, float>* min_points_ys_;
-        std::conditional_t<ReadOnly, float const, float>* min_points_zs_;
-        std::conditional_t<ReadOnly, float const, float>* max_points_xs_;
-        std::conditional_t<ReadOnly, float const, float>* max_points_ys_;
-        std::conditional_t<ReadOnly, float const, float>* max_points_zs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* min_cells_xs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* min_cells_ys_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* min_cells_zs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* max_cells_xs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* max_cells_ys_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* max_cells_zs_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
+        Col<float>* min_points_xs_;
+        Col<float>* min_points_ys_;
+        Col<float>* min_points_zs_;
+        Col<float>* max_points_xs_;
+        Col<float>* max_points_ys_;
+        Col<float>* max_points_zs_;
+        Col<std::int32_t>* min_cells_xs_;
+        Col<std::int32_t>* min_cells_ys_;
+        Col<std::int32_t>* min_cells_zs_;
+        Col<std::int32_t>* max_cells_xs_;
+        Col<std::int32_t>* max_cells_ys_;
+        Col<std::int32_t>* max_cells_zs_;
+        Col<EntityId>* entity_ids_;
     };
     EntityCellData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -457,6 +449,8 @@ struct EntityCellData {
 struct WorldAabbs {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -470,12 +464,12 @@ struct WorldAabbs {
             return {size_, max_points_xs_, max_points_ys_, max_points_zs_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* min_points_xs_;
-        std::conditional_t<ReadOnly, float const, float>* min_points_ys_;
-        std::conditional_t<ReadOnly, float const, float>* min_points_zs_;
-        std::conditional_t<ReadOnly, float const, float>* max_points_xs_;
-        std::conditional_t<ReadOnly, float const, float>* max_points_ys_;
-        std::conditional_t<ReadOnly, float const, float>* max_points_zs_;
+        Col<float>* min_points_xs_;
+        Col<float>* min_points_ys_;
+        Col<float>* min_points_zs_;
+        Col<float>* max_points_xs_;
+        Col<float>* max_points_ys_;
+        Col<float>* max_points_zs_;
     };
     WorldAabbs(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

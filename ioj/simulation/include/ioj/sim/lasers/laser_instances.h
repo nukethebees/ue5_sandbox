@@ -23,16 +23,15 @@ namespace ioj::sim::lasers {
 struct LaserInstances {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, LaserSource const, LaserSource>>
-            sources() const noexcept {
-            return {sources_, size_};
-        }
+        std::span<Col<LaserSource>> sources() const noexcept { return {sources_, size_}; }
         Vectors3f::View<ReadOnly> locations() const noexcept {
             return {size_, locations_xs_, locations_ys_, locations_zs_};
         }
@@ -42,42 +41,34 @@ struct LaserInstances {
         Vectors3f::View<ReadOnly> velocities() const noexcept {
             return {size_, velocities_xs_, velocities_ys_, velocities_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            damages() const noexcept {
-            return {damages_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>>
-            lifetimes_remaining() const noexcept {
+        std::span<Col<std::int32_t>> damages() const noexcept { return {damages_, size_}; }
+        std::span<Col<float>> lifetimes_remaining() const noexcept {
             return {lifetimes_remaining_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            instigator_ids() const noexcept {
+        std::span<Col<EntityId>> instigator_ids() const noexcept {
             return {instigator_ids_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>>
-            initial_lifetimes() const noexcept {
+        std::span<Col<float>> initial_lifetimes() const noexcept {
             return {initial_lifetimes_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> spawn_times() const noexcept {
-            return {spawn_times_, size_};
-        }
+        std::span<Col<float>> spawn_times() const noexcept { return {spawn_times_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, LaserSource const, LaserSource>* sources_;
-        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_ws_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_xs_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_ys_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_zs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* damages_;
-        std::conditional_t<ReadOnly, float const, float>* lifetimes_remaining_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* instigator_ids_;
-        std::conditional_t<ReadOnly, float const, float>* initial_lifetimes_;
-        std::conditional_t<ReadOnly, float const, float>* spawn_times_;
+        Col<LaserSource>* sources_;
+        Col<float>* locations_xs_;
+        Col<float>* locations_ys_;
+        Col<float>* locations_zs_;
+        Col<float>* rotations_xs_;
+        Col<float>* rotations_ys_;
+        Col<float>* rotations_zs_;
+        Col<float>* rotations_ws_;
+        Col<float>* velocities_xs_;
+        Col<float>* velocities_ys_;
+        Col<float>* velocities_zs_;
+        Col<std::int32_t>* damages_;
+        Col<float>* lifetimes_remaining_;
+        Col<EntityId>* instigator_ids_;
+        Col<float>* initial_lifetimes_;
+        Col<float>* spawn_times_;
     };
     LaserInstances(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

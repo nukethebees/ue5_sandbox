@@ -19,25 +19,21 @@ namespace ioj {
 struct Vectors3f {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> xs() const noexcept {
-            return {xs_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> ys() const noexcept {
-            return {ys_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> zs() const noexcept {
-            return {zs_, size_};
-        }
+        std::span<Col<float>> xs() const noexcept { return {xs_, size_}; }
+        std::span<Col<float>> ys() const noexcept { return {ys_, size_}; }
+        std::span<Col<float>> zs() const noexcept { return {zs_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* xs_;
-        std::conditional_t<ReadOnly, float const, float>* ys_;
-        std::conditional_t<ReadOnly, float const, float>* zs_;
+        Col<float>* xs_;
+        Col<float>* ys_;
+        Col<float>* zs_;
     };
     Vectors3f(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

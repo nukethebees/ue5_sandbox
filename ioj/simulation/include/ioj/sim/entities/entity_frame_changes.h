@@ -24,36 +24,25 @@ namespace ioj::sim {
 struct EntityFrameChanges {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, EntityFrameChangeKind const, EntityFrameChangeKind>>
-            kinds() const noexcept {
-            return {kinds_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Vector3f const, Vector3f>>
-            locations() const noexcept {
-            return {locations_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Quaternion4f const, Quaternion4f>>
-            rotations() const noexcept {
-            return {rotations_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Team const, Team>> teams() const noexcept {
-            return {teams_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>> ids() const noexcept {
-            return {ids_, size_};
-        }
+        std::span<Col<EntityFrameChangeKind>> kinds() const noexcept { return {kinds_, size_}; }
+        std::span<Col<Vector3f>> locations() const noexcept { return {locations_, size_}; }
+        std::span<Col<Quaternion4f>> rotations() const noexcept { return {rotations_, size_}; }
+        std::span<Col<Team>> teams() const noexcept { return {teams_, size_}; }
+        std::span<Col<EntityId>> ids() const noexcept { return {ids_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, EntityFrameChangeKind const, EntityFrameChangeKind>* kinds_;
-        std::conditional_t<ReadOnly, Vector3f const, Vector3f>* locations_;
-        std::conditional_t<ReadOnly, Quaternion4f const, Quaternion4f>* rotations_;
-        std::conditional_t<ReadOnly, Team const, Team>* teams_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* ids_;
+        Col<EntityFrameChangeKind>* kinds_;
+        Col<Vector3f>* locations_;
+        Col<Quaternion4f>* rotations_;
+        Col<Team>* teams_;
+        Col<EntityId>* ids_;
     };
     EntityFrameChanges(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

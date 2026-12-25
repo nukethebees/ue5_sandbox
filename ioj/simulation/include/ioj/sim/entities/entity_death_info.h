@@ -22,31 +22,23 @@ namespace ioj::sim {
 struct EntityDeathInfo {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, DeathReason const, DeathReason>>
-            reasons() const noexcept {
-            return {reasons_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>> victims() const noexcept {
-            return {victims_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>> killers() const noexcept {
-            return {killers_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Vector3f const, Vector3f>>
-            locations() const noexcept {
-            return {locations_, size_};
-        }
+        std::span<Col<DeathReason>> reasons() const noexcept { return {reasons_, size_}; }
+        std::span<Col<EntityId>> victims() const noexcept { return {victims_, size_}; }
+        std::span<Col<EntityId>> killers() const noexcept { return {killers_, size_}; }
+        std::span<Col<Vector3f>> locations() const noexcept { return {locations_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, DeathReason const, DeathReason>* reasons_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* victims_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* killers_;
-        std::conditional_t<ReadOnly, Vector3f const, Vector3f>* locations_;
+        Col<DeathReason>* reasons_;
+        Col<EntityId>* victims_;
+        Col<EntityId>* killers_;
+        Col<Vector3f>* locations_;
     };
     EntityDeathInfo(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

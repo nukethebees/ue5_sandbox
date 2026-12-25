@@ -21,28 +21,25 @@ namespace ioj::sim {
 struct MissileEntities {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            entity_ids() const noexcept {
-            return {entity_ids_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, TickCount const, TickCount>>
-            remaining_ticks() const noexcept {
+        std::span<Col<EntityId>> entity_ids() const noexcept { return {entity_ids_, size_}; }
+        std::span<Col<TickCount>> remaining_ticks() const noexcept {
             return {remaining_ticks_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            instigator_ids() const noexcept {
+        std::span<Col<EntityId>> instigator_ids() const noexcept {
             return {instigator_ids_, size_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
-        std::conditional_t<ReadOnly, TickCount const, TickCount>* remaining_ticks_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* instigator_ids_;
+        Col<EntityId>* entity_ids_;
+        Col<TickCount>* remaining_ticks_;
+        Col<EntityId>* instigator_ids_;
     };
     MissileEntities(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

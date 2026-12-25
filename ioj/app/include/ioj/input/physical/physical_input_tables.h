@@ -23,32 +23,23 @@ namespace ioj {
 struct PhysicalButtonsRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>>
-            keys() const noexcept {
-            return {keys_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, host::Modifiers const, host::Modifiers>>
-            modifiers() const noexcept {
-            return {modifiers_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, ButtonState const, ButtonState>>
-            states() const noexcept {
-            return {states_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, bool const, bool>> repeats() const noexcept {
-            return {repeats_, size_};
-        }
+        std::span<Col<PhysicalKey>> keys() const noexcept { return {keys_, size_}; }
+        std::span<Col<host::Modifiers>> modifiers() const noexcept { return {modifiers_, size_}; }
+        std::span<Col<ButtonState>> states() const noexcept { return {states_, size_}; }
+        std::span<Col<bool>> repeats() const noexcept { return {repeats_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>* keys_;
-        std::conditional_t<ReadOnly, host::Modifiers const, host::Modifiers>* modifiers_;
-        std::conditional_t<ReadOnly, ButtonState const, ButtonState>* states_;
-        std::conditional_t<ReadOnly, bool const, bool>* repeats_;
+        Col<PhysicalKey>* keys_;
+        Col<host::Modifiers>* modifiers_;
+        Col<ButtonState>* states_;
+        Col<bool>* repeats_;
     };
     PhysicalButtonsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -198,33 +189,23 @@ struct PhysicalButtonsRows {
 struct PhysicalPointerButtonsRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>>
-            positions() const noexcept {
-            return {positions_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>>
-            keys() const noexcept {
-            return {keys_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, ButtonState const, ButtonState>>
-            states() const noexcept {
-            return {states_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>>
-            clicks() const noexcept {
-            return {clicks_, size_};
-        }
+        std::span<Col<Vector2f>> positions() const noexcept { return {positions_, size_}; }
+        std::span<Col<PhysicalKey>> keys() const noexcept { return {keys_, size_}; }
+        std::span<Col<ButtonState>> states() const noexcept { return {states_, size_}; }
+        std::span<Col<std::uint8_t>> clicks() const noexcept { return {clicks_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* positions_;
-        std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>* keys_;
-        std::conditional_t<ReadOnly, ButtonState const, ButtonState>* states_;
-        std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>* clicks_;
+        Col<Vector2f>* positions_;
+        Col<PhysicalKey>* keys_;
+        Col<ButtonState>* states_;
+        Col<std::uint8_t>* clicks_;
     };
     PhysicalPointerButtonsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -374,22 +355,19 @@ struct PhysicalPointerButtonsRows {
 struct PhysicalAxesRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>>
-            keys() const noexcept {
-            return {keys_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> positions() const noexcept {
-            return {positions_, size_};
-        }
+        std::span<Col<PhysicalKey>> keys() const noexcept { return {keys_, size_}; }
+        std::span<Col<float>> positions() const noexcept { return {positions_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>* keys_;
-        std::conditional_t<ReadOnly, float const, float>* positions_;
+        Col<PhysicalKey>* keys_;
+        Col<float>* positions_;
     };
     PhysicalAxesRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -535,22 +513,19 @@ struct PhysicalAxesRows {
 struct PhysicalMotionsRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>>
-            positions() const noexcept {
-            return {positions_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>> deltas() const noexcept {
-            return {deltas_, size_};
-        }
+        std::span<Col<Vector2f>> positions() const noexcept { return {positions_, size_}; }
+        std::span<Col<Vector2f>> deltas() const noexcept { return {deltas_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* positions_;
-        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* deltas_;
+        Col<Vector2f>* positions_;
+        Col<Vector2f>* deltas_;
     };
     PhysicalMotionsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -696,22 +671,19 @@ struct PhysicalMotionsRows {
 struct PhysicalWheelsRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>>
-            positions() const noexcept {
-            return {positions_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> steps() const noexcept {
-            return {steps_, size_};
-        }
+        std::span<Col<Vector2f>> positions() const noexcept { return {positions_, size_}; }
+        std::span<Col<float>> steps() const noexcept { return {steps_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* positions_;
-        std::conditional_t<ReadOnly, float const, float>* steps_;
+        Col<Vector2f>* positions_;
+        Col<float>* steps_;
     };
     PhysicalWheelsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

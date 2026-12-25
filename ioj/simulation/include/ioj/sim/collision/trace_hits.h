@@ -21,6 +21,8 @@ namespace ioj::sim {
 struct TraceHits {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -30,15 +32,12 @@ struct TraceHits {
         Vectors3f::View<ReadOnly> locations() const noexcept {
             return {size_, locations_xs_, locations_ys_, locations_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            entities() const noexcept {
-            return {entities_, size_};
-        }
+        std::span<Col<EntityId>> entities() const noexcept { return {entities_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* entities_;
+        Col<float>* locations_xs_;
+        Col<float>* locations_ys_;
+        Col<float>* locations_zs_;
+        Col<EntityId>* entities_;
     };
     TraceHits(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

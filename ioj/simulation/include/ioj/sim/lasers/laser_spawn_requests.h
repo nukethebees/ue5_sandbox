@@ -23,6 +23,8 @@ namespace ioj::sim::lasers {
 struct LaserSpawnRequests {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -38,40 +40,29 @@ struct LaserSpawnRequests {
         Vectors3f::View<ReadOnly> base_velocities() const noexcept {
             return {size_, base_velocities_xs_, base_velocities_ys_, base_velocities_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            damages() const noexcept {
-            return {damages_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> speeds() const noexcept {
-            return {speeds_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> max_distances() const noexcept {
-            return {max_distances_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            instigator_ids() const noexcept {
+        std::span<Col<std::int32_t>> damages() const noexcept { return {damages_, size_}; }
+        std::span<Col<float>> speeds() const noexcept { return {speeds_, size_}; }
+        std::span<Col<float>> max_distances() const noexcept { return {max_distances_, size_}; }
+        std::span<Col<EntityId>> instigator_ids() const noexcept {
             return {instigator_ids_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, LaserSource const, LaserSource>>
-            sources() const noexcept {
-            return {sources_, size_};
-        }
+        std::span<Col<LaserSource>> sources() const noexcept { return {sources_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* rotations_ws_;
-        std::conditional_t<ReadOnly, float const, float>* base_velocities_xs_;
-        std::conditional_t<ReadOnly, float const, float>* base_velocities_ys_;
-        std::conditional_t<ReadOnly, float const, float>* base_velocities_zs_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* damages_;
-        std::conditional_t<ReadOnly, float const, float>* speeds_;
-        std::conditional_t<ReadOnly, float const, float>* max_distances_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* instigator_ids_;
-        std::conditional_t<ReadOnly, LaserSource const, LaserSource>* sources_;
+        Col<float>* locations_xs_;
+        Col<float>* locations_ys_;
+        Col<float>* locations_zs_;
+        Col<float>* rotations_xs_;
+        Col<float>* rotations_ys_;
+        Col<float>* rotations_zs_;
+        Col<float>* rotations_ws_;
+        Col<float>* base_velocities_xs_;
+        Col<float>* base_velocities_ys_;
+        Col<float>* base_velocities_zs_;
+        Col<std::int32_t>* damages_;
+        Col<float>* speeds_;
+        Col<float>* max_distances_;
+        Col<EntityId>* instigator_ids_;
+        Col<LaserSource>* sources_;
     };
     LaserSpawnRequests(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

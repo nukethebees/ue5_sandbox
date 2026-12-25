@@ -19,6 +19,8 @@ namespace ioj::sim {
 struct MotionColumns {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -32,12 +34,12 @@ struct MotionColumns {
             return {size_, velocities_xs_, velocities_ys_, velocities_zs_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_xs_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_ys_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_zs_;
+        Col<float>* locations_xs_;
+        Col<float>* locations_ys_;
+        Col<float>* locations_zs_;
+        Col<float>* velocities_xs_;
+        Col<float>* velocities_ys_;
+        Col<float>* velocities_zs_;
     };
     MotionColumns(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

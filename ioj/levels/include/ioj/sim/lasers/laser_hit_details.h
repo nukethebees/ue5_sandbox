@@ -21,6 +21,8 @@ namespace ioj::sim {
 struct LaserHitDetails {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -34,18 +36,15 @@ struct LaserHitDetails {
             return {
                 size_, emission_directions_xs_, emission_directions_ys_, emission_directions_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, LaserSource const, LaserSource>>
-            sources() const noexcept {
-            return {sources_, size_};
-        }
+        std::span<Col<LaserSource>> sources() const noexcept { return {sources_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* emission_directions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* emission_directions_ys_;
-        std::conditional_t<ReadOnly, float const, float>* emission_directions_zs_;
-        std::conditional_t<ReadOnly, LaserSource const, LaserSource>* sources_;
+        Col<float>* locations_xs_;
+        Col<float>* locations_ys_;
+        Col<float>* locations_zs_;
+        Col<float>* emission_directions_xs_;
+        Col<float>* emission_directions_ys_;
+        Col<float>* emission_directions_zs_;
+        Col<LaserSource>* sources_;
     };
     LaserHitDetails(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

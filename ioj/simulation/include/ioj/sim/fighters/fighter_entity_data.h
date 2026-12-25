@@ -22,23 +22,19 @@ namespace ioj::sim {
 struct FighterEntityData {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            entity_ids() const noexcept {
-            return {entity_ids_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>>
-            integral_biases() const noexcept {
+        std::span<Col<EntityId>> entity_ids() const noexcept { return {entity_ids_, size_}; }
+        std::span<Col<std::uint32_t>> integral_biases() const noexcept {
             return {integral_biases_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> float_biases() const noexcept {
-            return {float_biases_, size_};
-        }
+        std::span<Col<float>> float_biases() const noexcept { return {float_biases_, size_}; }
         Vectors3f::View<ReadOnly> desired_move_locations() const noexcept {
             return {size_,
                     desired_move_locations_xs_,
@@ -55,119 +51,83 @@ struct FighterEntityData {
             return {
                 size_, movement_directions_xs_, movement_directions_ys_, movement_directions_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>>
-            move_distances() const noexcept {
-            return {move_distances_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
-            navigation_update_countdowns_remaining_ticks() const noexcept {
+        std::span<Col<float>> move_distances() const noexcept { return {move_distances_, size_}; }
+        std::span<Col<std::int16_t>> navigation_update_countdowns_remaining_ticks() const noexcept {
             return {navigation_update_countdowns_remaining_ticks_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
-            navigation_update_countdowns_periods() const noexcept {
+        std::span<Col<std::int16_t>> navigation_update_countdowns_periods() const noexcept {
             return {navigation_update_countdowns_periods_, size_};
         }
         Vectors3f::View<ReadOnly> separation_steering() const noexcept {
             return {
                 size_, separation_steering_xs_, separation_steering_ys_, separation_steering_zs_};
         }
-        std::span<std::conditional_t<ReadOnly,
-                                     fighters::NavigationRiskCode const,
-                                     fighters::NavigationRiskCode>>
-            navigation_risk_tiers() const noexcept {
+        std::span<Col<fighters::NavigationRiskCode>> navigation_risk_tiers() const noexcept {
             return {navigation_risk_tiers_, size_};
         }
-        std::span<std::conditional_t<ReadOnly,
-                                     fighters::NavigationScanCount const,
-                                     fighters::NavigationScanCount>>
+        std::span<Col<fighters::NavigationScanCount>>
             navigation_lower_risk_scan_counts() const noexcept {
             return {navigation_lower_risk_scan_counts_, size_};
         }
-        std::span<std::conditional_t<ReadOnly,
-                                     fighters::AvoidanceChoice const,
-                                     fighters::AvoidanceChoice>>
-            avoidance_choice_indices() const noexcept {
+        std::span<Col<fighters::AvoidanceChoice>> avoidance_choice_indices() const noexcept {
             return {avoidance_choice_indices_, size_};
         }
-        std::span<std::conditional_t<ReadOnly,
-                                     fighters::NavigationScanCount const,
-                                     fighters::NavigationScanCount>>
-            avoidance_clear_scan_counts() const noexcept {
+        std::span<Col<fighters::NavigationScanCount>> avoidance_clear_scan_counts() const noexcept {
             return {avoidance_clear_scan_counts_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
-            attack_cooldowns() const noexcept {
+        std::span<Col<std::int16_t>> attack_cooldowns() const noexcept {
             return {attack_cooldowns_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            target_ids() const noexcept {
-            return {target_ids_, size_};
-        }
+        std::span<Col<EntityId>> target_ids() const noexcept { return {target_ids_, size_}; }
         Vectors3f::View<ReadOnly> target_locations() const noexcept {
             return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
         }
         Vectors3f::View<ReadOnly> target_velocities() const noexcept {
             return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>>
-            intercept_times() const noexcept {
-            return {intercept_times_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>>
-            target_distance_sq() const noexcept {
+        std::span<Col<float>> intercept_times() const noexcept { return {intercept_times_, size_}; }
+        std::span<Col<float>> target_distance_sq() const noexcept {
             return {target_distance_sq_, size_};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> target_radii() const noexcept {
-            return {target_radii_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>>
-            carrier_launched() const noexcept {
+        std::span<Col<float>> target_radii() const noexcept { return {target_radii_, size_}; }
+        std::span<Col<std::uint8_t>> carrier_launched() const noexcept {
             return {carrier_launched_, size_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
-        std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>* integral_biases_;
-        std::conditional_t<ReadOnly, float const, float>* float_biases_;
-        std::conditional_t<ReadOnly, float const, float>* desired_move_locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* desired_move_locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* desired_move_locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* desired_aiming_directions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* desired_aiming_directions_ys_;
-        std::conditional_t<ReadOnly, float const, float>* desired_aiming_directions_zs_;
-        std::conditional_t<ReadOnly, float const, float>* movement_directions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* movement_directions_ys_;
-        std::conditional_t<ReadOnly, float const, float>* movement_directions_zs_;
-        std::conditional_t<ReadOnly, float const, float>* move_distances_;
-        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
-            navigation_update_countdowns_remaining_ticks_;
-        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
-            navigation_update_countdowns_periods_;
-        std::conditional_t<ReadOnly, float const, float>* separation_steering_xs_;
-        std::conditional_t<ReadOnly, float const, float>* separation_steering_ys_;
-        std::conditional_t<ReadOnly, float const, float>* separation_steering_zs_;
-        std::conditional_t<ReadOnly,
-                           fighters::NavigationRiskCode const,
-                           fighters::NavigationRiskCode>* navigation_risk_tiers_;
-        std::conditional_t<ReadOnly,
-                           fighters::NavigationScanCount const,
-                           fighters::NavigationScanCount>* navigation_lower_risk_scan_counts_;
-        std::conditional_t<ReadOnly, fighters::AvoidanceChoice const, fighters::AvoidanceChoice>*
-            avoidance_choice_indices_;
-        std::conditional_t<ReadOnly,
-                           fighters::NavigationScanCount const,
-                           fighters::NavigationScanCount>* avoidance_clear_scan_counts_;
-        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>* attack_cooldowns_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* target_ids_;
-        std::conditional_t<ReadOnly, float const, float>* target_locations_xs_;
-        std::conditional_t<ReadOnly, float const, float>* target_locations_ys_;
-        std::conditional_t<ReadOnly, float const, float>* target_locations_zs_;
-        std::conditional_t<ReadOnly, float const, float>* target_velocities_xs_;
-        std::conditional_t<ReadOnly, float const, float>* target_velocities_ys_;
-        std::conditional_t<ReadOnly, float const, float>* target_velocities_zs_;
-        std::conditional_t<ReadOnly, float const, float>* intercept_times_;
-        std::conditional_t<ReadOnly, float const, float>* target_distance_sq_;
-        std::conditional_t<ReadOnly, float const, float>* target_radii_;
-        std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>* carrier_launched_;
+        Col<EntityId>* entity_ids_;
+        Col<std::uint32_t>* integral_biases_;
+        Col<float>* float_biases_;
+        Col<float>* desired_move_locations_xs_;
+        Col<float>* desired_move_locations_ys_;
+        Col<float>* desired_move_locations_zs_;
+        Col<float>* desired_aiming_directions_xs_;
+        Col<float>* desired_aiming_directions_ys_;
+        Col<float>* desired_aiming_directions_zs_;
+        Col<float>* movement_directions_xs_;
+        Col<float>* movement_directions_ys_;
+        Col<float>* movement_directions_zs_;
+        Col<float>* move_distances_;
+        Col<std::int16_t>* navigation_update_countdowns_remaining_ticks_;
+        Col<std::int16_t>* navigation_update_countdowns_periods_;
+        Col<float>* separation_steering_xs_;
+        Col<float>* separation_steering_ys_;
+        Col<float>* separation_steering_zs_;
+        Col<fighters::NavigationRiskCode>* navigation_risk_tiers_;
+        Col<fighters::NavigationScanCount>* navigation_lower_risk_scan_counts_;
+        Col<fighters::AvoidanceChoice>* avoidance_choice_indices_;
+        Col<fighters::NavigationScanCount>* avoidance_clear_scan_counts_;
+        Col<std::int16_t>* attack_cooldowns_;
+        Col<EntityId>* target_ids_;
+        Col<float>* target_locations_xs_;
+        Col<float>* target_locations_ys_;
+        Col<float>* target_locations_zs_;
+        Col<float>* target_velocities_xs_;
+        Col<float>* target_velocities_ys_;
+        Col<float>* target_velocities_zs_;
+        Col<float>* intercept_times_;
+        Col<float>* target_distance_sq_;
+        Col<float>* target_radii_;
+        Col<std::uint8_t>* carrier_launched_;
     };
     FighterEntityData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}

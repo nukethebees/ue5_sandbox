@@ -20,18 +20,17 @@ namespace ioj::sim {
 struct CapitalEntityData {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
-            entity_ids() const noexcept {
-            return {entity_ids_, size_};
-        }
+        std::span<Col<EntityId>> entity_ids() const noexcept { return {entity_ids_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
+        Col<EntityId>* entity_ids_;
     };
     CapitalEntityData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
