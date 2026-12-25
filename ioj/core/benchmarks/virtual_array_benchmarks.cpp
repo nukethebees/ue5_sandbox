@@ -1,5 +1,6 @@
 #include <ioj/memory/virtual_array.h>
 #include <ioj/memory/virtual_region.h>
+#include <ioj/require.h>
 
 #include <benchmark/benchmark.h>
 
@@ -9,6 +10,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace virtual_array_benchmarks {
@@ -53,7 +55,7 @@ void growth(benchmark::State& state) {
         std::array<Container, columns> arrays;
         if constexpr (reserve) {
             for (auto& array : arrays) {
-                array.reserve(count);
+                array.reserve(static_cast<typename Container::size_type>(count));
             }
         }
 
@@ -82,7 +84,7 @@ void isolated(benchmark::State& state) {
         batch.resize(batch_size);
         if constexpr (operation != Operation::Reserve) {
             for (auto& array : batch) {
-                array.reserve(count);
+                array.reserve(static_cast<typename Container::size_type>(count));
                 if constexpr (operation == Operation::Destroy) {
                     populate<T>(std::span<Container, 1>{&array, 1}, count);
                 }
@@ -101,7 +103,7 @@ void isolated(benchmark::State& state) {
         } else {
             for (auto& array : batch) {
                 if constexpr (operation == Operation::Reserve) {
-                    array.reserve(count);
+                    array.reserve(static_cast<typename Container::size_type>(count));
                 } else {
                     populate<T>(std::span<Container, 1>{&array, 1}, count);
                 }
@@ -125,7 +127,7 @@ template <typename T, typename Container, bool write>
 void sequential(benchmark::State& state) {
     auto const count{static_cast<std::size_t>(state.range(0))};
     Container array;
-    array.reserve(count);
+    array.reserve(static_cast<typename Container::size_type>(count));
     populate<T>(std::span<Container, 1>{&array, 1}, count);
     benchmark::DoNotOptimize(array.data());
 
@@ -159,6 +161,9 @@ template <typename T, typename Container>
 void register_cases(std::string const& name) {
     auto const add =
         [&](char const* scenario, int const columns, std::size_t const count, auto function) {
+            ioj::require(std::in_range<typename Container::size_type>(count),
+                         "Benchmark count exceeds container size type");
+
             auto const label{std::string{"virtual_array/"} + scenario + "/" + name +
                              "/columns:" + std::to_string(columns)};
             return benchmark::RegisterBenchmark(label, function)

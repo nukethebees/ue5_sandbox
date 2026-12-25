@@ -4,8 +4,10 @@
 #include <ioj/memory/virtual_region.h>
 #include <ioj/require.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <utility>
@@ -16,8 +18,10 @@ namespace ioj::memory {
 template <typename T>
 class VirtualArray {
   public:
+    using size_type = std::uint32_t;
+
     VirtualArray() noexcept = default;
-    explicit VirtualArray(Positive<std::size_t> const capacity) noexcept
+    explicit VirtualArray(Positive<size_type> const capacity) noexcept
         : region_{capacity_pages(capacity)} {}
     ~VirtualArray() noexcept { destroy_elements(); }
 
@@ -38,19 +42,19 @@ class VirtualArray {
         return *this;
     }
 
-    auto& operator[](this auto& self, std::size_t const index) noexcept {
+    auto& operator[](this auto& self, size_type const index) noexcept {
         assert(index < self.size_);
         return self.data()[index];
     }
 
-    auto size() const noexcept -> std::size_t { return size_; }
+    auto size() const noexcept -> size_type { return size_; }
     auto empty() const noexcept -> bool { return size_ == 0; }
-    auto capacity() const noexcept -> std::size_t { return capacity_; }
-    auto max_size() const noexcept -> std::size_t {
-        return region_.capacity_pages() * page_size() / sizeof(T);
+    auto capacity() const noexcept -> size_type { return capacity_; }
+    auto max_size() const noexcept -> size_type {
+        return element_capacity(region_.capacity_pages() * page_size());
     }
 
-    void reserve(std::size_t const count) noexcept {
+    void reserve(size_type const count) noexcept {
         if (count > capacity_) {
             grow(count);
         }
@@ -60,6 +64,7 @@ class VirtualArray {
     auto emplace_back(Args&&... args) -> T& {
         auto const index{size_};
         if (index == capacity_) [[unlikely]] {
+            require(index < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
             grow(index + 1);
         }
 
@@ -74,7 +79,7 @@ class VirtualArray {
     auto data() noexcept -> T* { return reinterpret_cast<T*>(region_.data()); }
     auto data() const noexcept -> T const* { return reinterpret_cast<T const*>(region_.data()); }
 
-    auto& at(this auto& self, std::size_t const index) noexcept {
+    auto& at(this auto& self, size_type const index) noexcept {
         require(index < self.size_, "VirtualArray index out of bounds");
         return self.data()[index];
     }
@@ -85,7 +90,12 @@ class VirtualArray {
     }
 
   private:
-    static auto capacity_pages(Positive<std::size_t> const count) noexcept
+    static auto element_capacity(std::size_t const bytes) noexcept -> size_type {
+        return static_cast<size_type>(
+            std::min<std::size_t>(bytes / sizeof(T), std::numeric_limits<size_type>::max()));
+    }
+
+    static auto capacity_pages(Positive<size_type> const count) noexcept
         -> Positive<VirtualRegion::PageCount> {
         require(count <= std::numeric_limits<std::size_t>::max() / sizeof(T),
                 "VirtualArray byte count overflows");
@@ -98,7 +108,7 @@ class VirtualArray {
             static_cast<VirtualRegion::PageCount>(pages));
     }
 
-    void grow(std::size_t const count) noexcept {
+    void grow(size_type const count) noexcept {
         auto const page_bytes{page_size()};
         require(count <= region_.capacity_pages() * page_bytes / sizeof(T),
                 "VirtualArray reservation exceeds the region");
@@ -107,7 +117,7 @@ class VirtualArray {
         auto const pages{1 + (bytes - 1) / page_bytes};
         require(region_.ensure_committed(pages), "Failed to commit VirtualArray pages");
 
-        capacity_ = pages * page_bytes / sizeof(T);
+        capacity_ = element_capacity(pages * page_bytes);
     }
 
     void destroy_elements() noexcept {
@@ -117,7 +127,7 @@ class VirtualArray {
     }
 
     VirtualRegion region_;
-    std::size_t size_{0};
-    std::size_t capacity_{0};
+    size_type size_{0};
+    size_type capacity_{0};
 };
 }
