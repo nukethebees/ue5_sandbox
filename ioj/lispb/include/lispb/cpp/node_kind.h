@@ -32,10 +32,11 @@ enum class NodeKind : std::uint8_t {
     Struct = 19,
     Namespace = 20,
     DeclarationMacro = 21,
+    BlankLine = 22,
 };
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::NodeKind> enum_range<lispb::cpp::NodeKind>{
-    lispb::cpp::NodeKind::Invalid, lispb::cpp::NodeKind::DeclarationMacro};
+    lispb::cpp::NodeKind::Invalid, lispb::cpp::NodeKind::BlankLine};
 } // namespace ioj
