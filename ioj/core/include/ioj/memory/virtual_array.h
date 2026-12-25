@@ -67,12 +67,15 @@ class VirtualArray {
 
     template <typename... Args>
     auto emplace_back(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args...>) -> T& {
-        if (size_ == capacity_) [[unlikely]] {
-            require(size_ < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
-            grow(size_ + 1);
+        auto const index{size_};
+        if (index == capacity_) [[unlikely]] {
+            require(index < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
+            grow(index + 1);
         }
 
-        return unchecked_emplace_back(std::forward<Args>(args)...);
+        auto* const element{std::construct_at(data() + index, std::forward<Args>(args)...)};
+        size_ = index + 1;
+        return *element;
     }
 
     void push_back(T const& value) noexcept(std::is_nothrow_copy_constructible_v<T>) {
