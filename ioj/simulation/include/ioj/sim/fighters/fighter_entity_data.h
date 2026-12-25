@@ -3,215 +3,379 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
+#include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/fighters/fighter_navigation_types.h"
-#include "ioj/single_allocation/column_types.h"
-#include "ioj/single_allocation/compact_view.h"
-#include "ioj/single_allocation/layout.h"
-#include "ioj/single_allocation/operations.h"
-#include "ioj/single_allocation/view.h"
-#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <utility>
 namespace ioj::sim {
-namespace fighter_entity_data {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns =
-    soa_storage_detail::SchemaColumns<EntityId,
-                                      std::uint32_t,
-                                      float,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      float,
-                                      std::int16_t,
-                                      std::int16_t,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      fighters::NavigationRiskCode,
-                                      fighters::NavigationScanCount,
-                                      fighters::AvoidanceChoice,
-                                      fighters::NavigationScanCount,
-                                      std::int16_t,
-                                      EntityId,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      float,
-                                      float,
-                                      float,
-                                      std::uint8_t>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto integral_biases(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto float_biases(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto desired_move_locations(this ColumnReceiver auto&& self) {
-        return Columns::column<3>(self);
+struct FighterEntityData {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
+            entity_ids() const noexcept {
+            return {entity_ids_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>>
+            integral_biases() const noexcept {
+            return {integral_biases_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>> float_biases() const noexcept {
+            return {float_biases_, size_};
+        }
+        Vectors3f::View<ReadOnly> desired_move_locations() const noexcept {
+            return {size_,
+                    desired_move_locations_xs_,
+                    desired_move_locations_ys_,
+                    desired_move_locations_zs_};
+        }
+        Vectors3f::View<ReadOnly> desired_aiming_directions() const noexcept {
+            return {size_,
+                    desired_aiming_directions_xs_,
+                    desired_aiming_directions_ys_,
+                    desired_aiming_directions_zs_};
+        }
+        Vectors3f::View<ReadOnly> movement_directions() const noexcept {
+            return {
+                size_, movement_directions_xs_, movement_directions_ys_, movement_directions_zs_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>>
+            move_distances() const noexcept {
+            return {move_distances_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
+            navigation_update_countdowns_remaining_ticks() const noexcept {
+            return {navigation_update_countdowns_remaining_ticks_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
+            navigation_update_countdowns_periods() const noexcept {
+            return {navigation_update_countdowns_periods_, size_};
+        }
+        Vectors3f::View<ReadOnly> separation_steering() const noexcept {
+            return {
+                size_, separation_steering_xs_, separation_steering_ys_, separation_steering_zs_};
+        }
+        std::span<std::conditional_t<ReadOnly,
+                                     fighters::NavigationRiskCode const,
+                                     fighters::NavigationRiskCode>>
+            navigation_risk_tiers() const noexcept {
+            return {navigation_risk_tiers_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly,
+                                     fighters::NavigationScanCount const,
+                                     fighters::NavigationScanCount>>
+            navigation_lower_risk_scan_counts() const noexcept {
+            return {navigation_lower_risk_scan_counts_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly,
+                                     fighters::AvoidanceChoice const,
+                                     fighters::AvoidanceChoice>>
+            avoidance_choice_indices() const noexcept {
+            return {avoidance_choice_indices_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly,
+                                     fighters::NavigationScanCount const,
+                                     fighters::NavigationScanCount>>
+            avoidance_clear_scan_counts() const noexcept {
+            return {avoidance_clear_scan_counts_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
+            attack_cooldowns() const noexcept {
+            return {attack_cooldowns_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
+            target_ids() const noexcept {
+            return {target_ids_, size_};
+        }
+        Vectors3f::View<ReadOnly> target_locations() const noexcept {
+            return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
+        }
+        Vectors3f::View<ReadOnly> target_velocities() const noexcept {
+            return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>>
+            intercept_times() const noexcept {
+            return {intercept_times_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>>
+            target_distance_sq() const noexcept {
+            return {target_distance_sq_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>> target_radii() const noexcept {
+            return {target_radii_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>>
+            carrier_launched() const noexcept {
+            return {carrier_launched_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
+        std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>* integral_biases_;
+        std::conditional_t<ReadOnly, float const, float>* float_biases_;
+        std::conditional_t<ReadOnly, float const, float>* desired_move_locations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* desired_move_locations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* desired_move_locations_zs_;
+        std::conditional_t<ReadOnly, float const, float>* desired_aiming_directions_xs_;
+        std::conditional_t<ReadOnly, float const, float>* desired_aiming_directions_ys_;
+        std::conditional_t<ReadOnly, float const, float>* desired_aiming_directions_zs_;
+        std::conditional_t<ReadOnly, float const, float>* movement_directions_xs_;
+        std::conditional_t<ReadOnly, float const, float>* movement_directions_ys_;
+        std::conditional_t<ReadOnly, float const, float>* movement_directions_zs_;
+        std::conditional_t<ReadOnly, float const, float>* move_distances_;
+        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
+            navigation_update_countdowns_remaining_ticks_;
+        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
+            navigation_update_countdowns_periods_;
+        std::conditional_t<ReadOnly, float const, float>* separation_steering_xs_;
+        std::conditional_t<ReadOnly, float const, float>* separation_steering_ys_;
+        std::conditional_t<ReadOnly, float const, float>* separation_steering_zs_;
+        std::conditional_t<ReadOnly,
+                           fighters::NavigationRiskCode const,
+                           fighters::NavigationRiskCode>* navigation_risk_tiers_;
+        std::conditional_t<ReadOnly,
+                           fighters::NavigationScanCount const,
+                           fighters::NavigationScanCount>* navigation_lower_risk_scan_counts_;
+        std::conditional_t<ReadOnly, fighters::AvoidanceChoice const, fighters::AvoidanceChoice>*
+            avoidance_choice_indices_;
+        std::conditional_t<ReadOnly,
+                           fighters::NavigationScanCount const,
+                           fighters::NavigationScanCount>* avoidance_clear_scan_counts_;
+        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>* attack_cooldowns_;
+        std::conditional_t<ReadOnly, EntityId const, EntityId>* target_ids_;
+        std::conditional_t<ReadOnly, float const, float>* target_locations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* target_locations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* target_locations_zs_;
+        std::conditional_t<ReadOnly, float const, float>* target_velocities_xs_;
+        std::conditional_t<ReadOnly, float const, float>* target_velocities_ys_;
+        std::conditional_t<ReadOnly, float const, float>* target_velocities_zs_;
+        std::conditional_t<ReadOnly, float const, float>* intercept_times_;
+        std::conditional_t<ReadOnly, float const, float>* target_distance_sq_;
+        std::conditional_t<ReadOnly, float const, float>* target_radii_;
+        std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>* carrier_launched_;
+    };
+    FighterEntityData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
     }
-    auto desired_aiming_directions(this ColumnReceiver auto&& self) {
-        return Columns::column<4>(self);
+    ~FighterEntityData() noexcept { ioj::memory::release_bytes(base_); }
+    FighterEntityData(FighterEntityData const&) = delete;
+    FighterEntityData& operator=(FighterEntityData const&) = delete;
+    FighterEntityData(FighterEntityData&& other) noexcept { take_storage(other); }
+    FighterEntityData& operator=(FighterEntityData&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
     }
-    auto movement_directions(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
-    auto move_distances(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
-    auto navigation_update_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
-        return Columns::column<7>(self);
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
     }
-    auto navigation_update_countdowns_periods(this ColumnReceiver auto&& self) {
-        return Columns::column<8>(self);
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
     }
-    auto separation_steering(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
-    auto navigation_risk_tiers(this ColumnReceiver auto&& self) {
-        return Columns::column<10>(self);
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
     }
-    auto navigation_lower_risk_scan_counts(this ColumnReceiver auto&& self) {
-        return Columns::column<11>(self);
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
     }
-    auto avoidance_choice_indices(this ColumnReceiver auto&& self) {
-        return Columns::column<12>(self);
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
     }
-    auto avoidance_clear_scan_counts(this ColumnReceiver auto&& self) {
-        return Columns::column<13>(self);
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
     }
-    auto attack_cooldowns(this ColumnReceiver auto&& self) { return Columns::column<14>(self); }
-    auto target_ids(this ColumnReceiver auto&& self) { return Columns::column<15>(self); }
-    auto target_locations(this ColumnReceiver auto&& self) { return Columns::column<16>(self); }
-    auto target_velocities(this ColumnReceiver auto&& self) { return Columns::column<17>(self); }
-    auto intercept_times(this ColumnReceiver auto&& self) { return Columns::column<18>(self); }
-    auto target_distance_sq(this ColumnReceiver auto&& self) { return Columns::column<19>(self); }
-    auto target_radii(this ColumnReceiver auto&& self) { return Columns::column<20>(self); }
-    auto carrier_launched(this ColumnReceiver auto&& self) { return Columns::column<21>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t entity_ids_column{0ULL};
-    static constexpr std::size_t integral_biases_column{1ULL};
-    static constexpr std::size_t float_biases_column{2ULL};
-    static constexpr std::size_t desired_move_locations_xs_column{3ULL};
-    static constexpr std::size_t desired_move_locations_ys_column{4ULL};
-    static constexpr std::size_t desired_move_locations_zs_column{5ULL};
-    static constexpr std::size_t desired_aiming_directions_xs_column{6ULL};
-    static constexpr std::size_t desired_aiming_directions_ys_column{7ULL};
-    static constexpr std::size_t desired_aiming_directions_zs_column{8ULL};
-    static constexpr std::size_t movement_directions_xs_column{9ULL};
-    static constexpr std::size_t movement_directions_ys_column{10ULL};
-    static constexpr std::size_t movement_directions_zs_column{11ULL};
-    static constexpr std::size_t move_distances_column{12ULL};
-    static constexpr std::size_t navigation_update_countdowns_remaining_ticks_column{13ULL};
-    static constexpr std::size_t navigation_update_countdowns_periods_column{14ULL};
-    static constexpr std::size_t separation_steering_xs_column{15ULL};
-    static constexpr std::size_t separation_steering_ys_column{16ULL};
-    static constexpr std::size_t separation_steering_zs_column{17ULL};
-    static constexpr std::size_t navigation_risk_tiers_column{18ULL};
-    static constexpr std::size_t navigation_lower_risk_scan_counts_column{19ULL};
-    static constexpr std::size_t avoidance_choice_indices_column{20ULL};
-    static constexpr std::size_t avoidance_clear_scan_counts_column{21ULL};
-    static constexpr std::size_t attack_cooldowns_column{22ULL};
-    static constexpr std::size_t target_ids_column{23ULL};
-    static constexpr std::size_t target_locations_xs_column{24ULL};
-    static constexpr std::size_t target_locations_ys_column{25ULL};
-    static constexpr std::size_t target_locations_zs_column{26ULL};
-    static constexpr std::size_t target_velocities_xs_column{27ULL};
-    static constexpr std::size_t target_velocities_ys_column{28ULL};
-    static constexpr std::size_t target_velocities_zs_column{29ULL};
-    static constexpr std::size_t intercept_times_column{30ULL};
-    static constexpr std::size_t target_distance_sq_column{31ULL};
-    static constexpr std::size_t target_radii_column{32ULL};
-    static constexpr std::size_t carrier_launched_column{33ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& desired_move_locations_view{source.desired_move_locations()};
-        auto const& desired_aiming_directions_view{source.desired_aiming_directions()};
-        auto const& movement_directions_view{source.movement_directions()};
-        auto const& separation_steering_view{source.separation_steering()};
-        auto const& target_locations_view{source.target_locations()};
-        auto const& target_velocities_view{source.target_velocities()};
-        return func(source.entity_ids(),
-                    source.integral_biases(),
-                    source.float_biases(),
-                    desired_move_locations_view.xs(),
-                    desired_move_locations_view.ys(),
-                    desired_move_locations_view.zs(),
-                    desired_aiming_directions_view.xs(),
-                    desired_aiming_directions_view.ys(),
-                    desired_aiming_directions_view.zs(),
-                    movement_directions_view.xs(),
-                    movement_directions_view.ys(),
-                    movement_directions_view.zs(),
-                    source.move_distances(),
-                    source.navigation_update_countdowns_remaining_ticks(),
-                    source.navigation_update_countdowns_periods(),
-                    separation_steering_view.xs(),
-                    separation_steering_view.ys(),
-                    separation_steering_view.zs(),
-                    source.navigation_risk_tiers(),
-                    source.navigation_lower_risk_scan_counts(),
-                    source.avoidance_choice_indices(),
-                    source.avoidance_clear_scan_counts(),
-                    source.attack_cooldowns(),
-                    source.target_ids(),
-                    target_locations_view.xs(),
-                    target_locations_view.ys(),
-                    target_locations_view.zs(),
-                    target_velocities_view.xs(),
-                    target_velocities_view.ys(),
-                    target_velocities_view.zs(),
-                    source.intercept_times(),
-                    source.target_distance_sq(),
-                    source.target_radii(),
-                    source.carrier_launched());
+    auto entity_ids(this auto& self) noexcept { return self.view().entity_ids(); }
+    auto integral_biases(this auto& self) noexcept { return self.view().integral_biases(); }
+    auto float_biases(this auto& self) noexcept { return self.view().float_biases(); }
+    auto desired_move_locations(this auto& self) noexcept {
+        return self.view().desired_move_locations();
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace fighter_entity_data
-// Columns (22 logical, 34 physical):
-// entity_ids: ioj::sim::EntityId
-// integral_biases: std::uint32_t
-// float_biases: float
-// desired_move_locations: Vector3f (3 x float)
-// desired_aiming_directions: Vector3f (3 x float)
-// movement_directions: Vector3f (3 x float)
-// move_distances: float
-// navigation_update_countdowns_remaining_ticks: std::int16_t
-// navigation_update_countdowns_periods: std::int16_t
-// separation_steering: Vector3f (3 x float)
-// navigation_risk_tiers: ioj::sim::fighters::NavigationRiskCode
-// navigation_lower_risk_scan_counts: ioj::sim::fighters::NavigationScanCount
-// avoidance_choice_indices: ioj::sim::fighters::AvoidanceChoice
-// avoidance_clear_scan_counts: ioj::sim::fighters::NavigationScanCount
-// attack_cooldowns: std::int16_t
-// target_ids: ioj::sim::EntityId
-// target_locations: Vector3f (3 x float)
-// target_velocities: Vector3f (3 x float)
-// intercept_times: float
-// target_distance_sq: float
-// target_radii: float
-// carrier_launched: std::uint8_t
-struct FighterEntityData
-    : soa_storage_detail::OwnerRowOperations<
-          FighterEntityData,
-          soa::Owner<fighter_entity_data::CompactView, fighter_entity_data::CompactConstView>> {
-    using implementation_type::implementation_type;
+    auto desired_aiming_directions(this auto& self) noexcept {
+        return self.view().desired_aiming_directions();
+    }
+    auto movement_directions(this auto& self) noexcept { return self.view().movement_directions(); }
+    auto move_distances(this auto& self) noexcept { return self.view().move_distances(); }
+    auto navigation_update_countdowns_remaining_ticks(this auto& self) noexcept {
+        return self.view().navigation_update_countdowns_remaining_ticks();
+    }
+    auto navigation_update_countdowns_periods(this auto& self) noexcept {
+        return self.view().navigation_update_countdowns_periods();
+    }
+    auto separation_steering(this auto& self) noexcept { return self.view().separation_steering(); }
+    auto navigation_risk_tiers(this auto& self) noexcept {
+        return self.view().navigation_risk_tiers();
+    }
+    auto navigation_lower_risk_scan_counts(this auto& self) noexcept {
+        return self.view().navigation_lower_risk_scan_counts();
+    }
+    auto avoidance_choice_indices(this auto& self) noexcept {
+        return self.view().avoidance_choice_indices();
+    }
+    auto avoidance_clear_scan_counts(this auto& self) noexcept {
+        return self.view().avoidance_clear_scan_counts();
+    }
+    auto attack_cooldowns(this auto& self) noexcept { return self.view().attack_cooldowns(); }
+    auto target_ids(this auto& self) noexcept { return self.view().target_ids(); }
+    auto target_locations(this auto& self) noexcept { return self.view().target_locations(); }
+    auto target_velocities(this auto& self) noexcept { return self.view().target_velocities(); }
+    auto intercept_times(this auto& self) noexcept { return self.view().intercept_times(); }
+    auto target_distance_sq(this auto& self) noexcept { return self.view().target_distance_sq(); }
+    auto target_radii(this auto& self) noexcept { return self.view().target_radii(); }
+    auto carrier_launched(this auto& self) noexcept { return self.view().carrier_launched(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    EntityId* entity_ids_{nullptr};
+    std::uint32_t* integral_biases_{nullptr};
+    float* float_biases_{nullptr};
+    float* desired_move_locations_xs_{nullptr};
+    float* desired_move_locations_ys_{nullptr};
+    float* desired_move_locations_zs_{nullptr};
+    float* desired_aiming_directions_xs_{nullptr};
+    float* desired_aiming_directions_ys_{nullptr};
+    float* desired_aiming_directions_zs_{nullptr};
+    float* movement_directions_xs_{nullptr};
+    float* movement_directions_ys_{nullptr};
+    float* movement_directions_zs_{nullptr};
+    float* move_distances_{nullptr};
+    std::int16_t* navigation_update_countdowns_remaining_ticks_{nullptr};
+    std::int16_t* navigation_update_countdowns_periods_{nullptr};
+    float* separation_steering_xs_{nullptr};
+    float* separation_steering_ys_{nullptr};
+    float* separation_steering_zs_{nullptr};
+    fighters::NavigationRiskCode* navigation_risk_tiers_{nullptr};
+    fighters::NavigationScanCount* navigation_lower_risk_scan_counts_{nullptr};
+    fighters::AvoidanceChoice* avoidance_choice_indices_{nullptr};
+    fighters::NavigationScanCount* avoidance_clear_scan_counts_{nullptr};
+    std::int16_t* attack_cooldowns_{nullptr};
+    EntityId* target_ids_{nullptr};
+    float* target_locations_xs_{nullptr};
+    float* target_locations_ys_{nullptr};
+    float* target_locations_zs_{nullptr};
+    float* target_velocities_xs_{nullptr};
+    float* target_velocities_ys_{nullptr};
+    float* target_velocities_zs_{nullptr};
+    float* intercept_times_{nullptr};
+    float* target_distance_sq_{nullptr};
+    float* target_radii_{nullptr};
+    std::uint8_t* carrier_launched_{nullptr};
 };
 } // namespace ioj::sim

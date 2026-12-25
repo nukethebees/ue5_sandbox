@@ -6,273 +6,852 @@
 #include "ioj/input/physical/button_state.h"
 #include "ioj/input/physical/modifiers.h"
 #include "ioj/input/physical/physical_key.h"
-#include "ioj/single_allocation/column_types.h"
-#include "ioj/single_allocation/compact_view.h"
-#include "ioj/single_allocation/layout.h"
-#include "ioj/single_allocation/operations.h"
-#include "ioj/single_allocation/view.h"
-#include "ioj/soa/storage.h"
+#include "ioj/memory/virtual_region.h"
+#include "ioj/require.h"
 #include "ioj/vector.h"
 
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <utility>
 namespace ioj {
-namespace physical_buttons_rows {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<PhysicalKey, host::Modifiers, ButtonState, bool>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto modifiers(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto states(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto repeats(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t keys_column{0ULL};
-    static constexpr std::size_t modifiers_column{1ULL};
-    static constexpr std::size_t states_column{2ULL};
-    static constexpr std::size_t repeats_column{3ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.keys(), source.modifiers(), source.states(), source.repeats());
+struct PhysicalButtonsRows {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>>
+            keys() const noexcept {
+            return {keys_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, host::Modifiers const, host::Modifiers>>
+            modifiers() const noexcept {
+            return {modifiers_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, ButtonState const, ButtonState>>
+            states() const noexcept {
+            return {states_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, bool const, bool>> repeats() const noexcept {
+            return {repeats_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>* keys_;
+        std::conditional_t<ReadOnly, host::Modifiers const, host::Modifiers>* modifiers_;
+        std::conditional_t<ReadOnly, ButtonState const, ButtonState>* states_;
+        std::conditional_t<ReadOnly, bool const, bool>* repeats_;
+    };
+    PhysicalButtonsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace physical_buttons_rows
-// Columns (4 logical, 4 physical):
-// keys: ioj::PhysicalKey
-// modifiers: ioj::host::Modifiers
-// states: ioj::ButtonState
-// repeats: bool
-struct PhysicalButtonsRows
-    : soa_storage_detail::OwnerRowOperations<
-          PhysicalButtonsRows,
-          soa::Owner<physical_buttons_rows::CompactView, physical_buttons_rows::CompactConstView>> {
-    using implementation_type::implementation_type;
-};
-namespace physical_pointer_buttons_rows {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<Vector2f, PhysicalKey, ButtonState, std::uint8_t>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto keys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto states(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto clicks(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t positions_column{0ULL};
-    static constexpr std::size_t keys_column{1ULL};
-    static constexpr std::size_t states_column{2ULL};
-    static constexpr std::size_t clicks_column{3ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.positions(), source.keys(), source.states(), source.clicks());
+    ~PhysicalButtonsRows() noexcept { ioj::memory::release_bytes(base_); }
+    PhysicalButtonsRows(PhysicalButtonsRows const&) = delete;
+    PhysicalButtonsRows& operator=(PhysicalButtonsRows const&) = delete;
+    PhysicalButtonsRows(PhysicalButtonsRows&& other) noexcept { take_storage(other); }
+    PhysicalButtonsRows& operator=(PhysicalButtonsRows&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace physical_pointer_buttons_rows
-// Columns (4 logical, 4 physical):
-// positions: ioj::Vector2f
-// keys: ioj::PhysicalKey
-// states: ioj::ButtonState
-// clicks: std::uint8_t
-struct PhysicalPointerButtonsRows
-    : soa_storage_detail::OwnerRowOperations<
-          PhysicalPointerButtonsRows,
-          soa::Owner<physical_pointer_buttons_rows::CompactView,
-                     physical_pointer_buttons_rows::CompactConstView>> {
-    using implementation_type::implementation_type;
-};
-namespace physical_axes_rows {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<PhysicalKey, float>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto positions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t keys_column{0ULL};
-    static constexpr std::size_t positions_column{1ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.keys(), source.positions());
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace physical_axes_rows
-// Columns (2 logical, 2 physical):
-// keys: ioj::PhysicalKey
-// positions: float
-struct PhysicalAxesRows
-    : soa_storage_detail::OwnerRowOperations<
-          PhysicalAxesRows,
-          soa::Owner<physical_axes_rows::CompactView, physical_axes_rows::CompactConstView>> {
-    using implementation_type::implementation_type;
-};
-namespace physical_motions_rows {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<Vector2f, Vector2f>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto deltas(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t positions_column{0ULL};
-    static constexpr std::size_t deltas_column{1ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.positions(), source.deltas());
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace physical_motions_rows
-// Columns (2 logical, 2 physical):
-// positions: ioj::Vector2f
-// deltas: ioj::Vector2f
-struct PhysicalMotionsRows
-    : soa_storage_detail::OwnerRowOperations<
-          PhysicalMotionsRows,
-          soa::Owner<physical_motions_rows::CompactView, physical_motions_rows::CompactConstView>> {
-    using implementation_type::implementation_type;
-};
-namespace physical_wheels_rows {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns = soa_storage_detail::SchemaColumns<Vector2f, float>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto steps(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t positions_column{0ULL};
-    static constexpr std::size_t steps_column{1ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.positions(), source.steps());
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
     }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto keys(this auto& self) noexcept { return self.view().keys(); }
+    auto modifiers(this auto& self) noexcept { return self.view().modifiers(); }
+    auto states(this auto& self) noexcept { return self.view().states(); }
+    auto repeats(this auto& self) noexcept { return self.view().repeats(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    PhysicalKey* keys_{nullptr};
+    host::Modifiers* modifiers_{nullptr};
+    ButtonState* states_{nullptr};
+    bool* repeats_{nullptr};
 };
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
+struct PhysicalPointerButtonsRows {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>>
+            positions() const noexcept {
+            return {positions_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>>
+            keys() const noexcept {
+            return {keys_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, ButtonState const, ButtonState>>
+            states() const noexcept {
+            return {states_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>>
+            clicks() const noexcept {
+            return {clicks_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* positions_;
+        std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>* keys_;
+        std::conditional_t<ReadOnly, ButtonState const, ButtonState>* states_;
+        std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>* clicks_;
+    };
+    PhysicalPointerButtonsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
+    }
+    ~PhysicalPointerButtonsRows() noexcept { ioj::memory::release_bytes(base_); }
+    PhysicalPointerButtonsRows(PhysicalPointerButtonsRows const&) = delete;
+    PhysicalPointerButtonsRows& operator=(PhysicalPointerButtonsRows const&) = delete;
+    PhysicalPointerButtonsRows(PhysicalPointerButtonsRows&& other) noexcept { take_storage(other); }
+    PhysicalPointerButtonsRows& operator=(PhysicalPointerButtonsRows&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
+    }
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
+    }
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto positions(this auto& self) noexcept { return self.view().positions(); }
+    auto keys(this auto& self) noexcept { return self.view().keys(); }
+    auto states(this auto& self) noexcept { return self.view().states(); }
+    auto clicks(this auto& self) noexcept { return self.view().clicks(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    Vector2f* positions_{nullptr};
+    PhysicalKey* keys_{nullptr};
+    ButtonState* states_{nullptr};
+    std::uint8_t* clicks_{nullptr};
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
+struct PhysicalAxesRows {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>>
+            keys() const noexcept {
+            return {keys_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>> positions() const noexcept {
+            return {positions_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, PhysicalKey const, PhysicalKey>* keys_;
+        std::conditional_t<ReadOnly, float const, float>* positions_;
+    };
+    PhysicalAxesRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
+    }
+    ~PhysicalAxesRows() noexcept { ioj::memory::release_bytes(base_); }
+    PhysicalAxesRows(PhysicalAxesRows const&) = delete;
+    PhysicalAxesRows& operator=(PhysicalAxesRows const&) = delete;
+    PhysicalAxesRows(PhysicalAxesRows&& other) noexcept { take_storage(other); }
+    PhysicalAxesRows& operator=(PhysicalAxesRows&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
+    }
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
+    }
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto keys(this auto& self) noexcept { return self.view().keys(); }
+    auto positions(this auto& self) noexcept { return self.view().positions(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    PhysicalKey* keys_{nullptr};
+    float* positions_{nullptr};
 };
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace physical_wheels_rows
-// Columns (2 logical, 2 physical):
-// positions: ioj::Vector2f
-// steps: float
-struct PhysicalWheelsRows
-    : soa_storage_detail::OwnerRowOperations<
-          PhysicalWheelsRows,
-          soa::Owner<physical_wheels_rows::CompactView, physical_wheels_rows::CompactConstView>> {
-    using implementation_type::implementation_type;
+struct PhysicalMotionsRows {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>>
+            positions() const noexcept {
+            return {positions_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>> deltas() const noexcept {
+            return {deltas_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* positions_;
+        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* deltas_;
+    };
+    PhysicalMotionsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
+    }
+    ~PhysicalMotionsRows() noexcept { ioj::memory::release_bytes(base_); }
+    PhysicalMotionsRows(PhysicalMotionsRows const&) = delete;
+    PhysicalMotionsRows& operator=(PhysicalMotionsRows const&) = delete;
+    PhysicalMotionsRows(PhysicalMotionsRows&& other) noexcept { take_storage(other); }
+    PhysicalMotionsRows& operator=(PhysicalMotionsRows&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
+    }
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
+    }
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto positions(this auto& self) noexcept { return self.view().positions(); }
+    auto deltas(this auto& self) noexcept { return self.view().deltas(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    Vector2f* positions_{nullptr};
+    Vector2f* deltas_{nullptr};
+};
+struct PhysicalWheelsRows {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, Vector2f const, Vector2f>>
+            positions() const noexcept {
+            return {positions_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>> steps() const noexcept {
+            return {steps_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, Vector2f const, Vector2f>* positions_;
+        std::conditional_t<ReadOnly, float const, float>* steps_;
+    };
+    PhysicalWheelsRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
+    }
+    ~PhysicalWheelsRows() noexcept { ioj::memory::release_bytes(base_); }
+    PhysicalWheelsRows(PhysicalWheelsRows const&) = delete;
+    PhysicalWheelsRows& operator=(PhysicalWheelsRows const&) = delete;
+    PhysicalWheelsRows(PhysicalWheelsRows&& other) noexcept { take_storage(other); }
+    PhysicalWheelsRows& operator=(PhysicalWheelsRows&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
+    }
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
+    }
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto positions(this auto& self) noexcept { return self.view().positions(); }
+    auto steps(this auto& self) noexcept { return self.view().steps(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    Vector2f* positions_{nullptr};
+    float* steps_{nullptr};
 };
 } // namespace ioj

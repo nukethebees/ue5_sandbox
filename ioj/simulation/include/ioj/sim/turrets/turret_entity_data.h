@@ -3,127 +3,257 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
+#include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
-#include "ioj/single_allocation/column_types.h"
-#include "ioj/single_allocation/compact_view.h"
-#include "ioj/single_allocation/layout.h"
-#include "ioj/single_allocation/operations.h"
-#include "ioj/single_allocation/view.h"
-#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <utility>
 namespace ioj::sim {
-namespace turret_entity_data {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns =
-    soa_storage_detail::SchemaColumns<EntityId,
-                                      std::uint32_t,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      std::int16_t,
-                                      std::int32_t,
-                                      std::int16_t,
-                                      std::int16_t,
-                                      EntityId,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto integral_biases(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto fire_point_locations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto laser_cooldowns(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto laser_damages(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
-    auto target_refresh_countdowns_periods(this ColumnReceiver auto&& self) {
-        return Columns::column<5>(self);
+struct TurretEntityData {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
+            entity_ids() const noexcept {
+            return {entity_ids_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>>
+            integral_biases() const noexcept {
+            return {integral_biases_, size_};
+        }
+        Vectors3f::View<ReadOnly> fire_point_locations() const noexcept {
+            return {size_,
+                    fire_point_locations_xs_,
+                    fire_point_locations_ys_,
+                    fire_point_locations_zs_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
+            laser_cooldowns() const noexcept {
+            return {laser_cooldowns_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
+            laser_damages() const noexcept {
+            return {laser_damages_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
+            target_refresh_countdowns_periods() const noexcept {
+            return {target_refresh_countdowns_periods_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>>
+            target_refresh_countdowns_remaining_ticks() const noexcept {
+            return {target_refresh_countdowns_remaining_ticks_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
+            target_ids() const noexcept {
+            return {target_ids_, size_};
+        }
+        Vectors3f::View<ReadOnly> target_locations() const noexcept {
+            return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
+        }
+        Vectors3f::View<ReadOnly> target_velocities() const noexcept {
+            return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, EntityId const, EntityId>* entity_ids_;
+        std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>* integral_biases_;
+        std::conditional_t<ReadOnly, float const, float>* fire_point_locations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* fire_point_locations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* fire_point_locations_zs_;
+        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>* laser_cooldowns_;
+        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* laser_damages_;
+        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
+            target_refresh_countdowns_periods_;
+        std::conditional_t<ReadOnly, std::int16_t const, std::int16_t>*
+            target_refresh_countdowns_remaining_ticks_;
+        std::conditional_t<ReadOnly, EntityId const, EntityId>* target_ids_;
+        std::conditional_t<ReadOnly, float const, float>* target_locations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* target_locations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* target_locations_zs_;
+        std::conditional_t<ReadOnly, float const, float>* target_velocities_xs_;
+        std::conditional_t<ReadOnly, float const, float>* target_velocities_ys_;
+        std::conditional_t<ReadOnly, float const, float>* target_velocities_zs_;
+    };
+    TurretEntityData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
     }
-    auto target_refresh_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
-        return Columns::column<6>(self);
+    ~TurretEntityData() noexcept { ioj::memory::release_bytes(base_); }
+    TurretEntityData(TurretEntityData const&) = delete;
+    TurretEntityData& operator=(TurretEntityData const&) = delete;
+    TurretEntityData(TurretEntityData&& other) noexcept { take_storage(other); }
+    TurretEntityData& operator=(TurretEntityData&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
     }
-    auto target_ids(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
-    auto target_locations(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
-    auto target_velocities(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t entity_ids_column{0ULL};
-    static constexpr std::size_t integral_biases_column{1ULL};
-    static constexpr std::size_t fire_point_locations_xs_column{2ULL};
-    static constexpr std::size_t fire_point_locations_ys_column{3ULL};
-    static constexpr std::size_t fire_point_locations_zs_column{4ULL};
-    static constexpr std::size_t laser_cooldowns_column{5ULL};
-    static constexpr std::size_t laser_damages_column{6ULL};
-    static constexpr std::size_t target_refresh_countdowns_periods_column{7ULL};
-    static constexpr std::size_t target_refresh_countdowns_remaining_ticks_column{8ULL};
-    static constexpr std::size_t target_ids_column{9ULL};
-    static constexpr std::size_t target_locations_xs_column{10ULL};
-    static constexpr std::size_t target_locations_ys_column{11ULL};
-    static constexpr std::size_t target_locations_zs_column{12ULL};
-    static constexpr std::size_t target_velocities_xs_column{13ULL};
-    static constexpr std::size_t target_velocities_ys_column{14ULL};
-    static constexpr std::size_t target_velocities_zs_column{15ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& fire_point_locations_view{source.fire_point_locations()};
-        auto const& target_locations_view{source.target_locations()};
-        auto const& target_velocities_view{source.target_velocities()};
-        return func(source.entity_ids(),
-                    source.integral_biases(),
-                    fire_point_locations_view.xs(),
-                    fire_point_locations_view.ys(),
-                    fire_point_locations_view.zs(),
-                    source.laser_cooldowns(),
-                    source.laser_damages(),
-                    source.target_refresh_countdowns_periods(),
-                    source.target_refresh_countdowns_remaining_ticks(),
-                    source.target_ids(),
-                    target_locations_view.xs(),
-                    target_locations_view.ys(),
-                    target_locations_view.zs(),
-                    target_velocities_view.xs(),
-                    target_velocities_view.ys(),
-                    target_velocities_view.zs());
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace turret_entity_data
-// Columns (10 logical, 16 physical):
-// entity_ids: ioj::sim::EntityId
-// integral_biases: std::uint32_t
-// fire_point_locations: Vector3f (3 x float)
-// laser_cooldowns: std::int16_t
-// laser_damages: std::int32_t
-// target_refresh_countdowns_periods: std::int16_t
-// target_refresh_countdowns_remaining_ticks: std::int16_t
-// target_ids: ioj::sim::EntityId
-// target_locations: Vector3f (3 x float)
-// target_velocities: Vector3f (3 x float)
-struct TurretEntityData
-    : soa_storage_detail::OwnerRowOperations<
-          TurretEntityData,
-          soa::Owner<turret_entity_data::CompactView, turret_entity_data::CompactConstView>> {
-    using implementation_type::implementation_type;
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto entity_ids(this auto& self) noexcept { return self.view().entity_ids(); }
+    auto integral_biases(this auto& self) noexcept { return self.view().integral_biases(); }
+    auto fire_point_locations(this auto& self) noexcept {
+        return self.view().fire_point_locations();
+    }
+    auto laser_cooldowns(this auto& self) noexcept { return self.view().laser_cooldowns(); }
+    auto laser_damages(this auto& self) noexcept { return self.view().laser_damages(); }
+    auto target_refresh_countdowns_periods(this auto& self) noexcept {
+        return self.view().target_refresh_countdowns_periods();
+    }
+    auto target_refresh_countdowns_remaining_ticks(this auto& self) noexcept {
+        return self.view().target_refresh_countdowns_remaining_ticks();
+    }
+    auto target_ids(this auto& self) noexcept { return self.view().target_ids(); }
+    auto target_locations(this auto& self) noexcept { return self.view().target_locations(); }
+    auto target_velocities(this auto& self) noexcept { return self.view().target_velocities(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    EntityId* entity_ids_{nullptr};
+    std::uint32_t* integral_biases_{nullptr};
+    float* fire_point_locations_xs_{nullptr};
+    float* fire_point_locations_ys_{nullptr};
+    float* fire_point_locations_zs_{nullptr};
+    std::int16_t* laser_cooldowns_{nullptr};
+    std::int32_t* laser_damages_{nullptr};
+    std::int16_t* target_refresh_countdowns_periods_{nullptr};
+    std::int16_t* target_refresh_countdowns_remaining_ticks_{nullptr};
+    EntityId* target_ids_{nullptr};
+    float* target_locations_xs_{nullptr};
+    float* target_locations_ys_{nullptr};
+    float* target_locations_zs_{nullptr};
+    float* target_velocities_xs_{nullptr};
+    float* target_velocities_ys_{nullptr};
+    float* target_velocities_zs_{nullptr};
 };
 } // namespace ioj::sim

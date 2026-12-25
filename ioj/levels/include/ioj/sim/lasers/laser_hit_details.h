@@ -3,82 +3,195 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
+#include "ioj/require.h"
 #include "ioj/sim/lasers/laser_source.h"
-#include "ioj/single_allocation/column_types.h"
-#include "ioj/single_allocation/compact_view.h"
-#include "ioj/single_allocation/layout.h"
-#include "ioj/single_allocation/operations.h"
-#include "ioj/single_allocation/view.h"
-#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <utility>
 namespace ioj::sim {
-namespace laser_hit_details {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      LaserSource>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto emission_directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto sources(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t emission_directions_xs_column{3ULL};
-    static constexpr std::size_t emission_directions_ys_column{4ULL};
-    static constexpr std::size_t emission_directions_zs_column{5ULL};
-    static constexpr std::size_t sources_column{6ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.locations()};
-        auto const& emission_directions_view{source.emission_directions()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    emission_directions_view.xs(),
-                    emission_directions_view.ys(),
-                    emission_directions_view.zs(),
-                    source.sources());
+struct LaserHitDetails {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        Vectors3f::View<ReadOnly> locations() const noexcept {
+            return {size_, locations_xs_, locations_ys_, locations_zs_};
+        }
+        Vectors3f::View<ReadOnly> emission_directions() const noexcept {
+            return {
+                size_, emission_directions_xs_, emission_directions_ys_, emission_directions_zs_};
+        }
+        std::span<std::conditional_t<ReadOnly, LaserSource const, LaserSource>>
+            sources() const noexcept {
+            return {sources_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
+        std::conditional_t<ReadOnly, float const, float>* emission_directions_xs_;
+        std::conditional_t<ReadOnly, float const, float>* emission_directions_ys_;
+        std::conditional_t<ReadOnly, float const, float>* emission_directions_zs_;
+        std::conditional_t<ReadOnly, LaserSource const, LaserSource>* sources_;
+    };
+    LaserHitDetails(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace laser_hit_details
-// Columns (3 logical, 7 physical):
-// locations: Vector3f (3 x float)
-// emission_directions: Vector3f (3 x float)
-// sources: ioj::sim::LaserSource
-struct LaserHitDetails
-    : soa_storage_detail::OwnerRowOperations<
-          LaserHitDetails,
-          soa::Owner<laser_hit_details::CompactView, laser_hit_details::CompactConstView>> {
-    using implementation_type::implementation_type;
+    ~LaserHitDetails() noexcept { ioj::memory::release_bytes(base_); }
+    LaserHitDetails(LaserHitDetails const&) = delete;
+    LaserHitDetails& operator=(LaserHitDetails const&) = delete;
+    LaserHitDetails(LaserHitDetails&& other) noexcept { take_storage(other); }
+    LaserHitDetails& operator=(LaserHitDetails&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
+    }
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
+    }
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto locations(this auto& self) noexcept { return self.view().locations(); }
+    auto emission_directions(this auto& self) noexcept { return self.view().emission_directions(); }
+    auto sources(this auto& self) noexcept { return self.view().sources(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    float* locations_xs_{nullptr};
+    float* locations_ys_{nullptr};
+    float* locations_zs_{nullptr};
+    float* emission_directions_xs_{nullptr};
+    float* emission_directions_ys_{nullptr};
+    float* emission_directions_zs_{nullptr};
+    LaserSource* sources_{nullptr};
 };
 } // namespace ioj::sim

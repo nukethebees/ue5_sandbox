@@ -3,117 +3,234 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
 #include "ioj/quaternion4fs.h"
+#include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/lasers/laser_source.h"
-#include "ioj/single_allocation/column_types.h"
-#include "ioj/single_allocation/compact_view.h"
-#include "ioj/single_allocation/layout.h"
-#include "ioj/single_allocation/operations.h"
-#include "ioj/single_allocation/view.h"
-#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <utility>
 namespace ioj::sim::lasers {
-namespace laser_spawn_requests {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-using soa_storage_detail::ColumnReceiver;
-using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      std::int32_t,
-                                      float,
-                                      float,
-                                      EntityId,
-                                      LaserSource>;
-using Pointers = Columns::pointers;
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto rotations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto base_velocities(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto damages(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto speeds(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
-    auto max_distances(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
-    auto sources(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
-};
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t rotations_xs_column{3ULL};
-    static constexpr std::size_t rotations_ys_column{4ULL};
-    static constexpr std::size_t rotations_zs_column{5ULL};
-    static constexpr std::size_t rotations_ws_column{6ULL};
-    static constexpr std::size_t base_velocities_xs_column{7ULL};
-    static constexpr std::size_t base_velocities_ys_column{8ULL};
-    static constexpr std::size_t base_velocities_zs_column{9ULL};
-    static constexpr std::size_t damages_column{10ULL};
-    static constexpr std::size_t speeds_column{11ULL};
-    static constexpr std::size_t max_distances_column{12ULL};
-    static constexpr std::size_t instigator_ids_column{13ULL};
-    static constexpr std::size_t sources_column{14ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.locations()};
-        auto const& rotations_view{source.rotations()};
-        auto const& base_velocities_view{source.base_velocities()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    rotations_view.xs(),
-                    rotations_view.ys(),
-                    rotations_view.zs(),
-                    rotations_view.ws(),
-                    base_velocities_view.xs(),
-                    base_velocities_view.ys(),
-                    base_velocities_view.zs(),
-                    source.damages(),
-                    source.speeds(),
-                    source.max_distances(),
-                    source.instigator_ids(),
-                    source.sources());
+struct LaserSpawnRequests {
+    template <bool ReadOnly>
+    struct View {
+        std::uint32_t size() const noexcept { return size_; }
+        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+            assert((first <= size_ && count <= size_ - first));
+            auto const& [rows, ... columns]{*this};
+            return {count, (columns + first)...};
+        }
+        Vectors3f::View<ReadOnly> locations() const noexcept {
+            return {size_, locations_xs_, locations_ys_, locations_zs_};
+        }
+        Quaternion4fs::View<ReadOnly> rotations() const noexcept {
+            return {size_, rotations_xs_, rotations_ys_, rotations_zs_, rotations_ws_};
+        }
+        Vectors3f::View<ReadOnly> base_velocities() const noexcept {
+            return {size_, base_velocities_xs_, base_velocities_ys_, base_velocities_zs_};
+        }
+        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
+            damages() const noexcept {
+            return {damages_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>> speeds() const noexcept {
+            return {speeds_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, float const, float>> max_distances() const noexcept {
+            return {max_distances_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, EntityId const, EntityId>>
+            instigator_ids() const noexcept {
+            return {instigator_ids_, size_};
+        }
+        std::span<std::conditional_t<ReadOnly, LaserSource const, LaserSource>>
+            sources() const noexcept {
+            return {sources_, size_};
+        }
+        std::uint32_t size_;
+        std::conditional_t<ReadOnly, float const, float>* locations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* locations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* locations_zs_;
+        std::conditional_t<ReadOnly, float const, float>* rotations_xs_;
+        std::conditional_t<ReadOnly, float const, float>* rotations_ys_;
+        std::conditional_t<ReadOnly, float const, float>* rotations_zs_;
+        std::conditional_t<ReadOnly, float const, float>* rotations_ws_;
+        std::conditional_t<ReadOnly, float const, float>* base_velocities_xs_;
+        std::conditional_t<ReadOnly, float const, float>* base_velocities_ys_;
+        std::conditional_t<ReadOnly, float const, float>* base_velocities_zs_;
+        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* damages_;
+        std::conditional_t<ReadOnly, float const, float>* speeds_;
+        std::conditional_t<ReadOnly, float const, float>* max_distances_;
+        std::conditional_t<ReadOnly, EntityId const, EntityId>* instigator_ids_;
+        std::conditional_t<ReadOnly, LaserSource const, LaserSource>* sources_;
+    };
+    LaserSpawnRequests(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
+        : max_size_{max_size}
+        , growth_rows_{growth_rows} {
+        initialise_storage();
     }
-};
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-} // namespace laser_spawn_requests
-// Columns (8 logical, 15 physical):
-// locations: Vector3f (3 x float)
-// rotations: ioj::Quaternion4f (4 x float)
-// base_velocities: Vector3f (3 x float)
-// damages: std::int32_t
-// speeds: float
-// max_distances: float
-// instigator_ids: ioj::sim::EntityId
-// sources: ioj::sim::LaserSource
-struct LaserSpawnRequests
-    : soa_storage_detail::OwnerRowOperations<
-          LaserSpawnRequests,
-          soa::Owner<laser_spawn_requests::CompactView, laser_spawn_requests::CompactConstView>> {
-    using implementation_type::implementation_type;
+    ~LaserSpawnRequests() noexcept { ioj::memory::release_bytes(base_); }
+    LaserSpawnRequests(LaserSpawnRequests const&) = delete;
+    LaserSpawnRequests& operator=(LaserSpawnRequests const&) = delete;
+    LaserSpawnRequests(LaserSpawnRequests&& other) noexcept { take_storage(other); }
+    LaserSpawnRequests& operator=(LaserSpawnRequests&& other) noexcept {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+        return *this;
+    }
+    std::uint32_t size() const noexcept { return size_; }
+    std::uint32_t capacity() const noexcept { return capacity_; }
+    std::uint32_t max_size() const noexcept { return max_size_; }
+    void reserve(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (required <= committed) {
+            return;
+        }
+        ioj::require(required <= limit, "Table reservation exceeded");
+        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
+            auto const next{column_extent<T>(padding, target)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
+            }
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
+        }
+        committed = static_cast<std::uint32_t>(usable);
+    }
+    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        return append_rows<false>(count);
+    }
+
+    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+        return append_rows<true>(count);
+    }
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        assert((index < rows));
+        auto const last{--rows};
+        if (index != last) {
+            ((columns[index] = columns[last]), ...);
+        }
+    }
+    void reset() noexcept { size_ = 0; }
+    auto view(this auto& self) noexcept {
+        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
+    }
+    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
+        return self.view().slice(first, count);
+    }
+    auto locations(this auto& self) noexcept { return self.view().locations(); }
+    auto rotations(this auto& self) noexcept { return self.view().rotations(); }
+    auto base_velocities(this auto& self) noexcept { return self.view().base_velocities(); }
+    auto damages(this auto& self) noexcept { return self.view().damages(); }
+    auto speeds(this auto& self) noexcept { return self.view().speeds(); }
+    auto max_distances(this auto& self) noexcept { return self.view().max_distances(); }
+    auto instigator_ids(this auto& self) noexcept { return self.view().instigator_ids(); }
+    auto sources(this auto& self) noexcept { return self.view().sources(); }
+  private:
+    void take_storage(auto& other) noexcept {
+        auto& [... destination]{*this};
+        auto& [... source]{other};
+        ((destination = std::exchange(source, {})), ...);
+    }
+    template <typename T>
+    static std::size_t column_padding(std::size_t ordinal) noexcept {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
+        static_assert(unit % stride == 0);
+        return ordinal % (unit / stride) * stride;
+    }
+    template <typename T>
+    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+        constexpr auto unit{memory::commitment_granularity};
+        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
+        auto const bytes{padding + rows * sizeof(T)};
+        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
+        return (bytes + (unit - 1)) / unit * unit;
+    }
+    void initialise_storage(this auto& self) noexcept {
+        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        if (limit == 0) {
+            return;
+        }
+        std::size_t ordinal{};
+        std::size_t total{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const bytes{column_extent<T>(padding, limit)};
+            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
+                         "Table reservation overflow");
+            total += bytes;
+        }
+        base = ioj::memory::reserve_bytes(total);
+        ordinal = 0;
+        auto* start{base};
+        template for (auto& column : {columns...}) {
+            using T = std::remove_reference_t<decltype(*column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            column = reinterpret_cast<T*>(start + padding);
+            start += column_extent<T>(padding, limit);
+        }
+    }
+    template <bool Defaulted>
+    View<false> append_rows(std::uint32_t count) noexcept {
+        assert((count <= capacity_ - size_));
+        auto const first{size_};
+        auto& [base, rows, committed, limit, growth, ... columns]{*this};
+        if (count != 0) {
+            template for (auto* column : {columns...}) {
+                if constexpr (Defaulted) {
+                    std::uninitialized_value_construct_n(column + first, count);
+                } else {
+                    std::uninitialized_default_construct_n(column + first, count);
+                }
+            }
+            rows += count;
+        }
+        return {count, (columns + first)...};
+    }
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    std::uint32_t max_size_;
+    std::uint32_t growth_rows_;
+    float* locations_xs_{nullptr};
+    float* locations_ys_{nullptr};
+    float* locations_zs_{nullptr};
+    float* rotations_xs_{nullptr};
+    float* rotations_ys_{nullptr};
+    float* rotations_zs_{nullptr};
+    float* rotations_ws_{nullptr};
+    float* base_velocities_xs_{nullptr};
+    float* base_velocities_ys_{nullptr};
+    float* base_velocities_zs_{nullptr};
+    std::int32_t* damages_{nullptr};
+    float* speeds_{nullptr};
+    float* max_distances_{nullptr};
+    EntityId* instigator_ids_{nullptr};
+    LaserSource* sources_{nullptr};
 };
 } // namespace ioj::sim::lasers
