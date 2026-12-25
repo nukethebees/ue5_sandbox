@@ -11,6 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
+#include <stdexcept>
 #include <utility>
 
 namespace {
@@ -88,6 +90,212 @@ static_assert(
 
 static_assert(noexcept(std::declval<ThrowingCopyArray&>().emplace_back(std::declval<int&>())));
 static_assert(!noexcept(std::declval<ThrowingCopyArray&>().emplace_back(0)));
+
+static_assert(!noexcept(
+    std::declval<ThrowingCopyArray&>().unchecked_push_back(std::declval<ThrowingCopy const&>())));
+static_assert(noexcept(
+    std::declval<ThrowingCopyArray&>().unchecked_push_back(std::declval<ThrowingCopy&&>())));
+static_assert(noexcept(
+    std::declval<ThrowingMoveArray&>().unchecked_push_back(std::declval<ThrowingMove const&>())));
+static_assert(!noexcept(
+    std::declval<ThrowingMoveArray&>().unchecked_push_back(std::declval<ThrowingMove&&>())));
+static_assert(
+    noexcept(std::declval<ThrowingCopyArray&>().unchecked_emplace_back(std::declval<int&>())));
+static_assert(!noexcept(std::declval<ThrowingCopyArray&>().unchecked_emplace_back(0)));
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+struct ThrowingElement {
+    explicit ThrowingElement(int const initial = 7)
+        : value{initial} {
+        if (remaining == 0) {
+            throw std::runtime_error{"construction failed"};
+        }
+
+        if (remaining > 0) {
+            --remaining;
+        }
+
+        ++live;
+    }
+    ~ThrowingElement() {
+        --live;
+        ++destroyed;
+    }
+
+    ThrowingElement(ThrowingElement const& other)
+        : ThrowingElement{other.value} {}
+    ThrowingElement(ThrowingElement&& other)
+        : ThrowingElement{other.value} {
+        other.value = -1;
+    }
+
+    int value;
+    static inline int remaining{-1};
+    static inline int live{};
+    static inline int destroyed{};
+};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
+template <typename T>
+concept CanAddUninitialised = requires(VirtualArray<T>& values) {
+    { values.add_uninitialised(1) } -> std::same_as<std::span<T>>;
+};
+static_assert(CanAddUninitialised<float>);
+static_assert(!CanAddUninitialised<ThrowingElement>);
+
+TEST(VirtualArrayTest, InsertsIntoReservedStorage) {
+    VirtualArray<ThrowingElement> values;
+    values.reserve(6);
+    auto const capacity{values.capacity()};
+    auto* const base{values.data()};
+    ThrowingElement source{11};
+    values.push_back(source);
+    values.unchecked_push_back(source);
+    EXPECT_EQ(source.value, 11);
+    values.push_back(std::move(source));
+    EXPECT_EQ(source.value, -1);
+    source.value = 12;
+    values.unchecked_push_back(std::move(source));
+    EXPECT_EQ(source.value, -1);
+    EXPECT_EQ(&values.emplace_back(13), base + 4);
+    EXPECT_EQ(&values.unchecked_emplace_back(14), base + 5);
+
+    ASSERT_EQ(values.size(), 6u);
+    EXPECT_EQ(values.capacity(), capacity);
+    EXPECT_EQ(values.data(), base);
+    constexpr std::array expected{11, 11, 11, 12, 13, 14};
+    for (Size index{}; index < expected.size(); ++index) {
+        EXPECT_EQ(values[index].value, expected[index]);
+    }
+}
+
+TEST(VirtualArrayTest, AppendsZeroesAcrossPages) {
+    FloatArray values;
+    auto* const first{&values.emplace_back(9.0f)};
+    constexpr Size count{os_page_size / sizeof(float)};
+    auto const added{values.add_defaulted(count)};
+    ASSERT_EQ(values.size(), count + 1);
+    EXPECT_EQ(values.capacity(), 2 * count);
+    EXPECT_EQ(values.data(), first);
+    EXPECT_EQ(values[0], 9.0f);
+    ASSERT_EQ(added.data(), first + 1);
+    ASSERT_EQ(added.size(), count);
+    for (auto const value : added) {
+        EXPECT_EQ(value, 0.0f);
+    }
+}
+
+TEST(VirtualArrayTest, AssignsUninitialisedElementsAndCopiesSpansAcrossPages) {
+    using Element = std::array<Size, 3>;
+    constexpr Size count{os_page_size / sizeof(Element)};
+    static_assert(os_page_size % sizeof(Element) != 0);
+    VirtualArray<Element> values;
+    std::array<Element, 2> const source{Element{1, 2, 3}, Element{4, 5, 6}};
+    values.push_back(source);
+    auto* const base{values.data()};
+    auto const added{values.add_uninitialised(count)};
+    ASSERT_EQ(values.size(), count + 2);
+    ASSERT_EQ(added.size(), count);
+    ASSERT_EQ(added.data(), base + 2);
+    for (Size index{}; index < count; ++index) {
+        added[index] = {index, index + 1, index + 2};
+    }
+
+    EXPECT_EQ(values.capacity(), 2 * os_page_size / sizeof(Element));
+    values.push_back(std::span{base, values.size()});
+    ASSERT_EQ(values.size(), 2 * (count + 2));
+    EXPECT_EQ(values.data(), base);
+    EXPECT_EQ(values.capacity(), 3 * os_page_size / sizeof(Element));
+    for (Size offset : {0u, count + 2}) {
+        EXPECT_EQ(values[offset], source[0]);
+        EXPECT_EQ(values[offset + 1], source[1]);
+        for (Size index{}; index < count; ++index) {
+            EXPECT_EQ(values[offset + 2 + index], (Element{index, index + 1, index + 2}));
+        }
+    }
+}
+
+TEST(VirtualArrayTest, EmptyAppendsPreserveStorageAndEnd) {
+    FloatArray values;
+    auto const check_empty = [&] {
+        auto* const last{values.end()};
+        auto const size{values.size()};
+        auto const capacity{values.capacity()};
+        auto const defaulted{values.add_defaulted(0)};
+        auto const uninitialised{values.add_uninitialised(0)};
+        values.push_back(std::span<float const>{});
+        EXPECT_TRUE(defaulted.empty());
+        EXPECT_TRUE(uninitialised.empty());
+        EXPECT_EQ(defaulted.data(), last);
+        EXPECT_EQ(uninitialised.data(), last);
+        EXPECT_EQ(values.end(), last);
+        EXPECT_EQ(values.size(), size);
+        EXPECT_EQ(values.capacity(), capacity);
+    };
+
+    check_empty();
+    values.push_back(2.0f);
+    check_empty();
+    EXPECT_EQ(values[0], 2.0f);
+}
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+TEST(VirtualArrayTest, RollsBackFailedConstructionAndReusesStorage) {
+    ASSERT_EQ(ThrowingElement::live, 0);
+    ThrowingElement::destroyed = 0;
+    {
+        VirtualArray<ThrowingElement> values;
+        values.emplace_back(42);
+        auto const check_prefix = [&] {
+            ASSERT_EQ(values.size(), 1u);
+            EXPECT_EQ(values[0].value, 42);
+            EXPECT_EQ(ThrowingElement::live, 1);
+        };
+
+        ThrowingElement::remaining = 0;
+        EXPECT_THROW(values.emplace_back(), std::runtime_error);
+        check_prefix();
+        ThrowingElement::remaining = 2;
+        EXPECT_THROW(values.add_defaulted(3), std::runtime_error);
+        check_prefix();
+        EXPECT_EQ(ThrowingElement::destroyed, 2);
+
+        ThrowingElement::remaining = -1;
+        auto const added{values.add_defaulted(2)};
+        ASSERT_EQ(values.size(), 3u);
+        EXPECT_EQ(added[0].value, 7);
+        EXPECT_EQ(added[1].value, 7);
+        auto const source{std::span{values.data(), values.size()}};
+        ThrowingElement::remaining = 1;
+        EXPECT_THROW(values.push_back(source), std::runtime_error);
+        ThrowingElement::remaining = -1;
+        ASSERT_EQ(values.size(), 3u);
+        EXPECT_EQ(ThrowingElement::live, 3);
+        EXPECT_EQ(ThrowingElement::destroyed, 3);
+
+        values.push_back(source);
+        ASSERT_EQ(values.size(), 6u);
+        EXPECT_EQ(ThrowingElement::live, 6);
+        for (Size offset : {0u, 3u}) {
+            EXPECT_EQ(values[offset].value, 42);
+            EXPECT_EQ(values[offset + 1].value, 7);
+            EXPECT_EQ(values[offset + 2].value, 7);
+        }
+    }
+    EXPECT_EQ(ThrowingElement::live, 0);
+    EXPECT_EQ(ThrowingElement::destroyed, 9);
+}
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 TEST(VirtualArrayTest, ClampsPageRoundedMaximumWithoutCommittingStorage) {
     constexpr auto maximum{std::numeric_limits<Size>::max()};
@@ -213,11 +421,23 @@ TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
     FloatArray values{Positive<Size>{1}};
     EXPECT_DEATH(values.reserve(values.max_size() + 1),
                  "VirtualArray reservation exceeds the region");
+    values.push_back(1.0f);
+    EXPECT_DEATH(values.add_defaulted(values.max_size()),
+                 "VirtualArray reservation exceeds the region");
+    EXPECT_DEATH(values.add_uninitialised(std::numeric_limits<Size>::max()),
+                 "VirtualArray size overflows");
 }
 
 TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
     using LargeElement = std::array<std::byte, 128 * 1024>;
     ASSERT_GT(sizeof(LargeElement), os_page_size);
+    constexpr Size limit{std::numeric_limits<VirtualRegion::PageCount>::max() * os_page_size /
+                         sizeof(LargeElement)};
+    VirtualArray<LargeElement> values{Positive<Size>{limit}};
+    EXPECT_EQ(values.max_size(), limit);
+    EXPECT_EQ(values.data(), nullptr);
+    EXPECT_DEATH(VirtualArray<LargeElement>{Positive<Size>{limit + 1}},
+                 "VirtualArray page count overflows");
     constexpr auto maximum{std::numeric_limits<Size>::max()};
     EXPECT_DEATH(VirtualArray<LargeElement>{Positive<Size>{maximum}},
                  "VirtualArray page count overflows");

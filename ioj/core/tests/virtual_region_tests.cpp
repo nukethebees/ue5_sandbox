@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <limits>
 #include <utility>
 
 namespace ioj::memory::tests {
@@ -18,6 +19,8 @@ TEST(VirtualRegionTest, LazilyReservesAndCommitsIndependentPrefixes) {
     EXPECT_TRUE(first.ensure_committed(0));
     EXPECT_EQ(first.data(), nullptr);
     EXPECT_FALSE(first.ensure_committed(4));
+    EXPECT_FALSE(first.ensure_committed(std::numeric_limits<VirtualRegion::PageCount>::max() +
+                                        std::size_t{1}));
     EXPECT_EQ(first.data(), nullptr);
     EXPECT_EQ(first.committed_pages(), 0u);
 
@@ -31,6 +34,11 @@ TEST(VirtualRegionTest, LazilyReservesAndCommitsIndependentPrefixes) {
     ASSERT_TRUE(second.ensure_committed(2));
     ASSERT_NE(second.data(), nullptr);
     second.data()[0] = std::byte{0x34};
+    ASSERT_TRUE(first.unchecked_ensure_committed(2));
+    ASSERT_EQ(first.data(), base);
+    EXPECT_EQ(first.committed_pages(), 2u);
+    first.data()[os_page_size] = std::byte{0x45};
+
     ASSERT_TRUE(first.ensure_committed(3));
     ASSERT_EQ(first.data(), base);
     auto const last_byte{3 * os_page_size - 1};
@@ -41,6 +49,7 @@ TEST(VirtualRegionTest, LazilyReservesAndCommitsIndependentPrefixes) {
     EXPECT_FALSE(first.ensure_committed(4));
     EXPECT_EQ(first.committed_pages(), 3u);
     EXPECT_EQ(first.data()[0], std::byte{0x12});
+    EXPECT_EQ(first.data()[os_page_size], std::byte{0x45});
     EXPECT_EQ(first.data()[last_byte], std::byte{0x56});
     EXPECT_EQ(second.committed_pages(), 2u);
     EXPECT_EQ(second.data()[0], std::byte{0x34});
