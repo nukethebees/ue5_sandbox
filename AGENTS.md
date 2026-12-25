@@ -44,7 +44,8 @@ If a reference member would substantially simplify the code, ask the maintainer 
   ARCHITECTURE.md files. Document enduring contracts, not implementation history.
 * Use diagrams rather than prose unless absolutely needed.
 * Keep writing concise. Don't document inconsequential details.
-* Keep READMEs user-oriented
+* Keep READMEs to the minimum needed to get started. No implementation details, design history
+  or exhaustive reference material.
 
 # C++ and generation
 
@@ -58,7 +59,7 @@ If a reference member would substantially simplify the code, ask the maintainer 
   to non-obvious contracts or implementation reasoning.
 * Put generated production code beside handwritten code, never in production generated/ directories.
   Generated test fixtures may use them. For compiler/schema work, use the
-  [LispB guide](ioj/lispb/README.md).
+  [LispB quickstart](ioj/lispb/README.md).
 * When removing or renaming LispB declarations, delete obsolete generated artifacts.
 
 # Build and validation
