@@ -119,6 +119,8 @@ class CppIRBuilder {
 
     StringId store_text(std::string_view value) { return ir_.store_text(value); }
 
+    auto blank_line() -> NodeId { return ir_.blank_line(); }
+
     NodeId line_comment(std::string_view text) { return ir_.line_comment(text); }
 
     ioj::IndexSpan save_nodes(std::span<NodeId const> children) { return ir_.save_nodes(children); }

@@ -93,6 +93,10 @@ auto CppIR::dependency_list(ioj::IndexSpan range) const -> std::span<StringId co
     return ir::range_values(dependencies_, range);
 }
 
+auto CppIR::blank_line() -> NodeId {
+    return ir_detail::node(NodeKind::BlankLine, 0);
+}
+
 auto CppIR::line_comment(std::string_view text) -> NodeId {
     auto const index{line_comment_nodes_.text.size()};
     line_comment_nodes_.text.push_back(strings.intern(text));

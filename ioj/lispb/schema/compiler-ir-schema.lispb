@@ -91,7 +91,8 @@
   (value enum)
   (value struct)
   (value namespace)
-  (value declaration-macro))
+  (value declaration-macro)
+  (value blank-line))
 
 (define integer-type-bits 8)
 (define signed-flag-bits 1)

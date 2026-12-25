@@ -94,6 +94,7 @@ class CppIR {
 
     auto store_text(std::string_view value) -> StringId;
 
+    auto blank_line() -> NodeId;
     auto line_comment(std::string_view text) -> NodeId;
 
     auto save_nodes(std::span<NodeId const> children) -> ioj::IndexSpan;

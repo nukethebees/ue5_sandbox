@@ -1069,6 +1069,7 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> ErrorOr<std::vector
                 break;
             case NodeKind::UsingDeclaration:
             case NodeKind::ConstexprMember:
+            case NodeKind::BlankLine:
             case NodeKind::LineComment:
             case NodeKind::StaticAssert:
                 break;
@@ -1668,6 +1669,9 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             }
             break;
         }
+        case NodeKind::BlankLine:
+            output += '\n';
+            break;
         case NodeKind::LineComment:
             output += "// " + std::string{ir_.strings.view(ir_.line_comment_nodes_.text[i])};
             break;
