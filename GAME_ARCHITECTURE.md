@@ -120,10 +120,11 @@ flowchart TD
     G --> L["level_memory()"]
     G --> T["tick_memory()"]
     G --> P["phase_memory()"]
-    L --> E[Entity tables, grid metadata, cell entity lists and frame events]
+    L --> E[PMR row maps, grid metadata, cell entity lists and event queues]
     T --> I[Fire and removal indices shared across phases]
-    P --> S[Query indices, overlap counts and sphere results]
-    V[Independent virtual reservations] --> C[Entity bounds and per-cell world bounds]
+    P --> S[Query indices, overlap counts, sphere results and gathered positions]
+    V[Independent virtual reservations] --> C[Generated entity, spawn, event and display tables]
+    V --> D[Entity bounds and per-cell world bounds]
     V --> B[Trace endpoints and hits]
 ```
 
