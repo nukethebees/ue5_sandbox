@@ -1,7 +1,5 @@
 #include <ioj/projectile_intercept.h>
 
-#include <ioj/column_math.h>
-
 #include <cmath>
 #include <limits>
 
@@ -77,10 +75,8 @@ void solve_intercept_times(float* const out_intercept_times,
     auto const count{validate_batch(
         out_intercept_times, shooter_positions, target_positions, target_velocities)};
     for (std::uint32_t i{}; i < count; ++i) {
-        out_intercept_times[i] = ioj::solve_intercept_time(vector_at(shooter_positions, i),
-                                                           vector_at(target_positions, i),
-                                                           vector_at(target_velocities, i),
-                                                           projectile_speed);
+        out_intercept_times[i] = ioj::solve_intercept_time(
+            shooter_positions[i], target_positions[i], target_velocities[i], projectile_speed);
     }
 }
 }
@@ -98,9 +94,9 @@ void solve_intercept_times(float* const out_intercept_times,
         out_intercept_times, shooter_positions, target_positions, target_velocities)};
 
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const shooter_position{vector_at(shooter_positions, i)};
-        auto const target_position{vector_at(target_positions, i)};
-        auto const target_velocity{vector_at(target_velocities, i)};
+        auto const shooter_position{shooter_positions[i]};
+        auto const target_position{target_positions[i]};
+        auto const target_velocity{target_velocities[i]};
         auto const relative_position{target_position - shooter_position};
         auto const a{size_squared(target_velocity) - projectile_speed_squared};
         auto const b{2.0f * dot_product(relative_position, target_velocity)};

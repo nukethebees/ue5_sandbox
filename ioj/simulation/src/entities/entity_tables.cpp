@@ -160,21 +160,13 @@ void EntityTables::remove(std::span<EntityId const> victims) {
 void EntityTables::update_orientations() {
     auto const rows{turning(EntityType::Fighter)};
     auto const current{rows.current()};
-    auto const current_xs{current.xs()};
-    auto const current_ys{current.ys()};
-    auto const current_zs{current.zs()};
-    auto const current_ws{current.ws()};
     auto const desired{rows.desired()};
-    auto const desired_xs{desired.xs()};
-    auto const desired_ys{desired.ys()};
-    auto const desired_zs{desired.zs()};
-    auto const desired_ws{desired.ws()};
     auto const fractions{rows.fractions()};
 
     parallel_for(rows.size(), [=](std::uint32_t first, std::uint32_t end) {
         for (auto i{first}; i < end; ++i) {
-            Quaternion4f const a{current_xs[i], current_ys[i], current_zs[i], current_ws[i]};
-            Quaternion4f const b{desired_xs[i], desired_ys[i], desired_zs[i], desired_ws[i]};
+            auto const a{current[i]};
+            auto const b{desired[i]};
             if (a == b) {
                 continue;
             }
@@ -194,10 +186,7 @@ void EntityTables::update_orientations() {
                                                       a.y() * left + b.y() * right,
                                                       a.z() * left + b.z() * right,
                                                       a.w() * left + b.w() * right})};
-            current_xs[i] = result.x();
-            current_ys[i] = result.y();
-            current_zs[i] = result.z();
-            current_ws[i] = result.w();
+            current.set(i, result);
         }
     });
 }

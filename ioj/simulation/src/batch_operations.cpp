@@ -1,4 +1,3 @@
-#include <ioj/column_math.h>
 #include <ioj/math_types.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_runs.h>
@@ -27,12 +26,9 @@ void gather_run(EntityTables const& tables,
         auto const dest{run.caller_index(i)};
         auto const source{index < rows.size() ? rows[index] : EntityTables::missing_row};
         auto const present{source != EntityTables::missing_row};
-        set_vector(output, dest, present ? vector_at(positions, source) : Vector3f{});
+        output.set(dest, present ? positions[source] : Vector3f{});
         if (speeds.size() != 0) {
-            set_vector(speeds,
-                       dest,
-                       present && velocities.size() != 0 ? vector_at(velocities, source)
-                                                         : Vector3f{});
+            speeds.set(dest, present && velocities.size() != 0 ? velocities[source] : Vector3f{});
         }
         if (!found.empty()) {
             found[dest] = present;
@@ -58,9 +54,9 @@ void gather_motion(EntityTables const& tables,
 
     for (auto i{processed}; i < count; ++i) {
         auto const dest{batch.output_row(i)};
-        set_vector(positions, dest, Vector3f{});
+        positions.set(dest, Vector3f{});
         if (velocities.size() != 0) {
-            set_vector(velocities, dest, Vector3f{});
+            velocities.set(dest, Vector3f{});
         }
         if (!found.empty()) {
             found[dest] = false;
