@@ -88,8 +88,6 @@
   (column emission-directions vectors3f)
   (column sources laser-source))
 
-(table team-table (column values team))
-
 (table entity-id-columns (column entity-ids entity-id))
 
 (table motion-columns (column locations vectors3f) (column velocities vectors3f))
@@ -124,7 +122,6 @@
     (namespace ioj::sim turret-entity-data))
   (header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
     (namespace ioj::sim laser-hit-details))
-  (header "ioj/simulation/include/ioj/sim/entities/team_table.h" (namespace ioj::sim team-table))
   (header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
     (namespace ioj::sim entity-id-columns))
   (header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"

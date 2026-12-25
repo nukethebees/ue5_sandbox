@@ -2,7 +2,7 @@
   :bit-width 8
   :helpers (to-string traits to-serialized-string)
   :enum-array true
-  :contiguous-groups (health-bearing)
+  :contiguous-groups (team-agent health-bearing)
   (value player-ship
     :display-name "Player Ship"
     :serialized-name "player_ship"
