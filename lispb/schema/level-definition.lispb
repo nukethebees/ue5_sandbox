@@ -1,8 +1,40 @@
-(import common-scalars int16)
+(import common-scalars int16 int32)
+(import health health)
+(import ioj-entity-type entity-type)
 (import ioj-levels team)
+(import ioj-vectors quaternion4fs vectors3f)
+(import level-events level-entity-ref level-event-count)
+(import sandbox-types settings-nonnegative-int)
+
+(floating-point nonnegative-finite-float :format ieee754-binary32)
+
+(table level-spawn-groups
+  (column types entity-type)
+  (column offsets int32)
+  (column counts level-event-count))
+
+(table level-capital-spawn-events
+  (column entity-indices level-entity-ref)
+  (column locations vectors3f)
+  (column rotations quaternion4fs)
+  (column teams team)
+  (column healths health)
+  (column initial-fighter-spawn-delays nonnegative-finite-float)
+  (column fighter-spawn-cooldowns nonnegative-finite-float))
+
+(table level-turret-spawn-events
+  (column entity-indices level-entity-ref)
+  (column locations vectors3f)
+  (column rotations quaternion4fs)
+  (column teams team)
+  (column healths health)
+  (column laser-damages settings-nonnegative-int))
 
 (table change-points-events (column deltas int16) (column teams team))
 
 (export-cpp
+  (map nonnegative-finite-float "ioj::NonNegativeFinite<float>" :header "ioj/constrained_numbers.h")
+  (header "ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h"
+    (namespace ioj::sim level-spawn-groups level-capital-spawn-events level-turret-spawn-events))
   (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
     (namespace ioj::sim change-points-events)))
