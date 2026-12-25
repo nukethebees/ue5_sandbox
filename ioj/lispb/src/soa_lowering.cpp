@@ -156,11 +156,20 @@ class SoaLowering : public CppIRBuilder {
                          FunctionReceiver::const_);
     }
 
+    auto column_alias() -> NodeId {
+        auto const type{intern_type("T")};
+        auto const element{
+            template_type(intern_type("std::conditional_t", {store_text("type_traits")}),
+                          {named("ReadOnly"),
+                           type_reference(decorate_type(type, "", " const")),
+                           type_reference(type)})};
+        return using_declaration(store_text("Col"),
+                                 element,
+                                 template_declaration({type_template_parameter(store_text("T"))}));
+    }
+
     auto element_type(CppTypeId type) -> CppTypeId {
-        return template_type(intern_type("std::conditional_t", {store_text("type_traits")}),
-                             {named("ReadOnly"),
-                              type_reference(decorate_type(type, "", " const")),
-                              type_reference(type)});
+        return template_type(intern_type("Col"), {type});
     }
 
     auto span_accessor(std::string const& column, PhysicalColumn const& leaf) -> NodeId {
@@ -188,6 +197,7 @@ class SoaLowering : public CppIRBuilder {
 
     auto view(NodeListBuilder& projections, std::span<PhysicalColumn const> columns) -> NodeId {
         NodeListBuilder members;
+        members.add(column_alias());
         members.add(row_count("size"));
         auto const remaining{binary(BinaryOperator::Subtract, named("size_"), named("first"))};
         auto const in_bounds{
