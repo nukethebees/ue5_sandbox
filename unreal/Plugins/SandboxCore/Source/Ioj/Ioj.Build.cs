@@ -72,6 +72,7 @@ public class Ioj : ModuleRules
         }
 
         PublicAdditionalLibraries.Add(RequireFile("ioj.lib"));
+        PublicSystemLibraries.Add("onecore.lib");
         PublicAdditionalLibraries.Add(RequireFile("hwy.lib"));
         AddRuntime("ioj-mimalloc");
         AddRuntime(debugTbb ? "ioj-tbb12_debug" : "ioj-tbb12");

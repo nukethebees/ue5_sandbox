@@ -4,14 +4,20 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 namespace ioj::memory {
 
 inline constexpr std::size_t os_page_size{4096};
+inline constexpr std::size_t commitment_granularity{64 * 1024};
+static_assert(commitment_granularity % os_page_size == 0);
 
 class VirtualRegion {
   public:
     using PageCount = std::uint32_t;
+    static constexpr PageCount pages_per_commitment{commitment_granularity / os_page_size};
+    static constexpr PageCount max_capacity_pages{std::numeric_limits<PageCount>::max() /
+                                                  pages_per_commitment * pages_per_commitment};
 
     VirtualRegion() noexcept;
     explicit VirtualRegion(Positive<PageCount> capacity) noexcept;

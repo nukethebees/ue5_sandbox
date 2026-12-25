@@ -21,6 +21,10 @@ target_sources(ioj
   PRIVATE
     ${core_sources}
 )
+target_link_libraries(ioj
+  PRIVATE
+    onecore
+)
 
 ioj_unreal_avx2_sources(${core_sources})
 

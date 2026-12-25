@@ -166,8 +166,7 @@ class VirtualArray {
 
     static auto capacity_pages(Positive<size_type> const count) noexcept
         -> Positive<VirtualRegion::PageCount> {
-        constexpr auto maximum{std::numeric_limits<VirtualRegion::PageCount>::max() * os_page_size /
-                               sizeof(T)};
+        constexpr auto maximum{VirtualRegion::max_capacity_pages * os_page_size / sizeof(T)};
         if constexpr (maximum < std::numeric_limits<size_type>::max()) {
             require(count <= maximum, "VirtualArray page count overflows");
         }
@@ -191,7 +190,7 @@ class VirtualArray {
         auto const pages{required_pages(count)};
         require(region_.unchecked_ensure_committed(pages), "Failed to commit VirtualArray pages");
 
-        capacity_ = element_capacity(pages * os_page_size);
+        capacity_ = element_capacity(region_.committed_pages() * os_page_size);
     }
 
     void destroy_elements() noexcept {
