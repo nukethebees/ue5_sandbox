@@ -2,19 +2,24 @@
 #include "lowering.h"
 #include "lowering_context.h"
 
+#include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_exception_kind.h>
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/member_initializers.h>
+#include <lispb/cpp/name_origin.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
+#include <lispb/cpp/unary_operator.h>
+#include <lispb/cpp/variable_flags.h>
 #include <lispb/declaration_names.h>
 #include <lispb/language_keyword.h>
 #include <lispb/soas.h>
@@ -76,13 +81,17 @@ class SoaLowering : public CppIRBuilder {
         members.add(reserve());
         members.add(insertions(ctx.ir));
         members.add(remove_at_swap());
-        members.add(operation("reset", std_types().void_, {}, {raw("size_ = 0;")}));
+        members.add(
+            operation("reset",
+                      std_types().void_,
+                      {},
+                      {expr_stmt(binary(BinaryOperator::Assign, named("size_"), literal(0)))}));
         members.add(capture_view());
         members.add(owner_accessor("slice"));
         members.append(accessors.build());
         members.add(access(LanguageKeyword::Private));
         members.add(take_storage());
-        members.add(column_padding());
+        members.add(column_padding(ctx.ir));
         members.add(column_extent());
         members.add(initialise_storage());
         members.add(append_rows());
@@ -274,33 +283,87 @@ auto& [...source]{other};
 ((destination = std::exchange(source, {})), ...);)")});
     }
 
-    auto column_padding() -> NodeId {
-        return operation(
-            "column_padding",
-            std_types().size_t,
-            {parameter(std_types().size_t, "ordinal")},
-            {raw(
-                R"(static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
-static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
-constexpr auto unit{ioj::memory::commitment_granularity};
-constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-static_assert(unit % stride == 0);
-return (ordinal % (unit / stride)) * stride;)")},
-            FunctionReceiver::static_,
-            template_declaration({type_template_parameter(store_text("T"))}));
+    auto column_padding(CppIR& ir) -> NodeId {
+        auto const element{named_type("T", NameOrigin::enclosing)};
+        auto const trait = [&](std::string_view symbol) -> Expr {
+            auto const primary{named_type(symbol, NameOrigin::global, {store_text("type_traits")})};
+            return ir.dependent_reference(
+                template_id(type_reference(primary), {type_reference(element)}));
+        };
+        auto const trivial{binary(BinaryOperator::LogicalAnd,
+                                  trait("std::is_trivially_copyable_v"),
+                                  trait("std::is_trivially_destructible_v"))};
+        auto const assignable{binary(BinaryOperator::LogicalAnd,
+                                     trait("std::is_default_constructible_v"),
+                                     trait("std::is_copy_assignable_v"))};
+
+        constexpr VariableOptions local{.flags = VariableFlags{false, true}};
+        auto const memory{named_type(
+            "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
+        auto const maximum{named_type("std::max", NameOrigin::global, {store_text("algorithm")})};
+        auto const stride{template_call(type_reference(maximum),
+                                        {type_reference(std_types().size_t)},
+                                        {literal(64), align_of(element)})};
+        auto const remainder{binary(BinaryOperator::Modulo, named("unit"), named("stride"))};
+        auto const slots{binary(BinaryOperator::Divide, named("unit"), named("stride"))};
+        auto const slot{binary(BinaryOperator::Modulo, named("ordinal"), slots)};
+
+        return operation("column_padding",
+                         std_types().size_t,
+                         {parameter(std_types().size_t, "ordinal")},
+                         {static_assertion(trivial),
+                          static_assertion(assignable),
+                          variable(intern_type("auto"),
+                                   name("unit"),
+                                   scope_member(memory, "commitment_granularity"),
+                                   local),
+                          variable(intern_type("auto"), name("stride"), stride, local),
+                          static_assertion(binary(BinaryOperator::Equal, remainder, literal(0))),
+                          return_stmt(binary(BinaryOperator::Multiply, slot, named("stride")))},
+                         FunctionReceiver::static_,
+                         template_declaration({type_template_parameter(store_text("T"))}));
     }
 
     auto column_extent() -> NodeId {
+        constexpr VariableOptions local{.flags = VariableFlags{false, true}};
+        auto const memory{named_type(
+            "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
+        auto const limits{template_type(
+            named_type("std::numeric_limits", NameOrigin::global, {store_text("limits")}),
+            {std_types().size_t})};
+        auto const require{
+            named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
+        auto const stride{size_of(named_type("T", NameOrigin::enclosing))};
+        auto const available{binary(BinaryOperator::Subtract, named("limit"), named("padding"))};
+        auto const fits{binary(BinaryOperator::LessEqual,
+                               named("rows"),
+                               binary(BinaryOperator::Divide, available, stride))};
+        auto const bytes{binary(BinaryOperator::Add,
+                                named("padding"),
+                                binary(BinaryOperator::Multiply, named("rows"), stride))};
+
+        auto const adjustment{binary(BinaryOperator::Subtract, named("unit"), literal(1))};
+        auto const can_round{binary(BinaryOperator::LessEqual,
+                                    named("bytes"),
+                                    binary(BinaryOperator::Subtract, named("limit"), adjustment))};
+        auto const units{binary(BinaryOperator::Divide,
+                                binary(BinaryOperator::Add, named("bytes"), adjustment),
+                                named("unit"))};
+
         return operation(
             "column_extent",
             std_types().size_t,
             {parameter(std_types().size_t, "padding"), parameter(std_types().size_t, "rows")},
-            {raw(R"(constexpr auto unit{ioj::memory::commitment_granularity};
-constexpr auto limit{std::numeric_limits<std::size_t>::max()};
-ioj::require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
-auto const bytes{padding + rows * sizeof(T)};
-ioj::require(bytes <= limit - (unit - 1), "Table column rounding overflow");
-return (bytes + (unit - 1)) / unit * unit;)")},
+            {variable(intern_type("auto"),
+                      name("unit"),
+                      scope_member(memory, "commitment_granularity"),
+                      local),
+             variable(intern_type("auto"), name("limit"), call(scope_name(limits, "max")), local),
+             expr_stmt(call(require, {fits, string_literal("Table column size overflow")})),
+             variable("auto const", "bytes", bytes),
+             expr_stmt(
+                 call(require, {can_round, string_literal("Table column rounding overflow")})),
+             return_stmt(binary(BinaryOperator::Multiply, units, named("unit")))},
             FunctionReceiver::static_,
             template_declaration({type_template_parameter(store_text("T"))}));
     }
