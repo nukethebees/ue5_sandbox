@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <type_traits>
 #include <utility>
 
 namespace ioj::memory {
@@ -61,7 +62,7 @@ class VirtualArray {
     }
 
     template <typename... Args>
-    auto emplace_back(Args&&... args) -> T& {
+    auto emplace_back(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args...>) -> T& {
         auto const index{size_};
         if (index == capacity_) [[unlikely]] {
             require(index < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
@@ -73,8 +74,12 @@ class VirtualArray {
         return *element;
     }
 
-    void push_back(T const& value) { emplace_back(value); }
-    void push_back(T&& value) { emplace_back(std::move(value)); }
+    void push_back(T const& value) noexcept(std::is_nothrow_copy_constructible_v<T>) {
+        emplace_back(value);
+    }
+    void push_back(T&& value) noexcept(std::is_nothrow_move_constructible_v<T>) {
+        emplace_back(std::move(value));
+    }
 
     auto data() noexcept -> T* { return reinterpret_cast<T*>(region_.data()); }
     auto data() const noexcept -> T const* { return reinterpret_cast<T const*>(region_.data()); }
