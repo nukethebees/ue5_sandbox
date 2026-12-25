@@ -1,9 +1,12 @@
 #include "../support/collision_agent_storage.h"
+#include <ioj/column_math.h>
+#include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_data.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
@@ -15,6 +18,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory_resource>
+#include <optional>
 #include <random>
 #include <span>
 #include <string>
@@ -91,45 +96,32 @@ auto reference_trace_aabb(Vector3f const start,
 
 auto run_traces(TraceFixture const& fixture,
                 std::span<Vector3f const> const starts,
-                std::span<Vector3f const> const ends) -> TraceHits {
-    assert(starts.size() == ends.size());
-    auto const count{static_cast<std::uint32_t>(starts.size())};
-    Vectors3f trace_starts;
-    Vectors3f trace_ends;
-    for (std::uint32_t i{}; i < count; ++i) {
-        trace_starts.add(starts[i]);
-        trace_ends.add(ends[i]);
-    }
-
-    TraceHits hits;
-    hits.set_num(count);
-    fixture.queries.trace_closest_lines(nullptr,
-                                        trace_starts.const_view().resolve(),
-                                        trace_ends.const_view().resolve(),
-                                        hits.view());
-
-    return hits;
-}
-
-auto run_sweeps(TraceFixture const& fixture,
-                std::span<Vector3f const> const starts,
                 std::span<Vector3f const> const ends,
-                Vector3f const moving_half_extent) -> TraceHits {
+                std::optional<Vector3f> const moving_half_extent = std::nullopt) -> TraceHits {
     assert(starts.size() == ends.size());
     auto const count{static_cast<std::uint32_t>(starts.size())};
-    Vectors3f trace_starts;
-    Vectors3f trace_ends;
+    Vectors3f trace_starts{count, 0};
+    Vectors3f trace_ends{count, 0};
+    trace_starts.reserve(count);
+    trace_ends.reserve(count);
+    auto const start_rows{trace_starts.unchecked_add_uninitialised(count)};
+    auto const end_rows{trace_ends.unchecked_add_uninitialised(count)};
     for (std::uint32_t i{}; i < count; ++i) {
-        trace_starts.add(starts[i]);
-        trace_ends.add(ends[i]);
+        set_vector(start_rows, i, starts[i]);
+        set_vector(end_rows, i, ends[i]);
     }
 
-    TraceHits hits;
-    hits.set_num(count);
-    fixture.queries.sweep_closest_aabbs(trace_starts.const_view().resolve(),
-                                        trace_ends.const_view().resolve(),
-                                        moving_half_extent,
-                                        hits.view());
+    TraceHits hits{count, 0};
+    hits.reserve(count);
+    auto const output{hits.unchecked_add_uninitialised(count)};
+    auto const from{std::as_const(trace_starts).view()};
+    auto const to{std::as_const(trace_ends).view()};
+    if (moving_half_extent) {
+        fixture.queries.sweep_closest_aabbs(from, to, *moving_half_extent, output);
+    } else {
+        fixture.queries.trace_closest_lines(nullptr, from, to, output);
+    }
+
     return hits;
 }
 
@@ -181,11 +173,10 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
     }
 
     auto const hits{run_traces(fixture, starts, ends)};
-    auto const count{static_cast<std::int32_t>(cases.size())};
-    auto const view{hits.const_view().resolve()};
-    auto const entities{view.entities()};
-    auto const locations{view.locations()};
-    for (std::int32_t i{}; i < count; ++i) {
+    auto const count{hits.size()};
+    auto const entities{hits.entities()};
+    auto const locations{hits.locations()};
+    for (std::uint32_t i{}; i < count; ++i) {
         auto const& trace_case{cases[i]};
         SCOPED_TRACE(trace_case.name);
         if (trace_case.expected_entity_index == -1) {
@@ -194,7 +185,8 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
         }
 
         ASSERT_EQ(fixture.handles[trace_case.expected_entity_index], entities[i]);
-        EXPECT_LE(size(trace_case.expected_location - locations[i]), hit_location_tolerance);
+        EXPECT_LE(size(trace_case.expected_location - vector_at(locations, i)),
+                  hit_location_tolerance);
     }
 }
 }
@@ -215,24 +207,22 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     std::array<Vector3f, 2> const rotated_starts{{{{-50.f, 150.f, 0.f}}, {{100.f, 0.f, 0.f}}}};
     std::array<Vector3f, 2> const rotated_ends{{{{50.f, 150.f, 0.f}}, {{200.f, 0.f, 0.f}}}};
     auto const rotated_hits{run_traces(rotated, rotated_starts, rotated_ends)};
-    ASSERT_EQ(rotated.handles.front(), rotated_hits.const_view().entities()[0])
+    ASSERT_EQ(rotated.handles.front(), rotated_hits.entities()[0])
         << "Trace finds rotated box in its new grid cell";
-    EXPECT_FALSE(rotated_hits.const_view().entities()[1].is_valid())
-        << "Trace misses old unrotated box";
-    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - rotated_hits.const_view().locations()[0]), 0.001f)
+    EXPECT_FALSE(rotated_hits.entities()[1].is_valid()) << "Trace misses old unrotated box";
+    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - vector_at(rotated_hits.locations(), 0)), 0.001f)
         << "Rotated box has swapped extents";
-    auto const swept{run_sweeps(rotated, rotated_starts, rotated_ends, Vector3f{{2.f, 2.f, 2.f}})};
-    ASSERT_EQ(rotated.handles.front(), swept.const_view().entities()[0])
-        << "Sweep hits the rotated box";
-    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.const_view().locations()[0]), 0.001f)
+    auto const swept{run_traces(rotated, rotated_starts, rotated_ends, Vector3f{{2.f, 2.f, 2.f}})};
+    ASSERT_EQ(rotated.handles.front(), swept.entities()[0]) << "Sweep hits the rotated box";
+    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - vector_at(swept.locations(), 0)), 0.001f)
         << "Sweep expands rotated world bounds";
 
     rotated.owners.orient(rotated.handles.front(), {});
     rotated.owners.refresh(rotated.queries);
     auto const updated_hits{run_traces(rotated, rotated_starts, rotated_ends)};
-    EXPECT_FALSE(updated_hits.const_view().entities()[0].is_valid())
+    EXPECT_FALSE(updated_hits.entities()[0].is_valid())
         << "Owner rotation update removes old rotated bounds";
-    EXPECT_EQ(rotated.handles.front(), updated_hits.const_view().entities()[1])
+    EXPECT_EQ(rotated.handles.front(), updated_hits.entities()[1])
         << "Owner rotation update reaches grid queries";
 
     std::array<EntityType, 4> const entity_types{{
@@ -260,8 +250,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
         {{13.f, 14.f, 15.f}},
     }};
     EntityAABBs mixed_bounds;
-    auto const entity_type_count{static_cast<std::int32_t>(entity_types.size())};
-    for (std::int32_t i{}; i < entity_type_count; ++i) {
+    auto const entity_type_count{static_cast<std::uint32_t>(entity_types.size())};
+    for (std::uint32_t i{}; i < entity_type_count; ++i) {
         mixed_bounds.set_centre(entity_types[i], local_centres[i]);
         mixed_bounds.set_half_extents(entity_types[i], half_extents[i]);
     }
@@ -273,22 +263,22 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     std::vector<Vector3f> mixed_ends{};
     mixed_starts.reserve(entity_type_count);
     mixed_ends.reserve(entity_type_count);
-    for (std::int32_t i{}; i < entity_type_count; ++i) {
+    for (std::uint32_t i{}; i < entity_type_count; ++i) {
         auto const world_centre{mixed_locations[i] + local_centres[i]};
         mixed_starts.push_back(world_centre - Vector3f{{0.f, 50.f, 0.f}});
         mixed_ends.push_back(world_centre + Vector3f{{0.f, 50.f, 0.f}});
     }
 
     auto const mixed_hits{run_traces(mixed_fixture, mixed_starts, mixed_ends)};
-    auto const mixed_entities{mixed_hits.const_view().entities()};
-    for (std::int32_t i{}; i < entity_type_count; ++i) {
+    auto const mixed_entities{mixed_hits.entities()};
+    auto const contacts{mixed_hits.locations()};
+    for (std::uint32_t i{}; i < entity_type_count; ++i) {
         SCOPED_TRACE(::testing::Message() << "index " << i);
         ASSERT_EQ(mixed_fixture.handles[i], mixed_entities[i])
             << "Mixed entity-type trace resolves its entity";
         auto const world_centre{mixed_locations[i] + local_centres[i]};
         auto const expected_type_contact{world_centre - Vector3f{{0.f, half_extents[i].y(), 0.f}}};
-        EXPECT_LE(size(expected_type_contact - mixed_hits.const_view().locations()[i]),
-                  hit_location_tolerance)
+        EXPECT_LE(size(expected_type_contact - vector_at(contacts, i)), hit_location_tolerance)
             << "Mixed entity-type trace applies its AABB row";
     }
 }
@@ -484,6 +474,44 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     check_traces(fixture, moved_cases);
 }
 
+TEST(WorldlessSpaceGameSimulation, CollisionUniformGridFilteredRebuildPreservesOrder) {
+    std::array<Vector3f, 4> const locations{{{}, {}, {0.f, 250.f, 0.f}, {}}};
+    TraceFixture fixture{locations, tests::make_uniform_bounds({60.f, 60.f, 60.f})};
+    auto const& ids{fixture.handles};
+    auto& healths{fixture.owners.entity_tables.healths()};
+    healths[ids[0]] = Health{0};
+    fixture.owners.refresh(fixture.queries);
+
+    auto const survivors{fixture.queries.entity_collision_bounds().entity_ids()};
+    ASSERT_EQ(survivors.size(), 3u);
+    EXPECT_EQ(survivors[0], ids[1]);
+    EXPECT_EQ(survivors[1], ids[2]);
+    EXPECT_EQ(survivors[2], ids[3]);
+
+    FrameArray<OverlapEntryCount> counts{std::pmr::get_default_resource()};
+    fixture.queries.detect_overlaps(counts);
+    ASSERT_EQ(counts.num(), 3u);
+    EXPECT_EQ(counts[0], 1u);
+    EXPECT_EQ(counts[1], 0u);
+    EXPECT_EQ(counts[2], 1u);
+
+    std::array const starts{Vector3f{-150.f, 0.f, 0.f}};
+    std::array const ends{Vector3f{150.f, 0.f, 0.f}};
+    auto const tied{run_traces(fixture, starts, ends)};
+    EXPECT_EQ(tied.entities()[0], ids[1]);
+
+    for (auto const id : survivors) {
+        healths[id] = Health{0};
+    }
+
+    fixture.owners.refresh(fixture.queries);
+    EXPECT_EQ(fixture.queries.entity_collision_bounds().size(), 0u);
+    fixture.queries.detect_overlaps(counts);
+    EXPECT_TRUE(counts.is_empty());
+    auto const empty{run_traces(fixture, starts, ends)};
+    EXPECT_FALSE(empty.entities()[0].is_valid());
+}
+
 TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferenceSweep) {
     std::array<std::uint32_t, 3> const seeds{0x51A8B3, 0x19C0DE, 0x7A11CE};
     constexpr std::int32_t entity_count{32};
@@ -576,10 +604,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridSweepSkipsFighter) {
 
     std::array const starts{Vector3f{-200.f, 0.f, 0.f}};
     std::array const ends{Vector3f{200.f, 0.f, 0.f}};
-    auto const hits{run_sweeps(fixture, starts, ends, {20.f, 20.f, 20.f})};
-    auto const view{hits.const_view()};
-    ASSERT_EQ(fixture.handles[1], view.entities()[0]);
-    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - view.locations()[0]), hit_location_tolerance);
+    auto const hits{run_traces(fixture, starts, ends, Vector3f{20.f, 20.f, 20.f})};
+    ASSERT_EQ(fixture.handles[1], hits.entities()[0]);
+    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - vector_at(hits.locations(), 0)),
+              hit_location_tolerance);
 }
 
 }
