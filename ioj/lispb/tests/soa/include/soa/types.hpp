@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/math_types.h"
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
 #include "soa/aligned256.h"
@@ -1479,6 +1480,19 @@ struct ApiCoordinates {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
 
+        auto operator[](std::uint32_t index) const noexcept -> ApiPair {
+            assert((index < size_));
+            return ApiPair{xs_[index], ys_[index]};
+        }
+
+        auto set(std::uint32_t index, ApiPair value) const noexcept -> void
+            requires (!ReadOnly)
+        {
+            assert((index < size_));
+            xs_[index] = value.x;
+            ys_[index] = value.y;
+        }
+
         auto size() const noexcept -> std::uint32_t { return size_; }
 
         auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
@@ -1875,6 +1889,11 @@ struct EquivalentOwner {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
 
+        auto operator[](std::uint32_t index) const noexcept -> ApiPair {
+            assert((index < size_));
+            return ApiPair{xs_[index], ys_[index]};
+        }
+
         auto size() const noexcept -> std::uint32_t { return size_; }
 
         auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
@@ -2070,6 +2089,20 @@ struct AccessorOwner {
     struct View {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
+
+        auto operator[](std::uint32_t index) const noexcept -> Vector3f {
+            assert((index < size_));
+            return Vector3f{horizontal_[index], vertical_[index], depth_[index]};
+        }
+
+        auto set(std::uint32_t index, Vector3f value) const noexcept -> void
+            requires (!ReadOnly)
+        {
+            assert((index < size_));
+            horizontal_[index] = value.x();
+            vertical_[index] = value.y();
+            depth_[index] = value.z();
+        }
 
         auto size() const noexcept -> std::uint32_t { return size_; }
 
