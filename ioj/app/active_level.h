@@ -26,6 +26,7 @@ struct ActiveLevel {
         : scope{arena}
         , level_handle{launch.level_handle}
         , options{launch.options}
+        , frame_storage{data.entity_limits}
         , simulation{std::move(data), arena, tick_zero_end_result}
         , presentation{arena} {}
 
@@ -45,9 +46,9 @@ struct ActiveLevel {
     memory::BumpResourceScope scope;
     LevelHandle level_handle;
     levels::LaunchOptions options;
+    bridge::LevelFrameStorage frame_storage;
     sim::LevelSim simulation;
     presentation::LevelPresentationSystems presentation;
-    bridge::LevelFrameStorage frame_storage;
     std::chrono::steady_clock::time_point previous_frame{};
 };
 }

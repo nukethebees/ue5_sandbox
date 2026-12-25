@@ -3,6 +3,7 @@
 #include <ioj/bridge/display_rows.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
+#include <ioj/settings/entity_limits.h>
 #include <ioj/vectors3f.h>
 
 #include <string_view>
@@ -23,6 +24,8 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
     -> presentation::LevelInit;
 // Keep gathered columns alive until the host has consumed the frame.
 struct LevelFrameStorage {
+    explicit LevelFrameStorage(settings::EntityLimits const& limits);
+
     TeamAgentDisplayRows capitals;
     TeamAgentDisplayRows fighters;
     TeamAgentDisplayRows turrets;
