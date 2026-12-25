@@ -297,7 +297,8 @@ auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> N
 
 auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
     assert(definition.name);
-    assert(definition.kind != FunctionKind::ordinary || definition.return_type != CppTypeId{});
+    assert(definition.return_type != CppTypeId{} || definition.kind == FunctionKind::constructor ||
+           definition.kind == FunctionKind::explicit_constructor);
 
     auto const index{functions_.name.size()};
     functions_.name.push_back(definition.name);

@@ -155,8 +155,12 @@ class SoaLowering : public CppIRBuilder {
                    Nodes body,
                    FunctionReceiver receiver = FunctionReceiver::unqualified,
                    TemplateId declaration = {}) -> NodeId {
+        auto const kind{result == std_types().void_ || result == intern_type("auto")
+                            ? FunctionKind::ordinary
+                            : FunctionKind::trailing_return};
         return add_function({.name = name(function),
                              .return_type = result,
+                             .kind = kind,
                              .parameters = std::move(parameters),
                              .implementation = {.body = std::move(body)},
                              .exception_kind = FunctionExceptionKind::noexcept_,
@@ -309,6 +313,7 @@ return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, colu
                           .implementation = {.kind = FunctionImplementationKind::deleted}}),
             add_function({.name = name("operator="),
                           .return_type = reference,
+                          .kind = FunctionKind::trailing_return,
                           .parameters = {parameter(copy_source)},
                           .implementation = {.kind = FunctionImplementationKind::deleted}}),
             blank_line(),
@@ -506,12 +511,12 @@ auto& [...source]{other};
     }
 
     auto insertions(CppIR& ir) -> NodeId {
-        auto const node{
-            raw(R"(View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+        auto const node{raw(
+            R"(auto unchecked_add_uninitialised(std::uint32_t count = 1) noexcept -> View<false> {
     return append_rows<false>(count);
 }
 
-View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
     return append_rows<true>(count);
 })")};
         ir.set_scope_bindings(node,

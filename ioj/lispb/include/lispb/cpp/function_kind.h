@@ -4,6 +4,11 @@
 
 namespace lispb::cpp {
 
-enum class FunctionKind : std::uint8_t { ordinary, constructor, explicit_constructor };
+enum class FunctionKind : std::uint8_t {
+    ordinary,
+    trailing_return,
+    constructor,
+    explicit_constructor
+};
 
 }

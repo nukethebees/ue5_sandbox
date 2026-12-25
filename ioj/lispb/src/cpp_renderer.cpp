@@ -1517,6 +1517,8 @@ auto CppRenderer::signature(std::uint32_t index,
     if (function.kind == FunctionKind::ordinary) {
         RETURN_IF_ERROR(append_type(output, function.return_type, ctx));
         output += ' ';
+    } else if (function.kind == FunctionKind::trailing_return) {
+        output += "auto ";
     } else if (function.kind == FunctionKind::explicit_constructor) {
         output += "explicit ";
     }
@@ -1544,6 +1546,11 @@ auto CppRenderer::signature(std::uint32_t index,
 
     if (function.exception_kind == FunctionExceptionKind::noexcept_) {
         output += " noexcept";
+    }
+
+    if (function.kind == FunctionKind::trailing_return) {
+        output += " -> ";
+        RETURN_IF_ERROR(append_type(output, function.return_type, ctx));
     }
 
     if (implementation.kind == FunctionImplementationKind::body) {
