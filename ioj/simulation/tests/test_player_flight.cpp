@@ -1,7 +1,9 @@
 #include "support/simulation_test_support.h"
+#include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/explosion_event.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -120,21 +122,26 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    auto const player_id{player_sim(simulation).unique_entity_id};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = press});
     auto const& events{simulation.read_access().frame_events()};
     for (int i{}; i < 20; ++i) {
         advance_ticks(simulation, 1);
-        if (!events.laser_impacts.is_empty()) {
+        if (events.laser_impacts.size() != 0) {
             break;
         }
     }
     ASSERT_TRUE(simulation.mine_ids().empty());
-    EXPECT_GT(events.laser_impacts.num(), 0U);
+    ASSERT_GT(events.laser_impacts.size(), 0U);
+    LaserSource const source{simulation.entity_tables().teams()[player_id], EntityType::PlayerShip};
+    for (auto const impact_source : events.laser_impacts.sources()) {
+        EXPECT_EQ(impact_source, source);
+    }
+
     EXPECT_TRUE(events.explosions.empty());
-    EXPECT_EQ(simulation.entity_ledger().kills(player_sim(simulation).unique_entity_id),
-              KillCount{});
+    EXPECT_EQ(simulation.entity_ledger().kills(player_id), KillCount{});
     advance_ticks(simulation, 1);
     EXPECT_EQ(events.explosions.size(), 1U);
 }
@@ -208,7 +215,8 @@ TEST(PlayerFlight, MissileDetonatesOnCapitalShipDuringMultiTickAdvance) {
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 1);
-    auto const origin{simulation.entity_tables().locations(EntityType::PlayerShip)[0].x()};
+    auto const origin{
+        vector_at(simulation.entity_tables().locations(EntityType::PlayerShip), 0).x()};
     simulation.advance(2.1 * simulation.clock().tick_period());
     auto const& events{simulation.read_access().frame_events()};
     ASSERT_EQ(events.ticks.size(), 2U);
@@ -315,22 +323,22 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     auto const& events{simulation.read_access().frame_events()};
     simulation.advance(simulation.clock().tick_period());
     EXPECT_TRUE(ship.is_alive(simulation.entity_tables()));
-    EXPECT_EQ(events.deaths.num(), 0u);
+    EXPECT_EQ(events.deaths.size(), 0u);
 
     simulation.start();
     simulation.advance(0.0);
     EXPECT_TRUE(ship.is_alive(simulation.entity_tables()));
     advance_ticks(simulation, 1);
     EXPECT_FALSE(ship.is_alive(simulation.entity_tables()));
-    ASSERT_EQ(events.deaths.num(), 1u);
+    ASSERT_EQ(events.deaths.size(), 1u);
     EXPECT_EQ(events.deaths.victims()[0], id);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.history(id.entity_type()).death_ticks()[id.index()], events.base_tick);
 
     simulation.stop_run(RunEndReason::WorldEnd);
-    EXPECT_EQ(events.deaths.num(), 1u);
+    EXPECT_EQ(events.deaths.size(), 1u);
     simulation.advance(0.0);
-    EXPECT_EQ(events.deaths.num(), 0u);
+    EXPECT_EQ(events.deaths.size(), 0u);
 }
 
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {

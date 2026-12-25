@@ -1,4 +1,5 @@
 #include "../support/simulation_test_support.h"
+#include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -75,8 +76,14 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         make_turret_duel(100), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    auto const red{simulation.entity_tables().ids(EntityType::Turret)[1]};
     simulation.start();
     simulation.advance(3.0);
+
+    auto const& events{simulation.read_access().frame_events()};
+    ASSERT_EQ(events.turret_changes.size(), 1U);
+    EXPECT_EQ(events.turret_changes.kinds()[0], EntityFrameChangeKind::Remove);
+    EXPECT_EQ(events.turret_changes.ids()[0], red);
 
     auto const survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.num(), 1);

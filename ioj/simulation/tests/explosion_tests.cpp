@@ -23,18 +23,21 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
 
     auto& memory{*std::pmr::new_delete_resource()};
     ExplosionSystem queue{memory};
-    DamageQueue damage{memory};
+    DamageQueue damage;
     std::pmr::vector<ExplosionEvent> events;
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
     queue.enqueue({{}, BlastKind::Missile, player});
     queue.enqueue({{}, BlastKind::Mine});
     queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
-    auto const hits{damage.all_events().const_view()};
-    ASSERT_EQ(hits.num(), 4U);
+    auto const hits{damage.all_events().view()};
+    ASSERT_EQ(hits.size(), 4U);
     auto const ids{hits.damaged_entities()};
     EXPECT_EQ(std::ranges::count(ids, player), 2);
     EXPECT_EQ(std::ranges::count(ids, edge), 2);
+    EXPECT_TRUE(std::ranges::equal(hits.damage_amounts(), std::array{250, 250, 100, 100}));
+    EXPECT_TRUE(
+        std::ranges::equal(hits.instigators(), std::array{player, player, EntityId{}, EntityId{}}));
 
     queue.resolve(fixture.queries, damage, events);
     EXPECT_EQ(events.size(), 2U);
