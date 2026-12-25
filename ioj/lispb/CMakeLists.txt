@@ -4,6 +4,7 @@ add_library(lispb STATIC)
 target_sources(lispb
   PRIVATE
     ../core/src/require.cpp
+    ../core/src/virtual_region.cpp
     src/strings.cpp
     src/cpp_declaration_id.cpp
     src/cpp_ir.cpp
@@ -41,6 +42,10 @@ target_sources(lispb
     src/validation.cpp
 )
 if(WIN32)
+  target_link_libraries(lispb
+    PRIVATE
+      onecore
+  )
   target_sources(lispb PRIVATE src/platform/windows/output_path_key.cpp)
 else()
   target_sources(lispb PRIVATE src/platform/posix/output_path_key.cpp)
