@@ -1,10 +1,17 @@
 #pragma once
+#include <ioj/enum_array.h>
 #include <ioj/settings/entity_limits.h>
+#include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/entity_id_columns.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/entities/entity_partitioned_table.h>
+#include <ioj/sim/entities/entity_type.h>
+#include <ioj/sim/entities/fixed_orientations_columns.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/entities/motion_columns.h>
+#include <ioj/sim/entities/stationary_locations_columns.h>
 #include <ioj/sim/entities/team_table.h>
+#include <ioj/sim/entities/turning_orientations_columns.h>
 #include <ioj/sim/tasks/executor_table.h>
 
 #include <cassert>
@@ -35,31 +42,31 @@ struct EntityTables {
     auto& teams(this auto& self) { return self.teams_; }
     auto& healths(this auto& self) { return self.healths_; }
 
-    // Spatial columns indexed by dense row within each kind's chunk.
+    // Each type's spatial columns share the dense row order of its IDs.
     auto motion(this auto& self, EntityType type) {
         assert(is_moving(type));
-        return self.motion_.view(type);
+        return self.motion_[type].view();
     }
     auto turning(this auto& self, EntityType type) {
         assert(is_turning(type));
-        return self.turning_orientations_.view(type);
+        return self.turning_orientations_[type].view();
     }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
-            return self.motion(type).locations();
+            return self.motion_[type].locations();
         }
-        return self.stationary_locations_.view(type).locations();
+        return self.stationary_locations_[type].locations();
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
-            return self.turning(type).current();
+            return self.turning_orientations_[type].current();
         }
         assert(is_fixed_orientation(type));
-        return self.fixed_orientations_.view(type).orientations();
+        return self.fixed_orientations_[type].orientations();
     }
     // Dense row to lifetime ID, per kind.
     auto ids(EntityType type) const -> std::span<EntityId const> {
-        return ids_by_row_.view(type).entity_ids();
+        return ids_by_row_[type].entity_ids();
     }
 
     // Append a nonempty batch of newly issued lifetime IDs. Only mines and missiles omit health.
@@ -85,11 +92,10 @@ struct EntityTables {
     HealthTable healths_;
     TeamTable teams_;
 
-    // Dense rows within fixed-capacity chunks for each kind.
-    MotionTable motion_;
-    StationaryLocationsTable stationary_locations_;
-    TurningOrientationsTable turning_orientations_;
-    FixedOrientationsTable fixed_orientations_;
-    EntityIdTable ids_by_row_;
+    EnumArray<MotionColumns, EntityType> motion_;
+    EnumArray<StationaryLocationsColumns, EntityType> stationary_locations_;
+    EnumArray<TurningOrientationsColumns, EntityType> turning_orientations_;
+    EnumArray<FixedOrientationsColumns, EntityType> fixed_orientations_;
+    EnumArray<EntityIdColumns, EntityType> ids_by_row_;
 };
 } // namespace ioj::sim
