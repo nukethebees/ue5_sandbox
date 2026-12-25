@@ -81,6 +81,21 @@ class FrameArray {
         size_ = count;
     }
 
+    // Assign newly exposed elements before reading or relocating them.
+    void set_num_uninitialised(std::uint32_t const count)
+        requires (std::is_trivially_default_constructible_v<T> &&
+                  std::is_trivially_destructible_v<T>)
+    {
+        if (count <= size_) {
+            destroy_from(count);
+            return;
+        }
+
+        reserve(count);
+        std::uninitialized_default_construct_n(data_ + size_, count - size_);
+        size_ = count;
+    }
+
     void clear() noexcept { destroy_from(0); }
 
     void remove_at_swap(std::uint32_t const index)
