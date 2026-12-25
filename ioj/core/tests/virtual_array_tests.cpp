@@ -43,6 +43,19 @@ constexpr auto ioj::enum_count<ArrayKey>() noexcept -> std::size_t {
 }
 
 namespace ioj::memory::tests {
+struct ThrowingCopy {
+    explicit ThrowingCopy(int&) noexcept;
+    explicit ThrowingCopy(int&&);
+
+    ThrowingCopy(ThrowingCopy const&);
+    ThrowingCopy(ThrowingCopy&&) noexcept;
+};
+
+struct ThrowingMove {
+    ThrowingMove(ThrowingMove const&) noexcept;
+    ThrowingMove(ThrowingMove&&);
+};
+
 using FloatArray = VirtualArray<float>;
 using Size = FloatArray::size_type;
 
@@ -56,6 +69,25 @@ static_assert(
     std::same_as<decltype(&FloatArray::at<FloatArray>), float& (*)(FloatArray&, Size) noexcept>);
 static_assert(std::same_as<decltype(&FloatArray::operator[]<FloatArray>),
                            float& (*)(FloatArray&, Size) noexcept>);
+
+static_assert(noexcept(std::declval<FloatArray&>().push_back(std::declval<float const&>())));
+static_assert(noexcept(std::declval<FloatArray&>().push_back(0.0f)));
+static_assert(noexcept(std::declval<FloatArray&>().emplace_back(0.0f)));
+
+using ThrowingCopyArray = VirtualArray<ThrowingCopy>;
+using ThrowingMoveArray = VirtualArray<ThrowingMove>;
+
+static_assert(
+    !noexcept(std::declval<ThrowingCopyArray&>().push_back(std::declval<ThrowingCopy const&>())));
+static_assert(
+    noexcept(std::declval<ThrowingCopyArray&>().push_back(std::declval<ThrowingCopy&&>())));
+static_assert(
+    noexcept(std::declval<ThrowingMoveArray&>().push_back(std::declval<ThrowingMove const&>())));
+static_assert(
+    !noexcept(std::declval<ThrowingMoveArray&>().push_back(std::declval<ThrowingMove&&>())));
+
+static_assert(noexcept(std::declval<ThrowingCopyArray&>().emplace_back(std::declval<int&>())));
+static_assert(!noexcept(std::declval<ThrowingCopyArray&>().emplace_back(0)));
 
 TEST(VirtualArrayTest, ClampsPageRoundedMaximumWithoutCommittingStorage) {
     constexpr auto maximum{std::numeric_limits<Size>::max()};
