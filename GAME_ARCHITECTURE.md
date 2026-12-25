@@ -120,9 +120,11 @@ flowchart TD
     G --> L["level_memory()"]
     G --> T["tick_memory()"]
     G --> P["phase_memory()"]
-    L --> E[Entity tables, collision grid and frame events]
+    L --> E[Entity tables, grid metadata, cell entity lists and frame events]
     T --> I[Fire and removal indices shared across phases]
-    P --> S[Spatial query scratch]
+    P --> S[Query indices, overlap counts and sphere results]
+    V[Independent virtual reservations] --> C[Entity bounds and per-cell world bounds]
+    V --> B[Trace endpoints and hits]
 ```
 
 ## Settings and configuration
