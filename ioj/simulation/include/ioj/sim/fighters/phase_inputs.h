@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/frame_array.h>
-#include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/vectors3f.h>
 
@@ -38,7 +37,6 @@ struct PreparationInputs {
 
 struct ThinkingInputs {
     EntityTables& entity_tables;
-    std::span<Team const> teams;
     vectors3f::ConstView locations;
     SimClock const& clock;
     tasks::TaskManager& task_manager;
@@ -52,12 +50,10 @@ struct ActionInputs {
     lasers::Sim& laser_simulation;
     std::span<EntityId const> pending_fire_ids;
     EntityTables const& entity_tables;
-    std::span<Team const> teams;
 };
 
 struct ResolutionCommitInputs {
     EntityTables& entity_tables;
-    std::span<Team const> teams;
     SimClock const& clock;
     std::pmr::vector<EntityId>& removals;
 };

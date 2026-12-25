@@ -3,7 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_entity_ref.h>
@@ -130,7 +130,7 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
                                              EntityTables const& tables,
                                              EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
-    auto const teams{tables.teams()};
+    auto const teams{tables.teams().values(EntityType::CapitalShip)};
     auto const rows{tables.rows(EntityType::CapitalShip)};
     auto const locations{tables.locations(EntityType::CapitalShip)};
     auto const orientations{tables.orientations(EntityType::CapitalShip)};
@@ -145,7 +145,7 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
         }
 
         source.remaining_delay = source.cooldown;
-        auto const team{teams[team_agent_index(source.capital_id)]};
+        auto const team{teams[source.capital_id.index()]};
         if (fighters_per_carrier_launch_ == 0) {
             continue;
         }

@@ -4,7 +4,6 @@
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
@@ -419,8 +418,7 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
     std::ranges::fill(laser_columns.speeds(), config_.laser.projectile_speed);
     std::ranges::fill(laser_columns.max_distances(), config_.laser.max_distance);
     std::ranges::fill(laser_columns.sources(),
-                      LaserSource{inputs.tables.teams()[team_agent_index(unique_entity_id)],
-                                  EntityType::PlayerShip});
+                      LaserSource{inputs.tables.teams()[unique_entity_id], EntityType::PlayerShip});
     std::ranges::fill(laser_columns.instigator_ids(), unique_entity_id);
 }
 

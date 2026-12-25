@@ -170,9 +170,10 @@ flowchart TD
 ## Simulation property tables
 
 [Entity type groups](lispb/schema/ioj-entity-type.lispb) define membership at compile time.
-[Table schemas](lispb/schema/batch-game.lispb) define spatial and team columns.
-[HealthTable](ioj/simulation/include/ioj/sim/entities/health_table.h) owns one independent
-`VirtualArray<Health>` per health-bearing type.
+[Table schemas](lispb/schema/batch-game.lispb) define spatial columns.
+[HealthTable](ioj/simulation/include/ioj/sim/entities/health_table.h) and
+[TeamTable](ioj/simulation/include/ioj/sim/entities/team_table.h) each own an independent
+`VirtualArray` per participating type.
 
 ```mermaid
 flowchart LR
@@ -196,7 +197,8 @@ flowchart LR
 * Every health-bearing entity starts alive with positive health. Once the ledger issues IDs,
   `EntityTables` appends health and spatial rows together. After each spawn batch,
   `healths.size(type) == ledger.issued_counts()[type]` for each health-bearing type.
-  Team slots share one fixed allocation indexed by `team_agent_index(id)`.
+* The ledger appends teams in lifetime ID order. After each team-bearing spawn batch,
+  `tables.teams().size(type) == ledger.issued_counts()[type]`.
 * Each spatial table has one allocation split into fixed type ranges. The player has one
   concurrent slot and one lifetime ID. [Simulation limits](LevelScripts/Settings/simulation.scm)
   set concurrent capacities for the other types.
@@ -236,8 +238,8 @@ flowchart TD
     ID["EntityId: kind + lifetime index"]
     ID -->|health-bearing kinds| HealthArray["healths_.values(kind)"]
     HealthArray -->|id.index()| Health["Health for this lifetime ID"]
-    ID -->|team-agent kinds| TeamIndex["team_agent_index(id)<br/>team-agent kind offset + id.index()"]
-    TeamIndex --> Team["teams_.values()[index]"]
+    ID -->|team-agent kinds| TeamArray["teams_.values(kind)"]
+    TeamArray -->|id.index()| Team["Team retained after retirement"]
 
     ID --> ExecutorView["executors_.view(kind)<br/>select the kind's lifetime range"]
     ExecutorView -->|id.index()| Pending["pending_tasks[index]"]

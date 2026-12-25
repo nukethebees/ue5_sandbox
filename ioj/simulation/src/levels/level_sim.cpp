@@ -274,7 +274,6 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
-                    .teams = entity_tables_.teams(),
                     .locations = fighter_locations.const_view().resolve(),
                     .clock = clock_,
                     .task_manager = task_manager_,
@@ -329,7 +328,6 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         fighter_fire_ids,
                         entity_tables_,
-                        entity_tables_.teams(),
                     };
                     entity_tables_.integrate_motion(tick_period);
                     fighters_phase.emit_fire_commands(fighter_inputs);
@@ -379,7 +377,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, entity_tables_.teams(), clock_, removals[EntityType::Fighter]};
+                    entity_tables_, clock_, removals[EntityType::Fighter]};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
                     entity_tables_,
                     frame_events_.capital_changes,
@@ -416,7 +414,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
 void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
     SANDBOX_PROFILE_SCOPE("LevelSim::resolve_damage");
-    auto const teams{entity_tables_.teams()};
+    auto const& teams{entity_tables_.teams()};
     auto const tick{clock_.get_completed_ticks()};
 
     auto const record_death{[&](EntityId victim, EntityId instigator, std::uint32_t row) {

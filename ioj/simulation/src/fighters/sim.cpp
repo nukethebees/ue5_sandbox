@@ -10,7 +10,6 @@
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/entities/entity_runs.h>
@@ -201,6 +200,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto& manager{inputs.task_manager};
     auto const data{entities_.view()};
     auto const rows{inputs.entity_tables.rows()};
+    auto const teams{inputs.entity_tables.teams().values(EntityType::Fighter)};
     auto const executors{inputs.entity_tables.executors().view<EntityType::Fighter>()};
     auto const entity_ids{data.entity_ids()};
     auto const target_ids{data.target_ids()};
@@ -241,7 +241,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
                 clear_task_intent(row, inputs.locations);
                 current_instruction = instruction.jump();
                 if (current_instruction == tasks::TaskManager::idle_instruction) {
-                    manager.finish_task(inputs.teams[team_agent_index(id)], id);
+                    manager.finish_task(teams[index], id);
                 }
                 break;
             default:
@@ -393,6 +393,7 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
     std::ranges::fill(requests.max_distances(), config_.settings.laser.max_distance);
 
     auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
+    auto const teams{inputs.entity_tables.teams().values(EntityType::Fighter)};
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter)};
     auto const locations{motion.locations()};
     auto const velocities{motion.velocities()};
@@ -407,7 +408,7 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
         laser_rotations.set(row, orientation);
         set_vector(laser_velocities, row, velocities[source]);
         laser_ids[row] = id;
-        laser_sources[row] = {inputs.teams[team_agent_index(id)], EntityType::Fighter};
+        laser_sources[row] = {teams[id.index()], EntityType::Fighter};
     }
 }
 
@@ -899,8 +900,9 @@ void Sim::remove_dead_entities(ResolutionCommitInputs inputs) {
     auto const& removals{inputs.removals};
     SANDBOX_PROFILE_SCOPE("fighters::Sim::remove_dead_entities");
     auto const launched{entities_.const_view().carrier_launched()};
+    auto const teams{inputs.entity_tables.teams().values(EntityType::Fighter)};
     for (auto const id : removals) {
-        live_carrier_fighters_[inputs.teams[team_agent_index(id)]] -= launched[local_rows_[id]];
+        live_carrier_fighters_[teams[id.index()]] -= launched[local_rows_[id]];
     }
     inputs.entity_tables.remove(removals);
     auto const local_ids{entities_.entity_ids()};

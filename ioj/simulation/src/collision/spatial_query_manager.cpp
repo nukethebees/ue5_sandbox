@@ -580,12 +580,12 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
         return 0;
     }
 
-    auto const teams{tables.teams()};
+    auto const& teams{tables.teams()};
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(tables, origin, radius, out_entities, [&](EntityId id) {
-            return !is_team_agent(id.entity_type()) || teams[team_agent_index(id)] != team;
+            return !is_team_agent(id.entity_type()) || teams[id] != team;
         });
     }
 }
