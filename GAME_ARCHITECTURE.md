@@ -237,6 +237,8 @@ its ID's slot now points to the vacated row.
 ```mermaid
 flowchart TD
     ID["EntityId: kind + lifetime index"]
+    ID -->|all kinds| History["ledger.history(kind)"]
+    History -->|id.index()| Record["Life state, kills, death tick and location"]
     ID -->|health-bearing kinds| HealthArray["healths_.values(kind)"]
     HealthArray -->|id.index()| Health["Health for this lifetime ID"]
     ID -->|team-agent kinds| TeamArray["teams_.values(kind)"]
@@ -248,7 +250,9 @@ flowchart TD
 ```
 
 These slots are indexed directly by lifetime identity and do not move during spatial compaction.
-Health and team values remain available after retirement.
+Each type's history starts empty and grows independently. After each spawn batch,
+`ledger.history(type).size() == ledger.issued_counts()[type]`.
+History, health and team values remain available after retirement.
 
 ## Fixed tick
 
