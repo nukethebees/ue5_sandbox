@@ -94,7 +94,7 @@ void LevelEventManager::enqueue(EventHandle const event) {
     if (is_tick_end(event.kind())) {
         tick_end_events_.push_back(event);
     } else {
-        require(is_preparation(event.kind()), "Event kind must belong to a dispatch phase");
+        assert(is_preparation(event.kind()));
         preparation_events_.push_back(event);
     }
 }

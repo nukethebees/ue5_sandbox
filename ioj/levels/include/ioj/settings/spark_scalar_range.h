@@ -1,18 +1,17 @@
 #pragma once
 
 #include <ioj/constrained_numbers.h>
-#include <ioj/require.h>
 #include <ioj/settings/spark_range_endpoints.h>
 
 #include <algorithm>
+#include <cassert>
 
 namespace ioj::presentation {
 class SparkScalarRange {
   public:
     SparkScalarRange() = default;
     SparkScalarRange(float first, float second) noexcept {
-        require(NonNegativeFinite<float>::valid(first) && NonNegativeFinite<float>::valid(second),
-                "Spark range endpoints must be finite and nonnegative");
+        assert(NonNegativeFinite<float>::valid(first) && NonNegativeFinite<float>::valid(second));
         endpoints_ = {std::min(first, second), std::max(first, second)};
     }
 

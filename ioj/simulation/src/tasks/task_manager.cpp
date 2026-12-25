@@ -2,7 +2,6 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
-#include <ioj/require.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/levels/level_event_manager.h>
@@ -44,8 +43,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
 // Task registration
 /* **************************************** */
 auto TaskManager::add_task(std::span<Instruction const> const instructions) -> TaskId {
-    require(!instructions.empty() && instructions.back() == jump_to_idle,
-            "Task instructions must end with Jump 0");
+    assert(!instructions.empty() && instructions.back() == jump_to_idle);
 
     auto const first{instructions_.size()};
     assert(fits_instruction_range(first, instructions.size()));

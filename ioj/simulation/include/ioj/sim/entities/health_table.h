@@ -2,12 +2,12 @@
 
 #include <ioj/enum_range_array.h>
 #include <ioj/memory/virtual_array.h>
-#include <ioj/require.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstdint>
 #include <span>
 
@@ -21,15 +21,15 @@ class HealthTable {
     auto values(this auto& self, EntityType type) noexcept { return std::span{self.arrays_[type]}; }
 
     void append(EntityType type, std::span<Health const> values) {
-        require(std::ranges::all_of(values, is_alive), "Initial health must be positive");
+        assert(std::ranges::all_of(values, is_alive));
         arrays_[type].push_back(values);
     }
 
     void append(EntityType type, std::uint32_t count, Health value) {
-        require(count == 0 || is_alive(value), "Initial health must be positive");
+        assert(count == 0 || is_alive(value));
 
         auto& array{arrays_[type]};
-        require(count <= array.max_size() - array.size(), "Health storage exhausted");
+        assert(count <= array.max_size() - array.size());
         array.reserve(array.size() + count);
 
         for (std::uint32_t i{}; i < count; ++i) {

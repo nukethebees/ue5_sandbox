@@ -4,7 +4,9 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
 #include <ioj/frequency.h>
+#include <ioj/require.h>
 
+#include <cassert>
 #include <cmath>
 #include <concepts>
 #include <limits>
@@ -20,9 +22,7 @@ template <std::integral Counter = SimTick::value_type>
                                             Frequency const frequency) noexcept
     -> Positive<Counter> {
     auto const period{std::ceil(tick_rate.hz() / frequency.hz())};
-    auto const upper_bound{std::ldexp(1.0, std::numeric_limits<Counter>::digits)};
-    require(period >= 1.0 && period < upper_bound,
-            "Frequency tick period must fit the countdown type");
+    assert(period >= 1.0 && period < std::ldexp(1.0, std::numeric_limits<Counter>::digits));
     return Positive<Counter>::make(static_cast<Counter>(period));
 }
 
