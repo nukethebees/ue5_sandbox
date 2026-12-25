@@ -4,6 +4,8 @@
 #include <ioj/input/physical/physical_input_tables.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <memory_resource>
 #include <string>
 #include <vector>
@@ -19,29 +21,57 @@ struct PhysicalInputBatch {
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : order{&memory}
         , text{&memory}
-        , buttons{memory}
-        , pointer_buttons{memory}
-        , axes{memory}
-        , motions{memory}
-        , wheels{memory} {}
+        , buttons{std::numeric_limits<std::uint32_t>::max(), 0}
+        , pointer_buttons{std::numeric_limits<std::uint32_t>::max(), 0}
+        , axes{std::numeric_limits<std::uint32_t>::max(), 0}
+        , motions{std::numeric_limits<std::uint32_t>::max(), 0}
+        , wheels{std::numeric_limits<std::uint32_t>::max(), 0} {}
 
     void
         button(PhysicalKey key, host::Modifiers modifiers, ButtonState state, bool repeat = false) {
-        order.push_back({PhysicalEventKind::Button, buttons.add(key, modifiers, state, repeat)});
+        auto const index{buttons.size()};
+        buttons.reserve(index + 1);
+        auto const row{buttons.unchecked_add_uninitialised()};
+        row.keys()[0] = key;
+        row.modifiers()[0] = modifiers;
+        row.states()[0] = state;
+        row.repeats()[0] = repeat;
+        order.push_back({PhysicalEventKind::Button, index});
     }
     void
         pointer_button(Vector2f position, PhysicalKey key, ButtonState state, std::uint8_t clicks) {
-        order.push_back(
-            {PhysicalEventKind::PointerButton, pointer_buttons.add(position, key, state, clicks)});
+        auto const index{pointer_buttons.size()};
+        pointer_buttons.reserve(index + 1);
+        auto const row{pointer_buttons.unchecked_add_uninitialised()};
+        row.positions()[0] = position;
+        row.keys()[0] = key;
+        row.states()[0] = state;
+        row.clicks()[0] = clicks;
+        order.push_back({PhysicalEventKind::PointerButton, index});
     }
     void axis(PhysicalKey key, float position) {
-        order.push_back({PhysicalEventKind::Axis, axes.add(key, position)});
+        auto const index{axes.size()};
+        axes.reserve(index + 1);
+        auto const row{axes.unchecked_add_uninitialised()};
+        row.keys()[0] = key;
+        row.positions()[0] = position;
+        order.push_back({PhysicalEventKind::Axis, index});
     }
     void motion(Vector2f position, Vector2f delta) {
-        order.push_back({PhysicalEventKind::PointerMotion, motions.add(position, delta)});
+        auto const index{motions.size()};
+        motions.reserve(index + 1);
+        auto const row{motions.unchecked_add_uninitialised()};
+        row.positions()[0] = position;
+        row.deltas()[0] = delta;
+        order.push_back({PhysicalEventKind::PointerMotion, index});
     }
     void wheel(Vector2f position, float steps) {
-        order.push_back({PhysicalEventKind::Wheel, wheels.add(position, steps)});
+        auto const index{wheels.size()};
+        wheels.reserve(index + 1);
+        auto const row{wheels.unchecked_add_uninitialised()};
+        row.positions()[0] = position;
+        row.steps()[0] = steps;
+        order.push_back({PhysicalEventKind::Wheel, index});
     }
     void clear() {
         order.clear();
