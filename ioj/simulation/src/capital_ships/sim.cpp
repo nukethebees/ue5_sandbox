@@ -1,7 +1,9 @@
 #include "ioj/sim/capital_ships/sim.h"
 
 #include <ioj/column_math.h>
+#include <ioj/require.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/profiling.h>
@@ -79,14 +81,24 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
         context.tables.locations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const locations{spawn_data.locations().resolve()};
     auto const rotations{spawn_data.rotations().resolve()};
+
+    require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
+    changes.reserve(changes.size() + n_to_add);
+    auto const batch{changes.unchecked_add_uninitialised(n_to_add)};
+    auto const kinds{batch.kinds()};
+    auto const change_locations{batch.locations()};
+    auto const change_rotations{batch.rotations()};
+    auto const teams{batch.teams()};
+    auto const ids{batch.ids()};
+
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         stationary.set(i, locations[i]);
         fixed.set(i, rotations[i]);
-        changes.add(EntityFrameChangeKind::Spawn,
-                    locations[i],
-                    rotations[i],
-                    spawn_teams[i],
-                    new_entity_ids[i]);
+        kinds[i] = EntityFrameChangeKind::Spawn;
+        change_locations[i] = locations[i];
+        change_rotations[i] = rotations[i];
+        teams[i] = spawn_teams[i];
+        ids[i] = new_entity_ids[i];
     }
     return new_entity_ids;
 }
@@ -100,9 +112,15 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
         return;
     }
 
-    for (auto const id : inputs.removals) {
-        inputs.changes.add(EntityFrameChangeKind::Remove, Vector3f{}, Quaternion4f{}, Team{}, id);
-    }
+    auto& changes{inputs.changes};
+    require(inputs.removals.size() <= changes.max_size() - changes.size(),
+            "Removal event storage exhausted");
+    auto const count{static_cast<std::uint32_t>(inputs.removals.size())};
+    changes.reserve(changes.size() + count);
+    auto const batch{changes.unchecked_add_defaulted(count)};
+    std::ranges::fill(batch.kinds(), EntityFrameChangeKind::Remove);
+    std::ranges::copy(inputs.removals, batch.ids().begin());
+
     inputs.tables.remove(inputs.removals);
     auto const local_ids{entities_.entity_ids()};
     for (auto const id : inputs.removals) {

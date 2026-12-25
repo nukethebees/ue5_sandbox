@@ -278,7 +278,8 @@ flowchart TD
 * Tick zero may complete the level.
 * Dispatch tick-end events before adding time (even paused) and after each tick.
 * Observe queued pause for one advance before resume.
-* One presentation frame may follow multiple fixed ticks.
+* Damage accumulates within a fixed tick. Frame events accumulate across the ticks of one outer
+  advance, with cumulative event counts marking each tick boundary.
 
 ## Missiles and mines
 
