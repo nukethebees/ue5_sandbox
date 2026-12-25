@@ -72,8 +72,10 @@ class CppRenderer {
     // Expressions and declarations
     /* **************************************** */
     auto expr_precedence(Syntax syntax) -> int;
-    auto append_arguments(std::string& output, RenderContext const& ctx, ioj::IndexSpan range)
-        -> DiagnosticId;
+    auto append_arguments(std::string& output,
+                          RenderContext const& ctx,
+                          ioj::IndexSpan range,
+                          int minimum) -> DiagnosticId;
     auto append_expr(std::string& output,
                      Syntax syntax,
                      RenderContext const& ctx,

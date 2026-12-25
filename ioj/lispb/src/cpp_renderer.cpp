@@ -89,26 +89,44 @@ void append_floating_literal(std::string& output, Value const value) {
 
 auto binary_precedence(BinaryOperator operation) -> int {
     switch (operation) {
-        case BinaryOperator::LogicalOr:
+        case BinaryOperator::Assign:
+        case BinaryOperator::AddAssign:
+        case BinaryOperator::SubtractAssign:
+        case BinaryOperator::MultiplyAssign:
+        case BinaryOperator::DivideAssign:
+        case BinaryOperator::ModuloAssign:
             return 1;
-        case BinaryOperator::LogicalAnd:
+        case BinaryOperator::LogicalOr:
             return 2;
-        case BinaryOperator::BitwiseOr:
+        case BinaryOperator::LogicalAnd:
             return 3;
+        case BinaryOperator::BitwiseOr:
+            return 4;
         case BinaryOperator::Equal:
         case BinaryOperator::NotEqual:
             return 5;
+        case BinaryOperator::Greater:
         case BinaryOperator::GreaterEqual:
         case BinaryOperator::Less:
         case BinaryOperator::LessEqual:
             return 6;
         case BinaryOperator::ThreeWay:
             return 7;
+        case BinaryOperator::Add:
         case BinaryOperator::Subtract:
             return 9;
+        case BinaryOperator::Multiply:
+        case BinaryOperator::Divide:
+        case BinaryOperator::Modulo:
+            return 10;
     }
 
     std::unreachable();
+}
+
+auto is_postfix(UnaryOperator operation) -> bool {
+    return operation == UnaryOperator::PostfixIncrement ||
+           operation == UnaryOperator::PostfixDecrement;
 }
 }
 
@@ -747,7 +765,7 @@ auto CppRenderer::expr_precedence(Expr expr) -> int {
         case ExprKind::Binary:
             return expr_detail::binary_precedence(ir_.binary_exprs_.operation[expr.index()]);
         case ExprKind::Unary:
-            return 11;
+            return expr_detail::is_postfix(ir_.unary_exprs_.operation[expr.index()]) ? 12 : 11;
         default:
             return 12;
     }
@@ -1159,7 +1177,8 @@ auto CppRenderer::append_wrapped_initializer(std::string& output,
 
 auto CppRenderer::append_arguments(std::string& output,
                                    RenderContext const& ctx,
-                                   ioj::IndexSpan range) -> DiagnosticId {
+                                   ioj::IndexSpan range,
+                                   int minimum) -> DiagnosticId {
     using Result = DiagnosticId;
 
     bool first{true};
@@ -1169,7 +1188,7 @@ auto CppRenderer::append_arguments(std::string& output,
             output += ", ";
         }
 
-        RETURN_IF_ERROR(append_expr(output, argument, ctx, 1));
+        RETURN_IF_ERROR(append_expr(output, argument, ctx, minimum));
 
         first = false;
     }
@@ -1270,6 +1289,7 @@ auto CppRenderer::append_expr(std::string& output,
             break;
         case ExprKind::Binary: {
             auto const operation{ir_.binary_exprs_.operation[index]};
+            auto const right_associative{precedence == 1};
             auto append_operand = [&](Expr operand, bool right) -> DiagnosticId {
                 auto const conjunction{
                     operation == BinaryOperator::LogicalOr && operand.kind() == ExprKind::Binary &&
@@ -1278,7 +1298,7 @@ auto CppRenderer::append_expr(std::string& output,
                                    operand,
                                    ctx,
                                    conjunction ? expr_precedence(operand) : precedence,
-                                   right || conjunction);
+                                   right != right_associative || conjunction);
             };
 
             RETURN_IF_ERROR(append_operand(ir_.binary_exprs_.left[index], false));
@@ -1294,8 +1314,13 @@ auto CppRenderer::append_expr(std::string& output,
         case ExprKind::Unary: {
             auto const operation{ir_.unary_exprs_.operation[index]};
             auto const operand{ir_.unary_exprs_.operand[index]};
-            output += to_serialized_string(operation);
-            RETURN_IF_ERROR(append_expr(output, operand, ctx, 11, true));
+            if (expr_detail::is_postfix(operation)) {
+                RETURN_IF_ERROR(append_expr(output, operand, ctx, precedence));
+                output += to_display_string(operation);
+            } else {
+                output += to_display_string(operation);
+                RETURN_IF_ERROR(append_expr(output, operand, ctx, precedence, true));
+            }
 
             break;
         }
@@ -1950,7 +1975,7 @@ auto CppRenderer::append_expr(std::string& output,
             RETURN_IF_ERROR(append_expr(output, ir_.call_exprs_.callee[index], ctx));
 
             output += '(';
-            RETURN_IF_ERROR(append_arguments(output, ctx, ir_.call_exprs_.arguments[index]));
+            RETURN_IF_ERROR(append_arguments(output, ctx, ir_.call_exprs_.arguments[index], 1));
 
             output += ')';
             break;
@@ -1958,7 +1983,8 @@ auto CppRenderer::append_expr(std::string& output,
             RETURN_IF_ERROR(append_expr(output, ir_.template_id_exprs_.callee[index], ctx, 12));
 
             output += '<';
-            RETURN_IF_ERROR(append_arguments(output, ctx, ir_.template_id_exprs_.arguments[index]));
+            RETURN_IF_ERROR(
+                append_arguments(output, ctx, ir_.template_id_exprs_.arguments[index], 7));
 
             output += '>';
             break;
