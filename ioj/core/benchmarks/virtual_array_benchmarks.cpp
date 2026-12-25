@@ -1,5 +1,4 @@
 #include <ioj/memory/virtual_array.h>
-#include <ioj/memory/virtual_region.h>
 #include <ioj/require.h>
 
 #include <benchmark/benchmark.h>
@@ -12,7 +11,6 @@
 #include <span>
 #include <string>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace virtual_array_benchmarks {
@@ -56,7 +54,7 @@ void report_throughput(benchmark::State& state,
 
 template <typename T, typename Container, std::size_t columns, bool reserve>
 void growth(benchmark::State& state) {
-    auto const count{static_cast<std::uint32_t>(state.range(0))};
+    auto const count{static_cast<std::uint32_t>(state.range(columns == 1 ? 0 : 1))};
     std::size_t capacity{};
     for (auto iteration : state) {
         static_cast<void>(iteration);
@@ -162,50 +160,6 @@ void sequential(benchmark::State& state) {
     report_throughput<T>(state, count, write ? 2 : 1);
 }
 
-template <typename T, typename Container>
-void register_cases(std::string const& name) {
-    auto const add =
-        [&](char const* scenario, int const columns, std::size_t const count, auto function) {
-            ioj::require(std::in_range<typename Container::size_type>(count),
-                         "Benchmark count exceeds container size type");
-
-            auto const label{std::string{"virtual_array/"} + scenario + "/" + name +
-                             "/columns:" + std::to_string(columns)};
-            return benchmark::RegisterBenchmark(label, function)
-                ->ArgName("elements")
-                ->Arg(static_cast<std::int64_t>(count))
-                ->UseRealTime();
-        };
-
-    constexpr std::array<std::size_t, 5> counts{1024, 10'000, 100'000, 1'000'000, 10'000'000};
-    constexpr auto first_over_page{ioj::memory::os_page_size / sizeof(T) + 1};
-    for (auto count{(ioj::memory::os_page_size - 1) / sizeof(T)}; count <= first_over_page;
-         ++count) {
-        if (std::ranges::find(counts, count) == counts.end()) {
-            add("incremental", 1, count, growth<T, Container, 1, false>);
-        }
-    }
-
-    for (auto const count : counts) {
-        add("incremental", 1, count, growth<T, Container, 1, false>);
-        add("reserved", 1, count, growth<T, Container, 1, true>);
-        add("reserve", 1, count, reserve<T, Container>);
-        // Limit untimed population to about 32 MiB per repetition or one large array.
-        auto const iterations{std::max<std::size_t>(1, (32 * 1024 * 1024) / (count * sizeof(T)))};
-        add("destroy", 1, count, destroy<T, Container>)
-            ->Iterations(static_cast<benchmark::IterationCount>(iterations));
-        add("read", 1, count, sequential<T, Container, false>);
-        add("read_write", 1, count, sequential<T, Container, true>);
-
-        if (count <= 100'000) {
-            add("multi_incremental", 6, count, growth<T, Container, 6, false>);
-            add("multi_reserved", 6, count, growth<T, Container, 6, true>);
-            add("multi_incremental", 32, count, growth<T, Container, 32, false>);
-            add("multi_reserved", 32, count, growth<T, Container, 32, true>);
-        }
-    }
-}
-
 template <typename T>
 void assign_rows(std::span<T> values) {
     auto const count{values.size()};
@@ -280,46 +234,44 @@ void register_bulk_cases(std::string const& name) {
 
     for (auto const pre_touched : {false, true}) {
         auto const add = [&](char const* scenario, auto append) {
-            auto const label{std::string{"virtual_array_bulk/"} + scenario + "/" + name +
-                             (pre_touched ? "/resident" : "/first_touch")};
+            auto const label{std::string{"virtual_array/single_column/bulk/"} + scenario + "/" +
+                             name + (pre_touched ? "/pre_touched" : "/not_pre_touched")};
             benchmark::RegisterBenchmark(
                 label,
                 [=](benchmark::State& state) { bulk<T, Container>(state, pre_touched, append); })
                 ->ArgName("elements")
-                ->Arg(1024)
                 ->Arg(100'000)
-                ->Arg(1'000'000)
                 ->UseRealTime();
         };
 
-        add("calculated", [](Container& array, std::uint32_t count) {
+        add("calculated_append", [](Container& array, std::uint32_t count) {
             populate<T>(std::span<Container, 1>{&array, 1}, count);
         });
-        add("copy", [](Container& array, std::span<T const> source) {
+        add("element_copy", [](Container& array, std::span<T const> source) {
             for (auto const& value : source) {
                 array.push_back(value);
             }
         });
-        add("range_copy", [](Container& array, std::span<T const> source) {
+        add("span_copy", [](Container& array, std::span<T const> source) {
             if constexpr (std::is_same_v<Container, std::vector<T>>) {
                 array.insert(array.end(), source.begin(), source.end());
             } else {
                 array.push_back(source);
             }
         });
-        add("default", initialise);
+        add("default_initialise", initialise);
         add("default_assign", [initialise](Container& array, std::uint32_t count) {
             initialise(array, count);
             assign_rows<T>({array.data(), count});
         });
 
         if constexpr (std::is_same_v<Container, ioj::memory::VirtualArray<T>>) {
-            add("unchecked_calculated", [](Container& array, std::uint32_t count) {
+            add("unchecked_calculated_append", [](Container& array, std::uint32_t count) {
                 for (std::size_t row{}; row < count; ++row) {
                     array.unchecked_push_back(row_value<T>(row));
                 }
             });
-            add("unchecked_copy", [](Container& array, std::span<T const> source) {
+            add("unchecked_element_copy", [](Container& array, std::span<T const> source) {
                 for (auto const& value : source) {
                     array.unchecked_push_back(value);
                 }
@@ -331,15 +283,57 @@ void register_bulk_cases(std::string const& name) {
     }
 }
 
+template <typename T, typename Container>
+void register_cases(std::string const& name) {
+    auto const single = [&](char const* operation, auto function) {
+        auto const label{std::string{"virtual_array/single_column/"} + operation + "/" + name};
+        return benchmark::RegisterBenchmark(label, function)->ArgName("elements")->UseRealTime();
+    };
+
+    single("growth/incremental", growth<T, Container, 1, false>)
+        ->Arg(1024)
+        ->Arg(100'000)
+        ->Arg(1'000'000);
+    single("growth/reserved", growth<T, Container, 1, true>)
+        ->Arg(1024)
+        ->Arg(100'000)
+        ->Arg(1'000'000);
+    single("sequential/read", sequential<T, Container, false>)->Arg(1024)->Arg(1'000'000);
+    single("sequential/read_write", sequential<T, Container, true>)->Arg(1024)->Arg(1'000'000);
+
+    if constexpr (std::is_same_v<T, float>) {
+        for (auto const count : {1024u, 1'000'000u}) {
+            single("allocation/reserve", reserve<T, Container>)->Arg(count);
+            // Limit untimed population to about 32 MiB per repetition or one large array.
+            auto const iterations{
+                std::max<std::size_t>(1, (32 * 1024 * 1024) / (count * sizeof(T)))};
+            single("allocation/destroy", destroy<T, Container>)
+                ->Arg(count)
+                ->Iterations(static_cast<benchmark::IterationCount>(iterations));
+        }
+    }
+
+    auto const multi = [&](char const* operation, int columns, auto function) {
+        auto const label{std::string{"virtual_array/multi_column/growth/"} + operation + "/" +
+                         name};
+        benchmark::RegisterBenchmark(label, function)
+            ->ArgNames({"columns", "rows"})
+            ->Args({columns, 100'000})
+            ->UseRealTime();
+    };
+
+    multi("incremental", 6, growth<T, Container, 6, false>);
+    multi("reserved", 6, growth<T, Container, 6, true>);
+    multi("incremental", 32, growth<T, Container, 32, false>);
+    multi("reserved", 32, growth<T, Container, 32, true>);
+    register_bulk_cases<T, Container>(name);
+}
+
 auto register_benchmarks() -> bool {
     register_cases<float, ioj::memory::VirtualArray<float>>("VirtualArray/float");
     register_cases<float, std::vector<float>>("vector/float");
     register_cases<Component, ioj::memory::VirtualArray<Component>>("VirtualArray/Component");
     register_cases<Component, std::vector<Component>>("vector/Component");
-    register_bulk_cases<float, ioj::memory::VirtualArray<float>>("VirtualArray/float");
-    register_bulk_cases<float, std::vector<float>>("vector/float");
-    register_bulk_cases<Component, ioj::memory::VirtualArray<Component>>("VirtualArray/Component");
-    register_bulk_cases<Component, std::vector<Component>>("vector/Component");
     return true;
 }
 auto const benchmarks_registered{register_benchmarks()};
