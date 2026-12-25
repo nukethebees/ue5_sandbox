@@ -33,8 +33,6 @@ target_sources(lispb
     src/s7_export.cpp
     src/interpreter_types.cpp
     src/interpreter_exports.cpp
-    src/soa_api.cpp
-    src/soa_lowering.cpp
     src/soas.cpp
     src/source_formatter.cpp
     src/string_enum_parser.cpp
