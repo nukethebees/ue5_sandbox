@@ -50,7 +50,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
                          static_cast<std::uint32_t>(data.entity_limits.turrets.get()) + 2}
     , fighters_simulation_{memory_manager_.level_memory()}
     , capital_ships_simulation_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.capital_ships.get())}
-    , turrets_simulation_{memory_manager_.level_memory()}
+    , turrets_simulation_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.turrets.get())}
     , task_manager_{memory_manager_.level_memory()}
     , conditions_{memory_manager_.level_memory()}
     , timers_{memory_manager_.level_memory()}

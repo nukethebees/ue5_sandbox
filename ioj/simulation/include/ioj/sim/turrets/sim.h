@@ -29,8 +29,8 @@ class SpawnInterface;
 struct Sim {
     using EntityStorage = TurretEntityData;
 
-    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory}
+    Sim(std::pmr::memory_resource& memory, std::uint32_t limit)
+        : entities_{limit, 0}
         , local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
@@ -40,7 +40,7 @@ struct Sim {
     /* **************************************** */
     // Configuration
     /* **************************************** */
-    auto get_entities() const -> EntityStorage::CompactConstView { return entities_.const_view(); }
+    auto get_entities() const -> EntityStorage::View<true> { return entities_.view(); }
 
     /* **************************************** */
     // Accessors
@@ -63,7 +63,7 @@ struct Sim {
     /* **************************************** */
     // Spawning
     /* **************************************** */
-    auto register_turrets(LevelTurretSpawnEvents::CompactConstView spawn_data,
+    auto register_turrets(LevelTurretSpawnEvents::View<true> spawn_data,
                           SpawnContext context,
                           EntityFrameChanges& changes) -> std::span<EntityId const>;
 
@@ -94,7 +94,7 @@ struct Sim {
     TurretSimConfig config_{};
     Vector3f fire_point_offset_{};
 
-    EntityStorage entities_{};
+    EntityStorage entities_;
     EntityRowLookup local_rows_;
     std::int32_t target_refresh_next_offset_{0};
     NonNegative<std::int16_t> cooldown_restart_ticks_{};

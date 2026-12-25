@@ -14,7 +14,7 @@ class SpawnInterface {
         : simulation_{new_target} {}
 
     std::span<ioj::sim::EntityId const>
-        register_turrets(LevelTurretSpawnEvents::CompactConstView const spawns,
+        register_turrets(LevelTurretSpawnEvents::View<true> const spawns,
                          SpawnContext const context,
                          EntityFrameChanges& changes) {
         return simulation_.register_turrets(spawns, context, changes);
