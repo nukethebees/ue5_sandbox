@@ -1833,6 +1833,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 break;
             }
 
+            RETURN_IF_ERROR(template_prefix(ir_.using_declaration_nodes_.template_declaration[i]));
             output += "using ";
             text(ir_.using_declaration_nodes_.name[i]);
             output += " = ";

@@ -180,8 +180,8 @@ class CppIRBuilder {
         return ir_.forward_declaration(name, declaration);
     }
 
-    NodeId using_declaration(StringId name, CppTypeId type) {
-        return ir_.using_declaration(name, type);
+    NodeId using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) {
+        return ir_.using_declaration(name, type, declaration);
     }
 
     NodeId using_import(CppTypeId qualified_name) { return ir_.using_import(qualified_name); }

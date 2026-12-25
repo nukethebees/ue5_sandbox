@@ -220,10 +220,11 @@ auto CppIR::forward_declaration(Syntax name, TemplateId declaration) -> NodeId {
     return ir_detail::node(NodeKind::ForwardDeclaration, index);
 }
 
-auto CppIR::using_declaration(StringId name, CppTypeId type) -> NodeId {
+auto CppIR::using_declaration(StringId name, CppTypeId type, TemplateId declaration) -> NodeId {
     auto const index{using_declaration_nodes_.name.size()};
     using_declaration_nodes_.name.push_back(name);
     using_declaration_nodes_.type.push_back(type);
+    using_declaration_nodes_.template_declaration.push_back(declaration);
 
     return ir_detail::node(NodeKind::UsingDeclaration, index);
 }
@@ -743,6 +744,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
             collect_dependencies(forward_declaration_nodes_.template_declaration[i], result);
             break;
         case NodeKind::UsingDeclaration:
+            collect_dependencies(using_declaration_nodes_.template_declaration[i], result);
             type(using_declaration_nodes_.type[i]);
             break;
         case NodeKind::InstanceMember:

@@ -140,7 +140,7 @@ class CppIR {
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
     auto forward_declaration(Syntax name, TemplateId declaration = {}) -> NodeId;
-    auto using_declaration(StringId name, CppTypeId type) -> NodeId;
+    auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
 
     auto instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer = {})
