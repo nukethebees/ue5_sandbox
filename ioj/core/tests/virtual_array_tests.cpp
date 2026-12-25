@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -42,13 +43,35 @@ constexpr auto ioj::enum_count<ArrayKey>() noexcept -> std::size_t {
 }
 
 namespace ioj::memory::tests {
+using FloatArray = VirtualArray<float>;
+using Size = FloatArray::size_type;
+
+static_assert(std::same_as<Size, std::uint32_t>);
+static_assert(std::constructible_from<FloatArray, Positive<Size>>);
+static_assert(std::same_as<decltype(&FloatArray::size), Size (FloatArray::*)() const noexcept>);
+static_assert(std::same_as<decltype(&FloatArray::capacity), Size (FloatArray::*)() const noexcept>);
+static_assert(std::same_as<decltype(&FloatArray::max_size), Size (FloatArray::*)() const noexcept>);
+static_assert(std::same_as<decltype(&FloatArray::reserve), void (FloatArray::*)(Size) noexcept>);
+static_assert(
+    std::same_as<decltype(&FloatArray::at<FloatArray>), float& (*)(FloatArray&, Size) noexcept>);
+static_assert(std::same_as<decltype(&FloatArray::operator[]<FloatArray>),
+                           float& (*)(FloatArray&, Size) noexcept>);
+
+TEST(VirtualArrayTest, ClampsPageRoundedMaximumWithoutCommittingStorage) {
+    constexpr auto maximum{std::numeric_limits<Size>::max()};
+    FloatArray values{Positive<Size>{maximum}};
+    EXPECT_EQ(values.max_size(), maximum);
+    EXPECT_EQ(values.capacity(), 0u);
+    EXPECT_EQ(values.data(), nullptr);
+}
+
 TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
     using Element = std::array<std::size_t, 3>;
     auto const page_bytes{page_size()};
     ASSERT_NE(page_bytes % sizeof(Element), 0u);
 
-    auto const requested{2 * page_bytes / sizeof(Element) + 1};
-    VirtualArray<Element> values{Positive<std::size_t>::make(requested)};
+    auto const requested{static_cast<Size>(2 * page_bytes / sizeof(Element) + 1)};
+    VirtualArray<Element> values{Positive<Size>::make(requested)};
     EXPECT_EQ(values.data(), nullptr);
     EXPECT_EQ(values.capacity(), 0u);
     EXPECT_EQ(values.max_size(), 3 * page_bytes / sizeof(Element));
@@ -57,7 +80,7 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
     values.push_back(initial);
     auto* const first{&values[0]};
     for (std::size_t pages{1}; pages < 3; ++pages) {
-        auto const limit{pages * page_bytes / sizeof(Element)};
+        auto const limit{static_cast<Size>(pages * page_bytes / sizeof(Element))};
         for (auto index{values.size()}; index < limit; ++index) {
             values.push_back(Element{index, index + 1, index + 2});
         }
@@ -72,7 +95,7 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
 
     auto const& result{values};
     ASSERT_EQ(result.size(), requested);
-    std::size_t index{};
+    Size index{};
     for (auto const& element : result) {
         EXPECT_EQ(element, (Element{index, index + 1, index + 2}));
         ++index;
@@ -81,11 +104,11 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
 }
 
 TEST(VirtualArrayTest, ReservesAndTransfersNonTrivialElements) {
-    auto const per_page{page_size() / sizeof(TrackedElement)};
+    auto const per_page{static_cast<Size>(page_size() / sizeof(TrackedElement))};
     TrackedElement::constructions = 0;
     TrackedElement::destructions = {};
     {
-        VirtualArray<TrackedElement> values{Positive<std::size_t>::make(per_page + 1)};
+        VirtualArray<TrackedElement> values{Positive<Size>::make(per_page + 1)};
         values.reserve(0);
         EXPECT_EQ(values.data(), nullptr);
         EXPECT_EQ(values.capacity(), 0u);
@@ -155,14 +178,17 @@ TEST(VirtualArrayTest, DefaultConstructsIndependentEnumArrays) {
     EXPECT_EQ(second[0], 21.0f);
 }
 
-TEST(VirtualArrayDeathTest, RejectsUnrepresentableCapacity) {
-    auto const byte_overflow{std::numeric_limits<std::size_t>::max() / sizeof(float) + 2};
-    EXPECT_DEATH(VirtualArray<float>{Positive<std::size_t>::make(byte_overflow)},
-                 "VirtualArray byte count overflows");
+TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
+    FloatArray values{Positive<Size>{1}};
+    EXPECT_DEATH(values.reserve(values.max_size() + 1),
+                 "VirtualArray reservation exceeds the region");
+}
 
-    auto const max_pages{std::numeric_limits<VirtualRegion::PageCount>::max()};
-    auto const page_overflow{max_pages * page_size() + 1};
-    EXPECT_DEATH(VirtualArray<std::byte>{Positive<std::size_t>::make(page_overflow)},
+TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
+    using LargeElement = std::array<std::byte, 128 * 1024>;
+    ASSERT_GT(sizeof(LargeElement), page_size());
+    constexpr auto maximum{std::numeric_limits<Size>::max()};
+    EXPECT_DEATH(VirtualArray<LargeElement>{Positive<Size>{maximum}},
                  "VirtualArray page count overflows");
 }
 }
