@@ -26,17 +26,25 @@ struct EntityFrameChanges {
     struct View {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
-        std::uint32_t size() const noexcept { return size_; }
-        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+
+        auto size() const noexcept -> std::uint32_t { return size_; }
+
+        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<Col<EntityFrameChangeKind>> kinds() const noexcept { return {kinds_, size_}; }
-        std::span<Col<Vector3f>> locations() const noexcept { return {locations_, size_}; }
-        std::span<Col<Quaternion4f>> rotations() const noexcept { return {rotations_, size_}; }
-        std::span<Col<Team>> teams() const noexcept { return {teams_, size_}; }
-        std::span<Col<EntityId>> ids() const noexcept { return {ids_, size_}; }
+
+        auto kinds() const noexcept -> std::span<Col<EntityFrameChangeKind>> {
+            return {kinds_, size_};
+        }
+        auto locations() const noexcept -> std::span<Col<Vector3f>> { return {locations_, size_}; }
+        auto rotations() const noexcept -> std::span<Col<Quaternion4f>> {
+            return {rotations_, size_};
+        }
+        auto teams() const noexcept -> std::span<Col<Team>> { return {teams_, size_}; }
+        auto ids() const noexcept -> std::span<Col<EntityId>> { return {ids_, size_}; }
+
         std::uint32_t size_;
         Col<EntityFrameChangeKind>* kinds_;
         Col<Vector3f>* locations_;
@@ -44,32 +52,42 @@ struct EntityFrameChanges {
         Col<Team>* teams_;
         Col<EntityId>* ids_;
     };
+
     EntityFrameChanges(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
         , growth_rows_{growth_rows} {
         initialise_storage();
     }
+
     ~EntityFrameChanges() noexcept { ioj::memory::release_bytes(base_); }
+
     EntityFrameChanges(EntityFrameChanges const&) = delete;
-    EntityFrameChanges& operator=(EntityFrameChanges const&) = delete;
+    auto operator=(EntityFrameChanges const&) -> EntityFrameChanges& = delete;
+
     EntityFrameChanges(EntityFrameChanges&& other) noexcept { take_storage(other); }
-    EntityFrameChanges& operator=(EntityFrameChanges&& other) noexcept {
+
+    auto operator=(EntityFrameChanges&& other) noexcept -> EntityFrameChanges& {
         if (this != &other) {
             memory::release_bytes(base_);
             take_storage(other);
         }
+
         return *this;
     }
-    std::uint32_t size() const noexcept { return size_; }
-    std::uint32_t capacity() const noexcept { return capacity_; }
-    std::uint32_t max_size() const noexcept { return max_size_; }
+
+    auto size() const noexcept -> std::uint32_t { return size_; }
+    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
+    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+
     void reserve(this auto& self, std::uint32_t required) noexcept {
         auto& [base, rows, committed, limit, growth, ... columns]{self};
         if (required <= committed) {
             return;
         }
+
         ioj::require(required <= limit, "Table reservation exceeded");
         auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+
         std::size_t usable{limit};
         std::size_t ordinal{};
         template for (auto* column : {columns...}) {
@@ -84,65 +102,82 @@ struct EntityFrameChanges {
 
             usable = std::min(usable, (next - padding) / sizeof(T));
         }
+
         committed = static_cast<std::uint32_t>(usable);
     }
-    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+
+    auto unchecked_add_uninitialised(std::uint32_t count = 1) noexcept -> View<false> {
         return append_rows<false>(count);
     }
 
-    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+    auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
         return append_rows<true>(count);
     }
+
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
         auto& [base, rows, committed, limit, growth, ... columns]{self};
         assert((index < rows));
+
         auto const last{--rows};
         if (index != last) {
             ((columns[index] = columns[last]), ...);
         }
     }
+
     void reset() noexcept { size_ = 0; }
+
     auto view(this auto& self) noexcept {
         auto const& [base, rows, committed, limit, growth, ... columns]{self};
         return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
     }
+
     auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
         return self.view().slice(first, count);
     }
+
     auto kinds(this auto& self) noexcept { return self.view().kinds(); }
     auto locations(this auto& self) noexcept { return self.view().locations(); }
     auto rotations(this auto& self) noexcept { return self.view().rotations(); }
     auto teams(this auto& self) noexcept { return self.view().teams(); }
     auto ids(this auto& self) noexcept { return self.view().ids(); }
+
   private:
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
         ((destination = std::exchange(source, {})), ...);
     }
+
     template <typename T>
-    static std::size_t column_padding(std::size_t ordinal) noexcept {
+    static auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
         static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
         static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+
         constexpr auto unit{memory::commitment_granularity};
         constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
         static_assert(unit % stride == 0);
+
         return ordinal % (unit / stride) * stride;
     }
+
     template <typename T>
-    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+    static auto column_extent(std::size_t padding, std::size_t rows) noexcept -> std::size_t {
         constexpr auto unit{memory::commitment_granularity};
         constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+
         require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
         auto const bytes{padding + rows * sizeof(T)};
+
         require(bytes <= limit - (unit - 1), "Table column rounding overflow");
         return (bytes + (unit - 1)) / unit * unit;
     }
+
     void initialise_storage(this auto& self) noexcept {
         auto& [base, rows, committed, limit, growth, ... columns]{self};
         if (limit == 0) {
             return;
         }
+
         std::size_t ordinal{};
         std::size_t total{};
         template for (auto* column : {columns...}) {
@@ -153,7 +188,9 @@ struct EntityFrameChanges {
                          "Table reservation overflow");
             total += bytes;
         }
+
         base = ioj::memory::reserve_bytes(total);
+
         ordinal = 0;
         auto* start{base};
         template for (auto& column : {columns...}) {
@@ -163,11 +200,14 @@ struct EntityFrameChanges {
             start += column_extent<T>(padding, limit);
         }
     }
+
     template <bool Defaulted>
-    View<false> append_rows(std::uint32_t count) noexcept {
+    auto append_rows(std::uint32_t count) noexcept -> View<false> {
         assert((count <= capacity_ - size_));
+
         auto const first{size_};
         auto& [base, rows, committed, limit, growth, ... columns]{*this};
+
         if (count != 0) {
             template for (auto* column : {columns...}) {
                 if constexpr (Defaulted) {
@@ -178,8 +218,10 @@ struct EntityFrameChanges {
             }
             rows += count;
         }
+
         return {count, (columns + first)...};
     }
+
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};

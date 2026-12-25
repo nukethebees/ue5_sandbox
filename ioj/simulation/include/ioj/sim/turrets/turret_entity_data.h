@@ -23,41 +23,50 @@ struct TurretEntityData {
     struct View {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
-        std::uint32_t size() const noexcept { return size_; }
-        View slice(std::uint32_t first, std::uint32_t count) const noexcept {
+
+        auto size() const noexcept -> std::uint32_t { return size_; }
+
+        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<Col<EntityId>> entity_ids() const noexcept { return {entity_ids_, size_}; }
-        std::span<Col<std::uint32_t>> integral_biases() const noexcept {
+
+        auto entity_ids() const noexcept -> std::span<Col<EntityId>> {
+            return {entity_ids_, size_};
+        }
+        auto integral_biases() const noexcept -> std::span<Col<std::uint32_t>> {
             return {integral_biases_, size_};
         }
-        Vectors3f::View<ReadOnly> fire_point_locations() const noexcept {
+        auto fire_point_locations() const noexcept -> Vectors3f::View<ReadOnly> {
             return {size_,
                     fire_point_locations_xs_,
                     fire_point_locations_ys_,
                     fire_point_locations_zs_};
         }
-        std::span<Col<std::int16_t>> laser_cooldowns() const noexcept {
+        auto laser_cooldowns() const noexcept -> std::span<Col<std::int16_t>> {
             return {laser_cooldowns_, size_};
         }
-        std::span<Col<std::int32_t>> laser_damages() const noexcept {
+        auto laser_damages() const noexcept -> std::span<Col<std::int32_t>> {
             return {laser_damages_, size_};
         }
-        std::span<Col<std::int16_t>> target_refresh_countdowns_periods() const noexcept {
+        auto target_refresh_countdowns_periods() const noexcept -> std::span<Col<std::int16_t>> {
             return {target_refresh_countdowns_periods_, size_};
         }
-        std::span<Col<std::int16_t>> target_refresh_countdowns_remaining_ticks() const noexcept {
+        auto target_refresh_countdowns_remaining_ticks() const noexcept
+            -> std::span<Col<std::int16_t>> {
             return {target_refresh_countdowns_remaining_ticks_, size_};
         }
-        std::span<Col<EntityId>> target_ids() const noexcept { return {target_ids_, size_}; }
-        Vectors3f::View<ReadOnly> target_locations() const noexcept {
+        auto target_ids() const noexcept -> std::span<Col<EntityId>> {
+            return {target_ids_, size_};
+        }
+        auto target_locations() const noexcept -> Vectors3f::View<ReadOnly> {
             return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
         }
-        Vectors3f::View<ReadOnly> target_velocities() const noexcept {
+        auto target_velocities() const noexcept -> Vectors3f::View<ReadOnly> {
             return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
         }
+
         std::uint32_t size_;
         Col<EntityId>* entity_ids_;
         Col<std::uint32_t>* integral_biases_;
@@ -76,32 +85,42 @@ struct TurretEntityData {
         Col<float>* target_velocities_ys_;
         Col<float>* target_velocities_zs_;
     };
+
     TurretEntityData(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
         , growth_rows_{growth_rows} {
         initialise_storage();
     }
+
     ~TurretEntityData() noexcept { ioj::memory::release_bytes(base_); }
+
     TurretEntityData(TurretEntityData const&) = delete;
-    TurretEntityData& operator=(TurretEntityData const&) = delete;
+    auto operator=(TurretEntityData const&) -> TurretEntityData& = delete;
+
     TurretEntityData(TurretEntityData&& other) noexcept { take_storage(other); }
-    TurretEntityData& operator=(TurretEntityData&& other) noexcept {
+
+    auto operator=(TurretEntityData&& other) noexcept -> TurretEntityData& {
         if (this != &other) {
             memory::release_bytes(base_);
             take_storage(other);
         }
+
         return *this;
     }
-    std::uint32_t size() const noexcept { return size_; }
-    std::uint32_t capacity() const noexcept { return capacity_; }
-    std::uint32_t max_size() const noexcept { return max_size_; }
+
+    auto size() const noexcept -> std::uint32_t { return size_; }
+    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
+    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+
     void reserve(this auto& self, std::uint32_t required) noexcept {
         auto& [base, rows, committed, limit, growth, ... columns]{self};
         if (required <= committed) {
             return;
         }
+
         ioj::require(required <= limit, "Table reservation exceeded");
         auto const target{std::max(required, committed + std::min(growth, limit - committed))};
+
         std::size_t usable{limit};
         std::size_t ordinal{};
         template for (auto* column : {columns...}) {
@@ -116,31 +135,39 @@ struct TurretEntityData {
 
             usable = std::min(usable, (next - padding) / sizeof(T));
         }
+
         committed = static_cast<std::uint32_t>(usable);
     }
-    View<false> unchecked_add_uninitialised(std::uint32_t count = 1) noexcept {
+
+    auto unchecked_add_uninitialised(std::uint32_t count = 1) noexcept -> View<false> {
         return append_rows<false>(count);
     }
 
-    View<false> unchecked_add_defaulted(std::uint32_t count = 1) noexcept {
+    auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
         return append_rows<true>(count);
     }
+
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
         auto& [base, rows, committed, limit, growth, ... columns]{self};
         assert((index < rows));
+
         auto const last{--rows};
         if (index != last) {
             ((columns[index] = columns[last]), ...);
         }
     }
+
     void reset() noexcept { size_ = 0; }
+
     auto view(this auto& self) noexcept {
         auto const& [base, rows, committed, limit, growth, ... columns]{self};
         return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
     }
+
     auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
         return self.view().slice(first, count);
     }
+
     auto entity_ids(this auto& self) noexcept { return self.view().entity_ids(); }
     auto integral_biases(this auto& self) noexcept { return self.view().integral_biases(); }
     auto fire_point_locations(this auto& self) noexcept {
@@ -157,35 +184,44 @@ struct TurretEntityData {
     auto target_ids(this auto& self) noexcept { return self.view().target_ids(); }
     auto target_locations(this auto& self) noexcept { return self.view().target_locations(); }
     auto target_velocities(this auto& self) noexcept { return self.view().target_velocities(); }
+
   private:
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
         ((destination = std::exchange(source, {})), ...);
     }
+
     template <typename T>
-    static std::size_t column_padding(std::size_t ordinal) noexcept {
+    static auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
         static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
         static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
+
         constexpr auto unit{memory::commitment_granularity};
         constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
         static_assert(unit % stride == 0);
+
         return ordinal % (unit / stride) * stride;
     }
+
     template <typename T>
-    static std::size_t column_extent(std::size_t padding, std::size_t rows) noexcept {
+    static auto column_extent(std::size_t padding, std::size_t rows) noexcept -> std::size_t {
         constexpr auto unit{memory::commitment_granularity};
         constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+
         require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
         auto const bytes{padding + rows * sizeof(T)};
+
         require(bytes <= limit - (unit - 1), "Table column rounding overflow");
         return (bytes + (unit - 1)) / unit * unit;
     }
+
     void initialise_storage(this auto& self) noexcept {
         auto& [base, rows, committed, limit, growth, ... columns]{self};
         if (limit == 0) {
             return;
         }
+
         std::size_t ordinal{};
         std::size_t total{};
         template for (auto* column : {columns...}) {
@@ -196,7 +232,9 @@ struct TurretEntityData {
                          "Table reservation overflow");
             total += bytes;
         }
+
         base = ioj::memory::reserve_bytes(total);
+
         ordinal = 0;
         auto* start{base};
         template for (auto& column : {columns...}) {
@@ -206,11 +244,14 @@ struct TurretEntityData {
             start += column_extent<T>(padding, limit);
         }
     }
+
     template <bool Defaulted>
-    View<false> append_rows(std::uint32_t count) noexcept {
+    auto append_rows(std::uint32_t count) noexcept -> View<false> {
         assert((count <= capacity_ - size_));
+
         auto const first{size_};
         auto& [base, rows, committed, limit, growth, ... columns]{*this};
+
         if (count != 0) {
             template for (auto* column : {columns...}) {
                 if constexpr (Defaulted) {
@@ -221,8 +262,10 @@ struct TurretEntityData {
             }
             rows += count;
         }
+
         return {count, (columns + first)...};
     }
+
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
