@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
@@ -115,9 +114,9 @@ struct SpatialQueryManager {
                     auto const end{begin + cell_counts_[cell]};
                     for (auto row{begin}; row < end; ++row) {
                         auto const index{static_cast<std::uint32_t>(row)};
-                        auto const minimum{vector_at(mins, index)};
+                        auto const minimum{mins[index]};
                         auto const nearest{
-                            component_min(component_max(origin, minimum), vector_at(maxs, index))};
+                            component_min(component_max(origin, minimum), maxs[index])};
                         // Visit a spanning box only in the first cell shared with the query.
                         if (size_squared(origin - nearest) <= radius * radius &&
                             component_max(first, to_cell_coord(spec, minimum)) ==
