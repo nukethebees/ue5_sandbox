@@ -5,6 +5,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/quaternion4fs.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/cell_coord.h>
 #include <ioj/sim/collision/collision_data.h>
@@ -40,6 +41,17 @@ namespace {
 /* **************************************** */
 constexpr std::size_t axis_count{3};
 constexpr float no_trace_hit{std::numeric_limits<float>::infinity()};
+
+auto cell_coord_at(CellCoords::View<true> const cells, std::uint32_t const row) noexcept
+    -> CellCoord {
+    return {cells.xs()[row], cells.ys()[row], cells.zs()[row]};
+}
+
+void set_cell_coord(CellCoords::View<false> const cells, CellCoord const coord) noexcept {
+    cells.xs()[0] = coord.x();
+    cells.ys()[0] = coord.y();
+    cells.zs()[0] = coord.z();
+}
 
 auto to_cell(float const value, float const cell_dimension, float const half_grid_extent) noexcept
     -> int {
@@ -90,10 +102,10 @@ auto is_cell_coord_in_bounds(CollisionGridSpec const spec, CellCoord const coord
            coordinate.z() < spec.dimensions.z();
 }
 void check_sphere_bounds(CollisionGridSpec const spec,
-                         vectors3f::ConstView const centres,
+                         Vectors3f::View<true> const centres,
                          float const radius,
                          std::span<SphereInBoundsResult> const results) noexcept {
-    assert(static_cast<std::size_t>(centres.num()) == results.size());
+    assert(centres.size() == results.size());
     assert(std::isfinite(radius));
     assert(radius >= 0.0f);
 
@@ -105,7 +117,7 @@ void check_sphere_bounds(CollisionGridSpec const spec,
     auto const max_y{half_size.y() - radius};
     auto const max_z{half_size.z() - radius};
 
-    auto const count{static_cast<std::size_t>(centres.num())};
+    auto const count{centres.size()};
     auto const xs{centres.xs()};
     auto const ys{centres.ys()};
     auto const zs{centres.zs()};
@@ -320,7 +332,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
     max_coord = component_min(max_coord, max_grid_coord);
 
     auto const rows{tables.rows()};
-    EnumArray<vectors3f::ConstView, EntityType> locations;
+    EnumArray<Vectors3f::View<true>, EntityType> locations;
     for (auto const type : EnumTraits<EntityType>::values) {
         locations[type] = tables.locations(type);
     }
@@ -353,8 +365,8 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
                     }
 
                     auto const type{id.entity_type()};
-                    auto const position{
-                        locations[type][rows[entity_identity_offsets[type] + id.index()]]};
+                    auto const position{vector_at(
+                        locations[type], rows[entity_identity_offsets[type] + id.index()])};
                     if (size_squared(position - origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {
@@ -381,8 +393,8 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
     , cell_counts_{num_cells(spec).value(), &memory}
     , non_empty_cell_indices_{&memory}
     , entities_{&memory}
-    , aabbs_{memory}
-    , entity_cell_data_{memory} {
+    , aabbs_{std::numeric_limits<CellEntryOffset>::max(), 0}
+    , entity_cell_data_{entity_identity_capacity, 0} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = get_entity_radius(entity_bounds, type);
     }
@@ -392,18 +404,18 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
 // Batched line queries
 /* **************************************** */
 void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
-                                              vectors3f::ConstView const start_locations,
-                                              vectors3f::ConstView const end_locations,
-                                              TraceHits::CompactView const out_hits) const {
+                                              Vectors3f::View<true> const start_locations,
+                                              Vectors3f::View<true> const end_locations,
+                                              TraceHits::View<false> const out_hits) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     trace_aabbs_impl<TraceKind::Line>(start_locations, end_locations, out_hits, {}, tables);
 }
 
-void SpatialQueryManager::sweep_closest_aabbs(vectors3f::ConstView const start_locations,
-                                              vectors3f::ConstView const end_locations,
+void SpatialQueryManager::sweep_closest_aabbs(Vectors3f::View<true> const start_locations,
+                                              Vectors3f::View<true> const end_locations,
                                               Vector3f const moving_half_extent,
-                                              TraceHits::CompactView const out_hits) const {
+                                              TraceHits::View<false> const out_hits) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
@@ -413,17 +425,16 @@ void SpatialQueryManager::sweep_closest_aabbs(vectors3f::ConstView const start_l
 }
 
 template <SpatialQueryManager::TraceKind Kind>
-void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_locations,
-                                           vectors3f::ConstView const end_locations,
-                                           TraceHits::CompactView const hits,
+void SpatialQueryManager::trace_aabbs_impl(Vectors3f::View<true> const start_locations,
+                                           Vectors3f::View<true> const end_locations,
+                                           TraceHits::View<false> const hits,
                                            Vector3f const moving_half_extent,
                                            EntityTables const* const tables) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
 
-    auto const trace_count{start_locations.num()};
-    assert(trace_count == end_locations.num());
-    hits.validate();
-    assert(trace_count == hits.num());
+    auto const trace_count{start_locations.size()};
+    assert(trace_count == end_locations.size());
+    assert(trace_count == hits.size());
 
     if (trace_count == 0) {
         return;
@@ -431,16 +442,16 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
 
     auto const spec{grid_spec()};
     auto const max_cell_coord{spec.dimensions - 1};
-    auto const entity_aabbs{aabbs_.const_view()};
-    auto const entity_min_points{entity_aabbs.min_points().resolve()};
-    auto const entity_max_points{entity_aabbs.max_points().resolve()};
+    auto const entity_aabbs{aabbs_.view()};
+    auto const entity_min_points{entity_aabbs.min_points()};
+    auto const entity_max_points{entity_aabbs.max_points()};
 
     CellCoord cell_padding{};
     if constexpr (Kind == TraceKind::Sweep) {
         cell_padding = CellCoord{ceil(moving_half_extent / spec.cell_dimensions)};
     }
 
-    auto const hit_locations{hits.locations().resolve()};
+    auto const hit_locations{hits.locations()};
     auto const hit_entities{hits.entities()};
     auto const half_size{grid_half_size(spec)};
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
@@ -448,8 +459,8 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
         hit_entities[trace_index] = EntityId{};
 
-        auto const start{start_locations[trace_index]};
-        auto const end{end_locations[trace_index]};
+        auto const start{vector_at(start_locations, trace_index)};
+        auto const end{vector_at(end_locations, trace_index)};
         auto const delta{end - start};
         GridTraversal traversal;
         if (!GridTraversal::create(spec_, start, end, traversal)) {
@@ -496,8 +507,8 @@ void SpatialQueryManager::trace_aabbs_impl(vectors3f::ConstView const start_loca
                     }
 
                     auto const aabb_index{aabb_offset + entity_index};
-                    auto const hit_t{
-                        query_aabb(entity_min_points[aabb_index], entity_max_points[aabb_index])};
+                    auto const hit_t{query_aabb(vector_at(entity_min_points, aabb_index),
+                                                vector_at(entity_max_points, aabb_index))};
                     if (hit_t < nearest_t) {
                         nearest_t = hit_t;
                         nearest_entity = id;
@@ -610,7 +621,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
 }
 
 void SpatialQueryManager::are_spheres_in_bounds(
-    vectors3f::ConstView const centres,
+    Vectors3f::View<true> const centres,
     float const radius,
     std::span<SphereInBoundsResult> const out_results) const {
     check_sphere_bounds(spec_, centres, radius, out_results);
@@ -644,22 +655,6 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         entity_cell_data_.reset();
     }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-    std::uint64_t max_entity_count{};
-    for (auto const type : types) {
-        max_entity_count += tables.ids(type).size();
-    }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-    assert(max_entity_count <= EntityCellData::max_capacity);
-    entity_cell_data_.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
-    auto const output{entity_cell_data_.view().resolve()};
-    EntityAabbRow output_row{};
     constexpr std::span<Health const> no_health{};
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -673,28 +668,29 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         auto const locations{tables.locations(type)};
         auto const orientations{is_turning(type) || is_fixed_orientation(type)
                                     ? tables.orientations(type)
-                                    : quaternion4fs::ConstView{}};
+                                    : Quaternion4fs::View<true>{}};
+        auto const xs{orientations.xs()};
+        auto const ys{orientations.ys()};
+        auto const zs{orientations.zs()};
+        auto const ws{orientations.ws()};
         auto const count{ids.size()};
-        assert(count == locations.num());
+        assert(count == locations.size());
         for (std::uint32_t i{}; i < count; ++i) {
             auto const id{ids[i]};
             if (has_health && is_dead(healths[id.index()])) {
                 continue;
             }
 
-            auto const orientation{orientations.is_empty() ? Quaternion4f{} : orientations[i]};
-            write_entity_bounds(
-                output,
-                output_row++,
-                id,
-                make_entity_world_bounds(entity_aabbs_, type, locations[i], orientation));
+            auto const orientation{type == Mine ? Quaternion4f{}
+                                                : Quaternion4f{xs[i], ys[i], zs[i], ws[i]}};
+            write_entity_bounds(id,
+                                make_entity_world_bounds(
+                                    entity_aabbs_, type, vector_at(locations, i), orientation));
         }
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-
-    entity_cell_data_.set_num(output_row);
 
     auto const spec{grid_spec()};
     auto const row_stride{spec.dimensions.x()};
@@ -711,32 +707,33 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         }
 
         aabbs_.reset();
-        aabbs_.add_uninitialised(entry_count);
+        aabbs_.reserve(entry_count);
+        aabbs_.unchecked_add_uninitialised(entry_count);
         entities_.resize(static_cast<std::size_t>(entry_count));
     }
 
     {
         SANDBOX_PROFILE_SCOPE("scatter entities");
 
-        auto const entity_cell_data{entity_cell_data_.const_view()};
-        auto const entity_count{entity_cell_data.num()};
+        auto const entity_cell_data{entity_collision_bounds()};
+        auto const entity_count{entity_cell_data.size()};
 
         auto const aabb_output{aabbs_.view()};
-        auto const min_points{entity_cell_data.min_points().resolve()};
-        auto const max_points{entity_cell_data.max_points().resolve()};
-        auto const min_cells{entity_cell_data.min_cells().resolve()};
-        auto const max_cells{entity_cell_data.max_cells().resolve()};
-        auto const output_min_points{aabb_output.min_points().resolve()};
-        auto const output_max_points{aabb_output.max_points().resolve()};
+        auto const min_points{entity_cell_data.min_points()};
+        auto const max_points{entity_cell_data.max_points()};
+        auto const min_cells{entity_cell_data.min_cells()};
+        auto const max_cells{entity_cell_data.max_cells()};
+        auto const output_min_points{aabb_output.min_points()};
+        auto const output_max_points{aabb_output.max_points()};
         auto const entity_ids{entity_cell_data.entity_ids()};
 
         // Fill from each cell's end in reverse to preserve entity order and restore start offsets.
         for (auto remaining{entity_count}; remaining > 0; --remaining) {
             auto const entity_index{remaining - 1};
-            auto const min_cell{min_cells[entity_index]};
-            auto const max_cell{max_cells[entity_index]};
-            auto const min_point{min_points[entity_index]};
-            auto const max_point{max_points[entity_index]};
+            auto const min_cell{cell_coord_at(min_cells, entity_index)};
+            auto const max_cell{cell_coord_at(max_cells, entity_index)};
+            auto const min_point{vector_at(min_points, entity_index)};
+            auto const max_point{vector_at(max_points, entity_index)};
 
             auto plane_index{min_cell.x() + min_cell.y() * row_stride +
                              min_cell.z() * plane_stride};
@@ -751,8 +748,8 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
                         auto const destination{
                             --cell_offsets_[static_cast<std::size_t>(cell_index)]};
                         entities_[static_cast<std::size_t>(destination)] = entity_ids[entity_index];
-                        output_min_points.set(destination, min_point);
-                        output_max_points.set(destination, max_point);
+                        set_vector(output_min_points, destination, min_point);
+                        set_vector(output_max_points, destination, max_point);
                     }
                     row_index += row_stride;
                 }
@@ -762,10 +759,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     }
 }
 
-void SpatialQueryManager::write_entity_bounds(entity_cell_data::View const& output,
-                                              EntityAabbRow const output_row,
-                                              EntityId const id,
-                                              WorldAabb const bounds) {
+void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const bounds) {
     auto const spec{grid_spec()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
@@ -783,7 +777,13 @@ void SpatialQueryManager::write_entity_bounds(entity_cell_data::View const& outp
                                 spec.dimensions));
     }
 
-    output.set(output_row, bounds.min, bounds.max, min_coord, max_coord, id);
+    entity_cell_data_.reserve(entity_cell_data_.size() + 1);
+    auto const output{entity_cell_data_.unchecked_add_uninitialised()};
+    set_vector(output.min_points(), 0, bounds.min);
+    set_vector(output.max_points(), 0, bounds.max);
+    set_cell_coord(output.min_cells(), min_coord);
+    set_cell_coord(output.max_cells(), max_coord);
+    output.entity_ids()[0] = id;
 
     auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
     auto const max_x{max_coord.x()};
@@ -824,9 +824,9 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                    query_bounds.max.z() >= candidate_min.z();
         }};
 
-    auto const entity_aabbs{aabbs_.const_view()};
-    auto const entity_min_points{entity_aabbs.min_points().resolve()};
-    auto const entity_max_points{entity_aabbs.max_points().resolve()};
+    auto const entity_aabbs{aabbs_.view()};
+    auto const entity_min_points{entity_aabbs.min_points()};
+    auto const entity_max_points{entity_aabbs.max_points()};
 
     auto const dimensions{spec.dimensions};
     auto const row_stride{dimensions.x()};
@@ -849,9 +849,9 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                         continue;
                     }
 
-                    auto const minimum{entity_min_points[row]};
+                    auto const minimum{vector_at(entity_min_points, row)};
                     // Count a spanning entity only in the first cell shared with the query.
-                    if (overlaps_query(minimum, entity_max_points[row]) &&
+                    if (overlaps_query(minimum, vector_at(entity_max_points, row)) &&
                         component_max(min_coord, to_cell_coord(spec, minimum)) ==
                             CellCoord{x, y, z}) {
                         ++count;
@@ -870,14 +870,14 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
 
     auto const bounds{entity_collision_bounds()};
-    auto const entity_count{bounds.num()};
+    auto const entity_count{bounds.size()};
     counts.set_num(entity_count);
 
     auto const ids{bounds.entity_ids()};
-    auto const min_points{bounds.min_points().resolve()};
-    auto const max_points{bounds.max_points().resolve()};
-    auto const min_cells{bounds.min_cells().resolve()};
-    auto const max_cells{bounds.max_cells().resolve()};
+    auto const min_points{bounds.min_points()};
+    auto const max_points{bounds.max_points()};
+    auto const min_cells{bounds.min_cells()};
+    auto const max_cells{bounds.max_cells()};
 
     constexpr std::uint32_t grain_size{64};
     auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, entity_count, grain_size}};
@@ -885,14 +885,16 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
         SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
         auto const end{chunk.end()};
         for (auto row{chunk.begin()}; row < end; ++row) {
-            counts[row] = count_overlaps(
-                {min_points[row], max_points[row]}, {min_cells[row], max_cells[row]}, ids[row]);
+            counts[row] =
+                count_overlaps({vector_at(min_points, row), vector_at(max_points, row)},
+                               {cell_coord_at(min_cells, row), cell_coord_at(max_cells, row)},
+                               ids[row]);
         }
     });
 }
 
-auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData::CompactConstView {
-    return entity_cell_data_.const_view();
+auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData::View<true> {
+    return entity_cell_data_.view();
 }
 
 }

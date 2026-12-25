@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
@@ -64,13 +65,13 @@ struct SpatialQueryManager {
     // Batched line queries
     /* **************************************** */
     void trace_closest_lines(EntityTables const* tables,
-                             vectors3f::ConstView start_locations,
-                             vectors3f::ConstView end_locations,
-                             TraceHits::CompactView out_hits) const;
-    void sweep_closest_aabbs(vectors3f::ConstView start_locations,
-                             vectors3f::ConstView end_locations,
+                             Vectors3f::View<true> start_locations,
+                             Vectors3f::View<true> end_locations,
+                             TraceHits::View<false> out_hits) const;
+    void sweep_closest_aabbs(Vectors3f::View<true> start_locations,
+                             Vectors3f::View<true> end_locations,
                              Vector3f moving_half_extent,
-                             TraceHits::CompactView out_hits) const;
+                             TraceHits::View<false> out_hits) const;
 
     /* **************************************** */
     // Scalar and entity queries
@@ -87,7 +88,7 @@ struct SpatialQueryManager {
                                            float radius,
                                            EntityId ignored_entity,
                                            std::span<EntityId> out_entities) const -> std::uint32_t;
-    void are_spheres_in_bounds(vectors3f::ConstView centres,
+    void are_spheres_in_bounds(Vectors3f::View<true> centres,
                                float radius,
                                std::span<SphereInBoundsResult> out_results) const;
     auto local_entity_bounds() const noexcept -> EntityAABBs const& { return entity_aabbs_; }
@@ -97,9 +98,9 @@ struct SpatialQueryManager {
         auto const [lower, upper]{to_cell_coord_bounds(spec, origin - extent, origin + extent)};
         auto const first{component_max(lower, CellCoord{})};
         auto const last{component_min(upper, spec.dimensions - 1)};
-        auto const bounds{aabbs_.const_view()};
-        auto const mins{bounds.min_points().resolve()};
-        auto const maxs{bounds.max_points().resolve()};
+        auto const bounds{aabbs_.view()};
+        auto const mins{bounds.min_points()};
+        auto const maxs{bounds.max_points()};
         auto const dimensions{spec.dimensions};
         auto const stride{dimensions.x()};
         auto const plane{stride * dimensions.y()};
@@ -114,9 +115,9 @@ struct SpatialQueryManager {
                     auto const end{begin + cell_counts_[cell]};
                     for (auto row{begin}; row < end; ++row) {
                         auto const index{static_cast<std::uint32_t>(row)};
-                        auto const minimum{mins[index]};
+                        auto const minimum{vector_at(mins, index)};
                         auto const nearest{
-                            component_min(component_max(origin, minimum), maxs[index])};
+                            component_min(component_max(origin, minimum), vector_at(maxs, index))};
                         // Visit a spanning box only in the first cell shared with the query.
                         if (size_squared(origin - nearest) <= radius * radius &&
                             component_max(first, to_cell_coord(spec, minimum)) ==
@@ -138,7 +139,7 @@ struct SpatialQueryManager {
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.
-    auto entity_collision_bounds() const -> EntityCellData::CompactConstView;
+    auto entity_collision_bounds() const -> EntityCellData::View<true>;
   private:
     using CellEntryOffset = std::uint32_t;
     using CellEntryCount = std::uint16_t;
@@ -152,9 +153,9 @@ struct SpatialQueryManager {
     };
 
     template <TraceKind Kind>
-    void trace_aabbs_impl(vectors3f::ConstView start_locations,
-                          vectors3f::ConstView end_locations,
-                          TraceHits::CompactView hits,
+    void trace_aabbs_impl(Vectors3f::View<true> start_locations,
+                          Vectors3f::View<true> end_locations,
+                          TraceHits::View<false> hits,
                           Vector3f moving_half_extent,
                           EntityTables const* tables) const;
 
@@ -169,11 +170,7 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Entity grid and overlaps
     /* **************************************** */
-    // Allocate output rows before binding the writer; keep storage fixed until writing finishes.
-    void write_entity_bounds(entity_cell_data::View const& output,
-                             EntityAabbRow output_row,
-                             EntityId id,
-                             WorldAabb bounds);
+    void write_entity_bounds(EntityId id, WorldAabb bounds);
 
     auto count_overlaps(WorldAabb const& query_bounds,
                         CellCoordBounds cells,
