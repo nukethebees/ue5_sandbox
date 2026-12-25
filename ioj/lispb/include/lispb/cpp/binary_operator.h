@@ -10,7 +10,7 @@
 #include <array>
 #include <cstdint>
 namespace lispb::cpp {
-// Logical bit width: 4.
+// Logical bit width: 5.
 enum class BinaryOperator : std::uint8_t {
     Equal = 0,
     GreaterEqual = 1,
@@ -22,17 +22,30 @@ enum class BinaryOperator : std::uint8_t {
     BitwiseOr = 7,
     LessEqual = 8,
     ThreeWay = 9,
+    Add = 10,
+    Multiply = 11,
+    Divide = 12,
+    Modulo = 13,
+    Greater = 14,
+    Assign = 15,
+    AddAssign = 16,
+    SubtractAssign = 17,
+    MultiplyAssign = 18,
+    DivideAssign = 19,
+    ModuloAssign = 20,
 };
 using ioj::to_serialized_string;
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::BinaryOperator> enum_range<lispb::cpp::BinaryOperator>{
-    lispb::cpp::BinaryOperator::Equal, lispb::cpp::BinaryOperator::ThreeWay};
+    lispb::cpp::BinaryOperator::Equal, lispb::cpp::BinaryOperator::ModuloAssign};
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<lispb::cpp::BinaryOperator, Serialized>{
-    PackedStrings{"==\000>=\000-\000||\000&&\000!=\000<\000|\000<=\000<=>",
-                  std::array<std::uint8_t, 11>{0, 3, 6, 8, 11, 14, 17, 19, 21, 24, 28}}};
+    PackedStrings{"==\000>=\000-\000||\000&&\000!=\000<\000|\000<=\000<=>\000+\000*\000/"
+                  "\000%\000>\000=\000+=\000-=\000*=\000/=\000%=",
+                  std::array<std::uint8_t, 22>{0,  3,  6,  8,  11, 14, 17, 19, 21, 24, 28,
+                                               30, 32, 34, 36, 38, 40, 43, 46, 49, 52, 55}}};
 } // namespace ioj
