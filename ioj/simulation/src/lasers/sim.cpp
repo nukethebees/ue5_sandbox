@@ -2,6 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/parallel_for.h>
+#include <ioj/require.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
@@ -18,6 +19,7 @@
 #include <cstdint>
 #include <numbers>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace ioj::sim::lasers {
@@ -200,18 +202,26 @@ void Sim::handle_collisions(ActionInputs const inputs) {
             &inputs.tables, trace_locations, ends.const_view(), hits);
     });
 
-    auto const trace_hits{hit_storage.const_view()};
+    auto const trace_hits{std::as_const(hit_storage).view()};
     auto const hit_entities{trace_hits.entities()};
-    auto const hit_locations{trace_hits.locations().resolve()};
+    auto const hit_locations{trace_hits.locations()};
     auto const valid_hits{std::ranges::count_if(hit_entities, &EntityId::is_valid)};
     auto const damage{
         inputs.damage_queue.append_uninitialised(static_cast<std::size_t>(valid_hits))};
-    auto const hit_count{damage.size()};
     auto const recipients{damage.damaged_entities()};
     auto const amounts{damage.damage_amounts()};
     auto const instigators{damage.instigators()};
+
+    auto const hit_count{damage.size()};
+    auto& impacts{inputs.impacts};
+    require(hit_count <= impacts.max_size() - impacts.size(), "Laser impact storage exhausted");
+    impacts.reserve(impacts.size() + hit_count);
+    auto const batch{impacts.unchecked_add_uninitialised(hit_count)};
+    auto const impact_locations{batch.locations()};
+    auto const directions{batch.emission_directions()};
+    auto const impact_sources{batch.sources()};
+
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
-    inputs.impacts.reserve(inputs.impacts.num() + hit_count);
     auto const damages{instances.damages()};
     auto const instigator_ids{instances.instigator_ids()};
     auto const sources{instances.sources()};
@@ -233,15 +243,16 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         recipients[output] = hit_entities[element];
         amounts[output] = damages[element];
         instigators[output] = instigator_ids[element];
-        ++output;
 
         auto const velocity{vector_at(velocities, laser_index)};
         auto const length_squared{size_squared(velocity)};
         auto const emission_direction{length_squared < safe_normal_tolerance
                                           ? Vector3f{0.f, 0.f, -1.f}
                                           : velocity * (-1.f / std::sqrt(length_squared))};
-        auto const hit_location{hit_locations[laser_index]};
-        inputs.impacts.add(hit_location, emission_direction, sources[element]);
+        set_vector(impact_locations, output, vector_at(hit_locations, laser_index));
+        set_vector(directions, output, emission_direction);
+        impact_sources[output] = sources[element];
+        ++output;
     }
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {

@@ -2,6 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/frame_array.h>
+#include <ioj/require.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -21,6 +22,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -184,12 +186,14 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
         auto const tick_period{static_cast<float>(clock_.tick_period())};
         advance_tick(tick_period);
 
-        frame_events_.ticks.push_back(
-            {frame_events_.deaths.num(),
-             frame_events_.laser_impacts.num(),
-             frame_events_.capital_changes.num(),
-             frame_events_.turret_changes.num(),
-             static_cast<std::uint32_t>(frame_events_.explosions.size())});
+        auto const explosions{frame_events_.explosions.size()};
+        require(explosions <= std::numeric_limits<std::uint32_t>::max(),
+                "Explosion event count overflow");
+        frame_events_.ticks.push_back({frame_events_.deaths.size(),
+                                       frame_events_.laser_impacts.size(),
+                                       frame_events_.capital_changes.size(),
+                                       frame_events_.turret_changes.size(),
+                                       static_cast<std::uint32_t>(explosions)});
         profiling::mark_frame("Simulation");
         result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
         if (state_ != LevelState::Running) {

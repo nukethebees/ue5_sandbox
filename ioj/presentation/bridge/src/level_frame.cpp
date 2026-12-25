@@ -25,13 +25,13 @@ auto bounds_view(auto const& view) -> presentation::world_aabbs::ConstView {
 }
 
 auto instance_changes(sim::EntityFrameChanges const& events) -> presentation::InstanceChanges {
-    auto const view{events.const_view().resolve()};
+    auto const view{events.view()};
     return {view.kinds(), view.ids(), view.locations(), view.rotations(), view.teams()};
 }
 
 auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::FrameEvents {
-    auto const deaths{events.deaths.const_view().resolve()};
-    auto const impacts{events.laser_impacts.const_view().resolve()};
+    auto const deaths{events.deaths.view()};
+    auto const impacts{events.laser_impacts.view()};
     return {
         events.base_tick,
         events.ticks,
