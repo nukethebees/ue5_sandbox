@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/memory/virtual_region.h"
+#include "ioj/quaternion.h"
 #include "ioj/require.h"
 
 #include <algorithm>
@@ -21,6 +22,21 @@ struct Quaternion4fs {
     struct View {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
+
+        auto operator[](std::uint32_t index) const noexcept -> Quaternion4f {
+            assert((index < size_));
+            return Quaternion4f{xs_[index], ys_[index], zs_[index], ws_[index]};
+        }
+
+        auto set(std::uint32_t index, Quaternion4f value) const noexcept -> void
+            requires (!ReadOnly)
+        {
+            assert((index < size_));
+            xs_[index] = value.x();
+            ys_[index] = value.y();
+            zs_[index] = value.z();
+            ws_[index] = value.w();
+        }
 
         auto size() const noexcept -> std::uint32_t { return size_; }
 

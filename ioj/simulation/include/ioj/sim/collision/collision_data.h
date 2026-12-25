@@ -96,6 +96,20 @@ struct CellCoords {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
 
+        auto operator[](std::uint32_t index) const noexcept -> CellCoord {
+            assert((index < size_));
+            return CellCoord{xs_[index], ys_[index], zs_[index]};
+        }
+
+        auto set(std::uint32_t index, CellCoord value) const noexcept -> void
+            requires (!ReadOnly)
+        {
+            assert((index < size_));
+            xs_[index] = value.x();
+            ys_[index] = value.y();
+            zs_[index] = value.z();
+        }
+
         auto size() const noexcept -> std::uint32_t { return size_; }
 
         auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {

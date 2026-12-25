@@ -5,6 +5,7 @@
 
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
+#include "ioj/rotator_types.h"
 
 #include <algorithm>
 #include <cassert>
@@ -21,6 +22,20 @@ struct Rotators3f {
     struct View {
         template <typename T>
         using Col = std::conditional_t<ReadOnly, T const, T>;
+
+        auto operator[](std::uint32_t index) const noexcept -> Rotator3f {
+            assert((index < size_));
+            return Rotator3f{pitches_[index], yaws_[index], rolls_[index]};
+        }
+
+        auto set(std::uint32_t index, Rotator3f value) const noexcept -> void
+            requires (!ReadOnly)
+        {
+            assert((index < size_));
+            pitches_[index] = value.pitch;
+            yaws_[index] = value.yaw;
+            rolls_[index] = value.roll;
+        }
 
         auto size() const noexcept -> std::uint32_t { return size_; }
 
