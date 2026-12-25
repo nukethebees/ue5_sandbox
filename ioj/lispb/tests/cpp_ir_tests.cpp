@@ -150,6 +150,28 @@ TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
     EXPECT_FALSE(output->contains("#include <cstddef>"));
 }
 
+TEST_F(CppIRTest, RendersAliasTemplateWithParameterAndTargetDependencies) {
+    auto const& standard{types.standard_types()};
+    auto const parameters{ir.template_declaration({
+        ir.type_template_parameter(strings.intern("T")),
+        ir.value_template_parameter(standard.size_t, strings.intern("N")),
+    })};
+    auto const target{
+        ir.template_type(standard.array, {ir.type_reference(types.named("T")), ir.named("N")})};
+    auto const alias{ir.using_declaration(strings.intern("Buffer"), target, parameters)};
+
+    CppRenderer renderer{ir, diagnostics};
+    auto const output{renderer.render({.nodes = {ir.include_dependencies(), alias}})};
+    ASSERT_TRUE(output);
+    test_support::expect_contains_all(
+        *output,
+        {
+            "#include <array>",
+            "#include <cstddef>",
+            "template <typename T, std::size_t N>\nusing Buffer = std::array<T, N>;",
+        });
+}
+
 TEST_F(CppIRTest, RendersAndTraversesIfElseBranches) {
     auto const item{types.named("data::Item", NameOrigin::global)};
     auto const local{ir.variable("int", "data")};
