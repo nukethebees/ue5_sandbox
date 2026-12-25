@@ -28,11 +28,17 @@ auto fields(Component& component) -> std::span<float, 10> {
     return component.values;
 }
 
+template <typename T>
+auto row_value(std::size_t const row) -> T {
+    T value{};
+    std::ranges::fill(fields(value), static_cast<float>(row));
+    return value;
+}
+
 template <typename T, typename Container, std::size_t columns>
 void populate(std::span<Container, columns> arrays, std::size_t const count) {
     for (std::size_t row{}; row < count; ++row) {
-        T value{};
-        std::ranges::fill(fields(value), static_cast<float>(row));
+        auto const value{row_value<T>(row)};
         for (auto& array : arrays) {
             array.push_back(value);
         }
@@ -50,14 +56,14 @@ void report_throughput(benchmark::State& state,
 
 template <typename T, typename Container, std::size_t columns, bool reserve>
 void growth(benchmark::State& state) {
-    auto const count{static_cast<std::size_t>(state.range(0))};
+    auto const count{static_cast<std::uint32_t>(state.range(0))};
     std::size_t capacity{};
     for (auto iteration : state) {
         static_cast<void>(iteration);
         std::array<Container, columns> arrays;
         if constexpr (reserve) {
             for (auto& array : arrays) {
-                array.reserve(static_cast<typename Container::size_type>(count));
+                array.reserve(count);
             }
         }
 
@@ -71,65 +77,62 @@ void growth(benchmark::State& state) {
     report_throughput<T>(state, count * columns);
 }
 
-enum class Operation { Append, Reserve, Destroy };
-
-template <typename T, typename Container, Operation operation>
-void isolated(benchmark::State& state) {
-    auto const count{static_cast<std::size_t>(state.range(0))};
+template <typename T>
+auto batch_size(std::size_t const count) -> std::size_t {
     // Amortize timer transitions for small operations, keeping large buffers separate.
-    auto const batch_size{std::clamp<std::size_t>((8 * 1024 * 1024) / (count * sizeof(T)), 1, 64)};
-    std::vector<Container> batch;
-    batch.reserve(batch_size);
-    std::size_t capacity{};
-    while (state.KeepRunningBatch(static_cast<benchmark::IterationCount>(batch_size))) {
-        state.PauseTiming();
-        batch.resize(batch_size);
-        if constexpr (operation != Operation::Reserve) {
-            for (auto& array : batch) {
-                array.reserve(static_cast<typename Container::size_type>(count));
-                if constexpr (operation == Operation::Destroy) {
-                    populate<T>(std::span<Container, 1>{&array, 1}, count);
-                }
-            }
+    return std::clamp<std::size_t>((8 * 1024 * 1024) / (count * sizeof(T)), 1, 64);
+}
 
-            if constexpr (operation == Operation::Destroy) {
-                capacity = batch.front().capacity();
-            }
+template <typename T, typename Container>
+void reserve(benchmark::State& state) {
+    auto const count{static_cast<std::uint32_t>(state.range(0))};
+    auto const size{batch_size<T>(count)};
+    std::vector<Container> batch(size);
+    std::size_t capacity{};
+    while (state.KeepRunningBatch(static_cast<benchmark::IterationCount>(size))) {
+        for (auto& array : batch) {
+            array.reserve(count);
         }
 
         benchmark::DoNotOptimize(batch.data());
-        benchmark::ClobberMemory();
+        state.PauseTiming();
+        capacity = batch.front().capacity();
+        batch.clear();
+        batch.resize(size);
         state.ResumeTiming();
-        if constexpr (operation == Operation::Destroy) {
-            batch.clear();
-        } else {
-            for (auto& array : batch) {
-                if constexpr (operation == Operation::Reserve) {
-                    array.reserve(static_cast<typename Container::size_type>(count));
-                } else {
-                    populate<T>(std::span<Container, 1>{&array, 1}, count);
-                }
-            }
-
-            benchmark::ClobberMemory();
-            state.PauseTiming();
-            capacity = batch.front().capacity();
-            batch.clear();
-            state.ResumeTiming();
-        }
     }
 
     state.counters["capacity_per_column"] = static_cast<double>(capacity);
-    if constexpr (operation == Operation::Append) {
-        report_throughput<T>(state, count);
+}
+
+template <typename T, typename Container>
+void destroy(benchmark::State& state) {
+    auto const count{static_cast<std::uint32_t>(state.range(0))};
+    auto const size{batch_size<T>(count)};
+    std::vector<Container> batch;
+    std::size_t capacity{};
+    while (state.KeepRunningBatch(static_cast<benchmark::IterationCount>(size))) {
+        state.PauseTiming();
+        batch.resize(size);
+        for (auto& array : batch) {
+            array.reserve(count);
+            populate<T>(std::span<Container, 1>{&array, 1}, count);
+        }
+
+        capacity = batch.front().capacity();
+        benchmark::DoNotOptimize(batch.data());
+        state.ResumeTiming();
+        batch.clear();
     }
+
+    state.counters["capacity_per_column"] = static_cast<double>(capacity);
 }
 
 template <typename T, typename Container, bool write>
 void sequential(benchmark::State& state) {
-    auto const count{static_cast<std::size_t>(state.range(0))};
+    auto const count{static_cast<std::uint32_t>(state.range(0))};
     Container array;
-    array.reserve(static_cast<typename Container::size_type>(count));
+    array.reserve(count);
     populate<T>(std::span<Container, 1>{&array, 1}, count);
     benchmark::DoNotOptimize(array.data());
 
@@ -186,11 +189,10 @@ void register_cases(std::string const& name) {
     for (auto const count : counts) {
         add("incremental", 1, count, growth<T, Container, 1, false>);
         add("reserved", 1, count, growth<T, Container, 1, true>);
-        add("preallocated_append", 1, count, isolated<T, Container, Operation::Append>);
-        add("reserve", 1, count, isolated<T, Container, Operation::Reserve>);
+        add("reserve", 1, count, reserve<T, Container>);
         // Limit untimed population to about 32 MiB per repetition or one large array.
         auto const iterations{std::max<std::size_t>(1, (32 * 1024 * 1024) / (count * sizeof(T)))};
-        add("destroy", 1, count, isolated<T, Container, Operation::Destroy>)
+        add("destroy", 1, count, destroy<T, Container>)
             ->Iterations(static_cast<benchmark::IterationCount>(iterations));
         add("read", 1, count, sequential<T, Container, false>);
         add("read_write", 1, count, sequential<T, Container, true>);
@@ -219,7 +221,7 @@ template <typename T>
 void assign_rows(std::span<T> values) {
     auto const count{values.size()};
     for (std::size_t row{}; row < count; ++row) {
-        std::ranges::fill(fields(values[row]), static_cast<float>(row));
+        values[row] = row_value<T>(row);
     }
 }
 
@@ -228,8 +230,7 @@ void append_rows(Container& array, std::uint32_t const count, std::span<T const>
     using enum BulkOperation;
     if constexpr (operation == Calculated || operation == UncheckedCalculated) {
         for (std::size_t row{}; row < count; ++row) {
-            T value{};
-            std::ranges::fill(fields(value), static_cast<float>(row));
+            auto const value{row_value<T>(row)};
             if constexpr (operation == Calculated) {
                 array.push_back(value);
             } else {
@@ -277,13 +278,12 @@ void bulk(benchmark::State& state, bool const resident) {
     }
 
     auto const bytes{count * sizeof(T)};
-    auto const batch_size{std::clamp<std::size_t>((8 * 1024 * 1024) / bytes, 1, 64)};
+    auto const size{batch_size<T>(count)};
     std::vector<Container> batch;
-    batch.reserve(batch_size);
     std::size_t capacity{};
-    while (state.KeepRunningBatch(static_cast<benchmark::IterationCount>(batch_size))) {
+    while (state.KeepRunningBatch(static_cast<benchmark::IterationCount>(size))) {
         state.PauseTiming();
-        batch.resize(batch_size);
+        batch.resize(size);
         for (auto& array : batch) {
             array.reserve(count);
             if (resident) {
