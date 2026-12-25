@@ -52,7 +52,7 @@ class VirtualArray {
     auto empty() const noexcept -> bool { return size_ == 0; }
     auto capacity() const noexcept -> size_type { return capacity_; }
     auto max_size() const noexcept -> size_type {
-        return element_capacity(region_.capacity_pages() * page_size());
+        return element_capacity(region_.capacity_pages() * os_page_size);
     }
 
     void reserve(size_type const count) noexcept {
@@ -103,7 +103,7 @@ class VirtualArray {
         require(count <= std::numeric_limits<std::size_t>::max() / sizeof(T),
                 "VirtualArray byte count overflows");
         auto const bytes{count * sizeof(T)};
-        auto const pages{1 + (bytes - 1) / page_size()};
+        auto const pages{1 + (bytes - 1) / os_page_size};
         require(std::in_range<VirtualRegion::PageCount>(pages),
                 "VirtualArray page count overflows");
 
@@ -112,15 +112,14 @@ class VirtualArray {
     }
 
     void grow(size_type const count) noexcept {
-        auto const page_bytes{page_size()};
-        require(count <= region_.capacity_pages() * page_bytes / sizeof(T),
+        require(count <= region_.capacity_pages() * os_page_size / sizeof(T),
                 "VirtualArray reservation exceeds the region");
 
         auto const bytes{count * sizeof(T)};
-        auto const pages{1 + (bytes - 1) / page_bytes};
+        auto const pages{1 + (bytes - 1) / os_page_size};
         require(region_.ensure_committed(pages), "Failed to commit VirtualArray pages");
 
-        capacity_ = element_capacity(pages * page_bytes);
+        capacity_ = element_capacity(pages * os_page_size);
     }
 
     void destroy_elements() noexcept {

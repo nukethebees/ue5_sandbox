@@ -9,14 +9,8 @@
 
 namespace ioj::memory {
 
-auto detail::query_page_size() noexcept -> std::size_t {
-    SYSTEM_INFO info{};
-    GetSystemInfo(&info);
-    return info.dwPageSize;
-}
-
 VirtualRegion::VirtualRegion() noexcept
-    : capacity_pages_{static_cast<PageCount>((1u << 30) / page_size())} {}
+    : capacity_pages_{static_cast<PageCount>((1u << 30) / os_page_size)} {}
 
 VirtualRegion::VirtualRegion(Positive<PageCount> const capacity) noexcept
     : capacity_pages_{capacity} {}
@@ -50,9 +44,8 @@ auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
         return false;
     }
 
-    auto const page_bytes{page_size()};
     if (base_ == nullptr) {
-        auto const reserved_bytes{capacity_pages_ * page_bytes};
+        auto const reserved_bytes{capacity_pages_ * os_page_size};
         auto* const reservation{VirtualAlloc(nullptr, reserved_bytes, MEM_RESERVE, PAGE_NOACCESS)};
         if (reservation == nullptr) {
             return false;
@@ -62,8 +55,8 @@ auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
         base_ = ::new (reservation) std::byte[reserved_bytes];
     }
 
-    auto* const start{base_ + committed_pages_ * page_bytes};
-    auto const bytes{(pages - committed_pages_) * page_bytes};
+    auto* const start{base_ + committed_pages_ * os_page_size};
+    auto const bytes{(pages - committed_pages_) * os_page_size};
     if (VirtualAlloc(start, bytes, MEM_COMMIT, PAGE_READWRITE) == nullptr) {
         return false;
     }

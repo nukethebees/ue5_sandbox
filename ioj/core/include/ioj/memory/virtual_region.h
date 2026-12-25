@@ -7,14 +7,7 @@
 
 namespace ioj::memory {
 
-namespace detail {
-auto query_page_size() noexcept -> std::size_t;
-}
-
-[[nodiscard]] inline auto page_size() noexcept -> std::size_t {
-    static auto const value{detail::query_page_size()};
-    return value;
-}
+inline constexpr std::size_t os_page_size{4096};
 
 class VirtualRegion {
   public:
