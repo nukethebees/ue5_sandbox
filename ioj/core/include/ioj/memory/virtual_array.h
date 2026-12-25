@@ -59,9 +59,10 @@ class VirtualArray {
         return element_capacity(region_.capacity_pages() * os_page_size);
     }
 
-    void reserve(size_type const count) noexcept {
-        if (count > capacity_) {
-            grow(count);
+    void reserve(size_type const element_count) noexcept {
+        if (element_count > capacity_) {
+            require(element_count <= max_size(), "VirtualArray reservation exceeded");
+            unchecked_grow(element_count);
         }
     }
 
@@ -69,8 +70,8 @@ class VirtualArray {
     auto emplace_back(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args...>) -> T& {
         auto const index{size_};
         if (index == capacity_) [[unlikely]] {
-            require(index < std::numeric_limits<size_type>::max(), "VirtualArray size overflows");
-            grow(index + 1);
+            require(index < max_size(), "VirtualArray capacity exhausted");
+            unchecked_grow(index + 1);
         }
 
         auto* const element{std::construct_at(data() + index, std::forward<Args>(args)...)};
@@ -159,35 +160,35 @@ class VirtualArray {
             std::min<std::size_t>(bytes / sizeof(T), std::numeric_limits<size_type>::max()));
     }
 
-    static auto required_pages(size_type const count) noexcept -> VirtualRegion::PageCount {
-        auto const bytes{count * sizeof(T)};
+    static auto required_pages(size_type const element_count) noexcept -> VirtualRegion::PageCount {
+        auto const bytes{element_count * sizeof(T)};
         return static_cast<VirtualRegion::PageCount>(1 + (bytes - 1) / os_page_size);
     }
 
-    static auto capacity_pages(Positive<size_type> const count) noexcept
+    static auto capacity_pages(Positive<size_type> const element_count) noexcept
         -> Positive<VirtualRegion::PageCount> {
         constexpr auto maximum{VirtualRegion::max_capacity_pages * os_page_size / sizeof(T)};
         if constexpr (maximum < std::numeric_limits<size_type>::max()) {
-            require(count <= maximum, "VirtualArray page count overflows");
+            require(element_count <= maximum, "VirtualArray page count overflows");
         }
 
-        return Positive<VirtualRegion::PageCount>::make(required_pages(count));
+        return Positive<VirtualRegion::PageCount>::make(required_pages(element_count));
     }
 
-    auto reserve_append(std::size_t const count) noexcept -> size_type {
-        require(count <= std::numeric_limits<size_type>::max() - size_,
-                "VirtualArray size overflows");
+    auto reserve_append(std::size_t const additional_count) noexcept -> size_type {
+        if (additional_count > capacity_ - size_) [[unlikely]] {
+            require(additional_count <= max_size() - size_, "VirtualArray reservation exceeded");
+            unchecked_grow(size_ + static_cast<size_type>(additional_count));
+        }
 
-        auto const final_size{size_ + static_cast<size_type>(count)};
-        reserve(final_size);
-        return final_size;
+        return size_ + static_cast<size_type>(additional_count);
     }
 
-    void grow(size_type const count) noexcept {
-        assert(count > capacity_);
-        require(count <= max_size(), "VirtualArray reservation exceeds the region");
+    void unchecked_grow(size_type const element_count) noexcept {
+        assert(element_count > capacity_);
+        assert(element_count <= max_size());
 
-        auto const pages{required_pages(count)};
+        auto const pages{required_pages(element_count)};
         require(region_.unchecked_ensure_committed(pages), "Failed to commit VirtualArray pages");
 
         capacity_ = element_capacity(region_.committed_pages() * os_page_size);
