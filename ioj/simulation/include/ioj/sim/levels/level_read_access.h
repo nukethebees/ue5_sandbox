@@ -38,7 +38,7 @@ class LevelReadAccess {
     auto fighters() const -> fighters::Sim const&;
     auto turrets() const -> turrets::Sim const&;
     auto lasers() const -> lasers::Sim const&;
-    auto missiles() const -> MissileEntities::CompactConstView;
+    auto missiles() const -> MissileEntities::View<true>;
     auto mine_ids() const -> std::span<EntityId const>;
     auto player() const -> player::Sim const*;
     auto frame_events() const -> SimulationFrameEvents const&;

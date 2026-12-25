@@ -17,6 +17,7 @@
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/turrets/phase_interface.h>
+#include <ioj/vectors3f.h>
 
 #include <algorithm>
 #include <cassert>
@@ -267,18 +268,24 @@ void LevelSim::advance_tick(float const tick_period) {
                 auto const fighter_ids{fighters.entity_ids()};
                 auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
                 auto const shared_rows{entity_tables_.rows(EntityType::Fighter)};
-                Vectors3f fighter_locations{phase_memory};
-                fighter_locations.set_num(fighters.num());
-                auto const local_locations{fighter_locations.view().resolve()};
-                auto const fighter_count{fighters.num()};
+                auto const fighter_count{fighters.size()};
+                FrameArray<float> xs{&phase_memory};
+                FrameArray<float> ys{&phase_memory};
+                FrameArray<float> zs{&phase_memory};
+                xs.set_num(fighter_count);
+                ys.set_num(fighter_count);
+                zs.set_num(fighter_count);
+                Vectors3f::View<false> const local_locations{
+                    fighter_count, xs.data(), ys.data(), zs.data()};
                 for (std::uint32_t row{}; row < fighter_count; ++row) {
-                    local_locations.set(row,
-                                        shared_locations[shared_rows[fighter_ids[row].index()]]);
+                    set_vector(local_locations,
+                               row,
+                               vector_at(shared_locations, shared_rows[fighter_ids[row].index()]));
                 }
 
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
-                    .locations = fighter_locations.const_view().resolve(),
+                    .locations = {fighter_count, xs.data(), ys.data(), zs.data()},
                     .clock = clock_,
                     .task_manager = task_manager_,
                     .collision_radius = spatial_queries_.entity_type_radius(EntityType::Fighter),
