@@ -1,6 +1,5 @@
 #pragma once
 
-#include <ioj/column_math.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -29,11 +28,11 @@ inline auto observe_entity(LevelSim const& simulation, EntityId id)
     if (row == EntityTables::missing_row) {
         return {};
     }
-    EntityObservation result{.location = vector_at(tables.locations(type), row),
+    EntityObservation result{.location = tables.locations(type)[row],
                              .team = is_team_agent(type) ? tables.teams()[id] : Team::White,
                              .health = is_health_bearing(type) ? tables.healths()[id] : Health{1}};
     if (is_moving(type)) {
-        result.velocity = vector_at(tables.motion(type).velocities(), row);
+        result.velocity = tables.motion(type).velocities()[row];
     }
     return result;
 }

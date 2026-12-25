@@ -1,5 +1,4 @@
 #include "support/simulation_test_support.h"
-#include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -57,11 +56,7 @@ auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
     auto const& tables{simulation.entity_tables()};
     auto const orientations{tables.orientations(EntityType::Fighter)};
     auto const row{tables.rows(EntityType::Fighter)[id.index()]};
-    return rotate_vector(Quaternion4f{orientations.xs()[row],
-                                      orientations.ys()[row],
-                                      orientations.zs()[row],
-                                      orientations.ws()[row]},
-                         Vector3f{1, 0, 0});
+    return rotate_vector(orientations[row], Vector3f{1, 0, 0});
 }
 
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
@@ -92,7 +87,7 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.size(), 1u);
-    auto const position{vector_at(simulation.entity_tables().locations(EntityType::Fighter), 0)};
+    auto const position{simulation.entity_tables().locations(EntityType::Fighter)[0]};
     EXPECT_NEAR(position.x(), 0.f, 0.01f);
     EXPECT_NEAR(position.y(), 100.f, 0.01f);
     EXPECT_NEAR(position.z(), 100.f, 0.01f);

@@ -1,5 +1,4 @@
 #include "../support/collision_agent_storage.h"
-#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_data.h>
@@ -107,8 +106,8 @@ auto run_traces(TraceFixture const& fixture,
     auto const start_rows{trace_starts.unchecked_add_uninitialised(count)};
     auto const end_rows{trace_ends.unchecked_add_uninitialised(count)};
     for (std::uint32_t i{}; i < count; ++i) {
-        set_vector(start_rows, i, starts[i]);
-        set_vector(end_rows, i, ends[i]);
+        start_rows.set(i, starts[i]);
+        end_rows.set(i, ends[i]);
     }
 
     TraceHits hits{count, 0};
@@ -185,8 +184,7 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
         }
 
         ASSERT_EQ(fixture.handles[trace_case.expected_entity_index], entities[i]);
-        EXPECT_LE(size(trace_case.expected_location - vector_at(locations, i)),
-                  hit_location_tolerance);
+        EXPECT_LE(size(trace_case.expected_location - locations[i]), hit_location_tolerance);
     }
 }
 }
@@ -210,11 +208,11 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     ASSERT_EQ(rotated.handles.front(), rotated_hits.entities()[0])
         << "Trace finds rotated box in its new grid cell";
     EXPECT_FALSE(rotated_hits.entities()[1].is_valid()) << "Trace misses old unrotated box";
-    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - vector_at(rotated_hits.locations(), 0)), 0.001f)
+    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - rotated_hits.locations()[0]), 0.001f)
         << "Rotated box has swapped extents";
     auto const swept{run_traces(rotated, rotated_starts, rotated_ends, Vector3f{{2.f, 2.f, 2.f}})};
     ASSERT_EQ(rotated.handles.front(), swept.entities()[0]) << "Sweep hits the rotated box";
-    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - vector_at(swept.locations(), 0)), 0.001f)
+    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.locations()[0]), 0.001f)
         << "Sweep expands rotated world bounds";
 
     rotated.owners.orient(rotated.handles.front(), {});
@@ -278,7 +276,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
             << "Mixed entity-type trace resolves its entity";
         auto const world_centre{mixed_locations[i] + local_centres[i]};
         auto const expected_type_contact{world_centre - Vector3f{{0.f, half_extents[i].y(), 0.f}}};
-        EXPECT_LE(size(expected_type_contact - vector_at(contacts, i)), hit_location_tolerance)
+        EXPECT_LE(size(expected_type_contact - contacts[i]), hit_location_tolerance)
             << "Mixed entity-type trace applies its AABB row";
     }
 }
@@ -606,8 +604,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridSweepSkipsFighter) {
     std::array const ends{Vector3f{200.f, 0.f, 0.f}};
     auto const hits{run_traces(fixture, starts, ends, Vector3f{20.f, 20.f, 20.f})};
     ASSERT_EQ(fixture.handles[1], hits.entities()[0]);
-    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - vector_at(hits.locations(), 0)),
-              hit_location_tolerance);
+    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - hits.locations()[0]), hit_location_tolerance);
 }
 
 }

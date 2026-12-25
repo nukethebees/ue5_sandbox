@@ -1,4 +1,3 @@
-#include <ioj/column_math.h>
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/presentation/entity_overlay_team_colours.h>
@@ -66,7 +65,7 @@ class EntityOverlaySource : public testing::Test {
     void add_entity(EntityInput const input) {
         auto const index{entities_.positions.size()};
         entities_.positions.reserve(index + 1);
-        set_vector(entities_.positions.unchecked_add_uninitialised(), 0, input.position);
+        entities_.positions.unchecked_add_uninitialised().set(0, input.position);
         entities_.healths.push_back(input.health);
         entities_.entity_ids.emplace_back(index, input.type);
         entities_.teams.push_back(input.team);
@@ -165,7 +164,7 @@ TEST_F(EntityOverlaySource, RetainsAndSwitchesWithHysteresis) {
     SoftTargetState state;
     auto markers{state.advance(make_view(entities_), retained, {{}, duration, duration})};
     EXPECT_EQ(state.current_target(), retained.id);
-    EXPECT_EQ(markers[0].location, vector_at(entities_.positions.view(), 1));
+    EXPECT_EQ(markers[0].location, entities_.positions.view()[1]);
 
     entities_.positions.view().ys()[0] = 50.0f;
     auto const switched{select_target(entity_id(1))};

@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_aabbs.h>
@@ -29,14 +28,11 @@ struct CollisionAgentStorage {
         auto const type{id.entity_type()};
         auto const row{entity_tables.rows(type)[id.index()]};
         auto const orientations{entity_tables.orientations(type)};
-        orientations.xs()[row] = q.x();
-        orientations.ys()[row] = q.y();
-        orientations.zs()[row] = q.z();
-        orientations.ws()[row] = q.w();
+        orientations.set(row, q);
     }
     void set_location(EntityId id, Vector3f location) {
         auto const type{id.entity_type()};
-        set_vector(entity_tables.locations(type), entity_tables.rows(type)[id.index()], location);
+        entity_tables.locations(type).set(entity_tables.rows(type)[id.index()], location);
     }
 
     void refresh(SpatialQueryManager& queries) const {
