@@ -294,7 +294,9 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
             RETURN_IF_ERROR(analyze_enum_array(form));
             break;
         case LanguageKeyword::FloatingPoint:
-            RETURN_IF_ERROR(analyze_floating_point(*declared_type, form));
+            assert(declared_type->floating_point_scalar().value() ==
+                   graph.floating_point_base_types_.size());
+            RETURN_IF_ERROR(analyze_floating_point(form));
             break;
         case LanguageKeyword::IntegerScalar:
             RETURN_IF_ERROR(analyze_integer_scalar(*declared_type, form));

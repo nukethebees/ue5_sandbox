@@ -80,7 +80,7 @@ class Interpreter {
     auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
     auto analyze_integer_code(FormId form) -> ErrorOr<NamedCode>;
     auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
-    auto analyze_floating_point(TypeId type, FormId form) -> DiagnosticId;
+    auto analyze_floating_point(FormId form) -> DiagnosticId;
 
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;

@@ -1,7 +1,6 @@
 #include "interpreter.h"
 #include "property.h"
 #include "semantic_columns.h"
-#include <ioj/require.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/enums.h>
@@ -769,7 +768,7 @@ auto Interpreter::analyze_integer_scalar(TypeId type, FormId form) -> Diagnostic
     return {};
 }
 
-auto Interpreter::analyze_floating_point(TypeId type, FormId form) -> DiagnosticId {
+auto Interpreter::analyze_floating_point(FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::optional<P> value;
@@ -794,10 +793,7 @@ auto Interpreter::analyze_floating_point(TypeId type, FormId form) -> Diagnostic
 
     auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
                                                  : FloatingPointFormat::Ieee754Binary64};
-    auto& bases{graph.floating_point_base_types_};
-    ioj::require(type.floating_point_scalar().value() == bases.size(),
-                 "Floating-point scalars must be built in registration order");
-    bases.push_back(TypeId::make_floating_point(base));
+    graph.floating_point_base_types_.push_back(TypeId::make_floating_point(base));
     return {};
 }
 
