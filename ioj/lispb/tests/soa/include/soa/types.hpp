@@ -23,18 +23,17 @@ namespace ioj::soa_fixture {
 struct Counts {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>>
-            count() const noexcept {
-            return {count_, size_};
-        }
+        std::span<Col<std::uint32_t>> count() const noexcept { return {count_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, std::uint32_t const, std::uint32_t>* count_;
+        Col<std::uint32_t>* count_;
     };
     Counts(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -190,17 +189,17 @@ struct Envelope {
 struct PairRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, Pair const, Pair>> pairs() const noexcept {
-            return {pairs_, size_};
-        }
+        std::span<Col<Pair>> pairs() const noexcept { return {pairs_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, Pair const, Pair>* pairs_;
+        Col<Pair>* pairs_;
     };
     PairRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -344,25 +343,21 @@ struct PairRows {
 struct Vectors {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> xs() const noexcept {
-            return {xs_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> ys() const noexcept {
-            return {ys_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> zs() const noexcept {
-            return {zs_, size_};
-        }
+        std::span<Col<float>> xs() const noexcept { return {xs_, size_}; }
+        std::span<Col<float>> ys() const noexcept { return {ys_, size_}; }
+        std::span<Col<float>> zs() const noexcept { return {zs_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* xs_;
-        std::conditional_t<ReadOnly, float const, float>* ys_;
-        std::conditional_t<ReadOnly, float const, float>* zs_;
+        Col<float>* xs_;
+        Col<float>* ys_;
+        Col<float>* zs_;
     };
     Vectors(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -510,21 +505,19 @@ struct Vectors {
 struct OddPairs {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, OddBytes const, OddBytes>> first() const noexcept {
-            return {first_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, OddBytes const, OddBytes>> second() const noexcept {
-            return {second_, size_};
-        }
+        std::span<Col<OddBytes>> first() const noexcept { return {first_, size_}; }
+        std::span<Col<OddBytes>> second() const noexcept { return {second_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, OddBytes const, OddBytes>* first_;
-        std::conditional_t<ReadOnly, OddBytes const, OddBytes>* second_;
+        Col<OddBytes>* first_;
+        Col<OddBytes>* second_;
     };
     OddPairs(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -670,6 +663,8 @@ struct OddPairs {
 struct VectorGroups {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
@@ -683,12 +678,12 @@ struct VectorGroups {
             return {size_, ends_xs_, ends_ys_, ends_zs_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* starts_xs_;
-        std::conditional_t<ReadOnly, float const, float>* starts_ys_;
-        std::conditional_t<ReadOnly, float const, float>* starts_zs_;
-        std::conditional_t<ReadOnly, float const, float>* ends_xs_;
-        std::conditional_t<ReadOnly, float const, float>* ends_ys_;
-        std::conditional_t<ReadOnly, float const, float>* ends_zs_;
+        Col<float>* starts_xs_;
+        Col<float>* starts_ys_;
+        Col<float>* starts_zs_;
+        Col<float>* ends_xs_;
+        Col<float>* ends_ys_;
+        Col<float>* ends_zs_;
     };
     VectorGroups(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -838,16 +833,15 @@ struct VectorGroups {
 struct SingleRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>>
-            values() const noexcept {
-            return {values_, size_};
-        }
+        std::span<Col<std::int32_t>> values() const noexcept { return {values_, size_}; }
         Vectors::View<ReadOnly> positions() const noexcept {
             return {size_, positions_xs_, positions_ys_, positions_zs_};
         }
@@ -855,13 +849,13 @@ struct SingleRows {
             return {size_, velocities_xs_, velocities_ys_, velocities_zs_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, std::int32_t const, std::int32_t>* values_;
-        std::conditional_t<ReadOnly, float const, float>* positions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* positions_ys_;
-        std::conditional_t<ReadOnly, float const, float>* positions_zs_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_xs_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_ys_;
-        std::conditional_t<ReadOnly, float const, float>* velocities_zs_;
+        Col<std::int32_t>* values_;
+        Col<float>* positions_xs_;
+        Col<float>* positions_ys_;
+        Col<float>* positions_zs_;
+        Col<float>* velocities_xs_;
+        Col<float>* velocities_ys_;
+        Col<float>* velocities_zs_;
     };
     SingleRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -1013,21 +1007,17 @@ struct SingleRows {
 struct SingleAlignmentRows {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>>
-            bytes() const noexcept {
-            return {bytes_, size_};
-        }
+        std::span<Col<std::uint8_t>> bytes() const noexcept { return {bytes_, size_}; }
         OddPairs::View<ReadOnly> odd() const noexcept { return {size_, odd_first_, odd_second_}; }
-        std::span<std::conditional_t<ReadOnly, Aligned32 const, Aligned32>>
-            aligned32() const noexcept {
-            return {aligned32_, size_};
-        }
+        std::span<Col<Aligned32>> aligned32() const noexcept { return {aligned32_, size_}; }
         VectorGroups::View<ReadOnly> nested() const noexcept {
             return {size_,
                     nested_starts_xs_,
@@ -1037,27 +1027,21 @@ struct SingleAlignmentRows {
                     nested_ends_ys_,
                     nested_ends_zs_};
         }
-        std::span<std::conditional_t<ReadOnly, Aligned64 const, Aligned64>>
-            aligned64() const noexcept {
-            return {aligned64_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, Aligned256 const, Aligned256>>
-            aligned256() const noexcept {
-            return {aligned256_, size_};
-        }
+        std::span<Col<Aligned64>> aligned64() const noexcept { return {aligned64_, size_}; }
+        std::span<Col<Aligned256>> aligned256() const noexcept { return {aligned256_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, std::uint8_t const, std::uint8_t>* bytes_;
-        std::conditional_t<ReadOnly, OddBytes const, OddBytes>* odd_first_;
-        std::conditional_t<ReadOnly, OddBytes const, OddBytes>* odd_second_;
-        std::conditional_t<ReadOnly, Aligned32 const, Aligned32>* aligned32_;
-        std::conditional_t<ReadOnly, float const, float>* nested_starts_xs_;
-        std::conditional_t<ReadOnly, float const, float>* nested_starts_ys_;
-        std::conditional_t<ReadOnly, float const, float>* nested_starts_zs_;
-        std::conditional_t<ReadOnly, float const, float>* nested_ends_xs_;
-        std::conditional_t<ReadOnly, float const, float>* nested_ends_ys_;
-        std::conditional_t<ReadOnly, float const, float>* nested_ends_zs_;
-        std::conditional_t<ReadOnly, Aligned64 const, Aligned64>* aligned64_;
-        std::conditional_t<ReadOnly, Aligned256 const, Aligned256>* aligned256_;
+        Col<std::uint8_t>* bytes_;
+        Col<OddBytes>* odd_first_;
+        Col<OddBytes>* odd_second_;
+        Col<Aligned32>* aligned32_;
+        Col<float>* nested_starts_xs_;
+        Col<float>* nested_starts_ys_;
+        Col<float>* nested_starts_zs_;
+        Col<float>* nested_ends_xs_;
+        Col<float>* nested_ends_ys_;
+        Col<float>* nested_ends_zs_;
+        Col<Aligned64>* aligned64_;
+        Col<Aligned256>* aligned256_;
     };
     SingleAlignmentRows(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -1222,21 +1206,19 @@ struct ApiPair {
 struct ApiCoordinates {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> xs() const noexcept {
-            return {xs_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> ys() const noexcept {
-            return {ys_, size_};
-        }
+        std::span<Col<float>> xs() const noexcept { return {xs_, size_}; }
+        std::span<Col<float>> ys() const noexcept { return {ys_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* xs_;
-        std::conditional_t<ReadOnly, float const, float>* ys_;
+        Col<float>* xs_;
+        Col<float>* ys_;
     };
     ApiCoordinates(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -1382,22 +1364,22 @@ struct ApiCoordinates {
 struct ApiOwner {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> values() const noexcept {
-            return {values_, size_};
-        }
+        std::span<Col<float>> values() const noexcept { return {values_, size_}; }
         ApiCoordinates::View<ReadOnly> positions() const noexcept {
             return {size_, positions_xs_, positions_ys_};
         }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* values_;
-        std::conditional_t<ReadOnly, float const, float>* positions_xs_;
-        std::conditional_t<ReadOnly, float const, float>* positions_ys_;
+        Col<float>* values_;
+        Col<float>* positions_xs_;
+        Col<float>* positions_ys_;
     };
     ApiOwner(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -1544,21 +1526,19 @@ struct ApiOwner {
 struct EquivalentOwner {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> xs() const noexcept {
-            return {xs_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> ys() const noexcept {
-            return {ys_, size_};
-        }
+        std::span<Col<float>> xs() const noexcept { return {xs_, size_}; }
+        std::span<Col<float>> ys() const noexcept { return {ys_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* xs_;
-        std::conditional_t<ReadOnly, float const, float>* ys_;
+        Col<float>* xs_;
+        Col<float>* ys_;
     };
     EquivalentOwner(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
@@ -1704,25 +1684,21 @@ struct EquivalentOwner {
 struct AccessorOwner {
     template <bool ReadOnly>
     struct View {
+        template <typename T>
+        using Col = std::conditional_t<ReadOnly, T const, T>;
         std::uint32_t size() const noexcept { return size_; }
         View slice(std::uint32_t first, std::uint32_t count) const noexcept {
             assert((first <= size_ && count <= size_ - first));
             auto const& [rows, ... columns]{*this};
             return {count, (columns + first)...};
         }
-        std::span<std::conditional_t<ReadOnly, float const, float>> horizontal() const noexcept {
-            return {horizontal_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> vertical() const noexcept {
-            return {vertical_, size_};
-        }
-        std::span<std::conditional_t<ReadOnly, float const, float>> depth() const noexcept {
-            return {depth_, size_};
-        }
+        std::span<Col<float>> horizontal() const noexcept { return {horizontal_, size_}; }
+        std::span<Col<float>> vertical() const noexcept { return {vertical_, size_}; }
+        std::span<Col<float>> depth() const noexcept { return {depth_, size_}; }
         std::uint32_t size_;
-        std::conditional_t<ReadOnly, float const, float>* horizontal_;
-        std::conditional_t<ReadOnly, float const, float>* vertical_;
-        std::conditional_t<ReadOnly, float const, float>* depth_;
+        Col<float>* horizontal_;
+        Col<float>* vertical_;
+        Col<float>* depth_;
     };
     AccessorOwner(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
         : max_size_{max_size}
