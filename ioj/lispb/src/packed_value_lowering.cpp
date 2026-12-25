@@ -53,16 +53,16 @@ class PackedEmitter : public CppIRBuilder {
         auto const bits{graph_.bit_width(type_)};
         auto const storage_type{std_types().integer(storage_bits(bits))};
         auto const invalid{record_invalid(type_)};
-        auto const descriptor{template_type(named_type("ioj::PackedStorage",
-                                                       NameOrigin::global,
-                                                       {store_text("ioj/packed_value.h")}),
-                                            {storage_type, intern_type(std::to_string(bits))})};
-        auto const initial{invalid ? "{" + std::to_string(*invalid) + "ULL}" : "{}"};
-        auto const storage{compose_type({{.type = descriptor}, {.text = text(initial)}})};
+        auto const descriptor{template_type(
+            named_type(
+                "ioj::PackedStorage", NameOrigin::global, {store_text("ioj/packed_value.h")}),
+            {type_reference(storage_type), literal(static_cast<int>(bits))})};
+        auto const storage{invalid ? init_list({literal(*invalid)}, descriptor)
+                                   : init_list({}, descriptor)};
         auto const base{template_type(named_type("ioj::PackedValueBase",
                                                  NameOrigin::global,
                                                  {store_text("ioj/packed_value.h")}),
-                                      {type(name_), storage})};
+                                      {type_reference(type(name_)), storage})};
 
         metadata_.push_back(using_declaration(text("Base"), base));
         metadata_.push_back(using_declaration(
@@ -281,15 +281,14 @@ class PackedEmitter : public CppIRBuilder {
         metadata_.push_back(constexpr_member(target, text(name), initializer));
     }
 
-    auto packed_field_type(CppTypeId decoded, std::uint32_t offset, std::string_view bits)
-        -> CppTypeId {
+    auto packed_field_type(CppTypeId decoded, std::uint32_t offset, Expr bits) -> CppTypeId {
         auto const packed{
             named_type("ioj::PackedField", NameOrigin::global, {store_text("ioj/packed_value.h")})};
         return template_type(packed,
-                             {type("storage_type"),
-                              decoded,
-                              intern_type(std::to_string(offset)),
-                              intern_type(bits)});
+                             {type_reference(type("storage_type")),
+                              type_reference(decoded),
+                              literal(static_cast<int>(offset)),
+                              bits});
     }
 
     void field_layout(std::string const& name,
@@ -325,8 +324,9 @@ class PackedEmitter : public CppIRBuilder {
                 {init_list({cast(decoded, integer(lower)), cast(decoded, integer(upper))})});
         }
 
-        auto const width{logical == type_ && !composite(type_.kind()) ? "storage.encoded_bits"
-                                                                      : std::to_string(bits)};
+        auto const width{logical == type_ && !composite(type_.kind())
+                             ? member_access(named("storage"), "encoded_bits")
+                             : literal(static_cast<int>(bits))};
         constant(name, packed_field_type(decoded, offset, width), initializer);
     }
 
@@ -645,8 +645,10 @@ class PackedEmitter : public CppIRBuilder {
                 return {};
             }
 
-            auto const descriptor{packed_field_type(
-                type("storage_type"), unused_offset, std::to_string(tag_offset - unused_offset))};
+            auto const descriptor{
+                packed_field_type(type("storage_type"),
+                                  unused_offset,
+                                  literal(static_cast<int>(tag_offset - unused_offset)))};
             auto const unused{
                 template_call(this->name("extract"), {type_reference(descriptor)}, {})};
             return binary(BinaryOperator::Equal, unused, literal(0));
