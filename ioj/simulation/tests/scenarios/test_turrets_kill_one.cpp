@@ -94,14 +94,14 @@ TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
     auto const ids{turrets.get_entities().entity_ids()};
     auto const blue{ids[0]};
     auto const red{ids[1]};
-    auto const blue_health{simulation.entity_tables().healths()[team_agent_index(blue)]};
-    auto const red_health{simulation.entity_tables().healths()[team_agent_index(red)]};
+    auto const blue_health{simulation.entity_tables().healths()[blue]};
+    auto const red_health{simulation.entity_tables().healths()[red]};
     simulation.start();
     simulation.advance(3.0);
 
     ASSERT_EQ(turrets.num_instances(), 2);
-    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(blue)], blue_health);
-    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(red)], red_health);
+    EXPECT_EQ(simulation.entity_tables().healths()[blue], blue_health);
+    EXPECT_EQ(simulation.entity_tables().healths()[red], red_health);
 }
 
 }

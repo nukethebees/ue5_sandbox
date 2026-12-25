@@ -4,6 +4,7 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
 
 #include <optional>
@@ -27,10 +28,10 @@ inline auto observe_entity(LevelSim const& simulation, EntityId id)
     if (row == EntityTables::missing_row) {
         return {};
     }
-    EntityObservation result{
-        .location = tables.locations(type)[row],
-        .team = is_team_agent(type) ? tables.teams()[team_agent_index(id)] : Team::White,
-        .health = is_team_agent(type) ? tables.healths()[team_agent_index(id)] : Health{1}};
+    EntityObservation result{.location = tables.locations(type)[row],
+                             .team = is_team_agent(type) ? tables.teams()[team_agent_index(id)]
+                                                         : Team::White,
+                             .health = is_health_bearing(type) ? tables.healths()[id] : Health{1}};
     if (is_moving(type)) {
         result.velocity = tables.motion(type).velocities()[row];
     }
