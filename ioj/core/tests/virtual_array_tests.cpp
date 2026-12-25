@@ -174,10 +174,10 @@ TEST(VirtualArrayTest, InsertsIntoReservedStorage) {
     }
 }
 
-TEST(VirtualArrayTest, AppendsZeroesAcrossPages) {
+TEST(VirtualArrayTest, AppendsZeroesAcrossCommitmentBoundaries) {
     FloatArray values;
     auto* const first{&values.emplace_back(9.0f)};
-    constexpr Size count{os_page_size / sizeof(float)};
+    constexpr Size count{commitment_granularity / sizeof(float)};
     auto const added{values.add_defaulted(count)};
     ASSERT_EQ(values.size(), count + 1);
     EXPECT_EQ(values.capacity(), 2 * count);
@@ -190,10 +190,10 @@ TEST(VirtualArrayTest, AppendsZeroesAcrossPages) {
     }
 }
 
-TEST(VirtualArrayTest, AssignsUninitialisedElementsAndCopiesSpansAcrossPages) {
+TEST(VirtualArrayTest, AssignsUninitialisedElementsAndCopiesSpansAcrossCommitmentBoundaries) {
     using Element = std::array<Size, 3>;
-    constexpr Size count{os_page_size / sizeof(Element)};
-    static_assert(os_page_size % sizeof(Element) != 0);
+    constexpr Size count{commitment_granularity / sizeof(Element)};
+    static_assert(commitment_granularity % sizeof(Element) != 0);
     VirtualArray<Element> values;
     std::array<Element, 2> const source{Element{1, 2, 3}, Element{4, 5, 6}};
     values.push_back(source);
@@ -206,11 +206,11 @@ TEST(VirtualArrayTest, AssignsUninitialisedElementsAndCopiesSpansAcrossPages) {
         added[index] = {index, index + 1, index + 2};
     }
 
-    EXPECT_EQ(values.capacity(), 2 * os_page_size / sizeof(Element));
+    EXPECT_EQ(values.capacity(), 2 * commitment_granularity / sizeof(Element));
     values.push_back(std::span{base, values.size()});
     ASSERT_EQ(values.size(), 2 * (count + 2));
     EXPECT_EQ(values.data(), base);
-    EXPECT_EQ(values.capacity(), 3 * os_page_size / sizeof(Element));
+    EXPECT_EQ(values.capacity(), 3 * commitment_granularity / sizeof(Element));
     for (Size offset : {0u, count + 2}) {
         EXPECT_EQ(values[offset], source[0]);
         EXPECT_EQ(values[offset + 1], source[1]);
@@ -297,7 +297,7 @@ TEST(VirtualArrayTest, RollsBackFailedConstructionAndReusesStorage) {
 #pragma clang diagnostic pop
 #endif
 
-TEST(VirtualArrayTest, ClampsPageRoundedMaximumWithoutCommittingStorage) {
+TEST(VirtualArrayTest, ClampsCommitmentRoundedMaximumWithoutCommittingStorage) {
     constexpr auto maximum{std::numeric_limits<Size>::max()};
     FloatArray values{Positive<Size>{maximum}};
     EXPECT_EQ(values.max_size(), maximum);
@@ -305,21 +305,21 @@ TEST(VirtualArrayTest, ClampsPageRoundedMaximumWithoutCommittingStorage) {
     EXPECT_EQ(values.data(), nullptr);
 }
 
-TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
+TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossCommitmentBoundaries) {
     using Element = std::array<std::size_t, 3>;
-    ASSERT_NE(os_page_size % sizeof(Element), 0u);
+    ASSERT_NE(commitment_granularity % sizeof(Element), 0u);
 
-    constexpr auto requested{static_cast<Size>(2 * os_page_size / sizeof(Element) + 1)};
+    constexpr auto requested{static_cast<Size>(2 * commitment_granularity / sizeof(Element) + 1)};
     VirtualArray<Element> values{Positive<Size>::make(requested)};
     EXPECT_EQ(values.data(), nullptr);
     EXPECT_EQ(values.capacity(), 0u);
-    EXPECT_EQ(values.max_size(), 3 * os_page_size / sizeof(Element));
+    EXPECT_EQ(values.max_size(), 3 * commitment_granularity / sizeof(Element));
 
     Element const initial{0, 1, 2};
     values.push_back(initial);
     auto* const first{&values[0]};
-    for (std::size_t pages{1}; pages < 3; ++pages) {
-        auto const limit{static_cast<Size>(pages * os_page_size / sizeof(Element))};
+    for (std::size_t commitments{1}; commitments < 3; ++commitments) {
+        auto const limit{static_cast<Size>(commitments * commitment_granularity / sizeof(Element))};
         for (auto index{values.size()}; index < limit; ++index) {
             values.push_back(Element{index, index + 1, index + 2});
         }
@@ -327,7 +327,7 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
 
         auto* const previous{&values[limit - 1]};
         values.push_back(Element{limit, limit + 1, limit + 2});
-        EXPECT_EQ(values.capacity(), (pages + 1) * os_page_size / sizeof(Element));
+        EXPECT_EQ(values.capacity(), (commitments + 1) * commitment_granularity / sizeof(Element));
         EXPECT_EQ(&values.at(limit - 1), previous);
         EXPECT_EQ(values.data(), first);
     }
@@ -343,23 +343,24 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossPageBoundaries) {
 }
 
 TEST(VirtualArrayTest, ReservesAndTransfersNonTrivialElements) {
-    constexpr auto per_page{static_cast<Size>(os_page_size / sizeof(TrackedElement))};
+    constexpr auto per_commitment{
+        static_cast<Size>(commitment_granularity / sizeof(TrackedElement))};
     TrackedElement::constructions = 0;
     TrackedElement::destructions = {};
     {
-        VirtualArray<TrackedElement> values{Positive<Size>::make(per_page + 1)};
+        VirtualArray<TrackedElement> values{Positive<Size>::make(per_commitment + 1)};
         values.reserve(0);
         EXPECT_EQ(values.data(), nullptr);
         EXPECT_EQ(values.capacity(), 0u);
         EXPECT_EQ(values.begin(), values.end());
 
-        values.reserve(per_page);
+        values.reserve(per_commitment);
         EXPECT_TRUE(values.empty());
-        EXPECT_EQ(values.capacity(), per_page);
+        EXPECT_EQ(values.capacity(), per_commitment);
         EXPECT_EQ(TrackedElement::constructions, 0u);
 
         auto& first{values.emplace_back(0u)};
-        values.reserve(per_page + 1);
+        values.reserve(per_commitment + 1);
         EXPECT_EQ(values.size(), 1u);
         EXPECT_EQ(values.capacity(), values.max_size());
         EXPECT_EQ(TrackedElement::constructions, 1u);
@@ -369,7 +370,7 @@ TEST(VirtualArrayTest, ReservesAndTransfersNonTrivialElements) {
         EXPECT_TRUE(values.empty());
         EXPECT_EQ(values.begin(), values.end());
         EXPECT_EQ(values.data(), nullptr);
-        EXPECT_EQ(values.max_size(), 2 * per_page);
+        EXPECT_EQ(values.max_size(), 2 * per_commitment);
         ASSERT_EQ(moved.size(), 2u);
         EXPECT_EQ(&moved[0], &first);
         EXPECT_EQ(&moved.at(1), &second);
@@ -380,13 +381,13 @@ TEST(VirtualArrayTest, ReservesAndTransfersNonTrivialElements) {
         EXPECT_EQ(TrackedElement::destructions[2], 1u);
         EXPECT_TRUE(moved.empty());
         EXPECT_EQ(moved.data(), nullptr);
-        EXPECT_EQ(moved.max_size(), 2 * per_page);
+        EXPECT_EQ(moved.max_size(), 2 * per_commitment);
         moved.emplace_back(3u);
 
         auto& alias{destination};
         destination = std::move(alias);
         ASSERT_EQ(destination.size(), 2u);
-        EXPECT_EQ(destination.max_size(), 2 * per_page);
+        EXPECT_EQ(destination.max_size(), 2 * per_commitment);
         EXPECT_EQ(&destination[0], &first);
         EXPECT_EQ(&destination[1], &second);
         EXPECT_EQ(TrackedElement::constructions, 4u);
@@ -429,10 +430,9 @@ TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
 }
 
 TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
-    using LargeElement = std::array<std::byte, 128 * 1024>;
+    using LargeElement = std::array<std::byte, 12 * 1024>;
     ASSERT_GT(sizeof(LargeElement), os_page_size);
-    constexpr Size limit{std::numeric_limits<VirtualRegion::PageCount>::max() * os_page_size /
-                         sizeof(LargeElement)};
+    constexpr Size limit{VirtualRegion::max_capacity_pages * os_page_size / sizeof(LargeElement)};
     VirtualArray<LargeElement> values{Positive<Size>{limit}};
     EXPECT_EQ(values.max_size(), limit);
     EXPECT_EQ(values.data(), nullptr);
