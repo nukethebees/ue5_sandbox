@@ -1,5 +1,5 @@
-target_include_directories(ioj
-  PUBLIC
+target_include_directories(ioj-common
+  INTERFACE
     include
 )
 set(runtime_sources

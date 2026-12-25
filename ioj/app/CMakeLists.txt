@@ -18,9 +18,11 @@ if(WIN32)
       input/input_system.cpp
       input/physical/physical_input_system.cpp
   )
-  target_include_directories(ioj
-    PUBLIC
+  target_include_directories(ioj-common
+    INTERFACE
       include
+  )
+  target_include_directories(ioj
     PRIVATE
       ..
   )

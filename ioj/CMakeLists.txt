@@ -53,22 +53,28 @@ if(IOJ_LISPB_HOST_BUILD)
   return()
 endif()
 
-add_library(ioj STATIC)
-target_link_libraries(ioj
-  PUBLIC
+add_library(ioj-common INTERFACE)
+target_link_libraries(ioj-common
+  INTERFACE
     ioj_defaults
     ioj-core-headers
     ioj-mimalloc
     TBB::tbb
+)
+target_compile_definitions(ioj-common
+  INTERFACE
+    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
+)
+
+add_library(ioj STATIC)
+target_link_libraries(ioj
+  PUBLIC
+    ioj-common
   PRIVATE
     ioj::core_pch
 )
 ioj_enable_warnings(ioj)
 ioj_apply_abi(ioj)
-target_compile_definitions(ioj
-  PUBLIC
-    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
-)
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
