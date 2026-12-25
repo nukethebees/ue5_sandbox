@@ -13,7 +13,10 @@ void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
         events.push_back({request.location, request.configuration});
         spatial.for_each_entity_intersecting_sphere(
             request.location, blast.radius, [&](EntityId id) {
-                damage.add(id, blast.damage, request.instigator);
+                auto const hit{damage.append_uninitialised(1)};
+                hit.damaged_entities()[0] = id;
+                hit.damage_amounts()[0] = blast.damage;
+                hit.instigators()[0] = request.instigator;
             });
     }
     requests_.clear();

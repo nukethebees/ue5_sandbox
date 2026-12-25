@@ -1,5 +1,6 @@
 #include <ioj/sim/levels/level_sim.h>
 
+#include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -18,6 +19,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <utility>
@@ -37,7 +39,6 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.phase_memory_capacity_bytes,
       }
     , frame_events_{memory_manager_.level_memory()}
-    , damage_queue_{memory_manager_.level_memory()}
     , explosions_{memory_manager_.level_memory()}
     , missiles_{memory_manager_.level_memory(), data.missiles, clock_}
     , mines_{memory_manager_.level_memory()}
@@ -418,7 +419,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
 
     auto const record_death{[&](EntityId victim, EntityId instigator, std::uint32_t row) {
         auto const type{victim.entity_type()};
-        auto const location{entity_tables_.locations(type)[row]};
+        auto const location{vector_at(entity_tables_.locations(type), row)};
         auto const killer{type == EntityType::Mine ? EntityId{} : instigator};
         entity_ledger_.record_death(teams, victim, killer, location, tick, frame_events_.deaths);
         removals[type].push_back(victim);
@@ -442,13 +443,13 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
         }
     }
 
-    auto const events{damage_queue_.all_events().const_view().resolve()};
+    auto const events{damage_queue_.all_events().view()};
     auto const ids{events.damaged_entities()};
     auto const amounts{events.damage_amounts()};
     auto const instigators{events.instigators()};
     auto const rows{entity_tables_.rows()};
     auto& healths{entity_tables_.healths()};
-    auto const count{events.num()};
+    auto const count{events.size()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const amount{amounts[i]};
         assert(amount >= 0);
@@ -495,13 +496,22 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
 
     auto const ids{spatial_queries_.entity_collision_bounds().entity_ids()};
     auto const entity_count{counts.num()};
-    damage_queue_.reserve_additional(entity_count);
+    auto const damaged{std::ranges::count_if(counts, [](auto count) { return count != 0; })};
+    auto const batch{damage_queue_.append_uninitialised(static_cast<std::size_t>(damaged))};
+    auto const recipients{batch.damaged_entities()};
+    auto const amounts{batch.damage_amounts()};
+    auto const instigators{batch.instigators()};
+
+    std::uint32_t output{};
     for (EntityAabbRow row{}; row < entity_count; ++row) {
         auto const count{counts[row]};
         if (count != 0) {
             auto const damage{std::int64_t{damage_per_overlap_detection_} * count};
             auto const capped{std::min<std::int64_t>(damage, INT32_MAX)};
-            damage_queue_.add(ids[row], static_cast<Health::value_type>(capped), {});
+            recipients[output] = ids[row];
+            amounts[output] = static_cast<Health::value_type>(capped);
+            instigators[output] = {};
+            ++output;
         }
     }
 }
