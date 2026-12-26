@@ -13,7 +13,6 @@
 
 #include <memory_resource>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -27,7 +26,6 @@ auto level_data() -> sim::LevelSimInitData {
         data.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
     }
     data.tick_memory_capacity_bytes = 65536;
-    data.phase_memory_capacity_bytes = 65536;
     return data;
 }
 }
@@ -87,7 +85,7 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     EXPECT_EQ(setup.source_path.data(), source_path.data());
 }
 
-TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
+TEST(LevelLifetime, ReusesArenaAcrossLevelRuns) {
     memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
     auto run = [&](sim::LevelSimInitData data) {
         memory::BumpResourceScope const scope{arena};
@@ -99,12 +97,6 @@ TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
     };
     auto const first{run(level_data())};
     EXPECT_GT(first, 0u);
-    EXPECT_EQ(arena.used_bytes(), 0u);
-    EXPECT_EQ(run(level_data()), first);
-
-    auto invalid{level_data()};
-    invalid.phase_memory_capacity_bytes = 0;
-    EXPECT_THROW(run(std::move(invalid)), std::invalid_argument);
     EXPECT_EQ(arena.used_bytes(), 0u);
     EXPECT_EQ(run(level_data()), first);
     EXPECT_EQ(arena.used_bytes(), 0u);

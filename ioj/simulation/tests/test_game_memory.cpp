@@ -22,23 +22,12 @@ TEST(IojSimulation, GameMemoryTest) {
     EXPECT_EQ(backing.used_bytes(), 0u);
 
     {
-        LevelMemoryManager manager{memory, 64, 64};
+        LevelMemoryManager manager{memory, 64};
         auto& tick{manager.tick_memory()};
-        auto& phase{manager.phase_memory()};
-        auto* const retained{static_cast<std::byte*>(tick.allocate(32, 1))};
-        retained[0] = std::byte{42};
-
-        for (int phase_index{}; phase_index < 2; ++phase_index) {
-            FrameScratchScope scope{phase};
-            auto* const temporary{phase.allocate(32, 1)};
-            phase.deallocate(temporary, 32, 1);
-        }
-
-        EXPECT_EQ(retained[0], std::byte{42});
-
-        tick.deallocate(retained, 32, 1);
+        auto* const allocation{tick.allocate(32, 1)};
+        EXPECT_TRUE(tick.owns(allocation));
+        tick.deallocate(allocation, 32, 1);
         tick.reset();
-        phase.reset();
     }
 
     GameMemory failing{*std::pmr::null_memory_resource()};

@@ -1,4 +1,3 @@
-#include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -10,6 +9,8 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <memory_resource>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -23,14 +24,15 @@ struct Samples {
         conditions.append(payloads, nodes, {{}, std::span{&timer, 1}}, handles);
         return handles;
     }
-    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, scratch}); }
+    void evaluate() {
+        conditions.evaluate({ledger, timers, {}, tables, *std::pmr::new_delete_resource()});
+    }
 
     ConditionManager conditions;
     Timers timers;
     TimerHandle timer{timers.add()};
     EntityLedger ledger;
     EntityTables tables;
-    FrameMemoryResource scratch{4096};
 };
 
 TEST(Latches, UnsetUntilEnabledAndCommitted) {

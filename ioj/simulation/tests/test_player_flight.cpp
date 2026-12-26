@@ -27,7 +27,6 @@ auto make_data(Rotator3d const rotation = {}) -> SimulationScenario {
     data.runtime.collision.grid_spec =
         ValidCollisionGridSpec{{{16, 16, 4}, {100000.f, 100000.f, 100000.f}}};
     data.runtime.tick_memory_capacity_bytes = 1024 * 1024;
-    data.runtime.phase_memory_capacity_bytes = 1024 * 1024;
     data.runtime.clock_settings.tick_rate = ioj::Frequency::make(60.0);
     for (auto const type : EnumTraits<EntityType>::values) {
         data.runtime.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});

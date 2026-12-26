@@ -28,7 +28,6 @@ auto make_fixture() -> SimulationFixture {
     apply_settings(settings, grid, fixture.data);
     apply_settings(settings, fixture.player);
     fixture.data.tick_memory_capacity_bytes = 4 * 1024 * 1024;
-    fixture.data.phase_memory_capacity_bytes = 4 * 1024 * 1024;
     return fixture;
 }
 } // namespace ioj::sim::tests

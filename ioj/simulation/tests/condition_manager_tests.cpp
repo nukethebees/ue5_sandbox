@@ -1,4 +1,3 @@
-#include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -10,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <memory_resource>
 #include <span>
 
 namespace ioj::sim::expression_tests {
@@ -18,7 +18,7 @@ using namespace ioj::levels;
 TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
     EntityLedger ledger;
     EntityTables tables{};
-    FrameMemoryResource scratch{4096};
+    auto& scratch{*std::pmr::new_delete_resource()};
     LogicPayloadStore payloads;
     std::array const nodes{
         payloads.add(AllExpr{{1, 2}}),
@@ -62,7 +62,7 @@ TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
 TEST(Expressions, LatchObservationsAndCompositesUseTheSameCycleSample) {
     EntityLedger ledger;
     EntityTables tables{};
-    FrameMemoryResource scratch{4096};
+    auto& scratch{*std::pmr::new_delete_resource()};
     Timers timers;
     ConditionManager expressions;
     LogicPayloadStore payloads;
@@ -92,7 +92,7 @@ TEST(Expressions, LatchObservationsAndCompositesUseTheSameCycleSample) {
 TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
     EntityLedger ledger;
     EntityTables tables{};
-    FrameMemoryResource scratch{4096};
+    auto& scratch{*std::pmr::new_delete_resource()};
     ConditionManager expressions;
     Timers timers;
     auto const first{timers.add()};
@@ -124,7 +124,7 @@ TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
 TEST(Expressions, StoppedTimersAndStartAreVisibleOnNextEvaluation) {
     EntityLedger ledger;
     EntityTables tables{};
-    FrameMemoryResource scratch{4096};
+    auto& scratch{*std::pmr::new_delete_resource()};
     ConditionManager expressions;
     Timers timers;
     auto const first{timers.add()};
