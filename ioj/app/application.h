@@ -15,7 +15,6 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/memory/bump_resource.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/profiles/profile_manager.h>
@@ -83,7 +82,6 @@ class Application {
     auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,
                            simulation_benchmark::BenchmarkOptions const* benchmark,
-                           memory::BumpResource& arena,
                            host::UnrealMessages& incoming,
                            std::size_t& next_work,
                            std::chrono::steady_clock::time_point& previous_input)

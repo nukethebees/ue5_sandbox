@@ -77,7 +77,7 @@ struct BenchmarkResult {
 [[nodiscard]] auto measure_workload(BenchmarkOptions const& options,
                                     levels::LevelDefinition const& definition,
                                     sim::LevelSim& simulation,
-                                    std::pmr::memory_resource& upstream,
+                                    std::pmr::memory_resource& memory,
                                     FramePresenter presentation = {})
     -> std::expected<BenchmarkResult, std::string>;
 auto run_headless(BenchmarkOptions const& options) -> int;

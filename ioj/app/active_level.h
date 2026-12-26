@@ -6,7 +6,6 @@
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/presentation_mode.h>
-#include <ioj/memory/bump_resource.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -14,21 +13,21 @@
 #include <ioj/sim/levels/level_state.h>
 
 #include <chrono>
+#include <memory_resource>
 #include <optional>
 #include <utility>
 
 namespace ioj {
 struct ActiveLevel {
-    ActiveLevel(memory::BumpResource& arena,
+    ActiveLevel(std::pmr::memory_resource& memory,
                 LaunchRequest const& launch,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
-        : scope{arena}
-        , level_handle{launch.level_handle}
+        : level_handle{launch.level_handle}
         , options{launch.options}
         , frame_storage{data.entity_limits}
-        , simulation{std::move(data), arena, tick_zero_end_result}
-        , presentation{arena} {}
+        , simulation{std::move(data), memory, tick_zero_end_result}
+        , presentation{memory} {}
 
     auto control_context() const -> levels::ControlContext {
         return options.presentation_mode == levels::PresentationMode::SimulationOnly
@@ -43,7 +42,6 @@ struct ActiveLevel {
         }
     }
 
-    memory::BumpResourceScope scope;
     LevelHandle level_handle;
     levels::LaunchOptions options;
     bridge::LevelFrameStorage frame_storage;

@@ -13,7 +13,6 @@
 #include <ioj/expected.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
-#include <ioj/memory/bump_resource.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -210,8 +209,6 @@ void Application::show_error(ApplicationError reason, std::string message) {
 auto Application::run_application_session(CliArgs const& args,
                                           host::UnrealMessages& incoming,
                                           StartupTimings& timings) -> ApplicationResult {
-    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, memory_};
-    timings.mark("Allocate level arena");
     auto previous_input{std::chrono::steady_clock::now()};
     for (auto const handle : incoming.order) {
         if (auto result{consume_reply(incoming, handle)}; !result) {
@@ -261,10 +258,10 @@ auto Application::run_application_session(CliArgs const& args,
                 auto const request{work_.launches[item.launch().value()]};
                 if (args.command == CliCommand::Benchmark) {
                     return run_level_session(
-                        request, &args.benchmark, arena, incoming, next_work, previous_input);
+                        request, &args.benchmark, incoming, next_work, previous_input);
                 }
-                if (auto result{run_level_session(
-                        request, nullptr, arena, incoming, next_work, previous_input)};
+                if (auto result{
+                        run_level_session(request, nullptr, incoming, next_work, previous_input)};
                     !result) {
                     return result;
                 }
@@ -393,7 +390,6 @@ void Application::dispatch_menu_work(ApplicationWork item) {
 /* **************************************** */
 auto Application::run_level_session(LaunchRequest request,
                                     simulation_benchmark::BenchmarkOptions const* benchmark,
-                                    memory::BumpResource& arena,
                                     host::UnrealMessages& incoming,
                                     std::size_t& next_work,
                                     std::chrono::steady_clock::time_point& previous_input)
@@ -431,7 +427,7 @@ auto Application::run_level_session(LaunchRequest request,
     ApplicationResult result;
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        ActiveLevel level{arena, request, std::move(*built), tick_zero_end_result};
+        ActiveLevel level{memory_, request, std::move(*built), tick_zero_end_result};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             if (tick_zero_end_result) {
                 work_.complete_level(*tick_zero_end_result);

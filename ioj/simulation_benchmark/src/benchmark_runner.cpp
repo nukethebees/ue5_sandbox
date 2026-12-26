@@ -4,7 +4,6 @@
 #include <ioj/format_writer.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
-#include <ioj/memory/bump_resource.h>
 #include <ioj/s7/sources.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
@@ -96,10 +95,10 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
     }
 
     auto const& level{*level_result};
-    auto& upstream{*std::pmr::new_delete_resource()};
+    auto& memory{*std::pmr::new_delete_resource()};
     auto compiled{sim::make_level_simulation_init_data(
         level,
-        sim::LevelSimInitData{upstream},
+        sim::LevelSimInitData{memory},
         {.time_scale = PositiveFinite<double>{1.}, .duration = {}})};
     if (!compiled) {
         std::string output;
@@ -111,14 +110,13 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
         return ioj::err<Result>(std::move(output));
     }
 
-    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, upstream};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    sim::LevelSim simulation{std::move(*compiled), arena, simulation_tick_zero_result};
+    sim::LevelSim simulation{std::move(*compiled), memory, simulation_tick_zero_result};
     if (simulation.state() == sim::LevelState::Stopped) {
         return ioj::err<Result>("level ended before its first benchmark tick");
     }
     simulation.start();
-    auto result{measure_workload(options, level, simulation, upstream)};
+    auto result{measure_workload(options, level, simulation, memory)};
     simulation.stop_run(sim::RunEndReason::DurationReached);
     return result;
 }
@@ -126,7 +124,7 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
 auto measure_workload(BenchmarkOptions const& options,
                       levels::LevelDefinition const& definition,
                       sim::LevelSim& simulation,
-                      std::pmr::memory_resource& upstream,
+                      std::pmr::memory_resource& memory,
                       FramePresenter presentation) -> std::expected<BenchmarkResult, std::string> {
     using Result = std::expected<BenchmarkResult, std::string>;
     auto const tick_rate_hz{simulation.clock().tick_rate()};
@@ -278,7 +276,7 @@ auto measure_workload(BenchmarkOptions const& options,
     auto const fighters_spawned_before_measurement{
         simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter]};
     auto const lasers_spawned_before_measurement{simulation.lasers().get_number_spawned()};
-    std::pmr::vector<double> tick_microseconds{&upstream};
+    std::pmr::vector<double> tick_microseconds{&memory};
     tick_microseconds.reserve(static_cast<std::size_t>(requested_ticks->value()));
 
     auto const started_at{std::chrono::steady_clock::now()};
