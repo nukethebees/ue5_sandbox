@@ -50,7 +50,7 @@ class PackedEmitter : public CppIRBuilder {
     auto emit() -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
         auto const bits{graph_.bit_width(type_)};
-        auto const storage_type{std_types().integer(storage_bits(bits))};
+        auto const storage_type{std_types().integer(bits)};
         auto const invalid{record_invalid(type_)};
         auto const descriptor{template_type(
             named_type(

@@ -55,8 +55,6 @@ class ModuleLowering : public CppIRBuilder {
             case TypeKind::IntegerScalar:
             case TypeKind::TaggedUnion:
                 return detail::lower_packed_value(ctx, type);
-            case TypeKind::Table:
-                return detail::lower_soa_declaration(ctx, type);
             case TypeKind::EnumArray:
                 return enum_array(ctx, type);
             case TypeKind::Enumeration:
@@ -138,15 +136,26 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
         path.push_back(type);
         auto const owner{ctx.output.owner(type)};
         ctx.header = owner;
-        auto emission{emitter.lower_declaration(ctx, type)};
-        RETURN_IF_ERROR(emission);
+        detail::DeclarationEmission emission;
+        std::vector<detail::PhysicalColumn> columns;
+        if (type.kind() == TypeKind::Table) {
+            columns = detail::resolve_soa_columns(ctx, type);
+        } else {
+            ASSIGN_OR_RETURN(emission, emitter.lower_declaration(ctx, type));
+        }
 
         auto const required{std::exchange(ctx.required, {})};
         for (auto dependency : required) {
             RETURN_IF_ERROR(self(self, dependency));
         }
 
-        emissions[owner.value].push_back(std::move(*emission));
+        // Diagnose definition cycles before checking whether a column can be stored by value.
+        if (type.kind() == TypeKind::Table) {
+            ctx.header = owner;
+            ASSIGN_OR_RETURN(emission, detail::lower_soa_declaration(ctx, type, columns));
+        }
+
+        emissions[owner.value].push_back(std::move(emission));
         headers[owner.value].declarations.push_back(type);
         path.pop_back();
         state = State::completed;

@@ -22,6 +22,7 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp/variable_flags.h>
 #include <lispb/declaration_names.h>
+#include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/soas.h>
 #include <lispb/type_graph.h>
@@ -29,6 +30,7 @@
 
 #include <algorithm>
 #include <array>
+#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -38,20 +40,41 @@
 namespace lispb::cpp::detail {
 namespace {
 
-struct PhysicalColumn {
-    std::string field;
-    CppTypeId type;
-};
+void flatten(LoweringContext& ctx,
+             TypeId schema,
+             std::string const& prefix,
+             std::vector<PhysicalColumn>& columns) {
+    auto const& soas{ctx.graph.soas()};
+    for (auto const member : soas.members(schema)) {
+        auto const path{prefix + snake_case(ctx.text(soas.column_name[member])) + "_"};
+        auto const type{soas.column_type[member]};
+        if (type.kind() == TypeKind::Table) {
+            flatten(ctx, type, path, columns);
+        } else {
+            columns.push_back({path, ctx.resolve(type), type, {}});
+        }
+    }
+}
 
 class SoaLowering : public CppIRBuilder {
   public:
     explicit SoaLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
+    auto lower(LoweringContext& ctx, TypeId schema, std::span<PhysicalColumn> columns)
+        -> ErrorOr<DeclarationEmission> {
+        using Result = ErrorOr<DeclarationEmission>;
         auto const owner{pascal_case(ctx.text(ctx.graph.name(schema)))};
-        std::vector<PhysicalColumn> columns;
-        flatten(ctx, schema, {}, columns);
+        for (auto& column : columns) {
+            std::string_view path{column.field};
+            path.remove_suffix(1);
+            auto const context{
+                std::format("table '{}' column '{}'", ctx.text(ctx.graph.name(schema)), path)};
+            ASSIGN_OR_RETURN(
+                column.layout,
+                ctx.output.resolve_layout(
+                    ctx.diagnostics, ctx.graph, ctx.ir.types, column.logical, context));
+        }
 
         NodeListBuilder members;
         members.add(constructor(owner));
@@ -105,7 +128,7 @@ class SoaLowering : public CppIRBuilder {
                 decorate_type(column.type, "", "*"), store_text(column.field), named("nullptr")));
         }
 
-        return {
+        return DeclarationEmission{
             .header = {add_record({
                 .name = name(owner),
                 .children = members.build(),
@@ -117,22 +140,6 @@ class SoaLowering : public CppIRBuilder {
     }
 
   private:
-    void flatten(LoweringContext& ctx,
-                 TypeId schema,
-                 std::string const& prefix,
-                 std::vector<PhysicalColumn>& columns) {
-        auto const& soas{ctx.graph.soas()};
-        for (auto const member : soas.members(schema)) {
-            auto const path{prefix + snake_case(ctx.text(soas.column_name[member])) + "_"};
-            auto const type{soas.column_type[member]};
-            if (type.kind() == TypeKind::Table) {
-                flatten(ctx, type, path, columns);
-            } else {
-                columns.push_back({path, ctx.resolve(type)});
-            }
-        }
-    }
-
     auto raw(std::string_view body) -> NodeId { return raw_lines(std::array{store_text(body)}); }
 
     auto operation(std::string_view function,
@@ -469,8 +476,15 @@ auto& [...source]{other};
 
 } // namespace
 
-auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
-    return SoaLowering{ctx.ir}.lower(ctx, schema);
+auto resolve_soa_columns(LoweringContext& ctx, TypeId schema) -> std::vector<PhysicalColumn> {
+    std::vector<PhysicalColumn> columns;
+    flatten(ctx, schema, {}, columns);
+    return columns;
+}
+
+auto lower_soa_declaration(LoweringContext& ctx, TypeId schema, std::span<PhysicalColumn> columns)
+    -> ErrorOr<DeclarationEmission> {
+    return SoaLowering{ctx.ir}.lower(ctx, schema, columns);
 }
 
 } // namespace lispb::cpp::detail

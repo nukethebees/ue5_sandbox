@@ -1,30 +1,27 @@
 #pragma once
 
 #include <lispb/cpp/indices.h>
+#include <lispb/fixed_width_integer_types.h>
 
-#include <cassert>
 #include <cstdint>
+#include <utility>
 
 namespace lispb::cpp {
 
 struct StandardTypes {
     // Select the smallest fixed-width integer that holds the requested bits.
     auto integer(std::uint32_t bits, bool is_signed = false) const -> CppTypeId {
-        assert(bits > 0 && bits <= 64);
-
-        if (bits <= 8) {
-            return is_signed ? i8 : u8;
+        switch (storage_bits(bits)) {
+            case 8:
+                return is_signed ? i8 : u8;
+            case 16:
+                return is_signed ? i16 : u16;
+            case 32:
+                return is_signed ? i32 : u32;
+            case 64:
+                return is_signed ? i64 : u64;
         }
-
-        if (bits <= 16) {
-            return is_signed ? i16 : u16;
-        }
-
-        if (bits <= 32) {
-            return is_signed ? i32 : u32;
-        }
-
-        return is_signed ? i64 : u64;
+        std::unreachable();
     }
 
     auto is_signed_integer(CppTypeId type) const -> bool {

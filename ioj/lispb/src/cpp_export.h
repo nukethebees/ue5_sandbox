@@ -7,6 +7,8 @@
 #include <lispb/index.h>
 #include <lispb/type_id.h>
 
+#include <cstddef>
+#include <string_view>
 #include <vector>
 
 namespace lispb {
@@ -23,10 +25,16 @@ struct ResolvedHeader {
 };
 using HeaderId = Index<ResolvedHeader>;
 
+struct TypeLayout {
+    std::size_t size{};
+    std::size_t alignment{};
+};
+
 struct CppExport {
     struct Representation {
         CppTypeId type;
         HeaderId header;
+        TypeLayout layout{};
     };
 
     ioj::EnumArray<std::vector<Representation>, TypeKind> representations;
@@ -42,11 +50,14 @@ struct CppExport {
         return rep.type != CppTypeId{} && rep.header == HeaderId{};
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
+    auto resolve_layout(Diagnostics& diagnostics,
+                        TypeGraph const& graph,
+                        CppTypes const& types,
+                        TypeId id,
+                        std::string_view context) -> ErrorOr<TypeLayout>;
     auto resolve(Diagnostics& diagnostics,
                  TypeGraph const& graph,
                  Requests requests,
                  CppTypes& types) -> DiagnosticId;
 };
-
-auto storage_bits(std::uint32_t bits) -> std::uint32_t;
 }

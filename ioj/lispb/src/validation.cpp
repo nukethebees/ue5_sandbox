@@ -7,6 +7,7 @@
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
+#include <lispb/fixed_width_integer_types.h>
 #include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>

@@ -3,11 +3,18 @@
 #include <lispb/cpp/integer_type.h>
 
 #include <array>
+#include <cassert>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 #include <utility>
 
 namespace lispb::cpp {
+
+[[nodiscard]] constexpr auto storage_bits(std::uint32_t bits) -> std::uint32_t {
+    assert(bits > 0 && bits <= 64);
+    return bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
+}
 
 [[nodiscard]] constexpr auto bit_count(IntegerWidth width) -> int {
     return 1 << std::to_underlying(width);
