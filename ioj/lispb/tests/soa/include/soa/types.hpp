@@ -45,10 +45,6 @@ struct Counts {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
 
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
-
             unchecked_grow(required);
         }
     }
@@ -87,9 +83,6 @@ struct Counts {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(Counts& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -104,35 +97,25 @@ struct Counts {
         count_ = std::launder(reinterpret_cast<std::uint32_t*>(base_));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous = old_capacity * 4ULL;
+        }
+
+        auto* const base{base_};
+        auto const next{(required * 4ULL + commitment_unit - 1) / commitment_unit *
+                        commitment_unit};
+        auto const additional{next - previous};
+        auto* const start{base + previous};
+
+        memory::commit_bytes(start, additional);
+
+        capacity_ = static_cast<std::uint32_t>(next / 4ULL);
     }
 
     std::byte* base_{nullptr};
@@ -203,10 +186,6 @@ struct PairRows {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
 
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
-
             unchecked_grow(required);
         }
     }
@@ -273,9 +252,6 @@ struct PairRows {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{4ULL * column_stride + column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(PairRows& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -300,42 +276,67 @@ struct PairRows {
         offsets_ = std::launder(reinterpret_cast<int*>(base_ + 4ULL * column_stride + 256ULL));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 8ULL, 0ULL, required));
-        usable = std::min(usable, commit_column(base_ + column_stride, 96ULL, 64ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 2ULL * column_stride, 2ULL, 128ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 3ULL * column_stride, 4ULL, 192ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 4ULL * column_stride, 4ULL, 256ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous_8{};
+        std::size_t previous_96{};
+        std::size_t previous_2{};
+        std::size_t previous_4{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous_8 =
+                (old_capacity * 8ULL + commitment_unit - 1) / commitment_unit * commitment_unit;
+            previous_96 = (old_capacity * 96ULL + 64ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit;
+            previous_2 = (old_capacity * 2ULL + 128ULL + commitment_unit - 1) / commitment_unit *
+                         commitment_unit;
+            previous_4 = (old_capacity * 4ULL + 256ULL + commitment_unit - 1) / commitment_unit *
+                         commitment_unit;
+        }
+
+        auto* const base{base_};
+        auto const next_8{(required * 8ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_8{next_8 - previous_8};
+        if (additional_8 > 0) {
+            auto* const start_8{base + previous_8};
+
+            memory::commit_bytes(start_8, additional_8);
+        }
+
+        auto const next_96{(required * 96ULL + 64ULL + commitment_unit - 1) / commitment_unit *
+                           commitment_unit};
+        auto const additional_96{next_96 - previous_96};
+        if (additional_96 > 0) {
+            auto* const start_96{base + previous_96};
+
+            memory::commit_bytes(start_96 + column_stride, additional_96);
+        }
+
+        auto const next_2{(required * 2ULL + 128ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_2{next_2 - previous_2};
+        if (additional_2 > 0) {
+            auto* const start_2{base + previous_2};
+
+            memory::commit_bytes(start_2 + 2ULL * column_stride, additional_2);
+        }
+
+        auto const next_4{(required * 4ULL + 256ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_4{next_4 - previous_4};
+        if (additional_4 > 0) {
+            auto* const start_4{base + previous_4};
+
+            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
+        }
+
+        capacity_ = static_cast<std::uint32_t>(std::min(
+            std::min(std::min(next_8 / 8ULL, (next_96 - 64ULL) / 96ULL), (next_2 - 128ULL) / 2ULL),
+            (next_4 - 256ULL) / 4ULL));
     }
 
     std::byte* base_{nullptr};
@@ -373,10 +374,6 @@ struct Vectors {
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
-
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
 
             unchecked_grow(required);
         }
@@ -430,9 +427,6 @@ struct Vectors {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{2ULL * column_stride + column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(Vectors& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -451,38 +445,27 @@ struct Vectors {
         zs_ = std::launder(reinterpret_cast<float*>(base_ + 2ULL * column_stride + 128ULL));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
-        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 2ULL * column_stride, 4ULL, 128ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous = old_capacity * 4ULL + 128ULL;
+        }
+
+        auto* const base{base_};
+        auto const next{(required * 4ULL + 128ULL + commitment_unit - 1) / commitment_unit *
+                        commitment_unit};
+        auto const additional{next - previous};
+        auto* const start{base + previous};
+
+        memory::commit_bytes(start, additional);
+        memory::commit_bytes(start + column_stride, additional);
+        memory::commit_bytes(start + 2ULL * column_stride, additional);
+
+        capacity_ = static_cast<std::uint32_t>((next - 128ULL) / 4ULL);
     }
 
     std::byte* base_{nullptr};
@@ -518,10 +501,6 @@ struct VectorGroups {
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
-
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
 
             unchecked_grow(required);
         }
@@ -596,9 +575,6 @@ struct VectorGroups {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{5ULL * column_stride + column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(VectorGroups& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -623,44 +599,30 @@ struct VectorGroups {
         ends_zs_ = std::launder(reinterpret_cast<float*>(base_ + 5ULL * column_stride + 320ULL));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
-        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 2ULL * column_stride, 4ULL, 128ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 3ULL * column_stride, 4ULL, 192ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 4ULL * column_stride, 4ULL, 256ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 5ULL * column_stride, 4ULL, 320ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous = old_capacity * 4ULL + 320ULL;
+        }
+
+        auto* const base{base_};
+        auto const next{(required * 4ULL + 320ULL + commitment_unit - 1) / commitment_unit *
+                        commitment_unit};
+        auto const additional{next - previous};
+        auto* const start{base + previous};
+
+        memory::commit_bytes(start, additional);
+        memory::commit_bytes(start + column_stride, additional);
+        memory::commit_bytes(start + 2ULL * column_stride, additional);
+        memory::commit_bytes(start + 3ULL * column_stride, additional);
+        memory::commit_bytes(start + 4ULL * column_stride, additional);
+        memory::commit_bytes(start + 5ULL * column_stride, additional);
+
+        capacity_ = static_cast<std::uint32_t>((next - 320ULL) / 4ULL);
     }
 
     std::byte* base_{nullptr};
@@ -699,10 +661,6 @@ struct SingleRows {
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
-
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
 
             unchecked_grow(required);
         }
@@ -784,9 +742,6 @@ struct SingleRows {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{6ULL * column_stride + column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(SingleRows& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -818,46 +773,31 @@ struct SingleRows {
             std::launder(reinterpret_cast<float*>(base_ + 6ULL * column_stride + 384ULL));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
-        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 2ULL * column_stride, 4ULL, 128ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 3ULL * column_stride, 4ULL, 192ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 4ULL * column_stride, 4ULL, 256ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 5ULL * column_stride, 4ULL, 320ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 6ULL * column_stride, 4ULL, 384ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous = old_capacity * 4ULL + 384ULL;
+        }
+
+        auto* const base{base_};
+        auto const next{(required * 4ULL + 384ULL + commitment_unit - 1) / commitment_unit *
+                        commitment_unit};
+        auto const additional{next - previous};
+        auto* const start{base + previous};
+
+        memory::commit_bytes(start, additional);
+        memory::commit_bytes(start + column_stride, additional);
+        memory::commit_bytes(start + 2ULL * column_stride, additional);
+        memory::commit_bytes(start + 3ULL * column_stride, additional);
+        memory::commit_bytes(start + 4ULL * column_stride, additional);
+        memory::commit_bytes(start + 5ULL * column_stride, additional);
+        memory::commit_bytes(start + 6ULL * column_stride, additional);
+
+        capacity_ = static_cast<std::uint32_t>((next - 384ULL) / 4ULL);
     }
 
     std::byte* base_{nullptr};
@@ -897,10 +837,6 @@ struct SingleAlignmentRows {
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
-
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
 
             unchecked_grow(required);
         }
@@ -1010,9 +946,6 @@ struct SingleAlignmentRows {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{10ULL * column_stride + column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(SingleAlignmentRows& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -1056,54 +989,86 @@ struct SingleAlignmentRows {
             std::launder(reinterpret_cast<Aligned64*>(base_ + 10ULL * column_stride + 640ULL));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 1ULL, 0ULL, required));
-        usable = std::min(usable, commit_column(base_ + column_stride, 3ULL, 64ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 2ULL * column_stride, 3ULL, 128ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 3ULL * column_stride, 32ULL, 192ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 4ULL * column_stride, 4ULL, 256ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 5ULL * column_stride, 4ULL, 320ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 6ULL * column_stride, 4ULL, 384ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 7ULL * column_stride, 4ULL, 448ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 8ULL * column_stride, 4ULL, 512ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 9ULL * column_stride, 4ULL, 576ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 10ULL * column_stride, 64ULL, 640ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous_1{};
+        std::size_t previous_3{};
+        std::size_t previous_32{};
+        std::size_t previous_4{};
+        std::size_t previous_64{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous_1 = (static_cast<std::size_t>(old_capacity) + commitment_unit - 1) /
+                         commitment_unit * commitment_unit;
+            previous_3 = (old_capacity * 3ULL + 128ULL + commitment_unit - 1) / commitment_unit *
+                         commitment_unit;
+            previous_32 = (old_capacity * 32ULL + 192ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit;
+            previous_4 = (old_capacity * 4ULL + 576ULL + commitment_unit - 1) / commitment_unit *
+                         commitment_unit;
+            previous_64 = (old_capacity * 64ULL + 640ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit;
+        }
+
+        auto* const base{base_};
+        auto const next_1{(static_cast<std::size_t>(required) + commitment_unit - 1) /
+                          commitment_unit * commitment_unit};
+        auto const additional_1{next_1 - previous_1};
+        if (additional_1 > 0) {
+            auto* const start_1{base + previous_1};
+
+            memory::commit_bytes(start_1, additional_1);
+        }
+
+        auto const next_3{(required * 3ULL + 128ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_3{next_3 - previous_3};
+        if (additional_3 > 0) {
+            auto* const start_3{base + previous_3};
+
+            memory::commit_bytes(start_3 + column_stride, additional_3);
+            memory::commit_bytes(start_3 + 2ULL * column_stride, additional_3);
+        }
+
+        auto const next_32{(required * 32ULL + 192ULL + commitment_unit - 1) / commitment_unit *
+                           commitment_unit};
+        auto const additional_32{next_32 - previous_32};
+        if (additional_32 > 0) {
+            auto* const start_32{base + previous_32};
+
+            memory::commit_bytes(start_32 + 3ULL * column_stride, additional_32);
+        }
+
+        auto const next_4{(required * 4ULL + 576ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_4{next_4 - previous_4};
+        if (additional_4 > 0) {
+            auto* const start_4{base + previous_4};
+
+            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 8ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
+        }
+
+        auto const next_64{(required * 64ULL + 640ULL + commitment_unit - 1) / commitment_unit *
+                           commitment_unit};
+        auto const additional_64{next_64 - previous_64};
+        if (additional_64 > 0) {
+            auto* const start_64{base + previous_64};
+
+            memory::commit_bytes(start_64 + 10ULL * column_stride, additional_64);
+        }
+
+        capacity_ = static_cast<std::uint32_t>(
+            std::min(std::min(std::min(std::min(next_1, (next_3 - 128ULL) / 3ULL),
+                                       (next_32 - 192ULL) / 32ULL),
+                              (next_4 - 576ULL) / 4ULL),
+                     (next_64 - 640ULL) / 64ULL));
     }
 
     std::byte* base_{nullptr};

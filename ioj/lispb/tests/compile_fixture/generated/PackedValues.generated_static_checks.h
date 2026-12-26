@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
 #include "ioj/packed_value.h"
 #include "ioj/soa_column.h"
 #include "PackedValues.h"
@@ -21,6 +22,8 @@ static_assert(ioj::valid_packed_value_layout<CheckedValue>());
 static_assert(ioj::valid_packed_value_layout<PackedFloat>());
 static_assert(ioj::valid_packed_value_layout<PackedDouble>());
 static_assert(ioj::valid_packed_value_layout<PackedSample>());
+static_assert(ioj::memory::commitment_granularity == 65536ULL);
+static_assert(ioj::memory::os_page_size % 64ULL == 0);
 static_assert(ioj::SoaColumn<NetworkHeader>);
 static_assert(sizeof(NetworkHeader) == 4ULL);
 static_assert(alignof(NetworkHeader) == 4ULL);

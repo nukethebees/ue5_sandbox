@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
 #include "ioj/packed_value.h"
 #include "ioj/soa_column.h"
 #include "soa/aligned32.h"
@@ -12,10 +13,14 @@
 
 #include <cstdint>
 namespace ioj::soa_fixture {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<std::uint32_t>);
 static_assert(sizeof(std::uint32_t) == 4ULL);
 static_assert(alignof(std::uint32_t) == 4ULL);
 static_assert(valid_packed_value_layout<Sequence>());
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<Pair>);
 static_assert(sizeof(Pair) == 8ULL);
 static_assert(alignof(Pair) == 4ULL);
@@ -31,18 +36,26 @@ static_assert(alignof(std::uint32_t) == 4ULL);
 static_assert(SoaColumn<int>);
 static_assert(sizeof(int) == 4ULL);
 static_assert(alignof(int) == 4ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<float>);
 static_assert(sizeof(float) == 4ULL);
 static_assert(alignof(float) == 4ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<float>);
 static_assert(sizeof(float) == 4ULL);
 static_assert(alignof(float) == 4ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<std::int32_t>);
 static_assert(sizeof(std::int32_t) == 4ULL);
 static_assert(alignof(std::int32_t) == 4ULL);
 static_assert(SoaColumn<float>);
 static_assert(sizeof(float) == 4ULL);
 static_assert(alignof(float) == 4ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<std::uint8_t>);
 static_assert(sizeof(std::uint8_t) == 1ULL);
 static_assert(alignof(std::uint8_t) == 1ULL);
