@@ -25,7 +25,7 @@ void pre_touch(auto& owner) {
 
 template <typename Owner>
 void pre_touched_reserve(benchmark::State& state) {
-    Owner owner{row_count, 0};
+    Owner owner{row_count};
     pre_touch(owner);
 
     for (auto iteration : state) {
@@ -43,7 +43,7 @@ void pre_touched_reserve(benchmark::State& state) {
 template <typename Owner, bool Defaulted, bool Single>
 void pre_touched_insert(benchmark::State& state) {
     auto const batch{Single ? 1u : static_cast<std::uint32_t>(state.range(1))};
-    Owner owner{row_count, 0};
+    Owner owner{row_count};
     pre_touch(owner);
 
     for (auto iteration : state) {
@@ -79,21 +79,29 @@ void manual_copy(sim::LaserHitDetails::View<false> destination,
     std::ranges::copy(source.sources(), destination.sources().begin());
 }
 
-template <typename Owner>
-void pre_touched_manual_copy(benchmark::State& state) {
+enum class CopyMethod { Manual, Checked, Unchecked };
+
+template <typename Owner, CopyMethod Method>
+void pre_touched_copy(benchmark::State& state) {
     auto const batch{static_cast<std::uint32_t>(state.range(1))};
-    Owner source{batch, 0};
+    Owner source{batch};
     source.reserve(batch);
     source.unchecked_add_defaulted(batch);
     auto const rows{std::as_const(source).view()};
 
-    Owner output{row_count, 0};
+    Owner output{row_count};
     pre_touch(output);
 
     for (auto iteration : state) {
         output.reset();
         for (std::uint32_t first{}; first < row_count; first += batch) {
-            manual_copy(output.unchecked_add_uninitialised(batch), rows);
+            if constexpr (Method == CopyMethod::Manual) {
+                manual_copy(output.unchecked_add_uninitialised(batch), rows);
+            } else if constexpr (Method == CopyMethod::Checked) {
+                output.append(rows);
+            } else {
+                output.unchecked_append(rows);
+            }
         }
 
         benchmark::DoNotOptimize(output.size());
@@ -108,7 +116,7 @@ void incremental_commitment(benchmark::State& state) {
     for (auto iteration : state) {
         state.PauseTiming();
         {
-            Owner owner{growth_count, 0};
+            Owner owner{growth_count};
             state.ResumeTiming();
 
             if constexpr (Write) {
@@ -175,13 +183,19 @@ void register_storage(std::string const& name) {
         ->UseRealTime();
 }
 
+template <typename Owner>
+void register_copies(std::string const& name) {
+    auto const prefix{"Storage/" + name + "/PreTouched/"};
+    register_batches(prefix + "ManualCopy", pre_touched_copy<Owner, CopyMethod::Manual>);
+    register_batches(prefix + "Append", pre_touched_copy<Owner, CopyMethod::Checked>);
+    register_batches(prefix + "UncheckedAppend", pre_touched_copy<Owner, CopyMethod::Unchecked>);
+}
+
 auto register_benchmarks() -> bool {
     register_storage<sim::FixedOrientationsColumns>("FixedOrientations");
     register_storage<sim::FighterEntityData>("Fighter");
-    register_batches("Storage/FixedOrientations/PreTouched/ManualCopy",
-                     pre_touched_manual_copy<sim::FixedOrientationsColumns>);
-    register_batches("Storage/LaserHit/PreTouched/ManualCopy",
-                     pre_touched_manual_copy<sim::LaserHitDetails>);
+    register_copies<sim::FixedOrientationsColumns>("FixedOrientations");
+    register_copies<sim::LaserHitDetails>("LaserHit");
     return true;
 }
 
