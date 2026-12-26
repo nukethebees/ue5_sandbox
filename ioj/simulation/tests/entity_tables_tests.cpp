@@ -50,8 +50,8 @@ TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
     std::array<EntityId, count> sorted;
     std::array<std::uint8_t, count> found;
     found.fill(2);
-    Vectors3f locations{count};
-    Vectors3f velocities{count};
+    Vectors3f locations;
+    Vectors3f velocities;
     locations.reserve(count);
     velocities.reserve(count);
     locations.unchecked_add_uninitialised(count);

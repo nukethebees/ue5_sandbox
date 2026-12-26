@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <limits>
 #include <span>
 #include <vector>
 
@@ -18,7 +17,7 @@ namespace {
 struct Entities {
     auto num() const noexcept -> std::int32_t { return static_cast<std::int32_t>(healths.size()); }
 
-    Vectors3f positions{std::numeric_limits<std::uint32_t>::max()};
+    Vectors3f positions;
     std::vector<sim::Health> healths;
     std::vector<sim::EntityId> entity_ids;
     std::vector<Team> teams;

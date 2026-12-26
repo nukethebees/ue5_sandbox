@@ -12,7 +12,14 @@
 #include <utility>
 
 TEST(IojCoreVectorMath, CopiesVectorSlices) {
-    ioj::Vectors3f vectors{7};
+    ioj::Vectors3f vectors;
+    auto const empty{ioj::vectors(vectors).slice(0, 0)};
+    auto const empty_input{ioj::vectors(std::as_const(vectors)).slice(0, 0)};
+    EXPECT_EQ(empty.size(), 0u);
+    EXPECT_EQ(empty.xs(), nullptr);
+    EXPECT_EQ(empty_input.size(), 0u);
+    EXPECT_EQ(empty_input.xs(), nullptr);
+
     vectors.reserve(7);
     vectors.unchecked_add_uninitialised(7);
     auto const rows{ioj::vectors(vectors)};
@@ -34,7 +41,14 @@ TEST(IojCoreVectorMath, CopiesVectorSlices) {
 }
 
 TEST(IojCoreVectorMath, ReadsAndWritesRotationSlices) {
-    ioj::Rotators3f rotations{4};
+    ioj::Rotators3f rotations;
+    auto const empty{ioj::rotators(rotations).slice(0, 0)};
+    auto const empty_input{ioj::rotators(std::as_const(rotations)).slice(0, 0)};
+    EXPECT_EQ(empty.size(), 0u);
+    EXPECT_EQ(empty.pitches(), nullptr);
+    EXPECT_EQ(empty_input.size(), 0u);
+    EXPECT_EQ(empty_input.pitches(), nullptr);
+
     rotations.reserve(4);
     rotations.unchecked_add_uninitialised(4);
     auto const rows{ioj::rotators(rotations)};
