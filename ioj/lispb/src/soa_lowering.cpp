@@ -616,29 +616,39 @@ auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
     }
 
     auto append_rows() -> NodeId {
-        auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("size_"))};
-        auto const construct{raw(R"(template for (auto* column : {columns...}) {
+        auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("first"))};
+        auto const guard_empty{binary(BinaryOperator::LogicalOr,
+                                      named("Defaulted"),
+                                      unary(UnaryOperator::LogicalNot, named("trivial")))};
+        auto const empty{if_stmt(binary(BinaryOperator::Equal, named("count"), literal(0)),
+                                 save_nodes({return_stmt(named("result"))}))};
+        auto const construct{raw(R"(template for (auto* column : {destinations...}) {
     if constexpr (Defaulted) {
-        std::uninitialized_value_construct_n(column + first, count);
+        std::uninitialized_value_construct_n(column, count);
     } else {
-        std::uninitialized_default_construct_n(column + first, count);
+        std::uninitialized_default_construct_n(column, count);
     }
 })")};
-        auto const increment{
-            expr_stmt(binary(BinaryOperator::AddAssign, named("rows"), named("count")))};
+        auto const end{binary(BinaryOperator::Add, named("first"), named("count"))};
 
         return operation("append_rows",
                          template_type(intern_type("View"), {literal(false)}),
                          {parameter(std_types().u32, "count")},
-                         {assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
+                         {variable("auto const", "first", named("size_")),
+                          assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
                           blank_line(),
-                          variable("auto const", "first", named("size_")),
-                          raw("auto& [base, rows, committed, limit, ...columns]{*this};"),
+                          raw(R"(auto const& [base, rows, committed, limit, ...columns]{*this};
+View<false> result{count, (columns + first)...};
+auto const& [length, ...destinations]{result};)"),
                           blank_line(),
-                          if_stmt(binary(BinaryOperator::NotEqual, named("count"), literal(0)),
-                                  save_nodes({construct, increment})),
+                          raw(R"(constexpr bool trivial{
+    (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(destinations)>> && ...)};)"),
+                          if_stmt(guard_empty, save_nodes({empty}), true),
                           blank_line(),
-                          raw("return {count, (columns + first)...};")},
+                          construct,
+                          blank_line(),
+                          expr_stmt(binary(BinaryOperator::Assign, named("size_"), end)),
+                          return_stmt(named("result"))},
                          FunctionReceiver::unqualified,
                          template_declaration({value_template_parameter(std_types().bool_,
                                                                         store_text("Defaulted"))}));
