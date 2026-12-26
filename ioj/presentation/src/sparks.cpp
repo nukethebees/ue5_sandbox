@@ -278,13 +278,12 @@ auto LevelPresentationSystems::update_sparks(float const seconds, FrameEvents co
     sparks_.clear_pending();
     sparks_.advance(seconds);
     if (spark_style_.count > 0) {
-        auto const impacts{events.impacts};
         auto tick{events.base_tick};
         std::uint32_t first{};
         for (auto const counts : events.ticks) {
             for (auto index{first}; index < counts.impacts; ++index) {
-                auto const location{impacts.locations[index]};
-                auto const source{impacts.sources[index]};
+                auto const location{events.impact_locations[index]};
+                auto const source{events.impact_sources[index]};
                 Vector3f colour{1.f, 1.f, 1.f};
                 switch (source.type) {
                     case sim::EntityType::PlayerShip:
@@ -297,7 +296,7 @@ auto LevelPresentationSystems::update_sparks(float const seconds, FrameEvents co
                 }
                 sparks_.queue(
                     {.emission = {.location = location,
-                                  .direction = impacts.emission_directions[index],
+                                  .direction = events.impact_emission_directions[index],
                                   .colour = colour,
                                   .seed = spark_detail::impact_seed(tick, location, index - first)},
                      .style = spark_style_});

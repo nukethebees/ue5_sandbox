@@ -1,11 +1,12 @@
 #pragma once
 
 #include <ioj/levels/team.h>
-#include <ioj/presentation/column_views.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
+#include <ioj/vector_views.h>
 
+#include <cstdint>
 #include <span>
 
 namespace ioj::presentation {
@@ -17,7 +18,7 @@ using ::ioj::sim::Health;
 // All columns are in display order and expire after presentation.
 // Static/indestructible owners omit columns whose values are constant.
 struct AgentDisplayBatch {
-    auto num() const noexcept -> std::uint32_t { return locations.num(); }
+    auto num() const noexcept -> std::uint32_t { return locations.size(); }
     auto health(std::uint32_t index) const -> Health {
         return healths.empty() ? Health{1000000} : healths[index];
     }
@@ -25,13 +26,13 @@ struct AgentDisplayBatch {
         return teams.empty() ? Team::White : teams[index];
     }
     auto velocity(std::uint32_t index) const -> Vector3f {
-        return velocities.num() == 0 ? Vector3f{} : velocities[index];
+        return velocities.size() == 0 ? Vector3f{} : velocities[index];
     }
 
     EntityType type{};
     std::span<EntityId const> ids;
-    vectors3f::ConstView locations;
-    vectors3f::ConstView velocities;
+    Vec3fView<true> locations;
+    Vec3fView<true> velocities;
     std::span<Health const> healths;
     std::span<Team const> teams;
 };

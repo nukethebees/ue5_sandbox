@@ -2,7 +2,6 @@
 
 #include <ioj/gfx/explosion_frame_view.h>
 #include <ioj/presentation/agent_display_batch.h>
-#include <ioj/presentation/column_views.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -14,6 +13,7 @@
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/sim_tick.h>
 #include <ioj/transform3f.h>
+#include <ioj/vector_views.h>
 
 #include <array>
 #include <cstdint>
@@ -47,8 +47,8 @@ struct PlayerHudData {
 };
 
 struct LaserView {
-    vectors3f::ConstView locations;
-    quaternion4fs::ConstView rotations;
+    Vec3fView<true> locations;
+    Quat4fView<true> rotations;
     std::span<sim::LaserSource const> sources;
     std::span<float const> initial_lifetimes;
     std::span<float const> spawn_times;
@@ -68,7 +68,9 @@ struct FrameEvents {
     std::span<sim::player::PlayerEventKind const> player;
     std::span<sim::EntityId const> victims;
     std::span<Vector3f const> death_locations;
-    laser_hit_details::ConstView impacts;
+    Vec3fView<true> impact_locations;
+    Vec3fView<true> impact_emission_directions;
+    std::span<sim::LaserSource const> impact_sources;
     InstanceChanges capital_changes;
     InstanceChanges turret_changes;
     std::span<sim::ExplosionEvent const> explosions{};
@@ -90,14 +92,15 @@ struct LevelFrame {
 
     LevelStatus status;
     std::array<AgentDisplayBatch, 3> agents;
-    quaternion4fs::ConstView capital_rotations;
-    vectors3f::ConstView fighter_aim;
-    quaternion4fs::ConstView turret_rotations;
+    Quat4fView<true> capital_rotations;
+    Vec3fView<true> fighter_aim;
+    Quat4fView<true> turret_rotations;
     LaserView lasers;
-    vectors3f::ConstView missile_locations{};
-    vectors3f::ConstView mine_locations{};
-    vectors3f::ConstView missile_directions{};
-    world_aabbs::ConstView entity_bounds;
+    Vec3fView<true> missile_locations{};
+    Vec3fView<true> mine_locations{};
+    Vec3fView<true> missile_directions{};
+    Vec3fView<true> entity_min_points;
+    Vec3fView<true> entity_max_points;
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
     FrameEvents events;

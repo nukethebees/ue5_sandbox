@@ -3,8 +3,11 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/collision/collision_projections.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/vector_projections.h>
+#include <ioj/vector_views.h>
 
 #include <sandbox/profiling/scope.h>
 
@@ -13,36 +16,33 @@
 
 namespace ioj::bridge {
 namespace {
-auto vectors(auto const& view) -> presentation::vectors3f::ConstView {
-    return {view.xs(), view.ys(), view.zs()};
-}
-
-auto rotations(auto const& view) -> presentation::quaternion4fs::ConstView {
-    return {view.xs(), view.ys(), view.zs(), view.ws()};
-}
-
-auto bounds_view(auto const& view) -> presentation::world_aabbs::ConstView {
-    return {vectors(view.min_points()), vectors(view.max_points())};
-}
-
 auto instance_changes(sim::EntityFrameChanges const& events) -> presentation::InstanceChanges {
-    auto const view{events.view()};
-    return {view.kinds(), view.ids(), view.locations(), view.rotations(), view.teams()};
+    auto const count{events.size()};
+    return {
+        {events.kinds(), count},
+        {events.ids(), count},
+        {events.locations(), count},
+        {events.rotations(), count},
+        {events.teams(), count},
+    };
 }
 
 auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::FrameEvents {
-    auto const deaths{events.deaths.view()};
-    auto const impacts{events.laser_impacts.view()};
+    auto const& deaths{events.deaths};
+    auto const& impacts{events.laser_impacts};
     return {
-        events.base_tick,
-        events.ticks,
-        events.player,
-        deaths.victims(),
-        deaths.locations(),
-        {vectors(impacts.locations()), vectors(impacts.emission_directions()), impacts.sources()},
-        instance_changes(events.capital_changes),
-        instance_changes(events.turret_changes),
-        events.explosions};
+        .base_tick = events.base_tick,
+        .ticks = events.ticks,
+        .player = events.player,
+        .victims = {deaths.victims(), deaths.size()},
+        .death_locations = {deaths.locations(), deaths.size()},
+        .impact_locations = sim::locations(impacts),
+        .impact_emission_directions = sim::emission_directions(impacts),
+        .impact_sources = {impacts.sources(), impacts.size()},
+        .capital_changes = instance_changes(events.capital_changes),
+        .turret_changes = instance_changes(events.turret_changes),
+        .explosions = events.explosions,
+    };
 }
 
 auto player_frame(sim::player::Sim const& player, sim::EntityTables const& tables, Team team)
@@ -60,7 +60,7 @@ auto player_frame(sim::player::Sim const& player, sim::EntityTables const& table
             .middle_socket = player.middle_socket * state.body_transform * transform,
             .weapon_range = player.laser_effective_range(),
             .health = player.health(tables),
-            .velocity = alive ? tables.motion(type).velocities()[0] : state.final_velocity,
+            .velocity = alive ? sim::velocities(tables.motion(type))[0] : state.final_velocity,
             .boost_brake_state = player.controller_state().effective_action};
 }
 }
@@ -100,79 +100,79 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {
     SANDBOX_PROFILE_SCOPE("bridge::level_frame");
     auto const view{level.read_access()};
-    auto const lasers{view.lasers().instances()};
+    auto const& lasers{view.lasers().instances()};
     auto const& tables{view.entity_tables()};
     using enum sim::EntityType;
-    auto const gather_team_agent{[&](sim::EntityType type, TeamAgentDisplayRows& rows) {
-        auto const ids{tables.ids(type)};
-        auto const healths{tables.healths().values(type)};
-        auto const teams{tables.teams().values(type)};
-        auto const count{static_cast<std::uint32_t>(ids.size())};
-        rows.reset();
-        rows.reserve(count);
-        auto const first{rows.unchecked_add_uninitialised(count)};
-        auto const output_healths{rows.healths(first)};
-        auto const output_teams{rows.teams(first)};
-        for (std::size_t i{}; i < count; ++i) {
-            auto const index{ids[i].index()};
-            output_healths[i] = healths[index];
-            output_teams[i] = teams[index];
-        }
-    }};
-    gather_team_agent(CapitalShip, storage.capitals);
-    gather_team_agent(Fighter, storage.fighters);
-    gather_team_agent(Turret, storage.turrets);
+    auto const gather_team_agent{
+        [&](sim::EntityType type,
+            TeamAgentDisplayRows& rows,
+            Vec3fView<true> velocities = {}) -> presentation::AgentDisplayBatch {
+            auto const ids{tables.ids(type)};
+            auto const healths{tables.healths().values(type)};
+            auto const teams{tables.teams().values(type)};
+            auto const count{static_cast<std::uint32_t>(ids.size())};
+            rows.reset();
+            rows.reserve(count);
+            auto const first{rows.unchecked_add_uninitialised(count)};
+            auto const output_healths{rows.healths(first)};
+            auto const output_teams{rows.teams(first)};
+            for (std::size_t i{}; i < count; ++i) {
+                auto const index{ids[i].index()};
+                output_healths[i] = healths[index];
+                output_teams[i] = teams[index];
+            }
+
+            return {
+                .type = type,
+                .ids = ids,
+                .locations = tables.locations(type),
+                .velocities = velocities,
+                .healths = {output_healths, count},
+                .teams = {output_teams, count},
+            };
+        }};
+    auto const capitals{gather_team_agent(CapitalShip, storage.capitals)};
+    auto const fighters{
+        gather_team_agent(Fighter, storage.fighters, sim::velocities(tables.motion(Fighter)))};
+    auto const turrets{gather_team_agent(Turret, storage.turrets)};
+
     auto const directions{[&](sim::EntityType type, Vectors3f& result) {
         auto const orientation{tables.orientations(type)};
         auto const count{orientation.size()};
         result.reset();
         result.reserve(count);
         auto const first{result.unchecked_add_uninitialised(count)};
-        auto const output{result.slice(first, count)};
+        auto const output{vectors(result).slice(first, count)};
         for (std::uint32_t i{}; i < count; ++i) {
             output.set(i, rotate_vector(orientation[i], Vector3f{1.f, 0.f, 0.f}));
         }
     }};
     directions(Fighter, storage.fighter_aim);
     directions(Missile, storage.missile_directions);
-    auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
+
+    auto const& bounds{level.spatial_query_manager().entity_collision_bounds()};
     auto const& display{storage};
-    presentation::LevelFrame frame{.status = {
-                                       .state = level.state(),
-                                   },
-                                   .agents = {{{CapitalShip,
-                                                tables.ids(CapitalShip),
-                                                vectors(tables.locations(CapitalShip)),
-                                                {},
-                                                display.capitals.view().healths(),
-                                                display.capitals.view().teams()},
-                                               {Fighter,
-                                                tables.ids(Fighter),
-                                                vectors(tables.locations(Fighter)),
-                                                vectors(tables.motion(Fighter).velocities()),
-                                                display.fighters.view().healths(),
-                                                display.fighters.view().teams()},
-                                               {Turret,
-                                                tables.ids(Turret),
-                                                vectors(tables.locations(Turret)),
-                                                {},
-                                                display.turrets.view().healths(),
-                                                display.turrets.view().teams()}}},
-                                   .capital_rotations = rotations(tables.orientations(CapitalShip)),
-                                   .fighter_aim = vectors(display.fighter_aim.view()),
-                                   .turret_rotations = rotations(tables.orientations(Turret)),
-                                   .lasers = {vectors(lasers.locations()),
-                                              rotations(lasers.rotations()),
-                                              lasers.sources(),
-                                              lasers.initial_lifetimes(),
-                                              lasers.spawn_times()},
-                                   .missile_locations = vectors(tables.locations(Missile)),
-                                   .mine_locations = vectors(tables.locations(Mine)),
-                                   .missile_directions = vectors(display.missile_directions.view()),
-                                   .entity_bounds = bounds_view(bounds),
-                                   .entity_counts =
-                                       view.entity_ledger().count_alive_per_team_and_type(),
-                                   .events = frame_events(view.frame_events())};
+    presentation::LevelFrame frame{
+        .status = {.state = level.state()},
+        .agents = {capitals, fighters, turrets},
+        .capital_rotations = tables.orientations(CapitalShip),
+        .fighter_aim = vectors(display.fighter_aim),
+        .turret_rotations = tables.orientations(Turret),
+        .lasers = {
+            .locations = sim::locations(lasers),
+            .rotations = sim::rotations(lasers),
+            .sources = {lasers.sources(), lasers.size()},
+            .initial_lifetimes = {lasers.initial_lifetimes(), lasers.size()},
+            .spawn_times = {lasers.spawn_times(), lasers.size()},
+        },
+        .missile_locations = tables.locations(Missile),
+        .mine_locations = tables.locations(Mine),
+        .missile_directions = vectors(display.missile_directions),
+        .entity_min_points = sim::min_points(bounds),
+        .entity_max_points = sim::max_points(bounds),
+        .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
+        .events = frame_events(view.frame_events()),
+    };
     if (auto const* player{view.player()}) {
         frame.player = player_frame(*player, tables, tables.teams()[player->unique_entity_id]);
     }
