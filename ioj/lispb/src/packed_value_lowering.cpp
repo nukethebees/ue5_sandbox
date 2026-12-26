@@ -29,7 +29,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace lispb::cpp::detail {
@@ -48,8 +47,8 @@ class PackedEmitter : public CppIRBuilder {
         , type_{type}
         , name_{pascal_case(ctx.text(graph_.name(type)))} {}
 
-    auto emit() -> ErrorOr<Nodes> {
-        using Result = ErrorOr<Nodes>;
+    auto emit() -> ErrorOr<DeclarationEmission> {
+        using Result = ErrorOr<DeclarationEmission>;
         auto const bits{graph_.bit_width(type_)};
         auto const storage_type{std_types().integer(storage_bits(bits))};
         auto const invalid{record_invalid(type_)};
@@ -125,10 +124,12 @@ class PackedEmitter : public CppIRBuilder {
             inherited.push_back(text(symbol));
         }
         context_.ir.set_scope_bindings(record, inherited);
-        return Nodes{
-            record,
-            static_assertion(external_template_call(
-                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
+
+        return DeclarationEmission{
+            .header = {record},
+            .static_checks = {static_assertion(external_template_call(
+                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))},
+        };
     }
 
   private:
@@ -946,10 +947,7 @@ class PackedEmitter : public CppIRBuilder {
 } // namespace
 
 auto lower_packed_value(LoweringContext& ctx, TypeId type) -> ErrorOr<DeclarationEmission> {
-    using Result = ErrorOr<DeclarationEmission>;
-    auto nodes{PackedEmitter{ctx, type}.emit()};
-    RETURN_IF_ERROR(nodes);
-    return DeclarationEmission{.header = std::move(*nodes)};
+    return PackedEmitter{ctx, type}.emit();
 }
 
 } // namespace lispb::cpp::detail

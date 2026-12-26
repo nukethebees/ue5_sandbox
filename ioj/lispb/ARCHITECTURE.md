@@ -35,6 +35,7 @@ flowchart LR
     Visit -->|Requirements complete| Append["Append emission to owning header"]
     Append --> Assembly["Assemble headers in definition order"]
     Assembly & S7 --> Readers[Native S7 schemas and readers] --> IR
+    Assembly -->|Resolved column and packed layout checks| Checks["Optional static-check companion"] --> IR
     Assembly --> IR["Typed C++ IR"]
     IR --> Generation["Render C++ into OutputFiles"] --> Formatting["Format C++ contents"]
     Formatting --> Files["OutputFiles"]
@@ -67,7 +68,7 @@ flowchart LR
 | Packed fields | `ioj::packed_pack` and `ioj::packed_extract` bit-cast floating-point values to and from unsigned integers of the same width. All fields share the same masking and shifting operations. |
 | C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Nested tables may remain schema-only. Each physical column of an exported table requires a C++ representation. Validate generated names, packed widths and invalid storage values. |
 | Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted type IDs and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
-| Header assembly | Use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
+| Header assembly | Use the completed declaration order for S7 schemas, readers and static checks. Reader and comment type lookups do not affect definition order. A `.generated_static_checks.h` companion includes its owning header and emits resolved assertions in its namespace. Template-dependent assertions stay in their templates. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. |
 | Output files | `OutputFiles` stores equally sized `paths` and `contents` columns in output order. Each index pairs a path with its text. |
 | Publication | Validate all destinations before writing. Compare only the current compilation's output files and atomically replace each missing or changed file. |

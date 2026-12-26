@@ -10,6 +10,7 @@ struct DeclarationEmission {
     Nodes header;
     Nodes header_immediate_global;
     Nodes header_global;
+    Nodes static_checks;
 };
 
 }

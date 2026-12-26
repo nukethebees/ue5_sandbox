@@ -5,8 +5,11 @@
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/include_style.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/nodes.h>
 
+#include <filesystem>
 #include <span>
 #include <utility>
 #include <vector>
@@ -33,17 +36,17 @@ class ModuleAssembler : public CppIRBuilder {
         NodeListBuilder header_declarations;
         NodeListBuilder header_sections;
         NodeListBuilder header_global;
+        NodeListBuilder static_checks;
 
-        auto flush_header_declarations = [&] {
-            auto nodes{header_declarations.build()};
+        auto append_declarations = [&](NodeListBuilder& output, Nodes const& nodes) {
             if (nodes.empty()) {
                 return;
             }
 
             if (auto const namespace_name{settings.namespace_name}; namespace_name.value) {
-                header_sections.add(namespace_node(namespace_name, nodes));
+                output.add(namespace_node(namespace_name, nodes));
             } else {
-                header_sections.append(nodes);
+                output.append(nodes);
             }
         };
 
@@ -52,14 +55,15 @@ class ModuleAssembler : public CppIRBuilder {
             header_declarations.append(emission.header);
 
             if (!emission.header_immediate_global.empty()) {
-                flush_header_declarations();
+                append_declarations(header_sections, header_declarations.build());
                 header_sections.append(emission.header_immediate_global);
             }
 
             header_global.append(emission.header_global);
+            static_checks.append(emission.static_checks);
         }
 
-        flush_header_declarations();
+        append_declarations(header_sections, header_declarations.build());
         header.append(header_sections.build());
         header.append(header_global.build());
         auto reader{lower_s7(ctx, exports, header)};
@@ -74,6 +78,20 @@ class ModuleAssembler : public CppIRBuilder {
         if (reader) {
             files.push_back(std::move(*reader));
         }
+
+        if (auto const checks{static_checks.build()}; !checks.empty()) {
+            auto const& module{ctx.output.headers[ctx.header.value]};
+            NodeListBuilder companion;
+            companion.add(include(module.include_path, IncludeStyle::quoted));
+            companion.add(include_dependencies());
+            append_declarations(companion, checks);
+
+            auto path{std::filesystem::path{ctx.text(settings.header)}};
+            path.replace_extension(".generated_static_checks.h");
+            files.push_back(
+                {.path = store_text(path.generic_string()), .nodes = companion.build()});
+        }
+
         return files;
     }
 };

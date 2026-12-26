@@ -83,8 +83,6 @@ class SoaLowering : public CppIRBuilder {
         members.add(access(LanguageKeyword::Private));
         members.append(storage_constants());
         members.add(blank_line());
-        column_assertions(ctx.ir, columns, members);
-        members.add(blank_line());
         members.add(take_storage());
         members.add(blank_line());
         members.add(column_padding());
@@ -107,12 +105,15 @@ class SoaLowering : public CppIRBuilder {
                 decorate_type(column.type, "", "*"), store_text(column.field), named("nullptr")));
         }
 
-        return {.header = {add_record({
-                    .name = name(owner),
-                    .children = members.build(),
-                    .dependencies = {
-                        store_text("new"), store_text("type_traits"), store_text("utility")},
-                })}};
+        return {
+            .header = {add_record({
+                .name = name(owner),
+                .children = members.build(),
+                .dependencies = {
+                    store_text("new"), store_text("type_traits"), store_text("utility")},
+            })},
+            .static_checks = column_assertions(ctx.ir, columns),
+        };
     }
 
   private:
@@ -279,9 +280,8 @@ auto& [...source]{other};
         };
     }
 
-    void column_assertions(CppIR& ir,
-                           std::span<PhysicalColumn const> columns,
-                           NodeListBuilder& members) {
+    auto column_assertions(CppIR& ir, std::span<PhysicalColumn const> columns) -> Nodes {
+        NodeListBuilder checks;
         auto const soa_column{type_reference(
             named_type("ioj::SoaColumn", NameOrigin::global, {store_text("ioj/soa_column.h")}))};
         std::vector<CppTypeId> checked;
@@ -292,8 +292,10 @@ auto& [...source]{other};
 
             checked.push_back(column.type);
             auto const check{template_id(soa_column, {type_reference(column.type)})};
-            members.add(static_assertion(ir.dependent_reference(check)));
+            checks.add(static_assertion(ir.dependent_reference(check)));
         }
+
+        return checks.build();
     }
 
     auto column_padding() -> NodeId {
