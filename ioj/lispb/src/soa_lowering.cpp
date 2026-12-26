@@ -18,7 +18,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp/variable_flags.h>
@@ -51,29 +50,10 @@ class SoaLowering : public CppIRBuilder {
 
     auto lower(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         auto const owner{pascal_case(ctx.text(ctx.graph.name(schema)))};
-        auto const& soas{ctx.graph.soas()};
         std::vector<PhysicalColumn> columns;
-        NodeListBuilder projections;
-        NodeListBuilder accessors;
-        for (auto const member : soas.members(schema)) {
-            auto const column{snake_case(ctx.text(soas.column_name[member]))};
-            auto const type{soas.column_type[member]};
-            auto const first{columns.size()};
-            auto const resolved{ctx.resolve(type)};
-            if (type.kind() == TypeKind::Table) {
-                flatten(ctx, type, column + "_", columns);
-                projections.add(nested_view(column, resolved, std::span{columns}.subspan(first)));
-                accessors.add(owner_accessor(column));
-                accessors.add(blank_line());
-            } else {
-                columns.push_back({column + "_", resolved});
-                projections.add(span_accessor(column, columns.back()));
-            }
-        }
+        flatten(ctx, schema, {}, columns);
 
         NodeListBuilder members;
-        members.add(view(ctx, schema, projections, columns));
-        members.add(blank_line());
         members.add(constructor(owner));
         members.add(blank_line());
         members.append(special_members(ctx.ir, owner));
@@ -95,11 +75,6 @@ class SoaLowering : public CppIRBuilder {
                       {},
                       {expr_stmt(binary(BinaryOperator::Assign, named("size_"), literal(0)))}));
         members.add(blank_line());
-        members.add(capture_view());
-        members.add(blank_line());
-        members.add(owner_accessor("slice"));
-        members.add(blank_line());
-        members.append(accessors.build());
         for (auto const& column : columns) {
             members.append(pointer_accessors(column));
             members.add(blank_line());
@@ -135,7 +110,8 @@ class SoaLowering : public CppIRBuilder {
         return {.header = {add_record({
                     .name = name(owner),
                     .children = members.build(),
-                    .dependencies = {store_text("new"), store_text("utility")},
+                    .dependencies = {
+                        store_text("new"), store_text("type_traits"), store_text("utility")},
                 })}};
     }
 
@@ -185,172 +161,6 @@ class SoaLowering : public CppIRBuilder {
                          {},
                          {return_stmt(named(field + "_"))},
                          FunctionReceiver::const_);
-    }
-
-    auto column_alias() -> NodeId {
-        auto const type{intern_type("T")};
-        auto const element{
-            template_type(intern_type("std::conditional_t", {store_text("type_traits")}),
-                          {named("ReadOnly"),
-                           type_reference(decorate_type(type, "", " const")),
-                           type_reference(type)})};
-        return using_declaration(store_text("Col"),
-                                 element,
-                                 template_declaration({type_template_parameter(store_text("T"))}));
-    }
-
-    auto element_type(CppTypeId type) -> CppTypeId {
-        return template_type(intern_type("Col"), {type});
-    }
-
-    auto span_accessor(std::string const& column, PhysicalColumn const& leaf) -> NodeId {
-        auto const span{template_type(intern_type("std::span", {store_text("span")}),
-                                      {element_type(leaf.type)})};
-        return operation(column,
-                         span,
-                         {},
-                         {return_stmt(init_list({named(leaf.field), named("size_")}))},
-                         FunctionReceiver::const_);
-    }
-
-    auto nested_view(std::string const& column,
-                     CppTypeId table,
-                     std::span<PhysicalColumn const> leaves) -> NodeId {
-        auto const result{template_type(nested_type(table, "View"), {named("ReadOnly")})};
-        std::vector<Syntax> arguments{named("size_")};
-        for (auto const& leaf : leaves) {
-            arguments.push_back(named(leaf.field));
-        }
-
-        return operation(
-            column, result, {}, {return_stmt(init_list(arguments))}, FunctionReceiver::const_);
-    }
-
-    static auto writable(Soas const& soas, TypeId schema) -> bool {
-        if (!soas.equivalent_type[schema.table().value()]) {
-            return false;
-        }
-
-        for (auto const member : soas.members(schema)) {
-            auto const type{soas.column_type[member]};
-            if (!soas.column_equivalent_member[member].value ||
-                (type.kind() == TypeKind::Table && !writable(soas, type))) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    void equivalent_operations(LoweringContext& ctx, TypeId schema, NodeListBuilder& members) {
-        auto const& soas{ctx.graph.soas()};
-        auto const equivalent{soas.equivalent_type[schema.table().value()]};
-        if (!equivalent) {
-            return;
-        }
-
-        auto const result{ctx.resolve(*equivalent)};
-        auto const can_set{writable(soas, schema)};
-        auto const index{named("index")};
-        auto const bounds{assertion(binary(BinaryOperator::Less, index, named("size_")))};
-        std::vector<Syntax> values;
-        Nodes assignments{bounds};
-        for (auto const member : soas.members(schema)) {
-            auto const column{snake_case(ctx.text(soas.column_name[member]))};
-            auto const nested{soas.column_type[member].kind() == TypeKind::Table};
-            auto const source{nested ? call(name(column)) : named(column + "_")};
-            auto const element{subscript(source, index)};
-            values.push_back(element);
-
-            if (!can_set) {
-                continue;
-            }
-
-            auto const mapping{snake_case(ctx.text(soas.column_equivalent_member[member]))};
-            auto const value{soas.column_equivalent_accessor[member]
-                                 ? member_call(named("value"), mapping)
-                                 : member_access(named("value"), mapping)};
-            assignments.push_back(expr_stmt(nested
-                                                ? member_call(source, "set", {index, value})
-                                                : binary(BinaryOperator::Assign, element, value)));
-        }
-
-        members.add(operation("operator[]",
-                              result,
-                              {parameter(std_types().u32, "index")},
-                              {bounds, return_stmt(init_list(values, result))},
-                              FunctionReceiver::const_));
-        members.add(blank_line());
-        if (can_set) {
-            auto const constrained{decorate_type(std_types().void_, "", " requires (!ReadOnly)")};
-            members.add(operation("set",
-                                  constrained,
-                                  {parameter(std_types().u32, "index"), parameter(result, "value")},
-                                  std::move(assignments),
-                                  FunctionReceiver::const_));
-            members.add(blank_line());
-        }
-    }
-
-    auto view(LoweringContext& ctx,
-              TypeId schema,
-              NodeListBuilder& projections,
-              std::span<PhysicalColumn const> columns) -> NodeId {
-        NodeListBuilder members;
-        members.add(column_alias());
-        members.add(blank_line());
-        equivalent_operations(ctx, schema, members);
-        members.add(row_count("size"));
-        members.add(blank_line());
-        auto const remaining{binary(BinaryOperator::Subtract, named("size_"), named("first"))};
-        auto const in_bounds{
-            binary(BinaryOperator::LogicalAnd,
-                   binary(BinaryOperator::LessEqual, named("first"), named("size_")),
-                   binary(BinaryOperator::LessEqual, named("count"), remaining))};
-        members.add(
-            operation("slice",
-                      intern_type("View"),
-                      {parameter(std_types().u32, "first"), parameter(std_types().u32, "count")},
-                      {assertion(in_bounds), raw(R"(auto const& [rows, ...columns]{*this};
-return {count, (columns + first)...};)")},
-                      FunctionReceiver::const_));
-        members.add(blank_line());
-        members.append(projections.build());
-        members.add(blank_line());
-        members.add(instance_member(std_types().u32, store_text("size_")));
-        for (auto const& column : columns) {
-            members.add(instance_member(decorate_type(element_type(column.type), "", "*"),
-                                        store_text(column.field)));
-        }
-
-        return add_record({.name = name("View"),
-                           .children = members.build(),
-                           .template_declaration = template_declaration({value_template_parameter(
-                               std_types().bool_, store_text("ReadOnly"))})});
-    }
-
-    auto capture_view() -> NodeId {
-        return operation("view",
-                         intern_type("auto"),
-                         {parameter("this auto&", "self")},
-                         {raw(R"(auto const& [base, rows, committed, limit, ...columns]{self};
-return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};)")});
-    }
-
-    auto owner_accessor(std::string_view column) -> NodeId {
-        std::vector<FunctionParameterId> parameters{parameter("this auto&", "self")};
-        std::vector<Syntax> arguments;
-        if (column == "slice") {
-            parameters.push_back(parameter(std_types().u32, "first"));
-            parameters.push_back(parameter(std_types().u32, "count"));
-            arguments = {named("first"), named("count")};
-        }
-
-        auto const captured{member_call(named("self"), "view")};
-        return operation(column,
-                         intern_type("auto"),
-                         std::move(parameters),
-                         {return_stmt(member_call(captured, column, arguments))});
     }
 
     auto pointer_accessors(PhysicalColumn const& column) -> Nodes {
