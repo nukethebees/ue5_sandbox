@@ -5,6 +5,7 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health_type.h>
 
 namespace ioj::sim::tests {
@@ -20,6 +21,17 @@ struct CollisionAgentStorage {
 
         set_location(id, location);
         orient(id, rotation);
+        auto const row{entity_tables.rows(type)[id.index()]};
+        if (is_moving(type)) {
+            entity_tables.motion(type).velocities().set(row, Vector3f{});
+        }
+
+        if (is_turning(type)) {
+            auto const turning{entity_tables.turning(type)};
+            turning.desired().set(row, turning.current()[row]);
+            turning.fractions()[row] = 0.f;
+        }
+
         return id;
     }
 

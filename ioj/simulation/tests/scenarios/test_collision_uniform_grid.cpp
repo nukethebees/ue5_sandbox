@@ -99,8 +99,8 @@ auto run_traces(TraceFixture const& fixture,
                 std::optional<Vector3f> const moving_half_extent = std::nullopt) -> TraceHits {
     assert(starts.size() == ends.size());
     auto const count{static_cast<std::uint32_t>(starts.size())};
-    Vectors3f trace_starts{count, 0};
-    Vectors3f trace_ends{count, 0};
+    Vectors3f trace_starts{count};
+    Vectors3f trace_ends{count};
     trace_starts.reserve(count);
     trace_ends.reserve(count);
     auto const start_rows{trace_starts.unchecked_add_uninitialised(count)};
@@ -110,7 +110,7 @@ auto run_traces(TraceFixture const& fixture,
         end_rows.set(i, ends[i]);
     }
 
-    TraceHits hits{count, 0};
+    TraceHits hits{count};
     hits.reserve(count);
     auto const output{hits.unchecked_add_uninitialised(count)};
     auto const from{std::as_const(trace_starts).view()};

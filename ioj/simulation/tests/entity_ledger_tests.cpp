@@ -102,7 +102,7 @@ TEST(EntityLedger, IndependentHistoryBatches) {
     EXPECT_EQ(ledger.life_state(fighter), LifeState::Alive);
     EXPECT_EQ(ledger.life_state(missile), LifeState::Alive);
 
-    EntityDeathInfo deaths{1, 0};
+    EntityDeathInfo deaths{1};
     constexpr Vector3f location{1, 2, 3};
     ledger.record_death(teams, missile, fighter, location, SimTick{7}, deaths);
     ledger.record_spawns(teams, Fighter, Team::Blue, {});
@@ -157,7 +157,7 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     ledger.record_spawns(indexes.teams(), CapitalShip, Team::Yellow, {&first_victim, 1});
     EXPECT_EQ(ledger.count_alive(), 2);
 
-    EntityDeathInfo deaths{3, 0};
+    EntityDeathInfo deaths{3};
     constexpr std::array locations{Vector3f{1, 2, 3}, Vector3f{4, 5, 6}, Vector3f{7, 8, 9}};
     ledger.record_death(indexes.teams(), first_victim, killer, locations[0], SimTick{4}, deaths);
     ledger.record_death(indexes.teams(), killer, {}, locations[1], SimTick{5}, deaths);
@@ -214,7 +214,7 @@ TEST(EntityLedger, RejectsUnknownIdentities) {
     EXPECT_FALSE(ledger.is_valid_unique_id(unissued));
     EXPECT_FALSE(ledger.is_valid_unique_id(other_type));
 
-    EntityDeathInfo deaths{1, 0};
+    EntityDeathInfo deaths{1};
     constexpr auto diagnostic{"Combat accounting references unknown entity ID"};
     EXPECT_DEATH(ledger.life_state({}), diagnostic);
     EXPECT_DEATH(ledger.kills(unissued), diagnostic);

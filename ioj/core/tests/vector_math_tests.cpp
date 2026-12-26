@@ -11,7 +11,7 @@
 #include <utility>
 
 TEST(IojCoreVectorMath, CopiesVectorSlices) {
-    ioj::Vectors3f vectors{7, 0};
+    ioj::Vectors3f vectors{7};
     vectors.reserve(7);
     auto const rows{vectors.unchecked_add_defaulted(7)};
     ioj::Vector3f const first{1, 2, 3};
@@ -31,7 +31,7 @@ TEST(IojCoreVectorMath, CopiesVectorSlices) {
 }
 
 TEST(IojCoreVectorMath, ReadsAndWritesRotationSlices) {
-    ioj::Rotators3f rotations{4, 0};
+    ioj::Rotators3f rotations{4};
     rotations.reserve(4);
     auto const slice{rotations.unchecked_add_defaulted(4).slice(1, 2)};
     ioj::Rotator3f const first{10, 20, 30};

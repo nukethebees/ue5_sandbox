@@ -17,7 +17,7 @@ namespace {
 struct Entities {
     auto num() const noexcept -> std::int32_t { return static_cast<std::int32_t>(healths.size()); }
 
-    Vectors3f positions{std::numeric_limits<std::uint32_t>::max(), 0};
+    Vectors3f positions{std::numeric_limits<std::uint32_t>::max()};
     std::vector<sim::Health> healths;
     std::vector<sim::EntityId> entity_ids;
     std::vector<Team> teams;
