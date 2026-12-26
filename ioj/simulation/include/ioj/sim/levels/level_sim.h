@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/memory/scratch_memory.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
@@ -127,6 +128,11 @@ struct LevelSim {
     /* **************************************** */
     // Subsystem setup
     /* **************************************** */
+    LevelSim(LevelSimInitData&& data,
+             std::pmr::memory_resource& memory,
+             std::optional<LevelResult>& tick_zero_end_result,
+             std::uint32_t worker_count);
+
     auto level_spawn_context() -> LevelSpawnContext;
     void initialise_subsystems(LevelSimInitData const& data);
 
@@ -143,6 +149,8 @@ struct LevelSim {
     SimClock clock_;
 
     LevelMemoryManager memory_manager_;
+    memory::ScratchMemory tick_scratch_;
+    memory::ScratchMemory phase_scratch_;
     SimulationFrameEvents frame_events_;
     EntityLedger entity_ledger_;
     DamageQueue damage_queue_;

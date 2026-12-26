@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_sim.h>
 
 #include <ioj/frame_array.h>
+#include <ioj/parallel_for.h>
 #include <ioj/require.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -31,14 +32,22 @@ namespace ioj::sim {
 /* **************************************** */
 // Construction and lifecycle
 /* **************************************** */
-LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
+LevelSim::LevelSim(LevelSimInitData data,
+                   std::pmr::memory_resource& memory,
                    std::optional<LevelResult>& tick_zero_end_result)
+    : LevelSim{std::move(data), memory, tick_zero_end_result, parallel_worker_count()} {}
+
+LevelSim::LevelSim(LevelSimInitData&& data, std::pmr::memory_resource& memory,
+                   std::optional<LevelResult>& tick_zero_end_result,
+                   std::uint32_t const worker_count)
     : clock_{data.clock_settings}
     , memory_manager_{
           memory,
           data.tick_memory_capacity_bytes,
           data.phase_memory_capacity_bytes,
       }
+    , tick_scratch_{worker_count}
+    , phase_scratch_{worker_count}
     , frame_events_{memory_manager_.level_memory()}
     , explosions_{memory_manager_.level_memory()}
     , missiles_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.missiles.get()), data.missiles, clock_}
@@ -302,6 +311,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
             }
+            phase_scratch_.reset();
 
             {
                 fighters::ActionInterface fighters_phase{fighters_simulation_};
@@ -345,6 +355,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 detect_and_handle_overlaps(phase_memory);
                 missiles_.expire(damage_queue_);
             }
+            phase_scratch_.reset();
         }
 
         {
@@ -373,6 +384,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                       phase_memory});
                 event_manager_.collect_ready(conditions_);
             }
+            phase_scratch_.reset();
 
             capital_ships::ResolutionCommitInterface capital_ships_commit{
                 capital_ships_simulation_};
@@ -408,6 +420,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 missiles_.commit_removals(entity_tables_, removals[EntityType::Missile]);
                 mines_.commit_removals(entity_tables_, removals[EntityType::Mine]);
             }
+            phase_scratch_.reset();
 
             capital_ships_commit.finish_action();
             fighters_commit.finish_action();
@@ -417,8 +430,8 @@ void LevelSim::advance_tick(float const tick_period) {
             damage_queue_.reset();
         }
     }
+    tick_scratch_.reset();
     memory_manager_.tick_memory().reset();
-    memory_manager_.phase_memory().reset();
 }
 
 void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
