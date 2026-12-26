@@ -253,7 +253,7 @@ above 64 bytes and tables with more than 1,024 physical columns.
 ```mermaid
 flowchart TD
     Empty["Default or moved from · null pointers, size and capacity zero"]
-    Empty -->|First positive reserve within max_size| Reserve["Reserve 2 GiB per column in one byte array"]
+    Empty -->|First positive reserve within max_size| Reserve["Reserve 2 GiB per column with 64 KiB gaps between regions"]
     Reserve --> Pointers["Cache laundered pointers at region i + i × 64 bytes"]
     Pointers --> Grow["Commit each region from extent of capacity to extent of requested rows"]
     Grow --> Ready["Set capacity to the minimum usable committed row count"]
@@ -262,8 +262,21 @@ flowchart TD
     Ready -->|Transfer storage to another owner| Empty
 ```
 
-For column `i` with padding `p = i × 64` and element size `s`, the row limit is
+Region `i` starts at `i × (2 GiB + 64 KiB)`. The reservation ends at the last region's
+end. Gaps remain uncommitted. For padding `p = i × 64` bytes and element size `s`, the row limit is
 `floor((2 GiB − p) / s)`. The smallest limit determines `max_size()`.
+
+Keep both offsets. The gap varies higher virtual address bits across streams, reducing
+potential L1 way-predictor conflicts on Zen 3. The padding spreads same-row accesses
+across L1 cache sets. The spacing experiment (`19ff5283f`, Ryzen 7 5800X3D, 4,096 rows)
+used identical compiled loops for all layouts. The table shows median elapsed times.
+
+| Region stride | Padding step | Laser narrow update | 13-column write probe |
+|---|---:|---:|---:|
+| 2 GiB | 64 B | 2,553 ns | 24.85 µs |
+| 2 GiB + 64 KiB | 0 B | 757 ns | 117.45 µs |
+| 2 GiB + 64 KiB | 64 B | 419 ns | 14.27 µs |
+
 Extent is zero for zero rows. Otherwise round `p + rows × s` up to 64 KiB.
 After reserving `R` rows, shared capacity `C` lies between `R` and every column's
 usable committed count. Thus `extent(C) = extent(R)` for each column.
