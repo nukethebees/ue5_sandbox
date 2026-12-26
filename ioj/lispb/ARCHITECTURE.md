@@ -32,7 +32,9 @@ flowchart LR
     Lowering --> Visit["Visit required definitions across headers"]
     Visit -->|Unvisited| Lowering
     Visit -->|Active| Cycle["Report qualified definition cycle"]
-    Visit -->|Requirements complete| Append["Append emission to owning header"]
+    Visit -->|Table requirements complete| Layout["Resolve physical layouts and lower owner"]
+    Visit -->|Other requirements complete| Append["Append emission to owning header"]
+    Layout --> Append
     Append --> Assembly["Assemble headers in definition order"]
     Assembly & S7 --> Readers[Native S7 schemas and readers] --> IR
     Assembly -->|Resolved column and packed layout checks| Checks["Optional static-check companion"] --> IR
@@ -66,7 +68,7 @@ flowchart LR
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
 | Logical width | Integer and floating-point scalars have no width rows. The integer base kind gives the signedness and its payload gives the width. Fundamental and nominal floating-point types derive their width from the format (32 or 64 bits). All other registered types have width rows. Compute aggregate widths after their dependencies. Sum record member widths and add the largest payload width to the tag width for unions. Zero denotes no fixed encoding. |
 | Packed fields | `ioj::packed_pack` and `ioj::packed_extract` bit-cast floating-point values to and from unsigned integers of the same width. All fields share the same masking and shifting operations. |
-| C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Nested tables may remain schema-only. Each physical column of an exported table requires a C++ representation. Validate generated names, packed widths and invalid storage values. |
+| C++ export | A header owns generated definitions. A map supplies the native spelling and optional include. Ordinary record maps may raise natural alignment with a power-of-two `:alignment`. Nested tables may remain schema-only. Each physical column of an exported table requires a C++ representation. Validate generated names, packed widths and invalid storage values. |
 | Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted type IDs and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
 | Header assembly | Use the completed declaration order for S7 schemas, readers and static checks. Reader and comment type lookups do not affect definition order. A `.generated_static_checks.h` companion includes its owning header and emits resolved assertions in its namespace. Template-dependent assertions stay in their templates. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. |
@@ -231,20 +233,47 @@ flowchart LR
     Walk --> Leaves["Flatten paths into typed physical columns"]
     Leaves --> Names["Check flattened names against owner operations and storage"]
     Leaves -->|Physical column types| Resolve
-    Names --> Owner["Move-only owner with one reservation and shared row counts"] --> IR
-    Owner -->|Reserve bytes| Arrays["Implicitly create physical arrays for the full row limit"]
-    Arrays --> Pointers["Direct owner pointers to physical columns"]
-    Owner -->|Insert, reset or remove| Rows["Update logical row count independently of array lifetimes"]
+    Visit & Export --> Layout["Cache Windows x86-64 size and alignment by representation"]
+    Layout --> ABI["Check SoaColumn, sizeof and alignof in the companion"] --> IR
+    Names & Layout --> Regions["Compute fixed regions, padding and minimum usable row count"]
+    Regions --> Owner["Move-only owner with static max_size and one shared capacity"] --> IR
     Types --> Groups["Authored group memberships and range requests"]
     Groups --> Ordered["Declaration order with aliases"] --> IR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR
     Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> Resolve
 ```
 
+## Physical table storage
+
+LispB lays out records in declaration order with member and trailing padding. Scalar storage
+uses the selected C++ representation. Enum arrays use the element stride and enum count.
+Logical widths remain independent. Lowering rejects unknown layouts, overflow, alignments
+above 64 bytes and tables with more than 1,024 physical columns.
+
+```mermaid
+flowchart TD
+    Empty["Default or moved from · null pointers, size and capacity zero"]
+    Empty -->|First positive reserve within max_size| Reserve["Reserve 2 GiB per column in one byte array"]
+    Reserve --> Pointers["Cache laundered pointers at region i + i × 64 bytes"]
+    Pointers --> Grow["Commit each region from extent of capacity to extent of requested rows"]
+    Grow --> Ready["Set capacity to the minimum usable committed row count"]
+    Ready -->|Reserve beyond capacity within max_size| Grow
+    Ready -->|Reset| Ready
+    Ready -->|Transfer storage to another owner| Empty
+```
+
+For column `i` with padding `p = i × 64` and element size `s`, the row limit is
+`floor((2 GiB − p) / s)`. The smallest limit determines `max_size()`.
+Extent is zero for zero rows. Otherwise round `p + rows × s` up to 64 KiB.
+After reserving `R` rows, shared capacity `C` lies between `R` and every column's
+usable committed count. Thus `extent(C) = extent(R)` for each column.
+
 Physical elements and their subobjects must support implicit lifetime. Elements must be
 trivially copyable, copy constructible, copy assignable and destructible. Insertion returns
-the first row. Consumers must assign complete values before reading, copying or modifying
-them, including through packed setters and swap removal.
+the first row. Reset clears only the row count. Consumers must assign complete values before
+reading, copying or modifying them, including through packed setters and swap removal.
+
+## Native readers and generation conventions
 
 The native reader and writer use field index `i` for member `i`. The generic reader decodes into
 default-constructible records directly. For other aggregates it stages all fields, accumulates
