@@ -78,21 +78,21 @@ void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, st
     assert(count <= ids.max_size() - first_row);
 
     auto const required{first_row + count};
-    auto const append_defaulted{[=](auto& columns) {
+    auto const append_uninitialised{[=](auto& columns) {
         assert(columns.size() == first_row);
         columns.reserve(required);
-        columns.unchecked_add_defaulted(count);
+        columns.unchecked_add_uninitialised(count);
     }};
     if (is_moving(type)) {
-        append_defaulted(motion_[type]);
+        append_uninitialised(motion_[type]);
     } else {
-        append_defaulted(stationary_locations_[type]);
+        append_uninitialised(stationary_locations_[type]);
     }
 
     if (is_turning(type)) {
-        append_defaulted(turning_orientations_[type]);
+        append_uninitialised(turning_orientations_[type]);
     } else if (is_fixed_orientation(type)) {
-        append_defaulted(fixed_orientations_[type]);
+        append_uninitialised(fixed_orientations_[type]);
     }
 
     ids.reserve(required);

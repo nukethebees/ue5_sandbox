@@ -6,6 +6,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/vector_operations.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -28,32 +29,32 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
         launches_.reset();
         return;
     }
+
     auto const first{entities_.size()};
     entities_.reserve(first + count);
-    auto const rows{entities_.unchecked_add_defaulted(count)};
+    auto const rows{entities_.unchecked_add_uninitialised(count)};
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
     tables.append(EntityType::Missile, ids.front().index(), count);
     local_rows_.append(ids, first);
-    auto const requests{std::as_const(launches_).view()};
-    auto const origins{requests.origins()};
-    auto const headings{requests.directions()};
-    auto const sources{requests.instigator_ids()};
-    auto const orientations{tables.orientations(EntityType::Missile).slice(first, count)};
-    auto const instigators{rows.instigator_ids()};
-    auto const ticks{rows.remaining_ticks()};
+
+    auto const requests{std::as_const(launches_).slice(0, count)};
+    std::ranges::copy(requests.instigator_ids(), rows.instigator_ids().begin());
+    std::ranges::fill(rows.remaining_ticks(), lifetime_);
+
     auto const motion_rows{tables.motion(EntityType::Missile).slice(first, count)};
-    auto const locations{motion_rows.locations()};
+    copy_vectors(motion_rows.locations(), requests.origins());
+
+    auto const headings{requests.directions()};
+    auto const orientations{tables.orientations(EntityType::Missile).slice(first, count)};
     auto const speeds{motion_rows.velocities()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const heading{headings[i]};
         auto const rotation{quaternion_from_forward(heading)};
-        locations.set(i, origins[i]);
         speeds.set(i, heading * speed_.get());
         orientations.set(i, rotation);
-        instigators[i] = sources[i];
-        ticks[i] = lifetime_;
     }
+
     launches_.reset();
 }
 

@@ -211,6 +211,8 @@ flowchart LR
   other types. Spawn batches accept the prefix that fits the remaining live and lifetime slots.
 * Append and swap removal keep the same dense row order across a type's ID and spatial tables.
   Subsystem-owned storage has separate mappings.
+* Each spawning subsystem initialises every spatial field in its new rows before any system
+  reads or moves those rows.
 * The player controller integrates position, velocity and orientation once per tick.
   Presentation reads live columns and the player's fixed spawn scale. During `ResolutionCommit`,
   the controller saves the final transform and velocity in `PlayerPresentationState` immediately

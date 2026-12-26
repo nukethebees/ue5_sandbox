@@ -70,6 +70,7 @@ struct EntityTables {
     }
 
     // Append a nonempty batch of newly issued lifetime IDs. Only mines and missiles omit health.
+    // The caller must initialise all new spatial fields before the rows are read or moved.
     void append(EntityType type, std::uint32_t first_index, std::uint32_t count);
     void append(EntityType type, std::uint32_t first_index, std::span<Health const> healths);
     void append(EntityType type, std::uint32_t first_index, std::uint32_t count, Health health);

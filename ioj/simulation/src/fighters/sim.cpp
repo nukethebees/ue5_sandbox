@@ -105,7 +105,8 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
     entities_.reserve(n_cur + n_new);
     auto const new_data{entities_.unchecked_add_defaulted(n_new)};
     auto const navigation_period{config_.navigation_tick_periods[NavigationRiskTier::Nearby]};
-    copy_vectors(new_data.desired_move_locations(), spawns.locations());
+    auto const origins{spawns.locations()};
+    copy_vectors(new_data.desired_move_locations(), origins);
     std::ranges::fill(new_data.navigation_risk_tiers(),
                       NavigationRiskCode{
                           static_cast<NavigationRiskCode::value_type>(NavigationRiskTier::Nearby)});
@@ -129,25 +130,27 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
     local_rows_.append(entity_ids, n_cur);
 
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter).slice(n_cur, n_new)};
+    copy_vectors(motion.locations(), origins);
     auto const velocities{motion.velocities()};
-    auto const locations{motion.locations()};
+    std::ranges::fill(velocities.xs(), 0.f);
+    std::ranges::fill(velocities.ys(), 0.f);
+    std::ranges::fill(velocities.zs(), 0.f);
+
     auto const rotations{inputs.entity_tables.turning(EntityType::Fighter).slice(n_cur, n_new)};
-    auto const current{rotations.current()};
-    auto const desired{rotations.desired()};
-    auto const fractions{rotations.fractions()};
-    auto const origins{spawns.locations()};
-    auto const directions{spawns.directions()};
     auto const fraction{std::min(1.f,
                                  config_.settings.turn_speed_unitless *
                                      static_cast<float>(inputs.clock.tick_period()))};
+    std::ranges::fill(rotations.fractions(), fraction);
+
+    auto const current{rotations.current()};
+    auto const desired{rotations.desired()};
+    auto const directions{spawns.directions()};
     for (std::uint32_t i{}; i < n_new; ++i) {
-        locations.set(i, origins[i]);
-        velocities.set(i, Vector3f{});
         auto const orientation{quaternion_from_forward(safe_normal(directions[i]))};
         current.set(i, orientation);
         desired.set(i, orientation);
-        fractions[i] = fraction;
     }
+
     inputs.entity_tables.executors().initialise_entities<EntityType::Fighter>(entity_ids);
 
     for (std::uint32_t first{}; first < n_new;) {

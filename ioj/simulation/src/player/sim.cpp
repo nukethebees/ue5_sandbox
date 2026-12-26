@@ -2,6 +2,7 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
+#include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -69,8 +70,11 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     auto const motion{tables.motion(type)};
     motion.locations().set(0, spawn.transform.location);
     motion.velocities().set(0, Vector3f{});
-    auto const orientations{tables.orientations(type)};
-    orientations.set(0, spawn.transform.rotation);
+
+    auto const turning{tables.turning(type)};
+    turning.current().set(0, spawn.transform.rotation);
+    turning.desired().set(0, Quaternion4f{0.f, 0.f, 0.f, 0.f});
+    turning.fractions()[0] = 0.f;
 
     resources_.thrust_energy = config_.thrust_energy_max;
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
