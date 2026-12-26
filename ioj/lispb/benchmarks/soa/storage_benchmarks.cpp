@@ -133,7 +133,7 @@ void pre_touch(auto& owner) {
 
 template <typename Owner>
 void pre_touched_reserve(benchmark::State& state) {
-    Owner owner{row_count};
+    Owner owner;
     pre_touch(owner);
 
     for (auto iteration : state) {
@@ -151,7 +151,7 @@ void pre_touched_reserve(benchmark::State& state) {
 template <typename Owner, bool Initialise, bool Single>
 void pre_touched_insert(benchmark::State& state) {
     auto const batch{Single ? 1u : static_cast<std::uint32_t>(state.range(1))};
-    Owner owner{row_count};
+    Owner owner;
     pre_touch(owner);
 
     for (auto iteration : state) {
@@ -176,13 +176,13 @@ void pre_touched_insert(benchmark::State& state) {
 template <typename Owner>
 void pre_touched_copy(benchmark::State& state) {
     auto const batch{static_cast<std::uint32_t>(state.range(1))};
-    Owner source{batch};
+    Owner source;
     source.reserve(batch);
     source.unchecked_add_uninitialised(batch);
     initialise_columns<false>(source, 0, batch);
     auto const copy_batch{make_batch_copy(source)};
 
-    Owner output{row_count};
+    Owner output;
     pre_touch(output);
 
     for (auto iteration : state) {
@@ -204,7 +204,7 @@ void incremental_commitment(benchmark::State& state) {
     for (auto iteration : state) {
         state.PauseTiming();
         {
-            Owner owner{growth_count};
+            Owner owner;
             state.ResumeTiming();
 
             if constexpr (Write) {

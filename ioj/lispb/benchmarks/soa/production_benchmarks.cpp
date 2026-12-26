@@ -90,7 +90,7 @@ template <typename Owner>
 void bulk_creation(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     for (auto iteration : state) {
-        Owner owner{count};
+        Owner owner;
         owner.reserve(count);
         owner.unchecked_add_uninitialised(count);
         initialise_columns(owner);
@@ -102,12 +102,12 @@ void bulk_creation(benchmark::State& state) {
 void laser_hit_accumulation(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     auto const batch{static_cast<std::uint32_t>(state.range(1))};
-    sim::LaserHitDetails source{batch};
+    sim::LaserHitDetails source;
     source.reserve(batch);
     source.unchecked_add_uninitialised(batch);
     initialise_columns(source);
 
-    sim::LaserHitDetails output{count};
+    sim::LaserHitDetails output;
     output.reserve(count);
 
     for (auto iteration : state) {
@@ -162,7 +162,7 @@ __declspec(noinline) void broad_kernel(Owner& owner) {
 
 void fighter_narrow_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
-    sim::FighterEntityData owner{count};
+    sim::FighterEntityData owner;
     owner.reserve(count);
     owner.unchecked_add_uninitialised(count);
     initialise_columns(owner);
@@ -177,7 +177,7 @@ void fighter_narrow_iteration(benchmark::State& state) {
 
 void laser_narrow_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
-    sim::lasers::LaserInstances owner{count};
+    sim::lasers::LaserInstances owner;
     owner.reserve(count);
     owner.unchecked_add_uninitialised(count);
     initialise_columns(owner);
@@ -194,7 +194,7 @@ void laser_narrow_iteration(benchmark::State& state) {
 template <typename Owner>
 void broad_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
-    Owner owner{count};
+    Owner owner;
     owner.reserve(count);
     owner.unchecked_add_uninitialised(count);
     initialise_columns(owner);
