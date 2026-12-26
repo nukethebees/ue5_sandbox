@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_event_manager.h>
 
 #include <ioj/diagnostics.h>
+#include <ioj/require.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/sim/levels/level_spawn_manager.h>
@@ -61,6 +62,9 @@ auto LevelEventManager::add_win_event(Team const team) -> EventHandle {
 }
 auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const effect)
     -> EventHandle {
+    require(EventHandle::is_valid_index(change_points_events_.size()),
+            "Change points event index exceeds handle range");
+
     change_points_events_.reserve(change_points_events_.size() + 1);
     auto const index{change_points_events_.unchecked_add_uninitialised(1)};
     change_points_events_.deltas()[index] = effect.delta;
