@@ -61,6 +61,7 @@ target_sources(ioj-core-tests
     tests/virtual_region_tests.cpp
     tests/page_allocator_tests.cpp
     tests/chunk_resource_tests.cpp
+    tests/scratch_memory_tests.cpp
     tests/virtual_array_tests.cpp
     tests/countdown_tests.cpp
     tests/enum_array_tests.cpp
