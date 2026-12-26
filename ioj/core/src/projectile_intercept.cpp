@@ -1,6 +1,10 @@
 #include <ioj/projectile_intercept.h>
 
+#include <ioj/vector_views.h>
+
+#include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 
 namespace {
@@ -11,9 +15,9 @@ auto dot_product(ioj::Vector3f const lhs, ioj::Vector3f const rhs) noexcept -> f
 }
 
 auto validate_batch([[maybe_unused]] float const* const out_intercept_times,
-                    ioj::Vectors3f::View<true> const shooter_positions,
-                    [[maybe_unused]] ioj::Vectors3f::View<true> const target_positions,
-                    [[maybe_unused]] ioj::Vectors3f::View<true> const target_velocities) noexcept
+                    ioj::Vec3fView<true> const shooter_positions,
+                    [[maybe_unused]] ioj::Vec3fView<true> const target_positions,
+                    [[maybe_unused]] ioj::Vec3fView<true> const target_velocities) noexcept
     -> std::uint32_t {
     auto const count{shooter_positions.size()};
     assert(count == target_positions.size());
@@ -68,9 +72,9 @@ auto solve_intercept_time(Vector3f const shooter_position,
 
 namespace ioj::detail::solve_intercept_times_aos {
 void solve_intercept_times(float* const out_intercept_times,
-                           Vectors3f::View<true> const shooter_positions,
-                           Vectors3f::View<true> const target_positions,
-                           Vectors3f::View<true> const target_velocities,
+                           Vec3fView<true> const shooter_positions,
+                           Vec3fView<true> const target_positions,
+                           Vec3fView<true> const target_velocities,
                            float const projectile_speed) noexcept {
     auto const count{validate_batch(
         out_intercept_times, shooter_positions, target_positions, target_velocities)};
@@ -83,9 +87,9 @@ void solve_intercept_times(float* const out_intercept_times,
 
 namespace ioj::detail::solve_intercept_times_struct_loop {
 void solve_intercept_times(float* const out_intercept_times,
-                           Vectors3f::View<true> const shooter_positions,
-                           Vectors3f::View<true> const target_positions,
-                           Vectors3f::View<true> const target_velocities,
+                           Vec3fView<true> const shooter_positions,
+                           Vec3fView<true> const target_positions,
+                           Vec3fView<true> const target_velocities,
                            float const projectile_speed) noexcept {
     constexpr float no_intercept{};
     constexpr float epsilon{1e-8f};
