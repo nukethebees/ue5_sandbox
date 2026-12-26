@@ -59,10 +59,8 @@ class Validator {
     auto validate_soa_accessor(std::string const& name, std::string const& ctx) -> DiagnosticId {
         static constexpr std::string_view owner_members[]{
             "capacity",
-            "column_extent",
             "column_reservation",
             "column_stride",
-            "commit_column",
             "commitment_unit",
             "initialise_storage",
             "max_size",

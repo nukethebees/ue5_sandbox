@@ -206,11 +206,7 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.add(initialise_storage(columns));
         members.add(blank_line());
-        members.add(column_extent());
-        members.add(blank_line());
-        members.add(commit_column());
-        members.add(blank_line());
-        members.add(unchecked_grow(columns));
+        members.add(unchecked_grow(columns, groups));
 
         members.add(blank_line());
         members.add(instance_member(byte_pointer(), store_text("base_"), named("nullptr")));
@@ -370,8 +366,7 @@ class SoaLowering : public CppIRBuilder {
         return binary(BinaryOperator::Multiply, literal(count), stride);
     }
 
-    auto region_start(PhysicalColumn const& column) -> Expr {
-        auto const base{named("base_")};
+    auto region_start(Expr base, PhysicalColumn const& column) -> Expr {
         if (!column.region_offset) {
             return base;
         }
@@ -448,7 +443,7 @@ class SoaLowering : public CppIRBuilder {
                                   call(reserve_bytes, {named("reservation_size")}))));
         body.add(blank_line());
         for (auto const& column : columns) {
-            auto start{region_start(column)};
+            auto start{region_start(named("base_"), column)};
             if (column.padding) {
                 start = binary(BinaryOperator::Add, start, literal(column.padding));
             }
@@ -476,86 +471,117 @@ class SoaLowering : public CppIRBuilder {
             {raw("if (required > capacity_) [[unlikely]] {"),
              expr_stmt(call(require, {within_limit, string_literal("Table reservation exceeded")})),
              blank_line(),
-             if_stmt(binary(BinaryOperator::Equal, named("base_"), named("nullptr")),
-                     save_nodes({expr_stmt(call(name("initialise_storage")))})),
-             blank_line(),
              expr_stmt(call(name("unchecked_grow"), {named("required")})),
              raw("}")});
     }
 
-    auto column_extent() -> NodeId {
-        auto const bytes{
-            binary(BinaryOperator::Add,
-                   named("padding"),
-                   binary(BinaryOperator::Multiply, named("rows"), named("element_size")))};
+    auto extent(CommitmentGroup const& group, Expr rows, bool round_up) -> Expr {
+        auto bytes{group.element_size == 1
+                       ? static_cast_expr(std_types().size_t, rows)
+                       : binary(BinaryOperator::Multiply, rows, literal(group.element_size))};
+        if (group.max_padding) {
+            bytes = binary(BinaryOperator::Add, bytes, literal(group.max_padding));
+        }
+
+        if (!round_up) {
+            return bytes;
+        }
+
         auto const unit{named("commitment_unit")};
-        auto const rounded{binary(BinaryOperator::Subtract,
-                                  binary(BinaryOperator::Add, named("bytes"), unit),
-                                  literal(1))};
+        auto const rounded{
+            binary(BinaryOperator::Subtract, binary(BinaryOperator::Add, bytes, unit), literal(1))};
         auto const units{binary(BinaryOperator::Divide, rounded, unit)};
-
-        return operation("column_extent",
-                         std_types().size_t,
-                         {parameter(std_types().u32, "rows"),
-                          parameter(std_types().size_t, "element_size"),
-                          parameter(std_types().size_t, "padding")},
-                         {if_stmt(binary(BinaryOperator::Equal, named("rows"), literal(0u)),
-                                  save_nodes({return_stmt(literal(0))})),
-                          blank_line(),
-                          variable("auto const", "bytes", bytes),
-                          return_stmt(binary(BinaryOperator::Multiply, units, unit))},
-                         FunctionReceiver::static_,
-                         FunctionDefinition::constexpr_function);
+        return binary(BinaryOperator::Multiply, units, unit);
     }
 
-    auto commit_column() -> NodeId {
-        auto const commit_bytes{named_type("ioj::memory::commit_bytes",
-                                           NameOrigin::global,
-                                           {store_text("ioj/memory/virtual_region.h")})};
-        auto const extent = [&](std::string_view rows) {
-            return call(name("column_extent"),
-                        {named(rows), named("element_size"), named("padding")});
+    auto usable_rows(CommitmentGroup const& group, Expr next) -> Expr {
+        auto bytes{next};
+        if (group.max_padding) {
+            bytes = binary(BinaryOperator::Subtract, bytes, literal(group.max_padding));
+        }
+
+        if (group.element_size == 1) {
+            return bytes;
+        }
+
+        return binary(BinaryOperator::Divide, bytes, literal(group.element_size));
+    }
+
+    auto unchecked_grow(std::span<PhysicalColumn const> columns,
+                        std::span<CommitmentGroup const> groups) -> NodeId {
+        auto const heterogeneous{groups.size() > 1};
+        auto const suffix = [&](CommitmentGroup const& group) {
+            return heterogeneous ? std::format("_{}", group.element_size) : std::string{};
         };
-        auto const previous{named("previous")};
-        auto const next{named("next")};
-        auto const start{binary(BinaryOperator::Add, named("region"), previous)};
-        auto const length{binary(BinaryOperator::Subtract, next, previous)};
-        auto const usable{binary(BinaryOperator::Subtract, next, named("padding"))};
 
-        return operation(
-            "commit_column",
-            std_types().size_t,
-            {parameter(byte_pointer(), "region"),
-             parameter(std_types().size_t, "element_size"),
-             parameter(std_types().size_t, "padding"),
-             parameter(std_types().u32, "required")},
-            {variable("auto const", "previous", extent("capacity_")),
-             variable("auto const", "next", extent("required")),
-             if_stmt(binary(BinaryOperator::Greater, next, previous),
-                     save_nodes({expr_stmt(call(commit_bytes, {start, length}))})),
-             blank_line(),
-             return_stmt(binary(BinaryOperator::Divide, usable, named("element_size")))});
-    }
-
-    auto unchecked_grow(std::span<PhysicalColumn const> columns) -> NodeId {
-        auto const minimum{named_type("std::min", NameOrigin::global, {store_text("algorithm")})};
-        auto const usable{named("usable")};
         NodeListBuilder body;
-        body.add(variable(std_types().size_t, "usable", call(name("max_size"))));
-        for (auto const& column : columns) {
-            auto const committed{call(name("commit_column"),
-                                      {region_start(column),
-                                       literal(column.layout.size),
-                                       literal(column.padding),
-                                       named("required")})};
-            body.add(expr_stmt(
-                binary(BinaryOperator::Assign, usable, call(minimum, {usable, committed}))));
+        body.add(variable("auto const", "old_capacity", named("capacity_")));
+        auto const old_capacity{named("old_capacity")};
+        NodeListBuilder reconstruct;
+        for (auto const& group : groups) {
+            auto const previous{"previous" + suffix(group)};
+            body.add(variable(std_types().size_t, previous));
+
+            auto const round_up{heterogeneous || commitment_granularity % group.element_size ||
+                                group.max_padding % group.element_size};
+            reconstruct.add(expr_stmt(binary(
+                BinaryOperator::Assign, named(previous), extent(group, old_capacity, round_up))));
         }
 
         body.add(blank_line());
+        body.add(if_stmt(binary(BinaryOperator::Equal, old_capacity, literal(0u)),
+                         save_nodes({expr_stmt(call(name("initialise_storage")))}),
+                         false,
+                         save_nodes(reconstruct.build())));
+        body.add(blank_line());
+        body.add(variable("auto* const", "base", named("base_")));
+
+        auto const commit_bytes{named_type("ioj::memory::commit_bytes",
+                                           NameOrigin::global,
+                                           {store_text("ioj/memory/virtual_region.h")})};
+        Expr capacity{};
+        for (auto const& group : groups) {
+            auto const tag{suffix(group)};
+            auto const previous{named("previous" + tag)};
+            auto const next{named("next" + tag)};
+            auto const additional{named("additional" + tag)};
+            body.add(variable("auto const", "next" + tag, extent(group, named("required"), true)));
+            body.add(variable("auto const",
+                              "additional" + tag,
+                              binary(BinaryOperator::Subtract, next, previous)));
+
+            NodeListBuilder commit;
+            commit.add(variable("auto* const",
+                                "start" + tag,
+                                binary(BinaryOperator::Add, named("base"), previous)));
+            commit.add(blank_line());
+            auto const start{named("start" + tag)};
+            for (auto const ordinal : group.ordinals) {
+                auto const address{region_start(start, columns[ordinal])};
+                commit.add(expr_stmt(call(commit_bytes, {address, additional})));
+            }
+
+            if (heterogeneous) {
+                body.add(if_stmt(binary(BinaryOperator::Greater, additional, literal(0)),
+                                 save_nodes(commit.build())));
+            } else {
+                body.append(commit.build());
+            }
+
+            body.add(blank_line());
+            auto const usable{usable_rows(group, next)};
+            if (capacity) {
+                auto const minimum{
+                    named_type("std::min", NameOrigin::global, {store_text("algorithm")})};
+                capacity = call(minimum, {capacity, usable});
+            } else {
+                capacity = usable;
+            }
+        }
+
         body.add(expr_stmt(binary(BinaryOperator::Assign,
                                   named("capacity_"),
-                                  static_cast_expr(std_types().u32, usable))));
+                                  static_cast_expr(std_types().u32, capacity))));
         return operation("unchecked_grow",
                          std_types().void_,
                          {parameter(std_types().u32, "required")},
