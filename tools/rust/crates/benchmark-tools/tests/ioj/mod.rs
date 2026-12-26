@@ -50,18 +50,10 @@ fn fighter_scripts_default_to_both_swarms_and_respect_selection_order() {
     assert_eq!(fighter_levels(&options.level), ["b.scm", "a.scm"]);
 }
 #[test]
-fn frame_validation_rejects_incomplete_or_empty_workloads() {
-    let mut result = json!({"level":{"id":"batch-benchmark"},"workload":{"requested_ticks":1200,"completed_ticks":1200,"advance_calls":1200,"game_speed":100},"memory":{"frame_overflow_count":0,"frame_peak_claimed_bytes":128},"final_state":{"peak_fighters":100}});
-    validate_frame_memory_result(&result).unwrap();
-    result["workload"]["completed_ticks"] = json!(1199);
-    assert!(validate_frame_memory_result(&result).is_err());
-    assert!(validate_frame_memory_result(&json!({})).is_err());
-}
-#[test]
 fn fighter_validation_requires_saturation_and_timing() {
-    let mut result = json!({"schema_version":3,"level":{"id":"fighter-scheduling-benchmark"},"workload":{"requested_ticks":600,"completed_ticks":600,"measured_ticks":600,"game_speed":1},
+    let mut result = json!({"schema_version":4,"level":{"id":"fighter-scheduling-benchmark"},"workload":{"requested_ticks":600,"completed_ticks":600,"measured_ticks":600,"game_speed":1},
         "fighter_stress":{"enabled":true,"configured_cap":2000,"steady_state_fighters":2000,"minimum_measured_fighters":2000,"maximum_measured_fighters":2000,"fighter_spawns_during_measurement":0,"lasers_spawned_during_measurement":0},
-        "memory":{"frame_overflow_count":0},"timing":{"elapsed_seconds":10,"mean_tick_microseconds":1,"median_tick_microseconds":1,"p95_tick_microseconds":1,"p99_tick_microseconds":1,"ticks_per_second":60,"realtime_factor":1}});
+        "timing":{"elapsed_seconds":10,"mean_tick_microseconds":1,"median_tick_microseconds":1,"p95_tick_microseconds":1,"p99_tick_microseconds":1,"ticks_per_second":60,"realtime_factor":1}});
     let mut caps = HashSet::new();
     assert_eq!(
         validate_fighter_result(&result, 600, &mut caps).unwrap(),

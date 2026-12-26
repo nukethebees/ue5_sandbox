@@ -188,7 +188,7 @@ fn csv_and_offline_report_enforce_comparability_and_sequence() {
         candidate: source.clone(),
         baseline: source,
         sequence: sequence.clone(),
-        ismc: Some(request),
+        ismc: request,
         validation_only: false,
     };
     let manifest = json!({"schemaVersion":1,"benchmark":"sandbox-ismc-revision-ab","status":"complete","runId":"comparison","label":"<test>|label"});

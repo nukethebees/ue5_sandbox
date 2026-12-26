@@ -9,11 +9,3 @@ target_compile_definitions(ioj-simulation-benchmark-tests PRIVATE
 )
 
 ioj_test(ioj-simulation-benchmark-tests ioj-simulation-benchmark)
-
-add_test(NAME ioj-frame-memory-level-benchmark
-  COMMAND "${IOJ_BENCHMARK_TOOLS}" frame-memory-level --seconds 20 --skip-build
-)
-set_tests_properties(ioj-frame-memory-level-benchmark PROPERTIES
-  LABELS "frame-memory-level-benchmark"
-  TIMEOUT 600
-)
