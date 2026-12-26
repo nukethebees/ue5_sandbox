@@ -224,14 +224,16 @@ TEST(Validation, RejectsInvalidTableColumnsAndNestedCycles) {
 TEST(Validation, RejectsTableOperationAndStorageCollisions) {
     for (auto column : {"reset",
                         "size",
+                        "capacity",
                         "max-size",
+                        "reserve",
                         "view",
                         "slice",
-                        "append",
-                        "append-view",
-                        "unchecked-add-defaulted",
+                        "commitment-unit",
+                        "max-bytes",
+                        "max-rows",
+                        "max-padding",
                         "unchecked-add-uninitialised",
-                        "unchecked-append",
                         "unchecked-grow",
                         "unchecked-remove-at-swap",
                         "base"}) {
@@ -243,6 +245,11 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
 
     expect_rejected(R"((table view (column xs bool)) (export-cpp (header "Rows.h" view)))",
                     K::CollidesWithGeneratedApi);
+    expect_rejected(R"(
+        (table child (column grow bool))
+        (table rows (column unchecked child))
+        (export-cpp (header "Rows.h" child rows)))",
+                    K::CollidesWithGeneratedApi);
 }
 
 TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
@@ -251,6 +258,8 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
         (table child (column rows bool) (column growth-rows bool))
         (table class (column resolve bool) (column validate bool) (column sort bool)
                      (column column-count bool) (column capacity-blocks bool) (column growth child)
+                     (column append bool) (column append-view bool) (column append-rows bool)
+                     (column unchecked-append bool) (column unchecked-add-defaulted bool)
                      (column num bool) (column add bool) (column base child))
         (export-cpp (header "Rows.h" child class)))");
     std::filesystem::path const sources[]{"input.lispb"};
