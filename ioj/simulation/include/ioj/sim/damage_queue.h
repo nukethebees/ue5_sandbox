@@ -6,7 +6,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 
 namespace ioj::sim {
 struct DamageEventBatch {
@@ -22,6 +21,6 @@ class DamageQueue {
     auto all_events() const -> DirectDamageEvents const& { return events_; }
 
   private:
-    DirectDamageEvents events_{std::numeric_limits<std::uint32_t>::max()};
+    DirectDamageEvents events_;
 };
 }
