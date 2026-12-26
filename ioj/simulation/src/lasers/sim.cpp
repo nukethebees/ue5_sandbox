@@ -16,7 +16,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <numbers>
 #include <span>
 #include <utility>
 #include <vector>
@@ -38,7 +37,8 @@ void Sim::initialise(LaserSimConfig const& new_config) {
 }
 auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnRequests::View<false> {
     pending_spawns_.reserve(pending_spawns_.size() + count);
-    return pending_spawns_.unchecked_add_uninitialised(count);
+    auto const first{pending_spawns_.unchecked_add_uninitialised(count)};
+    return pending_spawns_.slice(first, count);
 }
 
 // Preparation
@@ -95,16 +95,17 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     auto const simulation_time{static_cast<float>(inputs.clock.simulation_time())};
     constexpr float fixed_spawn_offset{10.f};
     instances_.reserve(instances_.size() + n_to_add);
-    auto const output{instances_.unchecked_add_uninitialised(n_to_add)};
+    auto const first{instances_.unchecked_add_uninitialised(n_to_add)};
+    auto const output{instances_.slice(first, n_to_add)};
     auto const output_locations{output.locations()};
     auto const output_rotations{output.rotations()};
     auto const output_velocities{output.velocities()};
-    auto const output_sources{output.sources()};
-    auto const output_damages{output.damages()};
-    auto const output_instigator_ids{output.instigator_ids()};
-    auto const output_lifetimes_remaining{output.lifetimes_remaining()};
-    auto const output_initial_lifetimes{output.initial_lifetimes()};
-    auto const output_spawn_times{output.spawn_times()};
+    auto const output_sources{instances_.sources(first)};
+    auto const output_damages{instances_.damages(first)};
+    auto const output_instigator_ids{instances_.instigator_ids(first)};
+    auto const output_lifetimes_remaining{instances_.lifetimes_remaining(first)};
+    auto const output_initial_lifetimes{instances_.initial_lifetimes(first)};
+    auto const output_spawn_times{instances_.spawn_times(first)};
 
     auto const requests_speeds{requests.speeds()};
     auto const requests_max_distances{requests.max_distances()};
@@ -211,19 +212,19 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto& impacts{inputs.impacts};
     require(hit_count <= impacts.max_size() - impacts.size(), "Laser impact storage exhausted");
     impacts.reserve(impacts.size() + hit_count);
-    auto const batch{impacts.unchecked_add_uninitialised(hit_count)};
+    auto const first{impacts.unchecked_add_uninitialised(hit_count)};
+    auto const batch{impacts.slice(first, hit_count)};
     auto const impact_locations{batch.locations()};
     auto const directions{batch.emission_directions()};
-    auto const impact_sources{batch.sources()};
+    auto const impact_sources{impacts.sources(first)};
 
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
     auto const damages{instances.damages()};
     auto const instigator_ids{instances.instigator_ids()};
     auto const sources{instances.sources()};
 
-    auto const writable{instances_.view()};
-    auto const remaining{writable.lifetimes_remaining()};
-    auto const output_locations{writable.locations()};
+    auto const remaining{instances_.lifetimes_remaining()};
+    auto const output_locations{instances_.locations()};
 
     constexpr float safe_normal_tolerance{1.e-8f};
     std::uint32_t output{};

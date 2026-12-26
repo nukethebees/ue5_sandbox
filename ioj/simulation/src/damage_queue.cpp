@@ -21,6 +21,7 @@ auto DamageQueue::append_uninitialised(std::size_t const count) -> DirectDamageE
     require(count <= events_.max_size() - events_.size(), "Damage event storage exhausted");
     auto const rows{static_cast<std::uint32_t>(count)};
     events_.reserve(events_.size() + rows);
-    return events_.unchecked_add_uninitialised(rows);
+    auto const first{events_.unchecked_add_uninitialised(rows)};
+    return events_.slice(first, rows);
 }
 }

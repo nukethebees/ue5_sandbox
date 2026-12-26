@@ -26,10 +26,10 @@ class Missiles {
     void commit_launches(EntityLedger& ledger, EntityTables& tables);
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.reserve(launches_.size() + 1);
-        auto const request{launches_.unchecked_add_uninitialised()};
-        request.origins().set(0, origin);
-        request.directions().set(0, direction);
-        request.instigator_ids()[0] = instigator;
+        auto const row{launches_.unchecked_add_uninitialised(1)};
+        launches_.origins().set(row, origin);
+        launches_.directions().set(row, direction);
+        launches_.instigator_ids()[row] = instigator;
     }
     void expire(DamageQueue& damage);
     auto launcher_id(EntityId missile) const -> EntityId;

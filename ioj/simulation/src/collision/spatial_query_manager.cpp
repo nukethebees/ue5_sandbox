@@ -760,12 +760,12 @@ void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const
     }
 
     entity_cell_data_.reserve(entity_cell_data_.size() + 1);
-    auto const output{entity_cell_data_.unchecked_add_uninitialised()};
-    output.min_points().set(0, bounds.min);
-    output.max_points().set(0, bounds.max);
-    output.min_cells().set(0, min_coord);
-    output.max_cells().set(0, max_coord);
-    output.entity_ids()[0] = id;
+    auto const row{entity_cell_data_.unchecked_add_uninitialised(1)};
+    entity_cell_data_.min_points().set(row, bounds.min);
+    entity_cell_data_.max_points().set(row, bounds.max);
+    entity_cell_data_.min_cells().set(row, min_coord);
+    entity_cell_data_.max_cells().set(row, max_coord);
+    entity_cell_data_.entity_ids()[row] = id;
 
     auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
     auto const max_x{max_coord.x()};

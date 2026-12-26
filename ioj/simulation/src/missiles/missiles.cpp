@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <span>
 #include <utility>
 
 namespace ioj::sim {
@@ -30,17 +31,16 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
         return;
     }
 
-    auto const first{entities_.size()};
-    entities_.reserve(first + count);
-    auto const rows{entities_.unchecked_add_uninitialised(count)};
-    auto const ids{rows.entity_ids()};
+    entities_.reserve(entities_.size() + count);
+    auto const first{entities_.unchecked_add_uninitialised(count)};
+    auto const ids{std::span{entities_.entity_ids(first), count}};
     ledger.record_spawns(EntityType::Missile, ids);
     tables.append(EntityType::Missile, ids.front().index(), count);
     local_rows_.append(ids, first);
 
     auto const requests{std::as_const(launches_).slice(0, count)};
-    std::ranges::copy(requests.instigator_ids(), rows.instigator_ids().begin());
-    std::ranges::fill(rows.remaining_ticks(), lifetime_);
+    std::ranges::copy(requests.instigator_ids(), entities_.instigator_ids(first));
+    std::fill_n(entities_.remaining_ticks(first), count, lifetime_);
 
     auto const motion_rows{tables.motion(EntityType::Missile).slice(first, count)};
     copy_vectors(motion_rows.locations(), requests.origins());
@@ -71,7 +71,7 @@ void Missiles::expire(DamageQueue& damage) {
 }
 
 auto Missiles::launcher_id(EntityId const missile) const -> EntityId {
-    return entities_.view().instigator_ids()[local_rows_[missile]];
+    return entities_.instigator_ids()[local_rows_[missile]];
 }
 
 void Missiles::commit_removals(EntityTables& tables, std::span<EntityId const> removals) {
