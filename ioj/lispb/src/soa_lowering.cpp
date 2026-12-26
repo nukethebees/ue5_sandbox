@@ -50,6 +50,13 @@ class SoaLowering : public CppIRBuilder {
     static constexpr std::size_t max_alignment{64};
     static_assert((max_columns - 1) * staggering_increment < commitment_granularity);
     static_assert(column_reservation % commitment_granularity == 0);
+    static_assert(column_stride % commitment_granularity == 0);
+
+    struct CommitmentGroup {
+        std::size_t element_size;
+        std::size_t max_padding;
+        std::vector<std::size_t> ordinals;
+    };
 
   public:
     explicit SoaLowering(CppIR& ir)
@@ -91,10 +98,12 @@ class SoaLowering : public CppIRBuilder {
 
     static auto resolve_storage(LoweringContext& ctx,
                                 std::string_view owner,
-                                std::span<PhysicalColumn> columns) -> ErrorOr<std::uint32_t> {
+                                std::span<PhysicalColumn> columns,
+                                std::vector<CommitmentGroup>& groups) -> ErrorOr<std::uint32_t> {
         using Result = ErrorOr<std::uint32_t>;
-        auto maximum{column_reservation};
-        for (auto& column : columns) {
+        auto const count{columns.size()};
+        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
+            auto& column{columns[ordinal]};
             std::string_view path{column.field};
             path.remove_suffix(1);
             auto const context{std::format("table '{}' column '{}'", owner, path)};
@@ -119,11 +128,23 @@ class SoaLowering : public CppIRBuilder {
                     std::format("requires unsupported alignment of {} bytes", alignment));
             }
 
-            auto const usable{(column_reservation - column.padding) / size};
-            if (!usable) {
+            if (size > column_reservation - column.padding) {
                 return invalid("does not fit in the staggered column region");
             }
-            maximum = std::min(maximum, usable);
+
+            auto const group{std::ranges::find(groups, size, &CommitmentGroup::element_size)};
+            if (group == groups.end()) {
+                groups.push_back({size, column.padding, {ordinal}});
+            } else {
+                group->max_padding = std::max(group->max_padding, column.padding);
+                group->ordinals.push_back(ordinal);
+            }
+        }
+
+        auto maximum{column_reservation};
+        for (auto const& group : groups) {
+            auto const limit{(column_reservation - group.max_padding) / group.element_size};
+            maximum = std::min(maximum, limit);
         }
 
         if (!std::in_range<std::uint32_t>(maximum)) {
@@ -139,7 +160,8 @@ class SoaLowering : public CppIRBuilder {
         using Result = ErrorOr<DeclarationEmission>;
         auto const table{ctx.text(ctx.graph.name(schema))};
         auto const owner{pascal_case(table)};
-        auto const maximum{resolve_storage(ctx, table, columns)};
+        std::vector<CommitmentGroup> groups;
+        auto const maximum{resolve_storage(ctx, table, columns, groups)};
         RETURN_IF_ERROR(maximum);
 
         NodeListBuilder members;
@@ -362,7 +384,6 @@ class SoaLowering : public CppIRBuilder {
         auto const memory{named_type(
             "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
         auto const unit{named("commitment_unit")};
-        auto const page{scope_member(memory, "os_page_size")};
         auto const region{named("column_reservation")};
         auto const total{count == 1 ? region
                                     : binary(BinaryOperator::Add, column_bytes(count - 1), region)};
@@ -376,18 +397,22 @@ class SoaLowering : public CppIRBuilder {
                              store_text("column_stride"),
                              binary(BinaryOperator::Add, region, unit)),
             constexpr_member(std_types().size_t, store_text("reservation_size"), total),
-            static_assertion(binary(BinaryOperator::Equal, unit, literal(commitment_granularity))),
-            static_assertion(binary(BinaryOperator::Equal,
-                                    binary(BinaryOperator::Modulo, named("column_stride"), unit),
-                                    literal(0))),
-            static_assertion(binary(BinaryOperator::Equal,
-                                    binary(BinaryOperator::Modulo, page, literal(max_alignment)),
-                                    literal(0))),
         };
     }
 
     auto column_assertions(CppIR& ir, std::span<PhysicalColumn const> columns) -> Nodes {
         NodeListBuilder checks;
+        auto const memory{named_type(
+            "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
+        auto const unit{scope_member(memory, "commitment_granularity")};
+        auto const page{scope_member(memory, "os_page_size")};
+        checks.add(
+            static_assertion(binary(BinaryOperator::Equal, unit, literal(commitment_granularity))));
+        checks.add(
+            static_assertion(binary(BinaryOperator::Equal,
+                                    binary(BinaryOperator::Modulo, page, literal(max_alignment)),
+                                    literal(0))));
+
         auto const soa_column{type_reference(
             named_type("ioj::SoaColumn", NameOrigin::global, {store_text("ioj/soa_column.h")}))};
         auto const count{columns.size()};
