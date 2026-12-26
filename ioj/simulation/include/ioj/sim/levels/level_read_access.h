@@ -28,7 +28,8 @@ struct Sim;
 }
 
 // Borrow read-only simulations on demand. The level must outlive this facade.
-// Storage views obtained from those simulations expire on advance or state mutation.
+// Column pointers and projections obtained from those simulations expire on advance or state
+// mutation.
 class LevelReadAccess {
   public:
     explicit LevelReadAccess(LevelSim const& level)
@@ -38,7 +39,7 @@ class LevelReadAccess {
     auto fighters() const -> fighters::Sim const&;
     auto turrets() const -> turrets::Sim const&;
     auto lasers() const -> lasers::Sim const&;
-    auto missiles() const -> MissileEntities::View<true>;
+    auto missiles() const -> MissileEntities const&;
     auto mine_ids() const -> std::span<EntityId const>;
     auto player() const -> player::Sim const*;
     auto frame_events() const -> SimulationFrameEvents const&;

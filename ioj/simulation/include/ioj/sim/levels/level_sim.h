@@ -102,7 +102,7 @@ struct LevelSim {
     }
 
     auto lasers() const -> lasers::Sim const& { return lasers_simulation_; }
-    auto missiles() const { return missiles_.entities(); }
+    auto missiles() const -> MissileEntities const& { return missiles_.entities(); }
     auto mine_ids() const { return mines_.entity_ids(); }
     auto capital_ships() const -> capital_ships::Sim const& { return capital_ships_simulation_; }
     auto fighters() const -> fighters::Sim const& { return fighters_simulation_; }

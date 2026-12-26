@@ -21,6 +21,11 @@ class PreparationInterface;
 class ActionInterface;
 class ResolutionCommitInterface;
 
+struct LaserSpawnBatch {
+    LaserSpawnRequests& requests;
+    std::uint32_t first;
+};
+
 // Advance laser projectiles. Produce hit damage.
 struct Sim {
     using LaserSpawnRequests = lasers::LaserSpawnRequests;
@@ -39,7 +44,7 @@ struct Sim {
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
-    auto instances() const -> InstanceStorage::View<true> { return instances_.view(); }
+    auto instances() const -> InstanceStorage const& { return instances_; }
     auto num_instances() const noexcept -> std::uint32_t;
     auto get_number_spawned() const noexcept -> std::uint32_t { return number_spawned_; }
 
@@ -47,8 +52,8 @@ struct Sim {
     // Spawning and configuration
     /* **************************************** */
     // Fill every appended column before another append or commit. Serialize appends and
-    // discard the returned view and its spans before either operation can invalidate them.
-    auto append_spawn_requests(std::uint32_t count) -> LaserSpawnRequests::View<false>;
+    // discard the batch and its column pointers before either operation.
+    auto append_spawn_requests(std::uint32_t count) -> LaserSpawnBatch;
   private:
     /* **************************************** */
     // Tick phases

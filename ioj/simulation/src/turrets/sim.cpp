@@ -424,15 +424,15 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         }
     }
 
-    auto const new_lasers{inputs.laser_simulation.append_spawn_requests(accepted_count)};
-    auto const laser_locations{new_lasers.locations()};
-    auto const laser_rotations{new_lasers.rotations()};
-    auto const laser_velocities{new_lasers.base_velocities()};
-    auto const damages{new_lasers.damages()};
-    auto const laser_ids{new_lasers.instigator_ids()};
-    auto const laser_sources{new_lasers.sources()};
-    std::ranges::fill(new_lasers.speeds(), config_.laser.projectile_speed);
-    std::ranges::fill(new_lasers.max_distances(), config_.laser.max_distance);
+    auto const [requests, first] = inputs.laser_simulation.append_spawn_requests(accepted_count);
+    auto const laser_locations{sim::locations(requests).slice(first, accepted_count)};
+    auto const laser_rotations{sim::rotations(requests).slice(first, accepted_count)};
+    auto const laser_velocities{sim::base_velocities(requests).slice(first, accepted_count)};
+    auto const damages{requests.damages(first)};
+    auto const laser_ids{requests.instigator_ids(first)};
+    auto const laser_sources{requests.sources(first)};
+    std::fill_n(requests.speeds(first), accepted_count, config_.laser.projectile_speed);
+    std::fill_n(requests.max_distances(first), accepted_count, config_.laser.max_distance);
 
     auto const target_velocities{entities.target_velocities()};
     auto const laser_damages{entities.laser_damages()};

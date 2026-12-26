@@ -400,15 +400,15 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::emit_fire_commands");
     auto const pending_fire_ids{inputs.pending_fire_ids};
     auto const fire_count{static_cast<std::uint32_t>(pending_fire_ids.size())};
-    auto const requests{inputs.laser_simulation.append_spawn_requests(fire_count)};
-    auto const laser_locations{requests.locations()};
-    auto const laser_rotations{requests.rotations()};
-    auto const laser_velocities{requests.base_velocities()};
-    auto const laser_ids{requests.instigator_ids()};
-    auto const laser_sources{requests.sources()};
-    std::ranges::fill(requests.damages(), config_.settings.laser.damage);
-    std::ranges::fill(requests.speeds(), config_.settings.laser.projectile_speed);
-    std::ranges::fill(requests.max_distances(), config_.settings.laser.max_distance);
+    auto const [requests, first] = inputs.laser_simulation.append_spawn_requests(fire_count);
+    auto const laser_locations{sim::locations(requests).slice(first, fire_count)};
+    auto const laser_rotations{sim::rotations(requests).slice(first, fire_count)};
+    auto const laser_velocities{sim::base_velocities(requests).slice(first, fire_count)};
+    auto const laser_ids{requests.instigator_ids(first)};
+    auto const laser_sources{requests.sources(first)};
+    std::fill_n(requests.damages(first), fire_count, config_.settings.laser.damage);
+    std::fill_n(requests.speeds(first), fire_count, config_.settings.laser.projectile_speed);
+    std::fill_n(requests.max_distances(first), fire_count, config_.settings.laser.max_distance);
 
     auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
     auto const teams{inputs.entity_tables.teams().values(EntityType::Fighter)};

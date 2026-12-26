@@ -9,10 +9,15 @@
 #include <limits>
 
 namespace ioj::sim {
+struct DamageEventBatch {
+    DirectDamageEvents& events;
+    std::uint32_t first;
+};
+
 class DamageQueue {
   public:
     void add(EntityId recipient, Health::value_type amount, EntityId instigator);
-    auto append_uninitialised(std::size_t count) -> DirectDamageEvents::View<false>;
+    auto append_uninitialised(std::size_t count) -> DamageEventBatch;
     void reset() { events_.reset(); }
     auto all_events() const -> DirectDamageEvents const& { return events_; }
 

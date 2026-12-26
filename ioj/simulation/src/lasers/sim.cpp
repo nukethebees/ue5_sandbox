@@ -10,6 +10,7 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <algorithm>
 #include <cassert>
@@ -17,7 +18,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <utility>
 #include <vector>
 
 namespace ioj::sim::lasers {
@@ -35,10 +35,10 @@ void Sim::initialise(LaserSimConfig const& new_config) {
     number_spawned_ = 0;
     preallocate_instances();
 }
-auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnRequests::View<false> {
+auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnBatch {
     pending_spawns_.reserve(pending_spawns_.size() + count);
     auto const first{pending_spawns_.unchecked_add_uninitialised(count)};
-    return pending_spawns_.slice(first, count);
+    return {pending_spawns_, first};
 }
 
 // Preparation
@@ -91,15 +91,14 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
         return;
     }
 
-    auto const requests{std::as_const(pending_spawns_).view()};
+    auto const& requests{pending_spawns_};
     auto const simulation_time{static_cast<float>(inputs.clock.simulation_time())};
     constexpr float fixed_spawn_offset{10.f};
     instances_.reserve(instances_.size() + n_to_add);
     auto const first{instances_.unchecked_add_uninitialised(n_to_add)};
-    auto const output{instances_.slice(first, n_to_add)};
-    auto const output_locations{output.locations()};
-    auto const output_rotations{output.rotations()};
-    auto const output_velocities{output.velocities()};
+    auto const output_locations{locations(instances_).slice(first, n_to_add)};
+    auto const output_rotations{rotations(instances_).slice(first, n_to_add)};
+    auto const output_velocities{velocities(instances_).slice(first, n_to_add)};
     auto const output_sources{instances_.sources(first)};
     auto const output_damages{instances_.damages(first)};
     auto const output_instigator_ids{instances_.instigator_ids(first)};
@@ -109,9 +108,9 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 
     auto const requests_speeds{requests.speeds()};
     auto const requests_max_distances{requests.max_distances()};
-    auto const requests_rotations{requests.rotations()};
-    auto const requests_locations{requests.locations()};
-    auto const requests_base_velocities{requests.base_velocities()};
+    auto const requests_rotations{rotations(requests)};
+    auto const requests_locations{locations(requests)};
+    auto const requests_base_velocities{base_velocities(requests)};
     auto const requests_sources{requests.sources()};
     auto const requests_damages{requests.damages()};
     auto const requests_instigator_ids{requests.instigator_ids()};
@@ -144,14 +143,13 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 /* **************************************** */
 void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending_removals) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::expire_instances");
-    auto const instances{instances_.view()};
-    auto const lifetimes{instances.lifetimes_remaining()};
+    auto const count{instances_.size()};
+    auto const lifetimes{std::span{instances_.lifetimes_remaining(), count}};
 
     for (auto& lifetime : lifetimes) {
         lifetime -= dt;
     }
 
-    auto const count{instances.size()};
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         if (lifetimes[index] <= 0.f) {
@@ -172,12 +170,13 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     TracePositions end_storage{&inputs.scratch_resource};
     TraceHitScratch hit_storage{&inputs.scratch_resource};
     auto const output_ends{end_storage.prepare(n)};
-    auto const trace_results{hit_storage.prepare(n)};
+    auto const hit_locations{hit_storage.prepare(n)};
+    auto const hit_entities{hit_storage.entities.view()};
     auto const trace_ends{end_storage.view(n)};
 
-    auto const instances{std::as_const(instances_).view()};
-    auto const locations{instances.locations()};
-    auto const velocities{instances.velocities()};
+    auto const& instances{instances_};
+    auto const locations{sim::locations(instances)};
+    auto const velocities{sim::velocities(instances)};
     auto const lifetimes{instances.lifetimes_remaining()};
 
     parallel_for(n, [=](std::uint32_t const begin, std::uint32_t const end) {
@@ -194,28 +193,26 @@ void Sim::handle_collisions(ActionInputs const inputs) {
             ends.set(trace_index, start + trace_velocities[trace_index] * step);
         }
 
-        auto const hits{trace_results.slice(begin, trace_count)};
-        inputs.spatial_query_manager.trace_closest_lines(
-            &inputs.tables, trace_locations, trace_ends.slice(begin, trace_count), hits);
+        inputs.spatial_query_manager.trace_closest_lines(&inputs.tables,
+                                                         trace_locations,
+                                                         trace_ends.slice(begin, trace_count),
+                                                         hit_locations.slice(begin, trace_count),
+                                                         hit_entities.subspan(begin, trace_count));
     });
 
-    auto const hit_entities{trace_results.entities()};
-    auto const hit_locations{trace_results.locations()};
-    auto const valid_hits{std::ranges::count_if(hit_entities, &EntityId::is_valid)};
-    auto const damage{
-        inputs.damage_queue.append_uninitialised(static_cast<std::size_t>(valid_hits))};
-    auto const recipients{damage.damaged_entities()};
-    auto const amounts{damage.damage_amounts()};
-    auto const instigators{damage.instigators()};
+    auto const hit_count{
+        static_cast<std::uint32_t>(std::ranges::count_if(hit_entities, &EntityId::is_valid))};
+    auto const [damage, first_damage] = inputs.damage_queue.append_uninitialised(hit_count);
+    auto const recipients{damage.damaged_entities(first_damage)};
+    auto const amounts{damage.damage_amounts(first_damage)};
+    auto const instigators{damage.instigators(first_damage)};
 
-    auto const hit_count{damage.size()};
     auto& impacts{inputs.impacts};
     require(hit_count <= impacts.max_size() - impacts.size(), "Laser impact storage exhausted");
     impacts.reserve(impacts.size() + hit_count);
     auto const first{impacts.unchecked_add_uninitialised(hit_count)};
-    auto const batch{impacts.slice(first, hit_count)};
-    auto const impact_locations{batch.locations()};
-    auto const directions{batch.emission_directions()};
+    auto const impact_locations{sim::locations(impacts).slice(first, hit_count)};
+    auto const directions{emission_directions(impacts).slice(first, hit_count)};
     auto const impact_sources{impacts.sources(first)};
 
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
@@ -224,7 +221,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const sources{instances.sources()};
 
     auto const remaining{instances_.lifetimes_remaining()};
-    auto const output_locations{instances_.locations()};
+    auto const output_locations{sim::locations(instances_)};
 
     constexpr float safe_normal_tolerance{1.e-8f};
     std::uint32_t output{};

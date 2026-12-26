@@ -16,7 +16,7 @@
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/turrets/phase_interface.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 
 #include <algorithm>
 #include <cassert>
@@ -263,7 +263,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 turrets::ThinkingInputs const turret_inputs{
                     entity_tables_, clock_, spatial_queries_, lasers_simulation_, phase_memory};
-                auto const fighters{fighters_simulation_.entities()};
+                auto const& fighters{fighters_simulation_.entities()};
                 auto const fighter_ids{fighters.entity_ids()};
                 auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
                 auto const shared_rows{entity_tables_.rows(EntityType::Fighter)};
@@ -274,7 +274,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 xs.set_num(fighter_count);
                 ys.set_num(fighter_count);
                 zs.set_num(fighter_count);
-                Vectors3f::View<false> const local_locations{
+                Vec3fView<false> const local_locations{
                     fighter_count, xs.data(), ys.data(), zs.data()};
                 for (std::uint32_t row{}; row < fighter_count; ++row) {
                     local_locations.set(row,
@@ -452,7 +452,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
         }
     }
 
-    auto const events{damage_queue_.all_events().view()};
+    auto const& events{damage_queue_.all_events()};
     auto const ids{events.damaged_entities()};
     auto const amounts{events.damage_amounts()};
     auto const instigators{events.instigators()};

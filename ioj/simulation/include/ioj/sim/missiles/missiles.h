@@ -5,6 +5,7 @@
 #include <ioj/sim/missiles/missile_entities.h>
 #include <ioj/sim/missiles/missile_launch_requests.h>
 #include <ioj/sim/tick_count.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <cstdint>
 #include <memory_resource>
@@ -27,14 +28,14 @@ class Missiles {
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.reserve(launches_.size() + 1);
         auto const row{launches_.unchecked_add_uninitialised(1)};
-        launches_.origins().set(row, origin);
-        launches_.directions().set(row, direction);
+        origins(launches_).set(row, origin);
+        directions(launches_).set(row, direction);
         launches_.instigator_ids()[row] = instigator;
     }
     void expire(DamageQueue& damage);
     auto launcher_id(EntityId missile) const -> EntityId;
     void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
-    auto entities() const -> MissileEntities::View<true> { return entities_.view(); }
+    auto entities() const -> MissileEntities const& { return entities_; }
 
   private:
     PositiveFinite<float> speed_;

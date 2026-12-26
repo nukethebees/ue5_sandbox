@@ -6,12 +6,12 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/vector_operations.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <span>
-#include <utility>
 
 namespace ioj::sim {
 Missiles::Missiles(std::pmr::memory_resource& memory,
@@ -38,16 +38,16 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     tables.append(EntityType::Missile, ids.front().index(), count);
     local_rows_.append(ids, first);
 
-    auto const requests{std::as_const(launches_).slice(0, count)};
-    std::ranges::copy(requests.instigator_ids(), entities_.instigator_ids(first));
+    auto const& requests{launches_};
+    std::copy_n(requests.instigator_ids(), count, entities_.instigator_ids(first));
     std::fill_n(entities_.remaining_ticks(first), count, lifetime_);
 
-    auto const motion_rows{tables.motion(EntityType::Missile).slice(first, count)};
-    copy_vectors(motion_rows.locations(), requests.origins());
+    auto& motion{tables.motion(EntityType::Missile)};
+    copy_vectors(locations(motion).slice(first, count), origins(requests).slice(0, count));
 
-    auto const headings{requests.directions()};
+    auto const headings{directions(requests).slice(0, count)};
     auto const orientations{tables.orientations(EntityType::Missile).slice(first, count)};
-    auto const speeds{motion_rows.velocities()};
+    auto const speeds{velocities(motion).slice(first, count)};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const heading{headings[i]};
         auto const rotation{quaternion_from_forward(heading)};
@@ -59,10 +59,9 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
 }
 
 void Missiles::expire(DamageQueue& damage) {
-    auto const rows{entities_.view()};
-    auto const ids{rows.entity_ids()};
-    auto const ticks{rows.remaining_ticks()};
-    auto const count{rows.size()};
+    auto const ids{entities_.entity_ids()};
+    auto const ticks{entities_.remaining_ticks()};
+    auto const count{entities_.size()};
     for (std::uint32_t i{}; i < count; ++i) {
         if (--ticks[i] == TickCount{}) {
             damage.add(ids[i], 1, {});

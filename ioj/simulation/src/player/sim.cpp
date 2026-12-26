@@ -12,6 +12,7 @@
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 
@@ -406,10 +407,10 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
                            Vector3f velocity,
                            std::span<Transform3f const> const fire_points) {
     auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
-    auto const laser_columns{inputs.laser_simulation.append_spawn_requests(laser_count)};
-    auto const locations{laser_columns.locations()};
-    auto const rotations{laser_columns.rotations()};
-    auto const base_velocities{laser_columns.base_velocities()};
+    auto const [requests, first] = inputs.laser_simulation.append_spawn_requests(laser_count);
+    auto const locations{sim::locations(requests).slice(first, laser_count)};
+    auto const rotations{sim::rotations(requests).slice(first, laser_count)};
+    auto const base_velocities{sim::base_velocities(requests).slice(first, laser_count)};
 
     // Rotation can put the sockets inside the player's world AABB.
     constexpr float laser_clearance_cm{150.f};
@@ -420,12 +421,13 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
         base_velocities.set(i, velocity);
     }
 
-    std::ranges::fill(laser_columns.damages(), config_.laser.damage);
-    std::ranges::fill(laser_columns.speeds(), config_.laser.projectile_speed);
-    std::ranges::fill(laser_columns.max_distances(), config_.laser.max_distance);
-    std::ranges::fill(laser_columns.sources(),
-                      LaserSource{inputs.tables.teams()[unique_entity_id], EntityType::PlayerShip});
-    std::ranges::fill(laser_columns.instigator_ids(), unique_entity_id);
+    std::fill_n(requests.damages(first), laser_count, config_.laser.damage);
+    std::fill_n(requests.speeds(first), laser_count, config_.laser.projectile_speed);
+    std::fill_n(requests.max_distances(first), laser_count, config_.laser.max_distance);
+    std::fill_n(requests.sources(first),
+                laser_count,
+                LaserSource{inputs.tables.teams()[unique_entity_id], EntityType::PlayerShip});
+    std::fill_n(requests.instigator_ids(first), laser_count, unique_entity_id);
 }
 
 /* **************************************** */
