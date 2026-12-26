@@ -12,7 +12,15 @@
 #include <cstdint>
 namespace ioj::sim {
 static_assert(SoaColumn<std::uint32_t>);
+static_assert(sizeof(std::uint32_t) == 4ULL);
+static_assert(alignof(std::uint32_t) == 4ULL);
 static_assert(SoaColumn<LifeState>);
+static_assert(sizeof(LifeState) == 1ULL);
+static_assert(alignof(LifeState) == 1ULL);
 static_assert(SoaColumn<SimTick>);
+static_assert(sizeof(SimTick) == 8ULL);
+static_assert(alignof(SimTick) == 8ULL);
 static_assert(SoaColumn<Vector3f>);
+static_assert(sizeof(Vector3f) == 12ULL);
+static_assert(alignof(Vector3f) == 4ULL);
 } // namespace ioj::sim

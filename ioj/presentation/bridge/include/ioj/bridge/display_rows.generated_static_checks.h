@@ -9,5 +9,9 @@
 #include "ioj/soa_column.h"
 namespace ioj::bridge {
 static_assert(SoaColumn<sim::Health>);
+static_assert(sizeof(sim::Health) == 4ULL);
+static_assert(alignof(sim::Health) == 4ULL);
 static_assert(SoaColumn<Team>);
+static_assert(sizeof(Team) == 1ULL);
+static_assert(alignof(Team) == 1ULL);
 } // namespace ioj::bridge

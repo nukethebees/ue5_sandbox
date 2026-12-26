@@ -10,5 +10,9 @@
 #include <cstdint>
 namespace ioj::sim {
 static_assert(SoaColumn<std::int16_t>);
+static_assert(sizeof(std::int16_t) == 2ULL);
+static_assert(alignof(std::int16_t) == 2ULL);
 static_assert(SoaColumn<Team>);
+static_assert(sizeof(Team) == 1ULL);
+static_assert(alignof(Team) == 1ULL);
 } // namespace ioj::sim

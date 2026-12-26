@@ -8,5 +8,9 @@
 #include "ioj/soa_column.h"
 namespace ioj::sim {
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<LaserSource>);
+static_assert(sizeof(LaserSource) == 2ULL);
+static_assert(alignof(LaserSource) == 1ULL);
 } // namespace ioj::sim

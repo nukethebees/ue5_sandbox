@@ -9,5 +9,9 @@
 #include "ioj/soa_column.h"
 namespace ioj::sim {
 static_assert(SoaColumn<EntityId>);
+static_assert(sizeof(EntityId) == 4ULL);
+static_assert(alignof(EntityId) == 4ULL);
 static_assert(SoaColumn<TickCount>);
+static_assert(sizeof(TickCount) == 8ULL);
+static_assert(alignof(TickCount) == 8ULL);
 } // namespace ioj::sim

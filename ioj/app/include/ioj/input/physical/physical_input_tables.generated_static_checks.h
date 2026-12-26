@@ -13,16 +13,42 @@
 #include <cstdint>
 namespace ioj {
 static_assert(SoaColumn<PhysicalKey>);
+static_assert(sizeof(PhysicalKey) == 2ULL);
+static_assert(alignof(PhysicalKey) == 2ULL);
 static_assert(SoaColumn<host::Modifiers>);
+static_assert(sizeof(host::Modifiers) == 2ULL);
+static_assert(alignof(host::Modifiers) == 2ULL);
 static_assert(SoaColumn<ButtonState>);
+static_assert(sizeof(ButtonState) == 1ULL);
+static_assert(alignof(ButtonState) == 1ULL);
 static_assert(SoaColumn<bool>);
+static_assert(sizeof(bool) == 1ULL);
+static_assert(alignof(bool) == 1ULL);
 static_assert(SoaColumn<Vector2f>);
+static_assert(sizeof(Vector2f) == 8ULL);
+static_assert(alignof(Vector2f) == 4ULL);
 static_assert(SoaColumn<PhysicalKey>);
+static_assert(sizeof(PhysicalKey) == 2ULL);
+static_assert(alignof(PhysicalKey) == 2ULL);
 static_assert(SoaColumn<ButtonState>);
+static_assert(sizeof(ButtonState) == 1ULL);
+static_assert(alignof(ButtonState) == 1ULL);
 static_assert(SoaColumn<std::uint8_t>);
+static_assert(sizeof(std::uint8_t) == 1ULL);
+static_assert(alignof(std::uint8_t) == 1ULL);
 static_assert(SoaColumn<PhysicalKey>);
+static_assert(sizeof(PhysicalKey) == 2ULL);
+static_assert(alignof(PhysicalKey) == 2ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<Vector2f>);
+static_assert(sizeof(Vector2f) == 8ULL);
+static_assert(alignof(Vector2f) == 4ULL);
 static_assert(SoaColumn<Vector2f>);
+static_assert(sizeof(Vector2f) == 8ULL);
+static_assert(alignof(Vector2f) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 } // namespace ioj

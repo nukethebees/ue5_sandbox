@@ -14,7 +14,15 @@ static_assert(valid_packed_value_layout<CellIndex>());
 static_assert(valid_packed_value_layout<GridCellCount>());
 static_assert(valid_packed_value_layout<SphereInBoundsResult>());
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<std::int32_t>);
+static_assert(sizeof(std::int32_t) == 4ULL);
+static_assert(alignof(std::int32_t) == 4ULL);
 static_assert(SoaColumn<EntityId>);
+static_assert(sizeof(EntityId) == 4ULL);
+static_assert(alignof(EntityId) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 } // namespace ioj::sim

@@ -7,4 +7,6 @@
 #include "ioj/soa_column.h"
 namespace ioj {
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 } // namespace ioj

@@ -10,6 +10,12 @@
 #include "lispb/syntax_indices.h"
 namespace lispb {
 static_assert(ioj::SoaColumn<StringId>);
+static_assert(sizeof(StringId) == 4ULL);
+static_assert(alignof(StringId) == 4ULL);
 static_assert(ioj::SoaColumn<TokenSpan>);
+static_assert(sizeof(TokenSpan) == 8ULL);
+static_assert(alignof(TokenSpan) == 4ULL);
 static_assert(ioj::SoaColumn<FormSpan>);
+static_assert(sizeof(FormSpan) == 8ULL);
+static_assert(alignof(FormSpan) == 4ULL);
 } // namespace lispb

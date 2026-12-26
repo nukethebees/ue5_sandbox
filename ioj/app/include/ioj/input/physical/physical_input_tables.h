@@ -14,16 +14,11 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <new>
-#include <type_traits>
 #include <utility>
 namespace ioj {
 struct PhysicalButtonsRows {
-    explicit PhysicalButtonsRows(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
+    PhysicalButtonsRows() noexcept = default;
 
     ~PhysicalButtonsRows() noexcept { ioj::memory::release_bytes(base_); }
 
@@ -43,11 +38,16 @@ struct PhysicalButtonsRows {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 1073741792; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
             unchecked_grow(required);
         }
     }
@@ -61,12 +61,14 @@ struct PhysicalButtonsRows {
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
+        auto& [base, rows, committed, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
         if (index != last) {
-            ((columns[index] = columns[last]), ...);
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
         }
     }
 
@@ -101,109 +103,80 @@ struct PhysicalButtonsRows {
     }
 
   private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{4ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(memory::os_page_size % 64ULL == 0);
 
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
+    void take_storage(PhysicalButtonsRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        keys_ = std::exchange(other.keys_, {});
+        modifiers_ = std::exchange(other.modifiers_, {});
+        states_ = std::exchange(other.states_, {});
+        repeats_ = std::exchange(other.repeats_, {});
     }
 
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes(reservation_size);
 
-        return ordinal % (commitment_unit / stride) * stride;
+        keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_));
+        modifiers_ =
+            std::launder(reinterpret_cast<host::Modifiers*>(base_ + column_stride + 64ULL));
+        states_ =
+            std::launder(reinterpret_cast<ButtonState*>(base_ + 2ULL * column_stride + 128ULL));
+        repeats_ = std::launder(reinterpret_cast<bool*>(base_ + 3ULL * column_stride + 192ULL));
     }
 
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
 
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
     }
 
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            memory::commit_bytes(region + previous, next - previous);
         }
 
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
+        return (next - padding) / element_size;
     }
 
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 2ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 2ULL, 64ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 2ULL * column_stride, 1ULL, 128ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 3ULL * column_stride, 1ULL, 192ULL, required));
 
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
+        capacity_ = static_cast<std::uint32_t>(usable);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
     PhysicalKey* keys_{nullptr};
     host::Modifiers* modifiers_{nullptr};
     ButtonState* states_{nullptr};
     bool* repeats_{nullptr};
 };
 struct PhysicalPointerButtonsRows {
-    explicit PhysicalPointerButtonsRows(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
+    PhysicalPointerButtonsRows() noexcept = default;
 
     ~PhysicalPointerButtonsRows() noexcept { ioj::memory::release_bytes(base_); }
 
@@ -223,11 +196,16 @@ struct PhysicalPointerButtonsRows {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 268435456; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
             unchecked_grow(required);
         }
     }
@@ -241,12 +219,14 @@ struct PhysicalPointerButtonsRows {
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
+        auto& [base, rows, committed, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
         if (index != last) {
-            ((columns[index] = columns[last]), ...);
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
         }
     }
 
@@ -281,109 +261,80 @@ struct PhysicalPointerButtonsRows {
     }
 
   private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{4ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(memory::os_page_size % 64ULL == 0);
 
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
+    void take_storage(PhysicalPointerButtonsRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        positions_ = std::exchange(other.positions_, {});
+        keys_ = std::exchange(other.keys_, {});
+        states_ = std::exchange(other.states_, {});
+        clicks_ = std::exchange(other.clicks_, {});
     }
 
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes(reservation_size);
 
-        return ordinal % (commitment_unit / stride) * stride;
+        positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
+        keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_ + column_stride + 64ULL));
+        states_ =
+            std::launder(reinterpret_cast<ButtonState*>(base_ + 2ULL * column_stride + 128ULL));
+        clicks_ =
+            std::launder(reinterpret_cast<std::uint8_t*>(base_ + 3ULL * column_stride + 192ULL));
     }
 
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
 
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
     }
 
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            memory::commit_bytes(region + previous, next - previous);
         }
 
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
+        return (next - padding) / element_size;
     }
 
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 8ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 2ULL, 64ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 2ULL * column_stride, 1ULL, 128ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 3ULL * column_stride, 1ULL, 192ULL, required));
 
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
+        capacity_ = static_cast<std::uint32_t>(usable);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
     Vector2f* positions_{nullptr};
     PhysicalKey* keys_{nullptr};
     ButtonState* states_{nullptr};
     std::uint8_t* clicks_{nullptr};
 };
 struct PhysicalAxesRows {
-    explicit PhysicalAxesRows(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
+    PhysicalAxesRows() noexcept = default;
 
     ~PhysicalAxesRows() noexcept { ioj::memory::release_bytes(base_); }
 
@@ -403,11 +354,16 @@ struct PhysicalAxesRows {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 536870896; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
             unchecked_grow(required);
         }
     }
@@ -421,12 +377,14 @@ struct PhysicalAxesRows {
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
+        auto& [base, rows, committed, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
         if (index != last) {
-            ((columns[index] = columns[last]), ...);
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
         }
     }
 
@@ -447,107 +405,68 @@ struct PhysicalAxesRows {
     }
 
   private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{2ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(memory::os_page_size % 64ULL == 0);
 
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
+    void take_storage(PhysicalAxesRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        keys_ = std::exchange(other.keys_, {});
+        positions_ = std::exchange(other.positions_, {});
     }
 
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes(reservation_size);
 
-        return ordinal % (commitment_unit / stride) * stride;
+        keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_));
+        positions_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
     }
 
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
 
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
     }
 
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            memory::commit_bytes(region + previous, next - previous);
         }
 
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
+        return (next - padding) / element_size;
     }
 
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 2ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
 
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
+        capacity_ = static_cast<std::uint32_t>(usable);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
     PhysicalKey* keys_{nullptr};
     float* positions_{nullptr};
 };
 struct PhysicalMotionsRows {
-    explicit PhysicalMotionsRows(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
+    PhysicalMotionsRows() noexcept = default;
 
     ~PhysicalMotionsRows() noexcept { ioj::memory::release_bytes(base_); }
 
@@ -567,11 +486,16 @@ struct PhysicalMotionsRows {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 268435448; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
             unchecked_grow(required);
         }
     }
@@ -585,12 +509,14 @@ struct PhysicalMotionsRows {
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
+        auto& [base, rows, committed, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
         if (index != last) {
-            ((columns[index] = columns[last]), ...);
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
         }
     }
 
@@ -611,107 +537,68 @@ struct PhysicalMotionsRows {
     }
 
   private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{2ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(memory::os_page_size % 64ULL == 0);
 
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
+    void take_storage(PhysicalMotionsRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        positions_ = std::exchange(other.positions_, {});
+        deltas_ = std::exchange(other.deltas_, {});
     }
 
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes(reservation_size);
 
-        return ordinal % (commitment_unit / stride) * stride;
+        positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
+        deltas_ = std::launder(reinterpret_cast<Vector2f*>(base_ + column_stride + 64ULL));
     }
 
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
 
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
     }
 
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            memory::commit_bytes(region + previous, next - previous);
         }
 
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
+        return (next - padding) / element_size;
     }
 
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 8ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 8ULL, 64ULL, required));
 
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
+        capacity_ = static_cast<std::uint32_t>(usable);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
     Vector2f* positions_{nullptr};
     Vector2f* deltas_{nullptr};
 };
 struct PhysicalWheelsRows {
-    explicit PhysicalWheelsRows(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
+    PhysicalWheelsRows() noexcept = default;
 
     ~PhysicalWheelsRows() noexcept { ioj::memory::release_bytes(base_); }
 
@@ -731,11 +618,16 @@ struct PhysicalWheelsRows {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 268435456; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
             unchecked_grow(required);
         }
     }
@@ -749,12 +641,14 @@ struct PhysicalWheelsRows {
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
+        auto& [base, rows, committed, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
         if (index != last) {
-            ((columns[index] = columns[last]), ...);
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
         }
     }
 
@@ -775,99 +669,63 @@ struct PhysicalWheelsRows {
     }
 
   private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{2ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(memory::os_page_size % 64ULL == 0);
 
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
+    void take_storage(PhysicalWheelsRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        positions_ = std::exchange(other.positions_, {});
+        steps_ = std::exchange(other.steps_, {});
     }
 
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes(reservation_size);
 
-        return ordinal % (commitment_unit / stride) * stride;
+        positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
+        steps_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
     }
 
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
 
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
     }
 
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            memory::commit_bytes(region + previous, next - previous);
         }
 
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
+        return (next - padding) / element_size;
     }
 
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 8ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
 
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
+        capacity_ = static_cast<std::uint32_t>(usable);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
     Vector2f* positions_{nullptr};
     float* steps_{nullptr};
 };

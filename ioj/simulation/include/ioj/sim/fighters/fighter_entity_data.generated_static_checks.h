@@ -11,11 +11,27 @@
 #include <cstdint>
 namespace ioj::sim {
 static_assert(SoaColumn<EntityId>);
+static_assert(sizeof(EntityId) == 4ULL);
+static_assert(alignof(EntityId) == 4ULL);
 static_assert(SoaColumn<std::uint32_t>);
+static_assert(sizeof(std::uint32_t) == 4ULL);
+static_assert(alignof(std::uint32_t) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<std::int16_t>);
+static_assert(sizeof(std::int16_t) == 2ULL);
+static_assert(alignof(std::int16_t) == 2ULL);
 static_assert(SoaColumn<fighters::NavigationRiskCode>);
+static_assert(sizeof(fighters::NavigationRiskCode) == 1ULL);
+static_assert(alignof(fighters::NavigationRiskCode) == 1ULL);
 static_assert(SoaColumn<fighters::NavigationScanCount>);
+static_assert(sizeof(fighters::NavigationScanCount) == 1ULL);
+static_assert(alignof(fighters::NavigationScanCount) == 1ULL);
 static_assert(SoaColumn<fighters::AvoidanceChoice>);
+static_assert(sizeof(fighters::AvoidanceChoice) == 1ULL);
+static_assert(alignof(fighters::AvoidanceChoice) == 1ULL);
 static_assert(SoaColumn<std::uint8_t>);
+static_assert(sizeof(std::uint8_t) == 1ULL);
+static_assert(alignof(std::uint8_t) == 1ULL);
 } // namespace ioj::sim

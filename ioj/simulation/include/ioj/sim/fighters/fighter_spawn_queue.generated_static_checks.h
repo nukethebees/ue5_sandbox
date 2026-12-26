@@ -9,6 +9,12 @@
 #include "ioj/soa_column.h"
 namespace ioj::sim {
 static_assert(SoaColumn<LevelEntityRef>);
+static_assert(sizeof(LevelEntityRef) == 4ULL);
+static_assert(alignof(LevelEntityRef) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<Team>);
+static_assert(sizeof(Team) == 1ULL);
+static_assert(alignof(Team) == 1ULL);
 } // namespace ioj::sim

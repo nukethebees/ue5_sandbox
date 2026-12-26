@@ -10,6 +10,12 @@
 #include "ioj/soa_column.h"
 namespace ioj::sim {
 static_assert(SoaColumn<DeathReason>);
+static_assert(sizeof(DeathReason) == 1ULL);
+static_assert(alignof(DeathReason) == 1ULL);
 static_assert(SoaColumn<EntityId>);
+static_assert(sizeof(EntityId) == 4ULL);
+static_assert(alignof(EntityId) == 4ULL);
 static_assert(SoaColumn<Vector3f>);
+static_assert(sizeof(Vector3f) == 12ULL);
+static_assert(alignof(Vector3f) == 4ULL);
 } // namespace ioj::sim

@@ -15,16 +15,42 @@
 #include <cstdint>
 namespace ioj::sim {
 static_assert(SoaColumn<EntityType>);
+static_assert(sizeof(EntityType) == 1ULL);
+static_assert(alignof(EntityType) == 1ULL);
 static_assert(SoaColumn<std::int32_t>);
+static_assert(sizeof(std::int32_t) == 4ULL);
+static_assert(alignof(std::int32_t) == 4ULL);
 static_assert(SoaColumn<LevelEventCount>);
+static_assert(sizeof(LevelEventCount) == 1ULL);
+static_assert(alignof(LevelEventCount) == 1ULL);
 static_assert(SoaColumn<LevelEntityRef>);
+static_assert(sizeof(LevelEntityRef) == 4ULL);
+static_assert(alignof(LevelEntityRef) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<Team>);
+static_assert(sizeof(Team) == 1ULL);
+static_assert(alignof(Team) == 1ULL);
 static_assert(SoaColumn<Health>);
+static_assert(sizeof(Health) == 4ULL);
+static_assert(alignof(Health) == 4ULL);
 static_assert(SoaColumn<ioj::NonNegativeFinite<float>>);
+static_assert(sizeof(ioj::NonNegativeFinite<float>) == 4ULL);
+static_assert(alignof(ioj::NonNegativeFinite<float>) == 4ULL);
 static_assert(SoaColumn<LevelEntityRef>);
+static_assert(sizeof(LevelEntityRef) == 4ULL);
+static_assert(alignof(LevelEntityRef) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<Team>);
+static_assert(sizeof(Team) == 1ULL);
+static_assert(alignof(Team) == 1ULL);
 static_assert(SoaColumn<Health>);
+static_assert(sizeof(Health) == 4ULL);
+static_assert(alignof(Health) == 4ULL);
 static_assert(SoaColumn<ioj::NonNegative<std::int32_t>>);
+static_assert(sizeof(ioj::NonNegative<std::int32_t>) == 4ULL);
+static_assert(alignof(ioj::NonNegative<std::int32_t>) == 4ULL);
 } // namespace ioj::sim

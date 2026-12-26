@@ -12,8 +12,18 @@
 #include "ioj/soa_column.h"
 namespace ioj::sim {
 static_assert(SoaColumn<EntityFrameChangeKind>);
+static_assert(sizeof(EntityFrameChangeKind) == 1ULL);
+static_assert(alignof(EntityFrameChangeKind) == 1ULL);
 static_assert(SoaColumn<Vector3f>);
+static_assert(sizeof(Vector3f) == 12ULL);
+static_assert(alignof(Vector3f) == 4ULL);
 static_assert(SoaColumn<Quaternion4f>);
+static_assert(sizeof(Quaternion4f) == 16ULL);
+static_assert(alignof(Quaternion4f) == 16ULL);
 static_assert(SoaColumn<Team>);
+static_assert(sizeof(Team) == 1ULL);
+static_assert(alignof(Team) == 1ULL);
 static_assert(SoaColumn<EntityId>);
+static_assert(sizeof(EntityId) == 4ULL);
+static_assert(alignof(EntityId) == 4ULL);
 } // namespace ioj::sim

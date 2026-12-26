@@ -12,16 +12,11 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <new>
-#include <type_traits>
 #include <utility>
 namespace ioj::sim {
 struct FighterEntityData {
-    explicit FighterEntityData(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
+    FighterEntityData() noexcept = default;
 
     ~FighterEntityData() noexcept { ioj::memory::release_bytes(base_); }
 
@@ -41,11 +36,16 @@ struct FighterEntityData {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 536870400; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
             unchecked_grow(required);
         }
     }
@@ -59,12 +59,14 @@ struct FighterEntityData {
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
+        auto& [base, rows, committed, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
         if (index != last) {
-            ((columns[index] = columns[last]), ...);
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
         }
     }
 
@@ -347,99 +349,229 @@ struct FighterEntityData {
     }
 
   private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{34ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(memory::os_page_size % 64ULL == 0);
 
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
+    void take_storage(FighterEntityData& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        entity_ids_ = std::exchange(other.entity_ids_, {});
+        integral_biases_ = std::exchange(other.integral_biases_, {});
+        float_biases_ = std::exchange(other.float_biases_, {});
+        desired_move_locations_xs_ = std::exchange(other.desired_move_locations_xs_, {});
+        desired_move_locations_ys_ = std::exchange(other.desired_move_locations_ys_, {});
+        desired_move_locations_zs_ = std::exchange(other.desired_move_locations_zs_, {});
+        desired_aiming_directions_xs_ = std::exchange(other.desired_aiming_directions_xs_, {});
+        desired_aiming_directions_ys_ = std::exchange(other.desired_aiming_directions_ys_, {});
+        desired_aiming_directions_zs_ = std::exchange(other.desired_aiming_directions_zs_, {});
+        movement_directions_xs_ = std::exchange(other.movement_directions_xs_, {});
+        movement_directions_ys_ = std::exchange(other.movement_directions_ys_, {});
+        movement_directions_zs_ = std::exchange(other.movement_directions_zs_, {});
+        move_distances_ = std::exchange(other.move_distances_, {});
+        navigation_update_countdowns_remaining_ticks_ =
+            std::exchange(other.navigation_update_countdowns_remaining_ticks_, {});
+        navigation_update_countdowns_periods_ =
+            std::exchange(other.navigation_update_countdowns_periods_, {});
+        separation_steering_xs_ = std::exchange(other.separation_steering_xs_, {});
+        separation_steering_ys_ = std::exchange(other.separation_steering_ys_, {});
+        separation_steering_zs_ = std::exchange(other.separation_steering_zs_, {});
+        navigation_risk_tiers_ = std::exchange(other.navigation_risk_tiers_, {});
+        navigation_lower_risk_scan_counts_ =
+            std::exchange(other.navigation_lower_risk_scan_counts_, {});
+        avoidance_choice_indices_ = std::exchange(other.avoidance_choice_indices_, {});
+        avoidance_clear_scan_counts_ = std::exchange(other.avoidance_clear_scan_counts_, {});
+        attack_cooldowns_ = std::exchange(other.attack_cooldowns_, {});
+        target_ids_ = std::exchange(other.target_ids_, {});
+        target_locations_xs_ = std::exchange(other.target_locations_xs_, {});
+        target_locations_ys_ = std::exchange(other.target_locations_ys_, {});
+        target_locations_zs_ = std::exchange(other.target_locations_zs_, {});
+        target_velocities_xs_ = std::exchange(other.target_velocities_xs_, {});
+        target_velocities_ys_ = std::exchange(other.target_velocities_ys_, {});
+        target_velocities_zs_ = std::exchange(other.target_velocities_zs_, {});
+        intercept_times_ = std::exchange(other.intercept_times_, {});
+        target_distance_sq_ = std::exchange(other.target_distance_sq_, {});
+        target_radii_ = std::exchange(other.target_radii_, {});
+        carrier_launched_ = std::exchange(other.carrier_launched_, {});
     }
 
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes(reservation_size);
 
-        return ordinal % (commitment_unit / stride) * stride;
+        entity_ids_ = std::launder(reinterpret_cast<EntityId*>(base_));
+        integral_biases_ =
+            std::launder(reinterpret_cast<std::uint32_t*>(base_ + column_stride + 64ULL));
+        float_biases_ =
+            std::launder(reinterpret_cast<float*>(base_ + 2ULL * column_stride + 128ULL));
+        desired_move_locations_xs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 3ULL * column_stride + 192ULL));
+        desired_move_locations_ys_ =
+            std::launder(reinterpret_cast<float*>(base_ + 4ULL * column_stride + 256ULL));
+        desired_move_locations_zs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 5ULL * column_stride + 320ULL));
+        desired_aiming_directions_xs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 6ULL * column_stride + 384ULL));
+        desired_aiming_directions_ys_ =
+            std::launder(reinterpret_cast<float*>(base_ + 7ULL * column_stride + 448ULL));
+        desired_aiming_directions_zs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 8ULL * column_stride + 512ULL));
+        movement_directions_xs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 9ULL * column_stride + 576ULL));
+        movement_directions_ys_ =
+            std::launder(reinterpret_cast<float*>(base_ + 10ULL * column_stride + 640ULL));
+        movement_directions_zs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 11ULL * column_stride + 704ULL));
+        move_distances_ =
+            std::launder(reinterpret_cast<float*>(base_ + 12ULL * column_stride + 768ULL));
+        navigation_update_countdowns_remaining_ticks_ =
+            std::launder(reinterpret_cast<std::int16_t*>(base_ + 13ULL * column_stride + 832ULL));
+        navigation_update_countdowns_periods_ =
+            std::launder(reinterpret_cast<std::int16_t*>(base_ + 14ULL * column_stride + 896ULL));
+        separation_steering_xs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 15ULL * column_stride + 960ULL));
+        separation_steering_ys_ =
+            std::launder(reinterpret_cast<float*>(base_ + 16ULL * column_stride + 1024ULL));
+        separation_steering_zs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 17ULL * column_stride + 1088ULL));
+        navigation_risk_tiers_ = std::launder(reinterpret_cast<fighters::NavigationRiskCode*>(
+            base_ + 18ULL * column_stride + 1152ULL));
+        navigation_lower_risk_scan_counts_ =
+            std::launder(reinterpret_cast<fighters::NavigationScanCount*>(
+                base_ + 19ULL * column_stride + 1216ULL));
+        avoidance_choice_indices_ = std::launder(
+            reinterpret_cast<fighters::AvoidanceChoice*>(base_ + 20ULL * column_stride + 1280ULL));
+        avoidance_clear_scan_counts_ =
+            std::launder(reinterpret_cast<fighters::NavigationScanCount*>(
+                base_ + 21ULL * column_stride + 1344ULL));
+        attack_cooldowns_ =
+            std::launder(reinterpret_cast<std::int16_t*>(base_ + 22ULL * column_stride + 1408ULL));
+        target_ids_ =
+            std::launder(reinterpret_cast<EntityId*>(base_ + 23ULL * column_stride + 1472ULL));
+        target_locations_xs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 24ULL * column_stride + 1536ULL));
+        target_locations_ys_ =
+            std::launder(reinterpret_cast<float*>(base_ + 25ULL * column_stride + 1600ULL));
+        target_locations_zs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 26ULL * column_stride + 1664ULL));
+        target_velocities_xs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 27ULL * column_stride + 1728ULL));
+        target_velocities_ys_ =
+            std::launder(reinterpret_cast<float*>(base_ + 28ULL * column_stride + 1792ULL));
+        target_velocities_zs_ =
+            std::launder(reinterpret_cast<float*>(base_ + 29ULL * column_stride + 1856ULL));
+        intercept_times_ =
+            std::launder(reinterpret_cast<float*>(base_ + 30ULL * column_stride + 1920ULL));
+        target_distance_sq_ =
+            std::launder(reinterpret_cast<float*>(base_ + 31ULL * column_stride + 1984ULL));
+        target_radii_ =
+            std::launder(reinterpret_cast<float*>(base_ + 32ULL * column_stride + 2048ULL));
+        carrier_launched_ =
+            std::launder(reinterpret_cast<std::uint8_t*>(base_ + 33ULL * column_stride + 2112ULL));
     }
 
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
 
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
     }
 
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            memory::commit_bytes(region + previous, next - previous);
         }
 
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
+        return (next - padding) / element_size;
     }
 
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 2ULL * column_stride, 4ULL, 128ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 3ULL * column_stride, 4ULL, 192ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 4ULL * column_stride, 4ULL, 256ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 5ULL * column_stride, 4ULL, 320ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 6ULL * column_stride, 4ULL, 384ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 7ULL * column_stride, 4ULL, 448ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 8ULL * column_stride, 4ULL, 512ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 9ULL * column_stride, 4ULL, 576ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 10ULL * column_stride, 4ULL, 640ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 11ULL * column_stride, 4ULL, 704ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 12ULL * column_stride, 4ULL, 768ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 13ULL * column_stride, 2ULL, 832ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 14ULL * column_stride, 2ULL, 896ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 15ULL * column_stride, 4ULL, 960ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 16ULL * column_stride, 4ULL, 1024ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 17ULL * column_stride, 4ULL, 1088ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 18ULL * column_stride, 1ULL, 1152ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 19ULL * column_stride, 1ULL, 1216ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 20ULL * column_stride, 1ULL, 1280ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 21ULL * column_stride, 1ULL, 1344ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 22ULL * column_stride, 2ULL, 1408ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 23ULL * column_stride, 4ULL, 1472ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 24ULL * column_stride, 4ULL, 1536ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 25ULL * column_stride, 4ULL, 1600ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 26ULL * column_stride, 4ULL, 1664ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 27ULL * column_stride, 4ULL, 1728ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 28ULL * column_stride, 4ULL, 1792ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 29ULL * column_stride, 4ULL, 1856ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 30ULL * column_stride, 4ULL, 1920ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 31ULL * column_stride, 4ULL, 1984ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 32ULL * column_stride, 4ULL, 2048ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 33ULL * column_stride, 1ULL, 2112ULL, required));
 
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
+        capacity_ = static_cast<std::uint32_t>(usable);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
     EntityId* entity_ids_{nullptr};
     std::uint32_t* integral_biases_{nullptr};
     float* float_biases_{nullptr};

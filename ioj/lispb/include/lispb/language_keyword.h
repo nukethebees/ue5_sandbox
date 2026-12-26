@@ -49,59 +49,60 @@ enum class LanguageKeyword : std::uint8_t {
     Equality = 32,
     ThreeWay = 33,
     BitWidth = 34,
-    Case = 35,
-    EnumAccessor = 36,
-    Comparison = 37,
-    Default = 38,
-    Description = 39,
-    DisplayName = 40,
-    EnumArray = 41,
-    Index = 42,
-    Finite = 43,
-    Format = 44,
-    GenerateMemberNames = 45,
-    Header = 46,
-    Helpers = 47,
-    InvalidValue = 48,
-    Maximum = 49,
-    Minimum = 50,
-    Namespace = 51,
-    Nonnegative = 52,
-    Positive = 53,
-    Prelude = 54,
-    Epilogue = 55,
-    ExportS7 = 56,
-    Constructors = 57,
-    Readers = 58,
-    Field = 59,
-    Named = 60,
-    SerializedName = 61,
-    Tag = 62,
-    Groups = 63,
-    ContiguousGroups = 64,
-    ToString = 65,
-    ToDisplayString = 66,
-    ToSerializedString = 67,
-    TryParseSerialized = 68,
-    Traits = 69,
-    Formatter = 70,
-    CycleNext = 71,
-    CyclePrevious = 72,
-    Public = 73,
-    Private = 74,
-    Member = 75,
-    Column = 76,
-    Cpp = 77,
-    AllowNone = 78,
-    All = 79,
-    Constructor = 80,
-    Positional = 81,
-    ReaderIncludes = 82,
-    Code = 83,
-    LineLength = 84,
-    IndentWidth = 85,
-    True = 86,
-    False = 87,
+    Alignment = 35,
+    Case = 36,
+    EnumAccessor = 37,
+    Comparison = 38,
+    Default = 39,
+    Description = 40,
+    DisplayName = 41,
+    EnumArray = 42,
+    Index = 43,
+    Finite = 44,
+    Format = 45,
+    GenerateMemberNames = 46,
+    Header = 47,
+    Helpers = 48,
+    InvalidValue = 49,
+    Maximum = 50,
+    Minimum = 51,
+    Namespace = 52,
+    Nonnegative = 53,
+    Positive = 54,
+    Prelude = 55,
+    Epilogue = 56,
+    ExportS7 = 57,
+    Constructors = 58,
+    Readers = 59,
+    Field = 60,
+    Named = 61,
+    SerializedName = 62,
+    Tag = 63,
+    Groups = 64,
+    ContiguousGroups = 65,
+    ToString = 66,
+    ToDisplayString = 67,
+    ToSerializedString = 68,
+    TryParseSerialized = 69,
+    Traits = 70,
+    Formatter = 71,
+    CycleNext = 72,
+    CyclePrevious = 73,
+    Public = 74,
+    Private = 75,
+    Member = 76,
+    Column = 77,
+    Cpp = 78,
+    AllowNone = 79,
+    All = 80,
+    Constructor = 81,
+    Positional = 82,
+    ReaderIncludes = 83,
+    Code = 84,
+    LineLength = 85,
+    IndentWidth = 86,
+    True = 87,
+    False = 88,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -415,6 +416,12 @@ using ioj::to_serialized_string;
         }
         case 9ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
+                case 'a': {
+                    if (value == "alignment") {
+                        return LanguageKeyword::Alignment;
+                    }
+                    return std::nullopt;
+                }
                 case 'b': {
                     if (value == "bit-width") {
                         return LanguageKeyword::BitWidth;
@@ -767,7 +774,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "list\000splice\000define\000defmacro\000import\000export-cpp\000map\000post\000floating-"
     "point\000bool\000include\000&rest\000enum\000integer-scalar\000record\000packed-"
     "record\000table\000tagged-union\000value\000form\000ieee754-binary32\000ieee754-"
-    "binary64\000signed\000none\000equality\000three-way\000bit-width\000case\000enum-"
+    "binary64\000signed\000none\000equality\000three-way\000bit-width\000alignment\000case\000enum-"
     "accessor\000comparison\000default\000description\000display-name\000enum-"
     "array\000index\000finite\000format\000generate-member-names\000header\000helpers\000invalid-"
     "value\000maximum\000minimum\000namespace\000nonnegative\000positive\000prelude\000epilogue\000"
@@ -777,10 +784,10 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "previous\000public\000private\000member\000column\000cpp\000allow-"
     "none\000all\000constructor\000positional\000reader-includes\000code\000line-length\000indent-"
     "width\000true\000false",
-    std::array<std::uint16_t, 89>{
+    std::array<std::uint16_t, 90>{
         0,   2,   4,   6,   8,   14,  25,  33,  50,  59,  66,  73,  82,  89,  100, 104, 109, 124,
         129, 137, 143, 148, 163, 170, 184, 190, 203, 209, 214, 231, 248, 255, 260, 269, 279, 289,
-        294, 308, 319, 327, 339, 352, 363, 369, 376, 383, 405, 412, 420, 434, 442, 450, 460, 472,
-        481, 489, 498, 508, 521, 529, 535, 541, 557, 561, 568, 586, 596, 614, 635, 656, 663, 673,
-        684, 699, 706, 714, 721, 728, 732, 743, 747, 759, 770, 786, 791, 803, 816, 821, 827}}};
+        299, 304, 318, 329, 337, 349, 362, 373, 379, 386, 393, 415, 422, 430, 444, 452, 460, 470,
+        482, 491, 499, 508, 518, 531, 539, 545, 551, 567, 571, 578, 596, 606, 624, 645, 666, 673,
+        683, 694, 709, 716, 724, 731, 738, 742, 753, 757, 769, 780, 796, 801, 813, 826, 831, 837}}};
 } // namespace ioj
