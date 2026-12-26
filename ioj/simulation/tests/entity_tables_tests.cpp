@@ -4,6 +4,8 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/vector_projections.h>
+#include <ioj/vector_views.h>
 #include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
@@ -14,13 +16,13 @@
 
 namespace ioj::sim::tests {
 void initialise_fighter_row(EntityTables& tables, std::uint32_t row, Vector3f location) {
-    auto const motion{tables.motion(EntityType::Fighter)};
-    motion.locations().set(row, location);
-    motion.velocities().set(row, Vector3f{});
+    auto& motion{tables.motion(EntityType::Fighter)};
+    locations(motion).set(row, location);
+    velocities(motion).set(row, Vector3f{});
 
-    auto const turning{tables.turning(EntityType::Fighter)};
-    turning.current().set(row, Quaternion4f{});
-    turning.desired().set(row, Quaternion4f{});
+    auto& turning{tables.turning(EntityType::Fighter)};
+    current(turning).set(row, Quaternion4f{});
+    desired(turning).set(row, Quaternion4f{});
     turning.fractions()[row] = 0.f;
 }
 
@@ -38,7 +40,7 @@ TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
     constexpr Vector3f velocity{4, 5, 6};
     constexpr Vector3f stationary{7, 8, 9};
     initialise_fighter_row(tables, 0, position);
-    tables.motion(Fighter).velocities().set(0, velocity);
+    velocities(tables.motion(Fighter)).set(0, velocity);
     tables.locations(CapitalShip).set(0, stationary);
     tables.orientations(CapitalShip).set(0, Quaternion4f{});
 
@@ -55,8 +57,8 @@ TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
     locations.unchecked_add_uninitialised(count);
     velocities.unchecked_add_uninitialised(count);
 
-    auto const output{locations.view()};
-    auto const speeds{velocities.view()};
+    auto const output{vectors(locations)};
+    auto const speeds{vectors(velocities)};
     for (std::uint32_t i{}; i < count; ++i) {
         output.set(i, Vector3f{-1, -1, -1});
         speeds.set(i, Vector3f{-1, -1, -1});
@@ -86,11 +88,11 @@ TEST(EntityTables, GrowsEntityTypesIndependently) {
     EntityTables tables;
     tables.append(Fighter, 0, 1, Health{10});
     initialise_fighter_row(tables, 0, Vector3f{1, 2, 3});
-    tables.turning(Fighter).desired().set(0, Quaternion4f{0, 1, 0, 0});
+    desired(tables.turning(Fighter)).set(0, Quaternion4f{0, 1, 0, 0});
 
     tables.append(Missile, 0, 1);
     tables.locations(Missile).set(0, Vector3f{4, 5, 6});
-    tables.motion(Missile).velocities().set(0, Vector3f{7, 8, 9});
+    velocities(tables.motion(Missile)).set(0, Vector3f{7, 8, 9});
     tables.orientations(Missile).set(0, Quaternion4f{});
 
     constexpr std::uint32_t batch{memory::commitment_granularity / sizeof(float)};
@@ -101,7 +103,7 @@ TEST(EntityTables, GrowsEntityTypesIndependently) {
     tables.append(Missile, 1, 1);
     constexpr Vector3f second_missile{13, 14, 15};
     tables.locations(Missile).set(1, second_missile);
-    tables.motion(Missile).velocities().set(1, Vector3f{});
+    velocities(tables.motion(Missile)).set(1, Vector3f{});
     tables.orientations(Missile).set(1, Quaternion4f{});
 
     auto const fighters{tables.ids(Fighter)};
@@ -110,7 +112,7 @@ TEST(EntityTables, GrowsEntityTypesIndependently) {
     ASSERT_EQ(tables.motion(Fighter).size(), fighters.size());
     ASSERT_EQ(tables.turning(Fighter).size(), fighters.size());
     EXPECT_EQ(tables.locations(Fighter)[0], (Vector3f{1, 2, 3}));
-    EXPECT_EQ(tables.turning(Fighter).desired().ys()[0], 1.f);
+    EXPECT_EQ(desired(tables.turning(Fighter)).ys()[0], 1.f);
     EXPECT_EQ(tables.locations(Fighter)[batch], last_fighter);
     for (std::uint32_t i{}; i <= batch; ++i) {
         ASSERT_EQ(fighters[i], (EntityId{i, Fighter}));
@@ -126,7 +128,7 @@ TEST(EntityTables, GrowsEntityTypesIndependently) {
     EXPECT_EQ(tables.rows(Missile)[0], 0u);
     EXPECT_EQ(tables.rows(Missile)[1], 1u);
     EXPECT_EQ(tables.locations(Missile)[0], (Vector3f{4, 5, 6}));
-    EXPECT_EQ(tables.motion(Missile).velocities()[0], (Vector3f{7, 8, 9}));
+    EXPECT_EQ(velocities(tables.motion(Missile))[0], (Vector3f{7, 8, 9}));
     EXPECT_EQ(tables.orientations(Missile).ws()[0], 1.f);
     EXPECT_EQ(tables.locations(Missile)[1], second_missile);
 }
@@ -138,9 +140,9 @@ TEST(EntityTables, RepairsDenseRowsAfterSwapRemoval) {
     initialise_fighter_row(tables, 2, Vector3f{-1, -2, -3});
     initialise_fighter_row(tables, 3, Vector3f{1, 2, 3});
     initialise_fighter_row(tables, 4, Vector3f{4, 5, 6});
-    tables.motion(Fighter).velocities().set(3, Vector3f{4, 5, 6});
+    velocities(tables.motion(Fighter)).set(3, Vector3f{4, 5, 6});
     tables.orientations(Fighter).set(3, Quaternion4f{1, 0, 0, 0});
-    tables.turning(Fighter).desired().set(3, Quaternion4f{0, 0, 1, 0});
+    desired(tables.turning(Fighter)).set(3, Quaternion4f{0, 0, 1, 0});
     tables.turning(Fighter).fractions()[3] = 0.5f;
 
     tables.append(Turret, 0, 1, Health{20});
@@ -165,16 +167,16 @@ TEST(EntityTables, RepairsDenseRowsAfterSwapRemoval) {
         EXPECT_EQ(rows[id.index()], EntityTables::missing_row);
     }
 
-    auto const motion{tables.motion(Fighter)};
-    auto const turning{tables.turning(Fighter)};
+    auto const& motion{tables.motion(Fighter)};
+    auto const& turning{tables.turning(Fighter)};
     ASSERT_EQ(motion.size(), survivors.size());
     ASSERT_EQ(turning.size(), survivors.size());
-    EXPECT_EQ(motion.locations()[1], (Vector3f{1, 2, 3}));
-    EXPECT_EQ(motion.velocities()[1], (Vector3f{4, 5, 6}));
-    EXPECT_EQ(turning.current().xs()[1], 1.f);
-    EXPECT_EQ(turning.desired().zs()[1], 1.f);
+    EXPECT_EQ(locations(motion)[1], (Vector3f{1, 2, 3}));
+    EXPECT_EQ(velocities(motion)[1], (Vector3f{4, 5, 6}));
+    EXPECT_EQ(current(turning).xs()[1], 1.f);
+    EXPECT_EQ(desired(turning).zs()[1], 1.f);
     EXPECT_EQ(turning.fractions()[1], 0.5f);
-    EXPECT_EQ(motion.locations()[2], replacement);
+    EXPECT_EQ(locations(motion)[2], replacement);
 
     ASSERT_EQ(tables.ids(Turret).size(), 1u);
     EXPECT_EQ(tables.ids(Turret)[0], (EntityId{0, Turret}));

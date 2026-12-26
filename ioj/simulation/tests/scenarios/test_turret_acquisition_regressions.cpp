@@ -4,6 +4,7 @@
 
 #include <memory_resource>
 #include <optional>
+#include <span>
 
 namespace ioj::sim {
 enum class TurretAcquisitionRegressionScenario : std::uint8_t {
@@ -39,7 +40,8 @@ void run_worldless_turret_acquisition_regression(
 
     auto const& turrets{simulation.turrets()};
     EXPECT_EQ(count, turrets.num_instances()) << "All turrets are registered";
-    for (auto const target : turrets.get_entities().target_ids()) {
+    auto const& entities{turrets.get_entities()};
+    for (auto const target : std::span{entities.target_ids(), entities.size()}) {
         EXPECT_TRUE(!target.is_valid()) << "Invalid candidate does not become a target";
     }
 

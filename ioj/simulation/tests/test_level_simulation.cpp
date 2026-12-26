@@ -369,7 +369,7 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     ASSERT_NE(player, nullptr);
     EXPECT_TRUE(player->is_alive(simulation.entity_tables()));
     auto const& turret_view{simulation.turrets()};
-    auto const turrets{turret_view.get_entities()};
+    auto const& turrets{turret_view.get_entities()};
     auto const turret_count{turrets.size()};
     auto const rotations{health_table.orientations(EntityType::Turret).zs()};
     auto const turret_ids{turrets.entity_ids()};

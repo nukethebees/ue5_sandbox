@@ -6,6 +6,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <optional>
 
@@ -32,7 +33,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId id)
                              .team = is_team_agent(type) ? tables.teams()[id] : Team::White,
                              .health = is_health_bearing(type) ? tables.healths()[id] : Health{1}};
     if (is_moving(type)) {
-        result.velocity = tables.motion(type).velocities()[row];
+        result.velocity = velocities(tables.motion(type))[row];
     }
     return result;
 }

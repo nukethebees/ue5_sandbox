@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj::sim::tests {
@@ -30,14 +31,15 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     queue.enqueue({{}, BlastKind::Mine});
     queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
-    auto const hits{damage.all_events().view()};
+    auto const& hits{damage.all_events()};
     ASSERT_EQ(hits.size(), 4U);
-    auto const ids{hits.damaged_entities()};
+    std::span const ids{hits.damaged_entities(), hits.size()};
     EXPECT_EQ(std::ranges::count(ids, player), 2);
     EXPECT_EQ(std::ranges::count(ids, edge), 2);
-    EXPECT_TRUE(std::ranges::equal(hits.damage_amounts(), std::array{250, 250, 100, 100}));
-    EXPECT_TRUE(
-        std::ranges::equal(hits.instigators(), std::array{player, player, EntityId{}, EntityId{}}));
+    EXPECT_TRUE(std::ranges::equal(std::span{hits.damage_amounts(), hits.size()},
+                                   std::array{250, 250, 100, 100}));
+    EXPECT_TRUE(std::ranges::equal(std::span{hits.instigators(), hits.size()},
+                                   std::array{player, player, EntityId{}, EntityId{}}));
 
     queue.resolve(fixture.queries, damage, events);
     EXPECT_EQ(events.size(), 2U);

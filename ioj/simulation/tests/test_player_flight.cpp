@@ -8,6 +8,7 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/player/ship_laser_mode.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/vector_value_math.h>
 
 #include <gtest/gtest.h>
@@ -16,6 +17,7 @@
 #include <array>
 #include <memory_resource>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace ioj::sim::tests {
@@ -51,7 +53,7 @@ auto player_sim(LevelSim const& simulation) -> player::Sim const& {
 }
 
 auto velocity(LevelSim& simulation) -> Vector3f {
-    return simulation.entity_tables().motion(EntityType::PlayerShip).velocities()[0];
+    return velocities(simulation.entity_tables().motion(EntityType::PlayerShip))[0];
 }
 
 }
@@ -135,7 +137,8 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     ASSERT_TRUE(simulation.mine_ids().empty());
     ASSERT_GT(events.laser_impacts.size(), 0U);
     LaserSource const source{simulation.entity_tables().teams()[player_id], EntityType::PlayerShip};
-    for (auto const impact_source : events.laser_impacts.view().sources()) {
+    for (auto const impact_source :
+         std::span{events.laser_impacts.sources(), events.laser_impacts.size()}) {
         EXPECT_EQ(impact_source, source);
     }
 

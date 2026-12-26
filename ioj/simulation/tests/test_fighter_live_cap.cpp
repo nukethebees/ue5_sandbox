@@ -62,7 +62,8 @@ auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
     std::int32_t count{};
     auto const teams{simulation.entity_tables().teams().values(EntityType::Fighter)};
-    for (auto const id : simulation.fighters().entities().entity_ids()) {
+    auto const& fighters{simulation.fighters().entities()};
+    for (auto const id : std::span{fighters.entity_ids(), fighters.size()}) {
         count += teams[id.index()] == team ? 1 : 0;
     }
 
@@ -85,7 +86,7 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     start_and_tick(simulation);
 
-    auto const fighters{simulation.fighters().entities()};
+    auto const& fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.size(), 1u);
     auto const position{simulation.entity_tables().locations(EntityType::Fighter)[0]};
     EXPECT_NEAR(position.x(), 0.f, 0.01f);

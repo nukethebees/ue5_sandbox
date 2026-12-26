@@ -6,6 +6,8 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/vector_projections.h>
+#include <ioj/vector_views.h>
 #include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
@@ -106,8 +108,8 @@ auto run_traces(TraceFixture const& fixture,
     trace_starts.unchecked_add_uninitialised(count);
     trace_ends.unchecked_add_uninitialised(count);
 
-    auto const start_rows{trace_starts.view()};
-    auto const end_rows{trace_ends.view()};
+    auto const start_rows{vectors(trace_starts)};
+    auto const end_rows{vectors(trace_ends)};
     for (std::uint32_t i{}; i < count; ++i) {
         start_rows.set(i, starts[i]);
         end_rows.set(i, ends[i]);
@@ -116,13 +118,14 @@ auto run_traces(TraceFixture const& fixture,
     TraceHits hits{count};
     hits.reserve(count);
     hits.unchecked_add_uninitialised(count);
-    auto const output{hits.view()};
-    auto const from{std::as_const(trace_starts).view()};
-    auto const to{std::as_const(trace_ends).view()};
+    auto const output{locations(hits)};
+    std::span const hit_entities{hits.entities(), count};
+    auto const from{vectors(std::as_const(trace_starts))};
+    auto const to{vectors(std::as_const(trace_ends))};
     if (moving_half_extent) {
-        fixture.queries.sweep_closest_aabbs(from, to, *moving_half_extent, output);
+        fixture.queries.sweep_closest_aabbs(from, to, *moving_half_extent, output, hit_entities);
     } else {
-        fixture.queries.trace_closest_lines(nullptr, from, to, output);
+        fixture.queries.trace_closest_lines(nullptr, from, to, output, hit_entities);
     }
 
     return hits;
@@ -178,7 +181,7 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
     auto const hits{run_traces(fixture, starts, ends)};
     auto const count{hits.size()};
     auto const entities{hits.entities()};
-    auto const locations{hits.locations()};
+    auto const locations{sim::locations(hits)};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const& trace_case{cases[i]};
         SCOPED_TRACE(trace_case.name);
@@ -212,11 +215,11 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     ASSERT_EQ(rotated.handles.front(), rotated_hits.entities()[0])
         << "Trace finds rotated box in its new grid cell";
     EXPECT_FALSE(rotated_hits.entities()[1].is_valid()) << "Trace misses old unrotated box";
-    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - rotated_hits.locations()[0]), 0.001f)
+    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - sim::locations(rotated_hits)[0]), 0.001f)
         << "Rotated box has swapped extents";
     auto const swept{run_traces(rotated, rotated_starts, rotated_ends, Vector3f{{2.f, 2.f, 2.f}})};
     ASSERT_EQ(rotated.handles.front(), swept.entities()[0]) << "Sweep hits the rotated box";
-    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.locations()[0]), 0.001f)
+    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - sim::locations(swept)[0]), 0.001f)
         << "Sweep expands rotated world bounds";
 
     rotated.owners.orient(rotated.handles.front(), {});
@@ -273,7 +276,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
 
     auto const mixed_hits{run_traces(mixed_fixture, mixed_starts, mixed_ends)};
     auto const mixed_entities{mixed_hits.entities()};
-    auto const contacts{mixed_hits.locations()};
+    auto const contacts{sim::locations(mixed_hits)};
     for (std::uint32_t i{}; i < entity_type_count; ++i) {
         SCOPED_TRACE(::testing::Message() << "index " << i);
         ASSERT_EQ(mixed_fixture.handles[i], mixed_entities[i])
@@ -484,7 +487,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridFilteredRebuildPreservesO
     healths[ids[0]] = Health{0};
     fixture.owners.refresh(fixture.queries);
 
-    auto const survivors{fixture.queries.entity_collision_bounds().entity_ids()};
+    auto const& bounds{fixture.queries.entity_collision_bounds()};
+    std::span const survivors{bounds.entity_ids(), bounds.size()};
     ASSERT_EQ(survivors.size(), 3u);
     EXPECT_EQ(survivors[0], ids[1]);
     EXPECT_EQ(survivors[1], ids[2]);
@@ -608,7 +612,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridSweepSkipsFighter) {
     std::array const ends{Vector3f{200.f, 0.f, 0.f}};
     auto const hits{run_traces(fixture, starts, ends, Vector3f{20.f, 20.f, 20.f})};
     ASSERT_EQ(fixture.handles[1], hits.entities()[0]);
-    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - hits.locations()[0]), hit_location_tolerance);
+    EXPECT_LE(size(Vector3f{70.f, 0.f, 0.f} - sim::locations(hits)[0]), hit_location_tolerance);
 }
 
 }

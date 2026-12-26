@@ -7,6 +7,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/vector_projections.h>
 
 namespace ioj::sim::tests {
 struct CollisionAgentStorage {
@@ -23,12 +24,12 @@ struct CollisionAgentStorage {
         orient(id, rotation);
         auto const row{entity_tables.rows(type)[id.index()]};
         if (is_moving(type)) {
-            entity_tables.motion(type).velocities().set(row, Vector3f{});
+            velocities(entity_tables.motion(type)).set(row, Vector3f{});
         }
 
         if (is_turning(type)) {
-            auto const turning{entity_tables.turning(type)};
-            turning.desired().set(row, turning.current()[row]);
+            auto& turning{entity_tables.turning(type)};
+            desired(turning).set(row, current(turning)[row]);
             turning.fractions()[row] = 0.f;
         }
 

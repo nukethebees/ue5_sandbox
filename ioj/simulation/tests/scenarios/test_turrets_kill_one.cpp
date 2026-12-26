@@ -7,6 +7,7 @@
 
 #include <memory_resource>
 #include <optional>
+#include <span>
 
 namespace ioj::sim {
 namespace {
@@ -57,7 +58,8 @@ TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
 
     harness.simulation().start();
     harness.simulation().advance(1.0);
-    auto const targets{harness.simulation().turrets().get_entities().target_ids()};
+    auto const& turrets{harness.simulation().turrets().get_entities()};
+    std::span const targets{turrets.target_ids(), turrets.size()};
     EXPECT_EQ(3, static_cast<std::int32_t>(targets.size())) << "All turret targets are available";
     if (static_cast<std::int32_t>(targets.size()) != 3) {
         return;
@@ -85,7 +87,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     EXPECT_EQ(events.turret_changes.kinds()[0], EntityFrameChangeKind::Remove);
     EXPECT_EQ(events.turret_changes.ids()[0], red);
 
-    auto const survivors{simulation.turrets().get_entities()};
+    auto const& survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.size(), 1);
     EXPECT_EQ(simulation.entity_tables().teams()[survivors.entity_ids()[0]], Team::Blue);
     EXPECT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);

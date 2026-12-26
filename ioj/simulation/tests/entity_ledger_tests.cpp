@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace ioj::sim::tests {
@@ -127,18 +128,18 @@ TEST(EntityLedger, IndependentHistoryBatches) {
     EXPECT_EQ(ledger.life_state(fighter), LifeState::Alive);
     EXPECT_EQ(ledger.kills(reinforcement), 0u);
 
-    auto const history{ledger.history(Missile)};
+    auto const& history{ledger.history(Missile)};
     ASSERT_EQ(history.size(), batch_size + 1);
     EXPECT_EQ(ledger.life_state(missile), LifeState::Combat);
     EXPECT_EQ(history.death_ticks()[0], SimTick{7});
     EXPECT_EQ(history.death_locations()[0], location);
-    auto const batch{history.slice(1, batch_size)};
-    EXPECT_TRUE(std::ranges::all_of(batch.kills(), [](auto count) { return count == 0; }));
-    EXPECT_TRUE(std::ranges::all_of(batch.life_state(),
+    EXPECT_TRUE(std::ranges::all_of(std::span{history.kills(1), batch_size},
+                                    [](auto count) { return count == 0; }));
+    EXPECT_TRUE(std::ranges::all_of(std::span{history.life_state(1), batch_size},
                                     [](auto state) { return state == LifeState::Alive; }));
-    EXPECT_TRUE(
-        std::ranges::all_of(batch.death_ticks(), [](auto tick) { return tick == SimTick{}; }));
-    EXPECT_TRUE(std::ranges::all_of(batch.death_locations(),
+    EXPECT_TRUE(std::ranges::all_of(std::span{history.death_ticks(1), batch_size},
+                                    [](auto tick) { return tick == SimTick{}; }));
+    EXPECT_TRUE(std::ranges::all_of(std::span{history.death_locations(1), batch_size},
                                     [](auto value) { return value == Vector3f{}; }));
 }
 
@@ -184,15 +185,14 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     constexpr std::array reasons{DeathReason::Combat, DeathReason::Unknown, DeathReason::Combat};
     std::array const victims{first_victim, killer, second_victim};
     std::array const killers{killer, EntityId{}, killer};
-    auto const events{deaths.view()};
-    EXPECT_TRUE(std::ranges::equal(events.reasons(), reasons));
-    EXPECT_TRUE(std::ranges::equal(events.victims(), victims));
-    EXPECT_TRUE(std::ranges::equal(events.killers(), killers));
-    EXPECT_TRUE(std::ranges::equal(events.locations(), locations));
+    EXPECT_TRUE(std::ranges::equal(std::span{deaths.reasons(), deaths.size()}, reasons));
+    EXPECT_TRUE(std::ranges::equal(std::span{deaths.victims(), deaths.size()}, victims));
+    EXPECT_TRUE(std::ranges::equal(std::span{deaths.killers(), deaths.size()}, killers));
+    EXPECT_TRUE(std::ranges::equal(std::span{deaths.locations(), deaths.size()}, locations));
 
     auto const check_death{[&](EntityId id, LifeState state, SimTick tick, Vector3f location) {
         EXPECT_EQ(ledger.life_state(id), state);
-        auto const history{ledger.history(id.entity_type())};
+        auto const& history{ledger.history(id.entity_type())};
         EXPECT_EQ(history.death_ticks()[id.index()], tick);
         EXPECT_EQ(history.death_locations()[id.index()], location);
     }};
