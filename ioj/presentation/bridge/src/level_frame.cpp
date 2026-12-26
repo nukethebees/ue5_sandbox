@@ -89,13 +89,6 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
     return {setup, spatial.grid_spec(), spatial.entity_type_radii()};
 }
 
-LevelFrameStorage::LevelFrameStorage(settings::EntityLimits const& limits)
-    : capitals{static_cast<std::uint32_t>(limits.capital_ships.get())}
-    , fighters{static_cast<std::uint32_t>(limits.fighters.get())}
-    , turrets{static_cast<std::uint32_t>(limits.turrets.get())}
-    , fighter_aim{static_cast<std::uint32_t>(limits.fighters.get())}
-    , missile_directions{static_cast<std::uint32_t>(limits.missiles.get())} {}
-
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {
     SANDBOX_PROFILE_SCOPE("bridge::level_frame");

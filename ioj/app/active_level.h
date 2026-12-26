@@ -25,7 +25,6 @@ struct ActiveLevel {
                 std::optional<sim::LevelResult>& tick_zero_end_result)
         : level_handle{launch.level_handle}
         , options{launch.options}
-        , frame_storage{data.entity_limits}
         , simulation{std::move(data), memory, tick_zero_end_result}
         , presentation{memory} {}
 
