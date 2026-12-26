@@ -16,6 +16,7 @@ target_sources(ioj-soa-tests
     "${core_sources}/virtual_region.cpp"
     "${core_sources}/require.cpp"
 )
+ioj_add_generated_static_checks(ioj-soa-tests "${CMAKE_CURRENT_SOURCE_DIR}/include")
 set_target_properties(ioj-soa-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(ioj-soa-tests
   PRIVATE
