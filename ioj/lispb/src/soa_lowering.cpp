@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <format>
 #include <span>
 #include <string>
@@ -291,15 +292,23 @@ auto& [...source]{other};
         NodeListBuilder checks;
         auto const soa_column{type_reference(
             named_type("ioj::SoaColumn", NameOrigin::global, {store_text("ioj/soa_column.h")}))};
-        std::vector<CppTypeId> checked;
-        for (auto const& column : columns) {
-            if (std::ranges::contains(checked, column.type)) {
+        auto const count{columns.size()};
+        for (std::size_t i{}; i < count; ++i) {
+            auto const& column{columns[i]};
+            if (std::ranges::any_of(columns.first(i), [&](PhysicalColumn const& previous) {
+                    return previous.type == column.type &&
+                           previous.layout.size == column.layout.size &&
+                           previous.layout.alignment == column.layout.alignment;
+                })) {
                 continue;
             }
 
-            checked.push_back(column.type);
             auto const check{template_id(soa_column, {type_reference(column.type)})};
             checks.add(static_assertion(ir.dependent_reference(check)));
+            checks.add(static_assertion(
+                binary(BinaryOperator::Equal, size_of(column.type), literal(column.layout.size))));
+            checks.add(static_assertion(binary(
+                BinaryOperator::Equal, align_of(column.type), literal(column.layout.alignment))));
         }
 
         return checks.build();
