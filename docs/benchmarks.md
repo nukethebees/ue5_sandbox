@@ -18,7 +18,6 @@ Run from the repository root in PowerShell 7. Replace angle-bracketed placeholde
 |---|---|
 | Measure fighter tick time | `& $driver fighter-simulation` |
 | Run a scripted level | `& $driver ioj-simulation --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
-| Measure frame memory | `& $driver frame-memory-level` |
 | Measure GPU starfield rendering | `& $driver gpu-starfield --output .local/benchmarks/starfield` |
 | Measure spark rendering | `& $driver spark` |
 | Measure Unreal instances | `& $driver sandbox-ismc --instances 1000` |
@@ -31,7 +30,6 @@ For instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/San
 |---|---|
 | Prepare the current checkout and `dev` | `& $driver compare --baseline dev --prepare-only` |
 | Compare fighters using the printed baseline path | `& $driver compare --baseline dev --skip-build --baseline-worktree '<printed-baseline>'` |
-| Compare frame memory | `& $driver frame-memory-revision-ab --baseline dev` |
 | Compare Unreal instances | `& $driver sandbox-ismc-revision-ab --baseline dev` |
 | Regenerate instance reports | `& $driver sandbox-ismc-report --run-dir <run>` |
 | Regenerate comparison plots | `& $driver plot --kind comparison --input <run>/comparison.json --output-dir <run>/plots` |

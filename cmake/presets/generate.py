@@ -387,20 +387,13 @@ def make_ioj_benchmark_document() -> dict[str, Any]:
             "ioj-soa-tests", "ioj-soa-benchmarks", "lispb-tests", "lispb-generated-cpp-tests",
         ),
         build("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
-        build("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
     ]
     document["testPresets"] = [
         test("ioj-soa", BENCHMARK_CONFIGURATION, {"name": "^(ioj-soa|lispb-tests$|lispb-generated-cpp-tests$)"}),
-        test("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, {"label": "^frame-memory-level-benchmark$"}),
     ]
     document["workflowPresets"] = [
         workflow("ioj-soa", BENCHMARK_CONFIGURATION, "ioj-soa", tests=("ioj-soa",)),
         workflow("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless"),
-        workflow(
-            "frame-memory-level-benchmark", BENCHMARK_CONFIGURATION,
-            "frame-memory-level-benchmark",
-            tests=("frame-memory-level-benchmark",),
-        ),
     ]
     return document
 

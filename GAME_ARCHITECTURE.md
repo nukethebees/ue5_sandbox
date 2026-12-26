@@ -116,7 +116,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     M["std::pmr::new_delete_resource()"] --> A["Application's 1 GiB arena<br/>Rewound after Unreal returns and the level is destroyed"]
-    A --> G["GameMemory<br/>Tracks backing allocations and overflow"]
+    A --> G["GameMemory<br/>Synchronises access to the upstream allocator"]
     G --> L["level_memory()"]
     G --> T["tick_memory()"]
     G --> P["phase_memory()"]
