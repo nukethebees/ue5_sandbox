@@ -12,12 +12,78 @@ namespace ioj::soa_benchmarks {
 inline constexpr std::uint32_t row_count{4096};
 
 namespace {
-void initialise_columns(auto const& rows) {
-    auto const& [count, ... columns]{rows};
-    template for (auto* column : {columns...}) {
+void for_each_column(sim::FighterEntityData& owner, auto operation) {
+    operation(owner.entity_ids());
+    operation(owner.integral_biases());
+    operation(owner.float_biases());
+    operation(owner.desired_move_locations_xs());
+    operation(owner.desired_move_locations_ys());
+    operation(owner.desired_move_locations_zs());
+    operation(owner.desired_aiming_directions_xs());
+    operation(owner.desired_aiming_directions_ys());
+    operation(owner.desired_aiming_directions_zs());
+    operation(owner.movement_directions_xs());
+    operation(owner.movement_directions_ys());
+    operation(owner.movement_directions_zs());
+    operation(owner.move_distances());
+    operation(owner.navigation_update_countdowns_remaining_ticks());
+    operation(owner.navigation_update_countdowns_periods());
+    operation(owner.separation_steering_xs());
+    operation(owner.separation_steering_ys());
+    operation(owner.separation_steering_zs());
+    operation(owner.navigation_risk_tiers());
+    operation(owner.navigation_lower_risk_scan_counts());
+    operation(owner.avoidance_choice_indices());
+    operation(owner.avoidance_clear_scan_counts());
+    operation(owner.attack_cooldowns());
+    operation(owner.target_ids());
+    operation(owner.target_locations_xs());
+    operation(owner.target_locations_ys());
+    operation(owner.target_locations_zs());
+    operation(owner.target_velocities_xs());
+    operation(owner.target_velocities_ys());
+    operation(owner.target_velocities_zs());
+    operation(owner.intercept_times());
+    operation(owner.target_distance_sq());
+    operation(owner.target_radii());
+    operation(owner.carrier_launched());
+}
+
+void for_each_column(sim::lasers::LaserInstances& owner, auto operation) {
+    operation(owner.sources());
+    operation(owner.locations_xs());
+    operation(owner.locations_ys());
+    operation(owner.locations_zs());
+    operation(owner.rotations_xs());
+    operation(owner.rotations_ys());
+    operation(owner.rotations_zs());
+    operation(owner.rotations_ws());
+    operation(owner.velocities_xs());
+    operation(owner.velocities_ys());
+    operation(owner.velocities_zs());
+    operation(owner.damages());
+    operation(owner.lifetimes_remaining());
+    operation(owner.instigator_ids());
+    operation(owner.initial_lifetimes());
+    operation(owner.spawn_times());
+}
+
+void for_each_column(sim::LaserHitDetails& owner, auto operation) {
+    operation(owner.locations_xs());
+    operation(owner.locations_ys());
+    operation(owner.locations_zs());
+    operation(owner.emission_directions_xs());
+    operation(owner.emission_directions_ys());
+    operation(owner.emission_directions_zs());
+    operation(owner.sources());
+}
+
+void initialise_columns(auto& owner) {
+    auto const count{owner.size()};
+    for_each_column(owner, [count](auto* column) {
         using T = std::remove_pointer_t<decltype(column)>;
         std::fill_n(column, count, T{});
-    }
+    });
 }
 
 template <typename Owner>
@@ -27,7 +93,7 @@ void bulk_creation(benchmark::State& state) {
         Owner owner{count};
         owner.reserve(count);
         owner.unchecked_add_uninitialised(count);
-        initialise_columns(owner.view());
+        initialise_columns(owner);
         benchmark::DoNotOptimize(owner);
     }
     state.SetItemsProcessed(state.iterations() * count);
@@ -39,7 +105,7 @@ void laser_hit_accumulation(benchmark::State& state) {
     sim::LaserHitDetails source{batch};
     source.reserve(batch);
     source.unchecked_add_uninitialised(batch);
-    initialise_columns(source.view());
+    initialise_columns(source);
 
     sim::LaserHitDetails output{count};
     output.reserve(count);
@@ -67,34 +133,31 @@ void laser_hit_accumulation(benchmark::State& state) {
     state.SetItemsProcessed(state.iterations() * count);
 }
 
-__declspec(noinline) void fighter_narrow_kernel(sim::FighterEntityData::View<false> const view) {
-    auto const locations{view.target_locations().xs()};
-    auto const velocities{view.target_velocities().xs()};
-    auto const count{view.size()};
+__declspec(noinline) void
+    fighter_narrow_kernel(float* locations, float const* velocities, std::uint32_t count) {
     for (std::uint32_t index{}; index < count; ++index) {
         locations[index] += velocities[index] + 1.f;
     }
 }
 
-__declspec(noinline) void laser_narrow_kernel(sim::lasers::LaserInstances::View<false> const view) {
-    auto const locations{view.locations().xs()};
-    auto const velocities{view.velocities().xs()};
-    auto const lifetimes{view.lifetimes_remaining()};
-    auto const count{view.size()};
+__declspec(noinline) void laser_narrow_kernel(float* locations,
+                                              float const* velocities,
+                                              float* lifetimes,
+                                              std::uint32_t count) {
     for (std::uint32_t index{}; index < count; ++index) {
         locations[index] += velocities[index] + 1.f;
         lifetimes[index] -= 0.016f;
     }
 }
 
-template <typename View>
-__declspec(noinline) void broad_kernel(View const view) {
-    auto const& [count, ... columns]{view};
-    template for (auto* column : {columns...}) {
+template <typename Owner>
+__declspec(noinline) void broad_kernel(Owner& owner) {
+    auto const count{owner.size()};
+    for_each_column(owner, [count](auto* column) {
         for (std::uint32_t index{}; index < count; ++index) {
             benchmark::DoNotOptimize(column[index]);
         }
-    }
+    });
 }
 
 void fighter_narrow_iteration(benchmark::State& state) {
@@ -102,10 +165,11 @@ void fighter_narrow_iteration(benchmark::State& state) {
     sim::FighterEntityData owner{count};
     owner.reserve(count);
     owner.unchecked_add_uninitialised(count);
-    auto const view{owner.view()};
-    initialise_columns(view);
+    initialise_columns(owner);
+    auto* const locations{owner.target_locations_xs()};
+    auto const* const velocities{owner.target_velocities_xs()};
     for (auto iteration : state) {
-        fighter_narrow_kernel(view);
+        fighter_narrow_kernel(locations, velocities, count);
         benchmark::ClobberMemory();
     }
     state.SetItemsProcessed(state.iterations() * count);
@@ -116,10 +180,12 @@ void laser_narrow_iteration(benchmark::State& state) {
     sim::lasers::LaserInstances owner{count};
     owner.reserve(count);
     owner.unchecked_add_uninitialised(count);
-    auto const view{owner.view()};
-    initialise_columns(view);
+    initialise_columns(owner);
+    auto* const locations{owner.locations_xs()};
+    auto const* const velocities{owner.velocities_xs()};
+    auto* const lifetimes{owner.lifetimes_remaining()};
     for (auto iteration : state) {
-        laser_narrow_kernel(view);
+        laser_narrow_kernel(locations, velocities, lifetimes, count);
         benchmark::ClobberMemory();
     }
     state.SetItemsProcessed(state.iterations() * count);
@@ -131,10 +197,9 @@ void broad_iteration(benchmark::State& state) {
     Owner owner{count};
     owner.reserve(count);
     owner.unchecked_add_uninitialised(count);
-    auto const view{owner.view()};
-    initialise_columns(view);
+    initialise_columns(owner);
     for (auto iteration : state) {
-        broad_kernel(view);
+        broad_kernel(owner);
     }
     state.SetItemsProcessed(state.iterations() * count);
 }

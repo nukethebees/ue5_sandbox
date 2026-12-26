@@ -1,4 +1,5 @@
 #include <ioj/projectile_intercept.h>
+#include <ioj/vector_views.h>
 
 #include <benchmark/benchmark.h>
 
@@ -6,11 +7,8 @@
 #include <vector>
 
 namespace projectile_intercept_benchmarks {
-using BatchSolver = void (*)(float*,
-                             ioj::Vectors3f::View<true>,
-                             ioj::Vectors3f::View<true>,
-                             ioj::Vectors3f::View<true>,
-                             float) noexcept;
+using BatchSolver = void (*)(
+    float*, ioj::Vec3fView<true>, ioj::Vec3fView<true>, ioj::Vec3fView<true>, float) noexcept;
 
 struct ProjectileBuffers {
     explicit ProjectileBuffers(std::uint32_t const count)
@@ -35,17 +33,17 @@ struct ProjectileBuffers {
         }
     }
 
-    auto shooters() const -> ioj::Vectors3f::View<true> {
+    auto shooters() const -> ioj::Vec3fView<true> {
         auto const count{static_cast<std::uint32_t>(shooter_x.size())};
         return {count, shooter_x.data(), shooter_y.data(), shooter_z.data()};
     }
 
-    auto targets() const -> ioj::Vectors3f::View<true> {
+    auto targets() const -> ioj::Vec3fView<true> {
         auto const count{static_cast<std::uint32_t>(target_x.size())};
         return {count, target_x.data(), target_y.data(), target_z.data()};
     }
 
-    auto velocities() const -> ioj::Vectors3f::View<true> {
+    auto velocities() const -> ioj::Vec3fView<true> {
         auto const count{static_cast<std::uint32_t>(velocity_x.size())};
         return {count, velocity_x.data(), velocity_y.data(), velocity_z.data()};
     }
