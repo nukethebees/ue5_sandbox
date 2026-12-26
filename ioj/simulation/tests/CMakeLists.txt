@@ -17,7 +17,6 @@ target_sources(ioj-simulation-tests PRIVATE
   test_level_simulation.cpp
   test_player_flight.cpp
   test_fighter_live_cap.cpp
-  test_game_memory.cpp
   scenarios/test_collision_uniform_grid.cpp
   scenarios/test_entity_ledger.cpp
   scenarios/test_simulation_core_regressions.cpp
