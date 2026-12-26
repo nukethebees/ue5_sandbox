@@ -217,28 +217,25 @@ struct Counts {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -480,28 +477,25 @@ struct PairRows {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -737,28 +731,25 @@ struct Vectors {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -993,28 +984,25 @@ struct OddPairs {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -1256,28 +1244,25 @@ struct VectorGroups {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -1526,28 +1511,25 @@ struct SingleRows {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -1816,28 +1798,25 @@ struct SingleAlignmentRows {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -2099,28 +2078,25 @@ struct ApiCoordinates {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -2357,28 +2333,25 @@ struct ApiOwner {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -2618,28 +2591,25 @@ struct EquivalentOwner {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
@@ -2890,28 +2860,25 @@ struct AccessorOwner {
         assert((count <= capacity_ - first));
 
         auto const& [base, rows, committed, limit, ... columns]{*this};
-        View<false> result{count, (columns + first)...};
-        auto const& [length, ... destinations]{result};
-
-        constexpr bool trivial{(std::is_trivially_default_constructible_v<
-                                    std::remove_pointer_t<decltype(destinations)>> &&
-                                ...)};
+        constexpr bool trivial{
+            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
+             ...)};
         if constexpr (Defaulted || !trivial) {
             if (count == 0) {
-                return result;
+                return {count, (columns + first)...};
             }
         }
 
-        template for (auto* column : {destinations...}) {
+        template for (auto* column : {columns...}) {
             if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column, count);
+                std::uninitialized_value_construct_n(column + first, count);
             } else {
-                std::uninitialized_default_construct_n(column, count);
+                std::uninitialized_default_construct_n(column + first, count);
             }
         }
 
         size_ = first + count;
-        return result;
+        return {count, (columns + first)...};
     }
 
     template <bool Checked, bool ReadOnly>
