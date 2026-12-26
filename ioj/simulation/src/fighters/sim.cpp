@@ -13,12 +13,14 @@
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/fighters/fighter_projections.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
 #include <ioj/vector_operations.h>
@@ -89,24 +91,24 @@ void Sim::initialise(FighterSimConfig const& new_config,
 // Sim phases
 /* **************************************** */
 // Preparation
-auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs const inputs)
-    -> std::span<EntityId const> {
+auto Sim::spawn(FighterSpawnQueue const& spawns,
+                std::uint32_t const first,
+                std::uint32_t const count,
+                PreparationInputs const inputs) -> std::span<EntityId const> {
     assert(is_preparation_mutation_allowed(inputs.clock));
     SANDBOX_PROFILE_SCOPE("fighters::Sim::spawn");
 
+    assert(first <= spawns.size() && count <= spawns.size() - first);
     auto const available{inputs.entity_tables.available(EntityType::Fighter, inputs.ledger)};
-    auto const n_new{std::min(requested.size(), available)};
+    auto const n_new{std::min(count, available)};
     if (!n_new) {
         return {};
     }
-    auto const spawns{requested.slice(0, n_new)};
 
     entities_.reserve(entities_.size() + n_new);
     auto const first_row{entities_.unchecked_add_uninitialised(n_new)};
-    auto const origins{spawns.locations()};
-    std::ranges::copy(origins.xs(), entities_.desired_move_locations_xs(first_row));
-    std::ranges::copy(origins.ys(), entities_.desired_move_locations_ys(first_row));
-    std::ranges::copy(origins.zs(), entities_.desired_move_locations_zs(first_row));
+    auto const origins{locations(spawns).slice(first, n_new)};
+    copy_vectors(desired_move_locations(entities_).slice(first_row, n_new), origins);
 
     auto const navigation_period{config_.navigation_tick_periods[NavigationRiskTier::Nearby]};
     std::fill_n(entities_.navigation_risk_tiers(first_row),
@@ -130,9 +132,9 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
     std::fill_n(entities_.attack_cooldowns(first_row), n_new, std::int16_t{});
     std::fill_n(entities_.target_ids(first_row), n_new, EntityId{});
 
-    auto const refs{spawns.entity_indices()};
+    auto const refs{spawns.entity_indices(first)};
     auto const launched{entities_.carrier_launched(first_row)};
-    auto const teams{spawns.teams()};
+    auto const teams{std::span{spawns.teams(first), n_new}};
     for (std::uint32_t row{}; row < n_new; ++row) {
         launched[row] = !refs[row].is_valid();
         live_carrier_fighters_[teams[row]] += launched[row];
@@ -145,22 +147,21 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
         EntityType::Fighter, entity_ids.front().index(), n_new, config_.settings.health);
     local_rows_.append(entity_ids, first_row);
 
-    auto const motion{inputs.entity_tables.motion(EntityType::Fighter).slice(first_row, n_new)};
-    copy_vectors(motion.locations(), origins);
-    auto const velocities{motion.velocities()};
-    std::ranges::fill(velocities.xs(), 0.f);
-    std::ranges::fill(velocities.ys(), 0.f);
-    std::ranges::fill(velocities.zs(), 0.f);
+    auto& motion{inputs.entity_tables.motion(EntityType::Fighter)};
+    copy_vectors(locations(motion).slice(first_row, n_new), origins);
+    std::fill_n(motion.velocities_xs(first_row), n_new, 0.f);
+    std::fill_n(motion.velocities_ys(first_row), n_new, 0.f);
+    std::fill_n(motion.velocities_zs(first_row), n_new, 0.f);
 
-    auto const rotations{inputs.entity_tables.turning(EntityType::Fighter).slice(first_row, n_new)};
+    auto& rotations{inputs.entity_tables.turning(EntityType::Fighter)};
     auto const fraction{std::min(1.f,
                                  config_.settings.turn_speed_unitless *
                                      static_cast<float>(inputs.clock.tick_period()))};
-    std::ranges::fill(rotations.fractions(), fraction);
+    std::fill_n(rotations.fractions(first_row), n_new, fraction);
 
-    auto const current{rotations.current()};
-    auto const desired{rotations.desired()};
-    auto const directions{spawns.directions()};
+    auto const current{sim::current(rotations).slice(first_row, n_new)};
+    auto const desired{sim::desired(rotations).slice(first_row, n_new)};
+    auto const directions{sim::directions(spawns).slice(first, n_new)};
     for (std::uint32_t i{}; i < n_new; ++i) {
         auto const orientation{quaternion_from_forward(safe_normal(directions[i]))};
         current.set(i, orientation);
@@ -169,9 +170,9 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
 
     inputs.entity_tables.executors().initialise_entities<EntityType::Fighter>(entity_ids);
 
-    for (std::uint32_t first{}; first < n_new;) {
-        auto const team{teams[first]};
-        auto end{first + 1};
+    for (std::uint32_t run_begin{}; run_begin < n_new;) {
+        auto const team{teams[run_begin]};
+        auto end{run_begin + 1};
         while (end < n_new && teams[end] == team) {
             ++end;
         }
@@ -181,11 +182,11 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-        inputs.task_manager.register_entities(team, entity_ids.subspan(first, end - first));
+        inputs.task_manager.register_entities(team, entity_ids.subspan(run_begin, end - run_begin));
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-        first = end;
+        run_begin = end;
     }
 
     make_deterministic_biases(entity_ids,

@@ -5,6 +5,7 @@
 #include "ioj/sim/levels/spawn_context.h"
 #include "ioj/sim/turrets/sim.h"
 
+#include <cstdint>
 #include <span>
 
 namespace ioj::sim::turrets {
@@ -13,11 +14,12 @@ class SpawnInterface {
     SpawnInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    std::span<ioj::sim::EntityId const>
-        register_turrets(LevelTurretSpawnEvents::View<true> const spawns,
-                         SpawnContext const context,
-                         EntityFrameChanges& changes) {
-        return simulation_.register_turrets(spawns, context, changes);
+    std::span<ioj::sim::EntityId const> register_turrets(LevelTurretSpawnEvents const& spawns,
+                                                         std::uint32_t const first,
+                                                         std::uint32_t const count,
+                                                         SpawnContext const context,
+                                                         EntityFrameChanges& changes) {
+        return simulation_.register_turrets(spawns, first, count, context, changes);
     }
 
     friend sim::LevelSpawnManager;

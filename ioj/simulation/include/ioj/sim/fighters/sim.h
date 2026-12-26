@@ -107,8 +107,10 @@ struct Sim {
     /* **************************************** */
     // Spawning
     /* **************************************** */
-    auto spawn(FighterSpawnQueue::View<true> spawns, PreparationInputs inputs)
-        -> std::span<EntityId const>;
+    auto spawn(FighterSpawnQueue const& spawns,
+               std::uint32_t first,
+               std::uint32_t count,
+               PreparationInputs inputs) -> std::span<EntityId const>;
 
     /* **************************************** */
     // Destruction

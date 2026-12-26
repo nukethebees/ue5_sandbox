@@ -63,7 +63,9 @@ struct Sim {
     /* **************************************** */
     // Spawning
     /* **************************************** */
-    auto register_turrets(LevelTurretSpawnEvents::View<true> spawn_data,
+    auto register_turrets(LevelTurretSpawnEvents const& spawn_data,
+                          std::uint32_t first,
+                          std::uint32_t count,
                           SpawnContext context,
                           EntityFrameChanges& changes) -> std::span<EntityId const>;
 

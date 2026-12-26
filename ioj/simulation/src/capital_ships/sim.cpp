@@ -7,6 +7,7 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <algorithm>
 #include <cassert>
@@ -49,13 +50,15 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 /* **************************************** */
 // Ship spawning
 /* **************************************** */
-auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
+auto Sim::register_ships(LevelCapitalSpawnEvents const& spawn_data,
+                         std::uint32_t const first,
+                         std::uint32_t const count,
                          SpawnContext const context,
                          EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
+    assert(first <= spawn_data.size() && count <= spawn_data.size() - first);
     auto const available{context.tables.available(EntityType::CapitalShip, context.ledger)};
-    auto const n_to_add{std::min(requested.size(), available)};
-    auto const spawn_data{requested.slice(0, n_to_add)};
+    auto const n_to_add{std::min(count, available)};
     if (n_to_add == 0) {
         return {};
     }
@@ -64,20 +67,21 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
     entities_.reserve(entities_.size() + n_to_add);
     auto const first_new_index{entities_.unchecked_add_uninitialised(n_to_add)};
 
-    auto const spawn_teams{spawn_data.teams()};
+    auto const spawn_teams{std::span{spawn_data.teams(first), n_to_add}};
     auto const new_entity_ids{std::span{entities_.entity_ids(first_new_index), n_to_add}};
     context.ledger.record_spawns(
         context.tables.teams(), EntityType::CapitalShip, spawn_teams, new_entity_ids);
-    context.tables.append(
-        EntityType::CapitalShip, new_entity_ids.front().index(), spawn_data.healths());
+    context.tables.append(EntityType::CapitalShip,
+                          new_entity_ids.front().index(),
+                          std::span{spawn_data.healths(first), n_to_add});
     local_rows_.append(new_entity_ids, first_new_index);
 
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{
         context.tables.locations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
-    auto const locations{spawn_data.locations()};
-    auto const rotations{spawn_data.rotations()};
+    auto const locations{sim::locations(spawn_data).slice(first, n_to_add)};
+    auto const rotations{sim::rotations(spawn_data).slice(first, n_to_add)};
 
     require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
     changes.reserve(changes.size() + n_to_add);

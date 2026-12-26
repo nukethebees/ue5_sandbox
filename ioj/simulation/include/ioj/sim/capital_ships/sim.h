@@ -57,7 +57,9 @@ struct Sim {
     /* **************************************** */
     // Ship spawning
     /* **************************************** */
-    auto register_ships(LevelCapitalSpawnEvents::View<true> spawn_data,
+    auto register_ships(LevelCapitalSpawnEvents const& spawn_data,
+                        std::uint32_t first,
+                        std::uint32_t count,
                         SpawnContext context,
                         EntityFrameChanges& changes) -> std::span<EntityId const>;
 

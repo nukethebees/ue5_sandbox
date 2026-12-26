@@ -24,7 +24,9 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/sim/turrets/turret_projections.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
 #include <ioj/vectors3f.h>
@@ -58,14 +60,16 @@ void Sim::initialise(TurretSimConfig const& new_config,
 /* **************************************** */
 // Spawning
 /* **************************************** */
-auto Sim::register_turrets(LevelTurretSpawnEvents::View<true> const requested,
+auto Sim::register_turrets(LevelTurretSpawnEvents const& spawn_data,
+                           std::uint32_t const first,
+                           std::uint32_t const count,
                            SpawnContext const context,
                            EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::register_turrets");
     assert(is_preparation_mutation_allowed(context.clock));
+    assert(first <= spawn_data.size() && count <= spawn_data.size() - first);
     auto const available{context.tables.available(EntityType::Turret, context.ledger)};
-    auto const n_to_add{std::min(requested.size(), available)};
-    auto const spawn_data{requested.slice(0, n_to_add)};
+    auto const n_to_add{std::min(count, available)};
     if (n_to_add == 0) {
         return {};
     }
@@ -80,16 +84,16 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::View<true> const requested,
     std::fill_n(entities_.target_ids(first_new_index), n_to_add, EntityId{});
     std::fill_n(entities_.laser_cooldowns(first_new_index), n_to_add, std::int16_t{});
 
-    auto const fire_points{entities_.fire_point_locations().slice(first_new_index, n_to_add)};
+    auto const fire_points{fire_point_locations(entities_).slice(first_new_index, n_to_add)};
     auto const damages{entities_.laser_damages(first_new_index)};
     auto const periods{entities_.target_refresh_countdowns_periods(first_new_index)};
     auto const remaining_ticks{
         entities_.target_refresh_countdowns_remaining_ticks(first_new_index)};
 
-    auto const spawn_data_locations{spawn_data.locations()};
-    auto const spawn_data_teams{spawn_data.teams()};
-    auto const spawn_data_laser_damages{spawn_data.laser_damages()};
-    auto const spawn_data_rotations{spawn_data.rotations()};
+    auto const spawn_data_locations{sim::locations(spawn_data).slice(first, n_to_add)};
+    auto const spawn_data_teams{std::span{spawn_data.teams(first), n_to_add}};
+    auto const spawn_data_laser_damages{spawn_data.laser_damages(first)};
+    auto const spawn_data_rotations{sim::rotations(spawn_data).slice(first, n_to_add)};
 
     for (std::uint32_t index{}; index < n_to_add; ++index) {
         auto const location{spawn_data_locations[index]};
@@ -105,7 +109,9 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::View<true> const requested,
 
     context.ledger.record_spawns(
         context.tables.teams(), EntityType::Turret, spawn_data_teams, new_entity_ids);
-    context.tables.append(EntityType::Turret, new_entity_ids.front().index(), spawn_data.healths());
+    context.tables.append(EntityType::Turret,
+                          new_entity_ids.front().index(),
+                          std::span{spawn_data.healths(first), n_to_add});
     local_rows_.append(new_entity_ids, first_new_index);
 
     auto const fixed{

@@ -5,6 +5,7 @@
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/time/sim_time.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/transform3f.h>
 
 #include <algorithm>
@@ -105,10 +106,10 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     turret_spawns.reserve(turret_count);
     turret_spawns.unchecked_add_uninitialised(turret_count);
 
-    auto const capital_locations{capital_spawns.locations()};
-    auto const capital_rotations{capital_spawns.rotations()};
-    auto const turret_locations{turret_spawns.locations()};
-    auto const turret_rotations{turret_spawns.rotations()};
+    auto const capital_locations{sim::locations(capital_spawns)};
+    auto const capital_rotations{sim::rotations(capital_spawns)};
+    auto const turret_locations{sim::locations(turret_spawns)};
+    auto const turret_rotations{sim::rotations(turret_spawns)};
     std::int32_t capital_end{};
     std::int32_t turret_end{};
 
@@ -117,8 +118,8 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         if (entity.archetype == EntityArchetype::Fighter) {
             auto const row{fighter_spawns.unchecked_add_uninitialised(1)};
             fighter_spawns.entity_indices()[row] = entity_index_value;
-            fighter_spawns.locations().set(row, Vector3f{entity.position});
-            fighter_spawns.directions().set(row, forward_direction(Rotator3f{entity.rotation}));
+            sim::locations(fighter_spawns).set(row, Vector3f{entity.position});
+            sim::directions(fighter_spawns).set(row, forward_direction(Rotator3f{entity.rotation}));
             fighter_spawns.teams()[row] = entity.team;
         } else if (entity.archetype == EntityArchetype::CapitalShip) {
             auto const row{capital_end++};

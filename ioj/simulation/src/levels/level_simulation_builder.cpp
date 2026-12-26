@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <algorithm>
 #include <format>
@@ -88,25 +89,25 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                     Vector3f{data.player->transform.location},
                     Quaternion4f{data.player->transform.rotation});
     }
-    auto const fighters{data.level_events.fighter_spawns().view()};
-    auto const fighter_locations{fighters.locations()};
-    auto const fighter_directions{fighters.directions()};
+    auto const& fighters{data.level_events.fighter_spawns()};
+    auto const fighter_locations{locations(fighters)};
+    auto const fighter_directions{directions(fighters)};
     auto const fighter_count{fighters.size()};
     for (std::uint32_t row{}; row < fighter_count; ++row) {
         check_spawn(EntityType::Fighter,
                     fighter_locations[row],
                     quaternion_from_forward(fighter_directions[row]));
     }
-    auto const capitals{data.level_events.capital_spawns().view()};
-    auto const capital_locations{capitals.locations()};
-    auto const capital_rotations{capitals.rotations()};
+    auto const& capitals{data.level_events.capital_spawns()};
+    auto const capital_locations{locations(capitals)};
+    auto const capital_rotations{rotations(capitals)};
     auto const capital_count{capitals.size()};
     for (std::uint32_t row{}; row < capital_count; ++row) {
         check_spawn(EntityType::CapitalShip, capital_locations[row], capital_rotations[row]);
     }
-    auto const turrets{data.level_events.turret_spawns().view()};
-    auto const turret_locations{turrets.locations()};
-    auto const turret_rotations{turrets.rotations()};
+    auto const& turrets{data.level_events.turret_spawns()};
+    auto const turret_locations{locations(turrets)};
+    auto const turret_rotations{rotations(turrets)};
     auto const turret_count{turrets.size()};
     for (std::uint32_t row{}; row < turret_count; ++row) {
         check_spawn(EntityType::Turret, turret_locations[row], turret_rotations[row]);
