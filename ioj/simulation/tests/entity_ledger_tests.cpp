@@ -201,6 +201,19 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     check_death(second_victim, LifeState::Combat, SimTick{6}, locations[2]);
 }
 
+TEST(EntityLedger, IssuingOnePlayerExhaustsTheLifetimeBudget) {
+    EntityTables tables;
+    EntityLedger ledger;
+    constexpr auto type{EntityType::PlayerShip};
+    EXPECT_EQ(tables.available(type, ledger), 1u);
+
+    EntityId player;
+    ledger.record_spawns(tables.teams(), type, Team::Blue, {&player, 1});
+    EXPECT_EQ(tables.available(type, ledger), 0u);
+    EXPECT_DEATH(ledger.record_spawns(tables.teams(), type, Team::Blue, {&player, 1}),
+                 "exhausted its level lifetime ID budget");
+}
+
 TEST(EntityLedger, RejectsUnknownIdentities) {
     using enum EntityType;
     EntityLedger ledger;

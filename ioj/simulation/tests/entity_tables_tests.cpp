@@ -1,6 +1,8 @@
+#include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 #include <ioj/memory/virtual_region.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
@@ -81,6 +83,30 @@ TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
     for (std::uint32_t i{}; i < count; ++i) {
         EXPECT_EQ(output[i], grouped[i]);
     }
+}
+
+TEST(EntityTables, AvailabilityTracksIssuedIdsAcrossDenseRemoval) {
+    using enum EntityType;
+    EntityTables tables;
+    EntityLedger ledger;
+    EXPECT_EQ(tables.available(Fighter, ledger), 500'000u);
+    EXPECT_EQ(tables.available(CapitalShip, ledger), 200'000u);
+
+    constexpr std::uint32_t count{2};
+    std::array<EntityId, count> fighters;
+    ledger.record_spawns(tables.teams(), Fighter, Team::Blue, fighters);
+    EXPECT_EQ(tables.available(Fighter, ledger), 499'998u);
+
+    tables.append(Fighter, fighters.front().index(), count, Health{10});
+    initialise_fighter_row(tables, 0, {});
+    initialise_fighter_row(tables, 1, {});
+    ASSERT_TRUE(std::ranges::equal(tables.ids(Fighter), fighters));
+    EXPECT_EQ(tables.available(Fighter, ledger), 499'998u);
+
+    tables.remove(fighters);
+    EXPECT_TRUE(tables.ids(Fighter).empty());
+    EXPECT_EQ(tables.available(Fighter, ledger), 499'998u);
+    EXPECT_EQ(tables.available(CapitalShip, ledger), 200'000u);
 }
 
 TEST(EntityTables, GrowsEntityTypesIndependently) {

@@ -56,13 +56,40 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.state(), Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
+
+TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
+    auto data{level_data()};
+    data.lasers.n_preallocated_instances = {};
+    std::optional<sim::LevelResult> initial_result;
+    sim::LevelSim simulation{std::move(data), *std::pmr::new_delete_resource(), initial_result};
+    bridge::LevelFrameStorage storage;
+    auto const frame{bridge::level_frame(simulation, storage)};
+
+    EXPECT_FALSE(frame.player);
+    for (auto const& batch : frame.agents) {
+        EXPECT_TRUE(batch.ids.empty());
+        EXPECT_EQ(batch.num(), 0u);
+        EXPECT_TRUE(batch.healths.empty());
+        EXPECT_EQ(batch.healths.data(), nullptr);
+        EXPECT_TRUE(batch.teams.empty());
+        EXPECT_EQ(batch.teams.data(), nullptr);
+    }
+
+    EXPECT_EQ(frame.fighter_aim.size(), 0u);
+    EXPECT_EQ(frame.fighter_aim.xs(), nullptr);
+    EXPECT_EQ(frame.missile_directions.size(), 0u);
+    EXPECT_EQ(frame.missile_directions.xs(), nullptr);
+    EXPECT_TRUE(frame.lasers.sources.empty());
+    EXPECT_EQ(frame.lasers.sources.data(), nullptr);
+    EXPECT_TRUE(frame.events.victims.empty());
+}
+
 TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    auto data{level_data()};
-    bridge::LevelFrameStorage frame_storage{data.entity_limits};
+    bridge::LevelFrameStorage frame_storage;
     sim::LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+        level_data(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
     host::NativeEndpoint endpoint;
     auto const publish = [&] {

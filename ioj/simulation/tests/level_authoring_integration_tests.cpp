@@ -10,7 +10,7 @@
 
 namespace ioj::sim::tests {
 namespace {
-TEST(MineAuthoring, ExpandsFieldAndCapsAtCapacity) {
+TEST(MineAuthoring, ExpandsMinefieldsUpToTheirGeometricFit) {
     auto const definition{levels::authoring::tests::read_test_level(R"(
       (level :id 'mines-test :title "Mines"
         :player 'pilot
