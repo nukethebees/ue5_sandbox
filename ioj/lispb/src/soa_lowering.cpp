@@ -629,13 +629,14 @@ auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
         auto const guard_empty{binary(BinaryOperator::LogicalOr,
                                       named("Defaulted"),
                                       unary(UnaryOperator::LogicalNot, named("trivial")))};
+        auto const result{raw("return {count, (columns + first)...};")};
         auto const empty{if_stmt(binary(BinaryOperator::Equal, named("count"), literal(0)),
-                                 save_nodes({return_stmt(named("result"))}))};
-        auto const construct{raw(R"(template for (auto* column : {destinations...}) {
+                                 save_nodes({result}))};
+        auto const construct{raw(R"(template for (auto* column : {columns...}) {
     if constexpr (Defaulted) {
-        std::uninitialized_value_construct_n(column, count);
+        std::uninitialized_value_construct_n(column + first, count);
     } else {
-        std::uninitialized_default_construct_n(column, count);
+        std::uninitialized_default_construct_n(column + first, count);
     }
 })")};
         auto const end{binary(BinaryOperator::Add, named("first"), named("count"))};
@@ -646,18 +647,15 @@ auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
                          {variable("auto const", "first", named("size_")),
                           assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
                           blank_line(),
-                          raw(R"(auto const& [base, rows, committed, limit, ...columns]{*this};
-View<false> result{count, (columns + first)...};
-auto const& [length, ...destinations]{result};)"),
-                          blank_line(),
+                          raw("auto const& [base, rows, committed, limit, ...columns]{*this};"),
                           raw(R"(constexpr bool trivial{
-    (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(destinations)>> && ...)};)"),
+    (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> && ...)};)"),
                           if_stmt(guard_empty, save_nodes({empty}), true),
                           blank_line(),
                           construct,
                           blank_line(),
                           expr_stmt(binary(BinaryOperator::Assign, named("size_"), end)),
-                          return_stmt(named("result"))},
+                          result},
                          FunctionReceiver::unqualified,
                          template_declaration({value_template_parameter(std_types().bool_,
                                                                         store_text("Defaulted"))}));
