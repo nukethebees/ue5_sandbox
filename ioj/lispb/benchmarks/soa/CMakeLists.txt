@@ -3,6 +3,7 @@ ioj_stage_runtime_dependencies(ioj-soa-benchmarks)
 target_sources(ioj-soa-benchmarks
   PRIVATE
     production_benchmarks.cpp
+    storage_benchmarks.cpp
 )
 set_target_properties(ioj-soa-benchmarks PROPERTIES UNITY_BUILD OFF)
 ioj_enable_warnings(ioj-soa-benchmarks)
@@ -16,7 +17,7 @@ target_link_libraries(ioj-soa-benchmarks
 )
 add_test(NAME ioj-soa-dry-run
   COMMAND ioj-soa-benchmarks --benchmark_dry_run
-    "--benchmark_filter=^Production/"
+    "--benchmark_filter=^(Production|Storage)/"
     "--benchmark_out=${CMAKE_BINARY_DIR}/ioj-soa-dry-run.json"
     --benchmark_out_format=json
 )
