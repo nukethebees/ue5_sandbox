@@ -230,12 +230,20 @@ flowchart LR
     Walk --> Names["Validate generated names"]
     Walk --> Leaves["Flatten paths into typed physical columns"]
     Leaves --> Owner["Move-only owner with one reservation and shared row counts"] --> Resolve
-    Leaves & Walk --> Views["Borrowing views with nested projections and leaf spans"] --> Resolve
+    Owner -->|Reserve bytes| Arrays["Implicitly create physical arrays for the full row limit"]
+    Arrays --> Pointers["Direct owner pointers to physical columns"]
+    Owner -->|Insert, reset or remove| Rows["Update logical row count independently of array lifetimes"]
+    Pointers & Rows --> Views["Bounded borrowing views with nested projections and leaf spans"] --> Resolve
     Types --> Groups["Authored group memberships and range requests"]
     Groups --> Ordered["Declaration order with aliases"] --> IR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR
     Posts["Type IDs and raw C++ text"] --> Export["C++ export"] --> Lowering --> Resolve
 ```
+
+Physical elements and their subobjects must support implicit lifetime. Elements must be
+trivially copyable, copy constructible, copy assignable and destructible. Insertion returns
+the first row. Consumers must assign complete values before reading, copying or modifying
+them, including through packed setters and swap removal.
 
 The native reader and writer use field index `i` for member `i`. The generic reader decodes into
 default-constructible records directly. For other aggregates it stages all fields, accumulates
