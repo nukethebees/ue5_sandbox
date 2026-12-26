@@ -27,7 +27,6 @@ impl Fixture {
         for path in [
             "Sandbox/LevelScripts/Nested/Scenario.scm",
             "Sandbox/Binaries/Win64/ioj.exe",
-            "Sandbox/Binaries/Win64/ioj-mimalloc.dll",
             "Sandbox/Binaries/Win64/Sandbox.dll",
             "Sandbox/Binaries/Win64/Sandbox-Win64-DebugGame.dll",
             "Sandbox/Binaries/Win64/Sandbox-Win64-Shipping.dll",

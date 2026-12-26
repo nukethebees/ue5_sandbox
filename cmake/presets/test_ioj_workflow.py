@@ -322,12 +322,6 @@ cmake_language(DEFER CALL check_simulation_policy)
                 archiver = re.search(r"^CMAKE_AR:[^=]+=(.+)$", cache, re.MULTILINE)
                 assert archiver is not None
                 self.assertEqual(Path(archiver[1]), Path(self.llvm_root) / "bin/llvm-lib.exe")
-            for variable, name in (("SBX_LLVM_NM", "llvm-nm"), ("SBX_LLVM_READOBJ", "llvm-readobj")):
-                selected = re.search(rf"^{variable}:[^=]+=(.+)$", cache, re.MULTILINE)
-                assert selected is not None
-                expected = (Path(self.llvm_root) / "bin" / f"{name}.exe" if self.llvm_root
-                            else Path(shutil.which(name) or name))
-                self.assertEqual(Path(selected[1]), expected)
             self.assertNotIn("LLVM_DIR:", cache)
             self.assertNotIn("Clang_DIR:", cache)
             consumer_policy = (build_directory / "consumer-policy.txt").read_text()
@@ -342,8 +336,7 @@ cmake_language(DEFER CALL check_simulation_policy)
             for target, first_party_cpp in (
                 ("ioj", True), ("ioj-app-input-tests", True),
                 ("ioj-ismc-highway-avx2", True),
-                ("sandbox-s7-third-party", True), ("gtest", False), ("ioj-mimalloc-prefix-probe", False),
-                ("ioj-mimalloc-implementation", False),
+                ("sandbox-s7-third-party", True), ("gtest", False),
                 ("policy-c-consumer", False), ("policy-consumer", False),
             ):
                 commands = [entry["command"] for entry in entries
@@ -376,14 +369,6 @@ cmake_language(DEFER CALL check_simulation_policy)
             executable = build_directory / "ioj/lispb/benchmarks/soa/ioj-soa-benchmarks.exe"
             self.assertIn(f'"{executable.as_posix()}"', commands)
 
-            host_tool = (
-                build_directory
-                / "rust-tools"
-                / "release"
-                / "ioj-binary-tools.exe"
-            )
-            self.assertIn(host_tool.as_posix(), dry_run.replace("\\", "/"))
-
             build_ninja = (build_directory / "build.ninja").read_text(encoding="utf-8")
             verify_globs = build_directory / "CMakeFiles/VerifyGlobs.cmake"
             if verify_globs.exists():
@@ -396,7 +381,7 @@ cmake_language(DEFER CALL check_simulation_policy)
                 for owner in owners:
                     self.assertTrue(owner.startswith("ioj/third_party/"), owner)
             normalized_build_ninja = build_ninja.replace("\\", "/").replace("$:", ":")
-            self.assertIn("build --locked --release --package ioj-binary-tools", normalized_build_ninja)
+            self.assertIn("build --locked --release --package benchmark-tools", normalized_build_ninja)
             self.assertIn((self.source_dir / "tools" / "rust").as_posix(), normalized_build_ninja)
 
     def check_test_inventory(self, build: Path) -> None:
@@ -410,7 +395,7 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertTrue({"ioj-simulation-tests"} <= ioj.keys())
         self.assertFalse(ioj.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools", "ioj-binary-tools"})
+        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools"})
         self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak").keys(),
                          {"ioj-simulation-tests"})
         self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),
