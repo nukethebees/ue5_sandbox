@@ -8,6 +8,7 @@
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/entities/entity_life_state.h"
+#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -140,18 +141,9 @@ struct EntityDeathInfo {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<DeathReason>);
-    static_assert(std::is_trivially_copy_constructible_v<DeathReason>);
-    static_assert(std::is_trivially_copy_assignable_v<DeathReason>);
-    static_assert(std::is_trivially_destructible_v<DeathReason>);
-    static_assert(std::is_trivially_copyable_v<EntityId>);
-    static_assert(std::is_trivially_copy_constructible_v<EntityId>);
-    static_assert(std::is_trivially_copy_assignable_v<EntityId>);
-    static_assert(std::is_trivially_destructible_v<EntityId>);
-    static_assert(std::is_trivially_copyable_v<Vector3f>);
-    static_assert(std::is_trivially_copy_constructible_v<Vector3f>);
-    static_assert(std::is_trivially_copy_assignable_v<Vector3f>);
-    static_assert(std::is_trivially_destructible_v<Vector3f>);
+    static_assert(SoaColumn<DeathReason>);
+    static_assert(SoaColumn<EntityId>);
+    static_assert(SoaColumn<Vector3f>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

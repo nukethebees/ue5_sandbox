@@ -12,6 +12,7 @@
 #include "ioj/sim/entities/health_type.h"
 #include "ioj/sim/levels/level_entity_ref.h"
 #include "ioj/sim/levels/level_event_count.h"
+#include "ioj/soa_column.h"
 #include "ioj/vectors3f.h"
 
 #include <algorithm>
@@ -136,18 +137,9 @@ struct LevelSpawnGroups {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<EntityType>);
-    static_assert(std::is_trivially_copy_constructible_v<EntityType>);
-    static_assert(std::is_trivially_copy_assignable_v<EntityType>);
-    static_assert(std::is_trivially_destructible_v<EntityType>);
-    static_assert(std::is_trivially_copyable_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::int32_t>);
-    static_assert(std::is_trivially_destructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copyable_v<LevelEventCount>);
-    static_assert(std::is_trivially_copy_constructible_v<LevelEventCount>);
-    static_assert(std::is_trivially_copy_assignable_v<LevelEventCount>);
-    static_assert(std::is_trivially_destructible_v<LevelEventCount>);
+    static_assert(SoaColumn<EntityType>);
+    static_assert(SoaColumn<std::int32_t>);
+    static_assert(SoaColumn<LevelEventCount>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -453,26 +445,11 @@ struct LevelCapitalSpawnEvents {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<LevelEntityRef>);
-    static_assert(std::is_trivially_copy_constructible_v<LevelEntityRef>);
-    static_assert(std::is_trivially_copy_assignable_v<LevelEntityRef>);
-    static_assert(std::is_trivially_destructible_v<LevelEntityRef>);
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
-    static_assert(std::is_trivially_copyable_v<Team>);
-    static_assert(std::is_trivially_copy_constructible_v<Team>);
-    static_assert(std::is_trivially_copy_assignable_v<Team>);
-    static_assert(std::is_trivially_destructible_v<Team>);
-    static_assert(std::is_trivially_copyable_v<Health>);
-    static_assert(std::is_trivially_copy_constructible_v<Health>);
-    static_assert(std::is_trivially_copy_assignable_v<Health>);
-    static_assert(std::is_trivially_destructible_v<Health>);
-    static_assert(std::is_trivially_copyable_v<ioj::NonNegativeFinite<float>>);
-    static_assert(std::is_trivially_copy_constructible_v<ioj::NonNegativeFinite<float>>);
-    static_assert(std::is_trivially_copy_assignable_v<ioj::NonNegativeFinite<float>>);
-    static_assert(std::is_trivially_destructible_v<ioj::NonNegativeFinite<float>>);
+    static_assert(SoaColumn<LevelEntityRef>);
+    static_assert(SoaColumn<float>);
+    static_assert(SoaColumn<Team>);
+    static_assert(SoaColumn<Health>);
+    static_assert(SoaColumn<ioj::NonNegativeFinite<float>>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -768,26 +745,11 @@ struct LevelTurretSpawnEvents {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<LevelEntityRef>);
-    static_assert(std::is_trivially_copy_constructible_v<LevelEntityRef>);
-    static_assert(std::is_trivially_copy_assignable_v<LevelEntityRef>);
-    static_assert(std::is_trivially_destructible_v<LevelEntityRef>);
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
-    static_assert(std::is_trivially_copyable_v<Team>);
-    static_assert(std::is_trivially_copy_constructible_v<Team>);
-    static_assert(std::is_trivially_copy_assignable_v<Team>);
-    static_assert(std::is_trivially_destructible_v<Team>);
-    static_assert(std::is_trivially_copyable_v<Health>);
-    static_assert(std::is_trivially_copy_constructible_v<Health>);
-    static_assert(std::is_trivially_copy_assignable_v<Health>);
-    static_assert(std::is_trivially_destructible_v<Health>);
-    static_assert(std::is_trivially_copyable_v<ioj::NonNegative<std::int32_t>>);
-    static_assert(std::is_trivially_copy_constructible_v<ioj::NonNegative<std::int32_t>>);
-    static_assert(std::is_trivially_copy_assignable_v<ioj::NonNegative<std::int32_t>>);
-    static_assert(std::is_trivially_destructible_v<ioj::NonNegative<std::int32_t>>);
+    static_assert(SoaColumn<LevelEntityRef>);
+    static_assert(SoaColumn<float>);
+    static_assert(SoaColumn<Team>);
+    static_assert(SoaColumn<Health>);
+    static_assert(SoaColumn<ioj::NonNegative<std::int32_t>>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

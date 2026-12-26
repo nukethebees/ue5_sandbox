@@ -8,6 +8,7 @@
 #include "ioj/require.h"
 #include "ioj/sim/collision/cell_coord.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/soa_column.h"
 #include "ioj/vectors3f.h"
 
 #include <algorithm>
@@ -216,10 +217,7 @@ struct CellCoords {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::int32_t>);
-    static_assert(std::is_trivially_destructible_v<std::int32_t>);
+    static_assert(SoaColumn<std::int32_t>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -525,18 +523,9 @@ struct EntityCellData {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
-    static_assert(std::is_trivially_copyable_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::int32_t>);
-    static_assert(std::is_trivially_destructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copyable_v<EntityId>);
-    static_assert(std::is_trivially_copy_constructible_v<EntityId>);
-    static_assert(std::is_trivially_copy_assignable_v<EntityId>);
-    static_assert(std::is_trivially_destructible_v<EntityId>);
+    static_assert(SoaColumn<float>);
+    static_assert(SoaColumn<std::int32_t>);
+    static_assert(SoaColumn<EntityId>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -783,10 +772,7 @@ struct WorldAabbs {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

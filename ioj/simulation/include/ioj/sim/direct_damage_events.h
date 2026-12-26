@@ -6,6 +6,7 @@
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -135,14 +136,8 @@ struct DirectDamageEvents {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<EntityId>);
-    static_assert(std::is_trivially_copy_constructible_v<EntityId>);
-    static_assert(std::is_trivially_copy_assignable_v<EntityId>);
-    static_assert(std::is_trivially_destructible_v<EntityId>);
-    static_assert(std::is_trivially_copyable_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::int32_t>);
-    static_assert(std::is_trivially_destructible_v<std::int32_t>);
+    static_assert(SoaColumn<EntityId>);
+    static_assert(SoaColumn<std::int32_t>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

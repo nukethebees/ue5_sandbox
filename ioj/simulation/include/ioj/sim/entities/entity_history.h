@@ -8,6 +8,7 @@
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_life_state.h"
 #include "ioj/sim/sim_tick.h"
+#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -146,22 +147,10 @@ struct EntityHistory {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<std::uint32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::uint32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::uint32_t>);
-    static_assert(std::is_trivially_destructible_v<std::uint32_t>);
-    static_assert(std::is_trivially_copyable_v<LifeState>);
-    static_assert(std::is_trivially_copy_constructible_v<LifeState>);
-    static_assert(std::is_trivially_copy_assignable_v<LifeState>);
-    static_assert(std::is_trivially_destructible_v<LifeState>);
-    static_assert(std::is_trivially_copyable_v<SimTick>);
-    static_assert(std::is_trivially_copy_constructible_v<SimTick>);
-    static_assert(std::is_trivially_copy_assignable_v<SimTick>);
-    static_assert(std::is_trivially_destructible_v<SimTick>);
-    static_assert(std::is_trivially_copyable_v<Vector3f>);
-    static_assert(std::is_trivially_copy_constructible_v<Vector3f>);
-    static_assert(std::is_trivially_copy_assignable_v<Vector3f>);
-    static_assert(std::is_trivially_destructible_v<Vector3f>);
+    static_assert(SoaColumn<std::uint32_t>);
+    static_assert(SoaColumn<LifeState>);
+    static_assert(SoaColumn<SimTick>);
+    static_assert(SoaColumn<Vector3f>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

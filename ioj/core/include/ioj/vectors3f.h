@@ -6,6 +6,7 @@
 #include "ioj/math_types.h"
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
+#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -143,10 +144,7 @@ struct Vectors3f {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

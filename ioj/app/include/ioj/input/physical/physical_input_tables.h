@@ -8,6 +8,7 @@
 #include "ioj/input/physical/physical_key.h"
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
+#include "ioj/soa_column.h"
 #include "ioj/vector.h"
 
 #include <algorithm>
@@ -143,22 +144,10 @@ struct PhysicalButtonsRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<PhysicalKey>);
-    static_assert(std::is_trivially_copy_constructible_v<PhysicalKey>);
-    static_assert(std::is_trivially_copy_assignable_v<PhysicalKey>);
-    static_assert(std::is_trivially_destructible_v<PhysicalKey>);
-    static_assert(std::is_trivially_copyable_v<host::Modifiers>);
-    static_assert(std::is_trivially_copy_constructible_v<host::Modifiers>);
-    static_assert(std::is_trivially_copy_assignable_v<host::Modifiers>);
-    static_assert(std::is_trivially_destructible_v<host::Modifiers>);
-    static_assert(std::is_trivially_copyable_v<ButtonState>);
-    static_assert(std::is_trivially_copy_constructible_v<ButtonState>);
-    static_assert(std::is_trivially_copy_assignable_v<ButtonState>);
-    static_assert(std::is_trivially_destructible_v<ButtonState>);
-    static_assert(std::is_trivially_copyable_v<bool>);
-    static_assert(std::is_trivially_copy_constructible_v<bool>);
-    static_assert(std::is_trivially_copy_assignable_v<bool>);
-    static_assert(std::is_trivially_destructible_v<bool>);
+    static_assert(SoaColumn<PhysicalKey>);
+    static_assert(SoaColumn<host::Modifiers>);
+    static_assert(SoaColumn<ButtonState>);
+    static_assert(SoaColumn<bool>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -374,22 +363,10 @@ struct PhysicalPointerButtonsRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<Vector2f>);
-    static_assert(std::is_trivially_copy_constructible_v<Vector2f>);
-    static_assert(std::is_trivially_copy_assignable_v<Vector2f>);
-    static_assert(std::is_trivially_destructible_v<Vector2f>);
-    static_assert(std::is_trivially_copyable_v<PhysicalKey>);
-    static_assert(std::is_trivially_copy_constructible_v<PhysicalKey>);
-    static_assert(std::is_trivially_copy_assignable_v<PhysicalKey>);
-    static_assert(std::is_trivially_destructible_v<PhysicalKey>);
-    static_assert(std::is_trivially_copyable_v<ButtonState>);
-    static_assert(std::is_trivially_copy_constructible_v<ButtonState>);
-    static_assert(std::is_trivially_copy_assignable_v<ButtonState>);
-    static_assert(std::is_trivially_destructible_v<ButtonState>);
-    static_assert(std::is_trivially_copyable_v<std::uint8_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::uint8_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::uint8_t>);
-    static_assert(std::is_trivially_destructible_v<std::uint8_t>);
+    static_assert(SoaColumn<Vector2f>);
+    static_assert(SoaColumn<PhysicalKey>);
+    static_assert(SoaColumn<ButtonState>);
+    static_assert(SoaColumn<std::uint8_t>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -587,14 +564,8 @@ struct PhysicalAxesRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<PhysicalKey>);
-    static_assert(std::is_trivially_copy_constructible_v<PhysicalKey>);
-    static_assert(std::is_trivially_copy_assignable_v<PhysicalKey>);
-    static_assert(std::is_trivially_destructible_v<PhysicalKey>);
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<PhysicalKey>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -790,10 +761,7 @@ struct PhysicalMotionsRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<Vector2f>);
-    static_assert(std::is_trivially_copy_constructible_v<Vector2f>);
-    static_assert(std::is_trivially_copy_assignable_v<Vector2f>);
-    static_assert(std::is_trivially_destructible_v<Vector2f>);
+    static_assert(SoaColumn<Vector2f>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -989,14 +957,8 @@ struct PhysicalWheelsRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<Vector2f>);
-    static_assert(std::is_trivially_copy_constructible_v<Vector2f>);
-    static_assert(std::is_trivially_copy_assignable_v<Vector2f>);
-    static_assert(std::is_trivially_destructible_v<Vector2f>);
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<Vector2f>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
