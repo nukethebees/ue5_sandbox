@@ -1,5 +1,5 @@
 (import common-scalars uint32 float32 int32 uint8)
-(import soa-types aligned256 aligned32 aligned64 odd-bytes)
+(import soa-types aligned32 aligned64 odd-bytes)
 
 (table counts (column count uint32))
 (record pair (member x float32) (member y float32))
@@ -27,12 +27,11 @@
   (column odd odd-pairs)
   (column aligned32 aligned32)
   (column nested vector-groups)
-  (column aligned64 aligned64)
-  (column aligned256 aligned256))
+  (column aligned64 aligned64))
 
 (export-cpp
   (map native-index "std::uint32_t" :header "cstdint")
   (map signed-index "int")
   (header "include/soa/types.hpp"
-    (namespace ioj::soa_fixture counts pair node sequence envelope pair-rows vectors single-rows
-      single-alignment-rows)))
+    (namespace ioj::soa_fixture counts pair node sequence envelope pair-rows vectors vector-groups
+      single-rows single-alignment-rows)))

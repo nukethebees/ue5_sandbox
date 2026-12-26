@@ -259,21 +259,54 @@ TEST(Validation, ReportsUnsupportedPhysicalMemberAtFlattenedColumn) {
                     "table 'rows' column 'nested_items' ('values' is a table");
 }
 
-TEST(Validation, RejectsUnrepresentablePhysicalLayout) {
+auto doubled_record_table(int exponent) -> std::string {
     std::string source{"(record block0 (member byte bool))\n"};
     std::string declarations{"block0"};
-    for (int i{1}; i <= 64; ++i) {
+    for (int i{1}; i <= exponent; ++i) {
         source += std::format(
             "(record block{0} (member left block{1}) (member right block{1}))\n", i, i - 1);
         declarations += std::format(" block{}", i);
     }
 
     source += std::format(R"(
-        (table rows (column blocks block64))
+        (table rows (column flag bool) (column blocks block{}))
         (export-cpp (header "Rows.h" rows {})))",
+                          exponent,
                           declarations);
-    expect_rejected(
-        source, K::UnsupportedPhysicalLayout, "'block64' has an unrepresentable member extent");
+    return source;
+}
+
+TEST(Validation, RejectsUnrepresentablePhysicalLayout) {
+    expect_rejected(doubled_record_table(64),
+                    K::UnsupportedPhysicalLayout,
+                    "'block64' has an unrepresentable member extent");
+}
+
+TEST(Validation, RejectsElementsOutsideTheFixedColumnLayout) {
+    expect_rejected(doubled_record_table(31),
+                    K::InvalidTableLayout,
+                    "column 'blocks' ('block31' does not fit in the staggered column region");
+    expect_rejected(R"(
+        (record aligned256 (member flag bool))
+        (table rows (column values aligned256))
+        (export-cpp (map aligned256 "Aligned256" :alignment 256) (header "Rows.h" rows)))",
+                    K::InvalidTableLayout,
+                    "'aligned256' requires unsupported alignment of 256 bytes");
+}
+
+TEST(Validation, RejectsMoreThan1024FlattenedColumns) {
+    std::string source{"(table group0 (column flag bool))\n"};
+    for (int i{1}; i <= 10; ++i) {
+        source += std::format(
+            "(table group{0} (column left group{1}) (column right group{1}))\n", i, i - 1);
+    }
+
+    source += R"(
+        (table rows (column nested group10) (column extra bool))
+        (export-cpp (header "Rows.h" rows)))";
+    expect_rejected(source,
+                    K::InvalidTableLayout,
+                    "table 'rows' column 'extra' (more than 1024 physical columns)");
 }
 
 TEST(Validation, RejectsTableOperationAndStorageCollisions) {
@@ -283,9 +316,12 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "max-size",
                         "reserve",
                         "commitment-unit",
-                        "max-bytes",
-                        "max-rows",
-                        "max-padding",
+                        "column-stride",
+                        "reservation-size",
+                        "commit-column",
+                        "column-extent",
+                        "initialise-storage",
+                        "take-storage",
                         "unchecked-add-uninitialised",
                         "unchecked-grow",
                         "unchecked-remove-at-swap",
@@ -309,6 +345,8 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
         (table child (column rows bool) (column growth-rows bool))
         (table class (column resolve bool) (column validate bool) (column sort bool)
                      (column column-count bool) (column capacity-blocks bool) (column growth child)
+                     (column column-padding bool) (column max-padding bool) (column max-bytes bool)
+                     (column max-rows bool) (column reservation-fits bool)
                      (column append bool) (column append-view bool) (column append-rows bool)
                      (column unchecked-append bool) (column unchecked-add-defaulted bool)
                      (column num bool) (column add bool) (column base child))

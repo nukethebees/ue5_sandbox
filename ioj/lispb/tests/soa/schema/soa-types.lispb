@@ -3,10 +3,8 @@
 (record odd-bytes (member first uint8) (member second uint8) (member third uint8))
 (record aligned32 (member value int32 :default 32))
 (record aligned64 (member value int32 :default 64))
-(record aligned256 (member value int32 :default 256))
 
 (export-cpp
   (map odd-bytes "OddBytes" :header "soa/odd_bytes.h")
   (map aligned32 "Aligned32" :header "soa/aligned32.h" :alignment 32)
-  (map aligned64 "Aligned64" :header "soa/aligned64.h" :alignment 64)
-  (map aligned256 "Aligned256" :header "soa/aligned256.h"))
+  (map aligned64 "Aligned64" :header "soa/aligned64.h" :alignment 64))
