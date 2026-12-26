@@ -11,6 +11,7 @@ set(core_sources
   src/virtual_region.cpp
   src/page_allocator.cpp
   src/chunk_resource.cpp
+  src/scratch_memory.cpp
   src/projectile_intercept.cpp
 )
 set(core_exception_sources
