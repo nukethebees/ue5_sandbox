@@ -1,19 +1,6 @@
 (import common-scalars float32)
 (import settings-records settings-record)
-(import sandbox-types
-  geometry-quaternion
-  ioj-vector-3f
-  settings-positive-health
-  settings-positive-int)
-
-(define default-entity-limit 200000)
-
-(settings-record entity-limits
-  (member turrets settings-positive-int :default default-entity-limit)
-  (member capital-ships settings-positive-int :default default-entity-limit)
-  (member fighters settings-positive-int :default default-entity-limit)
-  (member mines settings-positive-int :default default-entity-limit)
-  (member missiles settings-positive-int :default default-entity-limit))
+(import sandbox-types geometry-quaternion ioj-vector-3f settings-positive-health)
 
 (settings-record capital-ship-sim-config
   (member spawn-delay float32 :default 5f32)
@@ -31,13 +18,12 @@
   (member scale ioj-vector-3f :default #cpp{1., 1., 1.}cpp#))
 
 (export-s7
-  (constructors "LevelScripts/Libraries/simulation-settings.scm" entity-limits
+  (constructors "LevelScripts/Libraries/simulation-settings.scm"
     (capital-ship-sim-config (field spawn-delay :finite true)) mesh-bounds
     (fighter-launch-point (field position :finite true) (field direction :finite true))
     attachment-transform))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings entity-limits))
   (header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
     (namespace ioj::sim capital-ship-sim-config))
   (header "ioj/levels/include/ioj/settings/geometry_shapes.h"

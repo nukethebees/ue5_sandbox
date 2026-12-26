@@ -10,7 +10,7 @@
         dust-lane-settings bright-star-settings twinkle-settings galactic-haze-settings
         galactic-core-settings nebular-knot-settings starfield-settings)
 (import "Libraries/simulation-settings.scm"
-        entity-limits capital-ship-sim-config mesh-bounds fighter-launch-point attachment-transform)
+        capital-ship-sim-config mesh-bounds fighter-launch-point attachment-transform)
 (import "Libraries/settings.scm"
         screen-resolution (video-settings strict-video-settings) audio-settings controls-settings
         game-settings-state)
@@ -19,7 +19,7 @@
 (export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings
         camera campaign capital-ship-definition capital-ship-sim-config capital-presentation catalog
         overlap-response-config collision-visualization controls-settings dust-lane-settings entity
-        entity-definitions entity-geometry entity-limits entity-overlay explosion
+        entity-definitions entity-geometry entity-overlay explosion
         explosion-effect fighters fighter-presentation flight-bindings galactic-band-settings
         galactic-core-settings galactic-haze-settings generation-settings gpu-sparks hud impact-sparks laser
         laser-sim-config laser-projectiles-presentation fighter-launch-point level level-completed
@@ -104,7 +104,7 @@
     #(:explosion :projectile-speed :lifetime :fire-cooldown) #f))
 (define settings
   (ioj-constructor :settings
-    #(:entity-definitions :entity-geometry :entity-limits :tick :player-ship :laser-projectiles :mines
+    #(:entity-definitions :entity-geometry :tick :player-ship :laser-projectiles :mines
       :missiles :capital-ships :fighters :turrets :collision-grid :hud :presentation :starfield)
       #f))
 

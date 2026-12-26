@@ -4,7 +4,6 @@
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/entity_definitions.h"
 #include "ioj/settings/entity_geometry.h"
-#include "ioj/settings/entity_limits.h"
 #include "ioj/settings/ordnance.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/tick_settings.h"
@@ -20,9 +19,8 @@
 #include <string_view>
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 15> member_names{"entity_definitions",
+    static constexpr std::array<std::string_view, 14> member_names{"entity_definitions",
                                                                    "entity_geometry",
-                                                                   "entity_limits",
                                                                    "tick",
                                                                    "player_ship",
                                                                    "laser_projectiles",
@@ -38,7 +36,6 @@ struct SettingsValues {
     bool operator==(SettingsValues const&) const = default;
     EntityDefinitions entity_definitions{};
     EntityGeometry entity_geometry{};
-    EntityLimits entity_limits{};
     TickSettings tick{};
     sim::PlayerSimConfig player_ship{};
     sim::LaserSimConfig laser_projectiles{};
@@ -57,9 +54,8 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
-    static constexpr std::array<std::string_view, 15> field_names{"entity-definitions",
+    static constexpr std::array<std::string_view, 14> field_names{"entity-definitions",
                                                                   "entity-geometry",
-                                                                  "entity-limits",
                                                                   "tick",
                                                                   "player-ship",
                                                                   "laser-projectiles",
