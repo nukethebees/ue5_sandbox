@@ -74,16 +74,17 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::View<true> const requested,
         context.clock.frequency_to_tick_period<std::int16_t>(
             Frequency::make(config_.target_refresh_frequency))};
 
-    auto const first_new_index{entities_.size()};
-    entities_.reserve(first_new_index + n_to_add);
-    auto const entities{entities_.unchecked_add_defaulted(n_to_add)};
-    auto const entities_fire_point_locations{entities.fire_point_locations()};
-    auto const entities_laser_damages{entities.laser_damages()};
-    auto const entities_target_refresh_countdowns_periods{
-        entities.target_refresh_countdowns_periods()};
-    auto const entities_target_refresh_countdowns_remaining_ticks{
-        entities.target_refresh_countdowns_remaining_ticks()};
-    auto const new_entity_ids{entities.entity_ids()};
+    entities_.reserve(entities_.size() + n_to_add);
+    auto const first_new_index{entities_.unchecked_add_uninitialised(n_to_add)};
+    auto const new_entity_ids{std::span{entities_.entity_ids(first_new_index), n_to_add}};
+    std::fill_n(entities_.target_ids(first_new_index), n_to_add, EntityId{});
+    std::fill_n(entities_.laser_cooldowns(first_new_index), n_to_add, std::int16_t{});
+
+    auto const fire_points{entities_.fire_point_locations().slice(first_new_index, n_to_add)};
+    auto const damages{entities_.laser_damages(first_new_index)};
+    auto const periods{entities_.target_refresh_countdowns_periods(first_new_index)};
+    auto const remaining_ticks{
+        entities_.target_refresh_countdowns_remaining_ticks(first_new_index)};
 
     auto const spawn_data_locations{spawn_data.locations()};
     auto const spawn_data_teams{spawn_data.teams()};
@@ -92,11 +93,10 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::View<true> const requested,
 
     for (std::uint32_t index{}; index < n_to_add; ++index) {
         auto const location{spawn_data_locations[index]};
-        entities_fire_point_locations.set(index, location + fire_point_offset_);
-        entities_laser_damages[index] = spawn_data_laser_damages[index];
-        entities_target_refresh_countdowns_periods[index] = target_refresh_tick_period;
-        entities_target_refresh_countdowns_remaining_ticks[index] =
-            static_cast<std::int16_t>(target_refresh_next_offset_);
+        fire_points.set(index, location + fire_point_offset_);
+        damages[index] = spawn_data_laser_damages[index];
+        periods[index] = target_refresh_tick_period;
+        remaining_ticks[index] = static_cast<std::int16_t>(target_refresh_next_offset_);
         ++target_refresh_next_offset_;
         if (target_refresh_next_offset_ == target_refresh_tick_period) {
             target_refresh_next_offset_ = 0;
@@ -112,16 +112,17 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::View<true> const requested,
         context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
     auto const stationary{
         context.tables.locations(EntityType::Turret).slice(first_new_index, n_to_add)};
-    make_deterministic_biases(new_entity_ids, entities.integral_biases());
+    make_deterministic_biases(new_entity_ids,
+                              {entities_.integral_biases(first_new_index), n_to_add});
 
     require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
     changes.reserve(changes.size() + n_to_add);
-    auto const batch{changes.unchecked_add_uninitialised(n_to_add)};
-    auto const kinds{batch.kinds()};
-    auto const change_locations{batch.locations()};
-    auto const change_rotations{batch.rotations()};
-    auto const teams{batch.teams()};
-    auto const ids{batch.ids()};
+    auto const first_change{changes.unchecked_add_uninitialised(n_to_add)};
+    auto const kinds{changes.kinds(first_change)};
+    auto const change_locations{changes.locations(first_change)};
+    auto const change_rotations{changes.rotations(first_change)};
+    auto const teams{changes.teams(first_change)};
+    auto const ids{changes.ids(first_change)};
 
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const location{spawn_data_locations[i]};
@@ -151,9 +152,9 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
             "Removal event storage exhausted");
     auto const count{static_cast<std::uint32_t>(inputs.removals.size())};
     changes.reserve(changes.size() + count);
-    auto const batch{changes.unchecked_add_defaulted(count)};
-    std::ranges::fill(batch.kinds(), EntityFrameChangeKind::Remove);
-    std::ranges::copy(inputs.removals, batch.ids().begin());
+    auto const first_change{changes.unchecked_add_uninitialised(count)};
+    std::fill_n(changes.kinds(first_change), count, EntityFrameChangeKind::Remove);
+    std::ranges::copy(inputs.removals, changes.ids(first_change));
 
     inputs.tables.remove(inputs.removals);
     auto const local_ids{entities_.entity_ids()};

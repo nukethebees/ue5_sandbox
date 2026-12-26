@@ -60,12 +60,12 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
         return {};
     }
 
-    auto const first_new_index{entities_.size()};
     assert(is_preparation_mutation_allowed(context.clock));
-    entities_.reserve(first_new_index + n_to_add);
+    entities_.reserve(entities_.size() + n_to_add);
+    auto const first_new_index{entities_.unchecked_add_uninitialised(n_to_add)};
 
     auto const spawn_teams{spawn_data.teams()};
-    auto const new_entity_ids{entities_.unchecked_add_uninitialised(n_to_add).entity_ids()};
+    auto const new_entity_ids{std::span{entities_.entity_ids(first_new_index), n_to_add}};
     context.ledger.record_spawns(
         context.tables.teams(), EntityType::CapitalShip, spawn_teams, new_entity_ids);
     context.tables.append(
@@ -81,12 +81,12 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::View<true> const requested,
 
     require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
     changes.reserve(changes.size() + n_to_add);
-    auto const batch{changes.unchecked_add_uninitialised(n_to_add)};
-    auto const kinds{batch.kinds()};
-    auto const change_locations{batch.locations()};
-    auto const change_rotations{batch.rotations()};
-    auto const teams{batch.teams()};
-    auto const ids{batch.ids()};
+    auto const first_change{changes.unchecked_add_uninitialised(n_to_add)};
+    auto const kinds{changes.kinds(first_change)};
+    auto const change_locations{changes.locations(first_change)};
+    auto const change_rotations{changes.rotations(first_change)};
+    auto const teams{changes.teams(first_change)};
+    auto const ids{changes.ids(first_change)};
 
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const location{locations[i]};
@@ -116,9 +116,9 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
             "Removal event storage exhausted");
     auto const count{static_cast<std::uint32_t>(inputs.removals.size())};
     changes.reserve(changes.size() + count);
-    auto const batch{changes.unchecked_add_defaulted(count)};
-    std::ranges::fill(batch.kinds(), EntityFrameChangeKind::Remove);
-    std::ranges::copy(inputs.removals, batch.ids().begin());
+    auto const first_change{changes.unchecked_add_uninitialised(count)};
+    std::fill_n(changes.kinds(first_change), count, EntityFrameChangeKind::Remove);
+    std::ranges::copy(inputs.removals, changes.ids(first_change));
 
     inputs.tables.remove(inputs.removals);
     auto const local_ids{entities_.entity_ids()};
