@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/levels/level_metadata.h>
-#include <ioj/settings/entity_limits.h>
 #include <ioj/settings/geometry_shapes.h>
 #include <ioj/settings/ordnance.h>
 #include <ioj/settings/tick_settings.h>
@@ -33,7 +32,6 @@ struct LevelSimInitData {
         , conditions{memory}
         , timers{memory} {}
 
-    settings::EntityLimits entity_limits{};
     settings::TickSettings clock_settings{};
 
     LaserSimConfig lasers;

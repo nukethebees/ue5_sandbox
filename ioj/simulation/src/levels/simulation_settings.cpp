@@ -2,7 +2,7 @@
 
 #include <ioj/expected.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/time/sim_time.h>
@@ -39,12 +39,6 @@ auto validate_settings(settings::Settings const& settings)
                     levels::DiagnosticCode::InvalidNumber, std::string{path}, std::string{message});
             }
         };
-    auto const capacities{concurrent_capacities(settings.entity_limits)};
-    for (auto const type : EnumTraits<EntityType>::values) {
-        check(capacities[type] <= entity_lifetime_capacities[type],
-              "entity-limits",
-              "Concurrent limit exceeds the lifetime ID budget");
-    }
 
     auto const tick_rate{settings.tick.tick_rate};
     auto frequency = [&](PositiveFinite<float> value, std::string_view path) {
@@ -116,7 +110,6 @@ void apply_settings(settings::Settings const& settings,
                     ValidCollisionGridSpec grid,
                     LevelSimInitData& target) {
     target.collision.grid_spec = grid;
-    target.entity_limits = settings.entity_limits;
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
     target.missiles = settings.missiles;
