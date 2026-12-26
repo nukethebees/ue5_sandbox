@@ -1,6 +1,5 @@
 #include "SpaceGamePresentation/presentation/CapitalPresentation.h"
 
-#include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -30,9 +29,8 @@ void FCapitalPresentation::clear_runtime_state_presentation() {
     instance_ids_.Reset();
 }
 
-void FCapitalPresentation::begin_play_presentation(
-    presentation::AgentDisplayBatch const& entities,
-    presentation::quaternion4fs::ConstView rotations) {
+void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                   Quat4fView<true> rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FCapitalPresentation::begin_play_presentation);
 
     auto* const world{instances->GetWorld()};
@@ -83,8 +81,7 @@ void FCapitalPresentation::configure_ismc() {
 }
 
 void FCapitalPresentation::add_initial_visual_instances(
-    presentation::AgentDisplayBatch const& entities,
-    presentation::quaternion4fs::ConstView rotations) {
+    presentation::AgentDisplayBatch const& entities, Quat4fView<true> rotations) {
     auto const n_to_add{static_cast<int32>(entities.num())};
 
     if (n_to_add == 0) {

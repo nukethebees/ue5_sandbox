@@ -1,6 +1,5 @@
 #include "SpaceGamePresentation/presentation/LaserPresentation.h"
 
-#include <ioj/column_math.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
@@ -77,7 +76,7 @@ void FLaserPresentation::update_ismc(presentation::LaserView const& lasers) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FLaserPresentation::update_ismc);
     SANDBOX_PROFILE_SCOPE("FLaserPresentation::update_ismc");
     instances->set_instances(
-        static_cast<int32>(lasers.locations.num()),
+        static_cast<int32>(lasers.locations.size()),
         ESandboxISMCParallelism::Auto,
         [this, &lasers](FSandboxISMCInstanceChunkWriter& chunk) { fill_chunk(lasers, chunk); });
 }
@@ -97,8 +96,7 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
     transform_rotations.SetNumUninitialized(chunk.num());
     for (int32 local_index{}; local_index < chunk_count; ++local_index) {
         auto const index{first_index + local_index};
-        auto const location{
-            FVector3f{locations.xs[index], locations.ys[index], locations.zs[index]}};
+        auto const location{to_unreal(locations[index])};
         auto const rotation{to_unreal(rotations[index])};
         transform_positions[local_index] = location;
         transform_rotations[local_index] = rotation;

@@ -1,5 +1,6 @@
 #include <SpaceGamePresentation/presentation/LevelPresentationHost.h>
 
+#include <ioj/vector_views.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -14,17 +15,16 @@
 namespace ioj {
 namespace {
 void update_instances(UInstancedStaticMeshComponent& component,
-                      presentation::vectors3f::ConstView locations,
-                      presentation::vectors3f::ConstView directions = {}) {
-    auto const count{static_cast<int32>(locations.num())};
-    bool const stationary{directions.num() == 0};
+                      Vec3fView<true> locations,
+                      Vec3fView<true> directions = {}) {
+    auto const count{static_cast<int32>(locations.size())};
+    bool const stationary{directions.size() == 0};
     if (!component.GetStaticMesh() || (stationary && component.GetInstanceCount() == count)) {
         return;
     }
     TArray<FTransform> transforms;
     transforms.Reserve(count);
-    for (int32 i{}; i < count; ++i) {
-        auto const index{static_cast<std::size_t>(i)};
+    for (int32 index{}; index < count; ++index) {
         auto const rotation{stationary ? FQuat::Identity
                                        : FVector{to_unreal(directions[index])}.ToOrientationQuat()};
         transforms.Emplace(rotation, FVector{to_unreal(locations[index])});
@@ -79,7 +79,8 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     update_instances(*components_.missiles, frame.missile_locations, frame.missile_directions);
     components_.sparks->initialise(config.presentation.gpu_sparks);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame);
-    components_.collision_grid->update_entity_bounds(frame.entity_bounds);
+    components_.collision_grid->update_entity_bounds(frame.entity_min_points,
+                                                     frame.entity_max_points);
     overlay_.initialise(radii, presentation_->config, components_.soft_targets, context);
     overlay_.update(components_.soft_targets, frame, 0.f);
 }
@@ -108,7 +109,8 @@ void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame cons
         return;
     }
 
-    components_.collision_grid->update_entity_bounds(frame.entity_bounds);
+    components_.collision_grid->update_entity_bounds(frame.entity_min_points,
+                                                     frame.entity_max_points);
     overlay_.update(components_.soft_targets, frame, static_cast<float>(dt));
     if (!frame.events.ticks.empty()) {
         update_instances(*components_.mines, frame.mine_locations);

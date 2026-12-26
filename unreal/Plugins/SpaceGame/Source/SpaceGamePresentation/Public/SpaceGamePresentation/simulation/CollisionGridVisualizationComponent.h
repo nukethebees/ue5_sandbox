@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/presentation/column_views.h>
+#include <ioj/vector_views.h>
 #include <SpaceGamePresentation/simulation/CollisionOverlay.h>
 
 #include <Components/PrimitiveComponent.h>
@@ -23,7 +23,7 @@ class SPACEGAMEPRESENTATION_API UCollisionGridVisualizationComponent final
     UCollisionGridVisualizationComponent();
 
     void configure(TOptional<FCollisionGridVisualizationSettings> settings);
-    void update_entity_bounds(presentation::world_aabbs::ConstView entity_aabbs);
+    void update_entity_bounds(Vec3fView<true> entity_min_points, Vec3fView<true> entity_max_points);
 
     auto CreateSceneProxy() -> FPrimitiveSceneProxy* override;
     auto CalcBounds(FTransform const& local_to_world) const -> FBoxSphereBounds override;

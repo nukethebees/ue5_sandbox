@@ -1,6 +1,5 @@
 #include "SpaceGamePresentation/presentation/TurretPresentation.h"
 
-#include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -32,9 +31,8 @@ void FTurretPresentation::clear_runtime_state_presentation() {
     instance_ids_.Reset();
 }
 
-void
-    FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                 presentation::quaternion4fs::ConstView rotations) {
+void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                  Quat4fView<true> rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::begin_play_presentation);
     if (!actor_config) {
         UE_LOG(LogSandbox, Fatal, TEXT("FTurretPresentation actor_config is nullptr."));
@@ -85,8 +83,7 @@ void FTurretPresentation::configure_ismc() {
 }
 
 void FTurretPresentation::add_initial_visual_instances(
-    presentation::AgentDisplayBatch const& entities,
-    presentation::quaternion4fs::ConstView rotations) {
+    presentation::AgentDisplayBatch const& entities, Quat4fView<true> rotations) {
     auto const n_to_add{static_cast<int32>(entities.num())};
     if (n_to_add == 0) {
         return;

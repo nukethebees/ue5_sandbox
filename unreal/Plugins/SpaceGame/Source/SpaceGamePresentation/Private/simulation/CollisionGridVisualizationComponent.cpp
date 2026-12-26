@@ -226,14 +226,12 @@ void UCollisionGridVisualizationComponent::configure(
 }
 
 void UCollisionGridVisualizationComponent::update_entity_bounds(
-    presentation::world_aabbs::ConstView const entity_aabbs) {
+    Vec3fView<true> const entity_min_points, Vec3fView<true> const entity_max_points) {
     if (!show_collision_bounds_) {
         return;
     }
 
-    auto const entity_count{static_cast<int32>(entity_aabbs.min_points.num())};
-    auto const entity_min_points{entity_aabbs.min_points};
-    auto const entity_max_points{entity_aabbs.max_points};
+    auto const entity_count{static_cast<int32>(entity_min_points.size())};
     entity_bounds_.Reset();
     entity_bounds_.Reserve(entity_count);
     for (int32 i{}; i < entity_count; ++i) {

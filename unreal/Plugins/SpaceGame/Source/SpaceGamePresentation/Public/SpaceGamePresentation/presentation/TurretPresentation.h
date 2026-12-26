@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <ioj/vector_views.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
@@ -26,11 +27,11 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
   private:
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                 presentation::quaternion4fs::ConstView rotations);
+                                 Quat4fView<true> rotations);
     void update_visual_data(presentation::InstanceChanges const& changes);
 
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
-                                      presentation::quaternion4fs::ConstView rotations);
+                                      Quat4fView<true> rotations);
     void configure_ismc();
     void draw_debug_entity_info(presentation::AgentDisplayBatch const& entities) const;
     void validate_array_sizes(int32 count) const;

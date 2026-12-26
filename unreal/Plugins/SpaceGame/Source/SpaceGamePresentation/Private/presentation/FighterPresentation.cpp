@@ -1,6 +1,6 @@
 #include "SpaceGamePresentation/presentation/FighterPresentation.h"
 
-#include <ioj/column_math.h>
+#include <ioj/sim/entities/health.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -27,9 +27,8 @@ void FFighterPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();
 }
 
-void FFighterPresentation::begin_play_presentation(
-    presentation::AgentDisplayBatch const& entities,
-    presentation::vectors3f::ConstView aim_directions) {
+void FFighterPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                   Vec3fView<true> aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::begin_play_presentation);
 
     if (!actor_config) {
@@ -48,7 +47,7 @@ void FFighterPresentation::begin_play_presentation(
 }
 
 void FFighterPresentation::update_visual_data(presentation::AgentDisplayBatch const& entities,
-                                              presentation::vectors3f::ConstView aim_directions) {
+                                              Vec3fView<true> aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_visual_data);
     update_ismc(entities, aim_directions);
 }
@@ -67,7 +66,7 @@ void FFighterPresentation::configure_ismc() {
 }
 
 void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& entities,
-                                       presentation::vectors3f::ConstView aim_directions) {
+                                       Vec3fView<true> aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_ismc);
     SANDBOX_PROFILE_SCOPE("FFighterPresentation::update_ismc");
 
@@ -111,13 +110,13 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
         });
 }
 
-void FFighterPresentation::draw_debug_locations(presentation::vectors3f::ConstView locations) {
+void FFighterPresentation::draw_debug_locations(Vec3fView<true> locations) {
     if (!enable_ship_location_debug_drawing) {
         return;
     }
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::draw_debug_locations);
-    auto const count{static_cast<int32>(locations.num())};
-    for (int32 i{}; i < count; ++i) {
+    auto const count{locations.size()};
+    for (uint32 i{}; i < count; ++i) {
         debug_drawer.draw_sphere(FVector{to_unreal(locations[i])});
     }
 }

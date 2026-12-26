@@ -1,6 +1,7 @@
 #pragma once
 
-#include <ioj/presentation/level_frame.h>
+#include <ioj/presentation/agent_display_batch.h>
+#include <ioj/vector_views.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
@@ -24,14 +25,14 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
   private:
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                 presentation::vectors3f::ConstView aim_directions);
+                                 Vec3fView<true> aim_directions);
     void update_visual_data(presentation::AgentDisplayBatch const& entities,
-                            presentation::vectors3f::ConstView aim_directions);
+                            Vec3fView<true> aim_directions);
 
     void configure_ismc();
     void update_ismc(presentation::AgentDisplayBatch const& entities,
-                     presentation::vectors3f::ConstView aim_directions);
-    void draw_debug_locations(presentation::vectors3f::ConstView locations);
+                     Vec3fView<true> aim_directions);
+    void draw_debug_locations(Vec3fView<true> locations);
 
     USandboxISMCComponent* instances{nullptr};
     FTeamColours const& team_colours_;
