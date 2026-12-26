@@ -11,6 +11,7 @@ Inspect the relevant code and applicable AGENTS.md files before proposing change
 - Plans must be executed by the `$implementer` skill.
 - Prefer the smallest implementation that fully satisfies the requested objectives.
 - Reuse existing functionality and established patterns.
+- Use the `$benchmarker` skill when planning performance measurements.
 - Identify code that can be removed or simplified as part of the requested change.
 - Plans should only solve the immediate task
 - All ambiguities must be resolved before presenting the plan. 
