@@ -52,8 +52,11 @@ TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
     Vectors3f velocities{count};
     locations.reserve(count);
     velocities.reserve(count);
-    auto const output{locations.unchecked_add_uninitialised(count)};
-    auto const speeds{velocities.unchecked_add_uninitialised(count)};
+    locations.unchecked_add_uninitialised(count);
+    velocities.unchecked_add_uninitialised(count);
+
+    auto const output{locations.view()};
+    auto const speeds{velocities.view()};
     for (std::uint32_t i{}; i < count; ++i) {
         output.set(i, Vector3f{-1, -1, -1});
         speeds.set(i, Vector3f{-1, -1, -1});

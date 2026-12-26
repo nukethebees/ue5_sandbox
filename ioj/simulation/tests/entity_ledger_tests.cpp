@@ -184,10 +184,11 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     constexpr std::array reasons{DeathReason::Combat, DeathReason::Unknown, DeathReason::Combat};
     std::array const victims{first_victim, killer, second_victim};
     std::array const killers{killer, EntityId{}, killer};
-    EXPECT_TRUE(std::ranges::equal(deaths.reasons(), reasons));
-    EXPECT_TRUE(std::ranges::equal(deaths.victims(), victims));
-    EXPECT_TRUE(std::ranges::equal(deaths.killers(), killers));
-    EXPECT_TRUE(std::ranges::equal(deaths.locations(), locations));
+    auto const events{deaths.view()};
+    EXPECT_TRUE(std::ranges::equal(events.reasons(), reasons));
+    EXPECT_TRUE(std::ranges::equal(events.victims(), victims));
+    EXPECT_TRUE(std::ranges::equal(events.killers(), killers));
+    EXPECT_TRUE(std::ranges::equal(events.locations(), locations));
 
     auto const check_death{[&](EntityId id, LifeState state, SimTick tick, Vector3f location) {
         EXPECT_EQ(ledger.life_state(id), state);

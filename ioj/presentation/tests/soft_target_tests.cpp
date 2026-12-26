@@ -29,9 +29,10 @@ auto make_view(Entities const& entities) -> std::vector<::ioj::presentation::Age
     std::vector<::ioj::presentation::AgentDisplayBatch> batches;
     auto const count{entities.num()};
     batches.reserve(count);
-    auto const xs{entities.positions.xs()};
-    auto const ys{entities.positions.ys()};
-    auto const zs{entities.positions.zs()};
+    auto const positions{entities.positions.view()};
+    auto const xs{positions.xs()};
+    auto const ys{positions.ys()};
+    auto const zs{positions.zs()};
     for (std::int32_t i{}; i < count; ++i) {
         batches.push_back({entities.entity_types[static_cast<std::size_t>(i)],
                            std::span{entities.entity_ids}.subspan(i, 1),
@@ -63,9 +64,9 @@ auto make_forward_x_view() -> OverlayView {
 class EntityOverlaySource : public testing::Test {
   protected:
     void add_entity(EntityInput const input) {
-        auto const index{entities_.positions.size()};
-        entities_.positions.reserve(index + 1);
-        entities_.positions.unchecked_add_uninitialised().set(0, input.position);
+        entities_.positions.reserve(entities_.positions.size() + 1);
+        auto const index{entities_.positions.unchecked_add_uninitialised(1)};
+        entities_.positions.view().set(index, input.position);
         entities_.healths.push_back(input.health);
         entities_.entity_ids.emplace_back(index, input.type);
         entities_.teams.push_back(input.team);

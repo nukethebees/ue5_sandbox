@@ -135,7 +135,7 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     ASSERT_TRUE(simulation.mine_ids().empty());
     ASSERT_GT(events.laser_impacts.size(), 0U);
     LaserSource const source{simulation.entity_tables().teams()[player_id], EntityType::PlayerShip};
-    for (auto const impact_source : events.laser_impacts.sources()) {
+    for (auto const impact_source : events.laser_impacts.view().sources()) {
         EXPECT_EQ(impact_source, source);
     }
 
