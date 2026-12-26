@@ -52,6 +52,32 @@ function(ioj_apply_directory_policy directory)
   endforeach()
 endfunction()
 
+function(ioj_add_generated_static_checks target)
+  set(patterns "")
+  foreach(root IN LISTS ARGN)
+    list(APPEND patterns "${root}/*.generated_static_checks.h")
+  endforeach()
+
+  file(GLOB_RECURSE headers CONFIGURE_DEPENDS ${patterns})
+  list(REMOVE_DUPLICATES headers)
+  list(SORT headers)
+
+  set(includes "")
+  foreach(header IN LISTS headers)
+    string(APPEND includes "#include \"${header}\"\n")
+  endforeach()
+
+  set(source "${CMAKE_CURRENT_BINARY_DIR}/${target}_generated_static_checks.cpp")
+  file(CONFIGURE OUTPUT "${source}" CONTENT "@includes@" @ONLY)
+  if(headers)
+    target_sources(${target}
+      PRIVATE
+        "${source}"
+    )
+    set_source_files_properties("${source}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+  endif()
+endfunction()
+
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(lispb)
   if(IOJ_POLICY_AVAILABLE)
@@ -193,6 +219,21 @@ if(WIN32)
   add_subdirectory(audio)
 endif()
 add_subdirectory(app)
+
+set(static_check_roots
+  "${CMAKE_CURRENT_SOURCE_DIR}/core/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/gfx/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ismc/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/levels/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/presentation/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/presentation/bridge/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/s7/data/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/simulation/include"
+)
+if(WIN32)
+  list(APPEND static_check_roots "${CMAKE_CURRENT_SOURCE_DIR}/app")
+endif()
+ioj_add_generated_static_checks(ioj ${static_check_roots})
 
 if(IOJ_WITH_UNREAL)
   set(configuration "${UE_CONFIGURATION}")

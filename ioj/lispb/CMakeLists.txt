@@ -83,6 +83,7 @@ lispb_unity_group(publication
   src/format_generated.cpp
   src/output.cpp
 )
+ioj_add_generated_static_checks(lispb "${CMAKE_CURRENT_SOURCE_DIR}/include/lispb")
 set_target_properties(lispb PROPERTIES UNITY_BUILD_MODE GROUP)
 target_compile_definitions(lispb
   PRIVATE
