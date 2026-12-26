@@ -372,14 +372,27 @@ cmake_language(DEFER CALL check_simulation_policy)
             build_ninja = (build_directory / "build.ninja").read_text(encoding="utf-8")
             verify_globs = build_directory / "CMakeFiles/VerifyGlobs.cmake"
             if verify_globs.exists():
-                owners = re.findall(
-                    r"^# .* at (.+):\d+ \(file\)$",
-                    verify_globs.read_text(encoding="utf-8"),
-                    re.MULTILINE,
-                )
-                self.assertTrue(owners)
-                for owner in owners:
-                    self.assertTrue(owner.startswith("ioj/third_party/"), owner)
+                lines = verify_globs.read_text(encoding="utf-8").splitlines()
+                records = [
+                    (match[1], lines[index + 1])
+                    for index, line in enumerate(lines)
+                    if (match := re.fullmatch(r"# .* at (.+):\d+ \(file\)", line))
+                ]
+                self.assertTrue(records)
+                for owner, expression in records:
+                    if owner.startswith("ioj/third_party/"):
+                        continue
+
+                    self.assertEqual(owner, "ioj/CMakeLists.txt")
+                    glob = re.fullmatch(
+                        r'file\(GLOB_RECURSE NEW_GLOB LIST_DIRECTORIES false "([^"]+)"\)', expression
+                    )
+                    if glob is None:
+                        self.fail(expression)
+
+                    pattern = Path(glob[1])
+                    self.assertEqual(pattern.name, "*.generated_static_checks.h")
+                    self.assertTrue(pattern.parent.resolve().is_relative_to(self.source_dir / "ioj"), pattern)
             normalized_build_ninja = build_ninja.replace("\\", "/").replace("$:", ":")
             self.assertIn("build --locked --release --package benchmark-tools", normalized_build_ninja)
             self.assertIn((self.source_dir / "tools" / "rust").as_posix(), normalized_build_ninja)
