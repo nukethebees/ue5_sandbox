@@ -8,10 +8,6 @@
 #include <span>
 #include <vector>
 
-namespace ioj {
-class FrameMemoryResource;
-}
-
 namespace ioj::sim {
 class EntityLedger;
 struct EntityTables;
@@ -42,7 +38,7 @@ struct ThinkingInputs {
     tasks::TaskManager& task_manager;
     float collision_radius;
     SpatialQueryManager const& spatial_query_manager;
-    FrameMemoryResource& scratch_resource;
+    std::pmr::memory_resource& scratch_resource;
     FrameArray<EntityId>& pending_fire_ids;
 };
 

@@ -303,7 +303,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     .task_manager = task_manager_,
                     .collision_radius = spatial_queries_.entity_type_radius(EntityType::Fighter),
                     .spatial_query_manager = spatial_queries_,
-                    .scratch_resource = phase_memory,
+                    .scratch_resource = phase_coordinator,
                     .pending_fire_ids = fighter_fire_ids,
                 };
 
