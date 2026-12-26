@@ -72,10 +72,6 @@ If a reference member would substantially simplify the code, ask the maintainer 
 
 # Planning and execution
 
-- Save approved plans to `.local/plans/` before implementation.
-- Maintain an ordered implementation checklist.
-- Do not deviate from approved plans.
-- After context compaction or session resumption, reread `AGENTS.md`, and the active plan. Reconcile progress against the working tree before continuing.
 - Do not use sub-agents unless asked
 - Use apply_patch for ordinary source edits.
 - Use scripts only for genuinely repetitive bulk transformations.

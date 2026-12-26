@@ -7,40 +7,35 @@ description: Produce precise, minimal, exhaustive implementation plans for repos
 
 Inspect the relevant code and applicable AGENTS.md files before proposing changes.
 
-## Planning principles
-
+- Front load the work in the plan. Everything must be worked out in advance.
+- Plans must be executed by the `$implementer` skill.
 - Prefer the smallest implementation that fully satisfies the requested objectives.
 - Reuse existing functionality and established patterns.
-- Justify new abstractions, types, dependencies and persistent state.
 - Identify code that can be removed or simplified as part of the requested change.
-- Do not introduce speculative functionality or unrelated refactoring.
-- Resolve technical uncertainties through repository inspection before presenting the plan.
+- Plans should only solve the immediate task
+- All ambiguities must be resolved before presenting the plan. 
+- Ask as many questions as needed.
+- Prefer no new tests.
+- Tests must be designed with the repo's context in mind. Do not add test things already tested elsewhere or for risks that are unlikely given the project architecture
+- Save approved plans to `.local/plans/` before implementation.
 
-## Plan contents
+Plans must instruct agents to reread `AGENTS.md` and the active plan after context compaction or session resumption.
 
-Every plan must specify:
+Plans that are likely to require multiple compactions must be broken into stages.
+A stage should be small enough that it does not result in a compaction.
+Agents must upon completing a stage and summarise their work.
 
-1. Objectives and acceptance criteria.
-2. Explicit non-goals.
-3. Files affected and proposed changes.
-4. Ordered, individually verifiable implementation steps.
-5. Every proposed new test, its purpose, plausible failure mode and estimated value.
-6. Validation procedure, including the final line counts specified in AGENTS.md.
-7. Commit boundaries.
+Plans must list:
 
-Only propose high-value tests. Adding no tests is acceptable.
-
-## Self-review
-
-Before presenting the plan, verify that:
-
-- Every requested objective is addressed.
-- No unnecessary complexity is introduced.
-- No existing functionality is unnecessarily duplicated.
-- Every implementation step contributes to an objective.
-- Every objective has a means of verifying completion.
-- The implementation can be completed without making unapproved architectural decisions.
-
-Prefer concrete implementation decisions over generic descriptions.
+- Objectives and acceptance criteria.
+- Explicit non-goals.
+- New types being introduced
+- Files affected with a high-level description of the changes
+- All edits listed per file with justification
+- Ordered, individually verifiable implementation steps.
+- All new tests with justification
+- Validation procedure, including the final line counts specified in AGENTS.md.
+- Commit boundaries.
+- Stage boundaries
 
 Present the plan for review. Do not implement it until approved.
