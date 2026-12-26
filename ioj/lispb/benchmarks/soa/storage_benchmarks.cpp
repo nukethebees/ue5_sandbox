@@ -1,13 +1,13 @@
 #include <ioj/sim/entities/fixed_orientations_columns.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
-#include <ioj/vector_operations.h>
 
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace ioj::soa_benchmarks::storage {
@@ -15,9 +15,23 @@ inline constexpr std::uint32_t row_count{4096};
 inline constexpr std::uint32_t growth_count{100'000};
 
 namespace {
+template <bool Single>
+void initialise_columns(auto const& rows) {
+    auto const& [count, ... columns]{rows};
+    template for (auto* column : {columns...}) {
+        using T = std::remove_pointer_t<decltype(column)>;
+        if constexpr (Single) {
+            *column = T{};
+        } else {
+            std::fill_n(column, count, T{});
+        }
+    }
+}
+
 void pre_touch(auto& owner) {
     owner.reserve(row_count);
-    owner.unchecked_add_defaulted(row_count);
+    owner.unchecked_add_uninitialised(row_count);
+    initialise_columns<false>(owner.view());
     benchmark::DoNotOptimize(owner);
     benchmark::ClobberMemory();
     owner.reset();
@@ -40,7 +54,7 @@ void pre_touched_reserve(benchmark::State& state) {
     state.SetItemsProcessed(state.iterations() * row_count);
 }
 
-template <typename Owner, bool Defaulted, bool Single>
+template <typename Owner, bool Initialise, bool Single>
 void pre_touched_insert(benchmark::State& state) {
     auto const batch{Single ? 1u : static_cast<std::uint32_t>(state.range(1))};
     Owner owner{row_count};
@@ -49,12 +63,16 @@ void pre_touched_insert(benchmark::State& state) {
     for (auto iteration : state) {
         owner.reset();
         for (std::uint32_t first{}; first < row_count; first += batch) {
-            auto const rows{Defaulted ? owner.unchecked_add_defaulted(batch)
-                                      : owner.unchecked_add_uninitialised(batch)};
-            // Keep the insertion offset observable without materialising the entire view.
-            auto const& [count, start, ... rest]{rows};
-            auto* pointer{start};
-            benchmark::DoNotOptimize(pointer);
+            auto index{owner.unchecked_add_uninitialised(batch)};
+            if constexpr (Initialise) {
+                auto const rows{owner.slice(index, batch)};
+                initialise_columns<Single>(rows);
+                auto const& [count, start, ... rest]{rows};
+                auto* pointer{start};
+                benchmark::DoNotOptimize(pointer);
+            } else {
+                benchmark::DoNotOptimize(index);
+            }
         }
 
         benchmark::DoNotOptimize(owner.size());
@@ -64,30 +82,14 @@ void pre_touched_insert(benchmark::State& state) {
     state.SetItemsProcessed(state.iterations() * row_count);
 }
 
-void manual_copy(sim::FixedOrientationsColumns::View<false> destination,
-                 sim::FixedOrientationsColumns::View<true> source) {
-    auto const from{source.orientations()};
-    auto const to{destination.orientations()};
-    copy_vectors(to, from);
-    std::ranges::copy(from.ws(), to.ws().begin());
-}
-
-void manual_copy(sim::LaserHitDetails::View<false> destination,
-                 sim::LaserHitDetails::View<true> source) {
-    copy_vectors(destination.locations(), source.locations());
-    copy_vectors(destination.emission_directions(), source.emission_directions());
-    std::ranges::copy(source.sources(), destination.sources().begin());
-}
-
-enum class CopyMethod { Manual, Checked, Unchecked };
-
-template <typename Owner, CopyMethod Method>
+template <typename Owner>
 void pre_touched_copy(benchmark::State& state) {
     auto const batch{static_cast<std::uint32_t>(state.range(1))};
     Owner source{batch};
     source.reserve(batch);
-    source.unchecked_add_defaulted(batch);
-    auto const rows{std::as_const(source).view()};
+    source.unchecked_add_uninitialised(batch);
+    initialise_columns<false>(source.view());
+    auto const& [count, ... sources]{std::as_const(source).view()};
 
     Owner output{row_count};
     pre_touch(output);
@@ -95,13 +97,9 @@ void pre_touched_copy(benchmark::State& state) {
     for (auto iteration : state) {
         output.reset();
         for (std::uint32_t first{}; first < row_count; first += batch) {
-            if constexpr (Method == CopyMethod::Manual) {
-                manual_copy(output.unchecked_add_uninitialised(batch), rows);
-            } else if constexpr (Method == CopyMethod::Checked) {
-                output.append(rows);
-            } else {
-                output.unchecked_append(rows);
-            }
+            auto const index{output.unchecked_add_uninitialised(batch)};
+            auto const& [size, ... destinations]{output.view()};
+            (std::copy_n(sources, count, destinations + index), ...);
         }
 
         benchmark::DoNotOptimize(output.size());
@@ -122,10 +120,8 @@ void incremental_commitment(benchmark::State& state) {
             if constexpr (Write) {
                 for (std::uint32_t required{1}; required <= growth_count; ++required) {
                     owner.reserve(required);
-                    auto const& [count, ... columns]{owner.unchecked_add_uninitialised()};
-                    template for (auto* column : {columns...}) {
-                        *column = {};
-                    }
+                    auto const index{owner.unchecked_add_uninitialised(1)};
+                    initialise_columns<true>(owner.slice(index, 1));
                 }
 
                 benchmark::DoNotOptimize(owner.size());
@@ -168,10 +164,10 @@ void register_storage(std::string const& name) {
             ->UseRealTime();
     };
     single("Reserve", pre_touched_reserve<Owner>);
-    single("SingleDefaulted", pre_touched_insert<Owner, true, true>);
-    single("SingleUninitialised", pre_touched_insert<Owner, false, true>);
-    register_batches(touched + "BulkDefaulted", pre_touched_insert<Owner, true, false>);
-    register_batches(touched + "BulkUninitialised", pre_touched_insert<Owner, false, false>);
+    single("SingleInitialised", pre_touched_insert<Owner, true, true>);
+    single("SingleMetadata", pre_touched_insert<Owner, false, true>);
+    register_batches(touched + "BulkInitialised", pre_touched_insert<Owner, true, false>);
+    register_batches(touched + "BulkMetadata", pre_touched_insert<Owner, false, false>);
 
     benchmark::RegisterBenchmark(prefix + "Commit", incremental_commitment<Owner, false>)
         ->ArgName("rows")
@@ -183,19 +179,13 @@ void register_storage(std::string const& name) {
         ->UseRealTime();
 }
 
-template <typename Owner>
-void register_copies(std::string const& name) {
-    auto const prefix{"Storage/" + name + "/PreTouched/"};
-    register_batches(prefix + "ManualCopy", pre_touched_copy<Owner, CopyMethod::Manual>);
-    register_batches(prefix + "Append", pre_touched_copy<Owner, CopyMethod::Checked>);
-    register_batches(prefix + "UncheckedAppend", pre_touched_copy<Owner, CopyMethod::Unchecked>);
-}
-
 auto register_benchmarks() -> bool {
     register_storage<sim::FixedOrientationsColumns>("FixedOrientations");
     register_storage<sim::FighterEntityData>("Fighter");
-    register_copies<sim::FixedOrientationsColumns>("FixedOrientations");
-    register_copies<sim::LaserHitDetails>("LaserHit");
+    register_batches("Storage/FixedOrientations/PreTouched/BulkCopy",
+                     pre_touched_copy<sim::FixedOrientationsColumns>);
+    register_batches("Storage/LaserHit/PreTouched/BulkCopy",
+                     pre_touched_copy<sim::LaserHitDetails>);
     return true;
 }
 

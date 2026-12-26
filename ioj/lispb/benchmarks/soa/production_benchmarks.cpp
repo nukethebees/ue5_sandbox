@@ -1,41 +1,45 @@
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/lasers/laser_instances.h>
-#include <ioj/vector_operations.h>
 
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
 #include <cstdint>
-#include <utility>
+#include <type_traits>
 
 namespace ioj::soa_benchmarks {
 inline constexpr std::uint32_t row_count{4096};
 
 namespace {
+void initialise_columns(auto const& rows) {
+    auto const& [count, ... columns]{rows};
+    template for (auto* column : {columns...}) {
+        using T = std::remove_pointer_t<decltype(column)>;
+        std::fill_n(column, count, T{});
+    }
+}
+
 template <typename Owner>
 void bulk_creation(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     for (auto iteration : state) {
         Owner owner{count};
         owner.reserve(count);
-        owner.unchecked_add_defaulted(count);
+        owner.unchecked_add_uninitialised(count);
+        initialise_columns(owner.view());
         benchmark::DoNotOptimize(owner);
     }
     state.SetItemsProcessed(state.iterations() * count);
 }
 
-template <bool Manual>
 void laser_hit_accumulation(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     auto const batch{static_cast<std::uint32_t>(state.range(1))};
     sim::LaserHitDetails source{batch};
     source.reserve(batch);
-    source.unchecked_add_defaulted(batch);
-    auto const hits{std::as_const(source).view()};
-    auto const locations{hits.locations()};
-    auto const directions{hits.emission_directions()};
-    auto const sources{hits.sources()};
+    source.unchecked_add_uninitialised(batch);
+    initialise_columns(source.view());
 
     sim::LaserHitDetails output{count};
     output.reserve(count);
@@ -43,14 +47,17 @@ void laser_hit_accumulation(benchmark::State& state) {
     for (auto iteration : state) {
         output.reset();
         for (std::uint32_t first{}; first < count; first += batch) {
-            if constexpr (Manual) {
-                auto const rows{output.unchecked_add_uninitialised(batch)};
-                copy_vectors(rows.locations(), locations);
-                copy_vectors(rows.emission_directions(), directions);
-                std::ranges::copy(sources, rows.sources().begin());
-            } else {
-                output.unchecked_append(hits);
-            }
+            auto const index{output.unchecked_add_uninitialised(batch)};
+            std::copy_n(source.locations_xs(), batch, output.locations_xs(index));
+            std::copy_n(source.locations_ys(), batch, output.locations_ys(index));
+            std::copy_n(source.locations_zs(), batch, output.locations_zs(index));
+            std::copy_n(
+                source.emission_directions_xs(), batch, output.emission_directions_xs(index));
+            std::copy_n(
+                source.emission_directions_ys(), batch, output.emission_directions_ys(index));
+            std::copy_n(
+                source.emission_directions_zs(), batch, output.emission_directions_zs(index));
+            std::copy_n(source.sources(), batch, output.sources(index));
         }
 
         benchmark::DoNotOptimize(output);
@@ -94,7 +101,9 @@ void fighter_narrow_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     sim::FighterEntityData owner{count};
     owner.reserve(count);
-    auto const view{owner.unchecked_add_defaulted(count)};
+    owner.unchecked_add_uninitialised(count);
+    auto const view{owner.view()};
+    initialise_columns(view);
     for (auto iteration : state) {
         fighter_narrow_kernel(view);
         benchmark::ClobberMemory();
@@ -106,7 +115,9 @@ void laser_narrow_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     sim::lasers::LaserInstances owner{count};
     owner.reserve(count);
-    auto const view{owner.unchecked_add_defaulted(count)};
+    owner.unchecked_add_uninitialised(count);
+    auto const view{owner.view()};
+    initialise_columns(view);
     for (auto iteration : state) {
         laser_narrow_kernel(view);
         benchmark::ClobberMemory();
@@ -119,7 +130,9 @@ void broad_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
     Owner owner{count};
     owner.reserve(count);
-    auto const view{owner.unchecked_add_defaulted(count)};
+    owner.unchecked_add_uninitialised(count);
+    auto const view{owner.view()};
+    initialise_columns(view);
     for (auto iteration : state) {
         broad_kernel(view);
     }
@@ -146,11 +159,6 @@ void laser_hit_batches(benchmark::Benchmark* benchmark) {
     benchmark->ArgsProduct({{row_count}, {1, 16, 64, 256, row_count}});
 }
 
-BENCHMARK(laser_hit_accumulation<false>)
-    ->Name("Production/LaserHit/AppendReset")
-    ->Apply(laser_hit_batches);
-BENCHMARK(laser_hit_accumulation<true>)
-    ->Name("Production/LaserHit/ManualAppendReset")
-    ->Apply(laser_hit_batches);
+BENCHMARK(laser_hit_accumulation)->Name("Production/LaserHit/CopyReset")->Apply(laser_hit_batches);
 } // namespace
 } // namespace ioj::soa_benchmarks
