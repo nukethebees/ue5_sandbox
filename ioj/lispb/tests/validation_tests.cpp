@@ -227,22 +227,20 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "max-size",
                         "view",
                         "slice",
+                        "append",
+                        "append-view",
                         "unchecked-add-defaulted",
                         "unchecked-add-uninitialised",
+                        "unchecked-append",
+                        "unchecked-grow",
                         "unchecked-remove-at-swap",
-                        "base",
-                        "growth-rows"}) {
+                        "base"}) {
         expect_rejected(
             std::format(R"((table rows (column {} bool)) (export-cpp (header "Rows.h" rows)))",
                         column),
             K::CollidesWithGeneratedApi);
     }
 
-    expect_rejected(R"(
-        (table child (column rows bool))
-        (table rows (column growth child))
-        (export-cpp (header "Rows.h" child rows)))",
-                    K::CollidesWithGeneratedApi);
     expect_rejected(R"((table view (column xs bool)) (export-cpp (header "Rows.h" view)))",
                     K::CollidesWithGeneratedApi);
 }
@@ -250,9 +248,9 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
 TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
     test_support::TemporaryProject project{"validation", "table-names"};
     project.write("input.lispb", R"(
-        (table child (column xs bool))
+        (table child (column rows bool) (column growth-rows bool))
         (table class (column resolve bool) (column validate bool) (column sort bool)
-                     (column column-count bool) (column capacity-blocks bool)
+                     (column column-count bool) (column capacity-blocks bool) (column growth child)
                      (column num bool) (column add bool) (column base child))
         (export-cpp (header "Rows.h" child class)))");
     std::filesystem::path const sources[]{"input.lispb"};

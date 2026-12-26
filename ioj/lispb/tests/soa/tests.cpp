@@ -17,7 +17,7 @@ auto payload_offset(auto* pointer) -> std::uintptr_t {
 }
 
 TEST(Soa, CapturesQualifiedSpansAndSlicesStaggeredColumns) {
-    Vectors rows{20'000, 0};
+    Vectors rows{20'000};
     EXPECT_EQ(rows.capacity(), 0u);
     EXPECT_EQ(payload_offset(rows.xs().data()), 0u);
     EXPECT_EQ(payload_offset(rows.ys().data()), 64u);
@@ -50,7 +50,7 @@ TEST(Soa, ReadsAndWritesEquivalentValuesThroughViews) {
     static_assert(!CanSetPair<ApiCoordinates::View<true>>);
     static_assert(!CanSetPair<EquivalentOwner::View<false>>);
 
-    ApiOwner rows{3, 0};
+    ApiOwner rows{3};
     rows.reserve(3);
     auto const positions{rows.unchecked_add_defaulted(3).slice(1, 2).positions()};
     ApiPair const first{2.f, -3.f};
@@ -64,7 +64,7 @@ TEST(Soa, ReadsAndWritesEquivalentValuesThroughViews) {
     EXPECT_EQ(input[1], first);
     EXPECT_EQ(input[2], second);
 
-    AccessorOwner vectors{1, 0};
+    AccessorOwner vectors{1};
     vectors.reserve(1);
     auto const output{vectors.unchecked_add_uninitialised()};
     Vector3f const vector{11.f, -13.f, 17.f};
@@ -74,7 +74,7 @@ TEST(Soa, ReadsAndWritesEquivalentValuesThroughViews) {
     EXPECT_EQ(output.depth()[0], vector.z());
     EXPECT_EQ(std::as_const(vectors).view()[0], vector);
 
-    EquivalentOwner unmapped{1, 0};
+    EquivalentOwner unmapped{1};
     unmapped.reserve(1);
     auto const pair{unmapped.unchecked_add_uninitialised()};
     pair.xs()[0] = second.x;
@@ -96,7 +96,7 @@ void expect_vector(auto row, float first) {
 }
 
 TEST(Soa, AppendsDistinctNestedGroupsAtTheSharedRowOffset) {
-    SingleRows rows{8, 0};
+    SingleRows rows{8};
     rows.reserve(3);
     rows.unchecked_add_defaulted();
     auto const added{rows.unchecked_add_uninitialised(2)};
@@ -120,7 +120,7 @@ TEST(Soa, AppendsDistinctNestedGroupsAtTheSharedRowOffset) {
 }
 
 TEST(Soa, ConstructsOddSizedAndOveralignedElements) {
-    SingleAlignmentRows rows{5, 0};
+    SingleAlignmentRows rows{5};
     rows.reserve(5);
     auto const first{rows.unchecked_add_defaulted()};
     EXPECT_EQ(first.bytes()[0], 0);
@@ -149,9 +149,9 @@ TEST(Soa, ConstructsOddSizedAndOveralignedElements) {
 }
 
 TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
-    SingleAlignmentRows rows{70'000, 300};
+    SingleAlignmentRows rows{70'000};
     rows.reserve(1);
-    ASSERT_EQ(rows.capacity(), 501u);
+    ASSERT_EQ(rows.capacity(), 245u);
     rows.unchecked_add_defaulted().aligned256()[0].value = 99;
     auto const captured{rows.view()};
 
@@ -159,10 +159,10 @@ TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
         std::uint32_t required;
         std::uint32_t capacity;
     };
-    // The 256-byte column limits the first steps. At 21,802 the second three-byte column fills.
+    // The 64-byte column fills at 1,014 and the second three-byte column at 21,802.
     constexpr Step steps[]{{501, 501},
-                           {502, 1013},
-                           {1014, 1525},
+                           {502, 757},
+                           {1014, 1014},
                            {2060, 2293},
                            {21'802, 21'802},
                            {22'500, 22'517},
@@ -184,8 +184,83 @@ TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
     }
 }
 
+TEST(Soa, AppendsNestedColumnsFromMutableAndConstSlices) {
+    SingleAlignmentRows source{3};
+    source.reserve(3);
+    auto const input{source.unchecked_add_defaulted(3)};
+    for (std::uint32_t i{}; i < 3; ++i) {
+        auto const row{input.slice(i, 1)};
+        auto const value{static_cast<std::int32_t>(i)};
+        row.bytes()[0] = static_cast<std::uint8_t>(i + 1);
+        row.odd().first()[0] = OddBytes{{2, 3, 4}};
+        row.odd().second()[0] = OddBytes{{5, 6, 7}};
+        row.aligned32()[0].value = 100 + value;
+        set_vector(row.nested().starts(), 10 + static_cast<float>(i));
+        set_vector(row.nested().ends(), 20 + static_cast<float>(i));
+        row.aligned64()[0].value = 200 + value;
+        row.aligned256()[0].value = 300 + value;
+    }
+
+    SingleAlignmentRows rows{3};
+    rows.append(source.slice(1, 2));
+    ASSERT_EQ(rows.size(), 2u);
+    rows.unchecked_append(std::as_const(source).slice(0, 1));
+    ASSERT_EQ(rows.size(), 3u);
+    for (std::uint32_t i{}; i < 3; ++i) {
+        auto const row{rows.slice(i, 1)};
+        auto const value{static_cast<std::int32_t>((i + 1) % 3)};
+        EXPECT_EQ(row.bytes()[0], value + 1);
+        EXPECT_EQ(row.odd().first()[0].bytes[2], 4);
+        EXPECT_EQ(row.odd().second()[0].bytes[0], 5);
+        EXPECT_EQ(row.aligned32()[0].value, 100 + value);
+        expect_vector(row.nested().starts(), 10 + static_cast<float>(value));
+        expect_vector(row.nested().ends(), 20 + static_cast<float>(value));
+        EXPECT_EQ(row.aligned64()[0].value, 200 + value);
+        EXPECT_EQ(row.aligned256()[0].value, 300 + value);
+    }
+}
+
+TEST(Soa, AppendsCapturedRowsAcrossACommitmentBoundary) {
+    SingleAlignmentRows rows{1'000};
+    rows.reserve(1);
+    auto const first{rows.unchecked_add_defaulted(rows.capacity())};
+    ASSERT_EQ(first.size(), 245u);
+    first.aligned256().front().value = 17;
+    first.aligned256().back().value = 91;
+    auto const source{std::as_const(rows).slice(243, 2)};
+
+    rows.append(source);
+    ASSERT_EQ(rows.size(), 247u);
+    EXPECT_EQ(rows.capacity(), 501u);
+    ASSERT_EQ(rows.aligned256().data(), first.aligned256().data());
+    EXPECT_EQ(rows.aligned256().front().value, 17);
+    EXPECT_EQ(source.aligned256()[1].value, 91);
+    EXPECT_EQ(rows.aligned256()[245].value, 256);
+    EXPECT_EQ(rows.aligned256()[246].value, 91);
+}
+
+TEST(Soa, IgnoresEmptyAppendsAndRejectsExceedingTheReservation) {
+    Counts empty{0};
+    empty.append(empty.view());
+    empty.unchecked_append(empty.view());
+    EXPECT_EQ(empty.size(), 0u);
+    EXPECT_EQ(empty.capacity(), 0u);
+
+    Counts rows{3};
+    rows.reserve(2);
+    rows.unchecked_add_defaulted(2).count()[1] = 42;
+    rows.append(std::as_const(empty).view());
+    rows.unchecked_append(rows.slice(2, 0));
+    ASSERT_EQ(rows.size(), 2u);
+    EXPECT_EQ(rows.count()[1], 42u);
+    EXPECT_DEATH(rows.append(rows.view()), "Table reservation exceeded");
+    rows.append(rows.slice(1, 1));
+    ASSERT_EQ(rows.size(), rows.max_size());
+    EXPECT_EQ(rows.count().back(), 42u);
+}
+
 TEST(Soa, SwapsEveryColumnAndReusesCommittedStorageAfterReset) {
-    SingleRows rows{3, 0};
+    SingleRows rows{3};
     rows.reserve(3);
     for (std::int32_t i{}; i < 3; ++i) {
         auto const row{rows.unchecked_add_uninitialised()};
@@ -221,7 +296,7 @@ TEST(Soa, TransfersOwnershipAndEmptiesTheSource) {
     static_assert(std::is_nothrow_move_constructible_v<SingleRows>);
     static_assert(std::is_nothrow_move_assignable_v<SingleRows>);
 
-    SingleRows source{12, 4};
+    SingleRows source{12};
     source.reserve(1);
     auto const added{source.unchecked_add_defaulted()};
     added.values()[0] = 8;
@@ -234,7 +309,7 @@ TEST(Soa, TransfersOwnershipAndEmptiesTheSource) {
     EXPECT_EQ(source.values().data(), nullptr);
     EXPECT_EQ(moved.values().data(), added.values().data());
 
-    SingleRows destination{1, 0};
+    SingleRows destination{1};
     destination.reserve(1);
     destination.unchecked_add_defaulted();
     destination = std::move(moved);
@@ -254,7 +329,7 @@ TEST(Soa, TransfersOwnershipAndEmptiesTheSource) {
 }
 
 TEST(Soa, HandlesZeroAndExtremeRowLimits) {
-    Counts empty{0, 0};
+    Counts empty{0};
     empty.reserve(0);
     EXPECT_EQ(empty.capacity(), 0u);
     EXPECT_EQ(empty.unchecked_add_defaulted(0).count().data(), nullptr);
@@ -262,7 +337,7 @@ TEST(Soa, HandlesZeroAndExtremeRowLimits) {
     EXPECT_DEATH(empty.reserve(1), "Table reservation exceeded");
 
     constexpr auto maximum{std::numeric_limits<std::uint32_t>::max()};
-    Counts large{maximum, 0};
+    Counts large{maximum};
     EXPECT_EQ(large.max_size(), maximum);
     EXPECT_EQ(large.capacity(), 0u);
     large.reserve(1);
@@ -270,12 +345,14 @@ TEST(Soa, HandlesZeroAndExtremeRowLimits) {
     large.unchecked_add_defaulted().count()[0] = maximum;
     EXPECT_EQ(large.count()[0], maximum);
 
-    Counts exact{16'384, 0};
+    Counts exact{16'384};
     exact.reserve(exact.max_size());
     EXPECT_EQ(exact.capacity(), exact.max_size());
 
-    Counts limited{16'387, maximum};
+    Counts limited{16'387};
     limited.reserve(1);
+    ASSERT_EQ(limited.capacity(), 16'384u);
+    limited.reserve(16'385);
     ASSERT_EQ(limited.capacity(), limited.max_size());
     limited.unchecked_add_defaulted(limited.capacity());
     EXPECT_EQ(limited.size(), 16'387u);
