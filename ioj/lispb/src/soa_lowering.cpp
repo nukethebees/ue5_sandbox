@@ -86,6 +86,13 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.add(insertions(ctx.ir));
         members.add(blank_line());
+        members.add(line_comment("For both append operations, source rows must remain valid and"));
+        members.add(line_comment("disjoint from the appended ranges. Growth preserves addresses,"));
+        members.add(line_comment("so disjoint slices of this owner are valid sources."));
+        members.add(append(true));
+        members.add(blank_line());
+        members.add(append(false));
+        members.add(blank_line());
         members.add(remove_at_swap());
         members.add(blank_line());
         members.add(
@@ -112,6 +119,8 @@ class SoaLowering : public CppIRBuilder {
         members.add(unchecked_grow());
         members.add(blank_line());
         members.add(append_rows());
+        members.add(blank_line());
+        members.add(append_view(ctx.ir));
 
         members.add(blank_line());
         auto const byte{named_type("std::byte", NameOrigin::global, {store_text("cstddef")})};
@@ -652,6 +661,72 @@ auto const& [length, ...destinations]{result};)"),
                          FunctionReceiver::unqualified,
                          template_declaration({value_template_parameter(std_types().bool_,
                                                                         store_text("Defaulted"))}));
+    }
+
+    auto append(bool checked) -> NodeId {
+        auto const source{
+            template_type(named_type("View", NameOrigin::enclosing), {named("ReadOnly")})};
+        auto const copy{template_call(name("append_view"), {literal(checked)}, {named("source")})};
+        return operation(checked ? "append" : "unchecked_append",
+                         std_types().void_,
+                         {parameter(source, "source")},
+                         {expr_stmt(copy)},
+                         FunctionReceiver::unqualified,
+                         template_declaration({value_template_parameter(std_types().bool_,
+                                                                        store_text("ReadOnly"))}));
+    }
+
+    auto append_view(CppIR& ir) -> NodeId {
+        auto const source{
+            template_type(named_type("View", NameOrigin::enclosing), {named("ReadOnly")})};
+        auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("first"))};
+        auto const remaining{binary(BinaryOperator::Subtract, named("max_size_"), named("first"))};
+        auto const within_limit{binary(BinaryOperator::LessEqual, named("count"), remaining)};
+        auto const require{
+            named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
+        auto const end{binary(BinaryOperator::Add, named("first"), named("count"))};
+        auto const grow{
+            if_stmt(binary(BinaryOperator::Greater, named("count"), available),
+                    save_nodes({
+                        expr_stmt(call(
+                            require, {within_limit, string_literal("Table reservation exceeded")})),
+                        expr_stmt(call(name("unchecked_grow"), {end})),
+                    }))};
+        auto const fits{assertion(binary(BinaryOperator::LessEqual, named("count"), available))};
+
+        auto const copy{raw(R"(auto const& [source_size, ...sources]{source};
+auto const& [base, rows, committed, limit, ...columns]{*this};
+auto const [length, ...destinations]{View<false>{count, (columns + first)...}};
+(std::uninitialized_copy_n(sources, count, destinations), ...);)")};
+        ir.set_scope_bindings(copy,
+                              std::array{store_text("source_size"),
+                                         store_text("sources"),
+                                         store_text("base"),
+                                         store_text("rows"),
+                                         store_text("committed"),
+                                         store_text("limit"),
+                                         store_text("columns"),
+                                         store_text("length"),
+                                         store_text("destinations")});
+
+        return operation(
+            "append_view",
+            std_types().void_,
+            {parameter(decorate_type(source, "", " const&"), "source")},
+            {variable("auto const", "count", member_call(named("source"), "size")),
+             if_stmt(binary(BinaryOperator::Equal, named("count"), literal(0)),
+                     save_nodes({return_stmt()})),
+             blank_line(),
+             variable("auto const", "first", named("size_")),
+             if_stmt(named("Checked"), save_nodes({grow}), true, save_nodes({fits})),
+             blank_line(),
+             copy,
+             blank_line(),
+             expr_stmt(binary(BinaryOperator::Assign, named("size_"), end))},
+            FunctionReceiver::unqualified,
+            template_declaration(
+                {value_template_parameter(std_types().bool_, store_text("Checked")),
+                 value_template_parameter(std_types().bool_, store_text("ReadOnly"))}));
     }
 
     auto remove_at_swap() -> NodeId {

@@ -258,7 +258,9 @@ class Validator {
                 RETURN_IF_ERROR(require_identifier(name, ctx));
 
                 static constexpr std::string_view operations[]{
+                    "append",
                     "append_rows",
+                    "append_view",
                     "capacity",
                     "column_extent",
                     "column_padding",
@@ -271,6 +273,7 @@ class Validator {
                     "take_storage",
                     "unchecked_add_defaulted",
                     "unchecked_add_uninitialised",
+                    "unchecked_append",
                     "unchecked_grow",
                     "unchecked_remove_at_swap",
                     "view",
