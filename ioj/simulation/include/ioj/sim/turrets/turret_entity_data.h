@@ -7,7 +7,6 @@
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/soa_column.h"
-#include "ioj/vectors3f.h"
 
 #include <algorithm>
 #include <cassert>
@@ -15,78 +14,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim {
 struct TurretEntityData {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto entity_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {entity_ids_, size_};
-        }
-        auto integral_biases() const noexcept -> std::span<Col<std::uint32_t>> {
-            return {integral_biases_, size_};
-        }
-        auto fire_point_locations() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_,
-                    fire_point_locations_xs_,
-                    fire_point_locations_ys_,
-                    fire_point_locations_zs_};
-        }
-        auto laser_cooldowns() const noexcept -> std::span<Col<std::int16_t>> {
-            return {laser_cooldowns_, size_};
-        }
-        auto laser_damages() const noexcept -> std::span<Col<std::int32_t>> {
-            return {laser_damages_, size_};
-        }
-        auto target_refresh_countdowns_periods() const noexcept -> std::span<Col<std::int16_t>> {
-            return {target_refresh_countdowns_periods_, size_};
-        }
-        auto target_refresh_countdowns_remaining_ticks() const noexcept
-            -> std::span<Col<std::int16_t>> {
-            return {target_refresh_countdowns_remaining_ticks_, size_};
-        }
-        auto target_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {target_ids_, size_};
-        }
-        auto target_locations() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
-        }
-        auto target_velocities() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
-        }
-
-        std::uint32_t size_;
-        Col<EntityId>* entity_ids_;
-        Col<std::uint32_t>* integral_biases_;
-        Col<float>* fire_point_locations_xs_;
-        Col<float>* fire_point_locations_ys_;
-        Col<float>* fire_point_locations_zs_;
-        Col<std::int16_t>* laser_cooldowns_;
-        Col<std::int32_t>* laser_damages_;
-        Col<std::int16_t>* target_refresh_countdowns_periods_;
-        Col<std::int16_t>* target_refresh_countdowns_remaining_ticks_;
-        Col<EntityId>* target_ids_;
-        Col<float>* target_locations_xs_;
-        Col<float>* target_locations_ys_;
-        Col<float>* target_locations_zs_;
-        Col<float>* target_velocities_xs_;
-        Col<float>* target_velocities_ys_;
-        Col<float>* target_velocities_zs_;
-    };
-
     explicit TurretEntityData(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -138,23 +69,6 @@ struct TurretEntityData {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto fire_point_locations(this auto& self) noexcept {
-        return self.view().fire_point_locations();
-    }
-
-    auto target_locations(this auto& self) noexcept { return self.view().target_locations(); }
-
-    auto target_velocities(this auto& self) noexcept { return self.view().target_velocities(); }
 
     auto entity_ids() noexcept -> EntityId* { return entity_ids_; }
     auto entity_ids() const noexcept -> EntityId const* { return entity_ids_; }

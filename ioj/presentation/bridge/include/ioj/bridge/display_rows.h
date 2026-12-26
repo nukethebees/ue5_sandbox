@@ -15,32 +15,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::bridge {
 struct TeamAgentDisplayRows {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto healths() const noexcept -> std::span<Col<sim::Health>> { return {healths_, size_}; }
-        auto teams() const noexcept -> std::span<Col<Team>> { return {teams_, size_}; }
-
-        std::uint32_t size_;
-        Col<sim::Health>* healths_;
-        Col<Team>* teams_;
-    };
-
     explicit TeamAgentDisplayRows(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -92,15 +70,6 @@ struct TeamAgentDisplayRows {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto healths() noexcept -> sim::Health* { return healths_; }
     auto healths() const noexcept -> sim::Health const* { return healths_; }

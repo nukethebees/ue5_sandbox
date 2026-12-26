@@ -5,7 +5,6 @@
 
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
-#include "ioj/rotator_types.h"
 #include "ioj/soa_column.h"
 
 #include <algorithm>
@@ -14,48 +13,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj {
 struct Rotators3f {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto operator[](std::uint32_t index) const noexcept -> Rotator3f {
-            assert((index < size_));
-            return Rotator3f{pitches_[index], yaws_[index], rolls_[index]};
-        }
-
-        auto set(std::uint32_t index, Rotator3f value) const noexcept -> void
-            requires (!ReadOnly)
-        {
-            assert((index < size_));
-            pitches_[index] = value.pitch;
-            yaws_[index] = value.yaw;
-            rolls_[index] = value.roll;
-        }
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto pitches() const noexcept -> std::span<Col<float>> { return {pitches_, size_}; }
-        auto yaws() const noexcept -> std::span<Col<float>> { return {yaws_, size_}; }
-        auto rolls() const noexcept -> std::span<Col<float>> { return {rolls_, size_}; }
-
-        std::uint32_t size_;
-        Col<float>* pitches_;
-        Col<float>* yaws_;
-        Col<float>* rolls_;
-    };
-
     explicit Rotators3f(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -107,15 +68,6 @@ struct Rotators3f {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto pitches() noexcept -> float* { return pitches_; }
     auto pitches() const noexcept -> float const* { return pitches_; }

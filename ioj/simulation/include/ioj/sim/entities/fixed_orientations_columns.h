@@ -4,7 +4,6 @@
 #pragma once
 
 #include "ioj/memory/virtual_region.h"
-#include "ioj/quaternion4fs.h"
 #include "ioj/require.h"
 #include "ioj/soa_column.h"
 
@@ -18,30 +17,6 @@
 #include <utility>
 namespace ioj::sim {
 struct FixedOrientationsColumns {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto orientations() const noexcept -> Quaternion4fs::View<ReadOnly> {
-            return {size_, orientations_xs_, orientations_ys_, orientations_zs_, orientations_ws_};
-        }
-
-        std::uint32_t size_;
-        Col<float>* orientations_xs_;
-        Col<float>* orientations_ys_;
-        Col<float>* orientations_zs_;
-        Col<float>* orientations_ws_;
-    };
-
     explicit FixedOrientationsColumns(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -93,17 +68,6 @@ struct FixedOrientationsColumns {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto orientations(this auto& self) noexcept { return self.view().orientations(); }
 
     auto orientations_xs() noexcept -> float* { return orientations_xs_; }
     auto orientations_xs() const noexcept -> float const* { return orientations_xs_; }

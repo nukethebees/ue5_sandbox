@@ -57,54 +57,51 @@ enum class LanguageKeyword : std::uint8_t {
     DisplayName = 40,
     EnumArray = 41,
     Index = 42,
-    EquivalentAccessor = 43,
-    EquivalentMember = 44,
-    EquivalentType = 45,
-    Finite = 46,
-    Format = 47,
-    GenerateMemberNames = 48,
-    Header = 49,
-    Helpers = 50,
-    InvalidValue = 51,
-    Maximum = 52,
-    Minimum = 53,
-    Namespace = 54,
-    Nonnegative = 55,
-    Positive = 56,
-    Prelude = 57,
-    Epilogue = 58,
-    ExportS7 = 59,
-    Constructors = 60,
-    Readers = 61,
-    Field = 62,
-    Named = 63,
-    SerializedName = 64,
-    Tag = 65,
-    Groups = 66,
-    ContiguousGroups = 67,
-    ToString = 68,
-    ToDisplayString = 69,
-    ToSerializedString = 70,
-    TryParseSerialized = 71,
-    Traits = 72,
-    Formatter = 73,
-    CycleNext = 74,
-    CyclePrevious = 75,
-    Public = 76,
-    Private = 77,
-    Member = 78,
-    Column = 79,
-    Cpp = 80,
-    AllowNone = 81,
-    All = 82,
-    Constructor = 83,
-    Positional = 84,
-    ReaderIncludes = 85,
-    Code = 86,
-    LineLength = 87,
-    IndentWidth = 88,
-    True = 89,
-    False = 90,
+    Finite = 43,
+    Format = 44,
+    GenerateMemberNames = 45,
+    Header = 46,
+    Helpers = 47,
+    InvalidValue = 48,
+    Maximum = 49,
+    Minimum = 50,
+    Namespace = 51,
+    Nonnegative = 52,
+    Positive = 53,
+    Prelude = 54,
+    Epilogue = 55,
+    ExportS7 = 56,
+    Constructors = 57,
+    Readers = 58,
+    Field = 59,
+    Named = 60,
+    SerializedName = 61,
+    Tag = 62,
+    Groups = 63,
+    ContiguousGroups = 64,
+    ToString = 65,
+    ToDisplayString = 66,
+    ToSerializedString = 67,
+    TryParseSerialized = 68,
+    Traits = 69,
+    Formatter = 70,
+    CycleNext = 71,
+    CyclePrevious = 72,
+    Public = 73,
+    Private = 74,
+    Member = 75,
+    Column = 76,
+    Cpp = 77,
+    AllowNone = 78,
+    All = 79,
+    Constructor = 80,
+    Positional = 81,
+    ReaderIncludes = 82,
+    Code = 83,
+    LineLength = 84,
+    IndentWidth = 85,
+    True = 86,
+    False = 87,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -554,9 +551,6 @@ using ioj::to_serialized_string;
             return std::nullopt;
         }
         case 15ULL: {
-            if (value == "equivalent-type") {
-                return LanguageKeyword::EquivalentType;
-            }
             if (value == "serialized-name") {
                 return LanguageKeyword::SerializedName;
             }
@@ -578,20 +572,11 @@ using ioj::to_serialized_string;
             return std::nullopt;
         }
         case 17ULL: {
-            if (value == "equivalent-member") {
-                return LanguageKeyword::EquivalentMember;
-            }
             if (value == "contiguous-groups") {
                 return LanguageKeyword::ContiguousGroups;
             }
             if (value == "to-display-string") {
                 return LanguageKeyword::ToDisplayString;
-            }
-            return std::nullopt;
-        }
-        case 19ULL: {
-            if (value == "equivalent-accessor") {
-                return LanguageKeyword::EquivalentAccessor;
             }
             return std::nullopt;
         }
@@ -784,8 +769,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "record\000table\000tagged-union\000value\000form\000ieee754-binary32\000ieee754-"
     "binary64\000signed\000none\000equality\000three-way\000bit-width\000case\000enum-"
     "accessor\000comparison\000default\000description\000display-name\000enum-"
-    "array\000index\000equivalent-accessor\000equivalent-member\000equivalent-"
-    "type\000finite\000format\000generate-member-names\000header\000helpers\000invalid-"
+    "array\000index\000finite\000format\000generate-member-names\000header\000helpers\000invalid-"
     "value\000maximum\000minimum\000namespace\000nonnegative\000positive\000prelude\000epilogue\000"
     "export-s7\000constructors\000readers\000field\000named\000serialized-"
     "name\000tag\000groups\000contiguous-groups\000to-string\000to-display-string\000to-serialized-"
@@ -793,11 +777,10 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "previous\000public\000private\000member\000column\000cpp\000allow-"
     "none\000all\000constructor\000positional\000reader-includes\000code\000line-length\000indent-"
     "width\000true\000false",
-    std::array<std::uint16_t, 92>{
-        0,   2,   4,   6,   8,   14,  25,  33,  50,  59,  66,  73,  82,  89,  100, 104,
-        109, 124, 129, 137, 143, 148, 163, 170, 184, 190, 203, 209, 214, 231, 248, 255,
-        260, 269, 279, 289, 294, 308, 319, 327, 339, 352, 363, 369, 389, 407, 423, 430,
-        437, 459, 466, 474, 488, 496, 504, 514, 526, 535, 543, 552, 562, 575, 583, 589,
-        595, 611, 615, 622, 640, 650, 668, 689, 710, 717, 727, 738, 753, 760, 768, 775,
-        782, 786, 797, 801, 813, 824, 840, 845, 857, 870, 875, 881}}};
+    std::array<std::uint16_t, 89>{
+        0,   2,   4,   6,   8,   14,  25,  33,  50,  59,  66,  73,  82,  89,  100, 104, 109, 124,
+        129, 137, 143, 148, 163, 170, 184, 190, 203, 209, 214, 231, 248, 255, 260, 269, 279, 289,
+        294, 308, 319, 327, 339, 352, 363, 369, 376, 383, 405, 412, 420, 434, 442, 450, 460, 472,
+        481, 489, 498, 508, 521, 529, 535, 541, 557, 561, 568, 586, 596, 614, 635, 656, 663, 673,
+        684, 699, 706, 714, 721, 728, 732, 743, 747, 759, 770, 786, 791, 803, 816, 821, 827}}};
 } // namespace ioj

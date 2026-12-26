@@ -7,7 +7,6 @@
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/soa_column.h"
-#include "ioj/vectors3f.h"
 
 #include <algorithm>
 #include <cassert>
@@ -15,44 +14,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim {
 struct MissileLaunchRequests {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto origins() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, origins_xs_, origins_ys_, origins_zs_};
-        }
-        auto directions() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, directions_xs_, directions_ys_, directions_zs_};
-        }
-        auto instigator_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {instigator_ids_, size_};
-        }
-
-        std::uint32_t size_;
-        Col<float>* origins_xs_;
-        Col<float>* origins_ys_;
-        Col<float>* origins_zs_;
-        Col<float>* directions_xs_;
-        Col<float>* directions_ys_;
-        Col<float>* directions_zs_;
-        Col<EntityId>* instigator_ids_;
-    };
-
     explicit MissileLaunchRequests(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -104,19 +69,6 @@ struct MissileLaunchRequests {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto origins(this auto& self) noexcept { return self.view().origins(); }
-
-    auto directions(this auto& self) noexcept { return self.view().directions(); }
 
     auto origins_xs() noexcept -> float* { return origins_xs_; }
     auto origins_xs() const noexcept -> float const* { return origins_xs_; }

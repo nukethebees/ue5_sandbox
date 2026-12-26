@@ -9,7 +9,6 @@
 #include "ioj/sim/collision/cell_coord.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/soa_column.h"
-#include "ioj/vectors3f.h"
 
 #include <algorithm>
 #include <cassert>
@@ -18,7 +17,6 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim {
@@ -91,272 +89,7 @@ struct CellCoordBounds {
     CellCoord min;
     CellCoord max;
 };
-struct CellCoords {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto operator[](std::uint32_t index) const noexcept -> CellCoord {
-            assert((index < size_));
-            return CellCoord{xs_[index], ys_[index], zs_[index]};
-        }
-
-        auto set(std::uint32_t index, CellCoord value) const noexcept -> void
-            requires (!ReadOnly)
-        {
-            assert((index < size_));
-            xs_[index] = value.x();
-            ys_[index] = value.y();
-            zs_[index] = value.z();
-        }
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto xs() const noexcept -> std::span<Col<std::int32_t>> { return {xs_, size_}; }
-        auto ys() const noexcept -> std::span<Col<std::int32_t>> { return {ys_, size_}; }
-        auto zs() const noexcept -> std::span<Col<std::int32_t>> { return {zs_, size_}; }
-
-        std::uint32_t size_;
-        Col<std::int32_t>* xs_;
-        Col<std::int32_t>* ys_;
-        Col<std::int32_t>* zs_;
-    };
-
-    explicit CellCoords(std::uint32_t max_size) noexcept
-        : max_size_{max_size} {
-        initialise_storage();
-    }
-
-    ~CellCoords() noexcept { ioj::memory::release_bytes(base_); }
-
-    CellCoords(CellCoords const&) = delete;
-    auto operator=(CellCoords const&) -> CellCoords& = delete;
-
-    CellCoords(CellCoords&& other) noexcept { take_storage(other); }
-
-    auto operator=(CellCoords&& other) noexcept -> CellCoords& {
-        if (this != &other) {
-            memory::release_bytes(base_);
-            take_storage(other);
-        }
-
-        return *this;
-    }
-
-    auto size() const noexcept -> std::uint32_t { return size_; }
-    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    auto max_size() const noexcept -> std::uint32_t { return max_size_; }
-
-    void reserve(std::uint32_t required) noexcept {
-        if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size_, "Table reservation exceeded");
-            unchecked_grow(required);
-        }
-    }
-
-    auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
-        auto const first{size_};
-        assert((count <= capacity_ - first));
-
-        size_ = first + count;
-        return first;
-    }
-
-    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        assert((index < rows));
-
-        auto const last{--rows};
-        if (index != last) {
-            ((columns[index] = columns[last]), ...);
-        }
-    }
-
-    void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto xs() noexcept -> std::int32_t* { return xs_; }
-    auto xs() const noexcept -> std::int32_t const* { return xs_; }
-    auto xs(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.xs() + first;
-    }
-
-    auto ys() noexcept -> std::int32_t* { return ys_; }
-    auto ys() const noexcept -> std::int32_t const* { return ys_; }
-    auto ys(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.ys() + first;
-    }
-
-    auto zs() noexcept -> std::int32_t* { return zs_; }
-    auto zs() const noexcept -> std::int32_t const* { return zs_; }
-    auto zs(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.zs() + first;
-    }
-
-  private:
-    static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-    static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<std::int32_t>);
-
-    void take_storage(auto& other) noexcept {
-        auto& [... destination]{*this};
-        auto& [... source]{other};
-        ((destination = std::exchange(source, {})), ...);
-    }
-
-    template <typename T>
-    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(commitment_unit % stride == 0);
-
-        return ordinal % (commitment_unit / stride) * stride;
-    }
-
-    template <typename T>
-    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
-        -> std::size_t {
-        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
-
-        auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + max_padding) / commitment_unit * commitment_unit;
-    }
-
-    void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        if (limit == 0) {
-            return;
-        }
-
-        constexpr bool reservation_fits{
-            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
-              max_bytes / sizeof...(columns)) &&
-             ...)};
-
-        std::size_t ordinal{};
-        std::size_t total{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const bytes{column_extent<T>(padding, limit)};
-            if constexpr (!reservation_fits) {
-                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
-            }
-
-            total += bytes;
-        }
-
-        base = ioj::memory::reserve_bytes(total);
-
-        ordinal = 0;
-        auto* start{base};
-        template for (auto& column : {columns...}) {
-            using T = std::remove_reference_t<decltype(*column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            column = std::launder(reinterpret_cast<T*>(start + padding));
-            start += column_extent<T>(padding, limit);
-        }
-    }
-
-    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, ... columns]{self};
-        auto const old_capacity{committed};
-        assert((required > old_capacity));
-        assert((required <= limit));
-
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        auto* cursor{base};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
-            auto const next{column_extent<T>(padding, required)};
-            if (next > previous) {
-                ioj::memory::commit_bytes(cursor + previous, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-            cursor += column_extent<T>(padding, limit);
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
-    }
-
-    std::byte* base_{nullptr};
-    std::uint32_t size_{0};
-    std::uint32_t capacity_{0};
-    std::uint32_t max_size_;
-    std::int32_t* xs_{nullptr};
-    std::int32_t* ys_{nullptr};
-    std::int32_t* zs_{nullptr};
-};
 struct EntityCellData {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto min_points() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, min_points_xs_, min_points_ys_, min_points_zs_};
-        }
-        auto max_points() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, max_points_xs_, max_points_ys_, max_points_zs_};
-        }
-        auto min_cells() const noexcept -> CellCoords::View<ReadOnly> {
-            return {size_, min_cells_xs_, min_cells_ys_, min_cells_zs_};
-        }
-        auto max_cells() const noexcept -> CellCoords::View<ReadOnly> {
-            return {size_, max_cells_xs_, max_cells_ys_, max_cells_zs_};
-        }
-        auto entity_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {entity_ids_, size_};
-        }
-
-        std::uint32_t size_;
-        Col<float>* min_points_xs_;
-        Col<float>* min_points_ys_;
-        Col<float>* min_points_zs_;
-        Col<float>* max_points_xs_;
-        Col<float>* max_points_ys_;
-        Col<float>* max_points_zs_;
-        Col<std::int32_t>* min_cells_xs_;
-        Col<std::int32_t>* min_cells_ys_;
-        Col<std::int32_t>* min_cells_zs_;
-        Col<std::int32_t>* max_cells_xs_;
-        Col<std::int32_t>* max_cells_ys_;
-        Col<std::int32_t>* max_cells_zs_;
-        Col<EntityId>* entity_ids_;
-    };
-
     explicit EntityCellData(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -408,23 +141,6 @@ struct EntityCellData {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto min_points(this auto& self) noexcept { return self.view().min_points(); }
-
-    auto max_points(this auto& self) noexcept { return self.view().max_points(); }
-
-    auto min_cells(this auto& self) noexcept { return self.view().min_cells(); }
-
-    auto max_cells(this auto& self) noexcept { return self.view().max_cells(); }
 
     auto min_points_xs() noexcept -> float* { return min_points_xs_; }
     auto min_points_xs() const noexcept -> float const* { return min_points_xs_; }
@@ -630,35 +346,6 @@ struct EntityCellData {
     EntityId* entity_ids_{nullptr};
 };
 struct WorldAabbs {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto min_points() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, min_points_xs_, min_points_ys_, min_points_zs_};
-        }
-        auto max_points() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, max_points_xs_, max_points_ys_, max_points_zs_};
-        }
-
-        std::uint32_t size_;
-        Col<float>* min_points_xs_;
-        Col<float>* min_points_ys_;
-        Col<float>* min_points_zs_;
-        Col<float>* max_points_xs_;
-        Col<float>* max_points_ys_;
-        Col<float>* max_points_zs_;
-    };
-
     explicit WorldAabbs(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -710,19 +397,6 @@ struct WorldAabbs {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto min_points(this auto& self) noexcept { return self.view().min_points(); }
-
-    auto max_points(this auto& self) noexcept { return self.view().max_points(); }
 
     auto min_points_xs() noexcept -> float* { return min_points_xs_; }
     auto min_points_xs() const noexcept -> float const* { return min_points_xs_; }

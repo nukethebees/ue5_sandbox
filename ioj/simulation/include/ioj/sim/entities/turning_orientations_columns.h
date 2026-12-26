@@ -4,7 +4,6 @@
 #pragma once
 
 #include "ioj/memory/virtual_region.h"
-#include "ioj/quaternion4fs.h"
 #include "ioj/require.h"
 #include "ioj/soa_column.h"
 
@@ -14,44 +13,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim {
 struct TurningOrientationsColumns {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto current() const noexcept -> Quaternion4fs::View<ReadOnly> {
-            return {size_, current_xs_, current_ys_, current_zs_, current_ws_};
-        }
-        auto desired() const noexcept -> Quaternion4fs::View<ReadOnly> {
-            return {size_, desired_xs_, desired_ys_, desired_zs_, desired_ws_};
-        }
-        auto fractions() const noexcept -> std::span<Col<float>> { return {fractions_, size_}; }
-
-        std::uint32_t size_;
-        Col<float>* current_xs_;
-        Col<float>* current_ys_;
-        Col<float>* current_zs_;
-        Col<float>* current_ws_;
-        Col<float>* desired_xs_;
-        Col<float>* desired_ys_;
-        Col<float>* desired_zs_;
-        Col<float>* desired_ws_;
-        Col<float>* fractions_;
-    };
-
     explicit TurningOrientationsColumns(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -103,19 +68,6 @@ struct TurningOrientationsColumns {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto current(this auto& self) noexcept { return self.view().current(); }
-
-    auto desired(this auto& self) noexcept { return self.view().desired(); }
 
     auto current_xs() noexcept -> float* { return current_xs_; }
     auto current_xs() const noexcept -> float const* { return current_xs_; }

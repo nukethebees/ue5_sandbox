@@ -8,7 +8,6 @@
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/fighters/fighter_navigation_types.h"
 #include "ioj/soa_column.h"
-#include "ioj/vectors3f.h"
 
 #include <algorithm>
 #include <cassert>
@@ -16,141 +15,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim {
 struct FighterEntityData {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto entity_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {entity_ids_, size_};
-        }
-        auto integral_biases() const noexcept -> std::span<Col<std::uint32_t>> {
-            return {integral_biases_, size_};
-        }
-        auto float_biases() const noexcept -> std::span<Col<float>> {
-            return {float_biases_, size_};
-        }
-        auto desired_move_locations() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_,
-                    desired_move_locations_xs_,
-                    desired_move_locations_ys_,
-                    desired_move_locations_zs_};
-        }
-        auto desired_aiming_directions() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_,
-                    desired_aiming_directions_xs_,
-                    desired_aiming_directions_ys_,
-                    desired_aiming_directions_zs_};
-        }
-        auto movement_directions() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {
-                size_, movement_directions_xs_, movement_directions_ys_, movement_directions_zs_};
-        }
-        auto move_distances() const noexcept -> std::span<Col<float>> {
-            return {move_distances_, size_};
-        }
-        auto navigation_update_countdowns_remaining_ticks() const noexcept
-            -> std::span<Col<std::int16_t>> {
-            return {navigation_update_countdowns_remaining_ticks_, size_};
-        }
-        auto navigation_update_countdowns_periods() const noexcept -> std::span<Col<std::int16_t>> {
-            return {navigation_update_countdowns_periods_, size_};
-        }
-        auto separation_steering() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {
-                size_, separation_steering_xs_, separation_steering_ys_, separation_steering_zs_};
-        }
-        auto navigation_risk_tiers() const noexcept
-            -> std::span<Col<fighters::NavigationRiskCode>> {
-            return {navigation_risk_tiers_, size_};
-        }
-        auto navigation_lower_risk_scan_counts() const noexcept
-            -> std::span<Col<fighters::NavigationScanCount>> {
-            return {navigation_lower_risk_scan_counts_, size_};
-        }
-        auto avoidance_choice_indices() const noexcept
-            -> std::span<Col<fighters::AvoidanceChoice>> {
-            return {avoidance_choice_indices_, size_};
-        }
-        auto avoidance_clear_scan_counts() const noexcept
-            -> std::span<Col<fighters::NavigationScanCount>> {
-            return {avoidance_clear_scan_counts_, size_};
-        }
-        auto attack_cooldowns() const noexcept -> std::span<Col<std::int16_t>> {
-            return {attack_cooldowns_, size_};
-        }
-        auto target_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {target_ids_, size_};
-        }
-        auto target_locations() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, target_locations_xs_, target_locations_ys_, target_locations_zs_};
-        }
-        auto target_velocities() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, target_velocities_xs_, target_velocities_ys_, target_velocities_zs_};
-        }
-        auto intercept_times() const noexcept -> std::span<Col<float>> {
-            return {intercept_times_, size_};
-        }
-        auto target_distance_sq() const noexcept -> std::span<Col<float>> {
-            return {target_distance_sq_, size_};
-        }
-        auto target_radii() const noexcept -> std::span<Col<float>> {
-            return {target_radii_, size_};
-        }
-        auto carrier_launched() const noexcept -> std::span<Col<std::uint8_t>> {
-            return {carrier_launched_, size_};
-        }
-
-        std::uint32_t size_;
-        Col<EntityId>* entity_ids_;
-        Col<std::uint32_t>* integral_biases_;
-        Col<float>* float_biases_;
-        Col<float>* desired_move_locations_xs_;
-        Col<float>* desired_move_locations_ys_;
-        Col<float>* desired_move_locations_zs_;
-        Col<float>* desired_aiming_directions_xs_;
-        Col<float>* desired_aiming_directions_ys_;
-        Col<float>* desired_aiming_directions_zs_;
-        Col<float>* movement_directions_xs_;
-        Col<float>* movement_directions_ys_;
-        Col<float>* movement_directions_zs_;
-        Col<float>* move_distances_;
-        Col<std::int16_t>* navigation_update_countdowns_remaining_ticks_;
-        Col<std::int16_t>* navigation_update_countdowns_periods_;
-        Col<float>* separation_steering_xs_;
-        Col<float>* separation_steering_ys_;
-        Col<float>* separation_steering_zs_;
-        Col<fighters::NavigationRiskCode>* navigation_risk_tiers_;
-        Col<fighters::NavigationScanCount>* navigation_lower_risk_scan_counts_;
-        Col<fighters::AvoidanceChoice>* avoidance_choice_indices_;
-        Col<fighters::NavigationScanCount>* avoidance_clear_scan_counts_;
-        Col<std::int16_t>* attack_cooldowns_;
-        Col<EntityId>* target_ids_;
-        Col<float>* target_locations_xs_;
-        Col<float>* target_locations_ys_;
-        Col<float>* target_locations_zs_;
-        Col<float>* target_velocities_xs_;
-        Col<float>* target_velocities_ys_;
-        Col<float>* target_velocities_zs_;
-        Col<float>* intercept_times_;
-        Col<float>* target_distance_sq_;
-        Col<float>* target_radii_;
-        Col<std::uint8_t>* carrier_launched_;
-    };
-
     explicit FighterEntityData(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -202,31 +70,6 @@ struct FighterEntityData {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto desired_move_locations(this auto& self) noexcept {
-        return self.view().desired_move_locations();
-    }
-
-    auto desired_aiming_directions(this auto& self) noexcept {
-        return self.view().desired_aiming_directions();
-    }
-
-    auto movement_directions(this auto& self) noexcept { return self.view().movement_directions(); }
-
-    auto separation_steering(this auto& self) noexcept { return self.view().separation_steering(); }
-
-    auto target_locations(this auto& self) noexcept { return self.view().target_locations(); }
-
-    auto target_velocities(this auto& self) noexcept { return self.view().target_velocities(); }
 
     auto entity_ids() noexcept -> EntityId* { return entity_ids_; }
     auto entity_ids() const noexcept -> EntityId const* { return entity_ids_; }

@@ -17,38 +17,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj {
 struct PhysicalButtonsRows {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto keys() const noexcept -> std::span<Col<PhysicalKey>> { return {keys_, size_}; }
-        auto modifiers() const noexcept -> std::span<Col<host::Modifiers>> {
-            return {modifiers_, size_};
-        }
-        auto states() const noexcept -> std::span<Col<ButtonState>> { return {states_, size_}; }
-        auto repeats() const noexcept -> std::span<Col<bool>> { return {repeats_, size_}; }
-
-        std::uint32_t size_;
-        Col<PhysicalKey>* keys_;
-        Col<host::Modifiers>* modifiers_;
-        Col<ButtonState>* states_;
-        Col<bool>* repeats_;
-    };
-
     explicit PhysicalButtonsRows(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -100,15 +72,6 @@ struct PhysicalButtonsRows {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto keys() noexcept -> PhysicalKey* { return keys_; }
     auto keys() const noexcept -> PhysicalKey const* { return keys_; }
@@ -243,31 +206,6 @@ struct PhysicalButtonsRows {
     bool* repeats_{nullptr};
 };
 struct PhysicalPointerButtonsRows {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto positions() const noexcept -> std::span<Col<Vector2f>> { return {positions_, size_}; }
-        auto keys() const noexcept -> std::span<Col<PhysicalKey>> { return {keys_, size_}; }
-        auto states() const noexcept -> std::span<Col<ButtonState>> { return {states_, size_}; }
-        auto clicks() const noexcept -> std::span<Col<std::uint8_t>> { return {clicks_, size_}; }
-
-        std::uint32_t size_;
-        Col<Vector2f>* positions_;
-        Col<PhysicalKey>* keys_;
-        Col<ButtonState>* states_;
-        Col<std::uint8_t>* clicks_;
-    };
-
     explicit PhysicalPointerButtonsRows(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -319,15 +257,6 @@ struct PhysicalPointerButtonsRows {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto positions() noexcept -> Vector2f* { return positions_; }
     auto positions() const noexcept -> Vector2f const* { return positions_; }
@@ -462,27 +391,6 @@ struct PhysicalPointerButtonsRows {
     std::uint8_t* clicks_{nullptr};
 };
 struct PhysicalAxesRows {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto keys() const noexcept -> std::span<Col<PhysicalKey>> { return {keys_, size_}; }
-        auto positions() const noexcept -> std::span<Col<float>> { return {positions_, size_}; }
-
-        std::uint32_t size_;
-        Col<PhysicalKey>* keys_;
-        Col<float>* positions_;
-    };
-
     explicit PhysicalAxesRows(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -534,15 +442,6 @@ struct PhysicalAxesRows {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto keys() noexcept -> PhysicalKey* { return keys_; }
     auto keys() const noexcept -> PhysicalKey const* { return keys_; }
@@ -659,27 +558,6 @@ struct PhysicalAxesRows {
     float* positions_{nullptr};
 };
 struct PhysicalMotionsRows {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto positions() const noexcept -> std::span<Col<Vector2f>> { return {positions_, size_}; }
-        auto deltas() const noexcept -> std::span<Col<Vector2f>> { return {deltas_, size_}; }
-
-        std::uint32_t size_;
-        Col<Vector2f>* positions_;
-        Col<Vector2f>* deltas_;
-    };
-
     explicit PhysicalMotionsRows(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -731,15 +609,6 @@ struct PhysicalMotionsRows {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto positions() noexcept -> Vector2f* { return positions_; }
     auto positions() const noexcept -> Vector2f const* { return positions_; }
@@ -855,27 +724,6 @@ struct PhysicalMotionsRows {
     Vector2f* deltas_{nullptr};
 };
 struct PhysicalWheelsRows {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto positions() const noexcept -> std::span<Col<Vector2f>> { return {positions_, size_}; }
-        auto steps() const noexcept -> std::span<Col<float>> { return {steps_, size_}; }
-
-        std::uint32_t size_;
-        Col<Vector2f>* positions_;
-        Col<float>* steps_;
-    };
-
     explicit PhysicalWheelsRows(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -927,15 +775,6 @@ struct PhysicalWheelsRows {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto positions() noexcept -> Vector2f* { return positions_; }
     auto positions() const noexcept -> Vector2f const* { return positions_; }

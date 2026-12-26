@@ -4,12 +4,10 @@
 #pragma once
 
 #include "ioj/memory/virtual_region.h"
-#include "ioj/quaternion4fs.h"
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/lasers/laser_source.h"
 #include "ioj/soa_column.h"
-#include "ioj/vectors3f.h"
 
 #include <algorithm>
 #include <cassert>
@@ -17,61 +15,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim::lasers {
 struct LaserSpawnRequests {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto locations() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, locations_xs_, locations_ys_, locations_zs_};
-        }
-        auto rotations() const noexcept -> Quaternion4fs::View<ReadOnly> {
-            return {size_, rotations_xs_, rotations_ys_, rotations_zs_, rotations_ws_};
-        }
-        auto base_velocities() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, base_velocities_xs_, base_velocities_ys_, base_velocities_zs_};
-        }
-        auto damages() const noexcept -> std::span<Col<std::int32_t>> { return {damages_, size_}; }
-        auto speeds() const noexcept -> std::span<Col<float>> { return {speeds_, size_}; }
-        auto max_distances() const noexcept -> std::span<Col<float>> {
-            return {max_distances_, size_};
-        }
-        auto instigator_ids() const noexcept -> std::span<Col<EntityId>> {
-            return {instigator_ids_, size_};
-        }
-        auto sources() const noexcept -> std::span<Col<LaserSource>> { return {sources_, size_}; }
-
-        std::uint32_t size_;
-        Col<float>* locations_xs_;
-        Col<float>* locations_ys_;
-        Col<float>* locations_zs_;
-        Col<float>* rotations_xs_;
-        Col<float>* rotations_ys_;
-        Col<float>* rotations_zs_;
-        Col<float>* rotations_ws_;
-        Col<float>* base_velocities_xs_;
-        Col<float>* base_velocities_ys_;
-        Col<float>* base_velocities_zs_;
-        Col<std::int32_t>* damages_;
-        Col<float>* speeds_;
-        Col<float>* max_distances_;
-        Col<EntityId>* instigator_ids_;
-        Col<LaserSource>* sources_;
-    };
-
     explicit LaserSpawnRequests(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -123,21 +70,6 @@ struct LaserSpawnRequests {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto locations(this auto& self) noexcept { return self.view().locations(); }
-
-    auto rotations(this auto& self) noexcept { return self.view().rotations(); }
-
-    auto base_velocities(this auto& self) noexcept { return self.view().base_velocities(); }
 
     auto locations_xs() noexcept -> float* { return locations_xs_; }
     auto locations_xs() const noexcept -> float const* { return locations_xs_; }

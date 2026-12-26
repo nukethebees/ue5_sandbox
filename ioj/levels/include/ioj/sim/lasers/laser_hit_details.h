@@ -7,7 +7,6 @@
 #include "ioj/require.h"
 #include "ioj/sim/lasers/laser_source.h"
 #include "ioj/soa_column.h"
-#include "ioj/vectors3f.h"
 
 #include <algorithm>
 #include <cassert>
@@ -15,43 +14,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj::sim {
 struct LaserHitDetails {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto locations() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {size_, locations_xs_, locations_ys_, locations_zs_};
-        }
-        auto emission_directions() const noexcept -> Vectors3f::View<ReadOnly> {
-            return {
-                size_, emission_directions_xs_, emission_directions_ys_, emission_directions_zs_};
-        }
-        auto sources() const noexcept -> std::span<Col<LaserSource>> { return {sources_, size_}; }
-
-        std::uint32_t size_;
-        Col<float>* locations_xs_;
-        Col<float>* locations_ys_;
-        Col<float>* locations_zs_;
-        Col<float>* emission_directions_xs_;
-        Col<float>* emission_directions_ys_;
-        Col<float>* emission_directions_zs_;
-        Col<LaserSource>* sources_;
-    };
-
     explicit LaserHitDetails(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -103,19 +69,6 @@ struct LaserHitDetails {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
-
-    auto locations(this auto& self) noexcept { return self.view().locations(); }
-
-    auto emission_directions(this auto& self) noexcept { return self.view().emission_directions(); }
 
     auto locations_xs() noexcept -> float* { return locations_xs_; }
     auto locations_xs() const noexcept -> float const* { return locations_xs_; }

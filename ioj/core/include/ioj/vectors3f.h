@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/math_types.h"
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
 #include "ioj/soa_column.h"
@@ -14,48 +13,10 @@
 #include <cstdint>
 #include <limits>
 #include <new>
-#include <span>
 #include <type_traits>
 #include <utility>
 namespace ioj {
 struct Vectors3f {
-    template <bool ReadOnly>
-    struct View {
-        template <typename T>
-        using Col = std::conditional_t<ReadOnly, T const, T>;
-
-        auto operator[](std::uint32_t index) const noexcept -> Vector3f {
-            assert((index < size_));
-            return Vector3f{xs_[index], ys_[index], zs_[index]};
-        }
-
-        auto set(std::uint32_t index, Vector3f value) const noexcept -> void
-            requires (!ReadOnly)
-        {
-            assert((index < size_));
-            xs_[index] = value.x();
-            ys_[index] = value.y();
-            zs_[index] = value.z();
-        }
-
-        auto size() const noexcept -> std::uint32_t { return size_; }
-
-        auto slice(std::uint32_t first, std::uint32_t count) const noexcept -> View {
-            assert((first <= size_ && count <= size_ - first));
-            auto const& [rows, ... columns]{*this};
-            return {count, (columns + first)...};
-        }
-
-        auto xs() const noexcept -> std::span<Col<float>> { return {xs_, size_}; }
-        auto ys() const noexcept -> std::span<Col<float>> { return {ys_, size_}; }
-        auto zs() const noexcept -> std::span<Col<float>> { return {zs_, size_}; }
-
-        std::uint32_t size_;
-        Col<float>* xs_;
-        Col<float>* ys_;
-        Col<float>* zs_;
-    };
-
     explicit Vectors3f(std::uint32_t max_size) noexcept
         : max_size_{max_size} {
         initialise_storage();
@@ -107,15 +68,6 @@ struct Vectors3f {
     }
 
     void reset() noexcept { size_ = 0; }
-
-    auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, ... columns]{self};
-        return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
-    }
-
-    auto slice(this auto& self, std::uint32_t first, std::uint32_t count) noexcept {
-        return self.view().slice(first, count);
-    }
 
     auto xs() noexcept -> float* { return xs_; }
     auto xs() const noexcept -> float const* { return xs_; }
