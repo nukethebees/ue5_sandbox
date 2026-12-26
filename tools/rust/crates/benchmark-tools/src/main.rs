@@ -1,6 +1,5 @@
 mod cli;
 mod compare;
-mod frame_revision;
 mod gpu;
 mod ismc;
 mod ioj;
@@ -33,12 +32,6 @@ fn dispatch_benchmark_command(args: &[String]) -> Result<()> {
             Ok(())
         }
         Command::FighterSimulation(options) => ioj::run_fighter_benchmark(&root()?, &options),
-        Command::FrameMemoryLevel(options) => {
-            ioj::run_frame_memory_benchmark(&root()?, &options)
-        }
-        Command::FrameMemoryRevisionAb(options) => {
-            frame_revision::run_frame_memory_comparison(&root()?, &options, &args[1..])
-        }
         Command::GpuStarfield(options) => gpu::run_starfield_benchmark(&root()?, &options),
         Command::SandboxIsmc(options) => {
             ismc::run_ismc_benchmark(&root()?, &options, &args[1..], false)

@@ -1,4 +1,4 @@
-use crate::cli::{FighterOptions, FrameMemoryOptions, SimulationOptions};
+use crate::cli::{FighterOptions, SimulationOptions};
 use crate::revision::{self, Revisions};
 use crate::support::*;
 use serde_json::Value;
@@ -38,17 +38,13 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
         }
     }
     run_process_inherited(target, "cmake", &["--preset", "ioj-benchmark"])?;
-    run_process_inherited(
-        target,
-        "cmake",
-        &["--build", "--preset", "frame-memory-level-benchmark"],
-    )
+    run_process_inherited(target, "cmake", &["--build", "--preset", "ioj-headless"])
 }
 
 pub fn run_simulation_benchmark(root: &Path, args: &SimulationOptions) -> Result<String> {
     let build = args.build_preset.as_str();
     let configure = match build {
-        "ioj-headless" | "frame-memory-level-benchmark" => "ioj-benchmark",
+        "ioj-headless" => "ioj-benchmark",
         _ => build,
     };
     if !args.skip_build {
@@ -228,12 +224,11 @@ fn write_fighter_reports(output: &Path, results: &[Value]) -> Result<()> {
 }
 
 pub fn validate_simulation_result(value: &Value, ticks: u64, speed: u32) -> Result<()> {
-    if value["schema_version"] != 3
+    if value["schema_version"] != 4
         || value["workload"]["requested_ticks"] != ticks
         || value["workload"]["completed_ticks"] != ticks
         || value["workload"]["measured_ticks"] != ticks
         || value["workload"]["game_speed"] != speed
-        || value["memory"]["frame_overflow_count"] != 0
     {
         return Err("Unsupported or incomplete ioj benchmark result.".into());
     }
@@ -275,45 +270,6 @@ pub fn validate_fighter_result(result: &Value, ticks: u64, caps: &mut HashSet<u3
         return Err(format!("Duplicate fighter population {cap}.").into());
     }
     Ok(cap)
-}
-
-pub fn run_frame_memory_benchmark(root: &Path, parsed: &FrameMemoryOptions) -> Result<()> {
-    let mut command = frame_memory_options(root, parsed.seconds);
-    command.skip_build = parsed.skip_build;
-    let result = single_result(&run_simulation_benchmark(root, &command)?)?;
-    validate_frame_memory_result(&result)?;
-    println!("{result}");
-    Ok(())
-}
-
-pub fn frame_memory_options(root: &Path, seconds: f64) -> SimulationOptions {
-    SimulationOptions {
-        level: root.join("LevelScripts/Batch_benchmark/Batch_benchmark.scm"),
-        seconds,
-        game_speed: 100,
-        build_preset: "frame-memory-level-benchmark".into(),
-        fighter_stress: false,
-        warmup_seconds: 5.0,
-        saturation_timeout_seconds: 60.0,
-        skip_build: false,
-    }
-}
-
-pub fn validate_frame_memory_result(result: &Value) -> Result<()> {
-    let requested = result["workload"]["requested_ticks"]
-        .as_u64()
-        .ok_or("Missing requested_ticks")?;
-    if result["level"]["id"] != "batch-benchmark"
-        || result["workload"]["completed_ticks"].as_u64() != Some(requested)
-        || result["workload"]["game_speed"].as_u64() != Some(100)
-        || result["workload"]["advance_calls"].as_u64() != Some(requested)
-        || result["memory"]["frame_overflow_count"].as_u64() != Some(0)
-        || read_finite_number(result, "/memory/frame_peak_claimed_bytes")? <= 0.0
-        || read_finite_number(result, "/final_state/peak_fighters")? <= 0.0
-    {
-        return Err("Frame-memory benchmark validation failed.".into());
-    }
-    Ok(())
 }
 
 #[cfg(test)]

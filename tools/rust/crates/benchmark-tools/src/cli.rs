@@ -17,10 +17,6 @@ pub enum Command {
     IojSimulation(SimulationOptions),
     /// Measure stable fighter populations and generate charts.
     FighterSimulation(FighterOptions),
-    /// Measure frame memory for the batch scenario.
-    FrameMemoryLevel(FrameMemoryOptions),
-    /// Compare frame memory across revisions.
-    FrameMemoryRevisionAb(FrameComparisonOptions),
     /// Compare ioj simulation timings across revisions.
     #[command(
         after_help = "Results: raw JSON per process, captures.json, comparison.json/.csv/.md, SVG plots, source.diff."
@@ -114,36 +110,6 @@ pub struct FighterOptions {
     pub output_dir: Option<PathBuf>,
     #[arg(long)]
     pub skip_build: bool,
-}
-
-#[derive(Args)]
-pub struct FrameMemoryOptions {
-    #[arg(long, default_value_t = 20.0, value_parser = finite(0.1, 86400.0))]
-    pub seconds: f64,
-    #[arg(long)]
-    pub skip_build: bool,
-}
-
-#[derive(Args)]
-pub struct FrameComparisonOptions {
-    #[arg(long, default_value_t = 5, value_parser = clap::value_parser!(u32).range(1..=100))]
-    pub iterations: u32,
-    #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(u32).range(0..=10))]
-    pub warmup_iterations: u32,
-    #[arg(long, default_value = "HEAD")]
-    pub baseline: String,
-    #[arg(long, default_value = ".local/benchmarks/frame-memory-revision-ab")]
-    pub output_dir: PathBuf,
-    #[arg(long)]
-    pub baseline_worktree: Option<String>,
-    #[arg(long, requires = "baseline_worktree")]
-    pub skip_build: bool,
-    #[arg(long, conflicts_with = "validate_only")]
-    pub prepare_only: bool,
-    #[arg(long)]
-    pub validate_only: bool,
-    #[arg(long)]
-    pub keep_baseline_worktree: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]

@@ -399,10 +399,7 @@ pub fn write_ismc_comparison_reports(
     plan: &Plan,
     captures: &[Capture],
 ) -> Result<bool> {
-    let request = plan
-        .ismc
-        .as_ref()
-        .ok_or("Comparison plan has no SandboxISMC workload.")?;
+    let request = &plan.ismc;
     let mut actual: Vec<_> = captures.iter().map(|c| c.repetition.clone()).collect();
     let mut expected = plan.sequence.clone();
     actual.sort_by_key(|r| r.sequence);

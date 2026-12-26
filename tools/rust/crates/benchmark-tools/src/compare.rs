@@ -131,7 +131,6 @@ impl IojBenchmarkConfig {
 fn read_case_conditions(value: &Value, case: &str) -> Result<Conditions> {
     let mut conditions = Conditions::new();
 
-    // Exclude timings and allocation sizes; preserve workload and execution conditions.
     for pointer in [
         "/schema_version",
         "/level/id",

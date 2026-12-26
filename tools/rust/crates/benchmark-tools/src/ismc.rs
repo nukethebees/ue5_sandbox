@@ -180,7 +180,7 @@ pub struct Plan {
     pub candidate: Source,
     pub baseline: Source,
     pub sequence: Vec<Repetition>,
-    pub ismc: Option<Request>,
+    pub ismc: Request,
     pub validation_only: bool,
 }
 
@@ -263,10 +263,7 @@ fn prepare_shader_cache(
 }
 
 fn collect_measurement_captures(plan: &Plan, timeout_seconds: u32) -> Result<Vec<Capture>> {
-    let request = plan
-        .ismc
-        .as_ref()
-        .ok_or("SandboxISMC plan has no workload.")?;
+    let request = &plan.ismc;
     let mut captures = Vec::new();
     for repetition in &plan.sequence {
         let source = if repetition.side == "baseline" {
@@ -484,7 +481,7 @@ pub fn run_ismc_benchmark(
                 candidate,
                 baseline,
                 sequence,
-                ismc: Some(settings),
+                ismc: settings,
                 validation_only: validate,
             };
             for name in ["sequence.json", "measurement-plan.json"] {
