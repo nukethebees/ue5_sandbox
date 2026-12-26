@@ -7,10 +7,6 @@
 #include <memory_resource>
 #include <vector>
 
-namespace ioj {
-class FrameMemoryResource;
-}
-
 namespace ioj::sim {
 class DamageQueue;
 struct EntityTables;
@@ -33,7 +29,7 @@ struct ActionInputs {
     DamageQueue& damage_queue;
     SpatialQueryManager const& spatial_query_manager;
     EntityTables const& tables;
-    FrameMemoryResource& scratch_resource;
+    std::pmr::memory_resource& scratch_resource;
     std::pmr::vector<LaserIndex>& pending_removals;
 };
 

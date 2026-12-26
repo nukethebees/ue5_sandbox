@@ -186,7 +186,7 @@ void Sim::think(ThinkingInputs const inputs) {
     assert(is_lookup_allowed(inputs.clock));
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::think");
-    perform_search(inputs);
+    perform_search(inputs.tables, inputs.spatial_query_manager);
     refresh_target_data(inputs);
 }
 void Sim::refresh_target_data(ThinkingInputs const inputs) {
@@ -236,7 +236,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 /* **************************************** */
 // Searching
 /* **************************************** */
-void Sim::perform_search(ThinkingInputs const inputs) {
+void Sim::perform_search(EntityTables const& tables, SpatialQueryManager const& spatial_queries) {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::perform_search");
 
     auto const n_turrets{num_instances()};
@@ -247,14 +247,16 @@ void Sim::perform_search(ThinkingInputs const inputs) {
     auto const radius{config_.detection_radius};
 
     parallel_for(n_turrets,
-                 [this, radius, inputs](std::uint32_t const begin, std::uint32_t const end) {
-                     perform_search_on_slice(begin, end, radius, inputs);
+                 [this, radius, &tables, &spatial_queries](std::uint32_t const begin,
+                                                           std::uint32_t const end) {
+                     perform_search_on_slice(begin, end, radius, tables, spatial_queries);
                  });
 }
 void Sim::perform_search_on_slice(std::uint32_t const begin,
                                   std::uint32_t const end,
                                   float const radius,
-                                  ThinkingInputs const inputs) {
+                                  EntityTables const& tables,
+                                  SpatialQueryManager const& spatial_queries) {
     constexpr std::size_t max_candidates{128};
     std::array<float, max_candidates> candidate_xs;
     std::array<float, max_candidates> candidate_ys;
@@ -276,10 +278,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         {entities_.target_refresh_countdowns_remaining_ticks(), count},
         {entities_.target_refresh_countdowns_periods(), count}};
     auto const current_targets{entities_.target_ids()};
-    auto const locations{inputs.tables.locations(EntityType::Turret)};
-    auto const spatial_rows{inputs.tables.rows(EntityType::Turret)};
-    auto const rows{inputs.tables.rows()};
-    auto const teams{inputs.tables.teams().values(EntityType::Turret)};
+    auto const locations{tables.locations(EntityType::Turret)};
+    auto const spatial_rows{tables.rows(EntityType::Turret)};
+    auto const rows{tables.rows()};
+    auto const teams{tables.teams().values(EntityType::Turret)};
     auto const ids{entities_.entity_ids()};
     auto const fire_point_locations{sim::fire_point_locations(entities_)};
     auto const integral_biases{entities_.integral_biases()};
@@ -298,8 +300,8 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const turret_location{locations[spatial_rows[ids[i].index()]]};
             auto const this_team{teams[ids[i].index()]};
 
-            auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                inputs.tables, turret_location, this_team, radius, target_capacity)};
+            auto const target_count{spatial_queries.collect_non_team_entities_in_range(
+                tables, turret_location, this_team, radius, target_capacity)};
             if (target_count == 0) {
                 continue;
             }
@@ -330,10 +332,9 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                 start_locations.set(candidate, fire_point);
             }
 
-            gather_motion(
-                inputs.tables, group_entity_ids(target_ids, sorted, order), candidate_locations);
+            gather_motion(tables, group_entity_ids(target_ids, sorted, order), candidate_locations);
 
-            inputs.spatial_query_manager.trace_closest_lines(
+            spatial_queries.trace_closest_lines(
                 nullptr, trace_starts, trace_ends, hit_locations, hit_ids);
 
             auto const target_offset{static_cast<std::uint32_t>(integral_biases[i] % target_count)};
