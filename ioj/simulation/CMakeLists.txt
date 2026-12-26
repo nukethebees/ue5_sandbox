@@ -15,7 +15,6 @@ set(simulation_exception_sources
   src/damage_queue.cpp
   src/batch_operations.cpp
   src/combat_statistics.cpp
-  src/levels/level_memory_manager.cpp
   src/levels/level_read_access.cpp
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
@@ -34,7 +33,6 @@ set(simulation_exception_sources
   src/levels/level_spawn_manager.cpp
   src/levels/simulation_settings.cpp
   src/levels/level_simulation_builder.cpp
-  src/memory/game_memory.cpp
   src/player/sim.cpp
   src/turrets/sim.cpp
   src/types_check.cpp

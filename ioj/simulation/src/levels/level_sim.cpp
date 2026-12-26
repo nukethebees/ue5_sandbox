@@ -42,47 +42,42 @@ LevelSim::LevelSim(LevelSimInitData&& data,
                    std::optional<LevelResult>& tick_zero_end_result,
                    std::uint32_t const worker_count)
     : clock_{data.clock_settings}
-    , memory_manager_{memory}
     , tick_scratch_{worker_count}
     , phase_scratch_{worker_count}
-    , frame_events_{memory_manager_.level_memory()}
-    , explosions_{memory_manager_.level_memory()}
-    , missiles_{memory_manager_.level_memory(),
+    , frame_events_{memory}
+    , explosions_{memory}
+    , missiles_{memory,
                 static_cast<std::uint32_t>(data.entity_limits.missiles.get()),
                 data.missiles,
                 clock_}
-    , mines_{memory_manager_.level_memory()}
-    , entity_tables_{memory_manager_.level_memory(), data.entity_limits}
-    , spatial_queries_{data.collision.grid_spec,
-                       data.collision.entity_bounds,
-                       memory_manager_.level_memory()}
+    , mines_{memory}
+    , entity_tables_{memory, data.entity_limits}
+    , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
     , lasers_simulation_{static_cast<std::uint32_t>(data.entity_limits.fighters.get()) +
                          static_cast<std::uint32_t>(data.entity_limits.turrets.get()) + 2}
-    , fighters_simulation_{memory_manager_.level_memory(),
-                           static_cast<std::uint32_t>(data.entity_limits.fighters.get())}
-    , capital_ships_simulation_{memory_manager_.level_memory(),
+    , fighters_simulation_{memory, static_cast<std::uint32_t>(data.entity_limits.fighters.get())}
+    , capital_ships_simulation_{memory,
                                 static_cast<std::uint32_t>(data.entity_limits.capital_ships.get())}
-    , turrets_simulation_{memory_manager_.level_memory(),
-                          static_cast<std::uint32_t>(data.entity_limits.turrets.get())}
-    , task_manager_{memory_manager_.level_memory()}
-    , conditions_{memory_manager_.level_memory()}
-    , timers_{memory_manager_.level_memory()}
+    , turrets_simulation_{memory, static_cast<std::uint32_t>(data.entity_limits.turrets.get())}
+    , task_manager_{memory}
+    , conditions_{memory}
+    , timers_{memory}
     , level_metadata_{std::move(data.level_metadata)}
-    , event_manager_{memory_manager_.level_memory()}
+    , event_manager_{memory}
     , spawn_manager_{
           data.fighter_launch_points,
           data.column_launch_count,
           data.fighters.max_live_auto_spawned_fighters.get(),
           data.participating_team_count,
           data.fighters.avoidance_clearance_buffer,
-          memory_manager_.level_memory(),
+          memory,
       } {
     conditions_ = std::move(data.conditions);
     timers_ = std::move(data.timers);
     event_manager_ = std::move(data.level_events);
 
-    initialise_subsystems(data);
+    initialise_subsystems(data, memory);
 
     spawn_manager_.initialise(event_manager_.spawn_count() +
                               static_cast<std::uint32_t>(player_ship_simulation_.has_value()));
@@ -148,9 +143,10 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
             fighters_simulation_,
             {entity_tables_, clock_, entity_ledger_, task_manager_}};
 }
-void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
+void LevelSim::initialise_subsystems(LevelSimInitData const& data,
+                                     std::pmr::memory_resource& memory) {
     if (data.player) {
-        auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
+        auto& simulation{player_ship_simulation_.emplace(memory)};
         player::InitialisationInterface{simulation}.initialise(
             *data.player, entity_ledger_, entity_tables_, clock_, data.missiles.fire_cooldown);
     }

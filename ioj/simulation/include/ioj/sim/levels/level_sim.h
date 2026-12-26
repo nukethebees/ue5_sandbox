@@ -13,7 +13,6 @@
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/level_event_manager.h>
-#include <ioj/sim/levels/level_memory_manager.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -133,7 +132,7 @@ struct LevelSim {
              std::uint32_t worker_count);
 
     auto level_spawn_context() -> LevelSpawnContext;
-    void initialise_subsystems(LevelSimInitData const& data);
+    void initialise_subsystems(LevelSimInitData const& data, std::pmr::memory_resource& memory);
 
     /* **************************************** */
     // Tick phases
@@ -147,7 +146,6 @@ struct LevelSim {
     TeamArray<TeamPoints> points_{};
     SimClock clock_;
 
-    LevelMemoryManager memory_manager_;
     memory::ScratchMemory tick_scratch_;
     memory::ScratchMemory phase_scratch_;
     SimulationFrameEvents frame_events_;
