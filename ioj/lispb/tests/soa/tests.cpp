@@ -64,6 +64,10 @@ void expect_vector(float const* x, float const* y, float const* z, float first) 
 TEST(Soa, InsertsDistinctNestedGroupsAtTheSharedRowOffset) {
     SingleRows rows;
     rows.reserve(3);
+    ASSERT_EQ(rows.capacity(), 16'288u);
+    auto* const values{rows.values()};
+    auto* const velocities_zs{rows.velocities_zs()};
+
     rows.unchecked_add_uninitialised(1);
     rows.values()[0] = 42;
     auto const first{rows.unchecked_add_uninitialised(2)};
@@ -93,6 +97,23 @@ TEST(Soa, InsertsDistinctNestedGroupsAtTheSharedRowOffset) {
     expect_vector(
         read_only.velocities_xs(2), read_only.velocities_ys(2), read_only.velocities_zs(2), 21);
     expect_vector(rows.positions_xs(2), rows.positions_ys(2), rows.positions_zs(2), 11);
+
+    rows.reserve(16'289);
+    ASSERT_EQ(rows.capacity(), 32'672u);
+    ASSERT_EQ(rows.size(), 3u);
+    ASSERT_EQ(rows.values(), values);
+    ASSERT_EQ(rows.velocities_zs(), velocities_zs);
+    EXPECT_EQ(values[0], 42);
+    EXPECT_EQ(velocities_zs[2], 23.0f);
+
+    ASSERT_EQ(rows.unchecked_add_uninitialised(rows.capacity() - rows.size()), 3u);
+    auto const last{rows.size() - 1};
+    values[last] = 99;
+    set_vector(rows.positions_xs(last), rows.positions_ys(last), rows.positions_zs(last), 30);
+    set_vector(rows.velocities_xs(last), rows.velocities_ys(last), rows.velocities_zs(last), 40);
+    EXPECT_EQ(*read_only.values(last), 99);
+    expect_vector(rows.positions_xs(last), rows.positions_ys(last), rows.positions_zs(last), 30);
+    expect_vector(rows.velocities_xs(last), rows.velocities_ys(last), rows.velocities_zs(last), 40);
 }
 
 TEST(Soa, StoresOddSizedAndOveralignedElements) {
@@ -155,8 +176,8 @@ TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
     constexpr Step steps[]{{1'015, 2'038},
                            {2'039, 2'042},
                            {21'802, 21'802},
-                           {21'803, 21'824},
-                           {22'500, 22'518},
+                           {21'803, 22'518},
+                           {22'519, 22'522},
                            {66'000, 66'550}};
     for (auto const step : steps) {
         auto const previous{rows.size()};

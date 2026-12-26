@@ -319,8 +319,6 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "column-reservation",
                         "column-stride",
                         "reservation-size",
-                        "commit-column",
-                        "column-extent",
                         "initialise-storage",
                         "take-storage",
                         "unchecked-add-uninitialised",
@@ -346,6 +344,7 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
         (table child (column rows bool) (column growth-rows bool))
         (table class (column resolve bool) (column validate bool) (column sort bool)
                      (column column-count bool) (column capacity-blocks bool) (column growth child)
+                     (column commit-column bool) (column column-extent bool)
                      (column column-padding bool) (column max-padding bool) (column max-bytes bool)
                      (column max-rows bool) (column reservation-fits bool)
                      (column append bool) (column append-view bool) (column append-rows bool)
