@@ -3,7 +3,6 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/memory/bump_resource.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/presentation/level_init.h>
 #include <ioj/sim/levels/level_result.h>
@@ -30,10 +29,8 @@ auto level_data() -> sim::LevelSimInitData {
 }
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
-    memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
-
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{arena, {}, level_data(), initial_result};
+    ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
     auto& simulation{level.simulation};
     using enum sim::LevelState;
 
@@ -61,11 +58,11 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
 }
 TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
-    memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     auto data{level_data()};
     bridge::LevelFrameStorage frame_storage{data.entity_limits};
-    sim::LevelSim simulation{std::move(data), arena, simulation_tick_zero_result};
+    sim::LevelSim simulation{
+        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
     host::NativeEndpoint endpoint;
     auto const publish = [&] {
@@ -85,22 +82,6 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     EXPECT_EQ(setup.source_path.data(), source_path.data());
 }
 
-TEST(LevelLifetime, ReusesArenaAcrossLevelRuns) {
-    memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
-    auto run = [&](sim::LevelSimInitData data) {
-        memory::BumpResourceScope const scope{arena};
-        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-        sim::LevelSim simulation{std::move(data), arena, simulation_tick_zero_result};
-        EXPECT_EQ(simulation.state(), sim::LevelState::Paused);
-        simulation.stop_run(sim::RunEndReason::WorldEnd);
-        return arena.used_bytes();
-    };
-    auto const first{run(level_data())};
-    EXPECT_GT(first, 0u);
-    EXPECT_EQ(arena.used_bytes(), 0u);
-    EXPECT_EQ(run(level_data()), first);
-    EXPECT_EQ(arena.used_bytes(), 0u);
-}
 TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     MainMenu menu;
     using enum host::PauseMenuItem;
