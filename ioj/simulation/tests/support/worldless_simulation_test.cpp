@@ -32,7 +32,6 @@ auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData 
     data.turret_fire_point_offset = fixture.data.turret_fire_point_offset;
     data.collision.entity_bounds = fixture.data.collision.entity_bounds;
     data.collision.grid_spec = fixture.data.collision.grid_spec;
-    data.tick_memory_capacity_bytes = fixture.data.tick_memory_capacity_bytes;
     return data;
 }
 auto make_player_spawn(SimulationFixture const& fixture, Transform3f transform)

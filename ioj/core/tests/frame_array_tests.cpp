@@ -1,5 +1,4 @@
 #include <ioj/frame_array.h>
-#include <ioj/frame_memory_resource.h>
 #include <ioj/testing/move_only_value.h>
 
 #include <gtest/gtest.h>
@@ -512,24 +511,6 @@ TEST(IojCoreFrameArray, ForwardsExplicitElementResourcesWithoutAllocatorInjectio
     }
     EXPECT_EQ(storage_resource.outstanding, 0);
     EXPECT_EQ(element_resource.outstanding, 0);
-}
-
-TEST(IojCoreFrameArray, BalancesFrameResourceAllocationsAfterGrowthAndFailure) {
-    ioj::FrameMemoryResource resource{4096};
-    ThrowingValue::constructions_before_throw = -1;
-    {
-        ioj::FrameArray<ThrowingValue> values{&resource};
-        values.emplace(42);
-        values.reserve(2);
-        values.emplace(17);
-        ThrowingValue::constructions_before_throw = 1;
-        EXPECT_THROW(values.set_num(5), std::runtime_error);
-        ThrowingValue::constructions_before_throw = -1;
-        values.emplace(99);
-        EXPECT_EQ(values[0].value, 42);
-    }
-    EXPECT_EQ(ThrowingValue::live_count, 0);
-    EXPECT_TRUE(resource.try_reclaim());
 }
 }
 

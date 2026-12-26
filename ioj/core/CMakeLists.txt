@@ -56,7 +56,6 @@ target_sources(ioj-core-tests
   PRIVATE
     tests/constrained_value_tests.cpp
     tests/frame_array_tests.cpp
-    tests/frame_memory_resource_tests.cpp
     tests/bump_resource_tests.cpp
     tests/virtual_region_tests.cpp
     tests/page_allocator_tests.cpp

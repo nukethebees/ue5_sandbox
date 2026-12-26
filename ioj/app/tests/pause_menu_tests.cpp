@@ -25,7 +25,7 @@ auto level_data() -> sim::LevelSimInitData {
     for (auto type : EnumTraits<sim::EntityType>::values) {
         data.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
     }
-    data.tick_memory_capacity_bytes = 65536;
+
     return data;
 }
 }
