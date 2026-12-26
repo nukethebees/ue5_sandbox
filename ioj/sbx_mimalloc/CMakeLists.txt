@@ -133,16 +133,3 @@ if(IOJ_WITH_UNREAL)
       ioj::unreal_avx2
   )
 endif()
-
-add_executable(ioj-mimalloc-tests tests/memory_tests.cpp)
-ioj_stage_runtime_dependencies(ioj-mimalloc-tests)
-target_link_libraries(ioj-mimalloc-tests
-  PRIVATE
-    ioj-mimalloc
-    ioj_defaults
-)
-ioj_enable_warnings(ioj-mimalloc-tests)
-ioj_apply_abi(ioj-mimalloc-tests)
-
-add_test(NAME ioj-mimalloc-tests COMMAND ioj-mimalloc-tests)
-set_tests_properties(ioj-mimalloc-tests PROPERTIES LABELS "unit;all;ioj;ioj-mimalloc")

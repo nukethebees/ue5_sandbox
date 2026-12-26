@@ -9,10 +9,9 @@
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 
-#include <sbx/memory_resource.h>
-
 #include <gtest/gtest.h>
 
+#include <memory_resource>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -33,7 +32,7 @@ auto level_data() -> sim::LevelSimInitData {
 }
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
-    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
+    memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
 
     std::optional<sim::LevelResult> initial_result;
     ActiveLevel level{arena, {}, level_data(), initial_result};
@@ -64,7 +63,7 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
 }
 TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
-    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
+    memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     auto data{level_data()};
     bridge::LevelFrameStorage frame_storage{data.entity_limits};
@@ -89,7 +88,7 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
 }
 
 TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
-    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
+    memory::BumpResource arena{2 * 1024 * 1024, *std::pmr::new_delete_resource()};
     auto run = [&](sim::LevelSimInitData data) {
         memory::BumpResourceScope const scope{arena};
         std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;

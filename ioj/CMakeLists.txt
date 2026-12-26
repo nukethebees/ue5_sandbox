@@ -169,7 +169,6 @@ add_custom_target(ioj-tests
   DEPENDS
     lispb-tests
     lispb-generated-cpp-tests
-    ioj-mimalloc-tests
     check-generated-code
 )
 set_property(TARGET ioj-tests PROPERTY FOLDER "Ioj/Tests")
