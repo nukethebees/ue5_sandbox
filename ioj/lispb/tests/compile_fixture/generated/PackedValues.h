@@ -3,14 +3,21 @@
 
 #pragma once
 
+#include "ioj/enum_array.h"
 #include "ioj/enum_traits.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
+#include "ioj/require.h"
 #include "PackedEnums.h"
 
+#include <algorithm>
 #include <cassert>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
+#include <new>
+#include <utility>
 namespace codegen_compile_fixture {
 struct PackedSingle : ioj::PackedValueBase<PackedSingle, ioj::PackedStorage<std::uint8_t, 4>{}> {
   public:
@@ -435,5 +442,151 @@ struct PackedSample : ioj::PackedValueBase<PackedSample, ioj::PackedStorage<std:
             static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(SampleKind::Reading) |
                                       ioj::packed_pack<decltype(reading_layout)>(reading_value)));
     }
+};
+using StateHeaders = ioj::EnumArray<NetworkHeader, DomainState>;
+struct PackedRows {
+    PackedRows() noexcept = default;
+
+    ~PackedRows() noexcept { ioj::memory::release_bytes(base_); }
+
+    PackedRows(PackedRows const&) = delete;
+    auto operator=(PackedRows const&) -> PackedRows& = delete;
+
+    PackedRows(PackedRows&& other) noexcept { take_storage(other); }
+
+    auto operator=(PackedRows&& other) noexcept -> PackedRows& {
+        if (this != &other) {
+            ioj::memory::release_bytes(base_);
+            take_storage(other);
+        }
+
+        return *this;
+    }
+
+    auto size() const noexcept -> std::uint32_t { return size_; }
+    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 268435440; }
+
+    void reserve(std::uint32_t required) noexcept {
+        if (required > capacity_) [[unlikely]] {
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            if (base_ == nullptr) {
+                initialise_storage();
+            }
+
+            unchecked_grow(required);
+        }
+    }
+
+    auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
+        auto const first{size_};
+        assert((count <= capacity_ - first));
+
+        size_ = first + count;
+        return first;
+    }
+
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, ... columns]{self};
+        assert((index < rows));
+
+        auto const last{--rows};
+        if (index != last) {
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
+        }
+    }
+
+    void reset() noexcept { size_ = 0; }
+
+    auto headers() noexcept -> NetworkHeader* { return headers_; }
+    auto headers() const noexcept -> NetworkHeader const* { return headers_; }
+    auto headers(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.headers() + first;
+    }
+
+    auto samples() noexcept -> PackedSample* { return samples_; }
+    auto samples() const noexcept -> PackedSample const* { return samples_; }
+    auto samples(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.samples() + first;
+    }
+
+    auto states() noexcept -> StateHeaders* { return states_; }
+    auto states() const noexcept -> StateHeaders const* { return states_; }
+    auto states(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.states() + first;
+    }
+
+  private:
+    static constexpr std::size_t column_stride{2147483648ULL};
+    static constexpr std::size_t reservation_size{3ULL * column_stride};
+    static constexpr auto commitment_unit{ioj::memory::commitment_granularity};
+    static_assert(commitment_unit == 65536ULL);
+    static_assert(column_stride % commitment_unit == 0);
+    static_assert(ioj::memory::os_page_size % 64ULL == 0);
+
+    void take_storage(PackedRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        headers_ = std::exchange(other.headers_, {});
+        samples_ = std::exchange(other.samples_, {});
+        states_ = std::exchange(other.states_, {});
+    }
+
+    void initialise_storage() noexcept {
+        base_ = ioj::memory::reserve_bytes(reservation_size);
+
+        headers_ = std::launder(reinterpret_cast<NetworkHeader*>(base_));
+        samples_ = std::launder(reinterpret_cast<PackedSample*>(base_ + column_stride + 64ULL));
+        states_ =
+            std::launder(reinterpret_cast<StateHeaders*>(base_ + 2ULL * column_stride + 128ULL));
+    }
+
+    static constexpr auto column_extent(std::uint32_t rows,
+                                        std::size_t element_size,
+                                        std::size_t padding) noexcept -> std::size_t {
+        if (rows == 0U) {
+            return 0;
+        }
+
+        auto const bytes{padding + rows * element_size};
+        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
+    }
+
+    auto commit_column(std::byte* region,
+                       std::size_t element_size,
+                       std::size_t padding,
+                       std::uint32_t required) noexcept -> std::size_t {
+        auto const previous{column_extent(capacity_, element_size, padding)};
+        auto const next{column_extent(required, element_size, padding)};
+        if (next > previous) {
+            ioj::memory::commit_bytes(region + previous, next - previous);
+        }
+
+        return (next - padding) / element_size;
+    }
+
+    void unchecked_grow(std::uint32_t required) noexcept {
+        std::size_t usable{max_size()};
+        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
+        usable = std::min(usable, commit_column(base_ + column_stride, 8ULL, 64ULL, required));
+        usable =
+            std::min(usable, commit_column(base_ + 2ULL * column_stride, 8ULL, 128ULL, required));
+
+        capacity_ = static_cast<std::uint32_t>(usable);
+    }
+
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+    NetworkHeader* headers_{nullptr};
+    PackedSample* samples_{nullptr};
+    StateHeaders* states_{nullptr};
 };
 } // namespace codegen_compile_fixture

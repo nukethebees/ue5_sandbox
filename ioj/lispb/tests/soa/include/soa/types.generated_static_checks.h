@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "ioj/packed_value.h"
 #include "ioj/soa_column.h"
-#include "soa/aligned256.h"
 #include "soa/aligned32.h"
 #include "soa/aligned64.h"
 #include "soa/odd_bytes.h"
@@ -13,14 +13,49 @@
 #include <cstdint>
 namespace ioj::soa_fixture {
 static_assert(SoaColumn<std::uint32_t>);
+static_assert(sizeof(std::uint32_t) == 4ULL);
+static_assert(alignof(std::uint32_t) == 4ULL);
+static_assert(valid_packed_value_layout<Sequence>());
 static_assert(SoaColumn<Pair>);
+static_assert(sizeof(Pair) == 8ULL);
+static_assert(alignof(Pair) == 4ULL);
+static_assert(SoaColumn<Envelope>);
+static_assert(sizeof(Envelope) == 96ULL);
+static_assert(alignof(Envelope) == 32ULL);
+static_assert(SoaColumn<Sequence>);
+static_assert(sizeof(Sequence) == 2ULL);
+static_assert(alignof(Sequence) == 2ULL);
+static_assert(SoaColumn<std::uint32_t>);
+static_assert(sizeof(std::uint32_t) == 4ULL);
+static_assert(alignof(std::uint32_t) == 4ULL);
+static_assert(SoaColumn<int>);
+static_assert(sizeof(int) == 4ULL);
+static_assert(alignof(int) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
+static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<std::int32_t>);
+static_assert(sizeof(std::int32_t) == 4ULL);
+static_assert(alignof(std::int32_t) == 4ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<std::uint8_t>);
+static_assert(sizeof(std::uint8_t) == 1ULL);
+static_assert(alignof(std::uint8_t) == 1ULL);
 static_assert(SoaColumn<OddBytes>);
+static_assert(sizeof(OddBytes) == 3ULL);
+static_assert(alignof(OddBytes) == 1ULL);
 static_assert(SoaColumn<Aligned32>);
+static_assert(sizeof(Aligned32) == 32ULL);
+static_assert(alignof(Aligned32) == 32ULL);
 static_assert(SoaColumn<float>);
+static_assert(sizeof(float) == 4ULL);
+static_assert(alignof(float) == 4ULL);
 static_assert(SoaColumn<Aligned64>);
-static_assert(SoaColumn<Aligned256>);
+static_assert(sizeof(Aligned64) == 64ULL);
+static_assert(alignof(Aligned64) == 64ULL);
 } // namespace ioj::soa_fixture

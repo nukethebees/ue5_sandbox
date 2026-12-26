@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/packed_value.h"
+#include "ioj/soa_column.h"
 #include "PackedValues.h"
 namespace codegen_compile_fixture {
 static_assert(ioj::valid_packed_value_layout<PackedSingle>());
@@ -20,4 +21,13 @@ static_assert(ioj::valid_packed_value_layout<CheckedValue>());
 static_assert(ioj::valid_packed_value_layout<PackedFloat>());
 static_assert(ioj::valid_packed_value_layout<PackedDouble>());
 static_assert(ioj::valid_packed_value_layout<PackedSample>());
+static_assert(ioj::SoaColumn<NetworkHeader>);
+static_assert(sizeof(NetworkHeader) == 4ULL);
+static_assert(alignof(NetworkHeader) == 4ULL);
+static_assert(ioj::SoaColumn<PackedSample>);
+static_assert(sizeof(PackedSample) == 8ULL);
+static_assert(alignof(PackedSample) == 8ULL);
+static_assert(ioj::SoaColumn<StateHeaders>);
+static_assert(sizeof(StateHeaders) == 8ULL);
+static_assert(alignof(StateHeaders) == 4ULL);
 } // namespace codegen_compile_fixture
