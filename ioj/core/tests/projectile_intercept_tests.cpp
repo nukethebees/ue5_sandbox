@@ -1,5 +1,6 @@
 #include <ioj/projectile_intercept.h>
 #include <ioj/vector_value_math.h>
+#include <ioj/vector_views.h>
 
 #include <gtest/gtest.h>
 
@@ -21,11 +22,8 @@ void expect_intercept_geometry(InterceptCase const& test_case, float const inter
     EXPECT_NEAR(test_case.projectile_speed * intercept_time, target_distance, 1e-4f);
 }
 
-using BatchSolver = void (*)(float*,
-                             ioj::Vectors3f::View<true>,
-                             ioj::Vectors3f::View<true>,
-                             ioj::Vectors3f::View<true>,
-                             float) noexcept;
+using BatchSolver = void (*)(
+    float*, ioj::Vec3fView<true>, ioj::Vec3fView<true>, ioj::Vec3fView<true>, float) noexcept;
 }
 
 using ScalarIntercept = testing::TestWithParam<InterceptCase>;
@@ -81,11 +79,10 @@ TEST(IojCoreProjectileIntercept, BatchImplementationsMatchExpectedResults) {
     std::array<float, 5> const expected{2.0f, 1.0f, 2.0f, 0.0f, 0.0f};
 
     auto const count{static_cast<std::uint32_t>(expected.size())};
-    ioj::Vectors3f::View<true> const shooters{
+    ioj::Vec3fView<true> const shooters{
         count, shooter_x.data(), shooter_y.data(), shooter_z.data()};
-    ioj::Vectors3f::View<true> const targets{
-        count, target_x.data(), target_y.data(), target_z.data()};
-    ioj::Vectors3f::View<true> const velocities{
+    ioj::Vec3fView<true> const targets{count, target_x.data(), target_y.data(), target_z.data()};
+    ioj::Vec3fView<true> const velocities{
         count, velocity_x.data(), velocity_y.data(), velocity_z.data()};
     constexpr BatchSolver solvers[]{
         ioj::detail::solve_intercept_times_aos::solve_intercept_times,

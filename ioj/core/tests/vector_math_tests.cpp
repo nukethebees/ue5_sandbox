@@ -2,6 +2,7 @@
 #include <ioj/vector_math.h>
 #include <ioj/vector_operations.h>
 #include <ioj/vector_value_math.h>
+#include <ioj/vector_views.h>
 #include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
@@ -14,7 +15,7 @@ TEST(IojCoreVectorMath, CopiesVectorSlices) {
     ioj::Vectors3f vectors{7};
     vectors.reserve(7);
     vectors.unchecked_add_uninitialised(7);
-    auto const rows{vectors.view()};
+    auto const rows{ioj::vectors(vectors)};
     ioj::Vector3f const first{1, 2, 3};
     ioj::Vector3f const second{4, 5, 6};
     ioj::Vector3f const guard{7, 8, 9};
@@ -23,7 +24,7 @@ TEST(IojCoreVectorMath, CopiesVectorSlices) {
     rows.set(3, guard);
     rows.set(6, ioj::Vector3f{});
 
-    auto const input{std::as_const(vectors).view()};
+    auto const input{ioj::vectors(std::as_const(vectors))};
     ioj::copy_vectors(rows.slice(4, 2), input.slice(1, 2));
 
     EXPECT_EQ(input[3], guard);
@@ -36,7 +37,7 @@ TEST(IojCoreVectorMath, ReadsAndWritesRotationSlices) {
     ioj::Rotators3f rotations{4};
     rotations.reserve(4);
     rotations.unchecked_add_uninitialised(4);
-    auto const rows{rotations.view()};
+    auto const rows{ioj::rotators(rotations)};
     rows.set(0, ioj::Rotator3f{});
     rows.set(3, ioj::Rotator3f{});
 
@@ -46,7 +47,7 @@ TEST(IojCoreVectorMath, ReadsAndWritesRotationSlices) {
     slice.set(0, first);
     slice.set(1, second);
 
-    auto const input{std::as_const(rotations).view()};
+    auto const input{ioj::rotators(std::as_const(rotations))};
     EXPECT_EQ(input.pitches()[1], first.pitch);
     EXPECT_EQ(input.yaws()[1], first.yaw);
     EXPECT_EQ(input.rolls()[1], first.roll);
