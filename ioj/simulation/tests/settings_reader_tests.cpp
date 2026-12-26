@@ -127,6 +127,7 @@ TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationEr
     for (auto const& test :
          {Case{
               "(copy-with base (:fighters (:fire-point-distance 1)))", ScriptEvaluationFailed, "$"},
+          Case{"(copy-with base (:entity-limits (:fighters 100)))", ScriptEvaluationFailed, "$"},
           Case{"(copy-with base (:fighters (:speed 'fast)))", InvalidType, "fighters.speed"},
           Case{"(copy-with base (:fighters (:speed 1e100)))", InvalidNumber, "fighters.speed"},
           Case{"(copy-with base (:fighters (:health 1.5)))", InvalidNumber, "fighters.health"},
