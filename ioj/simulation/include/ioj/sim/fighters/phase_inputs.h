@@ -2,7 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 
 #include <memory_resource>
 #include <span>
@@ -37,7 +37,7 @@ struct PreparationInputs {
 
 struct ThinkingInputs {
     EntityTables& entity_tables;
-    Vectors3f::View<true> locations;
+    Vec3fView<true> locations;
     SimClock const& clock;
     tasks::TaskManager& task_manager;
     float collision_radius;

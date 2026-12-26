@@ -9,7 +9,7 @@
 #include <ioj/sim/fighters/phase_inputs.h>
 #include <ioj/sim/fighters/runtime_config.h>
 #include <ioj/sim/tasks/task_id.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 
 #include <cassert>
 #include <cstddef>
@@ -67,8 +67,8 @@ struct Sim {
     void think(ThinkingInputs inputs);
     void plan_instructions(ThinkingInputs inputs);
     void change_task(std::uint32_t row, tasks::TaskId task, ThinkingInputs inputs);
-    void clear_task_intent(std::uint32_t row, Vectors3f::View<true> locations);
-    void plan_attack_positions(Vectors3f::View<true> locations);
+    void clear_task_intent(std::uint32_t row, Vec3fView<true> locations);
+    void plan_attack_positions(Vec3fView<true> locations);
     void plan_movement(ThinkingInputs inputs);
     void emit_fire_commands(ActionInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
@@ -96,13 +96,13 @@ struct Sim {
                                    ThinkingInputs inputs);
     void select_navigation_alternatives(NavigationScratch& scratch,
                                         float safe_progress_distance,
-                                        Vectors3f::View<true> locations);
+                                        Vec3fView<true> locations);
     void apply_navigation_choices(NavigationScratch& scratch);
 
     /* **************************************** */
     // Combat
     /* **************************************** */
-    void handle_firing(EntityStorage::View<false> data, ThinkingInputs inputs);
+    void handle_firing(ThinkingInputs inputs);
 
     /* **************************************** */
     // Spawning
