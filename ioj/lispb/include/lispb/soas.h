@@ -8,8 +8,6 @@
 #include <lispb/type_id.h>
 
 #include <cassert>
-#include <cstdint>
-#include <optional>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -17,7 +15,7 @@
 namespace lispb {
 
 struct Soas {
-    [[nodiscard]] auto append_column(TypeId type) -> std::uint32_t;
+    void append_column(StringId name, TypeId type);
 
     /* **************************************** */
     // Tables
@@ -47,15 +45,12 @@ struct Soas {
     }
 
     std::vector<ioj::IndexSpan> member_ranges;
-    std::vector<std::optional<TypeId>> equivalent_type;
 
     /* **************************************** */
     // Columns
     /* **************************************** */
     std::vector<StringId> column_name;
     std::vector<TypeId> column_type;
-    std::vector<StringId> column_equivalent_member;
-    std::vector<std::uint8_t> column_equivalent_accessor;
 };
 
 }

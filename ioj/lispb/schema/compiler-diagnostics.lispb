@@ -71,12 +71,6 @@
     "Packed record does not support native record member names")
   (diagnostic diagnostic-no-arguments record-initializer-must-be-a-brace-initializer-expression-list
     "Record initializer must be a brace initializer expression list")
-  (diagnostic diagnostic-no-arguments soa-equivalent-member-mapping-requires-an-equivalent-type
-    "SOA equivalent member mapping requires an equivalent type")
-  (diagnostic diagnostic-no-arguments soa-equivalent-accessor-requires-a-member-mapping
-    "SOA equivalent accessor requires a member mapping")
-  (diagnostic diagnostic-no-arguments soa-equivalent-member-mappings-must-cover-every-column
-    "SOA equivalent member mappings must cover every column")
   (diagnostic diagnostic-no-arguments cpp-environment-id-capacity-exceeded
     "C++ environment ID capacity exceeded")
   (diagnostic diagnostic-no-arguments cpp-external-declaration-id-capacity-exceeded
@@ -220,8 +214,6 @@
   (diagnostic diagnostic-string table-must-have-columns "Table '{}' must have columns")
   (diagnostic diagnostic-string single-allocation-leaf-would-generate-reserved-identifiers
     "Single-allocation leaf would generate reserved identifiers: {}")
-  (diagnostic diagnostic-string member-collides-with-compact-view-api
-    "Member collides with compact view API: {}")
   (diagnostic diagnostic-string single-allocation-flattened-leaf-name-collision
     "Single-allocation flattened leaf name collision: {}")
   (diagnostic diagnostic-string duplicate-binding "duplicate binding '{}'")

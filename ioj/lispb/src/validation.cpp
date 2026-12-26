@@ -20,16 +20,12 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <set>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lispb::detail {
 namespace {
@@ -73,12 +69,10 @@ class Validator {
             "reserve",
             "reset",
             "size",
-            "slice",
             "take_storage",
             "unchecked_add_uninitialised",
             "unchecked_grow",
             "unchecked_remove_at_swap",
-            "view",
         };
         if (std::ranges::contains(owner_members, name)) {
             return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>({}, ctx, name);
@@ -92,6 +86,10 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& soas{graph_.soas()};
+        if (soas.members(table).empty()) {
+            return diagnostics_.add<DiagnosticKind::TableMustHaveColumns>({}, graph_.name(table));
+        }
+
         for (auto const member : soas.members(table)) {
             auto const path{prefix + snake_case(view(soas.column_name[member]))};
             auto const type{soas.column_type[member]};
@@ -100,9 +98,9 @@ class Validator {
                 continue;
             }
 
-            if (!prefix.empty()) {
-                RETURN_IF_ERROR(validate_soa_accessor(path, ctx));
-            }
+            RETURN_IF_ERROR(require_representation(type, "member " + path));
+            RETURN_IF_ERROR(require_identifier(path, ctx));
+            RETURN_IF_ERROR(validate_soa_accessor(path, ctx));
 
             static constexpr std::string_view metadata[]{"base", "capacity", "max_size", "size"};
             if (std::ranges::contains(metadata, path)) {
@@ -163,10 +161,8 @@ class Validator {
         return {};
     }
 
-    auto require_representation(TypeId type, std::string_view use, bool nested = false)
-        -> DiagnosticId {
-        auto const rep{output.representation(type)};
-        if (rep.type == cpp::CppTypeId{} || (nested && rep.header == cpp::HeaderId{})) {
+    auto require_representation(TypeId type, std::string_view use) -> DiagnosticId {
+        if (output.representation(type).type == cpp::CppTypeId{}) {
             return diagnostics_.add<DiagnosticKind::MissingCppOwner>(
                 {}, view(graph_.name(type)), use);
         }
@@ -239,74 +235,9 @@ class Validator {
         return {};
     }
 
-    auto validate_soa(std::span<lispb::TypeId const> schemas) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& soas{graph_.soas()};
-
-        for (auto const& schema : schemas) {
-            auto const row{schema.table().value()};
-            auto const schema_name{text(graph_.name(schema))};
-
-            auto const ctx{std::format("SOA '{}'", schema_name)};
-            if (pascal_case(schema_name) == "View") {
-                return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>({}, ctx, "View");
-            }
-
-            if (soas.members(schema).empty()) {
-                return diagnostics_.add<DiagnosticKind::TableMustHaveColumns>({}, schema_name);
-            }
-
-            auto const equivalent{soas.equivalent_type[row]};
-            if (equivalent) {
-                RETURN_IF_ERROR(require_representation(*equivalent, "equivalent type"));
-            }
-
-            auto mapped_members{std::size_t{}};
-
-            for (auto const member : soas.members(schema)) {
-                auto const type{soas.column_type[member]};
-                RETURN_IF_ERROR(require_representation(type,
-                                                       "member " + text(soas.column_name[member]),
-                                                       type.kind() == TypeKind::Table));
-
-                if (soas.column_equivalent_member[member].value) {
-                    RETURN_IF_ERROR(
-                        require_identifier(snake_case(view(soas.column_equivalent_member[member])),
-                                           "equivalent member"));
-                    ++mapped_members;
-                    if (!equivalent) {
-                        return diagnostics_.add<
-                            DiagnosticKind::SoaEquivalentMemberMappingRequiresAnEquivalentType>({});
-                    }
-                } else if (soas.column_equivalent_accessor[member]) {
-                    return diagnostics_
-                        .add<DiagnosticKind::SoaEquivalentAccessorRequiresAMemberMapping>({});
-                }
-
-                auto const ctx{std::format(
-                    "Table '{}' column '{}'", schema_name, text(soas.column_name[member]))};
-                auto const name{snake_case(view(soas.column_name[member]))};
-                RETURN_IF_ERROR(require_identifier(name, ctx));
-                RETURN_IF_ERROR(validate_soa_accessor(name, ctx));
-            }
-
-            RETURN_IF_ERROR(validate_soa_storage(schema, {}, ctx));
-
-            if (mapped_members != 0 && mapped_members != soas.member_ranges[row].count) {
-                return diagnostics_
-                    .add<DiagnosticKind::SoaEquivalentMemberMappingsMustCoverEveryColumn>({});
-            }
-        }
-
-        return {};
-    }
-
     auto validate_output(cpp::ResolvedHeader const& module, std::set<std::string>& generated_names)
         -> DiagnosticId {
         using Result = DiagnosticId;
-
-        std::vector<lispb::TypeId> schemas;
 
         auto const& settings{module.file};
         auto const namespace_name{settings.namespace_name};
@@ -371,19 +302,14 @@ class Validator {
                         }
                         break;
                     }
-                    case TypeKind::Table: {
-
-                        schemas.push_back(value);
+                    case TypeKind::Table:
+                        RETURN_IF_ERROR(
+                            validate_soa_storage(value, {}, std::format("SOA '{}'", view(name))));
                         break;
-                    }
                     default:
                         std::unreachable();
                 }
             }
-        }
-
-        if (!schemas.empty()) {
-            RETURN_IF_ERROR(validate_soa(schemas));
         }
 
         return {};

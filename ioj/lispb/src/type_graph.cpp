@@ -371,12 +371,9 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
         case TypeKind::TaggedUnion:
             tagged_unions_.case_ranges.emplace_back();
             break;
-        case TypeKind::Table: {
-            auto& rows{soas_};
-
-            detail::append_defaults(rows.member_ranges, rows.equivalent_type);
+        case TypeKind::Table:
+            soas_.member_ranges.emplace_back();
             break;
-        }
         case TypeKind::FloatingPointScalar:
         case TypeKind::IntegerScalar:
         case TypeKind::EnumArray:

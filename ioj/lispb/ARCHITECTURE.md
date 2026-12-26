@@ -58,14 +58,14 @@ flowchart LR
 | Definitions | `Interpreter` tracks resolution state by declaration row. It evaluates the third child, resolves forward references recursively and caches the resulting `ExprId`. Each reference returns that same identifier, preserving the producing form in `Exprs`. |
 | Semantic type registration | `Interpreter::run()` registers built-ins first, then declared types by name from `ModuleLookups`. It validates each nested tag name and registers the implicit enum immediately before its union. Before evaluating any declaration body, the interpreter stores each declared `TypeId` by row. Macro and definition rows remain empty. |
 | Semantic analysis | In row order, `run()` selects the owning module and passes the declaration form and registered `TypeId` to `eval()`. The interpreter's builders resolve references through registered rows. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
-| Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId` and table equivalents as `std::optional<TypeId>`. Check enum codes, tag coverage, enum groups and table columns. |
+| Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId`. Check enum codes, tag coverage, enum groups, duplicate columns, table cycles and flattened name collisions. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each type’s name is fixed at registration and stored in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
 | Output binding | After finalization, `run()` visits roots in module and source order. The interpreter resolves local and imported names to logical IDs, builds checked `cpp::Requests` and `S7Exports` payloads and records each successful export in `Exprs`. Maps and headers claim each C++ type at most once across all modules. Posts bind to type IDs without claiming ownership. |
 | S7 export | Bind after logical resolution. Both requests append type IDs, flags, reader includes and field ranges to shared columns for native generation. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
 | Logical width | Integer and floating-point scalars have no width rows. The integer base kind gives the signedness and its payload gives the width. Fundamental and nominal floating-point types derive their width from the format (32 or 64 bits). All other registered types have width rows. Compute aggregate widths after their dependencies. Sum record member widths and add the largest payload width to the tag width for unions. Zero denotes no fixed encoding. |
 | Packed fields | `ioj::packed_pack` and `ioj::packed_extract` bit-cast floating-point values to and from unsigned integers of the same width. All fields share the same masking and shifting operations. |
-| C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Unexported declarations remain logical only. Validate names, required representations, nested table ownership, packed widths and invalid storage values. |
+| C++ export | A header owns generated definitions. A map supplies the native spelling and optional include without a definition to visit. Nested tables may remain schema-only. Each physical column of an exported table requires a C++ representation. Validate generated names, packed widths and invalid storage values. |
 | Lowering | Convert logical names to PascalCase types and enumerators or snake_case members and helpers. Preserve native mappings. Resolve emitted type IDs and visit required definitions in depth-first order. Check signed enum encodings when lowering packed fields. Append matching raw posts in encounter order. |
 | Header assembly | Use the completed declaration order for S7 schemas and readers. Reader and comment type lookups do not affect definition order. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. |
@@ -227,13 +227,13 @@ flowchart LR
     Defaults["Representable C++ initializers"] --> IR
     Types --> Columns["Table columns with type IDs"]
     Columns --> Walk["Visit nested tables in declaration order"]
-    Walk --> Names["Validate generated names"]
     Walk --> Leaves["Flatten paths into typed physical columns"]
-    Leaves --> Owner["Move-only owner with one reservation and shared row counts"] --> Resolve
+    Leaves --> Names["Check flattened names against owner operations and storage"]
+    Leaves -->|Physical column types| Resolve
+    Names --> Owner["Move-only owner with one reservation and shared row counts"] --> IR
     Owner -->|Reserve bytes| Arrays["Implicitly create physical arrays for the full row limit"]
     Arrays --> Pointers["Direct owner pointers to physical columns"]
     Owner -->|Insert, reset or remove| Rows["Update logical row count independently of array lifetimes"]
-    Pointers & Rows --> Views["Bounded borrowing views with nested projections and leaf spans"] --> Resolve
     Types --> Groups["Authored group memberships and range requests"]
     Groups --> Ordered["Declaration order with aliases"] --> IR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR

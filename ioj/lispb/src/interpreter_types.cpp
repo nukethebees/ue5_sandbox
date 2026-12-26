@@ -193,35 +193,16 @@ auto Interpreter::analyze_column(FormId form) -> DiagnosticId {
 
     auto args{operands(form, P::Column, 2)};
     RETURN_IF_ERROR(args);
+    if (args->size() > 2) {
+        return unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]);
+    }
+
     auto name{forms_.identifier(diagnostics_, tokens_, (*args)[0], "column name")};
     RETURN_IF_ERROR(name);
     auto type{named_type((*args)[1])};
     RETURN_IF_ERROR(type);
 
-    auto& soas{graph.soas_};
-    auto const column{soas.append_column(*type)};
-    soas.column_name[column] = *name;
-
-    KeywordMask seen;
-    for (auto child : args->subspan(2)) {
-        auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
-        RETURN_IF_ERROR(key);
-        auto const value{forms_.children(child)[1]};
-        switch (*key) {
-            case P::EquivalentMember:
-                ASSIGN_OR_RETURN(
-                    soas.column_equivalent_member[column],
-                    forms_.identifier(diagnostics_, tokens_, value, "equivalent-member"));
-                break;
-            case P::EquivalentAccessor:
-                ASSIGN_OR_RETURN(soas.column_equivalent_accessor[column],
-                                 boolean(value, "equivalent-accessor"));
-                break;
-            default:
-                return unexpected_child(diagnostics_, tokens_, forms_, child);
-        }
-    }
-
+    graph.soas_.append_column(*name, *type);
     return {};
 }
 
@@ -231,21 +212,12 @@ auto Interpreter::analyze_soa(TypeId record_id, FormId form) -> DiagnosticId {
     auto& soas{graph.soas_};
     auto const start{soas.column_name.size()};
     auto const row{record_id.table().value()};
-    auto& equivalent{soas.equivalent_type[row]};
     for (auto child : forms_.children(form).subspan(2)) {
-        if (forms_.head_keyword(tokens_, child) == P::Column) {
-            RETURN_IF_ERROR(analyze_column(child));
-            continue;
-        }
-
-        if (property_keyword(tokens_, forms_, child) != P::EquivalentType) {
+        if (forms_.head_keyword(tokens_, child) != P::Column) {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
-        if (equivalent) {
-            return duplicate_property(diagnostics_, tokens_, forms_, child);
-        }
 
-        ASSIGN_OR_RETURN(equivalent, named_type(forms_.children(child)[1]));
+        RETURN_IF_ERROR(analyze_column(child));
     }
 
     soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
