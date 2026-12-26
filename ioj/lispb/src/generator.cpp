@@ -139,7 +139,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
         detail::DeclarationEmission emission;
         std::vector<detail::PhysicalColumn> columns;
         if (type.kind() == TypeKind::Table) {
-            columns = detail::resolve_soa_columns(ctx, type);
+            ASSIGN_OR_RETURN(columns, detail::resolve_soa_columns(ctx, type));
         } else {
             ASSIGN_OR_RETURN(emission, emitter.lower_declaration(ctx, type));
         }

@@ -22,6 +22,7 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp/variable_flags.h>
 #include <lispb/declaration_names.h>
+#include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/soas.h>
@@ -31,6 +32,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <span>
 #include <string>
@@ -41,41 +43,105 @@
 namespace lispb::cpp::detail {
 namespace {
 
-void flatten(LoweringContext& ctx,
-             TypeId schema,
-             std::string const& prefix,
-             std::vector<PhysicalColumn>& columns) {
-    auto const& soas{ctx.graph.soas()};
-    for (auto const member : soas.members(schema)) {
-        auto const path{prefix + snake_case(ctx.text(soas.column_name[member])) + "_"};
-        auto const type{soas.column_type[member]};
-        if (type.kind() == TypeKind::Table) {
-            flatten(ctx, type, path, columns);
-        } else {
-            columns.push_back({path, ctx.resolve(type), type, {}});
-        }
-    }
-}
-
 class SoaLowering : public CppIRBuilder {
+    static constexpr std::size_t column_reservation{2ull << 30};
+    static constexpr std::size_t commitment_granularity{64ull << 10};
+    static constexpr std::size_t max_columns{1024};
+    static constexpr std::size_t max_alignment{64};
+    static constexpr std::size_t staggering_increment{64};
+    static_assert((max_columns - 1) * staggering_increment < commitment_granularity);
+    static_assert(column_reservation % commitment_granularity == 0);
+
   public:
     explicit SoaLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower(LoweringContext& ctx, TypeId schema, std::span<PhysicalColumn> columns)
-        -> ErrorOr<DeclarationEmission> {
-        using Result = ErrorOr<DeclarationEmission>;
-        auto const owner{pascal_case(ctx.text(ctx.graph.name(schema)))};
+    static auto flatten(LoweringContext& ctx,
+                        TypeId schema,
+                        std::string_view owner,
+                        std::string const& prefix,
+                        std::vector<PhysicalColumn>& columns) -> DiagnosticId {
+        using Result = DiagnosticId;
+        auto const& soas{ctx.graph.soas()};
+        for (auto const member : soas.members(schema)) {
+            auto const path{prefix + snake_case(ctx.text(soas.column_name[member]))};
+            auto const type{soas.column_type[member]};
+            if (type.kind() == TypeKind::Table) {
+                RETURN_IF_ERROR(flatten(ctx, type, owner, path + "_", columns));
+                continue;
+            }
+
+            auto const ordinal{columns.size()};
+            if (ordinal >= max_columns) {
+                return ctx.diagnostics.add<DiagnosticKind::InvalidTableLayout>(
+                    {},
+                    std::format("table '{}' column '{}'", owner, path),
+                    std::format("more than {} physical columns", max_columns));
+            }
+
+            columns.push_back({path + "_",
+                               ctx.resolve(type),
+                               type,
+                               {},
+                               ordinal * column_reservation,
+                               ordinal * staggering_increment});
+        }
+
+        return {};
+    }
+
+    static auto resolve_storage(LoweringContext& ctx,
+                                std::string_view owner,
+                                std::span<PhysicalColumn> columns) -> ErrorOr<std::uint32_t> {
+        using Result = ErrorOr<std::uint32_t>;
+        auto maximum{column_reservation};
         for (auto& column : columns) {
             std::string_view path{column.field};
             path.remove_suffix(1);
-            auto const context{
-                std::format("table '{}' column '{}'", ctx.text(ctx.graph.name(schema)), path)};
+            auto const context{std::format("table '{}' column '{}'", owner, path)};
             ASSIGN_OR_RETURN(
                 column.layout,
                 ctx.output.resolve_layout(
                     ctx.diagnostics, ctx.graph, ctx.ir.types, column.logical, context));
+
+            auto const invalid = [&](std::string_view reason) {
+                return err<Result>(ctx.diagnostics.add<DiagnosticKind::InvalidTableLayout>(
+                    {},
+                    context,
+                    std::format("'{}' {}", ctx.text(ctx.graph.name(column.logical)), reason)));
+            };
+            auto const [size, alignment]{column.layout};
+            if (!size || !alignment || size % alignment) {
+                return invalid("has invalid size or alignment");
+            }
+            if (alignment > max_alignment || staggering_increment % alignment ||
+                commitment_granularity % alignment) {
+                return invalid(
+                    std::format("requires unsupported alignment of {} bytes", alignment));
+            }
+
+            auto const usable{(column_reservation - column.padding) / size};
+            if (!usable) {
+                return invalid("does not fit in the staggered column region");
+            }
+            maximum = std::min(maximum, usable);
         }
+
+        if (!std::in_range<std::uint32_t>(maximum)) {
+            return err<Result>(ctx.diagnostics.add<DiagnosticKind::InvalidTableLayout>(
+                {}, std::format("table '{}'", owner), "row capacity exceeds uint32_t"));
+        }
+
+        return static_cast<std::uint32_t>(maximum);
+    }
+
+    auto lower(LoweringContext& ctx, TypeId schema, std::span<PhysicalColumn> columns)
+        -> ErrorOr<DeclarationEmission> {
+        using Result = ErrorOr<DeclarationEmission>;
+        auto const table{ctx.text(ctx.graph.name(schema))};
+        auto const owner{pascal_case(table)};
+        auto const maximum{resolve_storage(ctx, table, columns)};
+        RETURN_IF_ERROR(maximum);
 
         NodeListBuilder members;
         members.add(constructor(owner));
@@ -485,9 +551,12 @@ auto& [...source]{other};
 
 } // namespace
 
-auto resolve_soa_columns(LoweringContext& ctx, TypeId schema) -> std::vector<PhysicalColumn> {
+auto resolve_soa_columns(LoweringContext& ctx, TypeId schema)
+    -> ErrorOr<std::vector<PhysicalColumn>> {
+    using Result = ErrorOr<std::vector<PhysicalColumn>>;
     std::vector<PhysicalColumn> columns;
-    flatten(ctx, schema, {}, columns);
+    RETURN_IF_ERROR(
+        SoaLowering::flatten(ctx, schema, ctx.text(ctx.graph.name(schema)), {}, columns));
     return columns;
 }
 
