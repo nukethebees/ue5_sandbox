@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <format>
+#include <string>
 #include <string_view>
 
 namespace lispb {
@@ -14,7 +15,9 @@ namespace {
 
 using K = DiagnosticKind;
 
-void expect_rejected(std::string_view source, DiagnosticKind expected_kind) {
+void expect_rejected(std::string_view source,
+                     DiagnosticKind expected_kind,
+                     std::string_view detail = {}) {
     SCOPED_TRACE(source);
     test_support::TemporaryProject project{
         "validation", testing::UnitTest::GetInstance()->current_test_info()->name()};
@@ -26,8 +29,9 @@ void expect_rejected(std::string_view source, DiagnosticKind expected_kind) {
     auto const result{compiler.compile(sources, project.path({}))};
     ASSERT_FALSE(result);
     auto const& diagnostics{compiler.diagnostics()};
-    EXPECT_EQ(diagnostics.kind(result.error()), expected_kind)
-        << diagnostics.message(result.error());
+    auto const message{diagnostics.message(result.error())};
+    EXPECT_EQ(diagnostics.kind(result.error()), expected_kind) << message;
+    EXPECT_TRUE(message.contains(detail)) << message;
 }
 
 TEST(Validation, RejectsDuplicatePropertiesWithDefaultValues) {
@@ -77,6 +81,29 @@ TEST(Validation, RejectsIncompatibleNativeMappings) {
             R"((floating-point f :format ieee754-binary64) (export-cpp (map f "float")))"}) {
         expect_rejected(source, K::ConflictingScalarDescriptionsForCppType);
     }
+}
+
+TEST(Validation, RejectsInvalidMappedAlignment) {
+    for (auto alignment : {-1, 0, 3}) {
+        expect_rejected(
+            std::format(R"((record item) (export-cpp (map item "Item" :alignment {})))", alignment),
+            K::InvalidMappedAlignment);
+    }
+
+    expect_rejected(R"((record item)
+        (export-cpp (map item "Item" :alignment 8 :alignment 16)))",
+                    K::DuplicateProperty);
+    expect_rejected(R"((integer-scalar item :bit-width 8)
+        (export-cpp (map item "Item" :alignment 8)))",
+                    K::InvalidMappedAlignment);
+    expect_rejected(R"((packed-record item (member flag bool))
+        (export-cpp (map item "Item" :alignment 8)))",
+                    K::InvalidMappedAlignment);
+    expect_rejected(R"((import common-scalars uint32)
+        (record item (member value uint32))
+        (export-cpp (map item "Item" :alignment 2)))",
+                    K::InvalidMappedAlignment,
+                    "natural alignment is 4 bytes");
 }
 
 TEST(Validation, RejectsInvalidMembersAndConstructors) {
@@ -219,6 +246,34 @@ TEST(Validation, RejectsInvalidTableColumnsAndNestedCycles) {
         (table child (column small bool))
         (table rows (column nested-small bool) (column nested child)))",
                     K::SingleAllocationFlattenedLeafNameCollision);
+}
+
+TEST(Validation, ReportsUnsupportedPhysicalMemberAtFlattenedColumn) {
+    expect_rejected(R"(
+        (table values (column flags bool))
+        (record item (member storage values))
+        (table group (column items item))
+        (table rows (column nested group))
+        (export-cpp (header "Rows.h" rows item values)))",
+                    K::UnsupportedPhysicalLayout,
+                    "table 'rows' column 'nested_items' ('values' is a table");
+}
+
+TEST(Validation, RejectsUnrepresentablePhysicalLayout) {
+    std::string source{"(record block0 (member byte bool))\n"};
+    std::string declarations{"block0"};
+    for (int i{1}; i <= 64; ++i) {
+        source += std::format(
+            "(record block{0} (member left block{1}) (member right block{1}))\n", i, i - 1);
+        declarations += std::format(" block{}", i);
+    }
+
+    source += std::format(R"(
+        (table rows (column blocks block64))
+        (export-cpp (header "Rows.h" rows {})))",
+                          declarations);
+    expect_rejected(
+        source, K::UnsupportedPhysicalLayout, "'block64' has an unrepresentable member extent");
 }
 
 TEST(Validation, RejectsTableOperationAndStorageCollisions) {

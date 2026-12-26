@@ -7,6 +7,6 @@
 
 (export-cpp
   (map odd-bytes "OddBytes" :header "soa/odd_bytes.h")
-  (map aligned32 "Aligned32" :header "soa/aligned32.h")
-  (map aligned64 "Aligned64" :header "soa/aligned64.h")
+  (map aligned32 "Aligned32" :header "soa/aligned32.h" :alignment 32)
+  (map aligned64 "Aligned64" :header "soa/aligned64.h" :alignment 64)
   (map aligned256 "Aligned256" :header "soa/aligned256.h"))

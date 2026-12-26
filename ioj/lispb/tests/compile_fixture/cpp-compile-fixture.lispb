@@ -134,6 +134,11 @@
 (packed-record packed-double (member value float64))
 (floating-point reading :format ieee754-binary32)
 (tagged-union packed-sample (tag sample-kind) (case empty) (case reading reading))
+(enum-array state-headers :index domain-state :value network-header)
+(table packed-rows
+  (column headers network-header)
+  (column samples packed-sample)
+  (column states state-headers))
 
 (integer-scalar signed-delta-delta-encoding :signed true :bit-width 17)
 (packed-record signed-delta (member delta signed-delta-delta-encoding))
@@ -250,7 +255,7 @@
   (header "PackedValues.h"
     (namespace codegen_compile_fixture packed-single fighter-state packed-byte network-header
       packed-wide signed-delta signed-wide signed-temperature packed-tiny-state packed-opaque-state
-      checked-value packed-float packed-double packed-sample))
+      checked-value packed-float packed-double packed-sample state-headers packed-rows))
   (header "Mixed.h"
     (namespace codegen_compile_fixture::mixed uninitialized value-defaults span-value packet
       event-payload event payload position namespace-lookup hidden-lookup kind))

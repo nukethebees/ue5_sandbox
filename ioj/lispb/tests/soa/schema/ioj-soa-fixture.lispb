@@ -4,8 +4,20 @@
 (table counts (column count uint32))
 (record pair (member x float32) (member y float32))
 (record node (member weight float32))
-(record envelope (member pair pair) (member node node) (member aligned aligned32))
-(table pair-rows (column pairs pair))
+(integer-scalar sequence :bit-width 9)
+(integer-scalar native-index :bit-width 5)
+(integer-scalar signed-index :bit-width 5 :signed true)
+(record envelope
+  (member pair pair)
+  (member node node)
+  (member aligned aligned32)
+  (member sequence sequence))
+(table pair-rows
+  (column pairs pair)
+  (column envelopes envelope)
+  (column sequences sequence)
+  (column indices native-index)
+  (column offsets signed-index))
 (table vectors (column xs float32) (column ys float32) (column zs float32))
 (table odd-pairs (column first odd-bytes) (column second odd-bytes))
 (table vector-groups (column starts vectors) (column ends vectors))
@@ -19,6 +31,8 @@
   (column aligned256 aligned256))
 
 (export-cpp
+  (map native-index "std::uint32_t" :header "cstdint")
+  (map signed-index "int")
   (header "include/soa/types.hpp"
-    (namespace ioj::soa_fixture counts pair node envelope pair-rows vectors single-rows
+    (namespace ioj::soa_fixture counts pair node sequence envelope pair-rows vectors single-rows
       single-alignment-rows)))
