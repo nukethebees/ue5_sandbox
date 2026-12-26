@@ -18,7 +18,6 @@ set(core_exception_sources
   src/files.cpp
   src/paths.cpp
   src/display_name.cpp
-  src/frame_memory_resource.cpp
   src/bump_resource.cpp
   src/structural_diff.cpp
 )
@@ -42,7 +41,6 @@ ioj_unreal_avx2_sources(
 
 set_source_files_properties(
   src/files.cpp
-  src/frame_memory_resource.cpp
   src/bump_resource.cpp
   src/virtual_region.cpp
   src/require.cpp
