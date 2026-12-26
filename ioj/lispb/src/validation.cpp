@@ -60,6 +60,7 @@ class Validator {
         static constexpr std::string_view owner_members[]{
             "capacity",
             "column_extent",
+            "column_reservation",
             "column_stride",
             "commit_column",
             "commitment_unit",

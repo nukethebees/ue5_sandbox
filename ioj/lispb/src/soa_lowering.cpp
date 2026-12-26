@@ -43,9 +43,11 @@ namespace {
 class SoaLowering : public CppIRBuilder {
     static constexpr std::size_t column_reservation{2ull << 30};
     static constexpr std::size_t commitment_granularity{64ull << 10};
+    // Vary higher address bits between regions and cache sets within them (ARCHITECTURE.md).
+    static constexpr std::size_t column_stride{column_reservation + commitment_granularity};
+    static constexpr std::size_t staggering_increment{64};
     static constexpr std::size_t max_columns{1024};
     static constexpr std::size_t max_alignment{64};
-    static constexpr std::size_t staggering_increment{64};
     static_assert((max_columns - 1) * staggering_increment < commitment_granularity);
     static_assert(column_reservation % commitment_granularity == 0);
 
@@ -80,7 +82,7 @@ class SoaLowering : public CppIRBuilder {
                                ctx.resolve(type),
                                type,
                                {},
-                               ordinal * column_reservation,
+                               ordinal * column_stride,
                                ordinal * staggering_increment});
         }
 
@@ -353,7 +355,7 @@ class SoaLowering : public CppIRBuilder {
         }
 
         return binary(
-            BinaryOperator::Add, base, column_bytes(column.region_offset / column_reservation));
+            BinaryOperator::Add, base, column_bytes(column.region_offset / column_stride));
     }
 
     auto storage_constants(std::size_t count) -> Nodes {
@@ -361,14 +363,19 @@ class SoaLowering : public CppIRBuilder {
             "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
         auto const unit{named("commitment_unit")};
         auto const page{scope_member(memory, "os_page_size")};
+        auto const region{named("column_reservation")};
+        auto const total{count == 1 ? region
+                                    : binary(BinaryOperator::Add, column_bytes(count - 1), region)};
         return {
-            constexpr_member(
-                std_types().size_t, store_text("column_stride"), literal(column_reservation)),
-            constexpr_member(
-                std_types().size_t, store_text("reservation_size"), column_bytes(count)),
             constexpr_member(intern_type("auto"),
                              store_text("commitment_unit"),
                              scope_member(memory, "commitment_granularity")),
+            constexpr_member(
+                std_types().size_t, store_text("column_reservation"), literal(column_reservation)),
+            constexpr_member(std_types().size_t,
+                             store_text("column_stride"),
+                             binary(BinaryOperator::Add, region, unit)),
+            constexpr_member(std_types().size_t, store_text("reservation_size"), total),
             static_assertion(binary(BinaryOperator::Equal, unit, literal(commitment_granularity))),
             static_assertion(binary(BinaryOperator::Equal,
                                     binary(BinaryOperator::Modulo, named("column_stride"), unit),
