@@ -258,28 +258,34 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("Thinking");
                 clock_.transition_to(SimulationPhase::Thinking);
 
+                auto& phase_coordinator{phase_scratch_.coordinator()};
                 task_manager_.allocate({
                     .level = read_access(),
                     .events = event_manager_,
                     .conditions = conditions_,
                     .entities = spawn_manager_.entity_ids(),
                     .executors = entity_tables_.executors(),
-                    .scratch_resource = phase_memory,
+                    .scratch_resource = phase_coordinator,
                 });
 
                 spawn_manager_.queue_fighter_spawns(
                     tick_period, entity_tables_, spatial_queries_.local_entity_bounds());
 
                 turrets::ThinkingInputs const turret_inputs{
-                    entity_tables_, clock_, spatial_queries_, lasers_simulation_, phase_memory};
+                    entity_tables_,
+                    clock_,
+                    spatial_queries_,
+                    lasers_simulation_,
+                    phase_coordinator,
+                };
                 auto const& fighters{fighters_simulation_.entities()};
                 auto const fighter_ids{fighters.entity_ids()};
                 auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
                 auto const shared_rows{entity_tables_.rows(EntityType::Fighter)};
                 auto const fighter_count{fighters.size()};
-                FrameArray<float> xs{&phase_memory};
-                FrameArray<float> ys{&phase_memory};
-                FrameArray<float> zs{&phase_memory};
+                FrameArray<float> xs{&phase_coordinator};
+                FrameArray<float> ys{&phase_coordinator};
+                FrameArray<float> zs{&phase_coordinator};
                 xs.set_num(fighter_count);
                 ys.set_num(fighter_count);
                 zs.set_num(fighter_count);
@@ -381,7 +387,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                       timers_,
                                       spawn_manager_.entity_ids(),
                                       entity_tables_,
-                                      phase_memory});
+                                      phase_scratch_.coordinator()});
                 event_manager_.collect_ready(conditions_);
             }
             phase_scratch_.reset();

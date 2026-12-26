@@ -2,7 +2,6 @@
 
 #include <ioj/countdown.h>
 #include <ioj/frame_array.h>
-#include <ioj/frame_memory_resource.h>
 #include <ioj/loop_bounds.h>
 #include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>

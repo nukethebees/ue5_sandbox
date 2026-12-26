@@ -5,10 +5,6 @@
 #include <memory_resource>
 #include <vector>
 
-namespace ioj {
-class FrameMemoryResource;
-}
-
 namespace ioj::sim {
 struct EntityTables;
 struct EntityFrameChanges;
@@ -26,7 +22,7 @@ struct ThinkingInputs {
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
-    FrameMemoryResource& scratch_resource;
+    std::pmr::memory_resource& scratch_resource;
 };
 
 struct ResolutionCommitInputs {

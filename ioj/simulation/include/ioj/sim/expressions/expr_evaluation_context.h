@@ -2,11 +2,8 @@
 
 #include <ioj/sim/entities/entity_tables.h>
 
+#include <memory_resource>
 #include <span>
-
-namespace ioj {
-class FrameMemoryResource;
-}
 
 namespace ioj::sim {
 struct EntityId;
@@ -18,6 +15,6 @@ struct ExprEvaluationContext {
     Timers const& timers;
     std::span<EntityId const> entities;
     EntityTables const& tables;
-    FrameMemoryResource& scratch;
+    std::pmr::memory_resource& scratch;
 };
 }
