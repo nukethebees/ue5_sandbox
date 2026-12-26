@@ -113,9 +113,10 @@ struct MotionColumns {
     }
 
   private:
-    static constexpr std::size_t column_stride{2147483648ULL};
-    static constexpr std::size_t reservation_size{6ULL * column_stride};
     static constexpr auto commitment_unit{memory::commitment_granularity};
+    static constexpr std::size_t column_reservation{2147483648ULL};
+    static constexpr std::size_t column_stride{column_reservation + commitment_unit};
+    static constexpr std::size_t reservation_size{5ULL * column_stride + column_reservation};
     static_assert(commitment_unit == 65536ULL);
     static_assert(column_stride % commitment_unit == 0);
     static_assert(memory::os_page_size % 64ULL == 0);
