@@ -46,20 +46,14 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , phase_scratch_{worker_count}
     , frame_events_{memory}
     , explosions_{memory}
-    , missiles_{memory,
-                static_cast<std::uint32_t>(data.entity_limits.missiles.get()),
-                data.missiles,
-                clock_}
+    , missiles_{memory, data.missiles, clock_}
     , mines_{memory}
-    , entity_tables_{memory, data.entity_limits}
+    , entity_tables_{memory}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
-    , lasers_simulation_{static_cast<std::uint32_t>(data.entity_limits.fighters.get()) +
-                         static_cast<std::uint32_t>(data.entity_limits.turrets.get()) + 2}
-    , fighters_simulation_{memory, static_cast<std::uint32_t>(data.entity_limits.fighters.get())}
-    , capital_ships_simulation_{memory,
-                                static_cast<std::uint32_t>(data.entity_limits.capital_ships.get())}
-    , turrets_simulation_{memory, static_cast<std::uint32_t>(data.entity_limits.turrets.get())}
+    , fighters_simulation_{memory}
+    , capital_ships_simulation_{memory}
+    , turrets_simulation_{memory}
     , task_manager_{memory}
     , conditions_{memory}
     , timers_{memory}

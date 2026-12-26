@@ -7,7 +7,6 @@
 #include <ioj/sim/tick_count.h>
 #include <ioj/sim/vector_projections.h>
 
-#include <cstdint>
 #include <memory_resource>
 #include <span>
 
@@ -20,10 +19,7 @@ struct SimClock;
 // Advances unguided projectiles independently of their launchers.
 class Missiles {
   public:
-    Missiles(std::pmr::memory_resource& memory,
-             std::uint32_t limit,
-             settings::Missiles config,
-             SimClock const& clock);
+    Missiles(std::pmr::memory_resource& memory, settings::Missiles config, SimClock const& clock);
     void commit_launches(EntityLedger& ledger, EntityTables& tables);
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.reserve(launches_.size() + 1);

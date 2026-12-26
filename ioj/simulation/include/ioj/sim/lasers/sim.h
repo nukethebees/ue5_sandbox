@@ -6,7 +6,6 @@
 #include <ioj/sim/lasers/phase_inputs.h>
 
 #include <cstdint>
-#include <limits>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -36,9 +35,7 @@ struct Sim {
     /* **************************************** */
     // Construction and access
     /* **************************************** */
-    explicit Sim(std::uint32_t request_limit)
-        : instances_{std::numeric_limits<std::uint32_t>::max()}
-        , pending_spawns_{request_limit} {}
+    Sim() = default;
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;

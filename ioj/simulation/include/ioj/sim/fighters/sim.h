@@ -33,9 +33,8 @@ class ResolutionCommitInterface;
 struct Sim {
     using EntityStorage = FighterEntityData;
 
-    Sim(std::pmr::memory_resource& memory, std::uint32_t limit)
-        : entities_{limit}
-        , local_rows_{memory} {}
+    explicit Sim(std::pmr::memory_resource& memory)
+        : local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
