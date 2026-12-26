@@ -60,13 +60,12 @@ class Validator {
         static constexpr std::string_view owner_members[]{
             "capacity",
             "column_extent",
-            "column_padding",
+            "column_stride",
+            "commit_column",
             "commitment_unit",
             "initialise_storage",
-            "max_bytes",
-            "max_padding",
-            "max_rows",
             "max_size",
+            "reservation_size",
             "reserve",
             "reset",
             "size",
@@ -103,8 +102,7 @@ class Validator {
             RETURN_IF_ERROR(require_identifier(path, ctx));
             RETURN_IF_ERROR(validate_soa_accessor(path, ctx));
 
-            static constexpr std::string_view metadata[]{"base", "capacity", "max_size", "size"};
-            if (std::ranges::contains(metadata, path)) {
+            if (path == "base") {
                 return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>(
                     {}, ctx, path + "_");
             }
