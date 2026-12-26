@@ -13,8 +13,6 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/sim_clock.h>
 
-#include <sbx/memory_resource.h>
-
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -123,7 +121,7 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
     }
 
     auto const& level{*level_result};
-    auto& upstream{*sbx::memory::mimalloc_resource()};
+    auto& upstream{*std::pmr::new_delete_resource()};
     auto compiled{sim::make_level_simulation_init_data(
         level,
         sim::LevelSimInitData{upstream},

@@ -3,8 +3,6 @@
 #include "SparkParticleBuffer.h"
 #include <ioj/presentation/sparks.h>
 
-#include <sbx/memory_resource.h>
-
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -20,6 +18,8 @@
 #include "SceneManagement.h"
 #include "UObject/ConstructorHelpers.h"
 #include "VertexFactory.h"
+
+#include <memory_resource>
 
 namespace SpaceGame::Sparks::Private {
 
@@ -279,7 +279,7 @@ auto make_parameters(ioj::USparkRendererComponent const& component,
 
 namespace ioj {
 USparkRendererComponent::USparkRendererComponent()
-    : pending_gpu_batches_{*sbx::memory::mimalloc_resource()} {
+    : pending_gpu_batches_{*std::pmr::new_delete_resource()} {
     PrimaryComponentTick.bCanEverTick = false;
     SetCollisionEnabled(ECollisionEnabled::NoCollision);
     SetGenerateOverlapEvents(false);

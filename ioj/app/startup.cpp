@@ -15,8 +15,6 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/window_position.h>
 
-#include <sbx/memory_resource.h>
-
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_hints.h>
@@ -28,6 +26,7 @@
 #include <format>
 #include <iterator>
 #include <memory>
+#include <memory_resource>
 #include <print>
 #include <system_error>
 #include <utility>
@@ -218,7 +217,7 @@ auto run_game(CliArgs args,
     }
 
     Application application{errors,
-                            *sbx::memory::mimalloc_resource(),
+                            *std::pmr::new_delete_resource(),
                             std::move(*window),
                             std::move(sources),
                             std::move(settings),

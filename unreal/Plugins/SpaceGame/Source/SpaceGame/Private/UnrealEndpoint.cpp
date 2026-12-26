@@ -2,7 +2,7 @@
 
 #include <ioj/host/game_host_api.h>
 
-#include <sbx/memory_resource.h>
+#include <memory_resource>
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include "SpaceGameViewportClient.h"
@@ -33,7 +33,7 @@
 
 namespace ioj {
 auto unreal_endpoint() -> host::UnrealEndpoint& {
-    static host::UnrealEndpoint endpoint{*sbx::memory::mimalloc_resource()};
+    static host::UnrealEndpoint endpoint{*std::pmr::new_delete_resource()};
     return endpoint;
 }
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
