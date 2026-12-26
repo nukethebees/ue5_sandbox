@@ -94,7 +94,6 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
     assert(is_preparation_mutation_allowed(inputs.clock));
     SANDBOX_PROFILE_SCOPE("fighters::Sim::spawn");
 
-    auto const n_cur{num_instances()};
     auto const available{inputs.entity_tables.available(EntityType::Fighter, inputs.ledger)};
     auto const n_new{std::min(requested.size(), available)};
     if (!n_new) {
@@ -102,41 +101,58 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
     }
     auto const spawns{requested.slice(0, n_new)};
 
-    entities_.reserve(n_cur + n_new);
-    auto const new_data{entities_.unchecked_add_defaulted(n_new)};
-    auto const navigation_period{config_.navigation_tick_periods[NavigationRiskTier::Nearby]};
+    entities_.reserve(entities_.size() + n_new);
+    auto const first_row{entities_.unchecked_add_uninitialised(n_new)};
     auto const origins{spawns.locations()};
-    copy_vectors(new_data.desired_move_locations(), origins);
-    std::ranges::fill(new_data.navigation_risk_tiers(),
-                      NavigationRiskCode{
-                          static_cast<NavigationRiskCode::value_type>(NavigationRiskTier::Nearby)});
-    std::ranges::fill(new_data.avoidance_choice_indices(),
-                      AvoidanceChoice{AvoidanceChoice::direct_movement});
-    std::ranges::fill(new_data.navigation_update_countdowns_periods(), navigation_period);
+    std::ranges::copy(origins.xs(), entities_.desired_move_locations_xs(first_row));
+    std::ranges::copy(origins.ys(), entities_.desired_move_locations_ys(first_row));
+    std::ranges::copy(origins.zs(), entities_.desired_move_locations_zs(first_row));
+
+    auto const navigation_period{config_.navigation_tick_periods[NavigationRiskTier::Nearby]};
+    std::fill_n(entities_.navigation_risk_tiers(first_row),
+                n_new,
+                NavigationRiskCode{
+                    static_cast<NavigationRiskCode::value_type>(NavigationRiskTier::Nearby)});
+    std::fill_n(
+        entities_.navigation_lower_risk_scan_counts(first_row), n_new, NavigationScanCount{});
+    std::fill_n(entities_.avoidance_choice_indices(first_row),
+                n_new,
+                AvoidanceChoice{AvoidanceChoice::direct_movement});
+    std::fill_n(entities_.avoidance_clear_scan_counts(first_row), n_new, NavigationScanCount{});
+    std::fill_n(
+        entities_.navigation_update_countdowns_periods(first_row), n_new, navigation_period);
+    std::fill_n(
+        entities_.navigation_update_countdowns_remaining_ticks(first_row), n_new, std::int16_t{});
+    std::fill_n(entities_.separation_steering_xs(first_row), n_new, 0.f);
+    std::fill_n(entities_.separation_steering_ys(first_row), n_new, 0.f);
+    std::fill_n(entities_.separation_steering_zs(first_row), n_new, 0.f);
+
+    std::fill_n(entities_.attack_cooldowns(first_row), n_new, std::int16_t{});
+    std::fill_n(entities_.target_ids(first_row), n_new, EntityId{});
 
     auto const refs{spawns.entity_indices()};
-    auto const launched{new_data.carrier_launched()};
+    auto const launched{entities_.carrier_launched(first_row)};
     auto const teams{spawns.teams()};
     for (std::uint32_t row{}; row < n_new; ++row) {
         launched[row] = !refs[row].is_valid();
         live_carrier_fighters_[teams[row]] += launched[row];
     }
 
-    auto const entity_ids{new_data.entity_ids()};
+    auto const entity_ids{std::span{entities_.entity_ids(first_row), n_new}};
     inputs.ledger.record_spawns(
         inputs.entity_tables.teams(), EntityType::Fighter, teams, entity_ids);
     inputs.entity_tables.append(
         EntityType::Fighter, entity_ids.front().index(), n_new, config_.settings.health);
-    local_rows_.append(entity_ids, n_cur);
+    local_rows_.append(entity_ids, first_row);
 
-    auto const motion{inputs.entity_tables.motion(EntityType::Fighter).slice(n_cur, n_new)};
+    auto const motion{inputs.entity_tables.motion(EntityType::Fighter).slice(first_row, n_new)};
     copy_vectors(motion.locations(), origins);
     auto const velocities{motion.velocities()};
     std::ranges::fill(velocities.xs(), 0.f);
     std::ranges::fill(velocities.ys(), 0.f);
     std::ranges::fill(velocities.zs(), 0.f);
 
-    auto const rotations{inputs.entity_tables.turning(EntityType::Fighter).slice(n_cur, n_new)};
+    auto const rotations{inputs.entity_tables.turning(EntityType::Fighter).slice(first_row, n_new)};
     auto const fraction{std::min(1.f,
                                  config_.settings.turn_speed_unitless *
                                      static_cast<float>(inputs.clock.tick_period()))};
@@ -172,7 +188,9 @@ auto Sim::spawn(FighterSpawnQueue::View<true> const requested, PreparationInputs
         first = end;
     }
 
-    make_deterministic_biases(entity_ids, new_data.integral_biases(), new_data.float_biases());
+    make_deterministic_biases(entity_ids,
+                              {entities_.integral_biases(first_row), n_new},
+                              {entities_.float_biases(first_row), n_new});
     return entity_ids;
 }
 void Sim::prepare_tick() {
@@ -254,7 +272,7 @@ void Sim::change_task(std::uint32_t const row,
     clear_task_intent(row, inputs.locations);
 
     auto const executors{inputs.entity_tables.executors().view<EntityType::Fighter>()};
-    auto const index{std::as_const(entities_).view().entity_ids()[row].index()};
+    auto const index{entities_.entity_ids()[row].index()};
     executors.current_instructions[index] = inputs.task_manager.first_instruction(task);
     executors.pending_tasks[index] = {};
 }
@@ -889,7 +907,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
 void Sim::remove_dead_entities(ResolutionCommitInputs inputs) {
     auto const& removals{inputs.removals};
     SANDBOX_PROFILE_SCOPE("fighters::Sim::remove_dead_entities");
-    auto const launched{std::as_const(entities_).view().carrier_launched()};
+    auto const launched{entities_.carrier_launched()};
     auto const teams{inputs.entity_tables.teams().values(EntityType::Fighter)};
     for (auto const id : removals) {
         live_carrier_fighters_[teams[id.index()]] -= launched[local_rows_[id]];
