@@ -122,19 +122,18 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     storage.reserve(module_count);
     storage.unchecked_add_uninitialised(module_count);
 
-    auto const modules{storage.view()};
-    auto const module_names{modules.module_names()};
+    std::span const module_names{storage.module_names(), module_count};
     RETURN_IF_ERROR(load_modules(module_names, sources, path_base));
 
     Tokens tokens;
-    auto const token_spans{modules.token_spans()};
+    std::span const token_spans{storage.token_spans(), module_count};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         ASSIGN_OR_RETURN(token_spans[module_index],
                          lex(diagnostics_, sources_, tokens, SourceFileId{module_index}));
     }
 
     Forms forms;
-    auto const root_form_spans{modules.root_form_spans()};
+    std::span const root_form_spans{storage.root_form_spans(), module_count};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         Parser parser{diagnostics_, strings_, tokens, forms, token_spans[module_index]};
         ASSIGN_OR_RETURN(root_form_spans[module_index], parser.parse());
