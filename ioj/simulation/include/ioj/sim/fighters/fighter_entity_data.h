@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <memory>
+#include <new>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -182,25 +182,12 @@ struct FighterEntityData {
         }
     }
 
-    auto unchecked_add_uninitialised(std::uint32_t count = 1) noexcept -> View<false> {
-        return append_rows<false>(count);
-    }
+    auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
+        auto const first{size_};
+        assert((count <= capacity_ - first));
 
-    auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
-        return append_rows<true>(count);
-    }
-
-    // For both append operations, source rows must remain valid and
-    // disjoint from the appended ranges. Growth preserves addresses,
-    // so disjoint slices of this owner are valid sources.
-    template <bool ReadOnly>
-    void append(View<ReadOnly> source) noexcept {
-        append_view<true>(source);
-    }
-
-    template <bool ReadOnly>
-    void unchecked_append(View<ReadOnly> source) noexcept {
-        append_view<false>(source);
+        size_ = first + count;
+        return first;
     }
 
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
@@ -224,46 +211,337 @@ struct FighterEntityData {
         return self.view().slice(first, count);
     }
 
-    auto entity_ids(this auto& self) noexcept { return self.view().entity_ids(); }
-    auto integral_biases(this auto& self) noexcept { return self.view().integral_biases(); }
-    auto float_biases(this auto& self) noexcept { return self.view().float_biases(); }
     auto desired_move_locations(this auto& self) noexcept {
         return self.view().desired_move_locations();
     }
+
     auto desired_aiming_directions(this auto& self) noexcept {
         return self.view().desired_aiming_directions();
     }
+
     auto movement_directions(this auto& self) noexcept { return self.view().movement_directions(); }
-    auto move_distances(this auto& self) noexcept { return self.view().move_distances(); }
-    auto navigation_update_countdowns_remaining_ticks(this auto& self) noexcept {
-        return self.view().navigation_update_countdowns_remaining_ticks();
-    }
-    auto navigation_update_countdowns_periods(this auto& self) noexcept {
-        return self.view().navigation_update_countdowns_periods();
-    }
+
     auto separation_steering(this auto& self) noexcept { return self.view().separation_steering(); }
-    auto navigation_risk_tiers(this auto& self) noexcept {
-        return self.view().navigation_risk_tiers();
-    }
-    auto navigation_lower_risk_scan_counts(this auto& self) noexcept {
-        return self.view().navigation_lower_risk_scan_counts();
-    }
-    auto avoidance_choice_indices(this auto& self) noexcept {
-        return self.view().avoidance_choice_indices();
-    }
-    auto avoidance_clear_scan_counts(this auto& self) noexcept {
-        return self.view().avoidance_clear_scan_counts();
-    }
-    auto attack_cooldowns(this auto& self) noexcept { return self.view().attack_cooldowns(); }
-    auto target_ids(this auto& self) noexcept { return self.view().target_ids(); }
+
     auto target_locations(this auto& self) noexcept { return self.view().target_locations(); }
+
     auto target_velocities(this auto& self) noexcept { return self.view().target_velocities(); }
-    auto intercept_times(this auto& self) noexcept { return self.view().intercept_times(); }
-    auto target_distance_sq(this auto& self) noexcept { return self.view().target_distance_sq(); }
-    auto target_radii(this auto& self) noexcept { return self.view().target_radii(); }
-    auto carrier_launched(this auto& self) noexcept { return self.view().carrier_launched(); }
+
+    auto entity_ids() noexcept -> EntityId* { return entity_ids_; }
+    auto entity_ids() const noexcept -> EntityId const* { return entity_ids_; }
+    auto entity_ids(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.entity_ids() + first;
+    }
+
+    auto integral_biases() noexcept -> std::uint32_t* { return integral_biases_; }
+    auto integral_biases() const noexcept -> std::uint32_t const* { return integral_biases_; }
+    auto integral_biases(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.integral_biases() + first;
+    }
+
+    auto float_biases() noexcept -> float* { return float_biases_; }
+    auto float_biases() const noexcept -> float const* { return float_biases_; }
+    auto float_biases(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.float_biases() + first;
+    }
+
+    auto desired_move_locations_xs() noexcept -> float* { return desired_move_locations_xs_; }
+    auto desired_move_locations_xs() const noexcept -> float const* {
+        return desired_move_locations_xs_;
+    }
+    auto desired_move_locations_xs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.desired_move_locations_xs() + first;
+    }
+
+    auto desired_move_locations_ys() noexcept -> float* { return desired_move_locations_ys_; }
+    auto desired_move_locations_ys() const noexcept -> float const* {
+        return desired_move_locations_ys_;
+    }
+    auto desired_move_locations_ys(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.desired_move_locations_ys() + first;
+    }
+
+    auto desired_move_locations_zs() noexcept -> float* { return desired_move_locations_zs_; }
+    auto desired_move_locations_zs() const noexcept -> float const* {
+        return desired_move_locations_zs_;
+    }
+    auto desired_move_locations_zs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.desired_move_locations_zs() + first;
+    }
+
+    auto desired_aiming_directions_xs() noexcept -> float* { return desired_aiming_directions_xs_; }
+    auto desired_aiming_directions_xs() const noexcept -> float const* {
+        return desired_aiming_directions_xs_;
+    }
+    auto desired_aiming_directions_xs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.desired_aiming_directions_xs() + first;
+    }
+
+    auto desired_aiming_directions_ys() noexcept -> float* { return desired_aiming_directions_ys_; }
+    auto desired_aiming_directions_ys() const noexcept -> float const* {
+        return desired_aiming_directions_ys_;
+    }
+    auto desired_aiming_directions_ys(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.desired_aiming_directions_ys() + first;
+    }
+
+    auto desired_aiming_directions_zs() noexcept -> float* { return desired_aiming_directions_zs_; }
+    auto desired_aiming_directions_zs() const noexcept -> float const* {
+        return desired_aiming_directions_zs_;
+    }
+    auto desired_aiming_directions_zs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.desired_aiming_directions_zs() + first;
+    }
+
+    auto movement_directions_xs() noexcept -> float* { return movement_directions_xs_; }
+    auto movement_directions_xs() const noexcept -> float const* { return movement_directions_xs_; }
+    auto movement_directions_xs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.movement_directions_xs() + first;
+    }
+
+    auto movement_directions_ys() noexcept -> float* { return movement_directions_ys_; }
+    auto movement_directions_ys() const noexcept -> float const* { return movement_directions_ys_; }
+    auto movement_directions_ys(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.movement_directions_ys() + first;
+    }
+
+    auto movement_directions_zs() noexcept -> float* { return movement_directions_zs_; }
+    auto movement_directions_zs() const noexcept -> float const* { return movement_directions_zs_; }
+    auto movement_directions_zs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.movement_directions_zs() + first;
+    }
+
+    auto move_distances() noexcept -> float* { return move_distances_; }
+    auto move_distances() const noexcept -> float const* { return move_distances_; }
+    auto move_distances(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.move_distances() + first;
+    }
+
+    auto navigation_update_countdowns_remaining_ticks() noexcept -> std::int16_t* {
+        return navigation_update_countdowns_remaining_ticks_;
+    }
+    auto navigation_update_countdowns_remaining_ticks() const noexcept -> std::int16_t const* {
+        return navigation_update_countdowns_remaining_ticks_;
+    }
+    auto navigation_update_countdowns_remaining_ticks(this auto& self,
+                                                      std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.navigation_update_countdowns_remaining_ticks() + first;
+    }
+
+    auto navigation_update_countdowns_periods() noexcept -> std::int16_t* {
+        return navigation_update_countdowns_periods_;
+    }
+    auto navigation_update_countdowns_periods() const noexcept -> std::int16_t const* {
+        return navigation_update_countdowns_periods_;
+    }
+    auto navigation_update_countdowns_periods(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.navigation_update_countdowns_periods() + first;
+    }
+
+    auto separation_steering_xs() noexcept -> float* { return separation_steering_xs_; }
+    auto separation_steering_xs() const noexcept -> float const* { return separation_steering_xs_; }
+    auto separation_steering_xs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.separation_steering_xs() + first;
+    }
+
+    auto separation_steering_ys() noexcept -> float* { return separation_steering_ys_; }
+    auto separation_steering_ys() const noexcept -> float const* { return separation_steering_ys_; }
+    auto separation_steering_ys(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.separation_steering_ys() + first;
+    }
+
+    auto separation_steering_zs() noexcept -> float* { return separation_steering_zs_; }
+    auto separation_steering_zs() const noexcept -> float const* { return separation_steering_zs_; }
+    auto separation_steering_zs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.separation_steering_zs() + first;
+    }
+
+    auto navigation_risk_tiers() noexcept -> fighters::NavigationRiskCode* {
+        return navigation_risk_tiers_;
+    }
+    auto navigation_risk_tiers() const noexcept -> fighters::NavigationRiskCode const* {
+        return navigation_risk_tiers_;
+    }
+    auto navigation_risk_tiers(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.navigation_risk_tiers() + first;
+    }
+
+    auto navigation_lower_risk_scan_counts() noexcept -> fighters::NavigationScanCount* {
+        return navigation_lower_risk_scan_counts_;
+    }
+    auto navigation_lower_risk_scan_counts() const noexcept
+        -> fighters::NavigationScanCount const* {
+        return navigation_lower_risk_scan_counts_;
+    }
+    auto navigation_lower_risk_scan_counts(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.navigation_lower_risk_scan_counts() + first;
+    }
+
+    auto avoidance_choice_indices() noexcept -> fighters::AvoidanceChoice* {
+        return avoidance_choice_indices_;
+    }
+    auto avoidance_choice_indices() const noexcept -> fighters::AvoidanceChoice const* {
+        return avoidance_choice_indices_;
+    }
+    auto avoidance_choice_indices(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.avoidance_choice_indices() + first;
+    }
+
+    auto avoidance_clear_scan_counts() noexcept -> fighters::NavigationScanCount* {
+        return avoidance_clear_scan_counts_;
+    }
+    auto avoidance_clear_scan_counts() const noexcept -> fighters::NavigationScanCount const* {
+        return avoidance_clear_scan_counts_;
+    }
+    auto avoidance_clear_scan_counts(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.avoidance_clear_scan_counts() + first;
+    }
+
+    auto attack_cooldowns() noexcept -> std::int16_t* { return attack_cooldowns_; }
+    auto attack_cooldowns() const noexcept -> std::int16_t const* { return attack_cooldowns_; }
+    auto attack_cooldowns(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.attack_cooldowns() + first;
+    }
+
+    auto target_ids() noexcept -> EntityId* { return target_ids_; }
+    auto target_ids() const noexcept -> EntityId const* { return target_ids_; }
+    auto target_ids(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_ids() + first;
+    }
+
+    auto target_locations_xs() noexcept -> float* { return target_locations_xs_; }
+    auto target_locations_xs() const noexcept -> float const* { return target_locations_xs_; }
+    auto target_locations_xs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_locations_xs() + first;
+    }
+
+    auto target_locations_ys() noexcept -> float* { return target_locations_ys_; }
+    auto target_locations_ys() const noexcept -> float const* { return target_locations_ys_; }
+    auto target_locations_ys(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_locations_ys() + first;
+    }
+
+    auto target_locations_zs() noexcept -> float* { return target_locations_zs_; }
+    auto target_locations_zs() const noexcept -> float const* { return target_locations_zs_; }
+    auto target_locations_zs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_locations_zs() + first;
+    }
+
+    auto target_velocities_xs() noexcept -> float* { return target_velocities_xs_; }
+    auto target_velocities_xs() const noexcept -> float const* { return target_velocities_xs_; }
+    auto target_velocities_xs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_velocities_xs() + first;
+    }
+
+    auto target_velocities_ys() noexcept -> float* { return target_velocities_ys_; }
+    auto target_velocities_ys() const noexcept -> float const* { return target_velocities_ys_; }
+    auto target_velocities_ys(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_velocities_ys() + first;
+    }
+
+    auto target_velocities_zs() noexcept -> float* { return target_velocities_zs_; }
+    auto target_velocities_zs() const noexcept -> float const* { return target_velocities_zs_; }
+    auto target_velocities_zs(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_velocities_zs() + first;
+    }
+
+    auto intercept_times() noexcept -> float* { return intercept_times_; }
+    auto intercept_times() const noexcept -> float const* { return intercept_times_; }
+    auto intercept_times(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.intercept_times() + first;
+    }
+
+    auto target_distance_sq() noexcept -> float* { return target_distance_sq_; }
+    auto target_distance_sq() const noexcept -> float const* { return target_distance_sq_; }
+    auto target_distance_sq(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_distance_sq() + first;
+    }
+
+    auto target_radii() noexcept -> float* { return target_radii_; }
+    auto target_radii() const noexcept -> float const* { return target_radii_; }
+    auto target_radii(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.target_radii() + first;
+    }
+
+    auto carrier_launched() noexcept -> std::uint8_t* { return carrier_launched_; }
+    auto carrier_launched() const noexcept -> std::uint8_t const* { return carrier_launched_; }
+    auto carrier_launched(this auto& self, std::uint32_t first) noexcept {
+        assert((first <= self.size_));
+        return self.carrier_launched() + first;
+    }
 
   private:
+    static constexpr auto commitment_unit{memory::commitment_granularity};
+    static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
+    static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
+    static constexpr auto max_padding{commitment_unit - 1};
+
+    static_assert(std::is_trivially_copyable_v<EntityId>);
+    static_assert(std::is_trivially_copy_constructible_v<EntityId>);
+    static_assert(std::is_trivially_copy_assignable_v<EntityId>);
+    static_assert(std::is_trivially_destructible_v<EntityId>);
+    static_assert(std::is_trivially_copyable_v<std::uint32_t>);
+    static_assert(std::is_trivially_copy_constructible_v<std::uint32_t>);
+    static_assert(std::is_trivially_copy_assignable_v<std::uint32_t>);
+    static_assert(std::is_trivially_destructible_v<std::uint32_t>);
+    static_assert(std::is_trivially_copyable_v<float>);
+    static_assert(std::is_trivially_copy_constructible_v<float>);
+    static_assert(std::is_trivially_copy_assignable_v<float>);
+    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(std::is_trivially_copyable_v<std::int16_t>);
+    static_assert(std::is_trivially_copy_constructible_v<std::int16_t>);
+    static_assert(std::is_trivially_copy_assignable_v<std::int16_t>);
+    static_assert(std::is_trivially_destructible_v<std::int16_t>);
+    static_assert(std::is_trivially_copyable_v<fighters::NavigationRiskCode>);
+    static_assert(std::is_trivially_copy_constructible_v<fighters::NavigationRiskCode>);
+    static_assert(std::is_trivially_copy_assignable_v<fighters::NavigationRiskCode>);
+    static_assert(std::is_trivially_destructible_v<fighters::NavigationRiskCode>);
+    static_assert(std::is_trivially_copyable_v<fighters::NavigationScanCount>);
+    static_assert(std::is_trivially_copy_constructible_v<fighters::NavigationScanCount>);
+    static_assert(std::is_trivially_copy_assignable_v<fighters::NavigationScanCount>);
+    static_assert(std::is_trivially_destructible_v<fighters::NavigationScanCount>);
+    static_assert(std::is_trivially_copyable_v<fighters::AvoidanceChoice>);
+    static_assert(std::is_trivially_copy_constructible_v<fighters::AvoidanceChoice>);
+    static_assert(std::is_trivially_copy_assignable_v<fighters::AvoidanceChoice>);
+    static_assert(std::is_trivially_destructible_v<fighters::AvoidanceChoice>);
+    static_assert(std::is_trivially_copyable_v<std::uint8_t>);
+    static_assert(std::is_trivially_copy_constructible_v<std::uint8_t>);
+    static_assert(std::is_trivially_copy_assignable_v<std::uint8_t>);
+    static_assert(std::is_trivially_destructible_v<std::uint8_t>);
+
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
@@ -272,26 +550,19 @@ struct FighterEntityData {
 
     template <typename T>
     static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
-        static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
-        static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
-
-        constexpr auto unit{memory::commitment_granularity};
         constexpr auto stride{std::max<std::size_t>(64, alignof(T))};
-        static_assert(unit % stride == 0);
+        static_assert(commitment_unit % stride == 0);
 
-        return ordinal % (unit / stride) * stride;
+        return ordinal % (commitment_unit / stride) * stride;
     }
 
     template <typename T>
     static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
         -> std::size_t {
-        constexpr auto unit{memory::commitment_granularity};
-        constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-        constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-        static_assert(sizeof(T) <= (max_bytes - 2 * (unit - 1)) / max_rows);
+        static_assert(sizeof(T) <= (max_bytes - 2 * max_padding) / max_rows);
 
         auto const bytes{padding + rows * sizeof(T)};
-        return (bytes + (unit - 1)) / unit * unit;
+        return (bytes + max_padding) / commitment_unit * commitment_unit;
     }
 
     void initialise_storage(this auto& self) noexcept {
@@ -300,9 +571,6 @@ struct FighterEntityData {
             return;
         }
 
-        constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
-        constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
-        constexpr auto max_padding{ioj::memory::commitment_granularity - 1};
         constexpr bool reservation_fits{
             ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
               max_bytes / sizeof...(columns)) &&
@@ -328,7 +596,7 @@ struct FighterEntityData {
         template for (auto& column : {columns...}) {
             using T = std::remove_reference_t<decltype(*column)>;
             auto const padding{column_padding<T>(ordinal++)};
-            column = reinterpret_cast<T*>(start + padding);
+            column = std::launder(reinterpret_cast<T*>(start + padding));
             start += column_extent<T>(padding, limit);
         }
     }
@@ -341,72 +609,21 @@ struct FighterEntityData {
 
         std::size_t usable{limit};
         std::size_t ordinal{};
+        auto* cursor{base};
         template for (auto* column : {columns...}) {
             using T = std::remove_pointer_t<decltype(column)>;
             auto const padding{column_padding<T>(ordinal++)};
             auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
             auto const next{column_extent<T>(padding, required)};
             if (next > previous) {
-                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
-                ioj::memory::commit_bytes(start, next - previous);
+                ioj::memory::commit_bytes(cursor + previous, next - previous);
             }
 
             usable = std::min(usable, (next - padding) / sizeof(T));
+            cursor += column_extent<T>(padding, limit);
         }
 
         committed = static_cast<std::uint32_t>(usable);
-    }
-
-    template <bool Defaulted>
-    auto append_rows(std::uint32_t count) noexcept -> View<false> {
-        auto const first{size_};
-        assert((count <= capacity_ - first));
-
-        auto const& [base, rows, committed, limit, ... columns]{*this};
-        constexpr bool trivial{
-            (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> &&
-             ...)};
-        if constexpr (Defaulted || !trivial) {
-            if (count == 0) {
-                return {count, (columns + first)...};
-            }
-        }
-
-        template for (auto* column : {columns...}) {
-            if constexpr (Defaulted) {
-                std::uninitialized_value_construct_n(column + first, count);
-            } else {
-                std::uninitialized_default_construct_n(column + first, count);
-            }
-        }
-
-        size_ = first + count;
-        return {count, (columns + first)...};
-    }
-
-    template <bool Checked, bool ReadOnly>
-    void append_view(View<ReadOnly> const& source) noexcept {
-        auto const count{source.size()};
-        if (count == 0) {
-            return;
-        }
-
-        auto const first{size_};
-        if constexpr (Checked) {
-            if (count > capacity_ - first) {
-                require(count <= max_size_ - first, "Table reservation exceeded");
-                unchecked_grow(first + count);
-            }
-        } else {
-            assert((count <= capacity_ - first));
-        }
-
-        auto const& [source_size, ... sources]{source};
-        auto const& [base, rows, committed, limit, ... columns]{*this};
-        auto const [length, ... destinations]{View<false>{count, (columns + first)...}};
-        (std::uninitialized_copy_n(sources, count, destinations), ...);
-
-        size_ = first + count;
     }
 
     std::byte* base_{nullptr};
