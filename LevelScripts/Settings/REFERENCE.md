@@ -6,7 +6,6 @@
 | --- | --- | --- |
 | `:entity-definitions` | `EntityDefinitions` | |
 | `:entity-geometry` | `EntityGeometry` | |
-| `:entity-limits` | `EntityLimits` | |
 | `:tick` | `TickSettings` | |
 | `:player-ship` | `PlayerSimConfig` | |
 | `:laser-projectiles` | `LaserSimConfig` | |
@@ -80,16 +79,6 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:player-left-socket` | `AttachmentTransform` | |
 | `:player-middle-socket` | `AttachmentTransform` | |
 | `:player-right-socket` | `AttachmentTransform` | |
-
-## `entity-limits`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:turrets` | positive `Int32` | |
-| `:capital-ships` | positive `Int32` | |
-| `:fighters` | positive `Int32` | |
-| `:mines` | positive `Int32` | |
-| `:missiles` | positive `Int32` | |
 
 ## `tick`
 

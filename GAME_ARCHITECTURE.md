@@ -214,9 +214,12 @@ flowchart LR
 * The ledger appends teams in lifetime ID order. After each team-bearing spawn batch,
   `tables.teams().size(type) == ledger.issued_counts()[type]`.
 * `EntityTables` owns an independent ID table and the applicable spatial tables for each type.
-  They start empty and grow on demand. The player has one concurrent slot and one lifetime ID.
-  [Simulation limits](LevelScripts/Settings/simulation.scm) set concurrent capacities for the
-  other types. Spawn batches accept the prefix that fits the remaining live and lifetime slots.
+  Each table starts empty and grows independently on demand.
+* Spawn batches admit the longest prefix that fits the type's remaining
+  [lifetime ID budget](ioj/simulation/include/ioj/sim/entities/entity_identity_layout.h).
+  Removing live rows never restores IDs. The player has one ID per level.
+* Carrier launches respect cooldowns, wave sizes and each team's share of
+  `:max-live-auto-spawned-fighters`.
 * Append and swap removal keep the same dense row order across a type's ID and spatial tables.
   Subsystem-owned storage has separate mappings.
 * Each spawning subsystem initialises every spatial field in its new rows before any system
