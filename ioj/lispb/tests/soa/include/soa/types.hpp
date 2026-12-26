@@ -6,6 +6,7 @@
 #include "ioj/math_types.h"
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
+#include "ioj/soa_column.h"
 #include "soa/aligned256.h"
 #include "soa/aligned32.h"
 #include "soa/aligned64.h"
@@ -115,10 +116,7 @@ struct Counts {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<std::uint32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::uint32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::uint32_t>);
-    static_assert(std::is_trivially_destructible_v<std::uint32_t>);
+    static_assert(SoaColumn<std::uint32_t>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -316,10 +314,7 @@ struct PairRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<Pair>);
-    static_assert(std::is_trivially_copy_constructible_v<Pair>);
-    static_assert(std::is_trivially_copy_assignable_v<Pair>);
-    static_assert(std::is_trivially_destructible_v<Pair>);
+    static_assert(SoaColumn<Pair>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -523,10 +518,7 @@ struct Vectors {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -723,10 +715,7 @@ struct OddPairs {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<OddBytes>);
-    static_assert(std::is_trivially_copy_constructible_v<OddBytes>);
-    static_assert(std::is_trivially_copy_assignable_v<OddBytes>);
-    static_assert(std::is_trivially_destructible_v<OddBytes>);
+    static_assert(SoaColumn<OddBytes>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -962,10 +951,7 @@ struct VectorGroups {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -1214,14 +1200,8 @@ struct SingleRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::int32_t>);
-    static_assert(std::is_trivially_destructible_v<std::int32_t>);
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<std::int32_t>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -1522,30 +1502,12 @@ struct SingleAlignmentRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<std::uint8_t>);
-    static_assert(std::is_trivially_copy_constructible_v<std::uint8_t>);
-    static_assert(std::is_trivially_copy_assignable_v<std::uint8_t>);
-    static_assert(std::is_trivially_destructible_v<std::uint8_t>);
-    static_assert(std::is_trivially_copyable_v<OddBytes>);
-    static_assert(std::is_trivially_copy_constructible_v<OddBytes>);
-    static_assert(std::is_trivially_copy_assignable_v<OddBytes>);
-    static_assert(std::is_trivially_destructible_v<OddBytes>);
-    static_assert(std::is_trivially_copyable_v<Aligned32>);
-    static_assert(std::is_trivially_copy_constructible_v<Aligned32>);
-    static_assert(std::is_trivially_copy_assignable_v<Aligned32>);
-    static_assert(std::is_trivially_destructible_v<Aligned32>);
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
-    static_assert(std::is_trivially_copyable_v<Aligned64>);
-    static_assert(std::is_trivially_copy_constructible_v<Aligned64>);
-    static_assert(std::is_trivially_copy_assignable_v<Aligned64>);
-    static_assert(std::is_trivially_destructible_v<Aligned64>);
-    static_assert(std::is_trivially_copyable_v<Aligned256>);
-    static_assert(std::is_trivially_copy_constructible_v<Aligned256>);
-    static_assert(std::is_trivially_copy_assignable_v<Aligned256>);
-    static_assert(std::is_trivially_destructible_v<Aligned256>);
+    static_assert(SoaColumn<std::uint8_t>);
+    static_assert(SoaColumn<OddBytes>);
+    static_assert(SoaColumn<Aligned32>);
+    static_assert(SoaColumn<float>);
+    static_assert(SoaColumn<Aligned64>);
+    static_assert(SoaColumn<Aligned256>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -1769,10 +1731,7 @@ struct ApiCoordinates {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -1980,10 +1939,7 @@ struct ApiOwner {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -2185,10 +2141,7 @@ struct EquivalentOwner {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -2407,10 +2360,7 @@ struct AccessorOwner {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(std::is_trivially_copyable_v<float>);
-    static_assert(std::is_trivially_copy_constructible_v<float>);
-    static_assert(std::is_trivially_copy_assignable_v<float>);
-    static_assert(std::is_trivially_destructible_v<float>);
+    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
