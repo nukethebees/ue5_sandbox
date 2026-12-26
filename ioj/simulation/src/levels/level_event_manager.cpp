@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <utility>
 
 namespace ioj::sim {
 /* **************************************** */
@@ -26,10 +25,10 @@ void LevelEventManager::add_spawn_group(EntityType const type,
 
     constexpr auto max_count{std::numeric_limits<LevelEventCount::value_type>::max()};
     auto const group_count{(static_cast<std::uint32_t>(count) + max_count - 1) / max_count};
-    auto const groups{spawn_groups_.unchecked_add_uninitialised(group_count)};
-    auto const types{groups.types()};
-    auto const offsets{groups.offsets()};
-    auto const counts{groups.counts()};
+    auto const first{spawn_groups_.unchecked_add_uninitialised(group_count)};
+    auto const types{spawn_groups_.types(first)};
+    auto const offsets{spawn_groups_.offsets(first)};
+    auto const counts{spawn_groups_.counts(first)};
 
     for (std::uint32_t row{}; row < group_count; ++row) {
         auto const added{std::min(count, static_cast<std::int32_t>(max_count))};
@@ -62,11 +61,10 @@ auto LevelEventManager::add_win_event(Team const team) -> EventHandle {
 }
 auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const effect)
     -> EventHandle {
-    auto const index{change_points_events_.size()};
-    change_points_events_.reserve(index + 1);
-    auto const event{change_points_events_.unchecked_add_uninitialised()};
-    event.deltas()[0] = effect.delta;
-    event.teams()[0] = effect.team;
+    change_points_events_.reserve(change_points_events_.size() + 1);
+    auto const index{change_points_events_.unchecked_add_uninitialised(1)};
+    change_points_events_.deltas()[index] = effect.delta;
+    change_points_events_.teams()[index] = effect.team;
     return EventHandle{index, EventKind::ChangePoints};
 }
 void LevelEventManager::add_trigger(ExprHandle const condition,

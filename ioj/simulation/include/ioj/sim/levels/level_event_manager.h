@@ -57,8 +57,8 @@ class LevelEventManager {
     auto add_change_points_event(levels::ChangePointsEffect effect) -> EventHandle;
     auto change_points_event(EventHandle event) const -> levels::ChangePointsEffect {
         auto const index{event.index()};
-        auto const events{change_points_events_.view()};
-        return {.team = events.teams()[index], .delta = events.deltas()[index]};
+        return {.team = change_points_events_.teams()[index],
+                .delta = change_points_events_.deltas()[index]};
     }
 
     void add_trigger(ExprHandle condition, std::span<EventHandle const> events);

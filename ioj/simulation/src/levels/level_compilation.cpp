@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <array>
-#include <limits>
 #include <memory_resource>
 #include <unordered_map>
 #include <unordered_set>
@@ -100,47 +99,46 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto& capital_spawns{definitions.capital_spawns()};
     capital_spawns = sim::LevelCapitalSpawnEvents{capital_count};
     capital_spawns.reserve(capital_count);
-    auto const capital_events{capital_spawns.unchecked_add_uninitialised(capital_count)};
+    capital_spawns.unchecked_add_uninitialised(capital_count);
     auto& turret_spawns{definitions.turret_spawns()};
     turret_spawns = sim::LevelTurretSpawnEvents{turret_count};
     turret_spawns.reserve(turret_count);
-    auto const turret_events{turret_spawns.unchecked_add_uninitialised(turret_count)};
+    turret_spawns.unchecked_add_uninitialised(turret_count);
 
+    auto const capital_locations{capital_spawns.locations()};
+    auto const capital_rotations{capital_spawns.rotations()};
+    auto const turret_locations{turret_spawns.locations()};
+    auto const turret_rotations{turret_spawns.rotations()};
     std::int32_t capital_end{};
     std::int32_t turret_end{};
 
-    auto const append_entity = [&, capital_events, turret_events](
-                                   sim::LevelEntityRef const entity_index_value) {
+    auto const append_entity = [&](sim::LevelEntityRef const entity_index_value) {
         auto const& entity{level_entities[entity_index_value.index()]};
         if (entity.archetype == EntityArchetype::Fighter) {
-            auto const fighter{fighter_spawns.unchecked_add_uninitialised()};
-            fighter.entity_indices()[0] = entity_index_value;
-            fighter.locations().set(0, Vector3f{entity.position});
-            fighter.directions().set(0, forward_direction(Rotator3f{entity.rotation}));
-            fighter.teams()[0] = entity.team;
+            auto const row{fighter_spawns.unchecked_add_uninitialised(1)};
+            fighter_spawns.entity_indices()[row] = entity_index_value;
+            fighter_spawns.locations().set(row, Vector3f{entity.position});
+            fighter_spawns.directions().set(row, forward_direction(Rotator3f{entity.rotation}));
+            fighter_spawns.teams()[row] = entity.team;
         } else if (entity.archetype == EntityArchetype::CapitalShip) {
             auto const row{capital_end++};
-            capital_events.entity_indices()[row] = entity_index_value;
-            capital_events.locations().set(row, Vector3f{entity.position});
-            auto const rotation{to_quaternion(Rotator3f{entity.rotation})};
-            auto const rotations{capital_events.rotations()};
-            rotations.set(row, rotation);
-            capital_events.teams()[row] = entity.team;
-            capital_events.healths()[row] = entity.health.value_or(capital_config.max_health).get();
-            capital_events.initial_fighter_spawn_delays()[row] =
+            capital_spawns.entity_indices()[row] = entity_index_value;
+            capital_locations.set(row, Vector3f{entity.position});
+            capital_rotations.set(row, to_quaternion(Rotator3f{entity.rotation}));
+            capital_spawns.teams()[row] = entity.team;
+            capital_spawns.healths()[row] = entity.health.value_or(capital_config.max_health).get();
+            capital_spawns.initial_fighter_spawn_delays()[row] =
                 entity.initial_spawn_delay.value_or(NonNegativeFinite<float>{});
-            capital_events.fighter_spawn_cooldowns()[row] = entity.spawn_cooldown.value_or(
+            capital_spawns.fighter_spawn_cooldowns()[row] = entity.spawn_cooldown.value_or(
                 NonNegativeFinite<float>::make(capital_config.spawn_delay));
         } else if (entity.archetype == EntityArchetype::StaticTurret) {
             auto const row{turret_end++};
-            turret_events.entity_indices()[row] = entity_index_value;
-            turret_events.locations().set(row, Vector3f{entity.position});
-            auto const rotation{to_quaternion(Rotator3f{entity.rotation})};
-            auto const rotations{turret_events.rotations()};
-            rotations.set(row, rotation);
-            turret_events.teams()[row] = entity.team;
-            turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
-            turret_events.laser_damages()[row] = entity.laser_damage.value_or(
+            turret_spawns.entity_indices()[row] = entity_index_value;
+            turret_locations.set(row, Vector3f{entity.position});
+            turret_rotations.set(row, to_quaternion(Rotator3f{entity.rotation}));
+            turret_spawns.teams()[row] = entity.team;
+            turret_spawns.healths()[row] = entity.health.value_or(turret_config.max_health).get();
+            turret_spawns.laser_damages()[row] = entity.laser_damage.value_or(
                 NonNegative<std::int32_t>::make(turret_config.laser.damage));
         }
     };

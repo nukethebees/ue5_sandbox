@@ -60,7 +60,7 @@ void LevelSpawnManager::process_event(EventHandle const event,
                                level.fighter_inputs.ledger,
                                level.fighter_inputs.clock};
     auto const range{events.spawn_event(event)};
-    auto const groups{events.spawn_groups().view().slice(range.offset, range.count)};
+    auto const groups{events.spawn_groups().slice(range.offset, range.count)};
     auto const types{groups.types()};
     auto const offsets{groups.offsets()};
     auto const counts{groups.counts()};
@@ -179,20 +179,22 @@ void LevelSpawnManager::spawn_carrier_fighters(CarrierLaunch const& launch,
                                                SpawnRequestCount count,
                                                LevelSpawnContext const& level) {
     launch_placements_.reserve(count);
-    auto const placements{launch_placements_.unchecked_add_uninitialised(count)};
-    auto const entity_indices{placements.entity_indices()};
+    auto const first{launch_placements_.unchecked_add_uninitialised(count)};
+    std::fill_n(launch_placements_.entity_indices(first), count, LevelEntityRef{});
+    std::fill_n(launch_placements_.teams(first), count, launch.team);
+
+    auto const placements{launch_placements_.slice(first, count)};
     auto const locations{placements.locations()};
     auto const directions{placements.directions()};
-    auto const teams{placements.teams()};
 
     for (SpawnRequestCount slot{}; slot < count; ++slot) {
         auto const point{launch.frame.point(launch_points_, slot)};
-        entity_indices[slot] = LevelEntityRef{};
         locations.set(slot, point.position);
         directions.set(slot, point.direction);
-        teams[slot] = launch.team;
     }
-    level.fighters.spawn(std::as_const(launch_placements_).view(), level.fighter_inputs);
+
+    level.fighters.spawn(std::as_const(launch_placements_).slice(first, count),
+                         level.fighter_inputs);
     launch_placements_.reset();
 }
 
