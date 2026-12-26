@@ -286,6 +286,7 @@ flowchart TD
 * Observe queued pause for one advance before resume.
 * Damage accumulates within a fixed tick. Frame events accumulate across the ticks of one outer
   advance, with cumulative event counts marking each tick boundary.
+* Use integer simulation ticks for gameplay timers, cooldowns, delays and scheduling
 
 ## Missiles and mines
 
