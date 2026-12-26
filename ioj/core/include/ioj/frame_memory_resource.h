@@ -8,24 +8,6 @@
 #include <memory_resource>
 
 namespace ioj {
-struct FrameMemoryStats {
-    std::size_t capacity_bytes{};
-
-    std::size_t current_claimed_bytes{};
-    std::size_t current_frame_peak_claimed_bytes{};
-    std::size_t current_payload_bytes{};
-    std::size_t current_padding_bytes{};
-    std::uint64_t current_root_claim_count{};
-
-    std::size_t last_frame_claimed_bytes{};
-    std::size_t last_frame_payload_bytes{};
-    std::size_t last_frame_padding_bytes{};
-    std::uint64_t last_frame_root_claim_count{};
-
-    std::uint64_t outstanding_allocation_count{};
-    std::uint64_t overflow_count{};
-};
-
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"
@@ -47,7 +29,6 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     // The owner reclaims between joined jobs and resets after the final phase.
     auto try_reclaim() noexcept -> bool;
     void reset();
-    auto stats() const noexcept -> FrameMemoryStats;
     // Test local backing only; forwarded allocations belong to the upstream resource.
     auto owns(void const* pointer) const noexcept -> bool;
   private:
@@ -65,18 +46,7 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     memory::Allocation backing_;
 
     std::atomic<std::size_t> claimed_bytes_{};
-    std::atomic<std::size_t> payload_bytes_{};
-    std::atomic<std::size_t> padding_bytes_{};
-    std::atomic<std::uint64_t> root_claim_count_{};
     std::atomic<std::uint64_t> outstanding_allocation_count_{};
-
-    std::size_t reclaimed_peak_bytes_{};
-    std::size_t last_frame_claimed_bytes_{};
-    std::size_t last_frame_payload_bytes_{};
-    std::size_t last_frame_padding_bytes_{};
-    std::uint64_t last_frame_root_claim_count_{};
-
-    std::atomic<std::uint64_t> overflow_count_{};
     bool epoch_active_{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

@@ -55,7 +55,6 @@ auto FrameMemoryResource::do_allocate(std::size_t const bytes, std::size_t const
         auto* aligned_pointer{static_cast<void*>(backing_.data + current)};
         auto remaining{backing_.size_bytes - current};
         if (std::align(alignment, allocation_bytes, aligned_pointer, remaining) == nullptr) {
-            overflow_count_.fetch_add(1, std::memory_order_relaxed);
             auto* const allocation{upstream_.allocate(bytes, alignment)};
             record_allocation(allocation, bytes);
             return allocation;
@@ -66,7 +65,6 @@ auto FrameMemoryResource::do_allocate(std::size_t const bytes, std::size_t const
         auto const next{aligned_offset + allocation_bytes};
         if (claimed_bytes_.compare_exchange_weak(
                 current, next, std::memory_order_relaxed, std::memory_order_relaxed)) {
-            padding_bytes_.fetch_add(aligned_offset - current, std::memory_order_relaxed);
             record_allocation(aligned_pointer, bytes);
             return aligned_pointer;
         }
@@ -81,8 +79,6 @@ auto FrameMemoryResource::try_reclaim() noexcept -> bool {
         return false;
     }
 
-    reclaimed_peak_bytes_ =
-        std::max(reclaimed_peak_bytes_, claimed_bytes_.load(std::memory_order_relaxed));
     claimed_bytes_.store(0, std::memory_order_relaxed);
     return true;
 }
@@ -96,35 +92,6 @@ void FrameMemoryResource::reset() {
             std::format("Frame memory cannot complete a tick with {} outstanding allocations",
                         outstanding_allocation_count_.load(std::memory_order_relaxed)));
     }
-
-    last_frame_claimed_bytes_ = reclaimed_peak_bytes_;
-    last_frame_payload_bytes_ = payload_bytes_.load(std::memory_order_relaxed);
-    last_frame_padding_bytes_ = padding_bytes_.load(std::memory_order_relaxed);
-    last_frame_root_claim_count_ = root_claim_count_.load(std::memory_order_relaxed);
-
-    payload_bytes_.store(0, std::memory_order_relaxed);
-    padding_bytes_.store(0, std::memory_order_relaxed);
-    root_claim_count_.store(0, std::memory_order_relaxed);
-    reclaimed_peak_bytes_ = 0;
-}
-
-auto FrameMemoryResource::stats() const noexcept -> FrameMemoryStats {
-    auto const claimed_bytes{claimed_bytes_.load(std::memory_order_relaxed)};
-    return {
-        .capacity_bytes = backing_.size_bytes,
-        .current_claimed_bytes = claimed_bytes,
-        .current_frame_peak_claimed_bytes = std::max(reclaimed_peak_bytes_, claimed_bytes),
-        .current_payload_bytes = payload_bytes_.load(std::memory_order_relaxed),
-        .current_padding_bytes = padding_bytes_.load(std::memory_order_relaxed),
-        .current_root_claim_count = root_claim_count_.load(std::memory_order_relaxed),
-        .last_frame_claimed_bytes = last_frame_claimed_bytes_,
-        .last_frame_payload_bytes = last_frame_payload_bytes_,
-        .last_frame_padding_bytes = last_frame_padding_bytes_,
-        .last_frame_root_claim_count = last_frame_root_claim_count_,
-        .outstanding_allocation_count =
-            outstanding_allocation_count_.load(std::memory_order_relaxed),
-        .overflow_count = overflow_count_.load(std::memory_order_relaxed),
-    };
 }
 
 auto FrameMemoryResource::owns(void const* const pointer) const noexcept -> bool {
@@ -154,13 +121,12 @@ auto FrameMemoryResource::do_is_equal(std::pmr::memory_resource const& other) co
 }
 
 void FrameMemoryResource::record_allocation(void* const pointer, std::size_t const bytes) noexcept {
-    payload_bytes_.fetch_add(bytes, std::memory_order_relaxed);
-    root_claim_count_.fetch_add(1, std::memory_order_relaxed);
     outstanding_allocation_count_.fetch_add(1, std::memory_order_relaxed);
 #if defined(IOJ_WITH_TRACY)
     profiling::record_memory_allocation(profiling::MemoryDomain::FrameScratch, pointer, bytes);
 #else
     static_cast<void>(pointer);
+    static_cast<void>(bytes);
 #endif
 }
 
@@ -179,11 +145,10 @@ void FrameMemoryResource::end_epoch() noexcept {
         fatal_error("Frame scratch epoch ended without an active epoch");
     }
     if (!try_reclaim()) {
-        auto const stats{this->stats()};
         fatal_error(std::format(
             "Frame scratch allocation escaped its epoch: {} allocations, {} claimed bytes",
-            stats.outstanding_allocation_count,
-            stats.current_claimed_bytes));
+            outstanding_allocation_count_.load(std::memory_order_relaxed),
+            claimed_bytes_.load(std::memory_order_relaxed)));
     }
     epoch_active_ = false;
 }
