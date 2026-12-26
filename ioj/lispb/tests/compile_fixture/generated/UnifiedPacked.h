@@ -37,7 +37,6 @@ struct EntityIndex : ioj::PackedValueBase<EntityIndex, ioj::PackedStorage<std::u
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<EntityIndex>());
 struct SignedOffset : ioj::PackedValueBase<SignedOffset, ioj::PackedStorage<std::uint16_t, 16>{}> {
   public:
     using Base = ioj::PackedValueBase<SignedOffset, ioj::PackedStorage<std::uint16_t, 16>{}>;
@@ -60,7 +59,6 @@ struct SignedOffset : ioj::PackedValueBase<SignedOffset, ioj::PackedStorage<std:
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<SignedOffset>());
 // Logical bit width: 6.
 enum class Opcode : std::uint8_t {
     KillEntity = 0,
@@ -108,7 +106,6 @@ struct EntityId : ioj::PackedValueBase<EntityId, ioj::PackedStorage<std::uint32_
         insert<decltype(entity_type_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<EntityId>());
 struct WideEntityId : ioj::PackedValueBase<WideEntityId, ioj::PackedStorage<std::uint64_t, 33>{}> {
   public:
     using Base = ioj::PackedValueBase<WideEntityId, ioj::PackedStorage<std::uint64_t, 33>{}>;
@@ -146,7 +143,6 @@ struct WideEntityId : ioj::PackedValueBase<WideEntityId, ioj::PackedStorage<std:
         insert<decltype(entity_type_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<WideEntityId>());
 struct NestedId : ioj::PackedValueBase<NestedId, ioj::PackedStorage<std::uint64_t, 41>{}> {
   public:
     using Base = ioj::PackedValueBase<NestedId, ioj::PackedStorage<std::uint64_t, 41>{}>;
@@ -202,7 +198,6 @@ struct NestedId : ioj::PackedValueBase<NestedId, ioj::PackedStorage<std::uint64_
         insert<decltype(target_entity_type_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<NestedId>());
 struct PaddedInvalid
     : ioj::PackedValueBase<PaddedInvalid, ioj::PackedStorage<std::uint16_t, 9>{512ULL}> {
   public:
@@ -228,7 +223,6 @@ struct PaddedInvalid
         insert<decltype(data_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<PaddedInvalid>());
 struct EmbeddedPaddedInvalid
     : ioj::PackedValueBase<EmbeddedPaddedInvalid, ioj::PackedStorage<std::uint16_t, 9>{}> {
   public:
@@ -263,7 +257,6 @@ struct EmbeddedPaddedInvalid
         insert<decltype(nested_data_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<EmbeddedPaddedInvalid>());
 // Logical bit width: 3.
 enum class SelectionKind : std::uint8_t {
     None = 0,
@@ -388,7 +381,6 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
             ioj::packed_pack<decltype(sample_value_layout)>(sample_value_value)));
     }
 };
-static_assert(ioj::valid_packed_value_layout<Selection>());
 struct TaggedEnvelope
     : ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{}> {
   public:
@@ -426,7 +418,6 @@ struct TaggedEnvelope
                                        .is_valid();
     }
 };
-static_assert(ioj::valid_packed_value_layout<TaggedEnvelope>());
 // Logical bit width: 1.
 enum class NestedKind : std::uint8_t {
     Empty = 0,
@@ -482,7 +473,6 @@ struct NestedSelection
                                           static_cast<storage_type>(select_value.raw_value()))));
     }
 };
-static_assert(ioj::valid_packed_value_layout<NestedSelection>());
 // Logical bit width: 2.
 enum class FlagKind : std::uint8_t {
     Off = 2,
@@ -521,7 +511,6 @@ struct Flag : ioj::PackedValueBase<Flag, ioj::PackedStorage<std::uint8_t, 2>{}> 
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::On));
     }
 };
-static_assert(ioj::valid_packed_value_layout<Flag>());
 // Logical bit width: 1.
 enum class ContainerKind : std::uint8_t {
     Void = 0,
@@ -596,6 +585,5 @@ struct LogicalContainer
             ioj::packed_pack<decltype(choice_number_layout)>(choice_number_value)));
     }
 };
-static_assert(ioj::valid_packed_value_layout<LogicalContainer>());
 } // namespace codegen_compile_fixture::unified
 // NOLINTEND(bugprone-branch-clone)

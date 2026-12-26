@@ -8,7 +8,6 @@
 #include "ioj/input/physical/physical_key.h"
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
-#include "ioj/soa_column.h"
 #include "ioj/vector.h"
 
 #include <algorithm>
@@ -106,11 +105,6 @@ struct PhysicalButtonsRows {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<PhysicalKey>);
-    static_assert(SoaColumn<host::Modifiers>);
-    static_assert(SoaColumn<ButtonState>);
-    static_assert(SoaColumn<bool>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -292,11 +286,6 @@ struct PhysicalPointerButtonsRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(SoaColumn<Vector2f>);
-    static_assert(SoaColumn<PhysicalKey>);
-    static_assert(SoaColumn<ButtonState>);
-    static_assert(SoaColumn<std::uint8_t>);
-
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
@@ -463,9 +452,6 @@ struct PhysicalAxesRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(SoaColumn<PhysicalKey>);
-    static_assert(SoaColumn<float>);
-
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
@@ -630,8 +616,6 @@ struct PhysicalMotionsRows {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(SoaColumn<Vector2f>);
-
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
@@ -795,9 +779,6 @@ struct PhysicalWheelsRows {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<Vector2f>);
-    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

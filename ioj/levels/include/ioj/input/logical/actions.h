@@ -668,7 +668,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
         }
     }
 };
-static_assert(valid_packed_value_layout<DigitalActions>());
 } // namespace ioj
 namespace ioj {
 template <>

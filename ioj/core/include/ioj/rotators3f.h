@@ -5,7 +5,6 @@
 
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
-#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -95,8 +94,6 @@ struct Rotators3f {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

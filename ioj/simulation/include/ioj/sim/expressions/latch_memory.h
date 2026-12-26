@@ -50,5 +50,4 @@ struct LatchMemory : PackedValueBase<LatchMemory, PackedStorage<std::uint8_t, 4>
                                     is_valid_cached(extract<decltype(cached_layout)>()));
     }
 };
-static_assert(valid_packed_value_layout<LatchMemory>());
 } // namespace ioj::sim

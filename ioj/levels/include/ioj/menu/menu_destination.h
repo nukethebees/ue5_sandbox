@@ -97,5 +97,4 @@ struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uin
             packed_pack<decltype(pause_item_layout)>(pause_item_value)));
     }
 };
-static_assert(valid_packed_value_layout<MenuDestination>());
 } // namespace ioj

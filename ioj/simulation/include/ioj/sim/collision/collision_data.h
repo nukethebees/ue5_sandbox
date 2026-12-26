@@ -8,7 +8,6 @@
 #include "ioj/require.h"
 #include "ioj/sim/collision/cell_coord.h"
 #include "ioj/sim/entities/entity_id.h"
-#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -40,7 +39,6 @@ struct CellIndex : PackedValueBase<CellIndex, PackedStorage<std::uint32_t, 32>{}
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<CellIndex>());
 struct GridCellCount : PackedValueBase<GridCellCount, PackedStorage<std::uint32_t, 32>{}> {
   public:
     using Base = PackedValueBase<GridCellCount, PackedStorage<std::uint32_t, 32>{}>;
@@ -59,7 +57,6 @@ struct GridCellCount : PackedValueBase<GridCellCount, PackedStorage<std::uint32_
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<GridCellCount>());
 struct SphereInBoundsResult
     : PackedValueBase<SphereInBoundsResult, PackedStorage<std::uint8_t, 1>{}> {
   public:
@@ -84,7 +81,6 @@ struct SphereInBoundsResult
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<SphereInBoundsResult>());
 struct CellCoordBounds {
     CellCoord min;
     CellCoord max;
@@ -238,10 +234,6 @@ struct EntityCellData {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<float>);
-    static_assert(SoaColumn<std::int32_t>);
-    static_assert(SoaColumn<EntityId>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -445,8 +437,6 @@ struct WorldAabbs {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

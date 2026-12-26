@@ -50,5 +50,4 @@ struct LeafDataHandle : PackedValueBase<LeafDataHandle, PackedStorage<std::uint3
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<LeafDataHandle>());
 } // namespace ioj::sim

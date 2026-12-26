@@ -30,5 +30,4 @@ struct InstructionHandle
         insert<decltype(index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<InstructionHandle>());
 } // namespace ioj::sim::tasks

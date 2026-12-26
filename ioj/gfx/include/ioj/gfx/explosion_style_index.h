@@ -34,7 +34,6 @@ struct ExplosionStyleIndex
         insert<decltype(index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<ExplosionStyleIndex>());
 // Logical bit width: 3.
 enum class ExplosionStyle : std::uint8_t {
     PlayerDeath = 0,

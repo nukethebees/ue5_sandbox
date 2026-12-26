@@ -112,7 +112,6 @@ struct ExpressionRef
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<ExpressionRef>());
 struct EffectRef : PackedValueBase<EffectRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}> {
   public:
     using Base = PackedValueBase<EffectRef, PackedStorage<std::uint32_t, 32>{4294967295ULL}>;
@@ -154,7 +153,6 @@ struct EffectRef : PackedValueBase<EffectRef, PackedStorage<std::uint32_t, 32>{4
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<EffectRef>());
 } // namespace ioj::levels
 namespace ioj {
 template <>

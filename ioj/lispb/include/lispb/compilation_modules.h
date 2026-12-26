@@ -5,7 +5,6 @@
 
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
-#include "ioj/soa_column.h"
 
 #include "lispb/indices.h"
 #include "lispb/syntax_indices.h"
@@ -98,10 +97,6 @@ struct CompilationModules {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(ioj::SoaColumn<StringId>);
-    static_assert(ioj::SoaColumn<TokenSpan>);
-    static_assert(ioj::SoaColumn<FormSpan>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

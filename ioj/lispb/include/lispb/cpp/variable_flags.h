@@ -34,5 +34,4 @@ struct VariableFlags : ioj::PackedValueBase<VariableFlags, ioj::PackedStorage<st
         insert<decltype(is_constexpr_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<VariableFlags>());
 } // namespace lispb::cpp

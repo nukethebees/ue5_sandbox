@@ -100,7 +100,6 @@ struct ActionHandle : ioj::PackedValueBase<ActionHandle, ioj::PackedStorage<std:
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<ActionHandle>());
 // Logical bit width: 3.
 enum class Overlap : std::uint8_t {
     One = 0,

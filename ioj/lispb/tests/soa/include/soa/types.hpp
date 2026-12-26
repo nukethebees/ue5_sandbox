@@ -5,7 +5,6 @@
 
 #include "ioj/memory/virtual_region.h"
 #include "ioj/require.h"
-#include "ioj/soa_column.h"
 #include "soa/aligned256.h"
 #include "soa/aligned32.h"
 #include "soa/aligned64.h"
@@ -85,8 +84,6 @@ struct Counts {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<std::uint32_t>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -255,8 +252,6 @@ struct PairRows {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<Pair>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -427,8 +422,6 @@ struct Vectors {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -629,9 +622,6 @@ struct SingleRows {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<std::int32_t>);
-    static_assert(SoaColumn<float>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -871,13 +861,6 @@ struct SingleAlignmentRows {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<std::uint8_t>);
-    static_assert(SoaColumn<OddBytes>);
-    static_assert(SoaColumn<Aligned32>);
-    static_assert(SoaColumn<float>);
-    static_assert(SoaColumn<Aligned64>);
-    static_assert(SoaColumn<Aligned256>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

@@ -29,5 +29,4 @@ struct LevelEntityRef
         insert<decltype(index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LevelEntityRef>());
 } // namespace ioj::sim

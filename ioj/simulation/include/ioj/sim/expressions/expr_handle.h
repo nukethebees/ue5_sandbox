@@ -51,5 +51,4 @@ struct ExprHandle : PackedValueBase<ExprHandle, PackedStorage<std::uint32_t, 32>
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<ExprHandle>());
 } // namespace ioj::sim

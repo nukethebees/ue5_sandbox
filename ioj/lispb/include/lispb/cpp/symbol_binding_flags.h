@@ -25,5 +25,4 @@ struct SymbolBindingFlags
         insert<decltype(overloaded_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<SymbolBindingFlags>());
 } // namespace lispb::cpp

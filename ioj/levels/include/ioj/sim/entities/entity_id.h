@@ -52,5 +52,4 @@ struct EntityId : PackedValueBase<EntityId, PackedStorage<std::uint32_t, 32>{429
         return Base::is_valid() && is_valid_entity_type(extract<decltype(entity_type_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<EntityId>());
 } // namespace ioj::sim

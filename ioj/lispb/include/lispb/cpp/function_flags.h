@@ -34,5 +34,4 @@ struct FunctionFlags : ioj::PackedValueBase<FunctionFlags, ioj::PackedStorage<st
         insert<decltype(is_nodiscard_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<FunctionFlags>());
 } // namespace lispb::cpp

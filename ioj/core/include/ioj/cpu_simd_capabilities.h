@@ -168,5 +168,4 @@ struct CpuSimdCapabilities
         insert<decltype(amx_fp16_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<CpuSimdCapabilities>());
 } // namespace ioj

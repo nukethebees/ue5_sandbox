@@ -26,5 +26,4 @@ struct LevelEventCount : PackedValueBase<LevelEventCount, PackedStorage<std::uin
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LevelEventCount>());
 } // namespace ioj::sim

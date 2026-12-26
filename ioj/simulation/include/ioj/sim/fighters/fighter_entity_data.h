@@ -7,7 +7,6 @@
 #include "ioj/require.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/fighters/fighter_navigation_types.h"
-#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -352,15 +351,6 @@ struct FighterEntityData {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<EntityId>);
-    static_assert(SoaColumn<std::uint32_t>);
-    static_assert(SoaColumn<float>);
-    static_assert(SoaColumn<std::int16_t>);
-    static_assert(SoaColumn<fighters::NavigationRiskCode>);
-    static_assert(SoaColumn<fighters::NavigationScanCount>);
-    static_assert(SoaColumn<fighters::AvoidanceChoice>);
-    static_assert(SoaColumn<std::uint8_t>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

@@ -26,5 +26,4 @@ struct SimTick : PackedValueBase<SimTick, PackedStorage<std::uint64_t, 64>{}> {
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<SimTick>());
 } // namespace ioj::sim

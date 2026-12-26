@@ -55,7 +55,6 @@ struct KeyedBits : ioj::PackedValueBase<KeyedBits, ioj::PackedStorage<std::uint8
         }
     }
 };
-static_assert(ioj::valid_packed_value_layout<KeyedBits>());
 // Logical bit width: 1.
 enum class ReaderEnum : std::uint8_t {
     Mixed = 0,

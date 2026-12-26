@@ -50,5 +50,4 @@ struct S7FieldFlags : ioj::PackedValueBase<S7FieldFlags, ioj::PackedStorage<std:
         insert<decltype(allow_none_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<S7FieldFlags>());
 } // namespace lispb

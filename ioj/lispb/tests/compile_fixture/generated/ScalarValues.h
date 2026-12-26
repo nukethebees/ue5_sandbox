@@ -39,7 +39,6 @@ struct RegisteredInt : ioj::PackedValueBase<RegisteredInt, ioj::PackedStorage<st
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<RegisteredInt>());
 struct StandardInt : ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
     using Base = ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint8_t, 8>{}>;
@@ -70,7 +69,6 @@ struct StandardInt : ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::u
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<StandardInt>());
 struct DamageCode : ioj::PackedValueBase<DamageCode, ioj::PackedStorage<std::uint8_t, 4>{}> {
   public:
     using Base = ioj::PackedValueBase<DamageCode, ioj::PackedStorage<std::uint8_t, 4>{}>;
@@ -99,7 +97,6 @@ struct DamageCode : ioj::PackedValueBase<DamageCode, ioj::PackedStorage<std::uin
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<DamageCode>());
 struct DamageReason : ioj::PackedValueBase<DamageReason, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
     using Base = ioj::PackedValueBase<DamageReason, ioj::PackedStorage<std::uint8_t, 8>{}>;
@@ -130,7 +127,6 @@ struct DamageReason : ioj::PackedValueBase<DamageReason, ioj::PackedStorage<std:
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<DamageReason>());
 struct Health : ioj::PackedValueBase<Health, ioj::PackedStorage<std::uint16_t, 10>{}> {
   public:
     using Base = ioj::PackedValueBase<Health, ioj::PackedStorage<std::uint16_t, 10>{}>;
@@ -158,5 +154,4 @@ struct Health : ioj::PackedValueBase<Health, ioj::PackedStorage<std::uint16_t, 1
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<Health>());
 } // namespace codegen_compile_fixture

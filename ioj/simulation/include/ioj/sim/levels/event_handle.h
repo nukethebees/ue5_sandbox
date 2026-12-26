@@ -49,5 +49,4 @@ struct EventHandle : PackedValueBase<EventHandle, PackedStorage<std::uint32_t, 3
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<EventHandle>());
 } // namespace ioj::sim

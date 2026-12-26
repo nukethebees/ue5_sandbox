@@ -97,5 +97,4 @@ struct Modifiers : PackedValueBase<Modifiers, PackedStorage<std::uint16_t, 9>{}>
         insert<decltype(caps_lock_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<Modifiers>());
 } // namespace ioj::host

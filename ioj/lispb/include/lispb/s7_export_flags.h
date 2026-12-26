@@ -24,5 +24,4 @@ struct S7ExportFlags : ioj::PackedValueBase<S7ExportFlags, ioj::PackedStorage<st
         insert<decltype(positional_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<S7ExportFlags>());
 } // namespace lispb

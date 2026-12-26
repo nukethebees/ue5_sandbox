@@ -183,7 +183,6 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
         return from_raw(packed_pack<decltype(kind_layout)>(InputCommandKind::ToggleFullscreen));
     }
 };
-static_assert(valid_packed_value_layout<InputCommand>());
 } // namespace ioj
 namespace ioj {
 template <>

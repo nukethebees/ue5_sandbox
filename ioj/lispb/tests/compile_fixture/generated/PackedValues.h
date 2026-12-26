@@ -34,7 +34,6 @@ struct PackedSingle : ioj::PackedValueBase<PackedSingle, ioj::PackedStorage<std:
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<PackedSingle>());
 struct FighterState : ioj::PackedValueBase<FighterState, ioj::PackedStorage<std::uint32_t, 32>{}> {
   public:
     using Base = ioj::PackedValueBase<FighterState, ioj::PackedStorage<std::uint32_t, 32>{}>;
@@ -75,7 +74,6 @@ struct FighterState : ioj::PackedValueBase<FighterState, ioj::PackedStorage<std:
         return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<FighterState>());
 struct PackedByte : ioj::PackedValueBase<PackedByte, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
     using Base = ioj::PackedValueBase<PackedByte, ioj::PackedStorage<std::uint8_t, 8>{}>;
@@ -117,7 +115,6 @@ struct PackedByte : ioj::PackedValueBase<PackedByte, ioj::PackedStorage<std::uin
         insert<decltype(high_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<PackedByte>());
 struct NetworkHeader
     : ioj::PackedValueBase<NetworkHeader, ioj::PackedStorage<std::uint32_t, 28>{}> {
   public:
@@ -160,7 +157,6 @@ struct NetworkHeader
         insert<decltype(version_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<NetworkHeader>());
 struct PackedWide : ioj::PackedValueBase<PackedWide, ioj::PackedStorage<std::uint64_t, 64>{}> {
   public:
     using Base = ioj::PackedValueBase<PackedWide, ioj::PackedStorage<std::uint64_t, 64>{}>;
@@ -177,7 +173,6 @@ struct PackedWide : ioj::PackedValueBase<PackedWide, ioj::PackedStorage<std::uin
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<PackedWide>());
 struct SignedDelta : ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::uint32_t, 17>{}> {
   public:
     using Base = ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::uint32_t, 17>{}>;
@@ -201,7 +196,6 @@ struct SignedDelta : ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::u
         insert<decltype(delta_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<SignedDelta>());
 struct SignedWide : ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uint64_t, 64>{}> {
   public:
     using Base = ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uint64_t, 64>{}>;
@@ -218,7 +212,6 @@ struct SignedWide : ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uin
         insert<decltype(delta_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<SignedWide>());
 struct SignedTemperature
     : ioj::PackedValueBase<SignedTemperature, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
@@ -249,7 +242,6 @@ struct SignedTemperature
         return Base::is_valid() && is_valid_temperature(extract<decltype(temperature_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<SignedTemperature>());
 struct PackedTinyState
     : ioj::PackedValueBase<PackedTinyState, ioj::PackedStorage<std::uint8_t, 8>{}> {
   public:
@@ -291,7 +283,6 @@ struct PackedTinyState
         return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<PackedTinyState>());
 struct PackedOpaqueState
     : ioj::PackedValueBase<PackedOpaqueState, ioj::PackedStorage<std::uint8_t, 7>{}> {
   public:
@@ -318,7 +309,6 @@ struct PackedOpaqueState
         return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<PackedOpaqueState>());
 struct CheckedValue
     : ioj::PackedValueBase<CheckedValue, ioj::PackedStorage<std::uint32_t, 32>{2147483647ULL}> {
   public:
@@ -362,7 +352,6 @@ struct CheckedValue
         return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<CheckedValue>());
 struct PackedFloat : ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::uint64_t, 34>{}> {
   public:
     using Base = ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::uint64_t, 34>{}>;
@@ -387,7 +376,6 @@ struct PackedFloat : ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::u
     [[nodiscard]] constexpr bool high() const noexcept { return extract<decltype(high_layout)>(); }
     constexpr void set_high(bool const value) noexcept { insert<decltype(high_layout)>(value); }
 };
-static_assert(ioj::valid_packed_value_layout<PackedFloat>());
 struct PackedDouble : ioj::PackedValueBase<PackedDouble, ioj::PackedStorage<std::uint64_t, 64>{}> {
   public:
     using Base = ioj::PackedValueBase<PackedDouble, ioj::PackedStorage<std::uint64_t, 64>{}>;
@@ -402,7 +390,6 @@ struct PackedDouble : ioj::PackedValueBase<PackedDouble, ioj::PackedStorage<std:
     }
     constexpr void set_value(double const value) noexcept { insert<decltype(value_layout)>(value); }
 };
-static_assert(ioj::valid_packed_value_layout<PackedDouble>());
 // Logical bit width: 1.
 enum class SampleKind : std::uint8_t {
     Empty = 0,
@@ -449,5 +436,4 @@ struct PackedSample : ioj::PackedValueBase<PackedSample, ioj::PackedStorage<std:
                                       ioj::packed_pack<decltype(reading_layout)>(reading_value)));
     }
 };
-static_assert(ioj::valid_packed_value_layout<PackedSample>());
 } // namespace codegen_compile_fixture

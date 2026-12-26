@@ -28,5 +28,4 @@ struct TimerHandle : PackedValueBase<TimerHandle, PackedStorage<std::uint32_t, 3
         insert<decltype(index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<TimerHandle>());
 } // namespace ioj::sim

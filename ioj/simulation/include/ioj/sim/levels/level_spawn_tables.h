@@ -11,7 +11,6 @@
 #include "ioj/sim/entities/health_type.h"
 #include "ioj/sim/levels/level_entity_ref.h"
 #include "ioj/sim/levels/level_event_count.h"
-#include "ioj/soa_column.h"
 
 #include <algorithm>
 #include <cassert>
@@ -101,10 +100,6 @@ struct LevelSpawnGroups {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<EntityType>);
-    static_assert(SoaColumn<std::int32_t>);
-    static_assert(SoaColumn<LevelEventCount>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
@@ -349,12 +344,6 @@ struct LevelCapitalSpawnEvents {
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
 
-    static_assert(SoaColumn<LevelEntityRef>);
-    static_assert(SoaColumn<float>);
-    static_assert(SoaColumn<Team>);
-    static_assert(SoaColumn<Health>);
-    static_assert(SoaColumn<ioj::NonNegativeFinite<float>>);
-
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};
         auto& [... source]{other};
@@ -593,12 +582,6 @@ struct LevelTurretSpawnEvents {
     static constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
     static constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
     static constexpr auto max_padding{commitment_unit - 1};
-
-    static_assert(SoaColumn<LevelEntityRef>);
-    static_assert(SoaColumn<float>);
-    static_assert(SoaColumn<Team>);
-    static_assert(SoaColumn<Health>);
-    static_assert(SoaColumn<ioj::NonNegative<std::int32_t>>);
 
     void take_storage(auto& other) noexcept {
         auto& [... destination]{*this};

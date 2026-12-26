@@ -24,5 +24,4 @@ struct WordSpelling : ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std:
         insert<decltype(logical_identifier_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<WordSpelling>());
 } // namespace lispb

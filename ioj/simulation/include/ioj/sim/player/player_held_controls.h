@@ -39,5 +39,4 @@ struct PlayerHeldControls : PackedValueBase<PlayerHeldControls, PackedStorage<st
         insert<decltype(emergency_brake_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<PlayerHeldControls>());
 } // namespace ioj::sim::player

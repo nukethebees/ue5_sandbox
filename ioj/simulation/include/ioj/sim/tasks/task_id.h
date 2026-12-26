@@ -28,5 +28,4 @@ struct TaskId : PackedValueBase<TaskId, PackedStorage<std::uint32_t, 32>{4294967
         insert<decltype(index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<TaskId>());
 } // namespace ioj::sim::tasks

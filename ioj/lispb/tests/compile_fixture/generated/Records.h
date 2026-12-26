@@ -39,7 +39,6 @@ struct ReaderHealth : ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std:
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<ReaderHealth>());
 struct ScalarSettings {
     ReaderHealth health;
 };

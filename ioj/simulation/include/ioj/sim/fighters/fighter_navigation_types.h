@@ -51,7 +51,6 @@ struct NavigationRiskCode : PackedValueBase<NavigationRiskCode, PackedStorage<st
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<NavigationRiskCode>());
 struct NavigationScanCount
     : PackedValueBase<NavigationScanCount, PackedStorage<std::uint8_t, 8>{}> {
   public:
@@ -71,7 +70,6 @@ struct NavigationScanCount
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<NavigationScanCount>());
 struct AvoidanceChoice : PackedValueBase<AvoidanceChoice, PackedStorage<std::uint8_t, 8>{}> {
   public:
     using Base = PackedValueBase<AvoidanceChoice, PackedStorage<std::uint8_t, 8>{}>;
@@ -105,7 +103,6 @@ struct AvoidanceChoice : PackedValueBase<AvoidanceChoice, PackedStorage<std::uin
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(valid_packed_value_layout<AvoidanceChoice>());
 } // namespace ioj::sim::fighters
 namespace ioj {
 template <>

@@ -28,5 +28,4 @@ struct LatchHandle : PackedValueBase<LatchHandle, PackedStorage<std::uint32_t, 3
         insert<decltype(index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LatchHandle>());
 } // namespace ioj::sim

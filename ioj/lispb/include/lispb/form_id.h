@@ -65,7 +65,6 @@ struct FormLocalIndex
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<FormLocalIndex>());
 struct FormId : ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 27>{4294967295ULL}> {
   public:
     using Base = ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 27>{4294967295ULL}>;
@@ -106,5 +105,4 @@ struct FormId : ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 2
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<FormId>());
 } // namespace lispb

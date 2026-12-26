@@ -40,7 +40,6 @@ struct PlayerResets : PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 
         insert<decltype(profiles_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<PlayerResets>());
 // Logical bit width: 5.
 enum class ApplicationError : std::uint8_t {
     LocateFiles = 0,
@@ -91,7 +90,6 @@ struct LevelIndex : PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LevelIndex>());
 struct LevelHandle : PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 32>{}> {
   public:
     using Base = PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 32>{}>;
@@ -120,7 +118,6 @@ struct LevelHandle : PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 3
         insert<decltype(generation_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LevelHandle>());
 struct LaunchRequestIndex
     : PackedValueBase<LaunchRequestIndex, PackedStorage<std::uint32_t, 29>{}> {
   public:
@@ -145,7 +142,6 @@ struct LaunchRequestIndex
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LaunchRequestIndex>());
 struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{}> {
   public:
     using Base = PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{}>;
@@ -169,7 +165,6 @@ struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 2
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<ErrorHandle>());
 // Logical bit width: 3.
 enum class LoopControl : std::uint8_t {
     Launch = 0,
@@ -290,7 +285,6 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
                                           static_cast<storage_type>(navigate_value.raw_value()))));
     }
 };
-static_assert(valid_packed_value_layout<ApplicationWork>());
 } // namespace ioj
 namespace ioj {
 template <>

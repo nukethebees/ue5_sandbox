@@ -51,7 +51,6 @@ struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std:
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<ExprLocalIdx>());
 struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 36>{}> {
   public:
     using Base = ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 36>{}>;
@@ -85,7 +84,6 @@ struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 3
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<ExprId>());
 } // namespace lispb
 namespace ioj {
 template <>

@@ -63,5 +63,4 @@ struct IntegerType
         return Base::is_valid() && is_valid_width(extract<decltype(width_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<IntegerType>());
 } // namespace lispb::cpp

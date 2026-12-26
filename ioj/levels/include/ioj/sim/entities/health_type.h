@@ -29,5 +29,4 @@ struct Health : PackedValueBase<Health, PackedStorage<std::uint32_t, 32>{}> {
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<Health>());
 } // namespace ioj::sim

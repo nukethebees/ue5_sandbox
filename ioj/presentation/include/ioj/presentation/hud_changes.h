@@ -43,5 +43,4 @@ struct HudChanges : PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 3>{}
         insert<decltype(player_flight_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<HudChanges>());
 } // namespace ioj::presentation

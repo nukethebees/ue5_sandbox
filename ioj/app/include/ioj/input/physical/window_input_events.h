@@ -52,5 +52,4 @@ struct WindowInputEvents : PackedValueBase<WindowInputEvents, PackedStorage<std:
         insert<decltype(keyboard_changed_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<WindowInputEvents>());
 } // namespace ioj

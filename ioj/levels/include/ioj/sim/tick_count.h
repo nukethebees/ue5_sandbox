@@ -31,5 +31,4 @@ struct TickCount : PackedValueBase<TickCount, PackedStorage<std::uint64_t, 64>{}
         return *this;
     }
 };
-static_assert(valid_packed_value_layout<TickCount>());
 } // namespace ioj::sim

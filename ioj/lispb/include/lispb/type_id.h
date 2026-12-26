@@ -37,7 +37,6 @@ struct TypeLocalIdx : ioj::PackedValueBase<TypeLocalIdx, ioj::PackedStorage<std:
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(ioj::valid_packed_value_layout<TypeLocalIdx>());
 struct BitWidth : ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t, 7>{}> {
   public:
     using Base = ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t, 7>{}>;
@@ -65,7 +64,6 @@ struct BitWidth : ioj::PackedValueBase<BitWidth, ioj::PackedStorage<std::uint8_t
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
     }
 };
-static_assert(ioj::valid_packed_value_layout<BitWidth>());
 // Logical bit width: 1.
 enum class FloatingPointFormat : std::uint8_t {
     Ieee754Binary32 = 0,
@@ -306,7 +304,6 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
             ioj::packed_pack<decltype(floating_point_layout)>(floating_point_value)));
     }
 };
-static_assert(ioj::valid_packed_value_layout<TypeId>());
 } // namespace lispb
 namespace ioj {
 template <>

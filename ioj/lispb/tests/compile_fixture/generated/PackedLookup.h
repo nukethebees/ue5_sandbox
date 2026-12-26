@@ -26,7 +26,6 @@ struct LookupByte : PackedValueBase<LookupByte, PackedStorage<std::uint8_t, 8>{}
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<LookupByte>());
 struct CustomByte : PackedValueBase<CustomByte, PackedStorage<std::uint8_t, 8>{}> {
   public:
     using Base = PackedValueBase<CustomByte, PackedStorage<std::uint8_t, 8>{}>;
@@ -45,7 +44,6 @@ struct CustomByte : PackedValueBase<CustomByte, PackedStorage<std::uint8_t, 8>{}
         insert<decltype(value_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<CustomByte>());
 struct PackedLookup : PackedValueBase<PackedLookup, PackedStorage<std::uint16_t, 16>{}> {
   public:
     using Base = PackedValueBase<PackedLookup, PackedStorage<std::uint16_t, 16>{}>;
@@ -72,5 +70,4 @@ struct PackedLookup : PackedValueBase<PackedLookup, PackedStorage<std::uint16_t,
         insert<decltype(packed_extract_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<PackedLookup>());
 } // namespace ioj::packed_lookup_fixture

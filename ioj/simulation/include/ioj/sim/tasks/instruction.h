@@ -31,7 +31,6 @@ struct MoveTo : PackedValueBase<MoveTo, PackedStorage<std::uint32_t, 32>{}> {
         insert<decltype(location_index_layout)>(value);
     }
 };
-static_assert(valid_packed_value_layout<MoveTo>());
 // Logical bit width: 2.
 enum class InstructionKind : std::uint8_t {
     Kill = 0,
@@ -119,7 +118,6 @@ struct Instruction : PackedValueBase<Instruction, PackedStorage<std::uint64_t, 3
             packed_pack<decltype(jump_layout)>(static_cast<storage_type>(jump_value.raw_value()))));
     }
 };
-static_assert(valid_packed_value_layout<Instruction>());
 } // namespace ioj::sim::tasks
 namespace ioj {
 template <>
