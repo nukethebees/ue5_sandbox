@@ -13,7 +13,7 @@ flowchart TD
     L --> H[ioj-game / ioj.exe]
     L --> T[ioj-headless, tests and benchmarks]
     D -->|IojGame exports| H
-    R[Shared mimalloc, oneTBB and optional Tracy runtimes] --> I
+    R[Shared oneTBB and optional Tracy runtimes] --> I
     R --> H
     R --> T
 ```

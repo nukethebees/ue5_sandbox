@@ -115,7 +115,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    M[mimalloc] --> A["Application's 1 GiB arena<br/>Rewound after Unreal returns and the level is destroyed"]
+    M["std::pmr::new_delete_resource()"] --> A["Application's 1 GiB arena<br/>Rewound after Unreal returns and the level is destroyed"]
     A --> G["GameMemory<br/>Tracks backing allocations and overflow"]
     G --> L["level_memory()"]
     G --> T["tick_memory()"]

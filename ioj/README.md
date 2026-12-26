@@ -10,4 +10,3 @@ Build and test the simulation without Unreal. [Commands](../README.md#commands)
 | Read or write a save | [Profiles](profiles/README.md) |
 | Configure the game or user preferences | [S7 settings](../LevelScripts/README.md#settings) |
 | Compare typed values | [Structural diff](core/docs/structural-diff.md) |
-| Update the allocator | [mimalloc provenance](third_party/mimalloc-sandbox.md) |
