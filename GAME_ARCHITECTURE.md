@@ -103,7 +103,7 @@ flowchart TD
     Close -->|unfinished| Stop["Stop: WorldEnd<br/>Benchmark duration: DurationReached"]
     Stop --> Finish[Record result/finish presentation]
     Result --> Finish
-    Finish --> Release[Destroy ActiveLevel/rewind arena]
+    Finish --> Release[Destroy ActiveLevel]
     Release --> Next[Next benchmark run or shutdown]
 ```
 
@@ -115,19 +115,28 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    M["std::pmr::new_delete_resource()"] --> A["Application's 1 GiB arena<br/>Rewound after Unreal returns and the level is destroyed"]
-    A --> G["GameMemory<br/>Synchronises access to the upstream allocator"]
-    G --> L["level_memory()"]
-    G --> T["tick_memory()"]
-    G --> P["phase_memory()"]
-    L --> E[PMR row maps, grid metadata, cell entity lists and event queues]
-    T --> I[Fire and removal indices shared across phases]
-    P --> S[Query indices, overlap counts, sphere results and gathered positions]
-    V[Independent virtual reservations] --> C[Generated entity, spawn, event and display tables]
-    V --> D[Entity bounds and per-cell world bounds]
-    P --> B[Variable-sized trace endpoints and hits]
-    W[Worker-local stack] --> R[Bounded turret acquisition scratch]
+    L[LevelSim] -->|owns| T[Tick ScratchMemory]
+    L -->|owns| P[Phase ScratchMemory]
+    T --> TC["Coordinator ChunkResource<br/>Fire IDs and removal lists"]
+    T --> TW["Worker ChunkResources<br/>One per arena slot"]
+    P --> PC["Coordinator ChunkResource<br/>Queries, navigation, traces and overlap counts"]
+    P --> PW["Worker ChunkResources<br/>One per arena slot"]
+    TC & TW -->|acquire pages| TP[Tick PageAllocator]
+    PC & PW -->|acquire pages| PP[Phase PageAllocator]
+    TP --> TV[Tick VirtualRegion]
+    PP --> PV[Phase VirtualRegion]
+
+    M["std::pmr::new_delete_resource()"] --> G[Persistent simulation and presentation containers]
+    V[Independent virtual reservations] --> C[Virtual arrays and generated SoA tables]
 ```
+
+* Serial work uses the coordinator. Parallel queries write disjoint slices of preallocated buffers
+  or use stack storage. A callback needing worker scratch selects its current oneTBB slot inside
+  the callback, in the arena used to size the workers.
+* Reset phase scratch after each of Thinking, Action, Resolution and ResolutionCommit. Tick scratch
+  survives all four phases and resets after tick completion, before event dispatch.
+* Once jobs have joined and all dependent containers and views are finished, reset every child
+  of that owner, then rewind its page allocator. Committed pages remain available for reuse.
 
 ## Settings and configuration
 
