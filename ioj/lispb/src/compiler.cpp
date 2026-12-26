@@ -120,7 +120,9 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     auto const module_count{static_cast<std::uint32_t>(sources.size())};
     CompilationModules storage{module_count};
     storage.reserve(module_count);
-    auto const modules{storage.unchecked_add_uninitialised(module_count)};
+    storage.unchecked_add_uninitialised(module_count);
+
+    auto const modules{storage.view()};
     auto const module_names{modules.module_names()};
     RETURN_IF_ERROR(load_modules(module_names, sources, path_base));
 

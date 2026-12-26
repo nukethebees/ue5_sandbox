@@ -59,6 +59,34 @@ class Validator {
         return {};
     }
 
+    auto validate_soa_accessor(std::string const& name, std::string const& ctx) -> DiagnosticId {
+        static constexpr std::string_view owner_members[]{
+            "capacity",
+            "column_extent",
+            "column_padding",
+            "commitment_unit",
+            "initialise_storage",
+            "max_bytes",
+            "max_padding",
+            "max_rows",
+            "max_size",
+            "reserve",
+            "reset",
+            "size",
+            "slice",
+            "take_storage",
+            "unchecked_add_uninitialised",
+            "unchecked_grow",
+            "unchecked_remove_at_swap",
+            "view",
+        };
+        if (std::ranges::contains(owner_members, name)) {
+            return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>({}, ctx, name);
+        }
+
+        return {};
+    }
+
     auto validate_soa_storage(TypeId table, std::string const& prefix, std::string const& ctx)
         -> DiagnosticId {
         using Result = DiagnosticId;
@@ -70,6 +98,10 @@ class Validator {
             if (type.kind() == TypeKind::Table) {
                 RETURN_IF_ERROR(validate_soa_storage(type, path + "_", ctx));
                 continue;
+            }
+
+            if (!prefix.empty()) {
+                RETURN_IF_ERROR(validate_soa_accessor(path, ctx));
             }
 
             static constexpr std::string_view metadata[]{"base", "capacity", "max_size", "size"};
@@ -256,32 +288,7 @@ class Validator {
                     "Table '{}' column '{}'", schema_name, text(soas.column_name[member]))};
                 auto const name{snake_case(view(soas.column_name[member]))};
                 RETURN_IF_ERROR(require_identifier(name, ctx));
-
-                static constexpr std::string_view operations[]{
-                    "append",
-                    "append_rows",
-                    "append_view",
-                    "capacity",
-                    "column_extent",
-                    "column_padding",
-                    "initialise_storage",
-                    "max_size",
-                    "reserve",
-                    "reset",
-                    "size",
-                    "slice",
-                    "take_storage",
-                    "unchecked_add_defaulted",
-                    "unchecked_add_uninitialised",
-                    "unchecked_append",
-                    "unchecked_grow",
-                    "unchecked_remove_at_swap",
-                    "view",
-                };
-                if (std::ranges::contains(operations, name)) {
-                    return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>(
-                        {}, ctx, name);
-                }
+                RETURN_IF_ERROR(validate_soa_accessor(name, ctx));
             }
 
             RETURN_IF_ERROR(validate_soa_storage(schema, {}, ctx));

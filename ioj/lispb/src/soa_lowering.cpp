@@ -63,12 +63,12 @@ class SoaLowering : public CppIRBuilder {
             if (type.kind() == TypeKind::Table) {
                 flatten(ctx, type, column + "_", columns);
                 projections.add(nested_view(column, resolved, std::span{columns}.subspan(first)));
+                accessors.add(owner_accessor(column));
+                accessors.add(blank_line());
             } else {
                 columns.push_back({column + "_", resolved});
                 projections.add(span_accessor(column, columns.back()));
             }
-
-            accessors.add(owner_accessor(column));
         }
 
         NodeListBuilder members;
@@ -85,14 +85,7 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.add(reserve());
         members.add(blank_line());
-        members.add(insertions(ctx.ir));
-        members.add(blank_line());
-        members.add(line_comment("For both append operations, source rows must remain valid and"));
-        members.add(line_comment("disjoint from the appended ranges. Growth preserves addresses,"));
-        members.add(line_comment("so disjoint slices of this owner are valid sources."));
-        members.add(append(true));
-        members.add(blank_line());
-        members.add(append(false));
+        members.add(insertion());
         members.add(blank_line());
         members.add(remove_at_swap());
         members.add(blank_line());
@@ -107,7 +100,11 @@ class SoaLowering : public CppIRBuilder {
         members.add(owner_accessor("slice"));
         members.add(blank_line());
         members.append(accessors.build());
-        members.add(blank_line());
+        for (auto const& column : columns) {
+            members.append(pointer_accessors(column));
+            members.add(blank_line());
+        }
+
         members.add(access(LanguageKeyword::Private));
         members.append(storage_constants());
         members.add(blank_line());
@@ -122,10 +119,6 @@ class SoaLowering : public CppIRBuilder {
         members.add(initialise_storage());
         members.add(blank_line());
         members.add(unchecked_grow());
-        members.add(blank_line());
-        members.add(append_rows());
-        members.add(blank_line());
-        members.add(append_view(ctx.ir));
 
         members.add(blank_line());
         auto const byte{named_type("std::byte", NameOrigin::global, {store_text("cstddef")})};
@@ -139,12 +132,11 @@ class SoaLowering : public CppIRBuilder {
                 decorate_type(column.type, "", "*"), store_text(column.field), named("nullptr")));
         }
 
-        return {
-            .header = {add_record({
-                .name = name(owner),
-                .children = members.build(),
-                .dependencies = {store_text("memory"), store_text("new"), store_text("utility")},
-            })}};
+        return {.header = {add_record({
+                    .name = name(owner),
+                    .children = members.build(),
+                    .dependencies = {store_text("new"), store_text("utility")},
+                })}};
     }
 
   private:
@@ -359,6 +351,31 @@ return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, colu
                          intern_type("auto"),
                          std::move(parameters),
                          {return_stmt(member_call(captured, column, arguments))});
+    }
+
+    auto pointer_accessors(PhysicalColumn const& column) -> Nodes {
+        std::string_view accessor{column.field};
+        accessor.remove_suffix(1);
+
+        auto const self{named("self")};
+        auto const first{named("first")};
+        auto const bounds{binary(BinaryOperator::LessEqual, first, member_access(self, "size_"))};
+        auto const offset{binary(BinaryOperator::Add, member_call(self, accessor), first)};
+        return {
+            operation(accessor,
+                      decorate_type(column.type, "", "*"),
+                      {},
+                      {return_stmt(named(column.field))}),
+            operation(accessor,
+                      decorate_type(column.type, "", " const*"),
+                      {},
+                      {return_stmt(named(column.field))},
+                      FunctionReceiver::const_),
+            operation(accessor,
+                      intern_type("auto"),
+                      {parameter("this auto&", "self"), parameter(std_types().u32, "first")},
+                      {assertion(bounds), return_stmt(offset)}),
+        };
     }
 
     auto constructor(std::string const& owner) -> NodeId {
@@ -616,122 +633,18 @@ auto& [...source]{other};
                               static_cast_expr(std_types().u32, named("usable"))))});
     }
 
-    auto insertions(CppIR& ir) -> NodeId {
-        auto const node{raw(
-            R"(auto unchecked_add_uninitialised(std::uint32_t count = 1) noexcept -> View<false> {
-    return append_rows<false>(count);
-}
-
-auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
-    return append_rows<true>(count);
-})")};
-        ir.set_scope_bindings(node,
-                              std::array{store_text("unchecked_add_uninitialised"),
-                                         store_text("unchecked_add_defaulted")});
-        return node;
-    }
-
-    auto append_rows() -> NodeId {
+    auto insertion() -> NodeId {
         auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("first"))};
-        auto const guard_empty{binary(BinaryOperator::LogicalOr,
-                                      named("Defaulted"),
-                                      unary(UnaryOperator::LogicalNot, named("trivial")))};
-        auto const result{raw("return {count, (columns + first)...};")};
-        auto const empty{if_stmt(binary(BinaryOperator::Equal, named("count"), literal(0)),
-                                 save_nodes({result}))};
-        auto const construct{raw(R"(template for (auto* column : {columns...}) {
-    if constexpr (Defaulted) {
-        std::uninitialized_value_construct_n(column + first, count);
-    } else {
-        std::uninitialized_default_construct_n(column + first, count);
-    }
-})")};
         auto const end{binary(BinaryOperator::Add, named("first"), named("count"))};
 
-        return operation("append_rows",
-                         template_type(intern_type("View"), {literal(false)}),
+        return operation("unchecked_add_uninitialised",
+                         std_types().u32,
                          {parameter(std_types().u32, "count")},
                          {variable("auto const", "first", named("size_")),
                           assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
                           blank_line(),
-                          raw("auto const& [base, rows, committed, limit, ...columns]{*this};"),
-                          raw(R"(constexpr bool trivial{
-    (std::is_trivially_default_constructible_v<std::remove_pointer_t<decltype(columns)>> && ...)};)"),
-                          if_stmt(guard_empty, save_nodes({empty}), true),
-                          blank_line(),
-                          construct,
-                          blank_line(),
                           expr_stmt(binary(BinaryOperator::Assign, named("size_"), end)),
-                          result},
-                         FunctionReceiver::unqualified,
-                         template_declaration({value_template_parameter(std_types().bool_,
-                                                                        store_text("Defaulted"))}));
-    }
-
-    auto append(bool checked) -> NodeId {
-        auto const source{
-            template_type(named_type("View", NameOrigin::enclosing), {named("ReadOnly")})};
-        auto const copy{template_call(name("append_view"), {literal(checked)}, {named("source")})};
-        return operation(checked ? "append" : "unchecked_append",
-                         std_types().void_,
-                         {parameter(source, "source")},
-                         {expr_stmt(copy)},
-                         FunctionReceiver::unqualified,
-                         template_declaration({value_template_parameter(std_types().bool_,
-                                                                        store_text("ReadOnly"))}));
-    }
-
-    auto append_view(CppIR& ir) -> NodeId {
-        auto const source{
-            template_type(named_type("View", NameOrigin::enclosing), {named("ReadOnly")})};
-        auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("first"))};
-        auto const remaining{binary(BinaryOperator::Subtract, named("max_size_"), named("first"))};
-        auto const within_limit{binary(BinaryOperator::LessEqual, named("count"), remaining)};
-        auto const require{
-            named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
-        auto const end{binary(BinaryOperator::Add, named("first"), named("count"))};
-        auto const grow{
-            if_stmt(binary(BinaryOperator::Greater, named("count"), available),
-                    save_nodes({
-                        expr_stmt(call(
-                            require, {within_limit, string_literal("Table reservation exceeded")})),
-                        expr_stmt(call(name("unchecked_grow"), {end})),
-                    }))};
-        auto const fits{assertion(binary(BinaryOperator::LessEqual, named("count"), available))};
-
-        auto const copy{raw(R"(auto const& [source_size, ...sources]{source};
-auto const& [base, rows, committed, limit, ...columns]{*this};
-auto const [length, ...destinations]{View<false>{count, (columns + first)...}};
-(std::uninitialized_copy_n(sources, count, destinations), ...);)")};
-        ir.set_scope_bindings(copy,
-                              std::array{store_text("source_size"),
-                                         store_text("sources"),
-                                         store_text("base"),
-                                         store_text("rows"),
-                                         store_text("committed"),
-                                         store_text("limit"),
-                                         store_text("columns"),
-                                         store_text("length"),
-                                         store_text("destinations")});
-
-        return operation(
-            "append_view",
-            std_types().void_,
-            {parameter(decorate_type(source, "", " const&"), "source")},
-            {variable("auto const", "count", member_call(named("source"), "size")),
-             if_stmt(binary(BinaryOperator::Equal, named("count"), literal(0)),
-                     save_nodes({return_stmt()})),
-             blank_line(),
-             variable("auto const", "first", named("size_")),
-             if_stmt(named("Checked"), save_nodes({grow}), true, save_nodes({fits})),
-             blank_line(),
-             copy,
-             blank_line(),
-             expr_stmt(binary(BinaryOperator::Assign, named("size_"), end))},
-            FunctionReceiver::unqualified,
-            template_declaration(
-                {value_template_parameter(std_types().bool_, store_text("Checked")),
-                 value_template_parameter(std_types().bool_, store_text("ReadOnly"))}));
+                          return_stmt(named("first"))});
     }
 
     auto remove_at_swap() -> NodeId {
