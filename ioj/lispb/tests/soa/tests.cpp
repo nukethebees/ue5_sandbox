@@ -1,11 +1,8 @@
-#include <ioj/math_types.h>
-
 #include <gtest/gtest.h>
 #include <soa/types.hpp>
 
 #include <cstdint>
 #include <limits>
-#include <span>
 #include <type_traits>
 #include <utility>
 
@@ -16,7 +13,7 @@ auto payload_offset(auto* pointer) -> std::uintptr_t {
     return reinterpret_cast<std::uintptr_t>(pointer) % 65536;
 }
 
-TEST(Soa, CapturesQualifiedSpansAndSlicesStaggeredColumns) {
+TEST(Soa, AccessesQualifiedPointersAndOffsetsInStaggeredColumns) {
     Vectors rows{20'000};
     EXPECT_EQ(rows.capacity(), 0u);
     static_assert(std::is_same_v<decltype(rows.xs()), float*>);
@@ -30,88 +27,29 @@ TEST(Soa, CapturesQualifiedSpansAndSlicesStaggeredColumns) {
     ASSERT_EQ(rows.unchecked_add_uninitialised(1), 0u);
     rows.xs()[0] = 17.0f;
     ASSERT_EQ(rows.unchecked_add_uninitialised(2), 1u);
-    auto const added{rows.view()};
-    static_assert(std::is_same_v<decltype(added.xs()), std::span<float>>);
-    auto const middle{added.slice(1, 1)};
-    ASSERT_EQ(middle.size(), 1u);
-    middle.xs()[0] = 42.0f;
+    *rows.xs(1) = 42.0f;
 
     auto const& read_only{std::as_const(rows)};
     static_assert(std::is_same_v<decltype(read_only.xs()), float const*>);
     static_assert(std::is_same_v<decltype(read_only.xs(0)), float const*>);
-    static_assert(std::is_same_v<decltype(read_only.view().xs()), std::span<float const>>);
-    static_assert(
-        std::is_same_v<decltype(read_only.view().slice(1, 1).ys()), std::span<float const>>);
-    EXPECT_EQ(read_only.slice(1, 1).xs()[0], 42.0f);
+    EXPECT_EQ(*read_only.xs(1), 42.0f);
     EXPECT_EQ(rows.xs()[0], 17.0f);
     EXPECT_EQ(rows.unchecked_add_uninitialised(0), 3u);
     EXPECT_EQ(rows.size(), 3u);
     EXPECT_EQ(rows.xs(3), rows.xs() + 3);
     EXPECT_EQ(read_only.ys(3), read_only.ys() + 3);
-    EXPECT_TRUE(rows.slice(3, 0).ys().empty());
 }
 
-template <typename View>
-concept CanSetPair = requires(View const view, ApiPair value) { view.set(0, value); };
-
-TEST(Soa, ReadsAndWritesEquivalentValuesThroughViews) {
-    static_assert(CanSetPair<ApiCoordinates::View<false>>);
-    static_assert(!CanSetPair<ApiCoordinates::View<true>>);
-    static_assert(!CanSetPair<EquivalentOwner::View<false>>);
-
-    ApiOwner rows{3};
-    rows.reserve(3);
-    auto const& read_only{std::as_const(rows)};
-    static_assert(std::is_same_v<decltype(rows.positions_xs()), float*>);
-    static_assert(std::is_same_v<decltype(rows.positions_xs(1)), float*>);
-    static_assert(std::is_same_v<decltype(read_only.positions_xs()), float const*>);
-    static_assert(std::is_same_v<decltype(read_only.positions_xs(1)), float const*>);
-    rows.unchecked_add_uninitialised(3);
-    rows.positions().set(0, ApiPair{});
-    auto const positions{rows.slice(1, 2).positions()};
-    ApiPair const first{2.f, -3.f};
-    ApiPair const second{5.f, 7.f};
-    positions.set(0, first);
-    *rows.positions_xs(2) = second.x;
-    rows.positions_ys()[2] = second.y;
-    EXPECT_EQ(positions.xs()[0], first.x);
-    EXPECT_EQ(positions.ys()[0], first.y);
-    auto const input{read_only.positions()};
-    EXPECT_EQ(read_only.positions_xs(1), positions.xs().data());
-    EXPECT_EQ(input[0], ApiPair{});
-    EXPECT_EQ(input[1], first);
-    EXPECT_EQ(input[2], second);
-
-    AccessorOwner vectors{1};
-    vectors.reserve(1);
-    vectors.unchecked_add_uninitialised(1);
-    auto const output{vectors.view()};
-    Vector3f const vector{11.f, -13.f, 17.f};
-    output.set(0, vector);
-    EXPECT_EQ(output.horizontal()[0], vector.x());
-    EXPECT_EQ(output.vertical()[0], vector.y());
-    EXPECT_EQ(output.depth()[0], vector.z());
-    EXPECT_EQ(std::as_const(vectors).view()[0], vector);
-
-    EquivalentOwner unmapped{1};
-    unmapped.reserve(1);
-    unmapped.unchecked_add_uninitialised(1);
-    unmapped.xs()[0] = second.x;
-    unmapped.ys()[0] = second.y;
-    EXPECT_EQ(unmapped.view()[0], second);
+void set_vector(float* x, float* y, float* z, float first) {
+    *x = first;
+    *y = first + 1;
+    *z = first + 2;
 }
 
-void set_vector(Vectors::View<false> row, float first) {
-    row.xs()[0] = first;
-    row.ys()[0] = first + 1;
-    row.zs()[0] = first + 2;
-}
-
-void expect_vector(auto row, float first) {
-    ASSERT_EQ(row.size(), 1u);
-    EXPECT_EQ(row.xs()[0], first);
-    EXPECT_EQ(row.ys()[0], first + 1);
-    EXPECT_EQ(row.zs()[0], first + 2);
+void expect_vector(float const* x, float const* y, float const* z, float first) {
+    EXPECT_EQ(*x, first);
+    EXPECT_EQ(*y, first + 1);
+    EXPECT_EQ(*z, first + 2);
 }
 
 TEST(Soa, InsertsDistinctNestedGroupsAtTheSharedRowOffset) {
@@ -121,24 +59,31 @@ TEST(Soa, InsertsDistinctNestedGroupsAtTheSharedRowOffset) {
     rows.values()[0] = 42;
     auto const first{rows.unchecked_add_uninitialised(2)};
     ASSERT_EQ(first, 1u);
-    auto const added{rows.slice(first, 2)};
-    ASSERT_EQ(added.size(), 2u);
-    ASSERT_EQ(added.positions().size(), 2u);
-    ASSERT_EQ(added.velocities().size(), 2u);
     for (std::uint32_t i{}; i < 2; ++i) {
         rows.values(first)[i] = static_cast<std::int32_t>(i) + 7;
-        set_vector(added.positions().slice(i, 1), static_cast<float>(i) + 10);
-        set_vector(added.velocities().slice(i, 1), static_cast<float>(i) + 20);
+        set_vector(rows.positions_xs(first + i),
+                   rows.positions_ys(first + i),
+                   rows.positions_zs(first + i),
+                   static_cast<float>(i) + 10);
+        set_vector(rows.velocities_xs(first + i),
+                   rows.velocities_ys(first + i),
+                   rows.velocities_zs(first + i),
+                   static_cast<float>(i) + 20);
     }
 
-    auto const view{std::as_const(rows).view()};
-    static_assert(std::is_same_v<decltype(view.positions()), Vectors::View<true>>);
-    ASSERT_EQ(view.size(), 3u);
-    EXPECT_EQ(view.values()[0], 42);
+    auto const& read_only{std::as_const(rows)};
+    static_assert(std::is_same_v<decltype(rows.positions_xs()), float*>);
+    static_assert(std::is_same_v<decltype(rows.positions_xs(1)), float*>);
+    static_assert(std::is_same_v<decltype(read_only.positions_xs()), float const*>);
+    static_assert(std::is_same_v<decltype(read_only.positions_xs(1)), float const*>);
+    ASSERT_EQ(read_only.size(), 3u);
+    EXPECT_EQ(read_only.values()[0], 42);
     EXPECT_EQ(rows.values()[2], 8);
-    expect_vector(view.positions().slice(1, 1), 10);
-    expect_vector(view.slice(2, 1).velocities(), 21);
-    expect_vector(rows.positions().slice(2, 1), 11);
+    expect_vector(
+        read_only.positions_xs(1), read_only.positions_ys(1), read_only.positions_zs(1), 10);
+    expect_vector(
+        read_only.velocities_xs(2), read_only.velocities_ys(2), read_only.velocities_zs(2), 21);
+    expect_vector(rows.positions_xs(2), rows.positions_ys(2), rows.positions_zs(2), 11);
 }
 
 TEST(Soa, StoresOddSizedAndOveralignedElements) {
@@ -154,21 +99,21 @@ TEST(Soa, StoresOddSizedAndOveralignedElements) {
     EXPECT_EQ(payload_offset(rows.aligned256()), 11u * 256);
 
     auto const next{rows.unchecked_add_uninitialised(1)};
-    auto const second{rows.slice(next, 1)};
-    second.bytes()[0] = 8;
-    second.odd().first()[0] = OddBytes{{1, 2, 3}};
-    second.odd().second()[0] = OddBytes{{4, 5, 6}};
-    set_vector(second.nested().starts(), 11);
-    set_vector(second.nested().ends(), 22);
-    second.aligned64()[0] = Aligned64{128};
+    *rows.bytes(next) = 8;
+    *rows.odd_first(next) = OddBytes{{1, 2, 3}};
+    *rows.odd_second(next) = OddBytes{{4, 5, 6}};
+    set_vector(
+        rows.nested_starts_xs(next), rows.nested_starts_ys(next), rows.nested_starts_zs(next), 11);
+    set_vector(rows.nested_ends_xs(next), rows.nested_ends_ys(next), rows.nested_ends_zs(next), 22);
+    *rows.aligned64(next) = Aligned64{128};
     EXPECT_EQ(rows.aligned32()[0].value, 32);
     EXPECT_EQ(rows.aligned64()[0].value, 64);
     EXPECT_EQ(rows.aligned256()[0].value, 256);
     EXPECT_EQ(rows.bytes()[1], 8);
-    EXPECT_EQ(rows.odd().first()[1].bytes[2], 3);
-    EXPECT_EQ(rows.odd().second()[1].bytes[0], 4);
-    expect_vector(rows.nested().starts().slice(1, 1), 11);
-    expect_vector(rows.nested().ends().slice(1, 1), 22);
+    EXPECT_EQ(rows.odd_first()[1].bytes[2], 3);
+    EXPECT_EQ(rows.odd_second()[1].bytes[0], 4);
+    expect_vector(rows.nested_starts_xs(1), rows.nested_starts_ys(1), rows.nested_starts_zs(1), 11);
+    expect_vector(rows.nested_ends_xs(1), rows.nested_ends_ys(1), rows.nested_ends_zs(1), 22);
     EXPECT_EQ(rows.aligned64()[1].value, 128);
 }
 
@@ -178,7 +123,9 @@ TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
     ASSERT_EQ(rows.capacity(), 245u);
     rows.unchecked_add_uninitialised(1);
     rows.aligned256()[0] = Aligned256{99};
-    auto const captured{rows.view()};
+    auto* const aligned{rows.aligned256()};
+    auto* const odd{rows.odd_second()};
+    auto* const ends_zs{rows.nested_ends_zs()};
 
     struct Step {
         std::uint32_t required;
@@ -196,9 +143,9 @@ TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
     for (auto const step : steps) {
         rows.reserve(step.required);
         ASSERT_EQ(rows.capacity(), step.capacity);
-        ASSERT_EQ(rows.aligned256(), captured.aligned256().data());
-        ASSERT_EQ(rows.odd_second(), captured.odd().second().data());
-        ASSERT_EQ(rows.nested_ends_zs(), captured.nested().ends().zs().data());
+        ASSERT_EQ(rows.aligned256(), aligned);
+        ASSERT_EQ(rows.odd_second(), odd);
+        ASSERT_EQ(rows.nested_ends_zs(), ends_zs);
 
         auto const previous{rows.size()};
         ASSERT_EQ(rows.unchecked_add_uninitialised(step.capacity - previous), previous);
@@ -206,11 +153,9 @@ TEST(Soa, GrowsToTheSmallestUsableCapacityWithoutRelocatingColumns) {
         auto const last{step.capacity - 1};
         rows.aligned256()[last] = Aligned256{73};
         rows.odd_second()[last] = OddBytes{{1, 2, 3}};
-        EXPECT_EQ(rows.view().aligned256().back().value, 73);
-        EXPECT_EQ(rows.odd().second().back().bytes[2], 3);
+        EXPECT_EQ(rows.aligned256()[last].value, 73);
+        EXPECT_EQ(rows.odd_second()[last].bytes[2], 3);
         EXPECT_EQ(rows.aligned256()[0].value, 99);
-        EXPECT_EQ(captured.size(), 1u);
-        EXPECT_EQ(captured.nested().starts().xs().size(), 1u);
     }
 }
 
@@ -219,22 +164,27 @@ TEST(Soa, SwapsEveryColumnAndReusesCommittedStorageAfterReset) {
     rows.reserve(3);
     for (std::int32_t i{}; i < 3; ++i) {
         auto const first{rows.unchecked_add_uninitialised(1)};
-        auto const row{rows.slice(first, 1)};
-        row.values()[0] = i + 1;
-        set_vector(row.positions(), static_cast<float>(i) + 10);
-        set_vector(row.velocities(), static_cast<float>(i) + 20);
+        *rows.values(first) = i + 1;
+        set_vector(rows.positions_xs(first),
+                   rows.positions_ys(first),
+                   rows.positions_zs(first),
+                   static_cast<float>(i) + 10);
+        set_vector(rows.velocities_xs(first),
+                   rows.velocities_ys(first),
+                   rows.velocities_zs(first),
+                   static_cast<float>(i) + 20);
     }
 
     auto* const values{rows.values()};
     rows.unchecked_remove_at_swap(1);
     ASSERT_EQ(rows.size(), 2u);
     EXPECT_EQ(rows.values()[1], 3);
-    expect_vector(rows.positions().slice(1, 1), 12);
-    expect_vector(rows.velocities().slice(1, 1), 22);
+    expect_vector(rows.positions_xs(1), rows.positions_ys(1), rows.positions_zs(1), 12);
+    expect_vector(rows.velocities_xs(1), rows.velocities_ys(1), rows.velocities_zs(1), 22);
     rows.unchecked_remove_at_swap(1);
     ASSERT_EQ(rows.size(), 1u);
     EXPECT_EQ(rows.values()[0], 1);
-    expect_vector(rows.velocities(), 20);
+    expect_vector(rows.velocities_xs(), rows.velocities_ys(), rows.velocities_zs(), 20);
 
     rows.reset();
     EXPECT_EQ(rows.size(), 0u);
@@ -244,10 +194,9 @@ TEST(Soa, SwapsEveryColumnAndReusesCommittedStorageAfterReset) {
     rows.values()[1] = 42;
     rows.positions_zs()[2] = 7.0f;
     rows.velocities_xs()[0] = 8.0f;
-    auto const reused{rows.view()};
-    EXPECT_EQ(reused.values()[1], 42);
-    EXPECT_EQ(reused.positions().zs()[2], 7.0f);
-    EXPECT_EQ(reused.velocities().xs()[0], 8.0f);
+    EXPECT_EQ(rows.values()[1], 42);
+    EXPECT_EQ(*rows.positions_zs(2), 7.0f);
+    EXPECT_EQ(*rows.velocities_xs(), 8.0f);
 }
 
 TEST(Soa, TransfersOwnershipAndEmptiesTheSource) {
@@ -259,17 +208,18 @@ TEST(Soa, TransfersOwnershipAndEmptiesTheSource) {
     SingleRows source{12};
     source.reserve(1);
     source.unchecked_add_uninitialised(1);
-    auto const added{source.view()};
-    added.values()[0] = 8;
-    set_vector(added.positions(), 11);
-    set_vector(added.velocities(), 17);
+    auto* const values{source.values()};
+    auto* const velocities_zs{source.velocities_zs()};
+    values[0] = 8;
+    set_vector(source.positions_xs(), source.positions_ys(), source.positions_zs(), 11);
+    set_vector(source.velocities_xs(), source.velocities_ys(), source.velocities_zs(), 17);
 
     SingleRows moved{std::move(source)};
     EXPECT_EQ(source.size(), 0u);
     EXPECT_EQ(source.capacity(), 0u);
     EXPECT_EQ(source.max_size(), 0u);
     EXPECT_EQ(source.values(), nullptr);
-    EXPECT_EQ(moved.values(), added.values().data());
+    EXPECT_EQ(moved.values(), values);
 
     SingleRows destination{1};
     destination.reserve(1);
@@ -286,9 +236,11 @@ TEST(Soa, TransfersOwnershipAndEmptiesTheSource) {
     EXPECT_EQ(destination.capacity(), 12u);
     EXPECT_EQ(destination.max_size(), 12u);
     EXPECT_EQ(destination.values()[0], 8);
-    EXPECT_EQ(destination.velocities_zs(), added.velocities().zs().data());
-    expect_vector(destination.positions(), 11);
-    expect_vector(destination.velocities(), 17);
+    EXPECT_EQ(destination.velocities_zs(), velocities_zs);
+    expect_vector(
+        destination.positions_xs(), destination.positions_ys(), destination.positions_zs(), 11);
+    expect_vector(
+        destination.velocities_xs(), destination.velocities_ys(), destination.velocities_zs(), 17);
 }
 
 TEST(Soa, HandlesZeroAndExtremeRowLimits) {
@@ -321,12 +273,12 @@ TEST(Soa, HandlesZeroAndExtremeRowLimits) {
     ASSERT_EQ(limited.capacity(), 16'384u);
     limited.unchecked_add_uninitialised(limited.capacity());
     limited.count()[16'383] = 42;
-    auto const captured{limited.view()};
+    auto* const captured{limited.count()};
     limited.reserve(16'385);
     ASSERT_EQ(limited.capacity(), limited.max_size());
     ASSERT_EQ(limited.unchecked_add_uninitialised(3), 16'384u);
-    EXPECT_EQ(limited.count(), captured.count().data());
-    EXPECT_EQ(captured.count().back(), 42u);
+    EXPECT_EQ(limited.count(), captured);
+    EXPECT_EQ(captured[16'383], 42u);
     EXPECT_EQ(limited.size(), 16'387u);
     EXPECT_EQ(limited.unchecked_add_uninitialised(0), limited.max_size());
     EXPECT_EQ(limited.count(limited.size()), limited.count() + limited.max_size());

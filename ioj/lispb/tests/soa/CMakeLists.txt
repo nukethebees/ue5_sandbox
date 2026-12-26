@@ -2,7 +2,6 @@ set(soa_fixture
   ${soa_output} --
   ${soa_output}/schema/soa-types.lispb
   ${schema}/common-scalars.lispb
-  ${schema}/sandbox-types.lispb
   ${soa_output}/schema/ioj-soa-fixture.lispb
 )
 set(soa_fixture ${soa_fixture} PARENT_SCOPE)

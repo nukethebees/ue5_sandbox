@@ -227,8 +227,6 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "capacity",
                         "max-size",
                         "reserve",
-                        "view",
-                        "slice",
                         "commitment-unit",
                         "max-bytes",
                         "max-rows",
@@ -243,8 +241,6 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
             K::CollidesWithGeneratedApi);
     }
 
-    expect_rejected(R"((table view (column xs bool)) (export-cpp (header "Rows.h" view)))",
-                    K::CollidesWithGeneratedApi);
     expect_rejected(R"(
         (table child (column grow bool))
         (table rows (column unchecked child))
@@ -268,18 +264,6 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
     ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
 }
 
-TEST(Validation, RejectsIncompleteEquivalentMappings) {
-    expect_rejected(R"(
-        (table rows (column xs bool :equivalent-member x))
-        (export-cpp (header "Rows.h" rows)))",
-                    K::SoaEquivalentMemberMappingRequiresAnEquivalentType);
-    expect_rejected(R"(
-        (record pair (member x bool) (member y bool))
-        (table rows :equivalent-type pair (column xs bool :equivalent-member x) (column ys bool))
-        (export-cpp (map pair "Pair") (header "Rows.h" rows)))",
-                    K::SoaEquivalentMemberMappingsMustCoverEveryColumn);
-}
-
 TEST(Validation, RejectsConflictingCppExports) {
     expect_rejected(R"((record value) (export-cpp (header "A.h" value) (header "B.h" value)))",
                     K::DuplicateExport);
@@ -297,12 +281,7 @@ TEST(Validation, RejectsConflictingCppExports) {
                     K::GeneratedMemberNamesConflictsWithMemberName);
 }
 
-TEST(Validation, RequiresOwnersForNestedTablesAndAccessorEnums) {
-    expect_rejected(R"(
-        (table points (column xs bool))
-        (table groups (column points points))
-        (export-cpp (header "Groups.h" groups)))",
-                    K::MissingCppOwner);
+TEST(Validation, RequiresOwnersForAccessorEnums) {
     expect_rejected(R"(
         (enum key (value first))
         (packed-record flags (member ready bool :enum-accessor (key first)))
