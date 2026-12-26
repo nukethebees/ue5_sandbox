@@ -2,7 +2,6 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/enum_traits.h>
-#include <ioj/require.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/team_table.h>
 
@@ -116,7 +115,6 @@ void EntityLedger::record_death(TeamTable const& teams,
         require_issued(killer);
     }
 
-    require(deaths.size() < deaths.max_size(), "Death event storage exhausted");
     deaths.reserve(deaths.size() + 1);
 
     auto const row{victim.index()};

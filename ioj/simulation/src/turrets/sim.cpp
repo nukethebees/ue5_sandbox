@@ -119,7 +119,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents const& spawn_data,
     make_deterministic_biases(new_entity_ids,
                               {entities_.integral_biases(first_new_index), n_to_add});
 
-    require(n_to_add <= changes.max_size() - changes.size(), "Spawn event storage exhausted");
     changes.reserve(changes.size() + n_to_add);
     auto const first_change{changes.unchecked_add_uninitialised(n_to_add)};
     auto const kinds{changes.kinds(first_change)};
@@ -152,7 +151,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     }
 
     auto& changes{inputs.changes};
-    require(inputs.removals.size() <= changes.max_size() - changes.size(),
+    require(inputs.removals.size() <= EntityFrameChanges::max_size() - changes.size(),
             "Removal event storage exhausted");
     auto const count{static_cast<std::uint32_t>(inputs.removals.size())};
     changes.reserve(changes.size() + count);

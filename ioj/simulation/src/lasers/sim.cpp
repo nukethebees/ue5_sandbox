@@ -1,7 +1,6 @@
 #include "ioj/sim/lasers/sim.h"
 
 #include <ioj/parallel_for.h>
-#include <ioj/require.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_scratch.h>
 #include <ioj/sim/damage_queue.h>
@@ -218,7 +217,6 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const instigators{damage.instigators(first_damage)};
 
     auto& impacts{inputs.impacts};
-    require(hit_count <= impacts.max_size() - impacts.size(), "Laser impact storage exhausted");
     impacts.reserve(impacts.size() + hit_count);
     auto const first{impacts.unchecked_add_uninitialised(hit_count)};
     auto const impact_locations{sim::locations(impacts).slice(first, hit_count)};
