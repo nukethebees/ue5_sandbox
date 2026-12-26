@@ -4,11 +4,14 @@
 #pragma once
 
 #include "compilation_modules.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/soa_column.h"
 
 #include "lispb/indices.h"
 #include "lispb/syntax_indices.h"
 namespace lispb {
+static_assert(ioj::memory::commitment_granularity == 65536ULL);
+static_assert(ioj::memory::os_page_size % 64ULL == 0);
 static_assert(ioj::SoaColumn<StringId>);
 static_assert(sizeof(StringId) == 4ULL);
 static_assert(alignof(StringId) == 4ULL);

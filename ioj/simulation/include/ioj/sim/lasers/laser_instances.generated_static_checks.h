@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/lasers/laser_instances.h"
 #include "ioj/sim/lasers/laser_source.h"
@@ -10,6 +11,8 @@
 
 #include <cstdint>
 namespace ioj::sim::lasers {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<LaserSource>);
 static_assert(sizeof(LaserSource) == 2ULL);
 static_assert(alignof(LaserSource) == 1ULL);

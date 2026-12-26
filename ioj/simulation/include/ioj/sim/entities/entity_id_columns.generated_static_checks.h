@@ -3,10 +3,13 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/entities/entity_id_columns.h"
 #include "ioj/soa_column.h"
 namespace ioj::sim {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<EntityId>);
 static_assert(sizeof(EntityId) == 4ULL);
 static_assert(alignof(EntityId) == 4ULL);

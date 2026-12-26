@@ -4,11 +4,14 @@
 #pragma once
 
 #include "ioj/levels/team.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/sim/levels/change_points_events.h"
 #include "ioj/soa_column.h"
 
 #include <cstdint>
 namespace ioj::sim {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<std::int16_t>);
 static_assert(sizeof(std::int16_t) == 2ULL);
 static_assert(alignof(std::int16_t) == 2ULL);

@@ -5,6 +5,7 @@
 
 #include "ioj/constrained_numbers.h"
 #include "ioj/levels/team.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/sim/entities/entity_type.h"
 #include "ioj/sim/entities/health_type.h"
 #include "ioj/sim/levels/level_entity_ref.h"
@@ -14,6 +15,8 @@
 
 #include <cstdint>
 namespace ioj::sim {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<EntityType>);
 static_assert(sizeof(EntityType) == 1ULL);
 static_assert(alignof(EntityType) == 1ULL);
@@ -23,6 +26,8 @@ static_assert(alignof(std::int32_t) == 4ULL);
 static_assert(SoaColumn<LevelEventCount>);
 static_assert(sizeof(LevelEventCount) == 1ULL);
 static_assert(alignof(LevelEventCount) == 1ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<LevelEntityRef>);
 static_assert(sizeof(LevelEntityRef) == 4ULL);
 static_assert(alignof(LevelEntityRef) == 4ULL);
@@ -38,6 +43,8 @@ static_assert(alignof(Health) == 4ULL);
 static_assert(SoaColumn<ioj::NonNegativeFinite<float>>);
 static_assert(sizeof(ioj::NonNegativeFinite<float>) == 4ULL);
 static_assert(alignof(ioj::NonNegativeFinite<float>) == 4ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<LevelEntityRef>);
 static_assert(sizeof(LevelEntityRef) == 4ULL);
 static_assert(alignof(LevelEntityRef) == 4ULL);

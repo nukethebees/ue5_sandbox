@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/memory/virtual_region.h"
 #include "ioj/packed_value.h"
 #include "ioj/sim/collision/collision_data.h"
 #include "ioj/sim/entities/entity_id.h"
@@ -13,6 +14,8 @@ namespace ioj::sim {
 static_assert(valid_packed_value_layout<CellIndex>());
 static_assert(valid_packed_value_layout<GridCellCount>());
 static_assert(valid_packed_value_layout<SphereInBoundsResult>());
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<float>);
 static_assert(sizeof(float) == 4ULL);
 static_assert(alignof(float) == 4ULL);
@@ -22,6 +25,8 @@ static_assert(alignof(std::int32_t) == 4ULL);
 static_assert(SoaColumn<EntityId>);
 static_assert(sizeof(EntityId) == 4ULL);
 static_assert(alignof(EntityId) == 4ULL);
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<float>);
 static_assert(sizeof(float) == 4ULL);
 static_assert(alignof(float) == 4ULL);

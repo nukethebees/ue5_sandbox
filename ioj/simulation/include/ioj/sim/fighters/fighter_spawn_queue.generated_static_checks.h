@@ -4,10 +4,13 @@
 #pragma once
 
 #include "ioj/levels/team.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/sim/fighters/fighter_spawn_queue.h"
 #include "ioj/sim/levels/level_entity_ref.h"
 #include "ioj/soa_column.h"
 namespace ioj::sim {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<LevelEntityRef>);
 static_assert(sizeof(LevelEntityRef) == 4ULL);
 static_assert(alignof(LevelEntityRef) == 4ULL);

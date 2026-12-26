@@ -5,12 +5,15 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/math_types.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/quaternion.h"
 #include "ioj/sim/entities/entity_frame_change.h"
 #include "ioj/sim/entities/entity_frame_changes.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/soa_column.h"
 namespace ioj::sim {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<EntityFrameChangeKind>);
 static_assert(sizeof(EntityFrameChangeKind) == 1ULL);
 static_assert(alignof(EntityFrameChangeKind) == 1ULL);

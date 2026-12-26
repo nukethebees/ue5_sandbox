@@ -42,10 +42,6 @@ struct FighterEntityData {
         if (required > capacity_) [[unlikely]] {
             ioj::require(required <= max_size(), "Table reservation exceeded");
 
-            if (base_ == nullptr) {
-                initialise_storage();
-            }
-
             unchecked_grow(required);
         }
     }
@@ -353,9 +349,6 @@ struct FighterEntityData {
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{33ULL * column_stride + column_reservation};
-    static_assert(commitment_unit == 65536ULL);
-    static_assert(column_stride % commitment_unit == 0);
-    static_assert(memory::os_page_size % 64ULL == 0);
 
     void take_storage(FighterEntityData& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -474,100 +467,84 @@ struct FighterEntityData {
             std::launder(reinterpret_cast<std::uint8_t*>(base_ + 33ULL * column_stride + 2112ULL));
     }
 
-    static constexpr auto column_extent(std::uint32_t rows,
-                                        std::size_t element_size,
-                                        std::size_t padding) noexcept -> std::size_t {
-        if (rows == 0U) {
-            return 0;
-        }
-
-        auto const bytes{padding + rows * element_size};
-        return (bytes + commitment_unit - 1) / commitment_unit * commitment_unit;
-    }
-
-    auto commit_column(std::byte* region,
-                       std::size_t element_size,
-                       std::size_t padding,
-                       std::uint32_t required) noexcept -> std::size_t {
-        auto const previous{column_extent(capacity_, element_size, padding)};
-        auto const next{column_extent(required, element_size, padding)};
-        if (next > previous) {
-            memory::commit_bytes(region + previous, next - previous);
-        }
-
-        return (next - padding) / element_size;
-    }
-
     void unchecked_grow(std::uint32_t required) noexcept {
-        std::size_t usable{max_size()};
-        usable = std::min(usable, commit_column(base_, 4ULL, 0ULL, required));
-        usable = std::min(usable, commit_column(base_ + column_stride, 4ULL, 64ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 2ULL * column_stride, 4ULL, 128ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 3ULL * column_stride, 4ULL, 192ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 4ULL * column_stride, 4ULL, 256ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 5ULL * column_stride, 4ULL, 320ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 6ULL * column_stride, 4ULL, 384ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 7ULL * column_stride, 4ULL, 448ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 8ULL * column_stride, 4ULL, 512ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 9ULL * column_stride, 4ULL, 576ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 10ULL * column_stride, 4ULL, 640ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 11ULL * column_stride, 4ULL, 704ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 12ULL * column_stride, 4ULL, 768ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 13ULL * column_stride, 2ULL, 832ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 14ULL * column_stride, 2ULL, 896ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 15ULL * column_stride, 4ULL, 960ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 16ULL * column_stride, 4ULL, 1024ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 17ULL * column_stride, 4ULL, 1088ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 18ULL * column_stride, 1ULL, 1152ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 19ULL * column_stride, 1ULL, 1216ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 20ULL * column_stride, 1ULL, 1280ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 21ULL * column_stride, 1ULL, 1344ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 22ULL * column_stride, 2ULL, 1408ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 23ULL * column_stride, 4ULL, 1472ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 24ULL * column_stride, 4ULL, 1536ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 25ULL * column_stride, 4ULL, 1600ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 26ULL * column_stride, 4ULL, 1664ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 27ULL * column_stride, 4ULL, 1728ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 28ULL * column_stride, 4ULL, 1792ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 29ULL * column_stride, 4ULL, 1856ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 30ULL * column_stride, 4ULL, 1920ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 31ULL * column_stride, 4ULL, 1984ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 32ULL * column_stride, 4ULL, 2048ULL, required));
-        usable =
-            std::min(usable, commit_column(base_ + 33ULL * column_stride, 1ULL, 2112ULL, required));
+        auto const old_capacity{capacity_};
+        std::size_t previous_4{};
+        std::size_t previous_2{};
+        std::size_t previous_1{};
 
-        capacity_ = static_cast<std::uint32_t>(usable);
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous_4 = (old_capacity * 4ULL + 2048ULL + commitment_unit - 1) / commitment_unit *
+                         commitment_unit;
+            previous_2 = (old_capacity * 2ULL + 1408ULL + commitment_unit - 1) / commitment_unit *
+                         commitment_unit;
+            previous_1 = (static_cast<std::size_t>(old_capacity) + 2112ULL + commitment_unit - 1) /
+                         commitment_unit * commitment_unit;
+        }
+
+        auto* const base{base_};
+        auto const next_4{(required * 4ULL + 2048ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_4{next_4 - previous_4};
+        if (additional_4 > 0) {
+            auto* const start_4{base + previous_4};
+
+            memory::commit_bytes(start_4, additional_4);
+            memory::commit_bytes(start_4 + column_stride, additional_4);
+            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 8ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 10ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 11ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 12ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 15ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 16ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 17ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 23ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 24ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 25ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 26ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 27ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 28ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 29ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 30ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 31ULL * column_stride, additional_4);
+            memory::commit_bytes(start_4 + 32ULL * column_stride, additional_4);
+        }
+
+        auto const next_2{(required * 2ULL + 1408ULL + commitment_unit - 1) / commitment_unit *
+                          commitment_unit};
+        auto const additional_2{next_2 - previous_2};
+        if (additional_2 > 0) {
+            auto* const start_2{base + previous_2};
+
+            memory::commit_bytes(start_2 + 13ULL * column_stride, additional_2);
+            memory::commit_bytes(start_2 + 14ULL * column_stride, additional_2);
+            memory::commit_bytes(start_2 + 22ULL * column_stride, additional_2);
+        }
+
+        auto const next_1{(static_cast<std::size_t>(required) + 2112ULL + commitment_unit - 1) /
+                          commitment_unit * commitment_unit};
+        auto const additional_1{next_1 - previous_1};
+        if (additional_1 > 0) {
+            auto* const start_1{base + previous_1};
+
+            memory::commit_bytes(start_1 + 18ULL * column_stride, additional_1);
+            memory::commit_bytes(start_1 + 19ULL * column_stride, additional_1);
+            memory::commit_bytes(start_1 + 20ULL * column_stride, additional_1);
+            memory::commit_bytes(start_1 + 21ULL * column_stride, additional_1);
+            memory::commit_bytes(start_1 + 33ULL * column_stride, additional_1);
+        }
+
+        capacity_ = static_cast<std::uint32_t>(std::min(
+            std::min((next_4 - 2048ULL) / 4ULL, (next_2 - 1408ULL) / 2ULL), next_1 - 2112ULL));
     }
 
     std::byte* base_{nullptr};

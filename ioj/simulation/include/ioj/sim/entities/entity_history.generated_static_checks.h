@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/math_types.h"
+#include "ioj/memory/virtual_region.h"
 #include "ioj/sim/entities/entity_history.h"
 #include "ioj/sim/entities/entity_life_state.h"
 #include "ioj/sim/sim_tick.h"
@@ -11,6 +12,8 @@
 
 #include <cstdint>
 namespace ioj::sim {
+static_assert(memory::commitment_granularity == 65536ULL);
+static_assert(memory::os_page_size % 64ULL == 0);
 static_assert(SoaColumn<std::uint32_t>);
 static_assert(sizeof(std::uint32_t) == 4ULL);
 static_assert(alignof(std::uint32_t) == 4ULL);
