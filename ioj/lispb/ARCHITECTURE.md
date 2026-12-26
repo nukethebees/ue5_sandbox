@@ -234,9 +234,10 @@ flowchart LR
     Leaves --> Names["Check flattened names against owner operations and storage"]
     Leaves -->|Physical column types| Resolve
     Visit & Export --> Layout["Cache Windows x86-64 size and alignment by representation"]
-    Layout --> ABI["Check SoaColumn, sizeof and alignof in the companion"] --> IR
-    Names & Layout --> Regions["Compute fixed regions, padding and minimum usable row count"]
-    Regions --> Owner["Move-only owner with static max_size and one shared capacity"] --> IR
+    Layout --> ABI["Check SoaColumn, size, alignment and memory constants in the companion"] --> IR
+    Names & Layout --> Regions["Compute each region and payload offset"]
+    Regions --> Commit["Group by element size and take each group's maximum padding"]
+    Commit --> Owner["Move-only owner with minimum group limit and one shared capacity"] --> IR
     Types --> Groups["Authored group memberships and range requests"]
     Groups --> Ordered["Declaration order with aliases"] --> IR
     Groups --> Distinct["Distinct codes in numeric order"] --> IR
@@ -255,15 +256,17 @@ flowchart TD
     Empty["Default or moved from · null pointers, size and capacity zero"]
     Empty -->|First positive reserve within max_size| Reserve["Reserve 2 GiB per column with 64 KiB gaps between regions"]
     Reserve --> Pointers["Cache laundered pointers at region i + i × 64 bytes"]
-    Pointers --> Grow["Commit each region from extent of capacity to extent of requested rows"]
-    Grow --> Ready["Set capacity to the minimum usable committed row count"]
-    Ready -->|Reserve beyond capacity within max_size| Grow
+    Pointers -->|Previous extents are zero| Grow["Round requested bytes up once per group"]
+    Grow --> Commit["Commit the increase in each region of each growing group"]
+    Commit --> Ready["Set capacity to the minimum usable group row count"]
+    Ready -->|Reserve beyond capacity within max_size| Previous["Recover previous group extents from capacity"] --> Grow
     Ready -->|Reset| Ready
     Ready -->|Transfer storage to another owner| Empty
 ```
 
 Region `i` starts at `i × (2 GiB + 64 KiB)`. The reservation ends at the last region's
-end. Gaps remain uncommitted. For padding `p = i × 64` bytes and element size `s`, the row limit is
+end. Gaps remain uncommitted. Columns of element size `s` share the largest payload padding
+`p = max(i × 64)` in their group for commitment only. The group row limit is
 `floor((2 GiB − p) / s)`. The smallest limit determines `max_size()`.
 
 Keep both offsets. The gap varies higher virtual address bits across streams, reducing
@@ -277,9 +280,9 @@ used identical compiled loops for all layouts. The table shows median elapsed ti
 | 2 GiB + 64 KiB | 0 B | 757 ns | 117.45 µs |
 | 2 GiB + 64 KiB | 64 B | 419 ns | 14.27 µs |
 
-Extent is zero for zero rows. Otherwise round `p + rows × s` up to 64 KiB.
-After reserving `R` rows, shared capacity `C` lies between `R` and every column's
-usable committed count. Thus `extent(C) = extent(R)` for each column.
+For positive rows, `extent(rows)` rounds `rows × s + p` up to 64 KiB. After growth to
+`R` rows, each group has extent `E = extent(R)`. Shared capacity `C` satisfies
+`R ≤ C ≤ floor((E − p) / s)`, so `E ≤ extent(C) ≤ E` even for groups with spare rows.
 
 Physical elements and their subobjects must support implicit lifetime. Elements must be
 trivially copyable, copy constructible, copy assignable and destructible. Insertion returns
