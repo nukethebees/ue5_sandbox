@@ -21,8 +21,6 @@ class TeamTable;
 // Record lifetime identities. Accumulate combat history.
 class EntityLedger {
   public:
-    EntityLedger();
-
     void record_spawns(EntityType type, std::span<EntityId> ids);
     // Supply one team per output ID or a single team for the batch.
     void record_spawns(TeamTable& teams,

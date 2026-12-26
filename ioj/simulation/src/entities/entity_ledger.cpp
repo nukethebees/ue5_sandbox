@@ -1,7 +1,6 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <ioj/diagnostics.h>
-#include <ioj/enum_traits.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/team_table.h>
 
@@ -11,13 +10,6 @@
 #include <type_traits>
 
 namespace ioj::sim {
-EntityLedger::EntityLedger()
-    : history_{make_enum_array<EntityType>([] { return EntityHistory{0}; })} {
-    for (auto const type : EnumTraits<EntityType>::values) {
-        history_[type] = EntityHistory{entity_lifetime_capacities[type]};
-    }
-}
-
 void EntityLedger::require_issued(EntityId const id) const {
     if (!is_valid_unique_id(id)) {
         fatal_error(

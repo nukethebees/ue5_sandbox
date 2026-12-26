@@ -1,6 +1,5 @@
 #pragma once
 #include <ioj/enum_array.h>
-#include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_id_columns.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -28,8 +27,7 @@ class EntityLedger;
 struct EntityTables {
     static constexpr auto missing_row{std::numeric_limits<std::uint32_t>::max()};
 
-    explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource(),
-                          settings::EntityLimits const& limits = {});
+    explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
 
     auto available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t;
 

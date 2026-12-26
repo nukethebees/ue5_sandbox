@@ -1,50 +1,22 @@
 #include <ioj/sim/entities/entity_tables.h>
 
-#include <ioj/enum_array.h>
-#include <ioj/enum_traits.h>
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/vector_projections.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <span>
 
 namespace ioj::sim {
-EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
+EntityTables::EntityTables(std::pmr::memory_resource& memory)
     : executors_{memory}
-    , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory)
-    , motion_{make_enum_array<EntityType>([] { return MotionColumns{0}; })}
-    , stationary_locations_{make_enum_array<EntityType>(
-          [] { return StationaryLocationsColumns{0}; })}
-    , turning_orientations_{make_enum_array<EntityType>(
-          [] { return TurningOrientationsColumns{0}; })}
-    , fixed_orientations_{make_enum_array<EntityType>([] { return FixedOrientationsColumns{0}; })}
-    , ids_by_row_{make_enum_array<EntityType>([] { return EntityIdColumns{0}; })} {
-    auto const capacities{concurrent_capacities(limits)};
-    for (auto const type : EnumTraits<EntityType>::values) {
-        ids_by_row_[type] = EntityIdColumns{capacities[type]};
-        if (is_moving(type)) {
-            motion_[type] = MotionColumns{capacities[type]};
-        } else {
-            stationary_locations_[type] = StationaryLocationsColumns{capacities[type]};
-        }
-
-        if (is_turning(type)) {
-            turning_orientations_[type] = TurningOrientationsColumns{capacities[type]};
-        } else if (is_fixed_orientation(type)) {
-            fixed_orientations_[type] = FixedOrientationsColumns{capacities[type]};
-        }
-    }
-}
+    , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory) {}
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
-    auto const& ids{ids_by_row_[type]};
-    auto const slots{ids.max_size() - ids.size()};
-    return std::min(slots, entity_lifetime_capacities[type] - ledger.issued_counts()[type]);
+    return entity_lifetime_capacities[type] - ledger.issued_counts()[type];
 }
 
 void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint32_t count) {
@@ -76,8 +48,6 @@ void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, st
 
     auto& ids{ids_by_row_[type]};
     auto const size{ids.size()};
-    assert(count <= ids.max_size() - size);
-
     auto const required{size + count};
     auto const append_uninitialised{[=](auto& columns) {
         assert(columns.size() == size);

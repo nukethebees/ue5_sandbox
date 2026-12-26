@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/enum_array.h>
-#include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_id.h>
 
 #include <cstddef>
@@ -17,17 +16,6 @@ inline constexpr EntityTypeSizes entity_lifetime_capacities{[] {
     capacities[EntityType::Fighter] = 500'000;
     return capacities;
 }()};
-
-inline auto concurrent_capacities(settings::EntityLimits const& limits) -> EntityTypeSizes {
-    EntityTypeSizes result;
-    result[EntityType::PlayerShip] = player_capacity;
-    result[EntityType::Turret] = static_cast<std::uint32_t>(limits.turrets.get());
-    result[EntityType::CapitalShip] = static_cast<std::uint32_t>(limits.capital_ships.get());
-    result[EntityType::Fighter] = static_cast<std::uint32_t>(limits.fighters.get());
-    result[EntityType::Mine] = static_cast<std::uint32_t>(limits.mines.get());
-    result[EntityType::Missile] = static_cast<std::uint32_t>(limits.missiles.get());
-    return result;
-}
 
 inline constexpr EntityTypeSizes entity_identity_offsets{[] {
     EntityTypeSizes offsets;
