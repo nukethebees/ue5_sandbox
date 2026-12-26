@@ -1,9 +1,8 @@
 #pragma once
 
 #include <ioj/frame_array.h>
-#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 
 #include <cstdint>
 #include <memory_resource>
@@ -15,7 +14,7 @@ struct TracePositions {
         , ys{resource}
         , zs{resource} {}
 
-    auto prepare(std::uint32_t const count) -> Vectors3f::View<false> {
+    auto prepare(std::uint32_t const count) -> Vec3fView<false> {
         // Filtered traces and missed hits can leave rows unwritten. Discard them before growth.
         xs.clear();
         ys.clear();
@@ -27,7 +26,7 @@ struct TracePositions {
         return {count, xs.data(), ys.data(), zs.data()};
     }
 
-    auto view(std::uint32_t const count) const -> Vectors3f::View<true> {
+    auto view(std::uint32_t const count) const -> Vec3fView<true> {
         return {count, xs.data(), ys.data(), zs.data()};
     }
 
@@ -41,19 +40,10 @@ struct TraceHitScratch {
         : locations{resource}
         , entities{resource} {}
 
-    auto prepare(std::uint32_t const count) -> TraceHits::View<false> {
-        locations.prepare(count);
+    auto prepare(std::uint32_t const count) -> Vec3fView<false> {
+        auto const hit_locations{locations.prepare(count)};
         entities.set_num(count);
-        return {
-            count, locations.xs.data(), locations.ys.data(), locations.zs.data(), entities.data()};
-    }
-
-    auto view() const -> TraceHits::View<true> {
-        return {entities.num(),
-                locations.xs.data(),
-                locations.ys.data(),
-                locations.zs.data(),
-                entities.data()};
+        return hit_locations;
     }
 
     TracePositions locations;

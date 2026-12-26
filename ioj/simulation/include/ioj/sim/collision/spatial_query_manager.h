@@ -5,14 +5,14 @@
 #include <ioj/math_types.h>
 #include <ioj/sim/collision/cell_coord.h>
 #include <ioj/sim/collision/collision_data.h>
+#include <ioj/sim/collision/collision_projections.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/collision/overlap_response_config.h>
-#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/vector_value_math.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 #include <ioj/world_aabb.h>
 
 #include <cstddef>
@@ -44,7 +44,7 @@ struct CollisionInitData {
 
 // Thinking and pre-movement Action use the last published grid. Traces and sweeps
 // can hit retired bounds until the post-movement rebuild publishes new spawns.
-// Range queries resolve live IDs against current rows before reading motion views.
+// Range queries resolve live IDs against current rows before reading locations.
 struct SpatialQueryManager {
   public:
     /* **************************************** */
@@ -63,14 +63,17 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Batched line queries
     /* **************************************** */
+    // Misses invalidate the entity ID and leave the corresponding location unwritten.
     void trace_closest_lines(EntityTables const* tables,
-                             Vectors3f::View<true> start_locations,
-                             Vectors3f::View<true> end_locations,
-                             TraceHits::View<false> out_hits) const;
-    void sweep_closest_aabbs(Vectors3f::View<true> start_locations,
-                             Vectors3f::View<true> end_locations,
+                             Vec3fView<true> start_locations,
+                             Vec3fView<true> end_locations,
+                             Vec3fView<false> hit_locations,
+                             std::span<EntityId> hit_entities) const;
+    void sweep_closest_aabbs(Vec3fView<true> start_locations,
+                             Vec3fView<true> end_locations,
                              Vector3f moving_half_extent,
-                             TraceHits::View<false> out_hits) const;
+                             Vec3fView<false> hit_locations,
+                             std::span<EntityId> hit_entities) const;
 
     /* **************************************** */
     // Scalar and entity queries
@@ -87,7 +90,7 @@ struct SpatialQueryManager {
                                            float radius,
                                            EntityId ignored_entity,
                                            std::span<EntityId> out_entities) const -> std::uint32_t;
-    void are_spheres_in_bounds(Vectors3f::View<true> centres,
+    void are_spheres_in_bounds(Vec3fView<true> centres,
                                float radius,
                                std::span<SphereInBoundsResult> out_results) const;
     auto local_entity_bounds() const noexcept -> EntityAABBs const& { return entity_aabbs_; }
@@ -97,9 +100,8 @@ struct SpatialQueryManager {
         auto const [lower, upper]{to_cell_coord_bounds(spec, origin - extent, origin + extent)};
         auto const first{component_max(lower, CellCoord{})};
         auto const last{component_min(upper, spec.dimensions - 1)};
-        auto const bounds{aabbs_.view()};
-        auto const mins{bounds.min_points()};
-        auto const maxs{bounds.max_points()};
+        auto const mins{min_points(aabbs_)};
+        auto const maxs{max_points(aabbs_)};
         auto const dimensions{spec.dimensions};
         auto const stride{dimensions.x()};
         auto const plane{stride * dimensions.y()};
@@ -138,7 +140,7 @@ struct SpatialQueryManager {
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.
-    auto entity_collision_bounds() const -> EntityCellData::View<true>;
+    auto entity_collision_bounds() const -> EntityCellData const&;
   private:
     using CellEntryOffset = std::uint32_t;
     using CellEntryCount = std::uint16_t;
@@ -152,9 +154,10 @@ struct SpatialQueryManager {
     };
 
     template <TraceKind Kind>
-    void trace_aabbs_impl(Vectors3f::View<true> start_locations,
-                          Vectors3f::View<true> end_locations,
-                          TraceHits::View<false> hits,
+    void trace_aabbs_impl(Vec3fView<true> start_locations,
+                          Vec3fView<true> end_locations,
+                          Vec3fView<false> hit_locations,
+                          std::span<EntityId> hit_entities,
                           Vector3f moving_half_extent,
                           EntityTables const* tables) const;
 

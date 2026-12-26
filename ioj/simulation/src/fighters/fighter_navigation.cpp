@@ -1,14 +1,16 @@
 #include "ioj/sim/fighters/fighter_navigation.h"
 
-#include "ioj/sim/collision/trace_hits.h"
 #include "ioj/sim/deterministic_bias.h"
+#include "ioj/sim/entities/entity_id.h"
 #include "ioj/trigonometry.h"
 #include "ioj/vector_math.h"
+#include "ioj/vector_views.h"
 
 #include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <span>
 
 namespace ioj::sim::fighters {
 using ioj::safe_normal;
@@ -293,16 +295,16 @@ auto choose_navigation_alternative(Vector3f const fighter_location,
                                    float const safe_progress_distance,
                                    std::span<std::int8_t const> const choices,
                                    std::span<SphereInBoundsResult const> const in_world,
-                                   TraceHits::View<true> const hits,
+                                   Vec3fView<true> const hit_locations,
+                                   std::span<EntityId const> const hit_entities,
                                    std::int8_t const stop_choice) noexcept -> std::int8_t {
     assert(choices.size() == in_world.size());
-    assert(choices.size() == hits.size());
+    assert(choices.size() == hit_locations.size());
+    assert(choices.size() == hit_entities.size());
 
-    auto const hit_entities{hits.entities()};
-    auto const hit_locations{hits.locations()};
     auto chosen_choice{stop_choice};
     auto best_distance_squared{safe_progress_distance * safe_progress_distance};
-    auto const count{hits.size()};
+    auto const count{hit_locations.size()};
     for (std::uint32_t index{}; index < count; ++index) {
         auto const element{static_cast<std::size_t>(index)};
         if (in_world[element].value() == 0) {

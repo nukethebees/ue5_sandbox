@@ -4,19 +4,20 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/quaternion4fs.h>
+#include <ioj/math_types.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/cell_coord.h>
 #include <ioj/sim/collision/collision_data.h>
+#include <ioj/sim/collision/collision_projections.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 #include <ioj/world_aabb.h>
 
 #include <oneapi/tbb/blocked_range.h>
@@ -90,7 +91,7 @@ auto is_cell_coord_in_bounds(CollisionGridSpec const spec, CellCoord const coord
            coordinate.z() < spec.dimensions.z();
 }
 void check_sphere_bounds(CollisionGridSpec const spec,
-                         Vectors3f::View<true> const centres,
+                         Vec3fView<true> const centres,
                          float const radius,
                          std::span<SphereInBoundsResult> const results) noexcept {
     assert(centres.size() == results.size());
@@ -320,7 +321,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
     max_coord = component_min(max_coord, max_grid_coord);
 
     auto const rows{tables.rows()};
-    EnumArray<Vectors3f::View<true>, EntityType> locations;
+    EnumArray<Vec3fView<true>, EntityType> locations;
     for (auto const type : EnumTraits<EntityType>::values) {
         locations[type] = tables.locations(type);
     }
@@ -392,37 +393,42 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
 // Batched line queries
 /* **************************************** */
 void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
-                                              Vectors3f::View<true> const start_locations,
-                                              Vectors3f::View<true> const end_locations,
-                                              TraceHits::View<false> const out_hits) const {
+                                              Vec3fView<true> const start_locations,
+                                              Vec3fView<true> const end_locations,
+                                              Vec3fView<false> const hit_locations,
+                                              std::span<EntityId> const hit_entities) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
-    trace_aabbs_impl<TraceKind::Line>(start_locations, end_locations, out_hits, {}, tables);
+    trace_aabbs_impl<TraceKind::Line>(
+        start_locations, end_locations, hit_locations, hit_entities, {}, tables);
 }
 
-void SpatialQueryManager::sweep_closest_aabbs(Vectors3f::View<true> const start_locations,
-                                              Vectors3f::View<true> const end_locations,
+void SpatialQueryManager::sweep_closest_aabbs(Vec3fView<true> const start_locations,
+                                              Vec3fView<true> const end_locations,
                                               Vector3f const moving_half_extent,
-                                              TraceHits::View<false> const out_hits) const {
+                                              Vec3fView<false> const hit_locations,
+                                              std::span<EntityId> const hit_entities) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
 
     trace_aabbs_impl<TraceKind::Sweep>(
-        start_locations, end_locations, out_hits, moving_half_extent, nullptr);
+        start_locations, end_locations, hit_locations, hit_entities, moving_half_extent, nullptr);
 }
 
 template <SpatialQueryManager::TraceKind Kind>
-void SpatialQueryManager::trace_aabbs_impl(Vectors3f::View<true> const start_locations,
-                                           Vectors3f::View<true> const end_locations,
-                                           TraceHits::View<false> const hits,
+void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations,
+                                           Vec3fView<true> const end_locations,
+                                           Vec3fView<false> const hit_locations,
+                                           std::span<EntityId> const hit_entities,
                                            Vector3f const moving_half_extent,
                                            EntityTables const* const tables) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
 
     auto const trace_count{start_locations.size()};
     assert(trace_count == end_locations.size());
-    assert(trace_count == hits.size());
+    assert(trace_count == hit_locations.size());
+    assert(trace_count == hit_entities.size());
 
     if (trace_count == 0) {
         return;
@@ -430,17 +436,14 @@ void SpatialQueryManager::trace_aabbs_impl(Vectors3f::View<true> const start_loc
 
     auto const spec{grid_spec()};
     auto const max_cell_coord{spec.dimensions - 1};
-    auto const entity_aabbs{aabbs_.view()};
-    auto const entity_min_points{entity_aabbs.min_points()};
-    auto const entity_max_points{entity_aabbs.max_points()};
+    auto const entity_min_points{min_points(aabbs_)};
+    auto const entity_max_points{max_points(aabbs_)};
 
     CellCoord cell_padding{};
     if constexpr (Kind == TraceKind::Sweep) {
         cell_padding = CellCoord{ceil(moving_half_extent / spec.cell_dimensions)};
     }
 
-    auto const hit_locations{hits.locations()};
-    auto const hit_entities{hits.entities()};
     auto const half_size{grid_half_size(spec)};
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
 
@@ -609,7 +612,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
 }
 
 void SpatialQueryManager::are_spheres_in_bounds(
-    Vectors3f::View<true> const centres,
+    Vec3fView<true> const centres,
     float const radius,
     std::span<SphereInBoundsResult> const out_results) const {
     check_sphere_bounds(spec_, centres, radius, out_results);
@@ -656,7 +659,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         auto const locations{tables.locations(type)};
         auto const orientations{is_turning(type) || is_fixed_orientation(type)
                                     ? tables.orientations(type)
-                                    : Quaternion4fs::View<true>{}};
+                                    : Quat4fView<true>{}};
         auto const count{ids.size()};
         assert(count == locations.size());
         for (std::uint32_t i{}; i < count; ++i) {
@@ -697,16 +700,15 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     {
         SANDBOX_PROFILE_SCOPE("scatter entities");
 
-        auto const entity_cell_data{entity_collision_bounds()};
+        auto const& entity_cell_data{entity_collision_bounds()};
         auto const entity_count{entity_cell_data.size()};
 
-        auto const aabb_output{aabbs_.view()};
-        auto const min_points{entity_cell_data.min_points()};
-        auto const max_points{entity_cell_data.max_points()};
-        auto const min_cells{entity_cell_data.min_cells()};
-        auto const max_cells{entity_cell_data.max_cells()};
-        auto const output_min_points{aabb_output.min_points()};
-        auto const output_max_points{aabb_output.max_points()};
+        auto const min_points{sim::min_points(entity_cell_data)};
+        auto const max_points{sim::max_points(entity_cell_data)};
+        auto const min_cells{sim::min_cells(entity_cell_data)};
+        auto const max_cells{sim::max_cells(entity_cell_data)};
+        auto const output_min_points{sim::min_points(aabbs_)};
+        auto const output_max_points{sim::max_points(aabbs_)};
         auto const entity_ids{entity_cell_data.entity_ids()};
 
         // Fill from each cell's end in reverse to preserve entity order and restore start offsets.
@@ -761,10 +763,10 @@ void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const
 
     entity_cell_data_.reserve(entity_cell_data_.size() + 1);
     auto const row{entity_cell_data_.unchecked_add_uninitialised(1)};
-    entity_cell_data_.min_points().set(row, bounds.min);
-    entity_cell_data_.max_points().set(row, bounds.max);
-    entity_cell_data_.min_cells().set(row, min_coord);
-    entity_cell_data_.max_cells().set(row, max_coord);
+    min_points(entity_cell_data_).set(row, bounds.min);
+    max_points(entity_cell_data_).set(row, bounds.max);
+    min_cells(entity_cell_data_).set(row, min_coord);
+    max_cells(entity_cell_data_).set(row, max_coord);
     entity_cell_data_.entity_ids()[row] = id;
 
     auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
@@ -806,9 +808,8 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                    query_bounds.max.z() >= candidate_min.z();
         }};
 
-    auto const entity_aabbs{aabbs_.view()};
-    auto const entity_min_points{entity_aabbs.min_points()};
-    auto const entity_max_points{entity_aabbs.max_points()};
+    auto const entity_min_points{min_points(aabbs_)};
+    auto const entity_max_points{max_points(aabbs_)};
 
     auto const dimensions{spec.dimensions};
     auto const row_stride{dimensions.x()};
@@ -851,15 +852,15 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
 void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
 
-    auto const bounds{entity_collision_bounds()};
+    auto const& bounds{entity_collision_bounds()};
     auto const entity_count{bounds.size()};
     counts.set_num(entity_count);
 
     auto const ids{bounds.entity_ids()};
-    auto const min_points{bounds.min_points()};
-    auto const max_points{bounds.max_points()};
-    auto const min_cells{bounds.min_cells()};
-    auto const max_cells{bounds.max_cells()};
+    auto const min_points{sim::min_points(bounds)};
+    auto const max_points{sim::max_points(bounds)};
+    auto const min_cells{sim::min_cells(bounds)};
+    auto const max_cells{sim::max_cells(bounds)};
 
     constexpr std::uint32_t grain_size{64};
     auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, entity_count, grain_size}};
@@ -873,8 +874,8 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
     });
 }
 
-auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData::View<true> {
-    return entity_cell_data_.view();
+auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData const& {
+    return entity_cell_data_;
 }
 
 }

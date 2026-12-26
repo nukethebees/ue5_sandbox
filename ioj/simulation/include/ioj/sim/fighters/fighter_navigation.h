@@ -2,10 +2,10 @@
 
 #include "ioj/math_types.h"
 #include "ioj/sim/collision/collision_data.h"
-#include "ioj/sim/collision/trace_hits.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/fighters/fighter_navigation_types.h"
 #include <ioj/sim/fighters/navigation_records.h>
+#include <ioj/vector_views.h>
 
 #include <array>
 #include <cstdint>
@@ -59,6 +59,7 @@ void make_avoidance_choice_order(
                                                  float safe_progress_distance,
                                                  std::span<std::int8_t const> choices,
                                                  std::span<SphereInBoundsResult const> in_world,
-                                                 TraceHits::View<true> hits,
+                                                 Vec3fView<true> hit_locations,
+                                                 std::span<EntityId const> hit_entities,
                                                  std::int8_t stop_choice) noexcept -> std::int8_t;
 } // namespace ioj::sim::fighters
