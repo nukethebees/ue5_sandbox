@@ -39,7 +39,7 @@ class LevelEventManager {
         , stop_events_{&memory}
         , start_timer_events_{&memory}
         , win_events_{&memory}
-        , change_points_events_{EventHandle::index_layout.value_mask + 1, 0}
+        , change_points_events_{EventHandle::index_layout.value_mask + 1}
         , triggers_{&memory}
         , trigger_events_{&memory}
         , active_triggers_{&memory}
@@ -114,10 +114,10 @@ class LevelEventManager {
     }
 
   private:
-    LevelSpawnGroups spawn_groups_{0, 0};
-    FighterSpawnQueue fighter_spawns_{0, 0};
-    LevelCapitalSpawnEvents capital_spawns_{0, 0};
-    LevelTurretSpawnEvents turret_spawns_{0, 0};
+    LevelSpawnGroups spawn_groups_{0};
+    FighterSpawnQueue fighter_spawns_{0};
+    LevelCapitalSpawnEvents capital_spawns_{0};
+    LevelTurretSpawnEvents turret_spawns_{0};
     std::pmr::vector<IndexSpan> spawn_events_;
     std::pmr::vector<RunEndReason> stop_events_;
     std::pmr::vector<StartTimerEvent> start_timer_events_;

@@ -30,7 +30,7 @@ struct Sim {
     using EntityStorage = TurretEntityData;
 
     Sim(std::pmr::memory_resource& memory, std::uint32_t limit)
-        : entities_{limit, 0}
+        : entities_{limit}
         , local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;

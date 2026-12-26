@@ -26,10 +26,10 @@ struct SimulationFrameEvents {
     explicit SimulationFrameEvents(std::pmr::memory_resource& memory)
         : ticks{&memory}
         , explosions{&memory}
-        , deaths{entity_identity_capacity, 0}
-        , laser_impacts{std::numeric_limits<std::uint32_t>::max(), 0}
-        , capital_changes{2 * entity_lifetime_capacities[EntityType::CapitalShip], 0}
-        , turret_changes{2 * entity_lifetime_capacities[EntityType::Turret], 0}
+        , deaths{entity_identity_capacity}
+        , laser_impacts{std::numeric_limits<std::uint32_t>::max()}
+        , capital_changes{2 * entity_lifetime_capacities[EntityType::CapitalShip]}
+        , turret_changes{2 * entity_lifetime_capacities[EntityType::Turret]}
         , player{&memory} {}
 
     void clear(SimTick tick) {

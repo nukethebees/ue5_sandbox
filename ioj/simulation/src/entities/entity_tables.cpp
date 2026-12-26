@@ -16,27 +16,26 @@ namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors_{memory}
     , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory)
-    , motion_{make_enum_array<EntityType>([] { return MotionColumns{0, 0}; })}
+    , motion_{make_enum_array<EntityType>([] { return MotionColumns{0}; })}
     , stationary_locations_{make_enum_array<EntityType>(
-          [] { return StationaryLocationsColumns{0, 0}; })}
+          [] { return StationaryLocationsColumns{0}; })}
     , turning_orientations_{make_enum_array<EntityType>(
-          [] { return TurningOrientationsColumns{0, 0}; })}
-    , fixed_orientations_{make_enum_array<EntityType>(
-          [] { return FixedOrientationsColumns{0, 0}; })}
-    , ids_by_row_{make_enum_array<EntityType>([] { return EntityIdColumns{0, 0}; })} {
+          [] { return TurningOrientationsColumns{0}; })}
+    , fixed_orientations_{make_enum_array<EntityType>([] { return FixedOrientationsColumns{0}; })}
+    , ids_by_row_{make_enum_array<EntityType>([] { return EntityIdColumns{0}; })} {
     auto const capacities{concurrent_capacities(limits)};
     for (auto const type : EnumTraits<EntityType>::values) {
-        ids_by_row_[type] = {capacities[type], 0};
+        ids_by_row_[type] = EntityIdColumns{capacities[type]};
         if (is_moving(type)) {
-            motion_[type] = {capacities[type], 0};
+            motion_[type] = MotionColumns{capacities[type]};
         } else {
-            stationary_locations_[type] = {capacities[type], 0};
+            stationary_locations_[type] = StationaryLocationsColumns{capacities[type]};
         }
 
         if (is_turning(type)) {
-            turning_orientations_[type] = {capacities[type], 0};
+            turning_orientations_[type] = TurningOrientationsColumns{capacities[type]};
         } else if (is_fixed_orientation(type)) {
-            fixed_orientations_[type] = {capacities[type], 0};
+            fixed_orientations_[type] = FixedOrientationsColumns{capacities[type]};
         }
     }
 }

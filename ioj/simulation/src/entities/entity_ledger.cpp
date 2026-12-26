@@ -12,9 +12,9 @@
 
 namespace ioj::sim {
 EntityLedger::EntityLedger()
-    : history_{make_enum_array<EntityType>([] { return EntityHistory{0, 0}; })} {
+    : history_{make_enum_array<EntityType>([] { return EntityHistory{0}; })} {
     for (auto const type : EnumTraits<EntityType>::values) {
-        history_[type] = {entity_lifetime_capacities[type], 0};
+        history_[type] = EntityHistory{entity_lifetime_capacities[type]};
     }
 }
 

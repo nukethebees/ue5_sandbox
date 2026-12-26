@@ -90,11 +90,11 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
 }
 
 LevelFrameStorage::LevelFrameStorage(settings::EntityLimits const& limits)
-    : capitals{static_cast<std::uint32_t>(limits.capital_ships.get()), 0}
-    , fighters{static_cast<std::uint32_t>(limits.fighters.get()), 0}
-    , turrets{static_cast<std::uint32_t>(limits.turrets.get()), 0}
-    , fighter_aim{static_cast<std::uint32_t>(limits.fighters.get()), 0}
-    , missile_directions{static_cast<std::uint32_t>(limits.missiles.get()), 0} {}
+    : capitals{static_cast<std::uint32_t>(limits.capital_ships.get())}
+    , fighters{static_cast<std::uint32_t>(limits.fighters.get())}
+    , turrets{static_cast<std::uint32_t>(limits.turrets.get())}
+    , fighter_aim{static_cast<std::uint32_t>(limits.fighters.get())}
+    , missile_directions{static_cast<std::uint32_t>(limits.missiles.get())} {}
 
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {

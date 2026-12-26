@@ -92,17 +92,17 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     }
 
     auto const group_limit{fighter_count + capital_count + turret_count};
-    definitions.spawn_groups() = sim::LevelSpawnGroups{group_limit, 0};
+    definitions.spawn_groups() = sim::LevelSpawnGroups{group_limit};
     definitions.spawn_groups().reserve(group_limit);
     auto& fighter_spawns{definitions.fighter_spawns()};
-    fighter_spawns = sim::FighterSpawnQueue{fighter_count, 0};
+    fighter_spawns = sim::FighterSpawnQueue{fighter_count};
     fighter_spawns.reserve(fighter_count);
     auto& capital_spawns{definitions.capital_spawns()};
-    capital_spawns = sim::LevelCapitalSpawnEvents{capital_count, 0};
+    capital_spawns = sim::LevelCapitalSpawnEvents{capital_count};
     capital_spawns.reserve(capital_count);
     auto const capital_events{capital_spawns.unchecked_add_uninitialised(capital_count)};
     auto& turret_spawns{definitions.turret_spawns()};
-    turret_spawns = sim::LevelTurretSpawnEvents{turret_count, 0};
+    turret_spawns = sim::LevelTurretSpawnEvents{turret_count};
     turret_spawns.reserve(turret_count);
     auto const turret_events{turret_spawns.unchecked_add_uninitialised(turret_count)};
 

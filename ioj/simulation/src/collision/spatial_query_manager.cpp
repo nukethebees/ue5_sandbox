@@ -381,8 +381,8 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
     , cell_counts_{num_cells(spec).value(), &memory}
     , non_empty_cell_indices_{&memory}
     , entities_{&memory}
-    , aabbs_{std::numeric_limits<CellEntryOffset>::max(), 0}
-    , entity_cell_data_{entity_identity_capacity, 0} {
+    , aabbs_{std::numeric_limits<CellEntryOffset>::max()}
+    , entity_cell_data_{entity_identity_capacity} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = get_entity_radius(entity_bounds, type);
     }

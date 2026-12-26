@@ -21,11 +21,11 @@ struct PhysicalInputBatch {
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : order{&memory}
         , text{&memory}
-        , buttons{std::numeric_limits<std::uint32_t>::max(), 0}
-        , pointer_buttons{std::numeric_limits<std::uint32_t>::max(), 0}
-        , axes{std::numeric_limits<std::uint32_t>::max(), 0}
-        , motions{std::numeric_limits<std::uint32_t>::max(), 0}
-        , wheels{std::numeric_limits<std::uint32_t>::max(), 0} {}
+        , buttons{std::numeric_limits<std::uint32_t>::max()}
+        , pointer_buttons{std::numeric_limits<std::uint32_t>::max()}
+        , axes{std::numeric_limits<std::uint32_t>::max()}
+        , motions{std::numeric_limits<std::uint32_t>::max()}
+        , wheels{std::numeric_limits<std::uint32_t>::max()} {}
 
     void
         button(PhysicalKey key, host::Modifiers modifiers, ButtonState state, bool repeat = false) {

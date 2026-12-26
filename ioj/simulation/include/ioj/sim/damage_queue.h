@@ -17,6 +17,6 @@ class DamageQueue {
     auto all_events() const -> DirectDamageEvents const& { return events_; }
 
   private:
-    DirectDamageEvents events_{std::numeric_limits<std::uint32_t>::max(), 0};
+    DirectDamageEvents events_{std::numeric_limits<std::uint32_t>::max()};
 };
 }

@@ -32,8 +32,8 @@ struct Sim {
     // Construction and access
     /* **************************************** */
     explicit Sim(std::uint32_t request_limit)
-        : instances_{std::numeric_limits<std::uint32_t>::max(), 0}
-        , pending_spawns_{request_limit, 0} {}
+        : instances_{std::numeric_limits<std::uint32_t>::max()}
+        , pending_spawns_{request_limit} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;

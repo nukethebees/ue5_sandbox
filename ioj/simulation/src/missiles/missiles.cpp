@@ -18,9 +18,9 @@ Missiles::Missiles(std::pmr::memory_resource& memory,
                    SimClock const& clock)
     : speed_{config.projectile_speed}
     , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()}
-    , entities_{limit, 0}
+    , entities_{limit}
     , local_rows_{memory}
-    , launches_{1, 0} {}
+    , launches_{1} {}
 
 void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const count{std::min(launches_.size(), tables.available(EntityType::Missile, ledger))};
