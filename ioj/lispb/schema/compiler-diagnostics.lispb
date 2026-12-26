@@ -245,8 +245,10 @@
   (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
 
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
+  (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid :alignment for '{}' ({})")
   (diagnostic diagnostic-string-string unsupported-physical-layout
     "Unsupported physical layout for {} ({})")
+  (diagnostic diagnostic-string-string invalid-table-layout "Invalid layout for {} ({})")
   (diagnostic diagnostic-string-string duplicate-export "Duplicate {} export for '{}'")
   (diagnostic diagnostic-string-string tagged-union-payload-has-no-fixed-width-encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")

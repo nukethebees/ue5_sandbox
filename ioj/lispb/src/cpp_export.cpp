@@ -168,6 +168,17 @@ auto CppExport::resolve_layout(Diagnostics& diagnostics,
                     record.alignment = std::max(record.alignment, field->alignment);
                 }
 
+                if (rep.mapped_alignment) {
+                    if (rep.mapped_alignment < record.alignment) {
+                        return err<Result>(diagnostics.add<DiagnosticKind::InvalidMappedAlignment>(
+                            {},
+                            graph.name(id),
+                            std::format("natural alignment is {} bytes", record.alignment)));
+                    }
+
+                    record.alignment = rep.mapped_alignment;
+                }
+
                 record.size = std::max(record.size, std::size_t{1});
                 if (!align_size(record.size, record.alignment)) {
                     return unsupported("has an unrepresentable padded size");
@@ -227,6 +238,12 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     representations[TypeKind::Boolean][0] = {types.std.bool_, {}};
 
     for (auto const& [id, mapping] : requests.mappings) {
+        if (mapping.alignment &&
+            (id.kind() != TypeKind::Record || graph.records().packed[id.record().value()])) {
+            return diagnostics.add<DiagnosticKind::InvalidMappedAlignment>(
+                mapping.span, graph.name(id), "only ordinary records support alignment");
+        }
+
         auto const name{text(mapping.spelling)};
         std::vector<StringId> includes;
         if (mapping.header.value) {
@@ -241,7 +258,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
         auto const row{metadata_row(id)};
         assert(row < representations[id.kind()].size());
-        representations[id.kind()][row] = {type, {}};
+        representations[id.kind()][row] = {
+            .type = type, .header = {}, .mapped_alignment = mapping.alignment};
     }
 
     auto const header_count{requests.headers.size()};

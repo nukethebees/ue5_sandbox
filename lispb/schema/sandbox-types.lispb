@@ -47,7 +47,7 @@
   (map ioj-frame-change-kind "EntityFrameChangeKind"
     :header "ioj/sim/entities/entity_frame_change.h")
   (map ioj-vector-3f "Vector3f" :header "ioj/math_types.h")
-  (map ioj-quaternion-4f "ioj::Quaternion4f" :header "ioj/quaternion.h")
+  (map ioj-quaternion-4f "ioj::Quaternion4f" :header "ioj/quaternion.h" :alignment 16)
   (map ioj-transform3f "ioj::Transform3f" :header "ioj/transform3f.h")
   (map srgb-colour "ioj::SrgbColour" :header "ioj/srgb_colour.h")
   (map ioj-cell-coord "ioj::sim::CellCoord" :header "ioj/sim/collision/cell_coord.h")

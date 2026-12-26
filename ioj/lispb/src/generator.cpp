@@ -166,6 +166,14 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
         RETURN_IF_ERROR(visit(visit, type));
     }
 
+    // Check explicit alignment even on mappings unused by physical columns.
+    for (auto type : graph.types()) {
+        if (type.kind() == TypeKind::Record && ctx.output.representation(type).mapped_alignment) {
+            RETURN_IF_ERROR(
+                ctx.output.resolve_layout(diagnostics, graph, ir.types, type, ctx.spelling(type)));
+        }
+    }
+
     std::vector<CppFileDefinition> result;
     for (std::uint32_t row{}; row < header_count; ++row) {
         ctx.header = HeaderId{row};

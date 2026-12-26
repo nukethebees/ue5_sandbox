@@ -35,6 +35,7 @@ struct CppExport {
         CppTypeId type;
         HeaderId header;
         TypeLayout layout{};
+        std::size_t mapped_alignment{};
     };
 
     ioj::EnumArray<std::vector<Representation>, TypeKind> representations;

@@ -23,6 +23,7 @@
 #include <lispb/type_id.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <compare>
 #include <cstddef>
@@ -92,16 +93,32 @@ auto Interpreter::analyze_map(FormId form) -> DiagnosticId {
     RETURN_IF_ERROR(spelling);
 
     std::optional<StringId> header;
+    std::size_t alignment{};
+    KeywordMask seen;
     for (auto child : args->subspan(2)) {
-        if (property_keyword(tokens_, forms_, child) != P::Header) {
-            return unexpected_child(diagnostics_, tokens_, forms_, child);
-        }
-        if (header) {
-            return duplicate_property(diagnostics_, tokens_, forms_, child);
-        }
+        auto const key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
+        RETURN_IF_ERROR(key);
+        auto const value{forms_.children(child)[1]};
+        switch (*key) {
+            case P::Header:
+                ASSIGN_OR_RETURN(header, forms_.text_id(diagnostics_, tokens_, value, "header"));
+                break;
+            case P::Alignment: {
+                auto const bytes{bounded_integer(value, "mapped record alignment")};
+                RETURN_IF_ERROR(bytes);
+                if (*bytes <= 0 || !std::has_single_bit(static_cast<unsigned>(*bytes))) {
+                    return diagnostics_.add<DiagnosticKind::InvalidMappedAlignment>(
+                        forms_.span(tokens_, value),
+                        graph.name(*id),
+                        "expected a positive power of two");
+                }
 
-        ASSIGN_OR_RETURN(
-            header, forms_.text_id(diagnostics_, tokens_, forms_.children(child)[1], "header"));
+                alignment = static_cast<std::size_t>(*bytes);
+                break;
+            }
+            default:
+                return unexpected_child(diagnostics_, tokens_, forms_, child);
+        }
     }
 
     auto const span{forms_.token_span(tokens_, form)};
@@ -109,7 +126,8 @@ auto Interpreter::analyze_map(FormId form) -> DiagnosticId {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(span, "C++", graph.name(*id));
     }
 
-    requests.mappings.emplace(*id, cpp::Mapping{*spelling, header.value_or(StringId{}), span});
+    requests.mappings.emplace(
+        *id, cpp::Mapping{*spelling, header.value_or(StringId{}), span, alignment});
     return {};
 }
 

@@ -111,6 +111,7 @@
     (equality "equality" (schema-comparison))
     (three-way "three-way" (schema-comparison))
     (bit-width "bit-width" ())
+    (alignment "alignment" ())
     (case "case" ())
     (enum-accessor "enum-accessor" ())
     (comparison "comparison" ())

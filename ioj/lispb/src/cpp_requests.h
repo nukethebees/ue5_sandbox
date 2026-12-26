@@ -3,6 +3,7 @@
 #include <lispb/source_span.h>
 #include <lispb/type_id.h>
 
+#include <cstddef>
 #include <map>
 #include <string>
 #include <string_view>
@@ -22,6 +23,7 @@ struct Mapping {
     StringId spelling;
     StringId header;
     SourceSpan span;
+    std::size_t alignment{};
 };
 
 struct HeaderRequest {
