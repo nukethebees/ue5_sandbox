@@ -14,7 +14,6 @@ enum class MemoryDomain : std::uint8_t {
     PersistentRoot,
     FrameScratch,
     Soa,
-    Mimalloc,
 };
 
 extern "C" IOJ_TRACY_MEMORY_API void

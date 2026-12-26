@@ -4,8 +4,7 @@
     "ioj": [],
     "core": [
       "core",
-      "profiling",
-      "sbx_mimalloc"
+      "profiling"
     ],
     "simulation": [
       "simulation",

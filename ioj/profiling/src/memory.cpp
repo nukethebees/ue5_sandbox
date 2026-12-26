@@ -14,8 +14,6 @@ auto domain_name(MemoryDomain const domain) noexcept -> char const* {
             return "Simulation/Frame Scratch";
         case MemoryDomain::Soa:
             return "Simulation/SoA";
-        case MemoryDomain::Mimalloc:
-            return "Simulation/Mimalloc";
     }
 
     return "Simulation/Unknown Memory";

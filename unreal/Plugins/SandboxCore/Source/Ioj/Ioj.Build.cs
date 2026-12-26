@@ -22,7 +22,7 @@ public class Ioj : ModuleRules
         {
             "app", "core", "gfx", "ismc", "level_authoring", "levels",
             "presentation", "presentation/bridge", "profiles", "profiling", "s7/data",
-            "s7/runtime", "sbx_mimalloc", "simulation", "ui"
+            "s7/runtime", "simulation", "ui"
         })
         {
             PublicSystemIncludePaths.Add(Path.Combine(source, subsystem, "include"));
@@ -74,7 +74,6 @@ public class Ioj : ModuleRules
         PublicAdditionalLibraries.Add(RequireFile("ioj.lib"));
         PublicSystemLibraries.Add("onecore.lib");
         PublicAdditionalLibraries.Add(RequireFile("hwy.lib"));
-        AddRuntime("ioj-mimalloc");
         AddRuntime(debugTbb ? "ioj-tbb12_debug" : "ioj-tbb12");
         if (withTracy)
         {

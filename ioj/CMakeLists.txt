@@ -30,14 +30,12 @@ target_include_directories(ioj-core-headers
     core/include
 )
 
-# Apply privately after all ioj targets exist. The S7 wrapper is first-party, while
-# the two mimalloc objects compile the vendored allocator directly as C++.
+# Apply privately after all ioj targets exist, including the first-party S7 wrapper.
 function(ioj_apply_directory_policy directory)
   get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
   foreach(target IN LISTS targets)
     get_target_property(type "${target}" TYPE)
-    if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$"
-       AND NOT target MATCHES "^ioj-mimalloc-(implementation|prefix-probe)$")
+    if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$")
       target_link_libraries("${target}"
         PRIVATE
           "$<BUILD_LOCAL_INTERFACE:ioj::policy>"
@@ -91,7 +89,6 @@ target_link_libraries(ioj-common
   INTERFACE
     ioj_defaults
     ioj-core-headers
-    ioj-mimalloc
     TBB::tbb
 )
 target_compile_definitions(ioj-common
@@ -200,7 +197,6 @@ function(ioj_unreal_avx2_sources)
 endfunction()
 
 add_subdirectory(profiling)
-add_subdirectory(sbx_mimalloc)
 add_subdirectory(lispb)
 add_subdirectory(core)
 add_subdirectory(ismc)
@@ -240,7 +236,7 @@ if(IOJ_WITH_UNREAL)
     set(configuration ShippingBenchmarking)
   endif()
   set(ioj_output "${PROJECT_SOURCE_DIR}/out/ioj/${UE_PLATFORM}/${configuration}")
-  set(outputs ioj ioj-mimalloc tbb hwy)
+  set(outputs ioj tbb hwy)
   if(IOJ_WITH_TRACY)
     list(APPEND outputs TracyClient)
   endif()
