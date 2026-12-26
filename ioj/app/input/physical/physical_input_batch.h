@@ -29,49 +29,44 @@ struct PhysicalInputBatch {
 
     void
         button(PhysicalKey key, host::Modifiers modifiers, ButtonState state, bool repeat = false) {
-        auto const index{buttons.size()};
-        buttons.reserve(index + 1);
-        auto const row{buttons.unchecked_add_uninitialised()};
-        row.keys()[0] = key;
-        row.modifiers()[0] = modifiers;
-        row.states()[0] = state;
-        row.repeats()[0] = repeat;
-        order.push_back({PhysicalEventKind::Button, index});
+        buttons.reserve(buttons.size() + 1);
+        auto const row{buttons.unchecked_add_uninitialised(1)};
+        buttons.keys()[row] = key;
+        buttons.modifiers()[row] = modifiers;
+        buttons.states()[row] = state;
+        buttons.repeats()[row] = repeat;
+        order.push_back({PhysicalEventKind::Button, row});
     }
     void
         pointer_button(Vector2f position, PhysicalKey key, ButtonState state, std::uint8_t clicks) {
-        auto const index{pointer_buttons.size()};
-        pointer_buttons.reserve(index + 1);
-        auto const row{pointer_buttons.unchecked_add_uninitialised()};
-        row.positions()[0] = position;
-        row.keys()[0] = key;
-        row.states()[0] = state;
-        row.clicks()[0] = clicks;
-        order.push_back({PhysicalEventKind::PointerButton, index});
+        pointer_buttons.reserve(pointer_buttons.size() + 1);
+        auto const row{pointer_buttons.unchecked_add_uninitialised(1)};
+        pointer_buttons.positions()[row] = position;
+        pointer_buttons.keys()[row] = key;
+        pointer_buttons.states()[row] = state;
+        pointer_buttons.clicks()[row] = clicks;
+        order.push_back({PhysicalEventKind::PointerButton, row});
     }
     void axis(PhysicalKey key, float position) {
-        auto const index{axes.size()};
-        axes.reserve(index + 1);
-        auto const row{axes.unchecked_add_uninitialised()};
-        row.keys()[0] = key;
-        row.positions()[0] = position;
-        order.push_back({PhysicalEventKind::Axis, index});
+        axes.reserve(axes.size() + 1);
+        auto const row{axes.unchecked_add_uninitialised(1)};
+        axes.keys()[row] = key;
+        axes.positions()[row] = position;
+        order.push_back({PhysicalEventKind::Axis, row});
     }
     void motion(Vector2f position, Vector2f delta) {
-        auto const index{motions.size()};
-        motions.reserve(index + 1);
-        auto const row{motions.unchecked_add_uninitialised()};
-        row.positions()[0] = position;
-        row.deltas()[0] = delta;
-        order.push_back({PhysicalEventKind::PointerMotion, index});
+        motions.reserve(motions.size() + 1);
+        auto const row{motions.unchecked_add_uninitialised(1)};
+        motions.positions()[row] = position;
+        motions.deltas()[row] = delta;
+        order.push_back({PhysicalEventKind::PointerMotion, row});
     }
     void wheel(Vector2f position, float steps) {
-        auto const index{wheels.size()};
-        wheels.reserve(index + 1);
-        auto const row{wheels.unchecked_add_uninitialised()};
-        row.positions()[0] = position;
-        row.steps()[0] = steps;
-        order.push_back({PhysicalEventKind::Wheel, index});
+        wheels.reserve(wheels.size() + 1);
+        auto const row{wheels.unchecked_add_uninitialised(1)};
+        wheels.positions()[row] = position;
+        wheels.steps()[row] = steps;
+        order.push_back({PhysicalEventKind::Wheel, row});
     }
     void clear() {
         order.clear();

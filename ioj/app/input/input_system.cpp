@@ -343,30 +343,36 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
 }
 void InputSystem::map_events(PhysicalInputBatch const& events) {
     auto const previous_cursor_input{cursor_input_};
-    auto const buttons{events.buttons.view()};
-    auto const pointer_buttons{events.pointer_buttons.view()};
-    auto const axes{events.axes.view()};
-    auto const motions{events.motions.view()};
-    auto const wheels{events.wheels.view()};
+    auto const button_keys{events.buttons.keys()};
+    auto const button_modifiers{events.buttons.modifiers()};
+    auto const button_states{events.buttons.states()};
+    auto const button_repeats{events.buttons.repeats()};
+    auto const pointer_keys{events.pointer_buttons.keys()};
+    auto const pointer_states{events.pointer_buttons.states()};
+    auto const axis_keys{events.axes.keys()};
+    auto const axis_positions{events.axes.positions()};
+    auto const motion_deltas{events.motions.deltas()};
+    auto const wheel_steps{events.wheels.steps()};
+
     for (auto const [kind, row] : events.order) {
         switch (kind) {
             case PhysicalEventKind::Button:
-                apply_button(buttons.keys()[row],
-                             buttons.modifiers()[row],
-                             buttons.states()[row],
-                             buttons.repeats()[row]);
+                apply_button(button_keys[row],
+                             button_modifiers[row],
+                             button_states[row],
+                             button_repeats[row]);
                 break;
             case PhysicalEventKind::PointerButton:
-                apply_pointer_button(pointer_buttons.keys()[row], pointer_buttons.states()[row]);
+                apply_pointer_button(pointer_keys[row], pointer_states[row]);
                 break;
             case PhysicalEventKind::Axis:
-                apply_axis(axes.keys()[row], axes.positions()[row]);
+                apply_axis(axis_keys[row], axis_positions[row]);
                 break;
             case PhysicalEventKind::PointerMotion:
-                apply_motion(motions.deltas()[row]);
+                apply_motion(motion_deltas[row]);
                 break;
             case PhysicalEventKind::Wheel:
-                apply_wheel(wheels.steps()[row]);
+                apply_wheel(wheel_steps[row]);
                 break;
             case PhysicalEventKind::Text:
                 break;

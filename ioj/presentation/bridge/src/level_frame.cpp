@@ -110,9 +110,9 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         auto const count{static_cast<std::uint32_t>(ids.size())};
         rows.reset();
         rows.reserve(count);
-        auto const output{rows.unchecked_add_uninitialised(count)};
-        auto const output_healths{output.healths()};
-        auto const output_teams{output.teams()};
+        auto const first{rows.unchecked_add_uninitialised(count)};
+        auto const output_healths{rows.healths(first)};
+        auto const output_teams{rows.teams(first)};
         for (std::size_t i{}; i < count; ++i) {
             auto const index{ids[i].index()};
             output_healths[i] = healths[index];
@@ -127,7 +127,8 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         auto const count{orientation.size()};
         result.reset();
         result.reserve(count);
-        auto const output{result.unchecked_add_uninitialised(count)};
+        auto const first{result.unchecked_add_uninitialised(count)};
+        auto const output{result.slice(first, count)};
         for (std::uint32_t i{}; i < count; ++i) {
             output.set(i, rotate_vector(orientation[i], Vector3f{1.f, 0.f, 0.f}));
         }
