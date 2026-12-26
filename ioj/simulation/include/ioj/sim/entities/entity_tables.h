@@ -66,7 +66,8 @@ struct EntityTables {
     }
     // Dense row to lifetime ID, per kind.
     auto ids(EntityType type) const -> std::span<EntityId const> {
-        return ids_by_row_[type].entity_ids();
+        auto const& ids{ids_by_row_[type]};
+        return {ids.entity_ids(), ids.size()};
     }
 
     // Append a nonempty batch of newly issued lifetime IDs. Only mines and missiles omit health.

@@ -74,12 +74,12 @@ void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, st
     assert(count <= entity_lifetime_capacities[type] - first_index);
 
     auto& ids{ids_by_row_[type]};
-    auto const first_row{ids.size()};
-    assert(count <= ids.max_size() - first_row);
+    auto const size{ids.size()};
+    assert(count <= ids.max_size() - size);
 
-    auto const required{first_row + count};
+    auto const required{size + count};
     auto const append_uninitialised{[=](auto& columns) {
-        assert(columns.size() == first_row);
+        assert(columns.size() == size);
         columns.reserve(required);
         columns.unchecked_add_uninitialised(count);
     }};
@@ -96,7 +96,8 @@ void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, st
     }
 
     ids.reserve(required);
-    auto const batch{ids.unchecked_add_uninitialised(count).entity_ids()};
+    auto const first_row{ids.unchecked_add_uninitialised(count)};
+    auto const batch{ids.entity_ids(first_row)};
     auto const offset{entity_identity_offsets[type]};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const index{first_index + i};

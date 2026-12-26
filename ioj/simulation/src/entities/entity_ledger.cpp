@@ -6,6 +6,7 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/team_table.h>
 
+#include <algorithm>
 #include <cassert>
 #include <format>
 #include <type_traits>
@@ -29,7 +30,12 @@ void EntityLedger::append_history(EntityType type, std::uint32_t count) {
     auto& history{history_[type]};
     assert(history.size() == issued_counts_[type]);
     history.reserve(history.size() + count);
-    history.unchecked_add_defaulted(count);
+    auto const first{history.unchecked_add_uninitialised(count)};
+
+    std::fill_n(history.kills(first), count, KillCount{});
+    std::fill_n(history.life_state(first), count, LifeState::Alive);
+    std::fill_n(history.death_ticks(first), count, SimTick{});
+    std::fill_n(history.death_locations(first), count, Vector3f{});
 }
 
 void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
@@ -114,7 +120,7 @@ void EntityLedger::record_death(TeamTable const& teams,
     deaths.reserve(deaths.size() + 1);
 
     auto const row{victim.index()};
-    auto const history{history_[victim.entity_type()].view()};
+    auto& history{history_[victim.entity_type()]};
     auto const life_states{history.life_state()};
     assert(life_states[row] == LifeState::Alive);
 
@@ -134,11 +140,11 @@ void EntityLedger::record_death(TeamTable const& teams,
         }
     }
 
-    auto const event{deaths.unchecked_add_uninitialised()};
-    event.reasons()[0] = reason;
-    event.victims()[0] = victim;
-    event.killers()[0] = killer;
-    event.locations()[0] = location;
+    auto const event{deaths.unchecked_add_uninitialised(1)};
+    deaths.reasons()[event] = reason;
+    deaths.victims()[event] = victim;
+    deaths.killers()[event] = killer;
+    deaths.locations()[event] = location;
 }
 
 auto EntityLedger::life_state(EntityId const id) const -> LifeState {
