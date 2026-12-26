@@ -24,7 +24,7 @@ Plans must instruct agents to reread `AGENTS.md` and the active plan after conte
 
 Plans that are likely to require multiple compactions must be broken into stages.
 A stage should be small enough that it does not result in a compaction.
-Agents must upon completing a stage and summarise their work.
+Agents must stop upon completing a stage and summarise their work.
 
 Plans must list:
 
