@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/frame_memory_resource.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/entities/entity_tables.h>

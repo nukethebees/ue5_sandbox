@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/frame_memory_resource.h>
 #include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>

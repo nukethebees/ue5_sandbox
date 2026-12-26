@@ -37,29 +37,34 @@ LevelSim::LevelSim(LevelSimInitData data,
                    std::optional<LevelResult>& tick_zero_end_result)
     : LevelSim{std::move(data), memory, tick_zero_end_result, parallel_worker_count()} {}
 
-LevelSim::LevelSim(LevelSimInitData&& data, std::pmr::memory_resource& memory,
+LevelSim::LevelSim(LevelSimInitData&& data,
+                   std::pmr::memory_resource& memory,
                    std::optional<LevelResult>& tick_zero_end_result,
                    std::uint32_t const worker_count)
     : clock_{data.clock_settings}
-    , memory_manager_{
-          memory,
-          data.tick_memory_capacity_bytes,
-          data.phase_memory_capacity_bytes,
-      }
+    , memory_manager_{memory, data.tick_memory_capacity_bytes}
     , tick_scratch_{worker_count}
     , phase_scratch_{worker_count}
     , frame_events_{memory_manager_.level_memory()}
     , explosions_{memory_manager_.level_memory()}
-    , missiles_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.missiles.get()), data.missiles, clock_}
+    , missiles_{memory_manager_.level_memory(),
+                static_cast<std::uint32_t>(data.entity_limits.missiles.get()),
+                data.missiles,
+                clock_}
     , mines_{memory_manager_.level_memory()}
-    , entity_tables_{memory_manager_.level_memory(),data.entity_limits}
-    , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory_manager_.level_memory()}
+    , entity_tables_{memory_manager_.level_memory(), data.entity_limits}
+    , spatial_queries_{data.collision.grid_spec,
+                       data.collision.entity_bounds,
+                       memory_manager_.level_memory()}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
     , lasers_simulation_{static_cast<std::uint32_t>(data.entity_limits.fighters.get()) +
                          static_cast<std::uint32_t>(data.entity_limits.turrets.get()) + 2}
-    , fighters_simulation_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.fighters.get())}
-    , capital_ships_simulation_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.capital_ships.get())}
-    , turrets_simulation_{memory_manager_.level_memory(), static_cast<std::uint32_t>(data.entity_limits.turrets.get())}
+    , fighters_simulation_{memory_manager_.level_memory(),
+                           static_cast<std::uint32_t>(data.entity_limits.fighters.get())}
+    , capital_ships_simulation_{memory_manager_.level_memory(),
+                                static_cast<std::uint32_t>(data.entity_limits.capital_ships.get())}
+    , turrets_simulation_{memory_manager_.level_memory(),
+                          static_cast<std::uint32_t>(data.entity_limits.turrets.get())}
     , task_manager_{memory_manager_.level_memory()}
     , conditions_{memory_manager_.level_memory()}
     , timers_{memory_manager_.level_memory()}
@@ -72,8 +77,7 @@ LevelSim::LevelSim(LevelSimInitData&& data, std::pmr::memory_resource& memory,
           data.participating_team_count,
           data.fighters.avoidance_clearance_buffer,
           memory_manager_.level_memory(),
-      }
-    {
+      } {
     conditions_ = std::move(data.conditions);
     timers_ = std::move(data.timers);
     event_manager_ = std::move(data.level_events);
@@ -252,9 +256,6 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
                 turrets::ThinkingInterface turrets_phase{turrets_simulation_};
 
-                auto& phase_memory{memory_manager_.phase_memory()};
-                FrameScratchScope scratch_scope{phase_memory};
-
                 SANDBOX_PROFILE_SCOPE("Thinking");
                 clock_.transition_to(SimulationPhase::Thinking);
 
@@ -322,12 +323,11 @@ void LevelSim::advance_tick(float const tick_period) {
             {
                 fighters::ActionInterface fighters_phase{fighters_simulation_};
                 lasers::ActionInterface lasers_phase{lasers_simulation_};
-                auto& phase_memory{memory_manager_.phase_memory()};
-                FrameScratchScope scratch_scope{phase_memory};
 
                 SANDBOX_PROFILE_SCOPE("Action");
                 clock_.transition_to(SimulationPhase::Action);
 
+                auto& phase_coordinator{phase_scratch_.coordinator()};
                 {
                     lasers::ActionInputs const inputs{
                         frame_events_.laser_impacts,
@@ -335,7 +335,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         damage_queue_,
                         spatial_queries_,
                         entity_tables_,
-                        phase_scratch_.coordinator(),
+                        phase_coordinator,
                         laser_removals,
                     };
                     lasers_phase.simulate(inputs);
@@ -358,14 +358,13 @@ void LevelSim::advance_tick(float const tick_period) {
                     fighters_phase.emit_fire_commands(fighter_inputs);
                 }
 
-                detect_and_handle_overlaps(phase_memory);
+                detect_and_handle_overlaps(phase_coordinator);
                 missiles_.expire(damage_queue_);
             }
             phase_scratch_.reset();
         }
 
         {
-            auto& phase_memory{memory_manager_.phase_memory()};
             auto removals{make_enum_array<EntityType>(
                 [&] { return std::pmr::vector<EntityId>{&memory_manager_.tick_memory()}; })};
 
@@ -373,7 +372,6 @@ void LevelSim::advance_tick(float const tick_period) {
             clock_.transition_to(SimulationPhase::Resolution);
 
             {
-                FrameScratchScope scratch_scope{phase_memory};
                 resolve_damage(ship, removals);
                 if (!removals[EntityType::Fighter].empty()) {
                     task_manager_.unregister_dead_fighters(entity_ledger_);
@@ -399,8 +397,6 @@ void LevelSim::advance_tick(float const tick_period) {
             lasers::ResolutionCommitInterface lasers_commit{lasers_simulation_};
 
             {
-                FrameScratchScope scratch_scope{phase_memory};
-
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
@@ -512,7 +508,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
 // Spatial queries and collision damage
 /* **************************************** */
 
-void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
+void LevelSim::detect_and_handle_overlaps(std::pmr::memory_resource& scratch) {
     assert(is_lookup_allowed(clock_));
 
     SANDBOX_PROFILE_SCOPE("Refresh spatial index and detect overlaps");
