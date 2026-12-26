@@ -19,12 +19,9 @@ class LevelMemoryManager {
         std::size_t level_memory_capacity_bytes = default_level_memory_capacity_bytes);
 
     auto game_memory() noexcept -> GameMemory& { return game_memory_; }
-    auto game_memory() const noexcept -> GameMemory const& { return game_memory_; }
     auto level_memory() noexcept -> memory::BumpResource& { return level_memory_; }
     auto tick_memory() noexcept -> FrameMemoryResource& { return tick_memory_; }
-    auto tick_memory() const noexcept -> FrameMemoryResource const& { return tick_memory_; }
     auto phase_memory() noexcept -> FrameMemoryResource& { return phase_memory_; }
-    auto phase_memory() const noexcept -> FrameMemoryResource const& { return phase_memory_; }
 
   private:
     GameMemory game_memory_;

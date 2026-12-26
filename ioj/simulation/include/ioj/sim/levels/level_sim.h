@@ -119,7 +119,6 @@ struct LevelSim {
     }
     auto level_metadata() const -> levels::LevelMetadata const& { return level_metadata_; }
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
-    auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
     using Removals = EnumArray<std::pmr::vector<EntityId>, EntityType>;
 

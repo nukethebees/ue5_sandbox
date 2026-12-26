@@ -7,7 +7,6 @@
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <expected>
@@ -65,12 +64,6 @@ struct BenchmarkResult {
     std::uint32_t active_lasers{};
     std::uint32_t lasers_spawned{};
     std::uint32_t peak_fighters{};
-    std::size_t frame_memory_capacity_bytes{};
-    std::size_t frame_memory_peak_claimed_bytes{};
-    std::size_t frame_memory_peak_payload_bytes{};
-    std::uint64_t frame_memory_total_padding_bytes{};
-    std::uint64_t frame_memory_total_root_claims{};
-    std::uint64_t frame_memory_overflow_count{};
     unsigned int hardware_threads{};
     std::string compiler{};
     std::string build_type{};

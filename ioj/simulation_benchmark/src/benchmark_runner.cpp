@@ -16,10 +16,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <format>
 #include <iterator>
@@ -33,31 +33,6 @@
 
 namespace ioj::simulation_benchmark {
 namespace {
-struct FrameMemorySummary {
-    void record_tick(sim::LevelSim const& simulation) {
-        std::size_t claimed_bytes{};
-        std::size_t payload_bytes{};
-        auto const& memory{simulation.memory_manager()};
-        for (auto const& stats :
-             std::array{memory.tick_memory().stats(), memory.phase_memory().stats()}) {
-            claimed_bytes += stats.last_frame_claimed_bytes;
-            payload_bytes += stats.last_frame_payload_bytes;
-            total_padding_bytes += stats.last_frame_padding_bytes;
-            total_root_claims += stats.last_frame_root_claim_count;
-        }
-        // Sum the two pool peaks; they need not occur at the same instant within a tick.
-        peak_claimed_bytes = std::max(peak_claimed_bytes, claimed_bytes);
-        peak_payload_bytes = std::max(peak_payload_bytes, payload_bytes);
-        peak_fighters = std::max(peak_fighters, simulation.fighters().num_instances());
-    }
-
-    std::size_t peak_claimed_bytes{};
-    std::size_t peak_payload_bytes{};
-    std::uint64_t total_padding_bytes{};
-    std::uint64_t total_root_claims{};
-    std::uint32_t peak_fighters{};
-};
-
 struct TickTimingSummary {
     double median_microseconds{};
     double p95_microseconds{};
@@ -299,10 +274,10 @@ auto measure_workload(BenchmarkOptions const& options,
     auto const steady_state_fighters{simulation.fighters().num_instances()};
     auto minimum_measured_fighters{steady_state_fighters};
     auto maximum_measured_fighters{steady_state_fighters};
+    std::uint32_t peak_fighters{};
     auto const fighters_spawned_before_measurement{
         simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter]};
     auto const lasers_spawned_before_measurement{simulation.lasers().get_number_spawned()};
-    FrameMemorySummary frame_summary;
     std::pmr::vector<double> tick_microseconds{&upstream};
     tick_microseconds.reserve(static_cast<std::size_t>(requested_ticks->value()));
 
@@ -320,9 +295,9 @@ auto measure_workload(BenchmarkOptions const& options,
             tick_microseconds.push_back(
                 std::chrono::duration<double, std::micro>{tick_finished_at - tick_started_at}
                     .count());
-            frame_summary.record_tick(simulation);
 
             auto const fighter_count{simulation.fighters().num_instances()};
+            peak_fighters = std::max(peak_fighters, fighter_count);
             minimum_measured_fighters = std::min(minimum_measured_fighters, fighter_count);
             maximum_measured_fighters = std::max(maximum_measured_fighters, fighter_count);
             if (fighter_stress && fighter_count != cap) {
@@ -339,9 +314,6 @@ auto measure_workload(BenchmarkOptions const& options,
         return ioj::err<Result>("replacement fighters spawned during measured ticks");
     }
 
-    auto const& memory{simulation.memory_manager()};
-    auto const tick_memory{memory.tick_memory().stats()};
-    auto const phase_memory{memory.phase_memory().stats()};
     auto const total_simulation_ticks{simulation.clock().get_completed_ticks()};
     auto const elapsed{std::chrono::duration<double>{finished_at - started_at}.count()};
     auto const total_elapsed{std::chrono::duration<double>{finished_at - total_started_at}.count()};
@@ -381,13 +353,7 @@ auto measure_workload(BenchmarkOptions const& options,
         .turrets = simulation.turrets().num_instances(),
         .active_lasers = simulation.lasers().num_instances(),
         .lasers_spawned = simulation.lasers().get_number_spawned(),
-        .peak_fighters = frame_summary.peak_fighters,
-        .frame_memory_capacity_bytes = tick_memory.capacity_bytes + phase_memory.capacity_bytes,
-        .frame_memory_peak_claimed_bytes = frame_summary.peak_claimed_bytes,
-        .frame_memory_peak_payload_bytes = frame_summary.peak_payload_bytes,
-        .frame_memory_total_padding_bytes = frame_summary.total_padding_bytes,
-        .frame_memory_total_root_claims = frame_summary.total_root_claims,
-        .frame_memory_overflow_count = tick_memory.overflow_count + phase_memory.overflow_count,
+        .peak_fighters = peak_fighters,
         .hardware_threads = std::thread::hardware_concurrency(),
         .compiler = IOJ_BENCHMARK_COMPILER_ID,
         .build_type = IOJ_BENCHMARK_BUILD_TYPE,
@@ -434,7 +400,7 @@ auto to_json(BenchmarkResult const& result) -> std::string {
 
     std::string output;
     auto write{ioj::FormatWriter{std::back_inserter(output)}};
-    write(R"({{"schema_version":3,"level":{{"path":{},"id":{},"title":{}}})",
+    write(R"({{"schema_version":4,"level":{{"path":{},"id":{},"title":{}}})",
           nlohmann::json(result.level_path).dump(),
           nlohmann::json(result.level_id).dump(),
           nlohmann::json(result.level_title).dump());
@@ -487,15 +453,6 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.active_lasers,
           result.lasers_spawned,
           result.peak_fighters);
-    write(R"(,"memory":{{"frame_capacity_bytes":{},"frame_peak_claimed_bytes":{},)"
-          R"("frame_peak_payload_bytes":{},"frame_total_padding_bytes":{},)"
-          R"("frame_total_root_claims":{},"frame_overflow_count":{}}})",
-          result.frame_memory_capacity_bytes,
-          result.frame_memory_peak_claimed_bytes,
-          result.frame_memory_peak_payload_bytes,
-          result.frame_memory_total_padding_bytes,
-          result.frame_memory_total_root_claims,
-          result.frame_memory_overflow_count);
     write(
         R"(,"environment":{{"hardware_threads":{},"compiler":{},"build_type":{},"tracy_enabled":{}}}}})",
         result.hardware_threads,
