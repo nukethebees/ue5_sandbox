@@ -10,7 +10,6 @@
 #include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/vector_projections.h>
 
-#include <algorithm>
 #include <format>
 #include <utility>
 
@@ -147,36 +146,27 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
         return ioj::err<LevelSimulationBuildResult>(1, "Mines require exported mine mesh bounds");
     }
-    auto const capacity{static_cast<std::uint32_t>(settings.entity_limits.mines.get())};
-    if (inputs.mine_positions.size() > capacity) {
-        inputs.mine_positions.resize(capacity);
-    }
+
     for (auto const& placement : definition.mines()) {
-        if (inputs.mine_positions.size() == capacity) {
-            break;
-        }
         inputs.mine_positions.push_back(placement.position);
     }
+
     std::size_t field_index{};
     for (auto const& field : definition.minefields()) {
-        if (inputs.mine_positions.size() >= capacity) {
-            break;
-        }
         ++field_index;
         if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents) ||
             field.radius < 0.f) {
             return ioj::err<LevelSimulationBuildResult>(1, "Invalid minefield dimensions");
         }
-        auto limited{field};
-        auto const remaining{capacity - static_cast<std::uint32_t>(inputs.mine_positions.size())};
-        limited.count = std::min(field.count, remaining);
-        auto const positions{levels::minefield_positions(limited, mine)};
+
+        auto const positions{levels::minefield_positions(field, mine)};
         if (positions.size() < field.count) {
             log_error(std::format("Warning: minefield {} requested {} mines, capped at {}",
                                   field_index,
                                   field.count,
                                   positions.size()));
         }
+
         inputs.mine_positions.insert(
             inputs.mine_positions.end(), positions.begin(), positions.end());
     }
