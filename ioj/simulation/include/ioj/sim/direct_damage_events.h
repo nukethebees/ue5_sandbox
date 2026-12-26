@@ -47,9 +47,8 @@ struct DirectDamageEvents {
         Col<EntityId>* instigators_;
     };
 
-    DirectDamageEvents(std::uint32_t max_size, std::uint32_t growth_rows) noexcept
-        : max_size_{max_size}
-        , growth_rows_{growth_rows} {
+    explicit DirectDamageEvents(std::uint32_t max_size) noexcept
+        : max_size_{max_size} {
         initialise_storage();
     }
 
@@ -73,31 +72,11 @@ struct DirectDamageEvents {
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
     auto max_size() const noexcept -> std::uint32_t { return max_size_; }
 
-    void reserve(this auto& self, std::uint32_t required) noexcept {
-        auto& [base, rows, committed, limit, growth, ... columns]{self};
-        if (required <= committed) {
-            return;
+    void reserve(std::uint32_t required) noexcept {
+        if (required > capacity_) [[unlikely]] {
+            ioj::require(required <= max_size_, "Table reservation exceeded");
+            unchecked_grow(required);
         }
-
-        ioj::require(required <= limit, "Table reservation exceeded");
-        auto const target{std::max(required, committed + std::min(growth, limit - committed))};
-
-        std::size_t usable{limit};
-        std::size_t ordinal{};
-        template for (auto* column : {columns...}) {
-            using T = std::remove_pointer_t<decltype(column)>;
-            auto const padding{column_padding<T>(ordinal++)};
-            auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
-            auto const next{column_extent<T>(padding, target)};
-            if (next > previous) {
-                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
-                ioj::memory::commit_bytes(start, next - previous);
-            }
-
-            usable = std::min(usable, (next - padding) / sizeof(T));
-        }
-
-        committed = static_cast<std::uint32_t>(usable);
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count = 1) noexcept -> View<false> {
@@ -108,8 +87,21 @@ struct DirectDamageEvents {
         return append_rows<true>(count);
     }
 
+    // For both append operations, source rows must remain valid and
+    // disjoint from the appended ranges. Growth preserves addresses,
+    // so disjoint slices of this owner are valid sources.
+    template <bool ReadOnly>
+    void append(View<ReadOnly> source) noexcept {
+        append_view<true>(source);
+    }
+
+    template <bool ReadOnly>
+    void unchecked_append(View<ReadOnly> source) noexcept {
+        append_view<false>(source);
+    }
+
     void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        auto& [base, rows, committed, limit, ... columns]{self};
         assert((index < rows));
 
         auto const last{--rows};
@@ -121,7 +113,7 @@ struct DirectDamageEvents {
     void reset() noexcept { size_ = 0; }
 
     auto view(this auto& self) noexcept {
-        auto const& [base, rows, committed, limit, growth, ... columns]{self};
+        auto const& [base, rows, committed, limit, ... columns]{self};
         return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};
     }
 
@@ -141,7 +133,7 @@ struct DirectDamageEvents {
     }
 
     template <typename T>
-    static auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
+    static constexpr auto column_padding(std::size_t ordinal) noexcept -> std::size_t {
         static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
         static_assert(std::is_default_constructible_v<T> && std::is_copy_assignable_v<T>);
 
@@ -153,22 +145,30 @@ struct DirectDamageEvents {
     }
 
     template <typename T>
-    static auto column_extent(std::size_t padding, std::size_t rows) noexcept -> std::size_t {
+    static constexpr auto column_extent(std::size_t padding, std::uint32_t rows) noexcept
+        -> std::size_t {
         constexpr auto unit{memory::commitment_granularity};
-        constexpr auto limit{std::numeric_limits<std::size_t>::max()};
+        constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
+        constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
+        static_assert(sizeof(T) <= (max_bytes - 2 * (unit - 1)) / max_rows);
 
-        require(rows <= (limit - padding) / sizeof(T), "Table column size overflow");
         auto const bytes{padding + rows * sizeof(T)};
-
-        require(bytes <= limit - (unit - 1), "Table column rounding overflow");
         return (bytes + (unit - 1)) / unit * unit;
     }
 
     void initialise_storage(this auto& self) noexcept {
-        auto& [base, rows, committed, limit, growth, ... columns]{self};
+        auto& [base, rows, committed, limit, ... columns]{self};
         if (limit == 0) {
             return;
         }
+
+        constexpr auto max_bytes{std::numeric_limits<std::size_t>::max()};
+        constexpr auto max_rows{std::numeric_limits<std::uint32_t>::max()};
+        constexpr auto max_padding{ioj::memory::commitment_granularity - 1};
+        constexpr bool reservation_fits{
+            ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows) <=
+              max_bytes / sizeof...(columns)) &&
+             ...)};
 
         std::size_t ordinal{};
         std::size_t total{};
@@ -176,8 +176,10 @@ struct DirectDamageEvents {
             using T = std::remove_pointer_t<decltype(column)>;
             auto const padding{column_padding<T>(ordinal++)};
             auto const bytes{column_extent<T>(padding, limit)};
-            ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total,
-                         "Table reservation overflow");
+            if constexpr (!reservation_fits) {
+                ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
+            }
+
             total += bytes;
         }
 
@@ -193,32 +195,89 @@ struct DirectDamageEvents {
         }
     }
 
-    template <bool Defaulted>
-    auto append_rows(std::uint32_t count) noexcept -> View<false> {
-        assert((count <= capacity_ - size_));
+    void unchecked_grow(this auto& self, std::uint32_t required) noexcept {
+        auto& [base, rows, committed, limit, ... columns]{self};
+        auto const old_capacity{committed};
+        assert((required > old_capacity));
+        assert((required <= limit));
 
-        auto const first{size_};
-        auto& [base, rows, committed, limit, growth, ... columns]{*this};
-
-        if (count != 0) {
-            template for (auto* column : {columns...}) {
-                if constexpr (Defaulted) {
-                    std::uninitialized_value_construct_n(column + first, count);
-                } else {
-                    std::uninitialized_default_construct_n(column + first, count);
-                }
+        std::size_t usable{limit};
+        std::size_t ordinal{};
+        template for (auto* column : {columns...}) {
+            using T = std::remove_pointer_t<decltype(column)>;
+            auto const padding{column_padding<T>(ordinal++)};
+            auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
+            auto const next{column_extent<T>(padding, required)};
+            if (next > previous) {
+                auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
+                ioj::memory::commit_bytes(start, next - previous);
             }
-            rows += count;
+
+            usable = std::min(usable, (next - padding) / sizeof(T));
         }
 
-        return {count, (columns + first)...};
+        committed = static_cast<std::uint32_t>(usable);
+    }
+
+    template <bool Defaulted>
+    auto append_rows(std::uint32_t count) noexcept -> View<false> {
+        auto const first{size_};
+        assert((count <= capacity_ - first));
+
+        auto const& [base, rows, committed, limit, ... columns]{*this};
+        View<false> result{count, (columns + first)...};
+        auto const& [length, ... destinations]{result};
+
+        constexpr bool trivial{(std::is_trivially_default_constructible_v<
+                                    std::remove_pointer_t<decltype(destinations)>> &&
+                                ...)};
+        if constexpr (Defaulted || !trivial) {
+            if (count == 0) {
+                return result;
+            }
+        }
+
+        template for (auto* column : {destinations...}) {
+            if constexpr (Defaulted) {
+                std::uninitialized_value_construct_n(column, count);
+            } else {
+                std::uninitialized_default_construct_n(column, count);
+            }
+        }
+
+        size_ = first + count;
+        return result;
+    }
+
+    template <bool Checked, bool ReadOnly>
+    void append_view(View<ReadOnly> const& source) noexcept {
+        auto const count{source.size()};
+        if (count == 0) {
+            return;
+        }
+
+        auto const first{size_};
+        if constexpr (Checked) {
+            if (count > capacity_ - first) {
+                require(count <= max_size_ - first, "Table reservation exceeded");
+                unchecked_grow(first + count);
+            }
+        } else {
+            assert((count <= capacity_ - first));
+        }
+
+        auto const& [source_size, ... sources]{source};
+        auto const& [base, rows, committed, limit, ... columns]{*this};
+        auto const [length, ... destinations]{View<false>{count, (columns + first)...}};
+        (std::uninitialized_copy_n(sources, count, destinations), ...);
+
+        size_ = first + count;
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
     std::uint32_t max_size_;
-    std::uint32_t growth_rows_;
     EntityId* damaged_entities_{nullptr};
     std::int32_t* damage_amounts_{nullptr};
     EntityId* instigators_{nullptr};

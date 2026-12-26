@@ -118,7 +118,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     assert(sources.size() <= std::numeric_limits<std::uint32_t>::max());
     auto const module_count{static_cast<std::uint32_t>(sources.size())};
-    CompilationModules storage{module_count, 0};
+    CompilationModules storage{module_count};
     storage.reserve(module_count);
     auto const modules{storage.unchecked_add_uninitialised(module_count)};
     auto const module_names{modules.module_names()};
