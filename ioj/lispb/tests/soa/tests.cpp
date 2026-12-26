@@ -25,7 +25,7 @@ TEST(Soa, AccessesQualifiedPointersAndOffsetsInStaggeredColumns) {
 
     rows.reserve(3);
     EXPECT_EQ(rows.capacity(), 16'352u);
-    constexpr auto stride{2ull << 30};
+    constexpr auto stride{(2ull << 30) + (64ull << 10)};
     auto const base{reinterpret_cast<std::uintptr_t>(rows.xs())};
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(rows.ys()), base + stride + 64);
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(rows.zs()), base + 2 * stride + 128);

@@ -316,6 +316,7 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "max-size",
                         "reserve",
                         "commitment-unit",
+                        "column-reservation",
                         "column-stride",
                         "reservation-size",
                         "commit-column",
