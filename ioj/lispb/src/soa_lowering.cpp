@@ -8,6 +8,7 @@
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_exception_kind.h>
+#include <lispb/cpp/function_flags.h>
 #include <lispb/cpp/function_implementation_kind.h>
 #include <lispb/cpp/function_kind.h>
 #include <lispb/cpp/function_receiver.h>
@@ -108,6 +109,8 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.add(initialise_storage());
         members.add(blank_line());
+        members.add(unchecked_grow());
+        members.add(blank_line());
         members.add(append_rows());
 
         members.add(blank_line());
@@ -117,7 +120,6 @@ class SoaLowering : public CppIRBuilder {
         members.add(instance_member(std_types().u32, store_text("size_"), literal(0u)));
         members.add(instance_member(std_types().u32, store_text("capacity_"), literal(0u)));
         members.add(instance_member(std_types().u32, store_text("max_size_")));
-        members.add(instance_member(std_types().u32, store_text("growth_rows_")));
         for (auto const& column : columns) {
             members.add(instance_member(
                 decorate_type(column.type, "", "*"), store_text(column.field), named("nullptr")));
@@ -154,7 +156,8 @@ class SoaLowering : public CppIRBuilder {
                    std::vector<FunctionParameterId> parameters,
                    Nodes body,
                    FunctionReceiver receiver = FunctionReceiver::unqualified,
-                   TemplateId declaration = {}) -> NodeId {
+                   TemplateId declaration = {},
+                   FunctionFlags flags = {}) -> NodeId {
         auto const kind{result == std_types().void_ || result == intern_type("auto")
                             ? FunctionKind::ordinary
                             : FunctionKind::trailing_return};
@@ -165,6 +168,7 @@ class SoaLowering : public CppIRBuilder {
                              .implementation = {.body = std::move(body)},
                              .exception_kind = FunctionExceptionKind::noexcept_,
                              .receiver = receiver,
+                             .flags = flags,
                              .template_declaration = declaration});
     }
 
@@ -319,11 +323,10 @@ return {count, (columns + first)...};)")},
     }
 
     auto capture_view() -> NodeId {
-        return operation(
-            "view",
-            intern_type("auto"),
-            {parameter("this auto&", "self")},
-            {raw(R"(auto const& [base, rows, committed, limit, growth, ...columns]{self};
+        return operation("view",
+                         intern_type("auto"),
+                         {parameter("this auto&", "self")},
+                         {raw(R"(auto const& [base, rows, committed, limit, ...columns]{self};
 return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, columns...};)")});
     }
 
@@ -345,13 +348,11 @@ return View<std::is_const_v<std::remove_reference_t<decltype(self)>>>{rows, colu
 
     auto constructor(std::string const& owner) -> NodeId {
         std::array const initializers{
-            MemberInitializer{store_text("max_size_"), named("max_size")},
-            MemberInitializer{store_text("growth_rows_"), named("growth_rows")}};
+            MemberInitializer{store_text("max_size_"), named("max_size")}};
         return add_function(
             {.name = name(owner),
-             .kind = FunctionKind::constructor,
-             .parameters = {parameter(std_types().u32, "max_size"),
-                            parameter(std_types().u32, "growth_rows")},
+             .kind = FunctionKind::explicit_constructor,
+             .parameters = {parameter(std_types().u32, "max_size")},
              .implementation = {.body = {expr_stmt(call(name("initialise_storage")))},
                                 .initializers = initializers},
              .exception_kind = FunctionExceptionKind::noexcept_});
@@ -453,31 +454,31 @@ auto& [...source]{other};
                           blank_line(),
                           return_stmt(binary(BinaryOperator::Multiply, slot, named("stride")))},
                          FunctionReceiver::static_,
-                         template_declaration({type_template_parameter(store_text("T"))}));
+                         template_declaration({type_template_parameter(store_text("T"))}),
+                         FunctionDefinition::constexpr_function);
+    }
+
+    auto numeric_max(CppTypeId type) -> Expr {
+        auto const limits{template_type(
+            named_type("std::numeric_limits", NameOrigin::global, {store_text("limits")}), {type})};
+        return call(scope_name(limits, "max"));
     }
 
     auto column_extent() -> NodeId {
         constexpr VariableOptions local{.flags = VariableFlags{false, true}};
         auto const memory{named_type(
             "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
-        auto const limits{template_type(
-            named_type("std::numeric_limits", NameOrigin::global, {store_text("limits")}),
-            {std_types().size_t})};
-        auto const require{
-            named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
         auto const stride{size_of(named_type("T", NameOrigin::enclosing))};
-        auto const available{binary(BinaryOperator::Subtract, named("limit"), named("padding"))};
+        auto const adjustment{binary(BinaryOperator::Subtract, named("unit"), literal(1))};
+        auto const overhead{binary(BinaryOperator::Multiply, literal(2), adjustment)};
+        auto const available{binary(BinaryOperator::Subtract, named("max_bytes"), overhead)};
         auto const fits{binary(BinaryOperator::LessEqual,
-                               named("rows"),
-                               binary(BinaryOperator::Divide, available, stride))};
+                               stride,
+                               binary(BinaryOperator::Divide, available, named("max_rows")))};
         auto const bytes{binary(BinaryOperator::Add,
                                 named("padding"),
                                 binary(BinaryOperator::Multiply, named("rows"), stride))};
 
-        auto const adjustment{binary(BinaryOperator::Subtract, named("unit"), literal(1))};
-        auto const can_round{binary(BinaryOperator::LessEqual,
-                                    named("bytes"),
-                                    binary(BinaryOperator::Subtract, named("limit"), adjustment))};
         auto const units{binary(BinaryOperator::Divide,
                                 binary(BinaryOperator::Add, named("bytes"), adjustment),
                                 named("unit"))};
@@ -485,24 +486,29 @@ auto& [...source]{other};
         return operation(
             "column_extent",
             std_types().size_t,
-            {parameter(std_types().size_t, "padding"), parameter(std_types().size_t, "rows")},
+            {parameter(std_types().size_t, "padding"), parameter(std_types().u32, "rows")},
             {variable(intern_type("auto"),
                       name("unit"),
                       scope_member(memory, "commitment_granularity"),
                       local),
-             variable(intern_type("auto"), name("limit"), call(scope_name(limits, "max")), local),
+             variable(
+                 intern_type("auto"), name("max_bytes"), numeric_max(std_types().size_t), local),
+             variable(intern_type("auto"), name("max_rows"), numeric_max(std_types().u32), local),
+             static_assertion(fits),
              blank_line(),
-             expr_stmt(call(require, {fits, string_literal("Table column size overflow")})),
              variable("auto const", "bytes", bytes),
-             blank_line(),
-             expr_stmt(
-                 call(require, {can_round, string_literal("Table column rounding overflow")})),
              return_stmt(binary(BinaryOperator::Multiply, units, named("unit")))},
             FunctionReceiver::static_,
-            template_declaration({type_template_parameter(store_text("T"))}));
+            template_declaration({type_template_parameter(store_text("T"))}),
+            FunctionDefinition::constexpr_function);
     }
 
     auto initialise_storage() -> NodeId {
+        constexpr VariableOptions local{.flags = VariableFlags{false, true}};
+        auto const memory{named_type(
+            "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
+        auto const max_padding{binary(
+            BinaryOperator::Subtract, scope_member(memory, "commitment_granularity"), literal(1))};
         auto const reserve_bytes{named_type("ioj::memory::reserve_bytes",
                                             NameOrigin::global,
                                             {store_text("ioj/memory/virtual_region.h")})};
@@ -510,9 +516,17 @@ auto& [...source]{other};
             "initialise_storage",
             std_types().void_,
             {parameter("this auto&", "self")},
-            {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
+            {raw("auto& [base, rows, committed, limit, ...columns]{self};"),
              if_stmt(binary(BinaryOperator::Equal, named("limit"), literal(0)),
                      save_nodes({return_stmt()})),
+             blank_line(),
+             variable(
+                 intern_type("auto"), name("max_bytes"), numeric_max(std_types().size_t), local),
+             variable(intern_type("auto"), name("max_rows"), numeric_max(std_types().u32), local),
+             variable(intern_type("auto"), name("max_padding"), max_padding, local),
+             raw(R"(constexpr bool reservation_fits{
+    ((column_extent<std::remove_pointer_t<decltype(columns)>>(max_padding, max_rows)
+        <= max_bytes / sizeof...(columns)) && ...)};)"),
              blank_line(),
              variable(std_types().size_t, "ordinal"),
              variable(std_types().size_t, "total"),
@@ -520,7 +534,10 @@ auto& [...source]{other};
     using T = std::remove_pointer_t<decltype(column)>;
     auto const padding{column_padding<T>(ordinal++)};
     auto const bytes{column_extent<T>(padding, limit)};
-    ioj::require(bytes <= std::numeric_limits<std::size_t>::max() - total, "Table reservation overflow");
+    if constexpr (!reservation_fits) {
+        ioj::require(bytes <= max_bytes - total, "Table reservation overflow");
+    }
+
     total += bytes;
 })"),
              blank_line(),
@@ -541,32 +558,35 @@ auto& [...source]{other};
         auto const require{
             named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
         auto const within_limit{
-            binary(BinaryOperator::LessEqual, named("required"), named("limit"))};
-        auto const maximum{named_type("std::max", NameOrigin::global, {store_text("algorithm")})};
-        auto const minimum{named_type("std::min", NameOrigin::global, {store_text("algorithm")})};
-        auto const remaining{binary(BinaryOperator::Subtract, named("limit"), named("committed"))};
-        auto const growth{call(minimum, {named("growth"), remaining})};
-        auto const target{call(
-            maximum, {named("required"), binary(BinaryOperator::Add, named("committed"), growth)})};
+            binary(BinaryOperator::LessEqual, named("required"), named("max_size_"))};
 
         return operation(
             "reserve",
             std_types().void_,
-            {parameter("this auto&", "self"), parameter(std_types().u32, "required")},
-            {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
-             if_stmt(binary(BinaryOperator::LessEqual, named("required"), named("committed")),
-                     save_nodes({return_stmt()})),
-             blank_line(),
+            {parameter(std_types().u32, "required")},
+            {raw("if (required > capacity_) [[unlikely]] {"),
              expr_stmt(call(require, {within_limit, string_literal("Table reservation exceeded")})),
-             variable("auto const", "target", target),
+             expr_stmt(call(name("unchecked_grow"), {named("required")})),
+             raw("}")});
+    }
+
+    auto unchecked_grow() -> NodeId {
+        return operation(
+            "unchecked_grow",
+            std_types().void_,
+            {parameter("this auto&", "self"), parameter(std_types().u32, "required")},
+            {raw("auto& [base, rows, committed, limit, ...columns]{self};"),
+             variable("auto const", "old_capacity", named("committed")),
+             assertion(binary(BinaryOperator::Greater, named("required"), named("old_capacity"))),
+             assertion(binary(BinaryOperator::LessEqual, named("required"), named("limit"))),
              blank_line(),
              variable(std_types().size_t, "usable", named("limit")),
              variable(std_types().size_t, "ordinal"),
              raw(R"(template for (auto* column : {columns...}) {
     using T = std::remove_pointer_t<decltype(column)>;
     auto const padding{column_padding<T>(ordinal++)};
-    auto const previous{committed == 0 ? 0 : column_extent<T>(padding, committed)};
-    auto const next{column_extent<T>(padding, target)};
+    auto const previous{old_capacity == 0 ? 0 : column_extent<T>(padding, old_capacity)};
+    auto const next{column_extent<T>(padding, required)};
     if (next > previous) {
         auto* const start{reinterpret_cast<std::byte*>(column) - padding + previous};
         ioj::memory::commit_bytes(start, next - previous);
@@ -613,7 +633,7 @@ auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
                          {assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
                           blank_line(),
                           variable("auto const", "first", named("size_")),
-                          raw("auto& [base, rows, committed, limit, growth, ...columns]{*this};"),
+                          raw("auto& [base, rows, committed, limit, ...columns]{*this};"),
                           blank_line(),
                           if_stmt(binary(BinaryOperator::NotEqual, named("count"), literal(0)),
                                   save_nodes({construct, increment})),
@@ -629,7 +649,7 @@ auto unchecked_add_defaulted(std::uint32_t count = 1) noexcept -> View<false> {
             "unchecked_remove_at_swap",
             std_types().void_,
             {parameter("this auto&", "self"), parameter(std_types().u32, "index")},
-            {raw("auto& [base, rows, committed, limit, growth, ...columns]{self};"),
+            {raw("auto& [base, rows, committed, limit, ...columns]{self};"),
              assertion(binary(BinaryOperator::Less, named("index"), named("rows"))),
              blank_line(),
              variable("auto const", "last", unary(UnaryOperator::PrefixDecrement, named("rows"))),

@@ -72,8 +72,7 @@ class Validator {
                 continue;
             }
 
-            static constexpr std::string_view metadata[]{
-                "base", "capacity", "growth_rows", "max_size", "size"};
+            static constexpr std::string_view metadata[]{"base", "capacity", "max_size", "size"};
             if (std::ranges::contains(metadata, path)) {
                 return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>(
                     {}, ctx, path + "_");
@@ -272,6 +271,7 @@ class Validator {
                     "take_storage",
                     "unchecked_add_defaulted",
                     "unchecked_add_uninitialised",
+                    "unchecked_grow",
                     "unchecked_remove_at_swap",
                     "view",
                 };
