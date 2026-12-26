@@ -13,6 +13,7 @@
 #include <ioj/sim/entities/team_table.h>
 #include <ioj/sim/entities/turning_orientations_columns.h>
 #include <ioj/sim/tasks/executor_table.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <cassert>
 #include <cstdint>
@@ -43,26 +44,28 @@ struct EntityTables {
     auto& healths(this auto& self) { return self.healths_; }
 
     // Each type's spatial columns share the dense row order of its IDs.
-    auto motion(this auto& self, EntityType type) {
+    auto& motion(this auto& self, EntityType type) {
         assert(is_moving(type));
-        return self.motion_[type].view();
+        return self.motion_[type];
     }
-    auto turning(this auto& self, EntityType type) {
+    auto& turning(this auto& self, EntityType type) {
         assert(is_turning(type));
-        return self.turning_orientations_[type].view();
+        return self.turning_orientations_[type];
     }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
-            return self.motion_[type].locations();
+            return sim::locations(self.motion_[type]);
         }
-        return self.stationary_locations_[type].locations();
+
+        return sim::locations(self.stationary_locations_[type]);
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
-            return self.turning_orientations_[type].current();
+            return current(self.turning_orientations_[type]);
         }
+
         assert(is_fixed_orientation(type));
-        return self.fixed_orientations_[type].orientations();
+        return sim::orientations(self.fixed_orientations_[type]);
     }
     // Dense row to lifetime ID, per kind.
     auto ids(EntityType type) const -> std::span<EntityId const> {

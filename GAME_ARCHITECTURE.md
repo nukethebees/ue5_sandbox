@@ -190,9 +190,8 @@ flowchart LR
     Dense --> Stationary[StationaryLocationsColumns]
     Dense --> Turning[TurningOrientationsColumns]
     Dense --> Fixed[FixedOrientationsColumns]
-    Motion -->|Fighter span| Move[Integrate positions]
-    Motion -->|Missile span| Move
-    Turning -->|Fighter span| Turn[Parallel quaternion SLERP]
+    Motion -->|Fighter and Missile component pointers| Move[Integrate positions]
+    Turning -->|Fighter quaternion views and fractions| Turn[Parallel quaternion SLERP]
     Motion <-->|PlayerShip| Controller[Player controller in Action]
     Turning <-->|PlayerShip| Controller
 ```
@@ -226,13 +225,17 @@ flowchart TD
     Slot --> Lookup["ids_to_dense_row_indices_[slot]"]
     Lookup -->|absent| Missing["missing_row"]
     Lookup -->|present| Row["Dense row r within this type"]
-    ID -->|type| Views["Views of this type's tables"]
-    Row -->|use the same row r| Views
-    Views --> Motion["MotionColumns<br/>PlayerShip, Fighter, Missile"]
-    Views --> Stationary["StationaryLocationsColumns<br/>Turret, CapitalShip, Mine"]
-    Views --> Turning["TurningOrientationsColumns<br/>PlayerShip, Fighter"]
-    Views --> Fixed["FixedOrientationsColumns<br/>Turret, CapitalShip, Missile"]
-    Views --> IDs["EntityIdColumns<br/>ids(type)[r] returns the EntityId"]
+    ID -->|type| Owners["Table owners for this type"]
+    Row -->|use the same row r| Owners
+    Owners --> Motion["MotionColumns<br/>PlayerShip, Fighter, Missile"]
+    Owners --> Stationary["StationaryLocationsColumns<br/>Turret, CapitalShip, Mine"]
+    Owners --> Turning["TurningOrientationsColumns<br/>PlayerShip, Fighter"]
+    Owners --> Fixed["FixedOrientationsColumns<br/>Turret, CapitalShip, Missile"]
+    Owners --> IDs["EntityIdColumns<br/>ids(type)[r] returns the EntityId"]
+    Motion & Stationary --> XYZ["Physical x, y, z columns"]
+    Turning & Fixed --> XYZW["Physical x, y, z, w columns"]
+    XYZ -->|handwritten projections| Vectors["Vec3fView<br/>locations, velocities"]
+    XYZW -->|handwritten projections| Quaternions["Quat4fView<br/>current, desired, orientations"]
 ```
 
 Removal marks the retired ID's slot as `missing_row`. If the type's last row moves,

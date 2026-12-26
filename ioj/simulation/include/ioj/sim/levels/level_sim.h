@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/column_math.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/capital_ships/sim.h>

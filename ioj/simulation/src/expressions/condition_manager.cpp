@@ -11,7 +11,7 @@
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/vector_value_math.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 
 #include <sandbox/profiling/scope.h>
 
@@ -349,7 +349,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     xs.set_num(live_count);
     ys.set_num(live_count);
     zs.set_num(live_count);
-    Vectors3f::View<false> const output{live_count, xs.data(), ys.data(), zs.data()};
+    Vec3fView<false> const output{live_count, xs.data(), ys.data(), zs.data()};
 
     EntityQueryScratch query{&inputs.scratch};
     gather_motion(inputs.tables, query.prepare({ids.data(), live_count}), output);

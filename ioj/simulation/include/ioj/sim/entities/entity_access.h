@@ -2,7 +2,7 @@
 
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/vectors3f.h>
+#include <ioj/vector_views.h>
 
 #include <cstdint>
 #include <span>
@@ -19,7 +19,7 @@ inline auto contains_entity(std::span<std::uint32_t const> rows, EntityId id) ->
 
 void gather_motion(EntityTables const& tables,
                    EntityRuns const& batch,
-                   Vectors3f::View<false> locations,
-                   Vectors3f::View<false> velocities = {},
+                   Vec3fView<false> locations,
+                   Vec3fView<false> velocities = {},
                    std::span<std::uint8_t> found = {});
 } // namespace ioj::sim

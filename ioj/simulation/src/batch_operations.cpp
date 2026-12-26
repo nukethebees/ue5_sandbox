@@ -2,7 +2,8 @@
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/vectors3f.h>
+#include <ioj/sim/vector_projections.h>
+#include <ioj/vector_views.h>
 
 #include <cassert>
 #include <cstdint>
@@ -12,13 +13,13 @@ namespace ioj::sim {
 namespace {
 void gather_run(EntityTables const& tables,
                 EntityTypeRun const& run,
-                Vectors3f::View<false> output,
-                Vectors3f::View<false> speeds,
+                Vec3fView<false> output,
+                Vec3fView<false> speeds,
                 std::span<std::uint8_t> found) {
     auto const positions{tables.locations(run.type)};
     auto const velocities{is_moving(run.type) && speeds.size() != 0
-                              ? tables.motion(run.type).velocities()
-                              : Vectors3f::View<true>{}};
+                              ? sim::velocities(tables.motion(run.type))
+                              : Vec3fView<true>{}};
     auto const rows{tables.rows(run.type)};
     auto const end{static_cast<std::uint32_t>(run.ids.size())};
     for (std::uint32_t i{}; i < end; ++i) {
@@ -39,8 +40,8 @@ void gather_run(EntityTables const& tables,
 
 void gather_motion(EntityTables const& tables,
                    EntityRuns const& batch,
-                   Vectors3f::View<false> positions,
-                   Vectors3f::View<false> velocities,
+                   Vec3fView<false> positions,
+                   Vec3fView<false> velocities,
                    std::span<std::uint8_t> found) {
     auto const count{positions.size()};
     assert(count == batch.ids.size() && (velocities.size() == 0 || velocities.size() == count));

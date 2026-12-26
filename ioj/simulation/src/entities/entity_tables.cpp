@@ -5,6 +5,7 @@
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/vector_projections.h>
 
 #include <algorithm>
 #include <cassert>
@@ -158,9 +159,9 @@ void EntityTables::remove(std::span<EntityId const> victims) {
 }
 
 void EntityTables::update_orientations() {
-    auto const rows{turning(EntityType::Fighter)};
-    auto const current{rows.current()};
-    auto const desired{rows.desired()};
+    auto& rows{turning(EntityType::Fighter)};
+    auto const current{sim::current(rows)};
+    auto const desired{sim::desired(rows)};
     auto const fractions{rows.fractions()};
 
     parallel_for(rows.size(), [=](std::uint32_t first, std::uint32_t end) {
@@ -197,19 +198,17 @@ void EntityTables::integrate_motion(float dt) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-        auto const rows{motion(type)};
+        auto& rows{motion(type)};
         if (rows.size() == 0) {
             continue;
         }
 
-        auto const positions{rows.locations()};
-        auto const velocities{rows.velocities()};
-        auto const position_xs{positions.xs()};
-        auto const position_ys{positions.ys()};
-        auto const position_zs{positions.zs()};
-        auto const velocity_xs{velocities.xs()};
-        auto const velocity_ys{velocities.ys()};
-        auto const velocity_zs{velocities.zs()};
+        auto const position_xs{rows.locations_xs()};
+        auto const position_ys{rows.locations_ys()};
+        auto const position_zs{rows.locations_zs()};
+        auto const velocity_xs{rows.velocities_xs()};
+        auto const velocity_ys{rows.velocities_ys()};
+        auto const velocity_zs{rows.velocities_zs()};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif

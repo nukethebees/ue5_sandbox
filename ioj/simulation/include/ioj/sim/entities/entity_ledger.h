@@ -37,9 +37,7 @@ class EntityLedger {
                       SimTick tick,
                       EntityDeathInfo& deaths);
 
-    auto history(EntityType type) const noexcept -> EntityHistory::View<true> {
-        return history_[type].view();
-    }
+    auto history(EntityType type) const noexcept -> EntityHistory const& { return history_[type]; }
     auto is_valid_unique_id(EntityId id) const noexcept -> bool {
         return id.is_valid() && id.index() < issued_counts_[id.entity_type()];
     }
