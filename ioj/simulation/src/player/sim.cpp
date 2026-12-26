@@ -68,13 +68,13 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     ledger.record_spawns(tables.teams(), type, spawn.team, {&unique_entity_id, 1});
     tables.append(type, unique_entity_id.index(), 1, spawn.health.health);
 
-    auto const motion{tables.motion(type)};
-    motion.locations().set(0, spawn.transform.location);
-    motion.velocities().set(0, Vector3f{});
+    auto& motion{tables.motion(type)};
+    locations(motion).set(0, spawn.transform.location);
+    velocities(motion).set(0, Vector3f{});
 
-    auto const turning{tables.turning(type)};
-    turning.current().set(0, spawn.transform.rotation);
-    turning.desired().set(0, Quaternion4f{0.f, 0.f, 0.f, 0.f});
+    auto& turning{tables.turning(type)};
+    current(turning).set(0, spawn.transform.rotation);
+    desired(turning).set(0, Quaternion4f{0.f, 0.f, 0.f, 0.f});
     turning.fractions()[0] = 0.f;
 
     resources_.thrust_energy = config_.thrust_energy_max;
@@ -124,7 +124,7 @@ void Sim::prepare_tick(float const dt) {
 void Sim::think(float const dt, EntityTables const& tables, PlayerEvents& events) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
     constexpr auto type{EntityType::PlayerShip};
-    auto const velocity{tables.motion(type).velocities()[0]};
+    auto const velocity{velocities(tables.motion(type))[0]};
     auto const orientations{tables.orientations(type)};
     auto const forward{rotate_vector(orientations[0], Vector3f{1.f, 0.f, 0.f})};
     auto const speed{dot(velocity, forward)};
@@ -194,11 +194,11 @@ void Sim::apply_health_changes(EntityTables& tables) {
 
 void Sim::retire(EntityTables& tables, std::span<EntityId const> removals) {
     constexpr auto type{EntityType::PlayerShip};
-    auto const motion{tables.motion(type)};
+    auto const& motion{tables.motion(type)};
     auto const orientations{tables.orientations(type)};
     presentation_.final_transform = {
-        orientations[0], motion.locations()[0], presentation_.spawn_scale};
-    presentation_.final_velocity = motion.velocities()[0];
+        orientations[0], locations(motion)[0], presentation_.spawn_scale};
+    presentation_.final_velocity = velocities(motion)[0];
     tables.remove(removals);
 }
 
@@ -221,10 +221,10 @@ void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
     constexpr auto type{EntityType::PlayerShip};
     auto const dt{inputs.dt};
-    auto const motion{inputs.tables.motion(type)};
+    auto& motion{inputs.tables.motion(type)};
     auto const orientations{inputs.tables.orientations(type)};
-    auto velocity{motion.velocities()[0]};
-    Transform3f world{orientations[0], motion.locations()[0], presentation_.spawn_scale};
+    auto velocity{velocities(motion)[0]};
+    Transform3f world{orientations[0], locations(motion)[0], presentation_.spawn_scale};
 
     auto const pitch{static_cast<double>(flight_intent_.pitch * config_.turn_rate) * dt};
     auto const yaw{static_cast<double>(flight_intent_.yaw * config_.turn_rate) * dt};
@@ -264,8 +264,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
 
     velocity = forward * std::min(size(velocity), limit);
     world.location += velocity * dt;
-    motion.locations().set(0, world.location);
-    motion.velocities().set(0, velocity);
+    locations(motion).set(0, world.location);
+    velocities(motion).set(0, velocity);
     orientations.set(0, world.rotation);
 
     if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&

@@ -39,7 +39,7 @@ struct Sim {
     /* **************************************** */
     // Configuration
     /* **************************************** */
-    auto get_entities() const -> EntityStorage::View<true> { return entities_.view(); }
+    auto get_entities() const -> EntityStorage const& { return entities_; }
 
     /* **************************************** */
     // Accessors

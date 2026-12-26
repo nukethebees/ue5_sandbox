@@ -45,7 +45,7 @@ struct Sim {
     /* **************************************** */
     // Accessors
     /* **************************************** */
-    auto entities() const -> EntityStorage::View<true> { return entities_.view(); }
+    auto entities() const -> EntityStorage const& { return entities_; }
     auto num_instances() const noexcept -> std::uint32_t;
 
   private:

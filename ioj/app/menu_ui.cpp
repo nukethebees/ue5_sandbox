@@ -18,9 +18,6 @@
 namespace ioj {
 namespace {
 void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pixel_density) {
-    auto const buttons{events.pointer_buttons.view()};
-    auto const motions{events.motions.view()};
-    auto const wheels{events.wheels.view()};
     auto const move_mouse = [&](Vector2f position) {
         io.AddMousePosEvent(position.x() * pixel_density, position.y() * pixel_density);
     };
@@ -28,18 +25,19 @@ void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pi
     for (auto const [kind, row] : events.order) {
         switch (kind) {
             case PhysicalEventKind::PointerMotion:
-                move_mouse(motions.positions()[row]);
+                move_mouse(events.motions.positions()[row]);
                 break;
             case PhysicalEventKind::PointerButton:
-                if (buttons.keys()[row] == PhysicalKey::LeftMouseButton) {
-                    move_mouse(buttons.positions()[row]);
+                if (events.pointer_buttons.keys()[row] == PhysicalKey::LeftMouseButton) {
+                    move_mouse(events.pointer_buttons.positions()[row]);
                     io.AddMouseButtonEvent(ImGuiMouseButton_Left,
-                                           buttons.states()[row] == ButtonState::Pressed);
+                                           events.pointer_buttons.states()[row] ==
+                                               ButtonState::Pressed);
                 }
                 break;
             case PhysicalEventKind::Wheel:
-                move_mouse(wheels.positions()[row]);
-                io.AddMouseWheelEvent(0.f, wheels.steps()[row]);
+                move_mouse(events.wheels.positions()[row]);
+                io.AddMouseWheelEvent(0.f, events.wheels.steps()[row]);
                 break;
             case PhysicalEventKind::FocusGained:
             case PhysicalEventKind::FocusLost:
