@@ -42,7 +42,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
                    std::optional<LevelResult>& tick_zero_end_result,
                    std::uint32_t const worker_count)
     : clock_{data.clock_settings}
-    , memory_manager_{memory, data.tick_memory_capacity_bytes}
+    , memory_manager_{memory}
     , tick_scratch_{worker_count}
     , phase_scratch_{worker_count}
     , frame_events_{memory_manager_.level_memory()}
@@ -248,9 +248,10 @@ void LevelSim::advance_tick(float const tick_period) {
     }
 
     {
-        std::pmr::vector<lasers::LaserIndex> laser_removals{&memory_manager_.tick_memory()};
+        auto& tick_coordinator{tick_scratch_.coordinator()};
+        std::pmr::vector<lasers::LaserIndex> laser_removals{&tick_coordinator};
         {
-            FrameArray<EntityId> fighter_fire_ids{&memory_manager_.tick_memory()};
+            FrameArray<EntityId> fighter_fire_ids{&tick_coordinator};
 
             {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
@@ -366,7 +367,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
         {
             auto removals{make_enum_array<EntityType>(
-                [&] { return std::pmr::vector<EntityId>{&memory_manager_.tick_memory()}; })};
+                [&tick_coordinator] { return std::pmr::vector<EntityId>{&tick_coordinator}; })};
 
             SANDBOX_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
@@ -433,7 +434,6 @@ void LevelSim::advance_tick(float const tick_period) {
         }
     }
     tick_scratch_.reset();
-    memory_manager_.tick_memory().reset();
 }
 
 void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {

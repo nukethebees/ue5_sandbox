@@ -16,7 +16,6 @@
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/team_array.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory_resource>
 #include <optional>
@@ -58,8 +57,6 @@ struct LevelSimInitData {
     levels::LevelMetadata level_metadata;
 
     CollisionInitData collision;
-
-    std::size_t tick_memory_capacity_bytes{256 * 1024 * 1024};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
