@@ -387,7 +387,7 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
                                           "lispb/schema/common-scalars.lispb"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
-    ASSERT_EQ(result->paths.size(), 5u);
+    ASSERT_EQ(result->paths.size(), 6u);
     auto const output = [&](std::filesystem::path const& path) -> std::string_view {
         auto const file{std::ranges::find(result->paths, path)};
         if (file == result->paths.end()) {
@@ -429,6 +429,9 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
                                           R"("General.Pause", "Flight.Boost")",
                                       });
     EXPECT_TRUE(output("Fields.h").contains("#include \"Inputs.h\""));
+    EXPECT_TRUE(output("Fields.generated_static_checks.h")
+                    .contains("static_assert(ioj::valid_packed_value_layout<Flags>());"));
+
     auto const record_constructors{output("records.scm")};
     test_support::expect_contains_all(
         record_constructors,
