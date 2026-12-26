@@ -9,6 +9,7 @@ set(core_sources
   src/rotator3d.cpp
   src/trigonometry.cpp
   src/virtual_region.cpp
+  src/page_allocator.cpp
   src/projectile_intercept.cpp
 )
 set(core_exception_sources
