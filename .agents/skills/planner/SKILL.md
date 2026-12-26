@@ -18,6 +18,7 @@ Inspect the relevant code and applicable AGENTS.md files before proposing change
 - Prefer no new tests.
 - Tests must be designed with the repo's context in mind. Do not add test things already tested elsewhere or for risks that are unlikely given the project architecture
 - Save approved plans to `.local/plans/` before implementation.
+- Make a section for logging the per-stage implementation progress
 
 Plans must instruct agents to reread `AGENTS.md` and the active plan after context compaction or session resumption.
 
