@@ -80,7 +80,6 @@ TEST(IojCoreFrameMemoryResource, AlignsAllocationsIncludingZeroSizedRequests) {
     EXPECT_TRUE(resource.owns(zero_size));
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(aligned) % alignof(OverAlignedValue), 0);
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(zero_size) % 64, 0);
-    EXPECT_GT(resource.stats().current_padding_bytes, 0);
 
     resource.deallocate(zero_size, 0, 64);
     resource.deallocate(aligned, sizeof(OverAlignedValue), alignof(OverAlignedValue));
@@ -96,10 +95,6 @@ TEST(IojCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) {
         EXPECT_EQ(reinterpret_cast<std::uintptr_t>(allocation) % 256, 0);
         EXPECT_EQ(upstream.allocation_count, 2);
 
-        auto const stats{resource.stats()};
-        EXPECT_EQ(stats.overflow_count, 1);
-        EXPECT_EQ(stats.current_claimed_bytes, 0);
-        EXPECT_EQ(stats.current_payload_bytes, 128);
         EXPECT_FALSE(resource.try_reclaim());
 
         resource.deallocate(allocation, 128, 256);
@@ -109,16 +104,13 @@ TEST(IojCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) {
     EXPECT_EQ(upstream.deallocation_count, 2);
 }
 
-TEST(IojCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatistics) {
+TEST(IojCoreFrameMemoryResource, ForwardsOverflowAfterFillingCapacityExactly) {
     CountingResource upstream;
     ioj::FrameMemoryResource resource{256, upstream};
     auto* const exact{resource.allocate(256, 1)};
 
     upstream.fail_allocations = true;
     EXPECT_THROW(static_cast<void>(resource.allocate(1, 1)), std::bad_alloc);
-    auto const overflow{resource.stats()};
-    EXPECT_EQ(overflow.overflow_count, 1);
-    EXPECT_EQ(overflow.outstanding_allocation_count, 1);
 
     upstream.fail_allocations = false;
     auto* const forwarded{resource.allocate(1, 1)};
@@ -127,33 +119,6 @@ TEST(IojCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatistics)
 
     resource.deallocate(exact, 256, 1);
     resource.reset();
-    auto const reset{resource.stats()};
-    EXPECT_EQ(reset.current_claimed_bytes, 0);
-    EXPECT_EQ(reset.last_frame_claimed_bytes, 256);
-    EXPECT_EQ(reset.last_frame_payload_bytes, 257);
-    EXPECT_EQ(reset.last_frame_root_claim_count, 2);
-}
-
-TEST(IojCoreFrameMemoryResource, ReclaimsPhasesWhilePreservingFrameTotals) {
-    ioj::FrameMemoryResource resource{512};
-
-    auto* const first{resource.allocate(128, 16)};
-    resource.deallocate(first, 128, 16);
-    ASSERT_TRUE(resource.try_reclaim());
-
-    auto* const second{resource.allocate(64, 16)};
-    resource.deallocate(second, 64, 16);
-    auto const current{resource.stats()};
-    EXPECT_EQ(current.current_claimed_bytes, 64);
-    EXPECT_EQ(current.current_frame_peak_claimed_bytes, 128);
-    EXPECT_EQ(current.current_payload_bytes, 192);
-    EXPECT_EQ(current.current_root_claim_count, 2);
-
-    resource.reset();
-    auto const reset{resource.stats()};
-    EXPECT_EQ(reset.last_frame_claimed_bytes, 128);
-    EXPECT_EQ(reset.last_frame_payload_bytes, 192);
-    EXPECT_EQ(reset.last_frame_root_claim_count, 2);
 }
 
 TEST(IojCoreFrameMemoryResource, MakesConcurrentNonOverlappingClaims) {
@@ -205,12 +170,9 @@ TEST(IojCoreFrameMemoryResource, MakesConcurrentNonOverlappingClaims) {
         }
     }
 
-    EXPECT_GT(resource.stats().overflow_count, 0);
-    EXPECT_EQ(resource.stats().outstanding_allocation_count, allocations.size());
     for (Allocation const allocation : allocations) {
         resource.deallocate(allocation.pointer, allocation.bytes, alignof(std::uint64_t));
     }
-    EXPECT_EQ(resource.stats().outstanding_allocation_count, 0);
 }
 
 TEST(IojCoreFrameMemoryResource, TracksFrameArraysWithoutDefaultResourceFallback) {
@@ -227,7 +189,6 @@ TEST(IojCoreFrameMemoryResource, TracksFrameArraysWithoutDefaultResourceFallback
             EXPECT_EQ(TrackedValue::live_count, 2);
         }
         EXPECT_EQ(TrackedValue::live_count, 0);
-        EXPECT_EQ(resource.stats().outstanding_allocation_count, 0);
         resource.reset();
     }
     std::pmr::set_default_resource(previous_default);
@@ -243,7 +204,6 @@ TEST(IojCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptions)
         first = resource.allocate(128, 16);
         resource.deallocate(first, 128, 16);
     }
-    EXPECT_EQ(resource.stats().current_claimed_bytes, 0);
 
     {
         ioj::FrameScratchScope scope{resource};
@@ -260,11 +220,6 @@ TEST(IojCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptions)
     } catch (std::int32_t const value) {
         EXPECT_EQ(value, 7);
     }
-
-    auto const stats{resource.stats()};
-    EXPECT_EQ(stats.current_claimed_bytes, 0);
-    EXPECT_EQ(stats.outstanding_allocation_count, 0);
-    EXPECT_GT(stats.current_frame_peak_claimed_bytes, 0);
 }
 
 TEST(IojCoreFrameMemoryResource, RefusesReclaimWithOutstandingAllocationsAndValidatesCapacity) {

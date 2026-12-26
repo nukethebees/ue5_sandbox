@@ -13,15 +13,11 @@ TEST(IojSimulation, GameMemoryTest) {
     {
         auto* const local{memory.allocate(128, 64)};
         auto* const overflow{memory.allocate(1024, 256)};
-        auto const stats{memory.stats()};
-        EXPECT_EQ(stats.live_bytes, 1152u);
-        EXPECT_EQ(stats.peak_live_bytes, 1152u);
+
         memory.deallocate(overflow, 1024, 256);
         memory.deallocate(local, 128, 64);
     }
 
-    EXPECT_EQ(memory.stats().live_bytes, 0u);
-    EXPECT_EQ(memory.stats().peak_live_bytes, 1152u);
     backing.reset();
     EXPECT_EQ(backing.used_bytes(), 0u);
 
@@ -38,20 +34,14 @@ TEST(IojSimulation, GameMemoryTest) {
             phase.deallocate(temporary, 32, 1);
         }
 
-        EXPECT_EQ(phase.stats().current_claimed_bytes, 0u);
-        EXPECT_EQ(tick.stats().current_claimed_bytes, 32u);
         EXPECT_EQ(retained[0], std::byte{42});
 
         tick.deallocate(retained, 32, 1);
         tick.reset();
         phase.reset();
-        EXPECT_EQ(tick.stats().current_claimed_bytes, 0u);
     }
-
-    EXPECT_EQ(memory.stats().live_bytes, 0u);
 
     GameMemory failing{*std::pmr::null_memory_resource()};
     EXPECT_THROW((void)failing.allocate(32, 8), std::bad_alloc);
-    EXPECT_EQ(failing.stats().live_bytes, 0u);
 }
 }

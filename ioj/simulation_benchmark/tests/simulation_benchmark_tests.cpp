@@ -163,19 +163,15 @@ TEST(SimulationBenchmarkJson, EmitsStableSchemaAndEscapesStrings) {
     result.steady_state_fighters = 2000;
     result.minimum_measured_fighters = 2000;
     result.maximum_measured_fighters = 2000;
-    result.frame_memory_peak_payload_bytes = 123;
-    result.frame_memory_total_root_claims = 456;
 
     auto const json{to_json(result)};
 
-    EXPECT_NE(json.find("\"schema_version\":3"), std::string::npos);
+    EXPECT_NE(json.find("\"schema_version\":4"), std::string::npos);
     EXPECT_NE(json.find("quote\\\"test.scm"), std::string::npos);
     EXPECT_NE(json.find("line\\nbreak"), std::string::npos);
     EXPECT_NE(json.find("\"ticks_per_second\":30"), std::string::npos);
     EXPECT_NE(json.find("\"game_speed\":4"), std::string::npos);
     EXPECT_NE(json.find("\"advance_calls\":15"), std::string::npos);
-    EXPECT_NE(json.find("\"frame_peak_payload_bytes\":123"), std::string::npos);
-    EXPECT_NE(json.find("\"frame_total_root_claims\":456"), std::string::npos);
     EXPECT_NE(json.find("\"median_tick_microseconds\":25"), std::string::npos);
     EXPECT_NE(json.find(R"("fighter_stress":{"enabled":true,"configured_cap":2000)"),
               std::string::npos);

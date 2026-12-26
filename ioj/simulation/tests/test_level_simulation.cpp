@@ -6,7 +6,6 @@
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
-#include <ioj/sim/memory/game_memory.h>
 #include <ioj/sim/testing/entity_observations.h>
 
 #include <algorithm>
@@ -185,17 +184,6 @@ TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     EXPECT_TRUE(std::ranges::any_of(built.error(), [](auto const& error) {
         return error.contains("outside the collision grid");
     }));
-}
-
-TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
-    GameMemory upstream{*std::pmr::new_delete_resource()};
-
-    {
-        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-        LevelSim simulation{make_battle().compile(), upstream, simulation_tick_zero_result};
-    }
-
-    EXPECT_EQ(upstream.stats().live_bytes, 0u);
 }
 
 TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
