@@ -472,6 +472,8 @@ auto& [...source]{other};
     void column_assertions(CppIR& ir,
                            std::span<PhysicalColumn const> columns,
                            NodeListBuilder& members) {
+        auto const soa_column{type_reference(
+            named_type("ioj::SoaColumn", NameOrigin::global, {store_text("ioj/soa_column.h")}))};
         std::vector<CppTypeId> checked;
         for (auto const& column : columns) {
             if (std::ranges::contains(checked, column.type)) {
@@ -479,16 +481,8 @@ auto& [...source]{other};
             }
 
             checked.push_back(column.type);
-            for (auto const trait : {"std::is_trivially_copyable_v",
-                                     "std::is_trivially_copy_constructible_v",
-                                     "std::is_trivially_copy_assignable_v",
-                                     "std::is_trivially_destructible_v"}) {
-                auto const primary{
-                    named_type(trait, NameOrigin::global, {store_text("type_traits")})};
-                auto const check{
-                    template_id(type_reference(primary), {type_reference(column.type)})};
-                members.add(static_assertion(ir.dependent_reference(check)));
-            }
+            auto const check{template_id(soa_column, {type_reference(column.type)})};
+            members.add(static_assertion(ir.dependent_reference(check)));
         }
     }
 
