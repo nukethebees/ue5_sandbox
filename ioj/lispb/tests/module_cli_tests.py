@@ -199,6 +199,24 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("std::uint8_t count{7};", (self.root / "Limits.h").read_text())
         self.invoke("--check", "provider", "caller", COMMON_SCALARS)
 
+    def test_lazy_definition_ignores_caller_let_bindings(self):
+        self.write("caller", """
+            (import provider delayed)
+            (import common-scalars uint8)
+            (define total (let ((x 9)) (+ delayed x)))
+            (record values
+              (member combined uint8 :default total)
+              (member cached uint8 :default delayed))
+            (export-cpp (header "Values.h" values))
+        """)
+        self.write("provider", "(define delayed x) (define x 4)")
+
+        self.invoke("--compile", "caller", "provider", COMMON_SCALARS)
+        values = (self.root / "Values.h").read_text()
+        self.assertIn("std::uint8_t combined{13};", values)
+        self.assertIn("std::uint8_t cached{4};", values)
+        self.invoke("--check", "provider", "caller", COMMON_SCALARS)
+
     def test_mutual_imports_with_macro_generated_declarations(self):
         self.write("user", """
             (import model value)
