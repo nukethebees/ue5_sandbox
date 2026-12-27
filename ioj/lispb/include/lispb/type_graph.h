@@ -14,9 +14,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace lispb {
+
+class Strings;
 
 using TypeBitWidth = std::uint16_t;
 
@@ -24,7 +27,10 @@ auto metadata_row(TypeId id) -> std::uint32_t;
 
 class TypeGraph {
   public:
+    explicit TypeGraph(Strings& strings);
+
     auto register_type(TypeKind kind, StringId name) -> TypeId;
+    auto register_type(TypeKind kind, std::string_view name) -> TypeId;
     void register_tag(StringId name);
 
     auto bit_width(TypeId id) const -> TypeBitWidth;
@@ -46,6 +52,8 @@ class TypeGraph {
 
     static auto declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId;
     auto integer_base_type(TypeId id) const -> TypeId;
+
+    Strings& strings_;
 
     Enums enums_;
     EnumArrays enum_arrays_;

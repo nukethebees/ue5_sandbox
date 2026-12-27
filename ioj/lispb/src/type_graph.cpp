@@ -4,6 +4,7 @@
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/strings.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
@@ -40,6 +41,9 @@ auto metadata_row(TypeId id) -> std::uint32_t {
     }
     std::unreachable();
 }
+
+TypeGraph::TypeGraph(Strings& strings)
+    : strings_{strings} {}
 
 auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
     switch (kind) {
@@ -126,6 +130,10 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
 
     return types_.emplace_back(
         declaration_id(kind, TypeLocalIdx{static_cast<std::uint32_t>(size)}));
+}
+
+auto TypeGraph::register_type(TypeKind kind, std::string_view name) -> TypeId {
+    return register_type(kind, strings_.intern(name));
 }
 
 void TypeGraph::register_tag(StringId name) {

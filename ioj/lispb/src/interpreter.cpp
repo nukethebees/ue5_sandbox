@@ -85,7 +85,8 @@ Interpreter::Interpreter(Diagnostics& diagnostics,
                          Tokens const& tokens,
                          Forms const& forms,
                          ModuleLookups const& module_lookups)
-    : diagnostics_{diagnostics}
+    : graph{strings}
+    , diagnostics_{diagnostics}
     , strings_{strings}
     , tokens_{tokens}
     , forms_{forms}
@@ -106,10 +107,10 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
-    graph.register_type(TypeKind::Boolean, strings_.intern("bool"));
-    graph.register_type(TypeKind::Macro, strings_.intern("macro"));
-    graph.register_type(TypeKind::ExportCpp, strings_.intern("export-cpp"));
-    graph.register_type(TypeKind::ExportS7, strings_.intern("export-s7"));
+    graph.register_type(TypeKind::Boolean, "bool");
+    graph.register_type(TypeKind::Macro, "macro");
+    graph.register_type(TypeKind::ExportCpp, "export-cpp");
+    graph.register_type(TypeKind::ExportS7, "export-s7");
 
     declaration_types_.resize(declaration_count);
 
