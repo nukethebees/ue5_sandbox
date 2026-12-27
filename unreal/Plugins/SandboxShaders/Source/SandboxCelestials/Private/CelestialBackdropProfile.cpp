@@ -4,16 +4,6 @@
 #include "UObject/UObjectIterator.h"
 #endif
 
-void ioj::FCelestialBackdropAppearanceSettings::apply_to(
-    ioj::FCelestialBackdropSettings& target) const {
-    target.terminator_softness = terminator_softness;
-    target.surface = surface;
-    target.accents = accents;
-    target.clouds = clouds;
-    target.atmosphere = atmosphere;
-    target.rings = rings;
-}
-
 namespace ioj {
 void UCelestialBackdropProfile::apply_to(FCelestialBackdropSettings& target) const {
     appearance.apply_to(target);

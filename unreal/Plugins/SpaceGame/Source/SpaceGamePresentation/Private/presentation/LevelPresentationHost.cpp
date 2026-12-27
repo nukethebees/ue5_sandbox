@@ -37,11 +37,6 @@ void update_instances(UInstancedStaticMeshComponent& component,
     }
 }
 }
-auto FLevelPresentationComponents::is_valid() const -> bool {
-    return IsValid(lasers) && IsValid(capital_ships) && IsValid(fighters) && IsValid(turrets) &&
-           IsValid(sparks) && IsValid(explosions) && IsValid(soft_targets) &&
-           IsValid(collision_grid) && IsValid(mines) && IsValid(missiles);
-}
 
 void FLevelPresentationHost::bind_components(FLevelPresentationComponents const components) {
     check(!presentation_.IsSet());
