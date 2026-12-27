@@ -6,6 +6,7 @@
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
+#include <lispb/resolved_symbol.h>
 #include <lispb/semantic_range.h>
 #include <lispb/tokens.h>
 
@@ -72,6 +73,8 @@ auto check_macro_signature(Diagnostics& diagnostics,
 
 void ModuleLookups::begin_module() {
     declarations_.emplace_back();
+    resolved_.emplace_back();
+
     auto const start{import_providers_.size()};
     module_import_spans_.push_back(declaration_range(start, start));
 }
@@ -203,8 +206,32 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
             table.forms()[row] = form;
             table.keywords()[row] = *word;
         }
+
+        resolved_[module_index].resize(table.size());
     }
 
     return {};
+}
+
+auto ModuleLookups::try_resolved(ModuleSymbolId id) const -> std::optional<ResolvedSymbol> {
+    assert(id.owner.value < resolved_.size());
+    auto const& slots{resolved_[id.owner.value]};
+    assert(id.index < slots.size());
+    return slots[id.index];
+}
+
+auto ModuleLookups::resolved(ModuleSymbolId id) const -> ResolvedSymbol {
+    auto const symbol{try_resolved(id)};
+    assert(symbol);
+    return *symbol;
+}
+
+void ModuleLookups::resolve(ModuleSymbolId id, ResolvedSymbol symbol) {
+    assert(!try_resolved(id));
+    assert((symbol.kind() == ResolvedSymbolKind::Constant &&
+            keyword(id) == LanguageKeyword::Definition) ||
+           (symbol.kind() == ResolvedSymbolKind::Type && is_type_declaration(keyword(id))));
+
+    resolved_[id.owner.value][id.index] = symbol;
 }
 }
