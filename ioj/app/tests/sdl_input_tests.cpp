@@ -7,7 +7,6 @@
 #include <ioj/menu/main_menu.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
-#include <ioj/settings/player_settings_view.h>
 #include <ioj/testing/flight_bindings.h>
 
 #include <gtest/gtest.h>

@@ -1,7 +1,6 @@
 #include "support/collision_agent_storage.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/health_manager.h>
 #include <ioj/sim/missiles/missiles.h>
@@ -138,11 +137,10 @@ TEST(TickPhases, DeathCannotBeHealed) {
     Missiles missiles{memory, {}, SimClock{}};
     ExplosionSystem explosions{memory};
     HealthManager manager;
-    EntityDeathInfo deaths;
     HealthManager::Removals removals;
     auto const resolve{[&](SimTick tick) {
         manager.resolve_changes(
-            agents.entity_tables, agents.ledger, missiles, explosions, tick, deaths, removals);
+            agents.entity_tables, agents.ledger, missiles, explosions, tick, removals);
     }};
 
     auto const& health{agents.entity_tables.healths()[player]};
@@ -152,7 +150,6 @@ TEST(TickPhases, DeathCannotBeHealed) {
     EXPECT_EQ(health, Health{125});
     resolve(SimTick{1});
     EXPECT_EQ(health, Health{125});
-    EXPECT_EQ(deaths.size(), 0U);
 
     manager.add_change(player, -125, {});
     manager.add_change(player, 100, {});
@@ -161,8 +158,6 @@ TEST(TickPhases, DeathCannotBeHealed) {
     manager.add_change(player, 100, {});
     resolve(SimTick{3});
     EXPECT_EQ(health, Health{0});
-    ASSERT_EQ(deaths.size(), 1U);
-    EXPECT_EQ(deaths.victims()[0], player);
     ASSERT_EQ(removals[EntityType::PlayerShip].size(), 1U);
     EXPECT_EQ(removals[EntityType::PlayerShip].front(), player);
 }

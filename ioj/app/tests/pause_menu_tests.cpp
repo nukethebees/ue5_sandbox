@@ -62,7 +62,7 @@ TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     EXPECT_TRUE(menu.select_pause_item(Controls));
     EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Controls);
     menu.select_page(MainMenuItem::Controls);
-    menu.select(menu.primary_target({}));
+    menu.select(menu.primary_target());
     EXPECT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     EXPECT_TRUE(menu.select_pause_item(Quit));
     auto const destination{MenuDestination::make_pause_item(Quit)};

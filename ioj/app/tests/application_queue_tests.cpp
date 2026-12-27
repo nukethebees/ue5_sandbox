@@ -15,8 +15,8 @@ TEST(ApplicationQueue, ResolvesLeavePromptOnceAndQueuesNavigationAfterDiscard) {
     for (auto result : {SettingsPromptResult::Stay, SettingsPromptResult::Discard}) {
         ASSERT_TRUE(menu.confirm_navigation(destination));
         queue.close_settings_prompt(menu, result);
-        EXPECT_FALSE(menu.activate(MenuControl::Discard, {}, {}));
-        EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}, {}));
+        EXPECT_FALSE(menu.activate(MenuControl::Discard));
+        EXPECT_FALSE(menu.navigate(MenuCommand::Back));
         bool const leaving{result == SettingsPromptResult::Discard};
         ASSERT_EQ(queue.order.size(), leaving ? 2u : 1u);
         ASSERT_EQ(queue.order.front().kind(), LoopControl::CloseSettingsPrompt);

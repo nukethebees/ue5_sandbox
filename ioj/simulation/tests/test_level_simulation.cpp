@@ -1,9 +1,9 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
-#include <ioj/bridge/level_score.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/level_outcome.h>
+#include <ioj/profiles/level_score.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
@@ -202,7 +202,7 @@ TEST(LevelScore, ScoresOnlyCompletedRunsRelativeToThePlayerTeam) {
         EXPECT_FALSE(simulation.advance(0.5));
 
         auto const result{simulation.stop_run(outcome)};
-        return bridge::make_level_score(simulation, result.value());
+        return profiles::make_level_score(simulation, result.value());
     };
 
     EXPECT_FALSE(score_for(RunOutcome::make_quit()));
@@ -243,7 +243,7 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     ASSERT_TRUE(record);
     EXPECT_EQ(record->outcome, RunOutcome::make_won(Team::Blue));
     EXPECT_EQ(record->tick, SimTick{2});
-    EXPECT_FALSE(bridge::make_level_score(simulation, *record));
+    EXPECT_FALSE(profiles::make_level_score(simulation, *record));
 }
 
 TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {

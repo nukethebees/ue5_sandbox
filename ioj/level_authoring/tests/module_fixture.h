@@ -47,7 +47,7 @@ inline constexpr std::string_view level_imports{R"(
 )"};
 inline constexpr std::string_view settings_imports{R"(
 (import "Libraries/records.scm" copy-with record-ref)
-(import "Libraries/constructors.scm" fighter-launch-point twinkle-settings)
+(import "Libraries/constructors.scm" fighter-launch-point)
 (import "Settings/level-defaults.scm" (game-settings base))
 )"};
 
@@ -58,7 +58,6 @@ inline void copy_script_modules(std::filesystem::path const& root) {
         scripts / "Libraries", root / "Libraries", std::filesystem::copy_options::recursive);
     for (auto const file : {"level-defaults.scm",
                             "simulation.scm",
-                            "presentation.scm",
                             "entity-geometry.scm",
                             "entity-definitions.scm",
                             "user-defaults.scm",
@@ -101,8 +100,7 @@ inline auto read_test_value(std::string_view source) {
         ModuleFixture{
             "value",
             source,
-            std::format("{}\n(import \"Libraries/constructors.scm\" catalog screen-resolution)",
-                        level_imports)}
+            std::format("{}\n(import \"Libraries/constructors.scm\" catalog)", level_imports)}
             .path(),
         "value");
 }

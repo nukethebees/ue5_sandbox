@@ -1,6 +1,5 @@
 #include "module_fixture.h"
 #include <ioj/levels/authoring/definition_reader.h>
-#include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/reader.h>
 #include <ioj/testing/files.h>
@@ -17,22 +16,6 @@ auto decode_record(std::string_view source) -> T {
     auto const ast{read_test_value(source).value()};
     return s7::read<T>(ast, ast.root, "record").value();
 }
-}
-
-TEST(SchemeRecords, EditorKeepsMandatoryEntityDefaultsAndOnlyTheChangedOption) {
-    LevelInput input{};
-    input.id = LevelId{"example"};
-    input.entities.push_back({.spawn_time_seconds{4.0}});
-
-    auto const source{emit_editor_level_source(input)};
-    EXPECT_TRUE(source.contains(":archetype 'player-fighter"));
-    EXPECT_TRUE(source.contains(":team 'white"));
-    EXPECT_TRUE(source.contains(":position (float-vector"));
-    EXPECT_TRUE(source.contains(":spawn-time-seconds 4.0"));
-    for (auto key :
-         {":rotation", ":health", ":laser-damage", ":initial-spawn-delay", ":spawn-cooldown"}) {
-        EXPECT_FALSE(source.contains(key)) << key;
-    }
 }
 
 TEST(SchemeRecords, NestedDataHasIndependentValueSemantics) {
@@ -102,7 +85,7 @@ TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
 
 TEST(SchemeRecords, PreserveContainerShapeAndPositionalFields) {
     EXPECT_TRUE(decode_record<bool>(R"(
-      (let* ((r (screen-resolution 800 600)) (changed (copy-with r (:width 1024)))
+      (let* ((r (level-completed 'first)) (changed (copy-with r (:level-id 'second)))
              (pair (deep-copy (cons 'a 1/3)))
              (original (vector (int-vector 42) (byte-vector 1) (float-vector 1.25)))
              (items (deep-copy original))
@@ -110,7 +93,7 @@ TEST(SchemeRecords, PreserveContainerShapeAndPositionalFields) {
              (duplicate (deep-copy matrix)))
         (string-set! (vector-ref duplicate 1 2) 1 #\x)
         (int-vector-set! (vector-ref items 0) 0 7)
-        (and (= (record-ref r :width) 800) (= (record-ref changed :width) 1024)
+        (and (eq? (record-ref r :level-id) 'first) (eq? (record-ref changed :level-id) 'second)
              (eq? :none (record-ref (entity :team 'blue :archetype 'fighter :position #(0 0 0)) :health))
              (equal? pair '(a . 1/3)) (equal? (vector-dimensions duplicate) '(2 3))
              (equal? (vector-ref matrix 1 2) "abc")
@@ -135,31 +118,7 @@ TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) 
              (equal? () (record-ref (car (record-ref (logic (all-of)) :expressions)) :children)))))"));
 }
 
-TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
-    LevelInput input{};
-    input.id = LevelId{"field"};
-    input.title = "Field";
-    input.mines.push_back({{123, 456, 789}});
-    input.minefields.push_back({{1000, 2000, 3000}, MinefieldShape::Box, {100, 200, 300}, 0, 7});
-    input.minefields.push_back({{4000, 5000, 6000}, MinefieldShape::Sphere, {}, 1000, 12});
-    auto const source{emit_editor_level_source(input)};
-    auto const directory{std::filesystem::temp_directory_path() /
-                         std::format("ioj-minefield-{}",
-                                     std::chrono::steady_clock::now().time_since_epoch().count())};
-    std::filesystem::create_directories(directory);
-    auto const scene{directory / "editor-config.scm"};
-    ASSERT_TRUE(testing::write_files({{scene, source}}));
-    s7::S7Sources sources;
-    auto const ast{DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, scene, "scene")};
-    ASSERT_TRUE(ast) << format_diagnostics(ast.error());
-    auto const decoded{read_level_input(*ast, ast->root)};
-    ASSERT_TRUE(decoded);
-    EXPECT_EQ(decoded->mines, input.mines);
-    EXPECT_EQ(decoded->minefields, input.minefields);
-    std::filesystem::remove_all(directory);
-}
-
-TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
+TEST(SchemeRecords, ImportedSceneInheritsDefaultsAndKeepsOverridesIndependent) {
     auto const directory{
         std::filesystem::temp_directory_path() /
         std::format("ioj-level-{}", std::chrono::steady_clock::now().time_since_epoch().count())};
@@ -167,17 +126,17 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
     copy_script_modules(directory);
     auto const entry{directory / "Example/Example.scm"};
     auto const scene{directory / "Example/editor-config.scm"};
-    auto const source{emit_editable_level_source("Example/editor-config.scm")};
-    EXPECT_EQ(source,
-              "(import \"Example/editor-config.scm\" (scene level-definition))\n(export "
-              "level-definition)\n");
-    LevelInput input{};
-    input.id = LevelId{"example"};
-    input.title = "Example";
-    input.player = EntityId{"ship"};
-    input.entities.push_back(
-        {.id = input.player, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});
-    ASSERT_TRUE(testing::write_files({{entry, source}, {scene, emit_editor_level_source(input)}}));
+    ASSERT_TRUE(testing::write_files({
+        {entry, R"((import "Example/editor-config.scm" (scene level-definition))
+                   (export level-definition))"},
+        {scene, R"((import "Libraries/constructors.scm" level entity)
+                   (import "Settings/level-defaults.scm" game-settings)
+                   (export scene)
+                   (define scene
+                     (level :id 'example :title "Example" :settings game-settings :player 'ship
+                       :entities (list (entity :id 'ship :archetype 'player-fighter
+                                         :team 'blue :position #(0 0 0))))))"},
+    }));
     DefinitionReader reader{directory};
     auto const first{load_level(reader, entry)};
     ASSERT_TRUE(first) << format_diagnostics(first.error());

@@ -2,12 +2,12 @@
 #include "app/application_work.h"
 #include "app/input/physical/physical_input_batch.h"
 #include "app/menu_ui.h"
+#include "app/window.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
-#include <ioj/settings/screen_resolution.h>
 #include <ioj/vector.h>
 
 #include <gtest/gtest.h>
@@ -76,7 +76,7 @@ TEST(MenuUi, ClosingClearsPreviousFrame) {
     MenuUi ui;
     PhysicalInputBatch const events;
     ApplicationQueue work;
-    constexpr ScreenResolution size{1280, 720};
+    constexpr WindowSize size{1280, 720};
     ASSERT_NE(ui.draw(MenuScreen::Pause, size, events, 1.f, work).draw_data, nullptr);
     EXPECT_EQ(ui.draw(MenuScreen::Closed, size, events, 1.f, work).draw_data, nullptr);
     EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work).draw_data, nullptr);

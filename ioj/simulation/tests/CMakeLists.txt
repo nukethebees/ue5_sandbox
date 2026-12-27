@@ -29,7 +29,6 @@ target_sources(ioj-simulation-tests PRIVATE
   fixed_tick_tests.cpp
   settings_reader_tests.cpp
   health_table_tests.cpp
-  hud_model_tests.cpp
   spatial_tests.cpp
   step_response_tests.cpp
 )

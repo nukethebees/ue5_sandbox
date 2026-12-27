@@ -21,7 +21,7 @@ TEST(LaunchOptions, ValidatesTimeScaleAndOptionalDuration) {
     EXPECT_FALSE(LaunchOptions{}.simulated_duration);
 
     MainMenu menu;
-    ASSERT_TRUE(menu.activate(authoring::LevelCatalogCategory::BattleViewer, {}, {}));
+    ASSERT_TRUE(menu.activate(authoring::LevelCatalogCategory::BattleViewer));
     for (auto const* value : {"0", "-1", "inf", "nan"}) {
         ASSERT_TRUE(menu.edit_text(MenuControl::BattleDuration, value));
         EXPECT_FALSE(menu.launch_options());

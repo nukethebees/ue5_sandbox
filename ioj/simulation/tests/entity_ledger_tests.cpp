@@ -2,7 +2,6 @@
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 #include <ioj/memory/virtual_region.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -103,9 +102,8 @@ TEST(EntityLedger, IndependentHistoryBatches) {
     EXPECT_EQ(ledger.life_state(fighter), LifeState::Alive);
     EXPECT_EQ(ledger.life_state(missile), LifeState::Alive);
 
-    EntityDeathInfo deaths;
     constexpr Vector3f location{1, 2, 3};
-    ledger.record_death(teams, missile, fighter, location, SimTick{7}, deaths);
+    ledger.record_death(teams, missile, fighter, location, SimTick{7});
     ledger.record_spawns(teams, Fighter, Team::Blue, {});
     ledger.record_spawns(Missile, {});
     ASSERT_EQ(ledger.history(Fighter).size(), 1u);
@@ -158,10 +156,9 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     ledger.record_spawns(indexes.teams(), CapitalShip, Team::Yellow, {&first_victim, 1});
     EXPECT_EQ(ledger.count_alive(), 2);
 
-    EntityDeathInfo deaths;
     constexpr std::array locations{Vector3f{1, 2, 3}, Vector3f{4, 5, 6}, Vector3f{7, 8, 9}};
-    ledger.record_death(indexes.teams(), first_victim, killer, locations[0], SimTick{4}, deaths);
-    ledger.record_death(indexes.teams(), killer, {}, locations[1], SimTick{5}, deaths);
+    ledger.record_death(indexes.teams(), first_victim, killer, locations[0], SimTick{4});
+    ledger.record_death(indexes.teams(), killer, {}, locations[1], SimTick{5});
     indexes.remove({&killer, 1});
     EXPECT_TRUE(indexes.ids(Turret).empty());
     EXPECT_EQ(ledger.kills(killer), 1u);
@@ -170,7 +167,7 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     EntityId second_victim;
     ledger.record_spawns(indexes.teams(), Fighter, Team::Blue, {&second_victim, 1});
     EXPECT_EQ(ledger.count_alive(), 1);
-    ledger.record_death(indexes.teams(), second_victim, killer, locations[2], SimTick{6}, deaths);
+    ledger.record_death(indexes.teams(), second_victim, killer, locations[2], SimTick{6});
     EXPECT_EQ(ledger.count_alive(), 0);
 
     EntityId replacement;
@@ -181,14 +178,6 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     EXPECT_EQ(ledger.kills(replacement), 0u);
     EXPECT_EQ(ledger.kills(killer), 2u);
     EXPECT_EQ(ledger.count_kills(Team::Green), 2u);
-
-    constexpr std::array reasons{DeathReason::Combat, DeathReason::Unknown, DeathReason::Combat};
-    std::array const victims{first_victim, killer, second_victim};
-    std::array const killers{killer, EntityId{}, killer};
-    EXPECT_TRUE(std::ranges::equal(std::span{deaths.reasons(), deaths.size()}, reasons));
-    EXPECT_TRUE(std::ranges::equal(std::span{deaths.victims(), deaths.size()}, victims));
-    EXPECT_TRUE(std::ranges::equal(std::span{deaths.killers(), deaths.size()}, killers));
-    EXPECT_TRUE(std::ranges::equal(std::span{deaths.locations(), deaths.size()}, locations));
 
     auto const check_death{[&](EntityId id, LifeState state, SimTick tick, Vector3f location) {
         EXPECT_EQ(ledger.life_state(id), state);
@@ -228,12 +217,11 @@ TEST(EntityLedger, RejectsUnknownIdentities) {
     EXPECT_FALSE(ledger.is_valid_unique_id(unissued));
     EXPECT_FALSE(ledger.is_valid_unique_id(other_type));
 
-    EntityDeathInfo deaths;
     constexpr auto diagnostic{"Combat accounting references unknown entity ID"};
     EXPECT_DEATH(ledger.life_state({}), diagnostic);
     EXPECT_DEATH(ledger.kills(unissued), diagnostic);
-    EXPECT_DEATH(ledger.record_death(teams, other_type, {}, {}, {}, deaths), diagnostic);
-    EXPECT_DEATH(ledger.record_death(teams, fighter, other_type, {}, {}, deaths), diagnostic);
+    EXPECT_DEATH(ledger.record_death(teams, other_type, {}, {}, {}), diagnostic);
+    EXPECT_DEATH(ledger.record_death(teams, fighter, other_type, {}, {}), diagnostic);
 }
 
 } // namespace ioj::sim::tests
