@@ -47,3 +47,5 @@ Before starting their stage, implementers must read `overview.md`, the previous 
 Upon completing a stage, implementers must completely stop and summarise their work. The plan file must mention this.
 
 Present the plan for review. Do not implement it until approved.
+
+If the plan is approved, create the plan files and then stop immediately.
