@@ -3,7 +3,7 @@
 #include <ioj/parallel_for.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_scratch.h>
-#include <ioj/sim/damage_queue.h>
+#include <ioj/sim/health_manager.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -209,21 +208,18 @@ void Sim::handle_collisions(ActionInputs const inputs) {
                                                          hit_entities.subspan(begin, trace_count));
                  });
 
-    auto const hit_count{
-        static_cast<std::uint32_t>(std::ranges::count_if(hit_entities, &EntityId::is_valid))};
-    auto const [damage, first_damage] = inputs.damage_queue.append_uninitialised(hit_count);
-    auto const recipients{damage.damaged_entities(first_damage)};
-    auto const amounts{damage.damage_amounts(first_damage)};
-    auto const instigators{damage.instigators(first_damage)};
-
+    auto const [changes, first_change] = inputs.health_manager.append_uninitialised(n);
     auto& impacts{inputs.impacts};
-    impacts.reserve(impacts.size() + hit_count);
-    auto const first{impacts.unchecked_add_uninitialised(hit_count)};
-    auto const impact_locations{sim::locations(impacts).slice(first, hit_count)};
-    auto const directions{emission_directions(impacts).slice(first, hit_count)};
-    auto const impact_sources{impacts.sources(first)};
+    auto const first_impact{impacts.size()};
+    impacts.resize_uninitialised(first_impact + n);
 
-    inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
+    auto const recipients{changes.recipients(first_change)};
+    auto const deltas{changes.deltas(first_change)};
+    auto const instigators{changes.instigators(first_change)};
+    auto const impact_locations{sim::locations(impacts).slice(first_impact, n)};
+    auto const directions{emission_directions(impacts).slice(first_impact, n)};
+    auto const impact_sources{impacts.sources(first_impact)};
+
     auto const damages{instances.damages()};
     auto const instigator_ids{instances.instigator_ids()};
     auto const sources{instances.sources()};
@@ -232,18 +228,18 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const output_locations{sim::locations(instances_)};
 
     constexpr float safe_normal_tolerance{1.e-8f};
-    std::uint32_t output{};
-    for (std::uint32_t laser_index{}; laser_index < n; ++laser_index) {
-        auto const element{static_cast<std::size_t>(laser_index)};
-        if (!hit_entities[element].is_valid()) {
+    HealthChangeCount output{};
+    for (LaserIndex laser_index{}; laser_index < n; ++laser_index) {
+        if (!hit_entities[laser_index].is_valid()) {
             output_locations.set(laser_index, trace_ends[laser_index]);
             continue;
         }
 
-        remaining[element] = 0.f;
-        recipients[output] = hit_entities[element];
-        amounts[output] = damages[element];
-        instigators[output] = instigator_ids[element];
+        remaining[laser_index] = 0.f;
+        recipients[output] = hit_entities[laser_index];
+        assert(damages[laser_index] != INT32_MIN);
+        deltas[output] = -damages[laser_index];
+        instigators[output] = instigator_ids[laser_index];
 
         auto const velocity{velocities[laser_index]};
         auto const length_squared{size_squared(velocity)};
@@ -252,9 +248,13 @@ void Sim::handle_collisions(ActionInputs const inputs) {
                                           : velocity * (-1.f / std::sqrt(length_squared))};
         impact_locations.set(output, hit_locations[laser_index]);
         directions.set(output, emission_direction);
-        impact_sources[output] = sources[element];
+        impact_sources[output] = sources[laser_index];
         ++output;
     }
+
+    changes.unchecked_resize(first_change + output);
+    impacts.unchecked_resize(first_impact + output);
+    inputs.pending_removals.reserve(inputs.pending_removals.size() + output);
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::remove_instances");

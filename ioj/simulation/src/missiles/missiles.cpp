@@ -2,9 +2,9 @@
 
 #include <ioj/duration.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/health_manager.h>
 #include <ioj/sim/time/sim_clock.h>
 #include <ioj/sim/vector_projections.h>
 #include <ioj/vector_operations.h>
@@ -55,15 +55,30 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     launches_.reset();
 }
 
-void Missiles::expire(DamageQueue& damage) {
+void Missiles::expire(HealthManager& health_manager) {
+    auto const count{entities_.size()};
+    if (count == 0) {
+        return;
+    }
+
+    auto const [changes, first] = health_manager.append_uninitialised(count);
+    auto const recipients{changes.recipients(first)};
+    auto const deltas{changes.deltas(first)};
+    auto const instigators{changes.instigators(first)};
     auto const ids{entities_.entity_ids()};
     auto const ticks{entities_.remaining_ticks()};
-    auto const count{entities_.size()};
+
+    HealthChangeCount written{};
     for (std::uint32_t i{}; i < count; ++i) {
         if (--ticks[i] == TickCount{}) {
-            damage.add(ids[i], 1, {});
+            recipients[written] = ids[i];
+            deltas[written] = -1;
+            instigators[written] = {};
+            ++written;
         }
     }
+
+    changes.unchecked_resize(first + written);
 }
 
 auto Missiles::launcher_id(EntityId const missile) const -> EntityId {

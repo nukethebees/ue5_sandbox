@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
+#include <ioj/sim/health_manager.h>
 #include <ioj/sim/lasers/phase_interface.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
@@ -441,16 +442,31 @@ void LevelSim::detect_and_handle_overlaps(std::pmr::memory_resource& scratch) {
     FrameArray<OverlapEntryCount> counts{&scratch};
     spatial_queries_.detect_overlaps(counts);
 
-    auto const ids{spatial_queries_.entity_collision_bounds().entity_ids()};
     auto const entity_count{counts.num()};
+    if (entity_count == 0) {
+        return;
+    }
+
+    auto const [changes, first] = health_manager_.append_uninitialised(entity_count);
+    auto const recipients{changes.recipients(first)};
+    auto const deltas{changes.deltas(first)};
+    auto const instigators{changes.instigators(first)};
+    auto const ids{spatial_queries_.entity_collision_bounds().entity_ids()};
+
+    HealthChangeCount written{};
     for (EntityAabbRow row{}; row < entity_count; ++row) {
         auto const count{counts[row]};
         if (count != 0) {
             auto const damage{std::int64_t{damage_per_overlap_detection_} * count};
             auto const capped{std::min<std::int64_t>(damage, INT32_MAX)};
-            damage_queue_.add(ids[row], static_cast<Health::value_type>(capped), {});
+            recipients[written] = ids[row];
+            deltas[written] = -static_cast<Health::value_type>(capped);
+            instigators[written] = {};
+            ++written;
         }
     }
+
+    changes.unchecked_resize(first + written);
 }
 
 } // namespace ioj::sim

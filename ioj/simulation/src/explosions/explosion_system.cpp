@@ -1,10 +1,10 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/explosions/explosions.h>
+#include <ioj/sim/health_manager.h>
 
 namespace ioj::sim {
 void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
-                              DamageQueue& damage,
+                              HealthManager& health_manager,
                               std::pmr::vector<ExplosionEvent>& events) {
 
     for (auto const& request : requests_) {
@@ -12,7 +12,7 @@ void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
         events.push_back({request.location, request.configuration});
         spatial.for_each_entity_intersecting_sphere(
             request.location, blast.radius, [&](EntityId id) {
-                damage.add(id, blast.damage, request.instigator);
+                health_manager.add_change(id, -blast.damage, request.instigator);
             });
     }
     requests_.clear();
