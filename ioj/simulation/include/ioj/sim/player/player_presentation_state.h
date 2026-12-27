@@ -3,17 +3,13 @@
 
 #pragma once
 
-#include "ioj/math_types.h"
 #include "ioj/rigid_transform3f.h"
 
 #include <array>
 #include <string_view>
 namespace ioj::sim::player {
 struct PlayerPresentationState {
-    static constexpr std::array<std::string_view, 3> member_names{
-        "body_transform", "final_transform", "final_velocity"};
+    static constexpr std::array<std::string_view, 1> member_names{"body_transform"};
     RigidTransform3f body_transform{};
-    RigidTransform3f final_transform{};
-    Vector3f final_velocity{};
 };
 } // namespace ioj::sim::player
