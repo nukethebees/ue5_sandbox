@@ -155,6 +155,7 @@ struct ModuleDeclarations {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     StringId* names_{nullptr};
     FormId* forms_{nullptr};
     LanguageKeyword* keywords_{nullptr};

@@ -180,6 +180,7 @@ struct MissileLaunchRequests {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* origins_xs_{nullptr};
     float* origins_ys_{nullptr};
     float* origins_zs_{nullptr};

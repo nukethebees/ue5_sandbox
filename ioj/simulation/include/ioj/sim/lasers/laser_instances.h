@@ -296,6 +296,7 @@ struct LaserInstances {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     LaserSource* sources_{nullptr};
     float* locations_xs_{nullptr};
     float* locations_ys_{nullptr};

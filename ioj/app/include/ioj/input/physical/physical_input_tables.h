@@ -166,6 +166,7 @@ struct PhysicalButtonsRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     PhysicalKey* keys_{nullptr};
     host::Modifiers* modifiers_{nullptr};
     ButtonState* states_{nullptr};
@@ -332,6 +333,7 @@ struct PhysicalPointerButtonsRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     Vector2f* positions_{nullptr};
     PhysicalKey* keys_{nullptr};
     ButtonState* states_{nullptr};
@@ -464,6 +466,7 @@ struct PhysicalAxesRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     PhysicalKey* keys_{nullptr};
     float* positions_{nullptr};
 };
@@ -580,6 +583,7 @@ struct PhysicalMotionsRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     Vector2f* positions_{nullptr};
     Vector2f* deltas_{nullptr};
 };
@@ -710,6 +714,7 @@ struct PhysicalWheelsRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     Vector2f* positions_{nullptr};
     float* steps_{nullptr};
 };

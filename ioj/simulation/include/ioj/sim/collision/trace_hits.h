@@ -148,6 +148,7 @@ struct TraceHits {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* locations_xs_{nullptr};
     float* locations_ys_{nullptr};
     float* locations_zs_{nullptr};

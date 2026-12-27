@@ -195,6 +195,7 @@ struct TurningOrientationsColumns {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* current_xs_{nullptr};
     float* current_ys_{nullptr};
     float* current_zs_{nullptr};

@@ -155,6 +155,7 @@ struct MissileEntities {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     EntityId* entity_ids_{nullptr};
     TickCount* remaining_ticks_{nullptr};
     EntityId* instigator_ids_{nullptr};

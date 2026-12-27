@@ -138,6 +138,7 @@ struct DirectDamageEvents {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     EntityId* damaged_entities_{nullptr};
     std::int32_t* damage_amounts_{nullptr};
     EntityId* instigators_{nullptr};

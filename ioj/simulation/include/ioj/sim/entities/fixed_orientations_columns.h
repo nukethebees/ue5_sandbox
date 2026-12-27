@@ -147,6 +147,7 @@ struct FixedOrientationsColumns {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* orientations_xs_{nullptr};
     float* orientations_ys_{nullptr};
     float* orientations_zs_{nullptr};

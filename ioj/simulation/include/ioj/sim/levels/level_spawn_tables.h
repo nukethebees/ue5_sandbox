@@ -157,6 +157,7 @@ struct LevelSpawnGroups {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     EntityType* types_{nullptr};
     std::int32_t* offsets_{nullptr};
     LevelEventCount* counts_{nullptr};
@@ -405,6 +406,7 @@ struct LevelCapitalSpawnEvents {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     LevelEntityRef* entity_indices_{nullptr};
     float* locations_xs_{nullptr};
     float* locations_ys_{nullptr};
@@ -644,6 +646,7 @@ struct LevelTurretSpawnEvents {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     LevelEntityRef* entity_indices_{nullptr};
     float* locations_xs_{nullptr};
     float* locations_ys_{nullptr};

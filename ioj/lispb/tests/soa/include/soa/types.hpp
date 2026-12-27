@@ -121,6 +121,7 @@ struct Counts {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     std::uint32_t* count_{nullptr};
 };
 struct Pair {
@@ -342,6 +343,7 @@ struct PairRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     Pair* pairs_{nullptr};
     Envelope* envelopes_{nullptr};
     Sequence* sequences_{nullptr};
@@ -471,6 +473,7 @@ struct Vectors {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* xs_{nullptr};
     float* ys_{nullptr};
     float* zs_{nullptr};
@@ -628,6 +631,7 @@ struct VectorGroups {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* starts_xs_{nullptr};
     float* starts_ys_{nullptr};
     float* starts_zs_{nullptr};
@@ -803,6 +807,7 @@ struct SingleRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     std::int32_t* values_{nullptr};
     float* positions_xs_{nullptr};
     float* positions_ys_{nullptr};
@@ -1074,6 +1079,7 @@ struct SingleAlignmentRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     std::uint8_t* bytes_{nullptr};
     OddBytes* odd_first_{nullptr};
     OddBytes* odd_second_{nullptr};

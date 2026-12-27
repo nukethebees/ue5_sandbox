@@ -189,6 +189,7 @@ struct EntityHistory {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     std::uint32_t* kills_{nullptr};
     LifeState* life_state_{nullptr};
     SimTick* death_ticks_{nullptr};

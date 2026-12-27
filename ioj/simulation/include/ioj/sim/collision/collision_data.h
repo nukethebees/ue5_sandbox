@@ -316,6 +316,7 @@ struct EntityCellData {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* min_points_xs_{nullptr};
     float* min_points_ys_{nullptr};
     float* min_points_zs_{nullptr};
@@ -487,6 +488,7 @@ struct WorldAabbs {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     float* min_points_xs_{nullptr};
     float* min_points_ys_{nullptr};
     float* min_points_zs_{nullptr};

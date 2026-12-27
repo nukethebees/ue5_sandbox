@@ -201,6 +201,7 @@ struct EntityFrameChanges {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     EntityFrameChangeKind* kinds_{nullptr};
     Vector3f* locations_{nullptr};
     Quaternion4f* rotations_{nullptr};

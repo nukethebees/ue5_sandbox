@@ -154,6 +154,7 @@ struct CompilationModules {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     StringId* module_names_{nullptr};
     TokenSpan* token_spans_{nullptr};
     FormSpan* root_form_spans_{nullptr};

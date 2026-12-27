@@ -116,6 +116,7 @@ struct EntityIdColumns {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     EntityId* entity_ids_{nullptr};
 };
 } // namespace ioj::sim

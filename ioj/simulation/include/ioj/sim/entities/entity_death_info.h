@@ -176,6 +176,7 @@ struct EntityDeathInfo {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     DeathReason* reasons_{nullptr};
     EntityId* victims_{nullptr};
     EntityId* killers_{nullptr};

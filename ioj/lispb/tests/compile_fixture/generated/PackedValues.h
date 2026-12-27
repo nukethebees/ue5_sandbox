@@ -582,6 +582,7 @@ struct PackedRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     NetworkHeader* headers_{nullptr};
     PackedSample* samples_{nullptr};
     StateHeaders* states_{nullptr};

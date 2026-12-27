@@ -141,6 +141,7 @@ struct ChangePointsEvents {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     std::int16_t* deltas_{nullptr};
     Team* teams_{nullptr};
 };

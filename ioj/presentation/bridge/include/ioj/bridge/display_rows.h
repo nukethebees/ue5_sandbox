@@ -142,6 +142,7 @@ struct TeamAgentDisplayRows {
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
+
     sim::Health* healths_{nullptr};
     Team* teams_{nullptr};
 };
