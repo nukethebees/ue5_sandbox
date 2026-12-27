@@ -5,6 +5,7 @@
 
 namespace lispb {
 [[nodiscard]] auto read_forms(Diagnostics& diagnostics,
+                              Strings& strings,
                               Sources const& sources,
                               Tokens& tokens,
                               Forms& forms,

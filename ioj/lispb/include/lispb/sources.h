@@ -39,7 +39,6 @@ class Sources {
     [[nodiscard]] auto span(SourceFileId file, std::uint32_t begin, std::uint32_t end) const
         -> SourceSpan;
     [[nodiscard]] auto location(SourceSpan span) const -> SourceLocation;
-    [[nodiscard]] auto strings() const -> Strings& { return strings_; }
 
     // Invalidate source file IDs and spans while preserving unsaved document overlays.
     void clear();

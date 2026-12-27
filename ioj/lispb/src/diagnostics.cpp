@@ -75,7 +75,7 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
                               ? format_location(sources, location) + ": "
                               : std::string{}};
         messages.push_back(prefix + "error: " + reader.next_message() +
-                           expansions.text(sources, location.expansion));
+                           expansions.text(store_, sources, location.expansion));
 
         if (auto const parent{cause(id)}; parent != DiagnosticId{}) {
             linked[parent.value] = 1;

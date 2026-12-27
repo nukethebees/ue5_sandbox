@@ -13,7 +13,9 @@ class MacroExpansions {
   public:
     [[nodiscard]] auto add(StringId name, SourceSpan invocation, SourceSpan definition)
         -> ExpansionId;
-    [[nodiscard]] auto text(Sources const& sources, ExpansionId expansion) const -> std::string;
+    [[nodiscard]] auto text(Strings const& strings,
+                            Sources const& sources,
+                            ExpansionId expansion) const -> std::string;
     void clear();
 
   private:

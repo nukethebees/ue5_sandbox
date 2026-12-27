@@ -22,6 +22,7 @@ class Compiler {
     auto operator=(Compiler const&) -> Compiler& = delete;
     auto operator=(Compiler&&) -> Compiler& = delete;
 
+    auto strings() -> Strings& { return strings_; }
     auto diagnostics() -> Diagnostics& { return diagnostics_; }
     auto diagnostics() const -> Diagnostics const& { return diagnostics_; }
     auto sources() -> Sources& { return sources_; }

@@ -24,10 +24,10 @@ auto MacroExpansions::add(StringId const name,
     return id;
 }
 
-auto MacroExpansions::text(Sources const& sources, ExpansionId const expansion) const
-    -> std::string {
+auto MacroExpansions::text(Strings const& strings,
+                           Sources const& sources,
+                           ExpansionId const expansion) const -> std::string {
     std::string result;
-    auto const& strings{sources.strings()};
 
     for (auto id{expansion}; id != ExpansionId{}; id = invocations_[id.value].expansion) {
         std::format_to(std::back_inserter(result),

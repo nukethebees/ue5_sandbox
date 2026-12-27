@@ -33,7 +33,8 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
             return err<Result>(diagnostics.add<DiagnosticKind::ExpectedFmtAllFile>({}));
         }
 
-        RETURN_IF_ERROR(format_source_file(diagnostics, compiler.sources(), argv[3]));
+        RETURN_IF_ERROR(
+            format_source_file(diagnostics, compiler.strings(), compiler.sources(), argv[3]));
         return ok<Result>(0);
     }
 

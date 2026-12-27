@@ -40,9 +40,13 @@ namespace {
 
 class Lexer {
   public:
-    Lexer(Diagnostics& diagnostics, Sources const& sources, Tokens& tokens, SourceFileId const file)
+    Lexer(Diagnostics& diagnostics,
+          Strings& strings,
+          Sources const& sources,
+          Tokens& tokens,
+          SourceFileId const file)
         : diagnostics_{diagnostics}
-        , strings_{sources.strings()}
+        , strings_{strings}
         , tokens_{tokens}
         , file_{file}
         , source_{sources.text_id(file)}
@@ -404,9 +408,12 @@ class Lexer {
 
 } // namespace
 
-auto lex(Diagnostics& diagnostics, Sources const& sources, Tokens& tokens, SourceFileId const file)
-    -> ErrorOr<TokenSpan> {
-    return Lexer{diagnostics, sources, tokens, file}.lex();
+auto lex(Diagnostics& diagnostics,
+         Strings& strings,
+         Sources const& sources,
+         Tokens& tokens,
+         SourceFileId const file) -> ErrorOr<TokenSpan> {
+    return Lexer{diagnostics, strings, sources, tokens, file}.lex();
 }
 
 } // namespace lispb

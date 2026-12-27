@@ -47,14 +47,17 @@ struct Document {
     FormSpan root_form_span;
 };
 
-auto parse_document(Diagnostics& diagnostics, Sources& sources, View path, View text)
-    -> ErrorOr<Document> {
+auto parse_document(Diagnostics& diagnostics,
+                    Strings& strings,
+                    Sources& sources,
+                    View path,
+                    View text) -> ErrorOr<Document> {
     using Result = ErrorOr<Document>;
 
     Document doc;
     auto file{sources.add(path, text)};
     ASSIGN_OR_RETURN(doc.root_form_span,
-                     read_forms(diagnostics, sources, doc.tokens, doc.forms, file));
+                     read_forms(diagnostics, strings, sources, doc.tokens, doc.forms, file));
 
     return ok<Result>(std::move(doc));
 }
@@ -71,7 +74,8 @@ auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string
     return read_contents(diagnostics, input, path);
 }
 
-auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config> {
+auto configuration(Diagnostics& diagnostics, Strings& strings, Sources& sources)
+    -> ErrorOr<Config> {
     using Result = ErrorOr<Config>;
 
     Config config;
@@ -90,7 +94,7 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
     RETURN_IF_ERROR(read_result);
 
     auto parse_document_result{
-        parse_document(diagnostics, sources, path.string(), std::move(*read_result))};
+        parse_document(diagnostics, strings, sources, path.string(), std::move(*read_result))};
     RETURN_IF_ERROR(parse_document_result);
     auto& doc{*parse_document_result};
     if (doc.root_form_span.count != 1) {
@@ -399,6 +403,7 @@ class Printer {
 };
 
 auto render(Diagnostics& diagnostics,
+            Strings& strings,
             Sources& sources,
             View path,
             View source,
@@ -410,7 +415,7 @@ auto render(Diagnostics& diagnostics,
             size_t offset = 0) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto parsed{parse_document(diagnostics, sources, path, source)};
+    auto parsed{parse_document(diagnostics, strings, sources, path, source)};
     if (!parsed) {
         if (offset) {
             diagnostics.relocate(
@@ -435,8 +440,12 @@ auto cpp_columns(View text) -> size_t {
     return column;
 }
 
-auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Config config)
-    -> ErrorOr<std::string> {
+auto cpp(Diagnostics& diagnostics,
+         Strings& strings,
+         Sources& sources,
+         View path,
+         View source,
+         Config config) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     std::string result;
@@ -544,6 +553,7 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
                 if (!payload.contains('\n')) {
                     ASSIGN_OR_RETURN(formatted,
                                      render(diagnostics,
+                                            strings,
                                             sources,
                                             path,
                                             payload,
@@ -558,6 +568,7 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
                 if (payload.contains('\n') || formatted.contains('\n') ||
                     start_column + formatted.size() + closing.size() > config.width) {
                     auto render_result2{render(diagnostics,
+                                               strings,
                                                sources,
                                                path,
                                                payload,
@@ -610,11 +621,12 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
 }
 
 auto format_source_file(Diagnostics& diagnostics,
+                        Strings& strings,
                         Sources& sources,
                         std::filesystem::path const& file) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto config_result{configuration(diagnostics, sources)};
+    auto config_result{configuration(diagnostics, strings, sources)};
     RETURN_IF_ERROR(config_result);
     auto const config{*config_result};
 
@@ -640,13 +652,14 @@ auto format_source_file(Diagnostics& diagnostics,
     std::string output;
 
     if (ext == ".lispb") {
-        ASSIGN_OR_RETURN(output,
-                         render(diagnostics, sources, file.string(), source, config, 0, 0, "\n"));
+        ASSIGN_OR_RETURN(
+            output,
+            render(diagnostics, strings, sources, file.string(), source, config, 0, 0, "\n"));
         if (!output.empty()) {
             output += '\n';
         }
     } else {
-        ASSIGN_OR_RETURN(output, cpp(diagnostics, sources, file.string(), source, config));
+        ASSIGN_OR_RETURN(output, cpp(diagnostics, strings, sources, file.string(), source, config));
     }
 
     if (source != output) {

@@ -129,7 +129,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     std::span const token_spans{storage.token_spans(), module_count};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         ASSIGN_OR_RETURN(token_spans[module_index],
-                         lex(diagnostics_, sources_, tokens, SourceFileId{module_index}));
+                         lex(diagnostics_, strings_, sources_, tokens, SourceFileId{module_index}));
     }
 
     Forms forms;
