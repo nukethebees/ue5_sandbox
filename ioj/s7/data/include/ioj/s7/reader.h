@@ -48,49 +48,40 @@ inline void append_errors(AstDiagnostics& destination, AstDiagnostics source) {
                        std::make_move_iterator(source.end()));
 }
 
-class Reader {
-  public:
-    explicit Reader(Ast const& ast, ReadMode mode = ReadMode::Create)
-        : ast_{ast}
-        , mode_{mode} {}
-
-    [[nodiscard]] auto mode() const -> ReadMode { return mode_; }
-
-    [[nodiscard]] auto ast() const -> Ast const& { return ast_; }
-    [[nodiscard]] auto list(NodeIndex node, std::string_view path) const
-        -> ReadResult<std::span<NodeIndex const>>;
-    [[nodiscard]] auto symbol(NodeIndex node, std::string_view path) const
-        -> ReadResult<std::string>;
-    [[nodiscard]] auto number(NodeIndex node, std::string_view path) const -> ReadResult<double>;
-  private:
-    Ast const& ast_;
-    ReadMode mode_;
-};
+[[nodiscard]] auto read_list(Ast const& ast, NodeIndex node, std::string_view path)
+    -> ReadResult<std::span<NodeIndex const>>;
+[[nodiscard]] auto read_symbol(Ast const& ast, NodeIndex node, std::string_view path)
+    -> ReadResult<std::string>;
+[[nodiscard]] auto read_number(Ast const& ast, NodeIndex node, std::string_view path)
+    -> ReadResult<double>;
 
 template <typename T>
 void decode_field(DecodeContext context, T& destination);
 
 template <typename T>
-concept Readable = requires(Reader const& reader, NodeIndex node, std::string_view path) {
-    { TypeReader<T>::read(reader, node, path) } -> std::same_as<ReadResult<T>>;
+concept Readable = requires(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode) {
+    { TypeReader<T>::read(ast, node, path, mode) } -> std::same_as<ReadResult<T>>;
 };
 
 template <typename T>
-[[nodiscard]] auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-    -> ReadResult<T> {
+[[nodiscard]] auto read(Ast const& ast,
+                        NodeIndex const node,
+                        std::string_view const path,
+                        ReadMode mode = ReadMode::Create) -> ReadResult<T> {
     static_assert(Readable<T>,
                   "Missing or incomplete S7 TypeReader specialization for this destination type");
     if constexpr (Readable<T>) {
-        return TypeReader<T>::read(reader, node, path);
+        return TypeReader<T>::read(ast, node, path, mode);
     }
 }
 
 template <std::integral T>
     requires (!std::same_as<T, bool>)
 struct TypeReader<T> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-        -> ReadResult<T> {
-        auto const& ast{reader.ast()};
+    static auto
+        read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode mode)
+            -> ReadResult<T> {
+
         auto const kind{ast.node(node).kind};
         if (kind == NodeKind::Integer || kind == NodeKind::Ratio) {
             auto value{std::int64_t{}};
@@ -107,7 +98,7 @@ struct TypeReader<T> {
             if (auto const converted{try_numeric_cast<T>(value)}) {
                 return *converted;
             }
-        } else if (kind == NodeKind::Real && reader.mode() != ReadMode::Snapshot) {
+        } else if (kind == NodeKind::Real && mode != ReadMode::Snapshot) {
             if (auto const converted{try_numeric_cast<T>(ast.real(node))}) {
                 return *converted;
             }
@@ -119,9 +110,9 @@ struct TypeReader<T> {
 
 template <std::floating_point T>
 struct TypeReader<T> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode)
         -> ReadResult<T> {
-        auto value{reader.number(node, path)};
+        auto value{read_number(ast, node, path)};
         if (!value) {
             return err<ReadResult<T>>(std::move(value.error()));
         }
@@ -141,9 +132,10 @@ template <typename T>
         object.raw_value();
     }
 struct TypeReader<T> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-        -> ReadResult<T> {
-        auto value{s7::read<typename T::value_type>(reader, node, path)};
+    static auto
+        read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode mode)
+            -> ReadResult<T> {
+        auto value{s7::read<typename T::value_type>(ast, node, path, mode)};
         if (!value) {
             return err<ReadResult<T>>(std::move(value.error()));
         }
@@ -157,23 +149,23 @@ struct TypeReader<T> {
 
 template <>
 struct TypeReader<bool> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode)
         -> ReadResult<bool> {
-        if (reader.ast().node(node).kind != NodeKind::Boolean) {
+        if (ast.node(node).kind != NodeKind::Boolean) {
             return read_error(AstErrorCode::InvalidType, path, "Expected a boolean");
         }
-        return reader.ast().boolean(node);
+        return ast.boolean(node);
     }
 };
 
 template <>
 struct TypeReader<std::string> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode)
         -> ReadResult<std::string> {
-        if (reader.ast().node(node).kind != NodeKind::String) {
+        if (ast.node(node).kind != NodeKind::String) {
             return read_error(AstErrorCode::InvalidType, path, "Expected a string");
         }
-        return ok<ReadResult<std::string>>(reader.ast().text(node));
+        return ok<ReadResult<std::string>>(ast.text(node));
     }
 };
 
@@ -185,9 +177,9 @@ concept SerializedEnum = std::is_enum_v<T> && requires(T value) {
 
 template <SerializedEnum T>
 struct TypeReader<T> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode)
         -> ReadResult<T> {
-        auto name{reader.symbol(node, path)};
+        auto name{read_symbol(ast, node, path)};
         if (!name) {
             return err<ReadResult<T>>(std::move(name.error()));
         }
@@ -203,9 +195,10 @@ struct TypeReader<T> {
 
 template <typename T, ConstrainedValuePolicy Policy>
 struct TypeReader<ConstrainedValue<T, Policy>> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-        -> ReadResult<ConstrainedValue<T, Policy>> {
-        auto value{s7::read<T>(reader, node, path)};
+    static auto
+        read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode mode)
+            -> ReadResult<ConstrainedValue<T, Policy>> {
+        auto value{s7::read<T>(ast, node, path, mode)};
         if (!value) {
             return err<ReadResult<ConstrainedValue<T, Policy>>>(std::move(value.error()));
         }
@@ -221,11 +214,10 @@ struct TypeReader<ConstrainedValue<T, Policy>> {
 };
 
 template <typename T, typename ReadElement>
-auto read_vector(Reader const& reader,
-                 NodeIndex node,
-                 std::string_view path,
-                 ReadElement read_element) -> ReadResult<std::vector<T>> {
-    auto children{reader.list(node, path)};
+auto read_vector(
+    Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode, ReadElement read_element)
+    -> ReadResult<std::vector<T>> {
+    auto children{read_list(ast, node, path)};
     if (!children) {
         return err<ReadResult<std::vector<T>>>(std::move(children.error()));
     }
@@ -234,7 +226,7 @@ auto read_vector(Reader const& reader,
     auto const count{children->size()};
     result.reserve(count);
     for (std::size_t i{}; i < count; ++i) {
-        auto value{read_element(reader, (*children)[i], std::format("{}[{}]", path, i))};
+        auto value{read_element(ast, (*children)[i], std::format("{}[{}]", path, i), mode)};
         if (value) {
             result.push_back(std::move(*value));
         } else {
@@ -249,25 +241,27 @@ auto read_vector(Reader const& reader,
 
 template <typename T>
 struct TypeReader<std::vector<T>> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<std::vector<T>> {
-        return read_vector<T>(reader, node, path, s7::read<T>);
+        return read_vector<T>(ast, node, path, mode, s7::read<T>);
     }
 };
 
 template <typename T, std::size_t N>
 struct TypeReader<std::array<T, N>> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-        -> ReadResult<std::array<T, N>> {
-        auto children{reader.list(node, path)};
+    static auto
+        read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode mode)
+            -> ReadResult<std::array<T, N>> {
+        auto children{read_list(ast, node, path)};
         if (!children) {
             return err<ReadResult<std::array<T, N>>>(std::move(children.error()));
         }
-        return elements(reader, *children, path);
+        return elements(ast, *children, path, mode);
     }
-    static auto elements(Reader const& reader,
+    static auto elements(Ast const& ast,
                          std::span<NodeIndex const> children,
-                         std::string_view path) -> ReadResult<std::array<T, N>> {
+                         std::string_view path,
+                         ReadMode mode) -> ReadResult<std::array<T, N>> {
         if (children.size() != N) {
             return read_error(
                 AstErrorCode::InvalidType, path, std::format("Expected {} elements", N));
@@ -275,7 +269,7 @@ struct TypeReader<std::array<T, N>> {
         std::array<std::optional<T>, N> values;
         AstDiagnostics errors;
         for (std::size_t i{}; i < N; ++i) {
-            auto value{s7::read<T>(reader, children[i], std::format("{}[{}]", path, i))};
+            auto value{s7::read<T>(ast, children[i], std::format("{}[{}]", path, i), mode)};
             if (value) {
                 values[i] = std::move(*value);
             } else {
@@ -292,13 +286,13 @@ struct TypeReader<std::array<T, N>> {
 
 template <typename T>
 struct TypeReader<std::optional<T>> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-        -> ReadResult<std::optional<T>> {
-        if (reader.ast().node(node).kind == NodeKind::Keyword &&
-            reader.ast().text(node) == "none") {
+    static auto
+        read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode mode)
+            -> ReadResult<std::optional<T>> {
+        if (ast.node(node).kind == NodeKind::Keyword && ast.text(node) == "none") {
             return ok<ReadResult<std::optional<T>>>();
         }
-        auto value{s7::read<T>(reader, node, path)};
+        auto value{s7::read<T>(ast, node, path, mode)};
         if (!value) {
             return err<ReadResult<std::optional<T>>>(std::move(value.error()));
         }
@@ -308,28 +302,28 @@ struct TypeReader<std::optional<T>> {
 
 template <typename T, std::size_t N>
 struct TypeReader<Vector<T, N>> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
-        -> ReadResult<Vector<T, N>> {
-        if (reader.ast().node(node).kind != NodeKind::Vector) {
+    static auto
+        read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode mode)
+            -> ReadResult<Vector<T, N>> {
+        if (ast.node(node).kind != NodeKind::Vector) {
             return read_error(AstErrorCode::InvalidType,
                               path,
                               std::format("Expected a numeric vector with {} components", N));
         }
-        return TypeReader<std::array<T, N>>::elements(reader, reader.ast().children(node), path)
+        return TypeReader<std::array<T, N>>::elements(ast, ast.children(node), path, mode)
             .transform([](auto values) { return Vector<T, N>{values}; });
     }
 };
 
 template <>
 struct TypeReader<Rotator3d> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<Rotator3d> {
-        if (reader.ast().node(node).kind != NodeKind::Vector) {
+        if (ast.node(node).kind != NodeKind::Vector) {
             return read_error(
                 AstErrorCode::InvalidType, path, "Expected a numeric vector with 3 components");
         }
-        return TypeReader<std::array<double, 3>>::elements(
-                   reader, reader.ast().children(node), path)
+        return TypeReader<std::array<double, 3>>::elements(ast, ast.children(node), path, mode)
             .transform(
                 [](auto const& angles) { return Rotator3d{angles[0], angles[1], angles[2]}; });
     }
@@ -337,7 +331,7 @@ struct TypeReader<Rotator3d> {
 
 template <typename T>
 void read_field(DecodeContext context, std::optional<T>& destination) {
-    auto value{read<T>(context.reader, context.node, context.path)};
+    auto value{read<T>(context.ast, context.node, context.path, context.mode)};
     if (value) {
         destination.emplace(std::move(*value));
     } else {
@@ -350,7 +344,7 @@ void decode_field(DecodeContext context, T& destination) {
     if constexpr (requires { TypeReader<T>::decode(context, destination); }) {
         TypeReader<T>::decode(context, destination);
     } else {
-        auto value{read<T>(context.reader, context.node, context.path)};
+        auto value{read<T>(context.ast, context.node, context.path, context.mode)};
         if (value) {
             destination = std::move(*value);
         } else {
@@ -359,9 +353,9 @@ void decode_field(DecodeContext context, T& destination) {
     }
 }
 
-inline auto tagged_record(Reader const& reader, NodeIndex node, std::string_view path)
+inline auto tagged_record(Ast const& ast, NodeIndex node, std::string_view path)
     -> ReadResult<std::span<NodeIndex const>> {
-    auto const& ast{reader.ast()};
+
     if (ast.node(node).kind == NodeKind::Vector) {
         auto const slots{ast.children(node)};
         if (!slots.empty() && ast.node(slots.front()).kind == NodeKind::Keyword) {
@@ -371,16 +365,16 @@ inline auto tagged_record(Reader const& reader, NodeIndex node, std::string_view
     return read_error(AstErrorCode::ExpectedRecord, path, "Expected a tagged record vector");
 }
 
-inline auto record_slots(Reader const& reader,
+inline auto record_slots(Ast const& ast,
                          NodeIndex node,
                          std::string_view tag,
                          std::string_view path,
                          std::size_t count) -> ReadResult<std::span<NodeIndex const>> {
-    auto values{tagged_record(reader, node, path)};
+    auto values{tagged_record(ast, node, path)};
     if (!values) {
         return values;
     }
-    auto const& ast{reader.ast()};
+
     if (ast.text(values->front()) != tag) {
         return read_error(AstErrorCode::ExpectedRecord, path, std::format("Expected '{}'", tag));
     }

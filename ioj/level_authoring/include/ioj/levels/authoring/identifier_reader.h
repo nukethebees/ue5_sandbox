@@ -7,9 +7,9 @@
 namespace ioj::s7 {
 template <levels::Identifier Id>
 struct TypeReader<Id> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode)
         -> ReadResult<Id> {
-        auto value{reader.symbol(node, path)};
+        auto value{read_symbol(ast, node, path)};
         if (!value) {
             return ioj::err<ReadResult<Id>>(std::move(value.error()));
         }

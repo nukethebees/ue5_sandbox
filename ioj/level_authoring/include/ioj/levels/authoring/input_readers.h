@@ -27,7 +27,8 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<RawNode> {
-    static auto read(Reader const&, NodeIndex node, std::string_view) -> ReadResult<RawNode> {
+    static auto read(Ast const&, NodeIndex node, std::string_view, ReadMode)
+        -> ReadResult<RawNode> {
         return ioj::ok<ReadResult<RawNode>>(node);
     }
 };
@@ -35,15 +36,15 @@ struct TypeReader<RawNode> {
 // Capture per-entry failures so catalogs retain successfully decoded siblings.
 template <typename T>
 struct TypeReader<ReadResult<T>> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<ReadResult<T>> {
-        return ioj::ok<ReadResult<ReadResult<T>>>(s7::read<T>(reader, node, path));
+        return ioj::ok<ReadResult<ReadResult<T>>>(s7::read<T>(ast, node, path, mode));
     }
 };
 
 template <>
 struct TypeReader<levels::LogicDefinition> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<levels::LogicDefinition>;
 };
 

@@ -10,9 +10,9 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<presentation::SparkScalarRange> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<presentation::SparkScalarRange> {
-        auto endpoints{s7::read<presentation::SparkRangeEndpoints>(reader, node, path)};
+        auto endpoints{s7::read<presentation::SparkRangeEndpoints>(ast, node, path, mode)};
         if (!endpoints) {
             return std::unexpected{std::move(endpoints.error())};
         }

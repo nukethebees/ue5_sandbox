@@ -5,7 +5,6 @@
 
 namespace ioj::levels::authoring {
 auto parse_settings(s7::Ast const& ast, s7::NodeIndex root) -> SettingsReadResult {
-    s7::Reader const reader{ast};
-    return s7::read<settings::Settings>(reader, root, "").transform_error(detail::diagnostics);
+    return s7::read<settings::Settings>(ast, root, "").transform_error(detail::diagnostics);
 }
 }

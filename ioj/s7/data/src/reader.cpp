@@ -1,30 +1,31 @@
 #include <ioj/s7/reader.h>
 
 namespace ioj::s7 {
-auto Reader::list(NodeIndex const node, std::string_view const path) const
+auto read_list(Ast const& ast, NodeIndex const node, std::string_view const path)
     -> ReadResult<std::span<NodeIndex const>> {
-    if (ast_.node(node).kind != NodeKind::List) {
+    if (ast.node(node).kind != NodeKind::List) {
         return read_error(AstErrorCode::InvalidType, path, "Expected a list");
     }
-    return ast_.children(node);
+    return ast.children(node);
 }
-auto Reader::symbol(NodeIndex const node, std::string_view const path) const
+auto read_symbol(Ast const& ast, NodeIndex const node, std::string_view const path)
     -> ReadResult<std::string> {
-    if (ast_.node(node).kind != NodeKind::Symbol) {
+    if (ast.node(node).kind != NodeKind::Symbol) {
         return read_error(AstErrorCode::InvalidType, path, "Expected a symbol");
     }
-    std::string result{ast_.text(node)};
+    std::string result{ast.text(node)};
     std::ranges::transform(result, result.begin(), ioj::tolower);
     return result;
 }
-auto Reader::number(NodeIndex const node, std::string_view const path) const -> ReadResult<double> {
-    switch (ast_.node(node).kind) {
+auto read_number(Ast const& ast, NodeIndex const node, std::string_view const path)
+    -> ReadResult<double> {
+    switch (ast.node(node).kind) {
         case NodeKind::Integer:
-            return static_cast<double>(ast_.integer(node));
+            return static_cast<double>(ast.integer(node));
         case NodeKind::Real:
-            return ast_.real(node);
+            return ast.real(node);
         case NodeKind::Ratio: {
-            auto const ratio{ast_.ratio(node)};
+            auto const ratio{ast.ratio(node)};
             if (ratio.denominator > 0) {
                 return static_cast<double>(ratio.numerator) /
                        static_cast<double>(ratio.denominator);

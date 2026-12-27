@@ -7,9 +7,9 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<Frequency> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<Frequency> {
-        auto value{s7::read<double>(reader, node, path)};
+        auto value{s7::read<double>(ast, node, path, mode)};
         if (!value) {
             return ioj::err<ReadResult<Frequency>>(std::move(value.error()));
         }

@@ -7,7 +7,7 @@
 namespace ioj::levels::authoring {
 auto read_level_input(s7::Ast const& ast, s7::NodeIndex root, std::string_view const path)
     -> s7::ReadResult<LevelInput> {
-    return s7::read<LevelInput>(s7::Reader{ast}, root, path);
+    return s7::read<LevelInput>(ast, root, path);
 }
 
 auto parse_level(s7::Ast const& ast, s7::NodeIndex root, std::string_view const path)

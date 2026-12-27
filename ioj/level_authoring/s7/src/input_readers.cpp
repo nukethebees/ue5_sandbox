@@ -19,27 +19,29 @@ inline constexpr std::type_identity<T> type_c{};
 struct PayloadReader {
     template <typename Payload>
     auto operator()(std::type_identity<Payload>) const {
-        return s7::read<Payload>(reader, node, path).transform([this](Payload value) {
+        return s7::read<Payload>(ast, node, path, mode).transform([this](Payload value) {
             return store.add(std::move(value));
         });
     }
 
     LogicPayloadStore& store;
-    Reader const& reader;
+    Ast const& ast;
     NodeIndex node;
     std::string_view path;
+    ReadMode mode;
 };
 }
 
 static auto read_expression(LogicPayloadStore& store,
-                            Reader const& reader,
+                            Ast const& ast,
                             NodeIndex node,
-                            std::string_view path) -> ReadResult<ExpressionRef> {
-    auto values{tagged_record(reader, node, path)};
+                            std::string_view path,
+                            ReadMode mode) -> ReadResult<ExpressionRef> {
+    auto values{tagged_record(ast, node, path)};
     if (!values) {
         return ioj::err<ReadResult<ExpressionRef>>(std::move(values.error()));
     }
-    auto const& ast{reader.ast()};
+
     auto type{try_parse_serialized_expr_kind(ast.text(values->front()))};
     if (!type) {
         return read_error(AstErrorCode::UnknownSymbol, path, "Unknown expression constructor");
@@ -49,8 +51,8 @@ static auto read_expression(LogicPayloadStore& store,
             return read_error(
                 AstErrorCode::InvalidType, path, "Expected an expression with a list of children");
         }
-        auto children{
-            s7::read<std::vector<ExprIndex>>(reader, (*values)[1], field_path(path, "children"))};
+        auto children{s7::read<std::vector<ExprIndex>>(
+            ast, (*values)[1], field_path(path, "children"), mode)};
         if (!children) {
             return ioj::err<ReadResult<ExpressionRef>>(std::move(children.error()));
         }
@@ -70,7 +72,7 @@ static auto read_expression(LogicPayloadStore& store,
                 std::unreachable();
         }
     }
-    PayloadReader const read{store, reader, node, path};
+    PayloadReader const read{store, ast, node, path, mode};
     switch (*type) {
         case ExprKind::EntityDestroyed:
             return read(type_c<EntityDestroyedExpr>);
@@ -89,19 +91,20 @@ static auto read_expression(LogicPayloadStore& store,
     }
 }
 static auto read_effect(LogicPayloadStore& store,
-                        Reader const& reader,
+                        Ast const& ast,
                         NodeIndex node,
-                        std::string_view path) -> ReadResult<EffectRef> {
-    auto values{tagged_record(reader, node, path)};
+                        std::string_view path,
+                        ReadMode mode) -> ReadResult<EffectRef> {
+    auto values{tagged_record(ast, node, path)};
     if (!values) {
         return ioj::err<ReadResult<EffectRef>>(std::move(values.error()));
     }
-    auto const& ast{reader.ast()};
+
     auto type{try_parse_serialized_effect_kind(ast.text(values->front()))};
     if (!type) {
         return read_error(AstErrorCode::UnknownSymbol, path, "Unknown effect");
     }
-    PayloadReader const read{store, reader, node, path};
+    PayloadReader const read{store, ast, node, path, mode};
     switch (*type) {
         case EffectKind::Win:
             return read(type_c<WinEffect>);
@@ -118,29 +121,32 @@ static auto read_effect(LogicPayloadStore& store,
 }
 
 static auto read_effects(LogicPayloadStore& store,
-                         Reader const& reader,
+                         Ast const& ast,
                          NodeIndex node,
-                         std::string_view path) -> ReadResult<std::vector<EffectRef>> {
+                         std::string_view path,
+                         ReadMode mode) -> ReadResult<std::vector<EffectRef>> {
     return s7::read_vector<EffectRef>(
-        reader,
+        ast,
         node,
         path,
-        [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
-            return read_effect(store, source, child, child_path);
+        mode,
+        [&store](
+            Ast const& source, NodeIndex child, std::string_view child_path, ReadMode child_mode) {
+            return read_effect(store, source, child, child_path, child_mode);
         });
 }
 
 template <>
 struct TypeReader<SpawnGroupDefinition> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<SpawnGroupDefinition> {
-        auto fields{s7::read<std::array<RawNode, 2>>(reader, node, path)};
+        auto fields{s7::read<std::array<RawNode, 2>>(ast, node, path, mode)};
         if (!fields) {
             return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(fields.error()));
         }
-        auto name{reader.symbol((*fields)[0].index, field_path(path, "name"))};
+        auto name{read_symbol(ast, (*fields)[0].index, field_path(path, "name"))};
         auto entities{s7::read<std::vector<EntityId>>(
-            reader, (*fields)[1].index, field_path(path, "entities"))};
+            ast, (*fields)[1].index, field_path(path, "entities"), mode)};
         if (!name) {
             return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(name.error()));
         }
@@ -150,15 +156,17 @@ struct TypeReader<SpawnGroupDefinition> {
         return ioj::ok<ReadResult<SpawnGroupDefinition>>(std::move(*name), std::move(*entities));
     }
 };
-static auto
-    read_rule(LogicPayloadStore& store, Reader const& reader, NodeIndex node, std::string_view path)
-        -> ReadResult<EventRule> {
-    auto fields{s7::read<std::array<RawNode, 2>>(reader, node, path)};
+static auto read_rule(LogicPayloadStore& store,
+                      Ast const& ast,
+                      NodeIndex node,
+                      std::string_view path,
+                      ReadMode mode) -> ReadResult<EventRule> {
+    auto fields{s7::read<std::array<RawNode, 2>>(ast, node, path, mode)};
     if (!fields) {
         return ioj::err<ReadResult<EventRule>>(std::move(fields.error()));
     }
-    auto when{s7::read<ExprIndex>(reader, (*fields)[0].index, field_path(path, "when"))};
-    auto effects{read_effects(store, reader, (*fields)[1].index, field_path(path, "effects"))};
+    auto when{s7::read<ExprIndex>(ast, (*fields)[0].index, field_path(path, "when"), mode)};
+    auto effects{read_effects(store, ast, (*fields)[1].index, field_path(path, "effects"), mode)};
     if (!when) {
         return ioj::err<ReadResult<EventRule>>(std::move(when.error()));
     }
@@ -170,14 +178,14 @@ static auto
 
 template <>
 struct TypeReader<LatchDefinition> {
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<LatchDefinition> {
-        auto fields{s7::read<std::array<RawNode, 2>>(reader, node, path)};
+        auto fields{s7::read<std::array<RawNode, 2>>(ast, node, path, mode)};
         if (!fields) {
             return ioj::err<ReadResult<LatchDefinition>>(std::move(fields.error()));
         }
-        auto when{s7::read<ExprIndex>(reader, (*fields)[0].index, field_path(path, "when"))};
-        auto value{s7::read<ExprIndex>(reader, (*fields)[1].index, field_path(path, "value"))};
+        auto when{s7::read<ExprIndex>(ast, (*fields)[0].index, field_path(path, "when"), mode)};
+        auto value{s7::read<ExprIndex>(ast, (*fields)[1].index, field_path(path, "value"), mode)};
         if (!when) {
             return ioj::err<ReadResult<LatchDefinition>>(std::move(when.error()));
         }
@@ -187,59 +195,64 @@ struct TypeReader<LatchDefinition> {
         return ioj::ok<ReadResult<LatchDefinition>>(*when, *value);
     }
 };
-auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
+auto TypeReader<levels::LogicDefinition>::read(Ast const& ast,
                                                NodeIndex node,
-                                               std::string_view path)
+                                               std::string_view path,
+                                               ReadMode mode)
     -> ReadResult<levels::LogicDefinition> {
     using namespace levels;
     auto const propagate_error = [](auto& result) {
         return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(result.error()));
     };
 
-    auto args{record_slots(reader, node, "logic", path, 6)};
+    auto args{record_slots(ast, node, "logic", path, 6)};
     if (!args) {
         return propagate_error(args);
     }
     LogicPayloadStore store;
     auto expressions{s7::read_vector<ExpressionRef>(
-        reader,
+        ast,
         (*args)[0],
         field_path(path, "expressions"),
-        [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
-            return read_expression(store, source, child, child_path);
+        mode,
+        [&store](
+            Ast const& source, NodeIndex child, std::string_view child_path, ReadMode child_mode) {
+            return read_expression(store, source, child, child_path, child_mode);
         })};
     if (!expressions) {
         return propagate_error(expressions);
     }
 
     auto latches{
-        s7::read<std::vector<LatchDefinition>>(reader, (*args)[1], field_path(path, "latches"))};
+        s7::read<std::vector<LatchDefinition>>(ast, (*args)[1], field_path(path, "latches"), mode)};
     if (!latches) {
         return propagate_error(latches);
     }
 
-    auto timers{s7::read<std::uint32_t>(reader, (*args)[2], field_path(path, "timer-count"))};
+    auto timers{s7::read<std::uint32_t>(ast, (*args)[2], field_path(path, "timer-count"), mode)};
     if (!timers) {
         return propagate_error(timers);
     }
 
     auto groups{s7::read<std::vector<SpawnGroupDefinition>>(
-        reader, (*args)[3], field_path(path, "spawn-groups"))};
+        ast, (*args)[3], field_path(path, "spawn-groups"), mode)};
     if (!groups) {
         return propagate_error(groups);
     }
 
-    auto initial{read_effects(store, reader, (*args)[4], field_path(path, "initial-effects"))};
+    auto initial{read_effects(store, ast, (*args)[4], field_path(path, "initial-effects"), mode)};
     if (!initial) {
         return propagate_error(initial);
     }
 
     auto rules{s7::read_vector<EventRule>(
-        reader,
+        ast,
         (*args)[5],
         field_path(path, "rules"),
-        [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
-            return read_rule(store, source, child, child_path);
+        mode,
+        [&store](
+            Ast const& source, NodeIndex child, std::string_view child_path, ReadMode child_mode) {
+            return read_rule(store, source, child, child_path, child_mode);
         })};
     if (!rules) {
         return propagate_error(rules);

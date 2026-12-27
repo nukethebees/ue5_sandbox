@@ -41,7 +41,7 @@ auto read_config(s7::S7Sources& sources,
         return err<ConfigResult>(format_diagnostics(ast.error()));
     }
 
-    auto result{s7::read<T>(s7::Reader{*ast}, ast->root, export_name)};
+    auto result{s7::read<T>(*ast, ast->root, export_name)};
     if (!result) {
         return err<ConfigResult>(
             std::format("{}: {}",

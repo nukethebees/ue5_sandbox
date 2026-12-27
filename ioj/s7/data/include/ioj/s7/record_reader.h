@@ -19,7 +19,7 @@ void decode_record(DecodeContext context, Visit visit) {
     using Schema = RecordSchema<T>;
     constexpr auto& names{Schema::field_names};
     auto arguments{
-        record_slots(context.reader, context.node, Schema::tag, context.path, names.size())};
+        record_slots(context.ast, context.node, Schema::tag, context.path, names.size())};
     if (!arguments) {
         append_errors(context.errors, std::move(arguments.error()));
         return;
@@ -30,7 +30,7 @@ void decode_record(DecodeContext context, Visit visit) {
 
         auto const path{field_path(context.path, names[index])};
         visit.template operator()<index>(
-            DecodeContext{context.reader, (*arguments)[index], path, context.mode, context.errors});
+            DecodeContext{context.ast, (*arguments)[index], path, context.mode, context.errors});
     }
 }
 
@@ -64,9 +64,10 @@ struct RecordReader {
         });
     }
 
-    static auto read(Reader const& reader, NodeIndex node, std::string_view path) -> ReadResult<T> {
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
+        -> ReadResult<T> {
         AstDiagnostics errors;
-        DecodeContext const context{reader, node, path, reader.mode(), errors};
+        DecodeContext const context{ast, node, path, mode, errors};
         if constexpr (std::default_initializable<T>) {
             T value{};
             decode_field(context, value);

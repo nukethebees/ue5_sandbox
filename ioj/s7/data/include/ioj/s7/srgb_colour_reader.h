@@ -13,15 +13,15 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<SrgbColour> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Ast const& ast, NodeIndex const node, std::string_view const path, ReadMode)
         -> ReadResult<SrgbColour> {
-        auto arguments{record_slots(reader, node, "colour", path, 1)};
+        auto arguments{record_slots(ast, node, "colour", path, 1)};
         if (!arguments) {
             return err<ReadResult<SrgbColour>>(std::move(arguments.error()));
         }
 
         auto const value{arguments->front()};
-        auto const& ast{reader.ast()};
+
         if (ast.node(value).kind != NodeKind::String) {
             return read_error(
                 AstErrorCode::InvalidType, path, "Expected a hexadecimal colour string");

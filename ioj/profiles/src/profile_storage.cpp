@@ -244,7 +244,7 @@ auto read_generation(std::filesystem::path const& script_root,
     if (!ast) {
         return failure(path, data_error(ast.error()));
     }
-    auto value{s7::read<T>(s7::Reader{*ast, s7::ReadMode::Snapshot}, ast->root, "$")};
+    auto value{s7::read<T>(*ast, ast->root, "$", s7::ReadMode::Snapshot)};
     if (!value) {
         return failure(path, data_error(value.error()));
     }

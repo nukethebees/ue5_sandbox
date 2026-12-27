@@ -68,7 +68,7 @@ auto DefinitionReader::read_root_file(s7::S7Sources& sources,
                                ioj::path_to_utf8(full_path.filename()),
                                "catalog")
                    .and_then([](s7::Ast const& ast) {
-                       return s7::read<CatalogInput>(s7::Reader{ast}, ast.root, "catalog");
+                       return s7::read<CatalogInput>(ast, ast.root, "catalog");
                    })};
     if (!paths) {
         return with_source_path(

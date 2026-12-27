@@ -25,7 +25,7 @@ void read_record_field(DecodeContext context, T& destination) {
     if constexpr (requires { TypeReader<Record>::allows_none; }) {
         constexpr auto& fields{TypeReader<Record>::allows_none};
         if constexpr (std::ranges::find(fields, Index) != std::end(fields)) {
-            auto const& ast{context.reader.ast()};
+            auto const& ast{context.ast};
             if (ast.node(context.node).kind == NodeKind::Keyword &&
                 ast.text(context.node) == "none") {
                 if constexpr (Construct) {
