@@ -34,7 +34,7 @@ auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData 
     data.collision.grid_spec = fixture.data.collision.grid_spec;
     return data;
 }
-auto make_player_spawn(SimulationFixture const& fixture, Transform3f transform)
+auto make_player_spawn(SimulationFixture const& fixture, RigidTransform3f transform)
     -> player::PlayerSpawnData {
     auto player{fixture.player};
     player.transform = transform;

@@ -2,7 +2,9 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/vector_value_math.h>
 
+#include <numbers>
 #include <optional>
 
 namespace ioj::sim::tests {
@@ -51,7 +53,10 @@ TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
 TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     auto const fixture{make_fixture()};
     SimulationScenario data{make_simulation_data(fixture)};
-    auto player{make_player_spawn(fixture)};
+    constexpr auto sqrt_half{std::numbers::sqrt2_v<float> / 2.f};
+    auto player{make_player_spawn(fixture, {{0.f, 0.f, sqrt_half, sqrt_half}, {10.f, 20.f, 30.f}})};
+    player.body_transform = {{sqrt_half, 0.f, 0.f, sqrt_half}, {1.f, 0.f, 0.f}};
+    player.middle_socket = {{}, {0.f, 1.f, 0.f}};
     player.team = Team::Blue;
     player.health = {Health{37}, Health{100}};
     add_player_spawn(data, player);
@@ -65,7 +70,11 @@ TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     ASSERT_TRUE(hud.player_data());
     EXPECT_EQ(hud.player_data()->health.health.value(), 37);
     EXPECT_EQ(hud.player_data()->health.max_health.value(), 100);
-    EXPECT_EQ(hud.player_data()->aim_socket, initial.player->middle_socket);
+
+    auto const& aim_socket{hud.player_data()->aim_socket};
+    EXPECT_EQ(aim_socket, initial.player->middle_socket);
+    EXPECT_TRUE(almost_equal(aim_socket.location, Vector3f{10.f, 21.f, 31.f}, 1.e-5f));
+    EXPECT_TRUE(almost_equal(aim_socket.forward(), Vector3f{0.f, 1.f, 0.f}, 1.e-5f));
 }
 
 }

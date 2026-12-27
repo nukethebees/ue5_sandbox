@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/levels/level_definition_components.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/sim/levels/level_sim.h>
 
 namespace ioj::sim::tests {
@@ -19,7 +20,7 @@ struct SimulationScenario {
 };
 auto make_fixture() -> SimulationFixture;
 auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData;
-auto make_player_spawn(SimulationFixture const& fixture, Transform3f transform = {})
+auto make_player_spawn(SimulationFixture const& fixture, RigidTransform3f transform = {})
     -> player::PlayerSpawnData;
 auto add_player_spawn(SimulationScenario& data, player::PlayerSpawnData spawn) -> std::uint32_t;
 auto add_capital_spawn(SimulationScenario& data,
