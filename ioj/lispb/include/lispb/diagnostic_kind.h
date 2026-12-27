@@ -106,108 +106,106 @@ enum class DiagnosticKind : std::uint8_t {
     UnterminatedRawString = 91,
     MissingOrUnsupportedInput = 92,
     UnknownLogicalTypeReference = 93,
-    CyclicNestedSoa = 94,
-    IllegalByValueAggregateCycle = 95,
-    ConflictingScalarDescriptionsForCppType = 96,
-    MustNotBeEmpty = 97,
-    ModuleHeaderMustNotBeEmpty = 98,
-    UnsupportedTypeDefault = 99,
-    IncompatibleScalarInitializer = 100,
-    RequiresABooleanInitializer = 101,
-    RequiresAnIntegerInitializer = 102,
-    IntegerInitializerIsOutOfRange = 103,
-    RequiresANumericInitializer = 104,
-    InitializerExceedsFloatRange = 105,
-    HasAnInvalidOrDuplicateHelper = 106,
-    EnumFormatterRequiresTheToStringHelper = 107,
-    MustHaveValues = 108,
-    EnumCyclingRequiresRealValuesWithKnownUniqueCodes = 109,
-    EnumStringConversionsRequireKnownUniqueCodes = 110,
-    AliasesWithTheSameNumericValueMustHaveIdenticalGroups = 111,
-    IsUnknown = 112,
-    HasAGapInItsNumericValues = 113,
-    IndexMustBeAnEnumWithEnumArrayTrue = 114,
-    CannotContainAnotherEnumArray = 115,
-    GeneratedMemberNamesConflictsWithMemberName = 116,
-    EnumAccessorRequiresADeclaredEnum = 117,
-    TaggedUnionNeedsUniqueNonnegativeNumericTagCodes = 118,
-    MinimumExceedsMaximum = 119,
-    UnsignedDomainContainsANegativeValue = 120,
-    IsNegativeInAnUnsignedDomain = 121,
-    DomainDoesNotFitTheSupported164BitRange = 122,
-    TableMustHaveColumns = 123,
-    SingleAllocationLeafWouldGenerateReservedIdentifiers = 124,
-    SingleAllocationFlattenedLeafNameCollision = 125,
-    DuplicateBinding = 126,
-    CyclicDefinition = 127,
-    UnboundSymbol = 128,
-    ExpectedNumberGot = 129,
-    MustBeTrueOrFalse = 130,
-    IsOutOfRange = 131,
-    PropertyRequiresAValue = 132,
-    DuplicateProperty = 133,
-    UnknownProperty = 134,
-    UnexpectedNestedDeclaration = 135,
-    MustBeTextOrASymbol = 136,
-    UnknownAction = 137,
-    UnknownLispbModule = 138,
-    CannotLoadModule = 139,
-    EnumDomainOverflow = 140,
-    ExpectedIntegerGotFloat64 = 141,
-    ExpectedIntegerGotFloat32 = 142,
-    MustBeInTheRangeGot = 143,
-    IncompatibleOperand = 144,
-    HasDuplicateCodeValue = 145,
-    InvalidExport = 146,
-    InvalidMappedAlignment = 147,
-    UnsupportedPhysicalLayout = 148,
-    InvalidTableLayout = 149,
-    DuplicateExport = 150,
-    TaggedUnionPayloadHasNoFixedWidthEncoding = 151,
-    ModuleDoesNotDefine = 152,
-    CannotLaunchClangFormat = 153,
-    CannotWriteTemporaryClangFormatInput = 154,
-    CannotWriteTemporaryClangFormatFileList = 155,
-    CannotReadFormattedGeneratedOutput = 156,
-    CannotResolveGeneratedOutputRoot = 157,
-    CannotResolveGeneratedOutputDirectory = 158,
-    CannotInspectGeneratedOutputPath = 159,
-    CannotReplaceGeneratedFile = 160,
-    CannotWriteGeneratedFile = 161,
-    FailedWhileWritingGeneratedFile = 162,
-    RecordHasAmbiguousField = 163,
-    UnknownConstructorMember = 164,
-    OmittedMemberRequiresInitializer = 165,
-    CannotOpen = 166,
-    CannotWrite = 167,
-    MissingCppOwner = 168,
-    CollidesWithGeneratedApi = 169,
-    MustBeACppIdentifier = 170,
-    MustNotBeAReservedCppIdentifier = 171,
-    MustBeAQualifiedCppIdentifier = 172,
-    ContainsDuplicateName = 173,
-    ValueRequiresASerializedName = 174,
-    UnknownAccessorEnumerator = 175,
-    DuplicateEnumAccessorKey = 176,
-    HasDuplicateCode = 177,
-    GeneratedCppNameCollisionInModule = 178,
-    MustBeAnIntegerGot = 179,
-    UnknownKeyword = 180,
-    UnterminatedRawLiteralExpected = 181,
-    CannotOpenLispbSource = 182,
-    CannotResolvePath = 183,
-    CannotCreateDirectory = 184,
-    CannotRemoveFile = 185,
-    CannotInspectPath = 186,
-    CannotReadFile = 187,
-    ImplicitEnumeratorOverflow = 188,
-    EnumArrayEnumValueMustHaveTheZeroBasedContiguous = 189,
-    InsufficientEnumBitWidth = 190,
-    BitWidthIsSmallerThanTheRequiredBits = 191,
-    RequiresANonnegativeIntegerGot = 192,
-    MacroExpectsArguments = 193,
-    ForListExpectsARowWithFields = 194,
-    IntegerMultiplicationOverflow = 195,
+    ConflictingScalarDescriptionsForCppType = 94,
+    MustNotBeEmpty = 95,
+    ModuleHeaderMustNotBeEmpty = 96,
+    UnsupportedTypeDefault = 97,
+    IncompatibleScalarInitializer = 98,
+    RequiresABooleanInitializer = 99,
+    RequiresAnIntegerInitializer = 100,
+    IntegerInitializerIsOutOfRange = 101,
+    RequiresANumericInitializer = 102,
+    InitializerExceedsFloatRange = 103,
+    HasAnInvalidOrDuplicateHelper = 104,
+    EnumFormatterRequiresTheToStringHelper = 105,
+    MustHaveValues = 106,
+    EnumCyclingRequiresRealValuesWithKnownUniqueCodes = 107,
+    EnumStringConversionsRequireKnownUniqueCodes = 108,
+    AliasesWithTheSameNumericValueMustHaveIdenticalGroups = 109,
+    IsUnknown = 110,
+    HasAGapInItsNumericValues = 111,
+    IndexMustBeAnEnumWithEnumArrayTrue = 112,
+    CannotContainAnotherEnumArray = 113,
+    GeneratedMemberNamesConflictsWithMemberName = 114,
+    EnumAccessorRequiresADeclaredEnum = 115,
+    TaggedUnionNeedsUniqueNonnegativeNumericTagCodes = 116,
+    MinimumExceedsMaximum = 117,
+    UnsignedDomainContainsANegativeValue = 118,
+    IsNegativeInAnUnsignedDomain = 119,
+    DomainDoesNotFitTheSupported164BitRange = 120,
+    TableMustHaveColumns = 121,
+    SingleAllocationLeafWouldGenerateReservedIdentifiers = 122,
+    SingleAllocationFlattenedLeafNameCollision = 123,
+    DuplicateBinding = 124,
+    CyclicDeclaration = 125,
+    UnboundSymbol = 126,
+    ExpectedNumberGot = 127,
+    MustBeTrueOrFalse = 128,
+    IsOutOfRange = 129,
+    PropertyRequiresAValue = 130,
+    DuplicateProperty = 131,
+    UnknownProperty = 132,
+    UnexpectedNestedDeclaration = 133,
+    MustBeTextOrASymbol = 134,
+    UnknownAction = 135,
+    UnknownLispbModule = 136,
+    CannotLoadModule = 137,
+    EnumDomainOverflow = 138,
+    ExpectedIntegerGotFloat64 = 139,
+    ExpectedIntegerGotFloat32 = 140,
+    MustBeInTheRangeGot = 141,
+    IncompatibleOperand = 142,
+    HasDuplicateCodeValue = 143,
+    InvalidExport = 144,
+    InvalidMappedAlignment = 145,
+    UnsupportedPhysicalLayout = 146,
+    InvalidTableLayout = 147,
+    DuplicateExport = 148,
+    TaggedUnionPayloadHasNoFixedWidthEncoding = 149,
+    ModuleDoesNotDefine = 150,
+    CannotLaunchClangFormat = 151,
+    CannotWriteTemporaryClangFormatInput = 152,
+    CannotWriteTemporaryClangFormatFileList = 153,
+    CannotReadFormattedGeneratedOutput = 154,
+    CannotResolveGeneratedOutputRoot = 155,
+    CannotResolveGeneratedOutputDirectory = 156,
+    CannotInspectGeneratedOutputPath = 157,
+    CannotReplaceGeneratedFile = 158,
+    CannotWriteGeneratedFile = 159,
+    FailedWhileWritingGeneratedFile = 160,
+    RecordHasAmbiguousField = 161,
+    UnknownConstructorMember = 162,
+    OmittedMemberRequiresInitializer = 163,
+    CannotOpen = 164,
+    CannotWrite = 165,
+    MissingCppOwner = 166,
+    CollidesWithGeneratedApi = 167,
+    MustBeACppIdentifier = 168,
+    MustNotBeAReservedCppIdentifier = 169,
+    MustBeAQualifiedCppIdentifier = 170,
+    ContainsDuplicateName = 171,
+    ValueRequiresASerializedName = 172,
+    UnknownAccessorEnumerator = 173,
+    DuplicateEnumAccessorKey = 174,
+    HasDuplicateCode = 175,
+    GeneratedCppNameCollisionInModule = 176,
+    MustBeAnIntegerGot = 177,
+    UnknownKeyword = 178,
+    UnterminatedRawLiteralExpected = 179,
+    CannotOpenLispbSource = 180,
+    CannotResolvePath = 181,
+    CannotCreateDirectory = 182,
+    CannotRemoveFile = 183,
+    CannotInspectPath = 184,
+    CannotReadFile = 185,
+    ImplicitEnumeratorOverflow = 186,
+    EnumArrayEnumValueMustHaveTheZeroBasedContiguous = 187,
+    InsufficientEnumBitWidth = 188,
+    BitWidthIsSmallerThanTheRequiredBits = 189,
+    RequiresANonnegativeIntegerGot = 190,
+    MacroExpectsArguments = 191,
+    ForListExpectsARowWithFields = 192,
+    IntegerMultiplicationOverflow = 193,
 };
 using ioj::to_display_string;
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_char_values{
@@ -339,7 +337,7 @@ inline constexpr std::array<DiagnosticKind, 57ULL> diagnostic_kind_diagnostic_no
     return value >= DiagnosticKind::ExpectedImportModuleName &&
            value <= DiagnosticKind::ExpectedFmtAllFile;
 }
-inline constexpr std::array<DiagnosticKind, 69ULL> diagnostic_kind_diagnostic_string_values{
+inline constexpr std::array<DiagnosticKind, 67ULL> diagnostic_kind_diagnostic_string_values{
     DiagnosticKind::PackedProjectionHasNoFixedWidthEncoding,
     DiagnosticKind::PackedCppOwnersRequireAnEncodingBetween1And64,
     DiagnosticKind::InvalidValueExceedsTheOwningStorage,
@@ -362,8 +360,6 @@ inline constexpr std::array<DiagnosticKind, 69ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::UnterminatedRawString,
     DiagnosticKind::MissingOrUnsupportedInput,
     DiagnosticKind::UnknownLogicalTypeReference,
-    DiagnosticKind::CyclicNestedSoa,
-    DiagnosticKind::IllegalByValueAggregateCycle,
     DiagnosticKind::ConflictingScalarDescriptionsForCppType,
     DiagnosticKind::MustNotBeEmpty,
     DiagnosticKind::ModuleHeaderMustNotBeEmpty,
@@ -395,7 +391,7 @@ inline constexpr std::array<DiagnosticKind, 69ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::SingleAllocationLeafWouldGenerateReservedIdentifiers,
     DiagnosticKind::SingleAllocationFlattenedLeafNameCollision,
     DiagnosticKind::DuplicateBinding,
-    DiagnosticKind::CyclicDefinition,
+    DiagnosticKind::CyclicDeclaration,
     DiagnosticKind::UnboundSymbol,
     DiagnosticKind::ExpectedNumberGot,
     DiagnosticKind::MustBeTrueOrFalse,
@@ -571,66 +567,65 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
     "root: {}\000Generated output path escapes the output root: {}\000Generated output file must "
     "not be a symbolic link: {}\000duplicate module '{}'\000{} must be a list\000{}: unterminated "
     "raw string\000missing or unsupported input: {}\000Unknown logical type reference: "
-    "{}\000Cyclic nested SOA: {}\000Illegal by-value aggregate cycle: {}\000Conflicting scalar "
-    "descriptions for C++ type '{}'\000{} must not be empty\000Module '{}' header must not be "
-    "empty\000{} has no zero-argument default\000{} cannot use a scalar initializer\000{} requires "
-    "a boolean initializer\000{} requires an integer initializer\000{} integer initializer is out "
-    "of range\000{} requires a numeric initializer\000{} initializer exceeds float range\000{} has "
-    "an invalid or duplicate helper\000Enum '{}' formatter requires the to-string helper\000{} "
-    "must have values\000{} cycling requires unique codes\000Enum '{}' string conversions require "
-    "unique codes\000{} aliases with the same numeric value must have identical groups\000{} is "
-    "unknown\000{} has a gap in its numeric values\000{} index must be an enum with :enum-array "
-    "true\000{} cannot contain another enum-array\000Generated member_names conflicts with member "
-    "name: {}\000{} enum-accessor requires a declared enum\000Tagged union '{}' needs unique "
-    "nonnegative numeric tag codes\000{} minimum exceeds maximum\000{} unsigned domain contains a "
-    "negative value\000{} is negative in an unsigned domain\000{} domain does not fit the "
-    "supported 1-64-bit range\000Table '{}' must have columns\000Single-allocation leaf would "
-    "generate reserved identifiers: {}\000Single-allocation flattened leaf name collision: "
-    "{}\000duplicate binding '{}'\000cyclic definition '{}'\000unbound symbol '{}'\000expected "
-    "number, got {}\000{} must be 'true' or 'false'\000{} is out of range\000property ':{}' "
-    "requires a value\000duplicate property ':{}'\000unknown property ':{}'\000unexpected nested "
-    "declaration '{}'\000{} must be text or a symbol\000Unknown action: {}\000Unknown Lispb "
-    "module: {}\000Cannot load module {}\000{}: Enum value domain does not fit its signedness "
-    "within the supported 64-bit analysis range.\000{} must be an integer, got {}\000{} must be an "
-    "integer, got {}\000{} must be in the range {}..{}, got {}\000incompatible operand {} for "
-    "{}\000{} has duplicate code value: {}\000Invalid {} export '{}'\000Invalid :alignment for "
-    "'{}' ({})\000Unsupported physical layout for {} ({})\000Invalid layout for {} "
-    "({})\000Duplicate {} export for '{}'\000Tagged union payload '{}' has no fixed-width "
-    "encoding: {}\000module '{}' does not define '{}'\000Cannot launch clang-format: {} "
-    "({})\000Cannot write temporary clang-format input: {} ({})\000Cannot write temporary "
-    "clang-format file list: {} ({})\000Cannot read formatted generated output: {} ({})\000Cannot "
-    "resolve generated output root: {} ({})\000Cannot resolve generated output directory: {} "
-    "({})\000Cannot inspect generated output path: {} ({})\000Cannot replace generated file: {} "
-    "({})\000Cannot write generated file: {} ({})\000Failed while writing generated file: {} "
-    "({})\000Record '{}' has ambiguous field '{}'\000Record '{}' has unknown constructor member "
-    "'{}'\000Record '{}' omitted member '{}' requires an initializer\000cannot open {} "
-    "({})\000cannot write {} ({})\000Logical layout schema '{}' has no C++ owner for {}\000{} "
-    "collides with generated API: {}\000{} must be a C++ identifier: {}\000{} must not be a "
-    "reserved C++ identifier: {}\000{} must be a qualified C++ identifier: {}\000{} contains "
-    "duplicate name: {}\000{} value '{}' requires a serialized name\000{} unknown accessor "
-    "enumerator {}\000{} duplicate enum-accessor key {}\000{} has duplicate code: {}\000Generated "
-    "C++ name collision in module '{}': {}\000{} must be an integer, got {}\000unknown {} "
-    "'{}'\000unterminated raw literal '#{}{{'; expected '{}'\000Cannot open LispB source: {} "
-    "({})\000Cannot resolve path: {} ({})\000Cannot create directory: {} ({})\000Cannot remove "
-    "file: {} ({})\000Cannot inspect path: {} ({})\000Cannot read file: {} ({})\000{}: Implicit "
-    "value for enumerator '{}' overflows the supported 64-bit analysis range.\000Enum-array enum "
-    "'{}' value '{}' must have the zero-based contiguous code {}\000Enum '{}' known value domain "
-    "requires at least {} bits but its semantic bit width is {}\000{} {}-bit width is smaller than "
-    "the required {} bits\000{} requires a nonnegative integer, got -{}\000macro '{}' expects {} "
-    "arguments\000for/list expects a row with {} fields\000{} * {} overflows",
-    std::array<std::uint16_t, 197>{
+    "{}\000Conflicting scalar descriptions for C++ type '{}'\000{} must not be empty\000Module "
+    "'{}' header must not be empty\000{} has no zero-argument default\000{} cannot use a scalar "
+    "initializer\000{} requires a boolean initializer\000{} requires an integer initializer\000{} "
+    "integer initializer is out of range\000{} requires a numeric initializer\000{} initializer "
+    "exceeds float range\000{} has an invalid or duplicate helper\000Enum '{}' formatter requires "
+    "the to-string helper\000{} must have values\000{} cycling requires unique codes\000Enum '{}' "
+    "string conversions require unique codes\000{} aliases with the same numeric value must have "
+    "identical groups\000{} is unknown\000{} has a gap in its numeric values\000{} index must be "
+    "an enum with :enum-array true\000{} cannot contain another enum-array\000Generated "
+    "member_names conflicts with member name: {}\000{} enum-accessor requires a declared "
+    "enum\000Tagged union '{}' needs unique nonnegative numeric tag codes\000{} minimum exceeds "
+    "maximum\000{} unsigned domain contains a negative value\000{} is negative in an unsigned "
+    "domain\000{} domain does not fit the supported 1-64-bit range\000Table '{}' must have "
+    "columns\000Single-allocation leaf would generate reserved identifiers: "
+    "{}\000Single-allocation flattened leaf name collision: {}\000duplicate binding '{}'\000cyclic "
+    "declaration: {}\000unbound symbol '{}'\000expected number, got {}\000{} must be 'true' or "
+    "'false'\000{} is out of range\000property ':{}' requires a value\000duplicate property "
+    "':{}'\000unknown property ':{}'\000unexpected nested declaration '{}'\000{} must be text or a "
+    "symbol\000Unknown action: {}\000Unknown Lispb module: {}\000Cannot load module {}\000{}: Enum "
+    "value domain does not fit its signedness within the supported 64-bit analysis range.\000{} "
+    "must be an integer, got {}\000{} must be an integer, got {}\000{} must be in the range "
+    "{}..{}, got {}\000incompatible operand {} for {}\000{} has duplicate code value: "
+    "{}\000Invalid {} export '{}'\000Invalid :alignment for '{}' ({})\000Unsupported physical "
+    "layout for {} ({})\000Invalid layout for {} ({})\000Duplicate {} export for '{}'\000Tagged "
+    "union payload '{}' has no fixed-width encoding: {}\000module '{}' does not define "
+    "'{}'\000Cannot launch clang-format: {} ({})\000Cannot write temporary clang-format input: {} "
+    "({})\000Cannot write temporary clang-format file list: {} ({})\000Cannot read formatted "
+    "generated output: {} ({})\000Cannot resolve generated output root: {} ({})\000Cannot resolve "
+    "generated output directory: {} ({})\000Cannot inspect generated output path: {} "
+    "({})\000Cannot replace generated file: {} ({})\000Cannot write generated file: {} "
+    "({})\000Failed while writing generated file: {} ({})\000Record '{}' has ambiguous field "
+    "'{}'\000Record '{}' has unknown constructor member '{}'\000Record '{}' omitted member '{}' "
+    "requires an initializer\000cannot open {} ({})\000cannot write {} ({})\000Logical layout "
+    "schema '{}' has no C++ owner for {}\000{} collides with generated API: {}\000{} must be a C++ "
+    "identifier: {}\000{} must not be a reserved C++ identifier: {}\000{} must be a qualified C++ "
+    "identifier: {}\000{} contains duplicate name: {}\000{} value '{}' requires a serialized "
+    "name\000{} unknown accessor enumerator {}\000{} duplicate enum-accessor key {}\000{} has "
+    "duplicate code: {}\000Generated C++ name collision in module '{}': {}\000{} must be an "
+    "integer, got {}\000unknown {} '{}'\000unterminated raw literal '#{}{{'; expected "
+    "'{}'\000Cannot open LispB source: {} ({})\000Cannot resolve path: {} ({})\000Cannot create "
+    "directory: {} ({})\000Cannot remove file: {} ({})\000Cannot inspect path: {} ({})\000Cannot "
+    "read file: {} ({})\000{}: Implicit value for enumerator '{}' overflows the supported 64-bit "
+    "analysis range.\000Enum-array enum '{}' value '{}' must have the zero-based contiguous code "
+    "{}\000Enum '{}' known value domain requires at least {} bits but its semantic bit width is "
+    "{}\000{} {}-bit width is smaller than the required {} bits\000{} requires a nonnegative "
+    "integer, got -{}\000macro '{}' expects {} arguments\000for/list expects a row with {} "
+    "fields\000{} * {} overflows",
+    std::array<std::uint16_t, 195>{
         0,    8,    34,   60,   91,   117,  148,  175,  194,  226,  266,  306,  342,  395,  420,
         451,  485,  528,  569,  618,  664,  706,  728,  753,  803,  836,  867,  896,  927,  962,
         1002, 1067, 1106, 1134, 1192, 1255, 1292, 1338, 1365, 1419, 1443, 1487, 1518, 1545, 1590,
         1619, 1663, 1703, 1748, 1778, 1816, 1854, 1896, 1940, 1964, 1993, 2022, 2053, 2082, 2106,
         2132, 2156, 2208, 2283, 2318, 2355, 2383, 2408, 2487, 2510, 2544, 2574, 2598, 2648, 2712,
         2757, 2810, 2873, 2914, 2941, 2969, 3015, 3086, 3118, 3147, 3181, 3217, 3270, 3320, 3374,
-        3396, 3414, 3442, 3475, 3510, 3532, 3569, 3619, 3640, 3677, 3709, 3744, 3778, 3813, 3852,
-        3886, 3921, 3959, 4009, 4029, 4062, 4112, 4178, 4192, 4227, 4274, 4311, 4365, 4407, 4468,
-        4495, 4540, 4577, 4629, 4658, 4721, 4773, 4796, 4819, 4839, 4863, 4892, 4911, 4943, 4968,
-        4991, 5026, 5054, 5073, 5098, 5120, 5214, 5244, 5274, 5313, 5344, 5376, 5399, 5432, 5472,
-        5499, 5528, 5586, 5619, 5655, 5706, 5761, 5809, 5855, 5906, 5952, 5991, 6028, 6073, 6110,
-        6158, 6214, 6234, 6255, 6306, 6341, 6373, 6418, 6460, 6491, 6532, 6566, 6600, 6626, 6674,
-        6704, 6720, 6768, 6802, 6831, 6864, 6892, 6921, 6947, 7033, 7109, 7197, 7250, 7293, 7325,
-        7363, 7381}}};
+        3396, 3414, 3442, 3475, 3510, 3560, 3581, 3618, 3650, 3685, 3719, 3754, 3793, 3827, 3862,
+        3900, 3950, 3970, 4003, 4053, 4119, 4133, 4168, 4215, 4252, 4306, 4348, 4409, 4436, 4481,
+        4518, 4570, 4599, 4662, 4714, 4737, 4760, 4780, 4804, 4833, 4852, 4884, 4909, 4932, 4967,
+        4995, 5014, 5039, 5061, 5155, 5185, 5215, 5254, 5285, 5317, 5340, 5373, 5413, 5440, 5469,
+        5527, 5560, 5596, 5647, 5702, 5750, 5796, 5847, 5893, 5932, 5969, 6014, 6051, 6099, 6155,
+        6175, 6196, 6247, 6282, 6314, 6359, 6401, 6432, 6473, 6507, 6541, 6567, 6615, 6645, 6661,
+        6709, 6743, 6772, 6805, 6833, 6862, 6888, 6974, 7050, 7138, 7191, 7234, 7266, 7304, 7322}}};
 } // namespace ioj
