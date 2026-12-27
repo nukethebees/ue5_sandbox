@@ -10,6 +10,7 @@
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/health_manager.h>
 #include <ioj/sim/lasers/phase_interface.h>
+#include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/player/fire_requests.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
@@ -99,11 +100,11 @@ void LevelSim::start() {
 }
 void LevelSim::pause() {
     assert(state_ == LevelState::Paused || state_ == LevelState::Running);
-    event_manager_.enqueue(EventHandle{0, EventKind::Pause});
+    event_manager_.enqueue(EventHandle::make_pause());
 }
 void LevelSim::resume() {
     assert(state_ == LevelState::Paused || state_ == LevelState::Running);
-    event_manager_.enqueue(EventHandle{0, EventKind::Resume});
+    event_manager_.enqueue(EventHandle::make_resume());
 }
 auto LevelSim::requested_state() const -> LevelState {
     auto state{state_};
@@ -119,7 +120,6 @@ auto LevelSim::requested_state() const -> LevelState {
             case EventKind::Resume:
                 state = LevelState::Running;
                 break;
-            case EventKind::Win:
             case EventKind::StopRun:
                 return LevelState::Stopped;
             default:
@@ -160,12 +160,12 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
 /* **************************************** */
 // Level results
 /* **************************************** */
-auto LevelSim::stop_run(RunEndReason const reason) -> std::optional<LevelResult> {
+auto LevelSim::stop_run(RunOutcome const outcome) -> std::optional<LevelResult> {
     if (state_ == LevelState::Stopped) {
         return {};
     }
 
-    event_manager_.enqueue_stop(reason);
+    event_manager_.enqueue(EventHandle::make_stop_run(outcome));
     for (;;) {
         if (auto result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)}) {
             return result;

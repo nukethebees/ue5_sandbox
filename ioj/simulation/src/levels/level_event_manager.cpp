@@ -43,33 +43,23 @@ void LevelEventManager::add_spawn_group(EntityType const type,
 auto LevelEventManager::add_spawn_event(IndexSpan const groups) -> EventHandle {
     auto const index{static_cast<std::uint32_t>(spawn_events_.size())};
     spawn_events_.push_back(groups);
-    return EventHandle{index, EventKind::Spawn};
-}
-auto LevelEventManager::add_stop_event(RunEndReason const reason) -> EventHandle {
-    auto const index{static_cast<std::uint32_t>(stop_events_.size())};
-    stop_events_.push_back(reason);
-    return EventHandle{index, EventKind::StopRun};
+    return EventHandle::make_spawn(index);
 }
 auto LevelEventManager::add_start_timer_event(StartTimerEvent const event) -> EventHandle {
     auto const index{static_cast<std::uint32_t>(start_timer_events_.size())};
     start_timer_events_.push_back(event);
-    return EventHandle{index, EventKind::StartTimer};
-}
-auto LevelEventManager::add_win_event(Team const team) -> EventHandle {
-    auto const index{static_cast<std::uint32_t>(win_events_.size())};
-    win_events_.push_back({team});
-    return EventHandle{index, EventKind::Win};
+    return EventHandle::make_start_timer(index);
 }
 auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const effect)
     -> EventHandle {
-    require(EventHandle::is_valid_index(change_points_events_.size()),
+    require(EventHandle::is_valid_change_points(change_points_events_.size()),
             "Change points event index exceeds handle range");
 
     change_points_events_.reserve(change_points_events_.size() + 1);
     auto const index{change_points_events_.unchecked_add_uninitialised(1)};
     change_points_events_.deltas()[index] = effect.delta;
     change_points_events_.teams()[index] = effect.team;
-    return EventHandle{index, EventKind::ChangePoints};
+    return EventHandle::make_change_points(index);
 }
 void LevelEventManager::add_trigger(ExprHandle const condition,
                                     std::span<EventHandle const> const events) {
@@ -111,9 +101,6 @@ void LevelEventManager::enqueue(EventHandle const event) {
         preparation_events_.push_back(event);
     }
 }
-void LevelEventManager::enqueue_stop(RunEndReason const reason) {
-    enqueue(add_stop_event(reason));
-}
 
 auto LevelEventManager::consume_preparation_event() -> std::optional<EventHandle> {
     if (preparation_read_cursor_ == preparation_events_.size()) {
@@ -121,13 +108,6 @@ auto LevelEventManager::consume_preparation_event() -> std::optional<EventHandle
     }
 
     return preparation_events_[preparation_read_cursor_++];
-}
-auto LevelEventManager::consume_tick_end_event() -> std::optional<EventHandle> {
-    if (tick_end_read_cursor_ == tick_end_events_.size()) {
-        return std::nullopt;
-    }
-
-    return tick_end_events_[tick_end_read_cursor_++];
 }
 
 auto LevelEventManager::dispatch_tick_end(Timers& timers,
@@ -149,18 +129,13 @@ auto LevelEventManager::dispatch_tick_end(Timers& timers,
 
         switch (event.kind()) {
             case EventKind::StartTimer: {
-                auto const start{start_timer_event(event)};
+                auto const start{start_timer_events_[event.start_timer()]};
                 timers.start(start.timer, start.duration);
                 break;
             }
-            case EventKind::Win:
-                state = LevelState::Stopped;
-                return LevelResult{clock.get_completed_ticks(),
-                                   win_event(event).winner,
-                                   RunEndReason::LevelCompleted};
             case EventKind::StopRun:
                 state = LevelState::Stopped;
-                return LevelResult{clock.get_completed_ticks(), std::nullopt, stop_event(event)};
+                return LevelResult{clock.get_completed_ticks(), event.stop_run()};
             case EventKind::ChangePoints: {
                 auto const change{change_points_event(event)};
                 points[change.team] += change.delta;

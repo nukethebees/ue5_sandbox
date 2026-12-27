@@ -3,7 +3,9 @@
 #include <ioj/expected.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
+#include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/time/sim_time.h>
 #include <ioj/sim/vector_projections.h>
 
@@ -220,14 +222,16 @@ auto compile_level(LevelDefinition const& level,
             auto const row{effect.index()};
             switch (effect.kind()) {
                 case EffectKind::Win:
-                    result.push_back(definitions.add_win_event(logic.payloads.wins[row].team));
+                    result.push_back(sim::EventHandle::make_stop_run(
+                        sim::RunOutcome::make_won(logic.payloads.wins[row].team)));
                     break;
                 case EffectKind::ChangePoints:
                     result.push_back(
                         definitions.add_change_points_event(logic.payloads.points_changes[row]));
                     break;
                 case EffectKind::Stop:
-                    result.push_back(definitions.add_stop_event(sim::RunEndReason::LevelCompleted));
+                    result.push_back(
+                        sim::EventHandle::make_stop_run(sim::RunOutcome::make_finished()));
                     break;
                 case EffectKind::Spawn:
                     result.push_back(spawn_effects[logic.payloads.spawns[row].group]);

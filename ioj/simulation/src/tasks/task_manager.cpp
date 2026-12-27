@@ -5,7 +5,9 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/expressions/condition_manager.h>
+#include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 
@@ -185,6 +187,19 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     };
 
     std::pmr::vector<RootTaskValues> roots{scratch};
+    auto const add_value{
+        [&roots](ExprHandle const condition, Team const team, TaskValue const value) {
+            if (value == 0) {
+                return;
+            }
+
+            auto const root{std::ranges::find(roots, condition, &RootTaskValues::condition)};
+            if (root == roots.end()) {
+                roots.emplace_back(condition).task_values[team] = value;
+            } else {
+                root->task_values[team] += value;
+            }
+        }};
 
     auto const active_triggers{ctx.events.active_triggers()};
     auto const triggers{ctx.events.triggers()};
@@ -197,34 +212,26 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         std::size_t const begin{trigger.events.offset};
         auto const end{begin + trigger.events.count};
         for (auto event_index{begin}; event_index < end; ++event_index) {
-            auto const trigger_event{trigger_events[event_index]};
-            auto const event_kind{trigger_event.kind()};
-
-            if (is_task_value_event(event_kind)) {
-                RootTaskValues* root{};
-                for (auto& candidate : roots) {
-                    if (candidate.condition == trigger.condition) {
-                        root = &candidate;
-                        break;
-                    }
+            auto const event{trigger_events[event_index]};
+            switch (event.kind()) {
+                case EventKind::ChangePoints: {
+                    auto const change{ctx.events.change_points_event(event)};
+                    add_value(trigger.condition, change.team, change.delta);
+                    continue;
                 }
-
-                if (root == nullptr) {
-                    root = &roots.emplace_back(trigger.condition);
-                }
-
-                if (event_kind == EventKind::Win) {
-                    constexpr TaskValue win_value{1000};
-                    root->task_values[ctx.events.win_event(trigger_event).winner] += win_value;
-                } else {
-                    auto const change{ctx.events.change_points_event(trigger_event)};
-                    root->task_values[change.team] += change.delta;
-                }
+                case EventKind::StopRun:
+                    break;
+                default:
+                    continue;
             }
 
-            if (is_terminal(event_kind)) {
-                break;
+            auto const outcome{event.stop_run()};
+            if (outcome.kind() == RunOutcomeKind::Won) {
+                constexpr TaskValue win_value{1000};
+                add_value(trigger.condition, outcome.won(), win_value);
             }
+
+            break;
         }
     }
 

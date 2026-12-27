@@ -16,6 +16,7 @@
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
+#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/mines/mines.h>
 #include <ioj/sim/missiles/missiles.h>
@@ -74,7 +75,7 @@ struct LevelSim {
     /* **************************************** */
     // Level results
     /* **************************************** */
-    auto stop_run(RunEndReason reason) -> std::optional<LevelResult>;
+    auto stop_run(RunOutcome outcome) -> std::optional<LevelResult>;
 
     /* **************************************** */
     // Accessors
