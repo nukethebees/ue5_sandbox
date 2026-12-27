@@ -341,11 +341,25 @@ auto Renderer::initialize(SDL_Window& window,
         return gpu_error(errors, "Creating Direct3D 12 device");
     }
 
-    // SDL claims the window with an SDR, VSync swapchain.
+    if (!SDL_SetGPUAllowedFramesInFlight(device.get(), 1)) {
+        return gpu_error(errors, "Limiting the GPU to one frame in flight");
+    }
+
     if (!SDL_ClaimWindowForGPUDevice(device.get(), &window)) {
         return gpu_error(errors, "Claiming the game window");
     }
     device_ = device.release();
+
+    constexpr auto present_mode{SDL_GPU_PRESENTMODE_IMMEDIATE};
+    if (!SDL_WindowSupportsGPUPresentMode(device_, &window, present_mode)) {
+        return std::unexpected{errors.add(
+            ApplicationError::Render, "The game window does not support immediate presentation")};
+    }
+
+    if (!SDL_SetGPUSwapchainParameters(
+            device_, &window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, present_mode)) {
+        return gpu_error(errors, "Configuring immediate swapchain presentation");
+    }
 
     geometry_ = std::make_unique<Geometry>();
     geometry_->build_cube();
