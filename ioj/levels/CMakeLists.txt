@@ -20,8 +20,8 @@ target_sources(ioj-exceptions
     src/campaign_definition.cpp
     src/diagnostics.cpp
     src/game_settings_edit_state.cpp
-    src/flight_input.cpp
-    src/input_state.cpp
+    src/flight_input_state.cpp
+    src/logical_input_state.cpp
     src/main_menu.cpp
     src/team_check.cpp
 )

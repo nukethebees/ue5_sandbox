@@ -1,8 +1,9 @@
+#include <ioj/levels/authoring/definition_reader.h>
+
 #include "reader_diagnostics.h"
 #include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/campaign_parser.h>
-#include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/interpreter.h>

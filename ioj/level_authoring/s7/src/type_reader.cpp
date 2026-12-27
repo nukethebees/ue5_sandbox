@@ -1,6 +1,5 @@
-#include <ioj/levels/authoring/input_readers.h>
-
 #include <ioj/expected.h>
+#include <ioj/levels/authoring/input_readers.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/s7/record_reader.h>
