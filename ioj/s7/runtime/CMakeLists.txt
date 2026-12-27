@@ -3,12 +3,12 @@ target_include_directories(ioj-common
     include
 )
 set(runtime_sources
-  src/platform/windows/file_handle.cpp
+  src/platform/windows/file_handle_closer.cpp
 )
 set(runtime_exception_sources
   src/interpreter.cpp
   src/ast_materialization.cpp
-  src/s7_ownership.cpp
+  src/gc_protection.cpp
   src/sandbox_policy.cpp
   src/script_bindings.cpp
   src/platform/windows/utf_encoding.cpp

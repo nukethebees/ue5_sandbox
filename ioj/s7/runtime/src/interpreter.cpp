@@ -1,7 +1,7 @@
 #include <ioj/s7/interpreter.h>
 
 #include "ast_materialization.h"
-#include "s7_ownership.h"
+#include "gc_protection.h"
 #include "sandbox_policy.h"
 #include "script_bindings.h"
 #include "script_loader.h"

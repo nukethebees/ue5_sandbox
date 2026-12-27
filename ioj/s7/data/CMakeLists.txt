@@ -7,5 +7,5 @@ target_sources(ioj-exceptions
     src/ast.cpp
     src/reader.cpp
     src/source_format.cpp
-    src/sources.cpp
+    src/s7_sources.cpp
 )

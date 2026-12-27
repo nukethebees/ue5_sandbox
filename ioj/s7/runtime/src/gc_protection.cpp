@@ -1,4 +1,4 @@
-#include "s7_ownership.h"
+#include "gc_protection.h"
 
 #include "s7.h"
 

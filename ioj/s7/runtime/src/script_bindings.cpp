@@ -1,6 +1,6 @@
 #include "script_bindings.h"
 
-#include "s7_ownership.h"
+#include "gc_protection.h"
 #include "sandbox_policy.h"
 #include "script_files.h"
 #include <ioj/expected.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "s7_ownership.h"
+#include "gc_protection.h"
 #include "script_loader.h"
 #include <ioj/s7/ast_diagnostic.h>
 #include <ioj/s7/interpreter_options.h>
