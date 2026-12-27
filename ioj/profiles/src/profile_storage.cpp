@@ -173,8 +173,7 @@ auto validate_score_enums(ProfileSnapshot const& profile) -> std::expected<void,
     auto const count{profile.score_records.size()};
     for (std::size_t index{}; index < count; ++index) {
         auto const& record{profile.score_records[index]};
-        if (!ioj::is_valid(record.team) || !ioj::is_valid(record.outcome) ||
-            !ioj::is_valid(record.end_reason)) {
+        if (!ioj::is_valid(record.team) || !ioj::is_valid(record.outcome)) {
             return std::unexpected{std::format("Score {} contains an invalid enum value", index)};
         }
     }

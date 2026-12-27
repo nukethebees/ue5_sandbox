@@ -56,7 +56,7 @@
 
 (define score
   (ioj-constructor :score
-    #(:date :level-name :team :outcome :end-reason :kills :time-seconds) #f))
+    #(:date :level-name :team :outcome :kills :time-seconds) #f))
 (define profile-metadata
   (ioj-constructor :profile-metadata
     #(:profile-id :display-name :created-at) #f))

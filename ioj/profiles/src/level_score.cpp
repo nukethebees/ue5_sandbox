@@ -12,7 +12,6 @@ auto make_level_score(CompletedLevel const& level, Timestamp date) -> std::optio
                        .level_name = NonEmptyString::make(level.metadata.id.value),
                        .team = *level.player_team,
                        .outcome = level.outcome,
-                       .end_reason = level.reason,
                        .kills = level.player_team_kills,
                        .time_seconds = NonNegativeFinite<float>::make(
                            static_cast<float>(level.elapsed_time.seconds()))};
