@@ -53,9 +53,9 @@ struct CppIRTest : testing::Test {
 TEST_F(CppIRTest, RendersExplicitBlankLines) {
     auto const u32{types.standard_types().u32};
     auto const point{ir.add_record({.name = ir.name("Point"),
-                                    .children = {ir.instance_member(u32, strings.intern("x")),
+                                    .children = {ir.instance_member(u32, "x"),
                                                  ir.blank_line(),
-                                                 ir.instance_member(u32, strings.intern("y"))}})};
+                                                 ir.instance_member(u32, "y")}})};
     auto const type{types.named("Point")};
     auto const local{ir.variable(type, "p", ir.init_list({ir.literal(1u), ir.literal(2u)}))};
     auto const function{ir.add_function({
@@ -150,8 +150,23 @@ TEST_F(CppIRTest, RendersPrefixAndPostfixOperators) {
 }
 
 TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
-    auto const packet{types.named("net::Packet", {strings.intern("packet.h")})};
-    auto const buffer{types.named("io::Buffer", {strings.intern("buffer.h")})};
+    auto const packet{types.named("net::Packet", {"packet.h"})};
+    auto const buffer{types.named("io::Buffer", {"buffer.h"})};
+    auto const packet_header{strings.intern("packet.h")};
+    EXPECT_EQ(packet, types.named("net::Packet", {packet_header}));
+    EXPECT_EQ(types.named("net::Packet"), types.named("net::Packet", {}));
+    EXPECT_EQ(types.intern("auto"), types.intern("auto", {}));
+
+    std::string const long_header(4096, 'a');
+    auto const extended{types.named(types.spelling(packet),
+                                    {long_header, strings.view(packet_header), long_header})};
+    EXPECT_EQ(types.spelling(extended), "net::Packet");
+    auto const headers{types.dependencies(extended)};
+    ASSERT_EQ(headers.size(), 3u);
+    EXPECT_EQ(headers[0], strings.intern(long_header));
+    EXPECT_EQ(headers[1], packet_header);
+    EXPECT_EQ(headers[2], headers[0]);
+
     auto const pointer{ir.named("ptr", {strings.intern("pointer.h")})};
     auto const size{ir.size_of(packet)};
     auto const alignment{ir.align_of(buffer)};
@@ -183,7 +198,7 @@ TEST_F(CppIRTest, RendersAliasTemplateWithParameterAndTargetDependencies) {
     })};
     auto const target{
         ir.template_type(standard.array, {ir.type_reference(types.named("T")), ir.named("N")})};
-    auto const alias{ir.using_declaration(strings.intern("Buffer"), target, parameters)};
+    auto const alias{ir.using_declaration("Buffer", target, parameters)};
 
     CppRenderer renderer{ir, diagnostics};
     auto const output{renderer.render({.nodes = {ir.include_dependencies(), alias}})};
@@ -202,7 +217,7 @@ TEST_F(CppIRTest, RendersAndTraversesIfElseBranches) {
     auto const local{ir.variable("int", "data")};
     auto const first{ir.variable(item, "value")};
     auto const second{ir.variable(item, "value")};
-    auto const fallback{ir.expr_stmt(ir.call(ir.name("fallback", {strings.intern("fallback.h")})))};
+    auto const fallback{ir.expr_stmt(ir.call(ir.name("fallback", {"fallback.h"})))};
     auto const branch{ir.if_stmt(ir.named("ready"),
                                  ir.save_nodes({local, first}),
                                  false,
