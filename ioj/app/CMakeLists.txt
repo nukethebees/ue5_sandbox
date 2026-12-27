@@ -59,11 +59,7 @@ target_sources(ioj-game
     cli_args.cpp
     application.cpp
     menu_ui.cpp
-    engine.cpp
-    windows/engine.cpp
     window.cpp
-    windows/window.cpp
-    windows/system.cpp
     windows/system_capabilities.cpp
 )
 target_compile_definitions(ioj-game PRIVATE SDL_MAIN_HANDLED)
@@ -75,10 +71,6 @@ target_link_libraries(ioj-game
     CpuFeatures::cpu_features
     SDL3::SDL3-static
     advapi32
-    comctl32
-    shell32
-    ole32
-    uuid
     user32
 )
 ioj_stage_runtime_dependencies(ioj-game)

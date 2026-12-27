@@ -4,14 +4,6 @@
 #include <string>
 
 namespace ioj::paths {
-auto project_file(std::filesystem::path const& project_directory) -> std::filesystem::path {
-    return project_directory / "Sandbox.uproject";
-}
-
-auto staged_game_marker(std::filesystem::path const& saved_directory) -> std::filesystem::path {
-    return saved_directory / "IojGame.path";
-}
-
 auto level_scripts(std::filesystem::path const& project_directory) -> std::filesystem::path {
     return project_directory / "LevelScripts";
 }
@@ -20,13 +12,6 @@ auto level_script(std::filesystem::path const& script_root, std::filesystem::pat
     -> std::filesystem::path {
     auto file{script_root / level_name / level_name};
     file += ".scm";
-    return file;
-}
-
-auto ui_icon(std::filesystem::path const& plugin_directory, std::filesystem::path const& icon_name)
-    -> std::filesystem::path {
-    auto file{plugin_directory / "Resources/UI/Hive" / icon_name};
-    file += ".svg";
     return file;
 }
 
