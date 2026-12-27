@@ -86,6 +86,6 @@ def warn_ioj_vector4d : IojWarning<IojVector4d,
 def warn_ioj_quaternion4d : IojWarning<IojQuaternion4d,
     "use Quaternion4f in place of ioj::Quaternion4d in native C++">;
 def warn_ioj_transform3d : IojWarning<IojTransform3d,
-    "use Transform3f in place of ioj::Transform3d in native C++">;
+    "use RigidTransform3f in place of ioj::Transform3d in native C++">;
 
 }

@@ -4,7 +4,6 @@ set(core_sources
   "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
   src/math_types_check.cpp
   src/rotator_math.cpp
-  src/transform3f.cpp
   src/require.cpp
   src/rotator3d.cpp
   src/trigonometry.cpp
