@@ -56,6 +56,40 @@
 namespace lispb {
 using P = LanguageKeyword;
 
+namespace {
+class EvaluationDepthGuard {
+  public:
+    explicit EvaluationDepthGuard(unsigned& depth)
+        : depth_{depth} {
+        ++depth_;
+    }
+
+    ~EvaluationDepthGuard() { --depth_; }
+
+    EvaluationDepthGuard(EvaluationDepthGuard const&) = delete;
+    auto operator=(EvaluationDepthGuard const&) -> EvaluationDepthGuard& = delete;
+
+  private:
+    unsigned& depth_;
+};
+
+class ActiveSymbolGuard {
+  public:
+    ActiveSymbolGuard(std::vector<ModuleSymbolId>& active, ModuleSymbolId id)
+        : active_{active} {
+        active_.push_back(id);
+    }
+
+    ~ActiveSymbolGuard() { active_.pop_back(); }
+
+    ActiveSymbolGuard(ActiveSymbolGuard const&) = delete;
+    auto operator=(ActiveSymbolGuard const&) -> ActiveSymbolGuard& = delete;
+
+  private:
+    std::vector<ModuleSymbolId>& active_;
+};
+}
+
 /* **************************************** */
 // Entry points
 /* **************************************** */
@@ -148,6 +182,12 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
+    if (context.depth == EvalContext::max_depth) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::EvaluationDepthLimitExceeded>(
+            forms_.span(form), EvalContext::max_depth));
+    }
+
+    EvaluationDepthGuard const depth_guard{context.depth};
     auto& exprs{context.exprs};
     switch (form.kind()) {
         case FormKind::String:
@@ -406,9 +446,7 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
             forms_.span(module_lookups_.form(id)), path));
     }
 
-    context.active.push_back(id);
     auto const symbol{build_symbol(context, id)};
-    context.active.pop_back();
     RETURN_IF_ERROR(symbol);
 
     module_lookups_.resolve(id, *symbol);
@@ -417,6 +455,14 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
 
 auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol> {
     using Result = ErrorOr<ResolvedSymbol>;
+
+    if (context.depth == EvalContext::max_depth) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::EvaluationDepthLimitExceeded>(
+            forms_.span(module_lookups_.form(id)), EvalContext::max_depth));
+    }
+
+    EvaluationDepthGuard const depth_guard{context.depth};
+    ActiveSymbolGuard const active_guard{context.active, id};
 
     if (module_lookups_.keyword(id) == P::Definition) {
         auto const expression{forms_.children(module_lookups_.form(id))[2]};

@@ -34,10 +34,13 @@ flowchart TD
     Known -->|Yes| Return["Return the completed result"]
     Known -->|No| Active{"On the active stack?"}
     Active -->|Yes| Cycle["Report the dependency cycle (a → b → a)"]
-    Active -->|No| Build["Push and evaluate"]
+    Active -->|No| Full{"Depth at 128?"}
+    Full -->|Yes| Limit["Report depth limit at declaration"]
+    Full -->|No| Build["Increment depth, push declaration and evaluate"]
     Build -->|Each dependency| Resolve
-    Build -->|Dependencies complete| Finish["Validate and store the result"]
-    Finish --> Publish["Pop and publish once"]
+    Build -->|On exit| Restore["Pop declaration and restore depth"]
+    Restore -->|Failure| Error["Propagate diagnostic"]
+    Restore -->|Success| Publish["Publish result"]
     Publish --> Return
 ```
 
@@ -51,12 +54,13 @@ An implicit tag enum immediately precedes its union in the type graph.
 | --- | --- |
 | `Compiler` | Source locations, macro expansion traces and diagnostics until the next compilation |
 | `ModuleLookups` | Module bindings and the result ID for each completed declaration |
-| `EvalContext` | Temporary expressions and the active declaration stack |
+| `EvalContext` | Temporary expressions, active declaration stack and evaluation depth |
 | `Interpreter` | Evaluated values in `Constants`, types in `TypeGraph` and export requests |
 
-Each top-level declaration or export gets a fresh `EvalContext`.
-Recursive calls share it. Constants retain their source forms so
-diagnostics can point to the original expression.
+Each top-level declaration or export owns a unique `EvalContext`.
+Recursive calls share it by reference. Expressions and unresolved declarations
+share a limit of 128 active evaluations. Scope guards restore depth and the
+active stack on every exit. Constants retain their source forms for diagnostics.
 
 ## Code generation
 

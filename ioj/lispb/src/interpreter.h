@@ -36,8 +36,17 @@ struct RecordMember;
 enum class TypeUse { operand, export_target };
 
 struct EvalContext {
+    static constexpr unsigned max_depth{128};
+
+    EvalContext() = default;
+    EvalContext(EvalContext const&) = delete;
+    EvalContext(EvalContext&&) = delete;
+    auto operator=(EvalContext const&) -> EvalContext& = delete;
+    auto operator=(EvalContext&&) -> EvalContext& = delete;
+
     Exprs exprs;
     std::vector<ModuleSymbolId> active;
+    unsigned depth{};
 };
 
 class Interpreter {
