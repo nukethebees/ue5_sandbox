@@ -2,21 +2,19 @@
 
 #include <ioj/index_span.h>
 
+#include <lispb/form_id.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/module_declarations.h>
+#include <lispb/module_symbol_id.h>
 #include <lispb/syntax_indices.h>
 
-#include <cstdint>
+#include <cassert>
 #include <optional>
 #include <span>
 #include <vector>
 
 namespace lispb {
-struct DeclarationId {
-    ModuleId module;
-    std::uint32_t row;
-};
-
 class ModuleLookups {
   public:
     void begin_module();
@@ -27,18 +25,31 @@ class ModuleLookups {
                           Forms const& forms,
                           std::span<FormSpan const> root_form_spans,
                           bool macros_only) -> DiagnosticId;
-    auto lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
-        -> std::optional<DeclarationId>;
+    auto try_lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
+        -> std::optional<ModuleSymbolId>;
     auto check_imports(Diagnostics& diagnostics,
                        Tokens const& tokens,
                        std::span<StringId const> module_names) const -> DiagnosticId;
 
+    auto form(ModuleSymbolId id) const -> FormId { return symbol_table(id).forms()[id.index]; }
+    auto name(ModuleSymbolId id) const -> StringId { return symbol_table(id).names()[id.index]; }
+    auto keyword(ModuleSymbolId id) const -> LanguageKeyword {
+        return symbol_table(id).keywords()[id.index];
+    }
+
     auto declarations(ModuleId module) const -> ModuleDeclarations const& {
+        assert(module.value < declarations_.size());
         return declarations_[module.value];
     }
 
   private:
-    auto lookup_local(ModuleId module, StringId name) const -> std::optional<DeclarationId>;
+    auto try_lookup_local(ModuleId module, StringId name) const -> std::optional<ModuleSymbolId>;
+
+    auto symbol_table(ModuleSymbolId id) const -> ModuleDeclarations const& {
+        auto const& table{declarations(id.owner)};
+        assert(id.index < table.size());
+        return table;
+    }
 
     std::vector<ModuleDeclarations> declarations_;
 

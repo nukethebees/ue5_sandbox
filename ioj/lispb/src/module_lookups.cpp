@@ -5,6 +5,7 @@
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
+#include <lispb/module_symbol_id.h>
 #include <lispb/semantic_range.h>
 #include <lispb/tokens.h>
 
@@ -83,23 +84,23 @@ void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
     imports = declaration_range(imports.offset, import_providers_.size());
 }
 
-auto ModuleLookups::lookup_local(ModuleId module, StringId name) const
-    -> std::optional<DeclarationId> {
-    auto const& table{declarations_[module.value]};
+auto ModuleLookups::try_lookup_local(ModuleId module, StringId name) const
+    -> std::optional<ModuleSymbolId> {
+    auto const& table{declarations(module)};
     auto const count{table.size()};
     auto const* names{table.names()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (names[row] == name) {
-            return DeclarationId{module, row};
+            return ModuleSymbolId{module, row};
         }
     }
 
     return {};
 }
 
-auto ModuleLookups::lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
-    -> std::optional<DeclarationId> {
-    if (auto local{lookup_local(consumer_module, name)}) {
+auto ModuleLookups::try_lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
+    -> std::optional<ModuleSymbolId> {
+    if (auto local{try_lookup_local(consumer_module, name)}) {
         return local;
     }
 
@@ -107,7 +108,7 @@ auto ModuleLookups::lookup(Tokens const& tokens, ModuleId consumer_module, Strin
     auto const end{imports.end()};
     for (auto row{imports.offset}; row < end; ++row) {
         if (tokens.text_id(import_name_tokens_[row]) == name) {
-            return lookup_local(import_providers_[row], name);
+            return try_lookup_local(import_providers_[row], name);
         }
     }
 
@@ -126,13 +127,13 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
             auto const provider{import_providers_[i]};
             auto const span{tokens.span(import_name_tokens_[i])};
             auto const name{tokens.text_id(import_name_tokens_[i])};
-            auto const declaration{lookup(tokens, consumer, name)};
-            if (!declaration) {
+            auto const id{try_lookup(tokens, consumer, name)};
+            if (!id) {
                 return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
                     span, module_names[provider.value], name);
             }
 
-            if (declaration->module != provider) {
+            if (id->owner != provider) {
                 return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, name);
             }
         }
@@ -192,7 +193,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                 RETURN_IF_ERROR(check_macro_signature(diagnostics, tokens, forms, form, children));
             }
 
-            if (lookup_local(owner, *name)) {
+            if (try_lookup_local(owner, *name)) {
                 return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(form), *name);
             }
 

@@ -53,7 +53,8 @@ flowchart TD
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | Each module has one source file. `ModuleId` aliases `SourceFileId` so a module in `CompilationModules` and its file in `Sources` share a zero-based index. Intern all exact filename stems before lexing. |
 | Imports | Each module's span owns its leading imports. Each row stores the provider's `ModuleId` and a token for the requested name and diagnostic span. Expansion rejects later imports. Lookup searches locally, then scans the consumer's span and checks only the first matching provider's own bindings. |
-| Declarations | `ModuleLookups` owns a generated `ModuleDeclarations` table for each module, indexed directly by `ModuleId`. Each `DeclarationId` pairs the owning module with a local row across three columns of names (`StringId`), forms (`FormId`) and keywords (`LanguageKeyword`). Empty tables reserve no virtual memory. |
+| Declarations | `ModuleLookups` owns one generated `ModuleDeclarations` table per module. Bulk passes iterate its columns directly via `declarations(ModuleId)`. Empty tables reserve no virtual memory. |
+| Symbol lookup | `try_lookup()` returns an optional generated `ModuleSymbolId` pairing the owning `ModuleId` with a module-local row index. Given a valid ID, `form()`, `name()` and `keyword()` read that row directly. |
 | Symbol registration | Both passes visit modules in input order and roots in source order. After validation, reject a name already registered in the same module. |
 | Macro registration | The first pass visits only authored top-level `defmacro` forms. Validate each macro signature before checking for duplicates. Macro rows form a contiguous prefix of each module's table. |
 | Expansion | Lookups are read-only and see only macros. Resolve each call in the module where its head token originated. Read parameters and bodies from `Forms`. Remove macro declarations and retain expanded definitions. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
@@ -107,7 +108,7 @@ flowchart TD
         Symbols -->|Append definition and type rows| Tables
         Lookups --> Imports["Check imports"]
         Imports -->|Success| Values["Interpreter"]
-        Lookups -->|DeclarationId pairs ModuleId and local row| Values
+        Lookups -->|ModuleSymbolId identifies owner and local row| Values
         Values -->|Owns by ModuleId| ModuleValues["ModuleValues per module"]
         ModuleValues --> Cache["Definition state and ExprId by local row"]
         Values -->|Owns| Exprs

@@ -20,6 +20,7 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_lookups.h>
+#include <lispb/module_symbol_id.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/s7_field_flags.h>
@@ -120,7 +121,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         auto const count{declarations.size()};
         for (std::uint32_t row{}; row < count; ++row) {
             if (declarations.keywords()[row] == LanguageKeyword::Definition) {
-                RETURN_IF_ERROR(resolve(DeclarationId{module, row}));
+                RETURN_IF_ERROR(resolve(ModuleSymbolId{module, row}));
             }
         }
     }
@@ -240,9 +241,8 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
             auto const token{forms_.token(form)};
             auto const name{tokens_.text_id(token)};
             ModuleId const module{tokens_.span(token).file};
-            auto const id{module_lookups_.lookup(tokens_, module, name)};
-            if (id && module_lookups_.declarations(id->module).keywords()[id->row] ==
-                          LanguageKeyword::Definition) {
+            auto const id{module_lookups_.try_lookup(tokens_, module, name)};
+            if (id && module_lookups_.keyword(*id) == LanguageKeyword::Definition) {
                 return resolve(*id);
             }
 
@@ -499,19 +499,19 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
 /* **************************************** */
 // Expression evaluation
 /* **************************************** */
-auto Interpreter::resolve(DeclarationId id) -> ErrorOr<ExprId> {
+auto Interpreter::resolve(ModuleSymbolId id) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
-    auto& definition{module_values_[id.module.value].definitions[id.row]};
+    assert(module_lookups_.keyword(id) == LanguageKeyword::Definition);
+    auto& definition{module_values_[id.owner.value].definitions[id.index]};
     if (definition.state == DefinitionState::resolved) {
         return ok<Result>(definition.value);
     }
 
-    auto const& declarations{module_lookups_.declarations(id.module)};
-    auto const expression{forms_.children(declarations.forms()[id.row])[2]};
+    auto const expression{forms_.children(module_lookups_.form(id))[2]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(expression), strings_.view(declarations.names()[id.row])));
+            forms_.span(expression), strings_.view(module_lookups_.name(id))));
     }
 
     definition.state = DefinitionState::resolving;
@@ -722,8 +722,8 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     auto name{forms_.identifier(diagnostics_, form, purpose)};
     RETURN_IF_ERROR(name);
 
-    if (auto const id{module_lookups_.lookup(tokens_, module_, *name)}) {
-        auto const type{module_values_[id->module.value].declaration_types[id->row]};
+    if (auto const id{module_lookups_.try_lookup(tokens_, module_, *name)}) {
+        auto const type{module_values_[id->owner.value].declaration_types[id->index]};
         if (type) {
             return ok<Result>(*type);
         }

@@ -11,6 +11,7 @@
 #include <lispb/tokens.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -425,12 +426,13 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
 
         auto const name{tokens_.text_id(head_token)};
         ModuleId const module{tokens_.span(head_token).file};
-        auto const id{module_lookups.lookup(tokens_, module, name)};
+        auto const id{module_lookups.try_lookup(tokens_, module, name)};
         if (!id) {
             return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
         }
 
-        auto const macro{module_lookups.declarations(id->module).forms()[id->row]};
+        assert(module_lookups.keyword(*id) == LanguageKeyword::Macro);
+        auto const macro{module_lookups.form(*id)};
         ASSIGN_OR_RETURN(form, evaluate_macro(form, name, macro, trace));
         authored_root = false;
         ++depth;
