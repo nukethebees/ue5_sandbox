@@ -12,15 +12,17 @@ flowchart TD
     Imports --> Interpreter["Construct interpreter"]
     Interpreter --> Evaluation
     subgraph Run["Interpreter::run()"]
-        Evaluation["Size all module caches and register each macro prefix in Exprs"] --> Definitions["Resolve definitions in module and source order"]
-        Definitions --> Builtins["Register built-ins"]
-        Builtins --> Registration["Register all types in module and source order, tags before unions"]
+        Evaluation["Allocate cycle flags and add macro prefixes to Exprs"] --> Definitions["Resolve definitions and publish ConstantIds"]
+        Definitions -->|Release cycle flags| Builtins["Register built-ins"]
+        Builtins --> Registration["Pre-register declared types in module and source order, tags before unions"]
         Registration -->|Registered TypeId and form| Dispatch["Evaluate type bodies in the same order"]
-        Dispatch --> Types["Interpreter declaration builders populate TypeGraph"]
-        Types --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
-        Order --> Binding["Visit C++ and S7 exports in module and source order"]
+        Dispatch --> Tables["Check table cycles"]
+        Tables --> Resolve["Resolve type definitions in graph registration order"]
+        Resolve --> Widths["Check aggregate cycles and finalize logical widths"]
+        Widths --> Publish["Publish declared TypeIds across all modules"]
+        Publish -->|Release pre-registration slots| Binding["Bind C++ and S7 exports in module and source order"]
     end
-    Order --> Graph["TypeGraph with logical widths"]
+    Widths --> Graph["TypeGraph with logical widths"]
     Binding --> Requests["C++ mappings, headers and posts"]
     Binding --> S7["S7Exports for constructors and readers"]
     S7 -->|Constructor ranges only| Scheme["One Scheme module per path"]
@@ -55,18 +57,20 @@ flowchart TD
 | Imports | Each module's span owns its leading imports. Each row stores the provider's `ModuleId` and a token for the requested name and diagnostic span. Expansion rejects later imports. Lookup searches locally, then scans the consumer's span and checks only the first matching provider's own bindings. |
 | Declarations | `ModuleLookups` owns one generated `ModuleDeclarations` table per module. Bulk passes iterate its columns directly via `declarations(ModuleId)`. Empty tables reserve no virtual memory. |
 | Symbol lookup | `try_lookup()` returns an optional generated `ModuleSymbolId` pairing the owning `ModuleId` with a module-local row index. Given a valid ID, `form()`, `name()` and `keyword()` read that row directly. |
+| Resolved symbols | `ModuleLookups` owns a separate optional `ResolvedSymbol` slot for each declaration row. Registration leaves new slots empty. `resolve()` publishes a `ConstantId` or `TypeId` once, according to the declaration kind. Macro slots stay empty. |
 | Symbol registration | Both passes visit modules in input order and roots in source order. After validation, reject a name already registered in the same module. |
 | Macro registration | The first pass visits only authored top-level `defmacro` forms. Validate each macro signature before checking for duplicates. Macro rows form a contiguous prefix of each module's table. |
 | Expansion | Lookups are read-only and see only macros. Resolve each call in the module where its head token originated. Read parameters and bodies from `Forms`. Remove macro declarations and retain expanded definitions. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
 | Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
-| Preparation | Before resolving definitions, `Interpreter` sizes each module's definition and type caches by local row and adds each macro prefix to `Exprs` in input order. |
-| Definitions | Visit definitions in module and source order. Resolve symbol expressions from the symbol token's originating module to preserve macro lexical scope. Evaluate the third child recursively for forward references and cache the resulting `ExprId` at the defining module's row. Reusing it preserves the producing form in `Exprs`. |
-| Semantic type registration | After definitions, register built-ins, then declared types in module and source order. Validate each nested tag name and register the implicit enum immediately before its union. Store each `TypeId` in its module's local slot. Macro and definition slots remain empty. |
-| Semantic analysis | After registering all types, visit their bodies in the same order. Set the current module and pass the form and registered `TypeId` to `eval()`. Resolve named types from the current module and read the provider's local type slot. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. |
-| Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId`. Check enum codes, tag coverage, enum groups, duplicate columns, table cycles and flattened name collisions. |
+| Definitions | Visit definitions in module and source order. Resolve symbols from the token's originating module to preserve macro lexical scope. Recursively evaluate each unpublished definition's third child. Temporary flags by module and row detect cycles. Clear the flag on success or failure and release all flags after the eager pass succeeds. |
+| Constants | The interpreter stores each successful result in `Constants` and publishes its `ConstantId`. Each reference materializes a new expression in `Exprs` from the typed value and original producing form. Quoted syntax also retains its operand. |
+| Type pre-registration | Register built-ins, then declared types in module and source order. Validate each tag name and register the implicit enum immediately before its union. Store declared `TypeId` values temporarily by module and row. Built-ins and implicit tags have no symbol rows. |
+| Type bodies | Evaluate declarations in registration order. Each `Type` expression carries its pre-registered `TypeId`. Look up named operands in the current module and read the provider's pre-registered ID. Only operands accept built-in `bool`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. |
+| Semantic resolution | Validate every type regardless of output selection. Store member, column and enum-array types as `TypeId`. Check table cycles before resolving definitions in graph order. Check enum codes, tag coverage, enum groups, duplicate columns and flattened name collisions. |
+| Type publication | Publish all declared types only after checking aggregate cycles and finalizing logical widths across the graph. Release temporary type slots before binding any exports. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each type’s name is fixed at registration and stored in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
-| Output binding | After finalization, `run()` visits roots in module and source order. The interpreter resolves local and imported names to logical IDs, builds checked `cpp::Requests` and `S7Exports` payloads and records each successful export in `Exprs`. Maps and headers claim each C++ type at most once across all modules. Posts bind to type IDs without claiming ownership. |
+| Output binding | Visit roots in module and source order. C++ maps, headers, posts and S7 targets look up names in the current module and read the provider's `resolved(id).type()`. Record each successful export in `Exprs`. Maps and headers claim each C++ type at most once across all modules. Posts bind to type IDs without claiming ownership. |
 | S7 export | Bind after logical resolution. Both requests append type IDs, flags, reader includes and field ranges to shared columns for native generation. Sparse rule columns hold absolute member indices, flags and bounds with their own initializer payloads. |
 | Scheme constructors | Each `constructors` request pairs an output path with a contiguous range of exported types. Only these ranges require valid constructor signatures and unreserved function names. Use type and member names directly for tags and fields. Check tag uniqueness across all generated modules in the compilation. |
 | Logical width | Integer and floating-point scalars have no width rows. The integer base kind gives the signedness and its payload gives the width. Fundamental and nominal floating-point types derive their width from the format (32 or 64 bits). All other registered types have width rows. Compute aggregate widths after their dependencies. Sum record member widths and add the largest payload width to the tag width for unions. Zero denotes no fixed encoding. |
@@ -102,6 +106,7 @@ flowchart TD
         Lookups -->|Owns| ImportRows["Import spans, providers and name tokens"]
         Lookups -->|Owns by ModuleId| Tables["ModuleDeclarations per module"]
         Tables --> Columns["StringId names, FormId forms, LanguageKeyword keywords"]
+        Lookups -->|Owns by ModuleId| Resolved["Optional ResolvedSymbol by local row"]
         Register -->|Start each module's table| Tables
         Lookups -->|Read each macro prefix| Macros["Temporary MacroEvaluator"]
         Macros -->|Expanded roots| Symbols["Register ordinary symbols"]
@@ -109,10 +114,10 @@ flowchart TD
         Lookups --> Imports["Check imports"]
         Imports -->|Success| Values["Interpreter"]
         Lookups -->|ModuleSymbolId identifies owner and local row| Values
-        Values -->|Owns by ModuleId| ModuleValues["ModuleValues per module"]
-        ModuleValues --> Cache["Definition state and ExprId by local row"]
         Values -->|Owns| Exprs
-        ModuleValues --> Types["Optional TypeId by local row"]
+        Values -->|Owns| Constants
+        Values -->|During definition evaluation| Active["Active flags by module and row"]
+        Values -->|Until type publication| Types["Pre-registered TypeIds by module and row"]
         Values -->|Owns| Graph["TypeGraph"]
         Values -->|Owns| Requests["cpp::Requests"]
         Values -->|Owns| S7["S7Exports"]
@@ -123,16 +128,24 @@ flowchart TD
         Run -->|Declaration form and registered TypeId| Eval["Interpreter::eval()"]
         Eval -->|Store payload and root form| Exprs
         Exprs -->|ExprId| Eval
-        Eval -->|Resolve definition to ExprId| Cache
-        Cache -->|Return cached ExprId| Eval
+        Run -->|Eager pass| Definition["resolve_constant()"]
+        Eval -->|Symbol reference| Definition
+        Definition -->|Check for recursion| Active
+        Definition -->|Evaluate unpublished definition| Eval
+        Definition -->|Copy completed value from Exprs| Constants
+        Definition -->|Publish ConstantId| Resolved
+        Resolved -->|Existing ConstantId| Definition
+        Constants -->|Materialize each reference| Exprs
         Eval -->|Registered declaration| Builders["Interpreter declaration builders"]
         Builders -->|Populate types| Graph
-        Run -->|Resolve types and check cycles after all declarations| Graph
-        Run -->|After finalization| Binding["Interpreter export handlers"]
+        Run -->|Resolve types, check cycles and finalize widths| Graph
+        Types -->|Publish after validation of all modules| Resolved
+        Run -->|After all types are published| Binding["Interpreter export handlers"]
         Builders & Binding -->|Evaluate operand form only| Eval
         Builders & Binding -->|Read payload by ExprId| Exprs
         Builders & Binding -->|Look up local and imported names| Lookups
-        Builders & Binding -->|Read provider's local type slot| Types
+        Builders -->|Read operand TypeId| Types
+        Binding -->|Read published TypeId| Resolved
         Binding -->|Checked maps, headers and posts| Requests
         Binding -->|Checked constructors and readers| S7
     end
