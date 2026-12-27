@@ -5,10 +5,11 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/sources.h>
+#include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
-#include <ioj/sim/levels/run_end_reason.h>
+#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/sim_clock.h>
 
@@ -113,12 +114,16 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     sim::LevelSim simulation{std::move(*compiled), memory, simulation_tick_zero_result};
-    if (simulation.state() == sim::LevelState::Stopped) {
-        return ioj::err<Result>("level ended before its first benchmark tick");
+    if (!simulation_tick_zero_result) {
+        simulation.start();
     }
-    simulation.start();
+
     auto result{measure_workload(options, level, simulation, memory)};
-    simulation.stop_run(sim::RunEndReason::DurationReached);
+    if (simulation.state() != sim::LevelState::Stopped) {
+        simulation.stop_run(result ? sim::RunOutcome::make_finished()
+                                   : sim::RunOutcome::make_quit());
+    }
+
     return result;
 }
 
@@ -128,6 +133,16 @@ auto measure_workload(BenchmarkOptions const& options,
                       std::pmr::memory_resource& memory,
                       FramePresenter presentation) -> std::expected<BenchmarkResult, std::string> {
     using Result = std::expected<BenchmarkResult, std::string>;
+    if (simulation.state() == sim::LevelState::Stopped) {
+        if (presentation.present) {
+            if (auto result{presentation.present(presentation.context, 0.0)}; !result) {
+                return ioj::err<Result>(std::move(result.error()));
+            }
+        }
+
+        return ioj::err<Result>("level ended before its first benchmark tick");
+    }
+
     auto const tick_rate_hz{simulation.clock().tick_rate()};
     auto requested_ticks{calculate_tick_count(options.simulated_seconds, tick_rate_hz)};
     if (!requested_ticks) {
@@ -185,7 +200,7 @@ auto measure_workload(BenchmarkOptions const& options,
             }
 
             if (presentation.present) {
-                if (auto result{presentation.present(presentation.context, 0.0, {})}; !result) {
+                if (auto result{presentation.present(presentation.context, 0.0)}; !result) {
                     return ioj::err<Result>(std::move(result.error()));
                 }
             }
@@ -211,11 +226,10 @@ auto measure_workload(BenchmarkOptions const& options,
             return std::unexpected{"level ended before the requested benchmark duration"};
         }
         auto const previous_ticks{simulation.clock().get_completed_ticks()};
-        auto const completion{simulation.advance(tick_period)};
+        simulation.advance(tick_period);
         ++advance_calls;
         if (presentation.present) {
-            if (auto result{presentation.present(presentation.context, tick_period, completion)};
-                !result) {
+            if (auto result{presentation.present(presentation.context, tick_period)}; !result) {
                 return result;
             }
         }

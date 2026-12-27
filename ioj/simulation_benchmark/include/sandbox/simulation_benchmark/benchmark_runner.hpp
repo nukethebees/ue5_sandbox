@@ -2,7 +2,6 @@
 
 #include <ioj/frequency.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
@@ -11,7 +10,6 @@
 #include <cstdio>
 #include <expected>
 #include <memory_resource>
-#include <optional>
 #include <string>
 
 namespace ioj::sim {
@@ -23,10 +21,9 @@ inline constexpr char profiler_ready_message[]{"ioj benchmark: profiler-ready"};
 
 struct FramePresenter {
     using Result = std::expected<void, std::string>;
-    using Completion = std::optional<sim::LevelResult>;
 
     void* context{};
-    Result (*present)(void*, double, Completion const&){};
+    Result (*present)(void*, double){};
 };
 
 struct BenchmarkResult {

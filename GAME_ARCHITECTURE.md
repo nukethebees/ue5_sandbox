@@ -91,20 +91,22 @@ Visual time freezes while paused unless the frame contains completed ticks.
 
 ```mermaid
 flowchart TD
-    Command[Direct launch] --> World[GameRuntime ready] --> Build[Construct ActiveLevel] --> Ready[Await world/initialization]
-    Ready --> Run[Present/advance]
-    Ready -->|tick-zero completion| Final[Deliver final frame before releasing storage]
-    Run -->|completion| Final
-    Final --> Result[Consume pending result]
-    Ready -->|cancel/replace/quit| Close[Close]
-    Run -->|return/replace/quit| Close
-    Final -->|return/replace/quit| Close
-    Close -->|pending result| Result
-    Close -->|unfinished| Stop["Stop: WorldEnd<br/>Benchmark duration: DurationReached"]
-    Stop --> Finish[Record result/finish presentation]
-    Result --> Finish
-    Finish --> Release[Destroy ActiveLevel]
-    Release --> Next[Next benchmark run or shutdown]
+    Launch[Direct launch] --> World[GameRuntime ready] --> Build[Construct ActiveLevel]
+    Build -->|tick-zero result| Keep[Level session keeps first LevelResult]
+    Build -->|unfinished| Ready[Await world and initialization]
+    Ready --> Run[Advance and present]
+    Run -->|Finished or Won| Keep
+    Keep --> Final[Present final frame once initialized]
+    Final --> Input[Process replies and input] --> Close[Close level]
+    Keep -->|failure| Close
+    Ready -->|cancel or failure| Close
+    Run -->|interruption or benchmark duration| Close
+    Close -->|unfinished| Stop["Successful benchmark duration → Finished<br/>Otherwise → Quit"]
+    Close -->|already stopped| Score{Normal run with player<br/>and Finished or Won?}
+    Stop --> Score
+    Score -->|yes| Save[Append score once] --> Release[Finish presentation and destroy ActiveLevel]
+    Score -->|no| Release
+    Release --> Next[Process pending commands or shut down]
 ```
 
 [Application failure handling](ioj/app/README.md#failure-handling).

@@ -11,9 +11,9 @@
 #include "app/run_mode.h"
 #include "app/startup_timings.h"
 #include "app/window.h"
-#include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
+#include <ioj/bridge/level_score.h>
 #include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/host/messages.h>
@@ -27,7 +27,6 @@
 #include <ioj/paths.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/profiles/create_profile_result.h>
-#include <ioj/profiles/level_score.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/sample_profile_records.h>
 #include <ioj/profiles/save_browser.h>
@@ -40,6 +39,8 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/levels/level_state.h>
+#include <ioj/sim/levels/run_outcome.h>
 
 #include <sandbox/profiling/scope.h>
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
@@ -110,11 +111,8 @@ using simulation_benchmark::FramePresenter;
 
 template <class Callback>
 auto frame_presenter(Callback& callback) -> FramePresenter {
-    return {&callback,
-            [](void* context,
-               double seconds,
-               FramePresenter::Completion const& completion) -> FramePresenter::Result {
-                return (*static_cast<Callback*>(context))(seconds, completion);
+    return {&callback, [](void* context, double seconds) -> FramePresenter::Result {
+                return (*static_cast<Callback*>(context))(seconds);
             }};
 }
 }
@@ -550,8 +548,7 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
                                          host::UnrealMessages& incoming,
                                          std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
-    auto present = [&](double seconds,
-                       std::optional<sim::LevelResult> const&) -> std::expected<void, std::string> {
+    auto present = [&](double seconds) -> std::expected<void, std::string> {
         for (;;) {
             auto frame{bridge::level_frame(level.simulation, level.frame_storage)};
             level.presentation.update(level.simulation.clock(), seconds, frame);
@@ -602,21 +599,39 @@ void Application::close_level(ActiveLevel& level,
     if (!result) {
         endpoint_.clear();
     }
+
     auto finalized{capture_exceptions(errors_, [&]() -> ApplicationResult {
         auto& simulation{level.simulation};
+        auto const benchmark{run_mode_ == RunMode::Benchmark};
         if (!level_result && simulation.state() != sim::LevelState::Stopped) {
-            level_result = simulation.stop_run(run_mode_ == RunMode::Benchmark && result
-                                                   ? sim::RunEndReason::DurationReached
-                                                   : sim::RunEndReason::WorldEnd);
+            level_result =
+                simulation.stop_run(benchmark && result ? sim::RunOutcome::make_finished()
+                                                        : sim::RunOutcome::make_quit());
         }
-        if (level_result) {
-            finish_level(simulation, *level_result, result);
+
+        assert(benchmark || level_result);
+        auto const score{benchmark ? std::nullopt
+                                   : bridge::make_level_score(simulation, *level_result)};
+        if (score) {
+            auto saved{profiles_.append_score_record(*score)};
+            if (saved) {
+                profile_browser_.invalidate();
+            } else {
+                auto const error{
+                    errors_.add(ApplicationError::SaveScore, std::move(saved.error()))};
+                if (result) {
+                    std::println(stderr, "{}", errors_.message(error));
+                } else {
+                    errors_.include_failure(result, std::unexpected{error});
+                }
+            }
         }
 
         if (phase_ == PresentationPhase::Presenting) {
             phase_ = PresentationPhase::Released;
             endpoint_.finish_level();
         }
+
         return {};
     })};
     if (!finalized) {
@@ -1460,28 +1475,5 @@ void Application::profile_action(MenuControl action) {
         std::println(stderr, "{}", errors_.message(error));
     }
     publish_profiles();
-}
-
-/* **************************************** */
-// Level completion
-/* **************************************** */
-void Application::finish_level(sim::LevelSim& simulation,
-                               sim::LevelResult const& result,
-                               ApplicationResult& session_result) {
-    auto const completed{bridge::completed_level(simulation, result)};
-    auto const score{profiles::make_level_score(completed, profiles::current_timestamp())};
-    if (run_mode_ != RunMode::Benchmark && score) {
-        auto saved{profiles_.append_score_record(*score)};
-        if (saved) {
-            profile_browser_.invalidate();
-        } else {
-            auto const error{errors_.add(ApplicationError::SaveScore, std::move(saved.error()))};
-            if (session_result) {
-                std::println(stderr, "{}", errors_.message(error));
-            } else {
-                errors_.include_failure(session_result, std::unexpected{error});
-            }
-        }
-    }
 }
 }

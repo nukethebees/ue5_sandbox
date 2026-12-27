@@ -43,9 +43,6 @@ struct BenchmarkOptions;
 struct ActiveLevel;
 struct CliArgs;
 class StartupTimings;
-namespace sim {
-struct LevelSim;
-}
 
 class Application {
   public:
@@ -147,9 +144,6 @@ class Application {
     }
     void publish_profiles();
     void profile_action(MenuControl action);
-    void finish_level(sim::LevelSim& simulation,
-                      sim::LevelResult const& result,
-                      ApplicationResult& session_result);
 
     ApplicationErrors& errors_;
     std::pmr::memory_resource& memory_;
