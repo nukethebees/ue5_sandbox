@@ -50,8 +50,7 @@ auto Interpreter::finalize() -> DiagnosticId {
 
 auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
     auto const& arrays{graph.enum_arrays_};
-    auto const context{
-        std::format("Enum-array '{}'", diagnostics_.strings().view(graph.name(array)))};
+    auto const context{std::format("Enum-array '{}'", strings_.view(graph.name(array)))};
 
     auto const row{array.enum_array().value()};
     auto const index{arrays.index_type[row]};
@@ -107,15 +106,14 @@ auto Interpreter::check_cycles(Edges edges) -> DiagnosticId {
                 return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, graph.name(type));
             }
 
-            auto const& strings{diagnostics_.strings()};
             std::string message;
 
             for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
-                message += strings.view(graph.name(*it));
+                message += strings_.view(graph.name(*it));
                 message += " -> ";
             }
 
-            message += strings.view(graph.name(type));
+            message += strings_.view(graph.name(type));
             return diagnostics_.add<DiagnosticKind::IllegalByValueAggregateCycle>({}, message);
         }
 
@@ -160,21 +158,18 @@ auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
         auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, name)) {
             return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                {},
-                std::format("Table '{}' columns", diagnostics_.strings().view(graph.name(type))),
-                name);
+                {}, std::format("Table '{}' columns", strings_.view(graph.name(type))), name);
         }
     }
 
     std::set<std::string> paths;
-    return soas.visit_names(
-        diagnostics_.strings(), type, [&](std::string const& name) -> DiagnosticId {
-            if (!paths.insert(name).second) {
-                return diagnostics_.add<DiagnosticKind::SingleAllocationFlattenedLeafNameCollision>(
-                    {}, name);
-            }
-            return {};
-        });
+    return soas.visit_names(strings_, type, [&](std::string const& name) -> DiagnosticId {
+        if (!paths.insert(name).second) {
+            return diagnostics_.add<DiagnosticKind::SingleAllocationFlattenedLeafNameCollision>(
+                {}, name);
+        }
+        return {};
+    });
 }
 
 auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {

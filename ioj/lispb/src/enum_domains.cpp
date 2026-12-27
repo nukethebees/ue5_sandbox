@@ -27,7 +27,7 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
     auto const enum_array{enums.enum_array[row]};
 
     auto const name{graph.name(id)};
-    auto const ctx{std::format("Enum '{}'", diagnostics_.strings().view(name))};
+    auto const ctx{std::format("Enum '{}'", strings_.view(name))};
 
     std::size_t ordinal{};
     auto const helpers{enums.helpers[row]};
@@ -115,8 +115,7 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
     auto const requests_{enums.contiguous_groups[row]};
     std::size_t index{};
     for (auto key : requests_) {
-        auto const context{
-            std::format("{} contiguous group '{}'", ctx, diagnostics_.strings().view(key))};
+        auto const context{std::format("{} contiguous group '{}'", ctx, strings_.view(key))};
         auto const members{enums.distinct_members(id, key)};
         if (members.empty()) {
             return diagnostics_.add<DiagnosticKind::IsUnknown>({}, context);

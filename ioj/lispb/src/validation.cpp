@@ -35,10 +35,10 @@ class Validator {
   public:
     cpp::CppExport output;
 
-    Validator(Diagnostics& diagnostics, TypeGraph const& graph)
+    Validator(Diagnostics& diagnostics, Strings& strings, TypeGraph const& graph)
         : diagnostics_{diagnostics}
         , graph_{graph}
-        , strings_{diagnostics.strings()} {}
+        , strings_{strings} {}
 
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
 
@@ -318,7 +318,7 @@ class Validator {
 
         std::set<std::string> output_paths;
         std::set<std::string> generated_names;
-        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, std::move(requests), types));
+        RETURN_IF_ERROR(output.resolve(diagnostics_, strings_, graph_, std::move(requests), types));
 
         for (auto const& header : output.headers) {
             auto const& file{header.file};
@@ -341,11 +341,12 @@ class Validator {
 } // namespace
 
 auto resolve_cpp_export(Diagnostics& diagnostics,
+                        Strings& strings,
                         TypeGraph const& graph,
                         cpp::Requests requests,
                         cpp::CppTypes& types) -> ErrorOr<cpp::CppExport> {
     using Result = ErrorOr<cpp::CppExport>;
-    Validator validator{diagnostics, graph};
+    Validator validator{diagnostics, strings, graph};
     RETURN_IF_ERROR(validator.run(std::move(requests), types));
     return ok<Result>(std::move(validator.output));
 }

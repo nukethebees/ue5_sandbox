@@ -33,10 +33,9 @@ auto Interpreter::resolve_initializer(TypeId record, std::uint32_t member) -> Di
     }
 
     auto const context{[&] {
-        auto const& strings{diagnostics_.strings()};
         return std::format("Record '{}' member '{}'",
-                           strings.view(graph.name(record)),
-                           strings.view(records.member_name[member]));
+                           strings_.view(graph.name(record)),
+                           strings_.view(records.member_name[member]));
     }};
     auto const type{records.member_type[member]};
     auto& payloads{records.initializer_values};
@@ -158,8 +157,8 @@ auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
 
         if (auto const key{records.member_accessor_key[member]}; key.value) {
             auto const ctx{std::format("Record '{}' member '{}'",
-                                       diagnostics_.strings().view(record_name),
-                                       diagnostics_.strings().view(records.member_name[member]))};
+                                       strings_.view(record_name),
+                                       strings_.view(records.member_name[member]))};
             auto const type{*records.accessor_enum[row]};
             if (type.kind() != TypeKind::Enumeration) {
                 return diagnostics_.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);

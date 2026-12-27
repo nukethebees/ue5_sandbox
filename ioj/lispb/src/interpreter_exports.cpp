@@ -48,7 +48,7 @@ auto Interpreter::cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::v
     auto const token{forms_.token(value)};
     if (tokens_.keyword(token) != P::Cpp) {
         return err<Result>(diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, value), key, tokens_.tag(diagnostics_.strings(), token)));
+            forms_.token_span(tokens_, value), key, tokens_.tag(strings_, token)));
     }
 
     auto const text{tokens_.text_id(token)};
@@ -66,7 +66,7 @@ auto Interpreter::analyze_namespace(FormId form, StringId header_path) -> ErrorO
     if (!name->value) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
             forms_.token_span(tokens_, form),
-            std::format("Module '{}' namespace", diagnostics_.strings().view(header_path))));
+            std::format("Module '{}' namespace", strings_.view(header_path))));
     }
     return name;
 }
@@ -220,9 +220,7 @@ auto Interpreter::analyze_post(FormId form) -> DiagnosticId {
     auto const token{forms_.token(fragment)};
     if (fragment.kind() != FormKind::RawLiteral || tokens_.keyword(token) != P::Cpp) {
         return diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, fragment),
-            P::Post,
-            tokens_.tag(diagnostics_.strings(), token));
+            forms_.token_span(tokens_, fragment), P::Post, tokens_.tag(strings_, token));
     }
 
     requests.post_targets.push_back(*target);
@@ -234,7 +232,7 @@ auto Interpreter::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     auto const values{enums.values(enumeration)};
     for (auto value : values) {
         auto const name{enums.spelling(value)};
-        auto const key{diagnostics_.strings().view(name)};
+        auto const key{strings_.view(name)};
         if (key.empty() ||
             key.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=

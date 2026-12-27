@@ -59,10 +59,6 @@ void CppTypes::initialise_standard_types() {
     };
 }
 
-auto CppTypes::strings() const -> Strings& {
-    return strings_;
-}
-
 auto CppTypes::append(StringId const spelling,
                       std::span<StringId const> const dependencies,
                       CppTypeShape const shape) -> CppTypeId {

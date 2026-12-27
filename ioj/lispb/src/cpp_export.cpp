@@ -113,6 +113,7 @@ auto CppExport::lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> 
 }
 
 auto CppExport::resolve_layout(Diagnostics& diagnostics,
+                               Strings const& strings,
                                TypeGraph const& graph,
                                CppTypes const& types,
                                TypeId id,
@@ -129,10 +130,10 @@ auto CppExport::resolve_layout(Diagnostics& diagnostics,
 
     auto const unsupported = [&](std::string_view reason) {
         return err<Result>(diagnostics.add<DiagnosticKind::UnsupportedPhysicalLayout>(
-            {}, context, std::format("'{}' {}", types.strings().view(graph.name(id)), reason)));
+            {}, context, std::format("'{}' {}", strings.view(graph.name(id)), reason)));
     };
     auto const dependency = [&](TypeId child) {
-        return resolve_layout(diagnostics, graph, types, child, context);
+        return resolve_layout(diagnostics, strings, graph, types, child, context);
     };
 
     constexpr auto max_size{std::numeric_limits<std::size_t>::max()};
@@ -219,10 +220,10 @@ auto CppExport::resolve_layout(Diagnostics& diagnostics,
 }
 
 auto CppExport::resolve(Diagnostics& diagnostics,
+                        Strings& strings,
                         TypeGraph const& graph,
                         Requests requests,
                         CppTypes& types) -> DiagnosticId {
-    auto& strings{types.strings()};
     auto text = [&](StringId name) { return std::string{strings.view(name)}; };
 
     post_targets = std::move(requests.post_targets);

@@ -56,10 +56,12 @@ static auto type_kind(LanguageKeyword keyword) -> TypeKind {
 }
 
 Interpreter::Interpreter(Diagnostics& diagnostics,
+                         Strings& strings,
                          Tokens const& tokens,
                          Forms const& forms,
                          ModuleLookups const& module_lookups)
     : diagnostics_{diagnostics}
+    , strings_{strings}
     , tokens_{tokens}
     , forms_{forms}
     , module_lookups_{module_lookups} {}
@@ -77,10 +79,10 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
-    graph.register_type(TypeKind::Boolean, diagnostics_.strings().intern("bool"));
-    graph.register_type(TypeKind::Macro, diagnostics_.strings().intern("macro"));
-    graph.register_type(TypeKind::ExportCpp, diagnostics_.strings().intern("export-cpp"));
-    graph.register_type(TypeKind::ExportS7, diagnostics_.strings().intern("export-s7"));
+    graph.register_type(TypeKind::Boolean, strings_.intern("bool"));
+    graph.register_type(TypeKind::Macro, strings_.intern("macro"));
+    graph.register_type(TypeKind::ExportCpp, strings_.intern("export-cpp"));
+    graph.register_type(TypeKind::ExportS7, strings_.intern("export-s7"));
 
     declaration_types_.resize(declaration_count);
     for (std::size_t row{}; row < declaration_count; ++row) {
@@ -162,8 +164,7 @@ auto Interpreter::resolve(std::size_t row) -> ErrorOr<ExprId> {
     auto const expression{forms_.children(declaration)[2]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(tokens_, expression),
-            diagnostics_.strings().view(module_lookups_.name(row))));
+            forms_.span(tokens_, expression), strings_.view(module_lookups_.name(row))));
     }
 
     if (definition.state == DefinitionState::pending) {
@@ -258,7 +259,7 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
             }
 
             return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                forms_.span(tokens_, form), tokens_.text(diagnostics_.strings(), token)));
+                forms_.span(tokens_, form), tokens_.text(strings_, token)));
         }
         case FormKind::RawLiteral:
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(

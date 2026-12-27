@@ -28,13 +28,14 @@ auto S7Exports::find(TypeId type) const -> std::optional<std::uint32_t> {
 }
 
 auto scheme_constructors(Diagnostics& diagnostics,
+                         Strings const& strings,
                          TypeGraph const& graph,
                          S7Exports const& exports,
                          ioj::IndexSpan range,
                          std::set<StringId>& tags) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
+    auto const text{[&](StringId id) { return std::string{strings.view(id)}; }};
     std::string names;
     std::string source;
     auto const& records{graph.records()};

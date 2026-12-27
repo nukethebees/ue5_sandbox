@@ -52,11 +52,13 @@ struct CppExport {
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
     auto resolve_layout(Diagnostics& diagnostics,
+                        Strings const& strings,
                         TypeGraph const& graph,
                         CppTypes const& types,
                         TypeId id,
                         std::string_view context) -> ErrorOr<TypeLayout>;
     auto resolve(Diagnostics& diagnostics,
+                 Strings& strings,
                  TypeGraph const& graph,
                  Requests requests,
                  CppTypes& types) -> DiagnosticId;

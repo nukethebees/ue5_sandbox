@@ -151,12 +151,12 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
         module_lookups.register_symbols(diagnostics_, tokens, forms, root_form_spans, false));
     RETURN_IF_ERROR(module_lookups.check_imports(diagnostics_, tokens, module_names));
 
-    Interpreter interpreter{diagnostics_, tokens, forms, module_lookups};
+    Interpreter interpreter{diagnostics_, strings_, tokens, forms, module_lookups};
     RETURN_IF_ERROR(interpreter.run(root_form_spans));
 
     cpp::CppTypes types{strings_};
     auto output{detail::resolve_cpp_export(
-        diagnostics_, interpreter.graph, std::move(interpreter.requests), types)};
+        diagnostics_, strings_, interpreter.graph, std::move(interpreter.requests), types)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
@@ -175,6 +175,7 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     auto const constructor_count{interpreter.exports.constructor_paths.size()};
     for (std::uint32_t row{}; row < constructor_count; ++row) {
         auto constructors{scheme_constructors(diagnostics_,
+                                              strings_,
                                               interpreter.graph,
                                               interpreter.exports,
                                               interpreter.exports.constructor_ranges[row],

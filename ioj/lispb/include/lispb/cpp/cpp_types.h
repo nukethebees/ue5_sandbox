@@ -32,7 +32,6 @@ class CppTypes {
     CppTypes(CppTypes const&) = delete;
     auto operator=(CppTypes const&) -> CppTypes& = delete;
 
-    auto strings() const -> Strings&;
     auto standard_types() const -> StandardTypes const& { return std; }
 
     // Reuse a complete metadata match; equal spellings alone never identify types.

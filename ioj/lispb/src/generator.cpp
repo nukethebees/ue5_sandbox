@@ -85,7 +85,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     for (auto const type : exports.types) {
         if (output.owner(type) == HeaderId{}) {
             return err<Result>(diagnostics.add<DiagnosticKind::MissingCppOwner>(
-                {}, diagnostics.strings().view(graph.name(type)), "S7 export"));
+                {}, ir.strings.view(graph.name(type)), "S7 export"));
         }
     }
 
@@ -169,8 +169,8 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     // Check explicit alignment even on mappings unused by physical columns.
     for (auto type : graph.types()) {
         if (type.kind() == TypeKind::Record && ctx.output.representation(type).mapped_alignment) {
-            RETURN_IF_ERROR(
-                ctx.output.resolve_layout(diagnostics, graph, ir.types, type, ctx.spelling(type)));
+            RETURN_IF_ERROR(ctx.output.resolve_layout(
+                diagnostics, ir.strings, graph, ir.types, type, ctx.spelling(type)));
         }
     }
 

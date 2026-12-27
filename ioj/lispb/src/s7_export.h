@@ -44,6 +44,7 @@ struct S7Exports {
 };
 
 auto scheme_constructors(Diagnostics& diagnostics,
+                         Strings const& strings,
                          TypeGraph const& graph,
                          S7Exports const& exports,
                          ioj::IndexSpan range,

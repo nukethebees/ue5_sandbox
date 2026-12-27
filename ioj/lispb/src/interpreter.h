@@ -31,6 +31,7 @@ class ModuleLookups;
 class Interpreter {
   public:
     Interpreter(Diagnostics& diagnostics,
+                Strings& strings,
                 Tokens const& tokens,
                 Forms const& forms,
                 ModuleLookups const& module_lookups);
@@ -107,6 +108,7 @@ class Interpreter {
     auto analyze_s7(FormId form) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
+    Strings& strings_;
     Tokens const& tokens_;
     Forms const& forms_;
     ModuleLookups const& module_lookups_;

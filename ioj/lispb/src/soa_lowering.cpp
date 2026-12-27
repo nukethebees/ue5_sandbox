@@ -107,10 +107,13 @@ class SoaLowering : public CppIRBuilder {
             std::string_view path{column.field};
             path.remove_suffix(1);
             auto const context{std::format("table '{}' column '{}'", owner, path)};
-            ASSIGN_OR_RETURN(
-                column.layout,
-                ctx.output.resolve_layout(
-                    ctx.diagnostics, ctx.graph, ctx.ir.types, column.logical, context));
+            ASSIGN_OR_RETURN(column.layout,
+                             ctx.output.resolve_layout(ctx.diagnostics,
+                                                       ctx.ir.strings,
+                                                       ctx.graph,
+                                                       ctx.ir.types,
+                                                       column.logical,
+                                                       context));
 
             auto const invalid = [&](std::string_view reason) {
                 return err<Result>(ctx.diagnostics.add<DiagnosticKind::InvalidTableLayout>(

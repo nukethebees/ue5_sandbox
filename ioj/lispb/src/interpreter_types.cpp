@@ -268,8 +268,8 @@ auto Interpreter::analyze_enumerator(TypeId owner, FormId form, std::size_t star
                     return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
                         forms_.token_span(tokens_, value),
                         std::format("Enum '{}' value '{}' {} name",
-                                    diagnostics_.strings().view(graph.name(owner)),
-                                    diagnostics_.strings().view(enums.enumerator_name[id]),
+                                    strings_.view(graph.name(owner)),
+                                    strings_.view(enums.enumerator_name[id]),
                                     display ? "display" : "serialized"));
                 }
 
@@ -297,7 +297,7 @@ auto Interpreter::analyze_enumerator(TypeId owner, FormId form, std::size_t star
             auto const kind{is_case ? "Tagged union" : "Enum"};
             return diagnostics_.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
                 forms_.token_span(tokens_, args->front()),
-                std::format("{} '{}'", kind, diagnostics_.strings().view(graph.name(owner))),
+                std::format("{} '{}'", kind, strings_.view(graph.name(owner))),
                 enums.enumerator_name[id]);
         } else {
             enums.enumerator_code[id] = SignedMagnitude{previous.magnitude + 1};
@@ -363,7 +363,7 @@ auto Interpreter::analyze_enum(TypeId record_id, FormId form, TypeId owner, std:
                 auto& description{enums.description[row]};
                 ASSIGN_OR_RETURN(description,
                                  forms_.text_id(diagnostics_, tokens_, value, "description"));
-                auto const text{diagnostics_.strings().view(*description)};
+                auto const text{strings_.view(*description)};
                 if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
                     return diagnostics_.add<DiagnosticKind::EnumDescriptionMustFitOnOneCommentLine>(
                         forms_.token_span(tokens_, parts[1]));
@@ -674,8 +674,7 @@ auto Interpreter::analyze_integer_scalar(TypeId type, FormId form) -> Diagnostic
     std::set<PackedIntegerValue> code_values;
 
     for (auto const& [name, value] : named_codes) {
-        auto const code_context{
-            std::format("{} code '{}'", ctx, diagnostics_.strings().view(name))};
+        auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name))};
 
         if (!code_names.insert(name).second) {
             return diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name);

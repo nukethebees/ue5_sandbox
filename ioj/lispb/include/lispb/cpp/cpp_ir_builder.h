@@ -8,7 +8,6 @@
 #include <lispb/cpp/enumerator_definition.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/language_keyword.h>
-#include <lispb/strings.h>
 
 #include <optional>
 #include <utility>
@@ -18,8 +17,6 @@ class CppIRBuilder {
   protected:
     CppIRBuilder(CppIR& new_target)
         : ir_{new_target} {}
-
-    Strings& type_strings() const { return ir_.types.strings(); }
 
     StandardTypes const& std_types() const { return ir_.types.standard_types(); }
 
