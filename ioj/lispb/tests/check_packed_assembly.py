@@ -92,7 +92,7 @@ def check_arrays(assembly: str, generated: str, reference: str) -> None:
 
 
 def check(assembly: str) -> None:
-    for suffix in ("nested_index", "set_nested_index", "kill_target_index", "make_kill"):
+    for suffix in ("nested_index", "set_nested_index", "first_index", "make_first"):
         for prefix in ("packed", "handwritten"):
             check_scalar(assembly, f"{prefix}_{suffix}")
     check_arrays(assembly, "packed_sum_nested_indices", "handwritten_sum_nested_indices")
