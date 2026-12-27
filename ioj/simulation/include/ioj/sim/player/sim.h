@@ -56,9 +56,8 @@ struct PlayerSpawnData {
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #endif
 // Simulate the controlled ship from player commands.
-struct Sim {
-    using CooldownTicks = SimTick::value_type;
-
+class Sim {
+  public:
     /* **************************************** */
     // Construction and configuration
     /* **************************************** */
@@ -68,6 +67,8 @@ struct Sim {
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
+    auto entity_id() const noexcept -> EntityId { return entity_id_; }
+    auto middle_socket() const noexcept -> RigidTransform3f const& { return middle_socket_; }
     auto controller_state() const noexcept -> FlightControllerState const& { return controller_; }
 
     auto presentation_state() const noexcept -> PlayerPresentationState const& {
@@ -84,24 +85,10 @@ struct Sim {
     auto energy() const -> float;
     auto laser_effective_range() const noexcept -> float;
 
-    /* **************************************** */
-    // Sim state
-    /* **************************************** */
-    EntityId unique_entity_id;
-
-    RigidTransform3f left_socket{};
-    RigidTransform3f right_socket{};
-    RigidTransform3f middle_socket{};
-
-    ShipLaserMode laser_mode{ShipLaserMode::Single};
-    CooldownTicks laser_cooldown_period_{};
-    CooldownTicks missile_cooldown_period_{};
-    CooldownTicks laser_cooldown_{};
-    CooldownTicks missile_cooldown_{};
-    std::int32_t lasers_fired_this_burst{0};
-    std::int32_t lasers_per_burst{3};
-    LaserFiringState laser_firing_mode{LaserFiringState::Idle};
   private:
+    using CooldownTicks = SimTick::value_type;
+    enum class SecondaryFire : std::uint8_t { Idle, Requested };
+
     /* **************************************** */
     // Tick phases
     /* **************************************** */
@@ -141,15 +128,29 @@ struct Sim {
     friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
         sim::LevelSim;
 
+    PlayerSimConfig config_{};
+    Health max_health_{};
+    RigidTransform3f left_socket_{};
+    RigidTransform3f right_socket_{};
+    RigidTransform3f middle_socket_{};
+    ShipLaserMode laser_mode_{ShipLaserMode::Single};
+    std::int32_t lasers_per_burst_{3};
+    CooldownTicks laser_cooldown_period_{};
+    CooldownTicks missile_cooldown_period_{};
+
+    EntityId entity_id_{};
     FlightControllerState controller_{};
     PlayerResourceState resources_{};
     PlayerPresentationState presentation_{};
     PlayerFlightIntent flight_intent_{};
+
+    CooldownTicks laser_cooldown_{};
+    CooldownTicks missile_cooldown_{};
+    std::int32_t lasers_fired_this_burst_{0};
+    LaserFiringState laser_firing_state_{LaserFiringState::Idle};
     bool fire_requested_{};
-    enum class SecondaryFire : std::uint8_t { Idle, Requested };
     SecondaryFire secondary_fire_{};
-    PlayerSimConfig config_{};
-    Health max_health_{};
+
     PlayerInputEvents input_queue_;
     std::pmr::vector<Health> health_changes_;
 };

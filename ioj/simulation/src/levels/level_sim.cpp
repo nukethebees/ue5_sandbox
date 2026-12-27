@@ -76,8 +76,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     spawn_manager_.initialise(event_manager_.spawn_count() +
                               static_cast<std::uint32_t>(player_ship_simulation_.has_value()));
     if (data.player_entity_ref.is_valid()) {
-        spawn_manager_.set_entity_id(data.player_entity_ref,
-                                     player_ship_simulation_->unique_entity_id);
+        spawn_manager_.set_entity_id(data.player_entity_ref, player_ship_simulation_->entity_id());
     }
 
     event_manager_.dispatch_preparation(spawn_manager_, level_spawn_context());
@@ -453,7 +452,7 @@ void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
     if (ship) {
         ship->apply_health_changes(entity_tables_);
         if (!ship->is_alive(entity_tables_)) {
-            record_death(ship->unique_entity_id, {}, 0);
+            record_death(ship->entity_id(), {}, 0);
         }
     }
 

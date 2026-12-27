@@ -57,15 +57,15 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     missile_cooldown_period_ = clock.duration_to_tick_period(Duration::make(missile_cooldown));
 
     presentation_.body_transform = spawn.body_transform;
-    left_socket = spawn.left_socket;
-    right_socket = spawn.right_socket;
-    middle_socket = spawn.middle_socket;
-    laser_mode = spawn.laser_mode;
+    left_socket_ = spawn.left_socket;
+    right_socket_ = spawn.right_socket;
+    middle_socket_ = spawn.middle_socket;
+    laser_mode_ = spawn.laser_mode;
     max_health_ = spawn.health.max_health;
 
     constexpr auto type{EntityType::PlayerShip};
-    ledger.record_spawns(tables.teams(), type, spawn.team, {&unique_entity_id, 1});
-    tables.append(type, unique_entity_id.index(), 1, spawn.health.health);
+    ledger.record_spawns(tables.teams(), type, spawn.team, {&entity_id_, 1});
+    tables.append(type, entity_id_.index(), 1, spawn.health.health);
 
     auto& motion{tables.motion(type)};
     locations(motion).set(0, spawn.transform.location);
@@ -86,15 +86,15 @@ void Sim::initialise(PlayerSpawnData const& spawn,
             fatal_error("Invalid player laser trigger mode.");
         }
         case ShipTriggerMode::Single: {
-            lasers_per_burst = 1;
+            lasers_per_burst_ = 1;
             break;
         }
         case ShipTriggerMode::Burst3: {
-            lasers_per_burst = 3;
+            lasers_per_burst_ = 3;
             break;
         }
         case ShipTriggerMode::FullAuto: {
-            lasers_per_burst = std::numeric_limits<decltype(lasers_per_burst)>::max();
+            lasers_per_burst_ = std::numeric_limits<decltype(lasers_per_burst_)>::max();
             break;
         }
     }
@@ -164,7 +164,7 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
                 continue;
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::Burst);
-                lasers_fired_this_burst = 0;
+                lasers_fired_this_burst_ = 0;
                 laser_cooldown_ = 0;
                 continue;
             case PlayerInputKind::FireReleased:
@@ -180,7 +180,7 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
 
 // Resolution
 void Sim::apply_health_changes(EntityTables& tables) {
-    auto& health{tables.healths()[unique_entity_id]};
+    auto& health{tables.healths()[entity_id_]};
     for (auto const delta : health_changes_) {
         health = std::min(Health{health.value() + delta.value()}, max_health_);
         if (is_dead(health)) {
@@ -269,23 +269,23 @@ void Sim::apply_movement(ActionInputs const inputs) {
     if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
         missile_cooldown_ == 0) {
         missile_cooldown_ = missile_cooldown_period_;
-        auto const socket{middle_socket * presentation_.body_transform * world};
-        inputs.missiles.request_launch(socket.location, socket.forward(), unique_entity_id);
+        auto const socket{middle_socket_ * presentation_.body_transform * world};
+        inputs.missiles.request_launch(socket.location, socket.forward(), entity_id_);
     }
     if (!std::exchange(fire_requested_, false)) {
         return;
     }
 
-    switch (laser_mode) {
+    switch (laser_mode_) {
         case ShipLaserMode::Single: {
-            std::array const points{middle_socket * presentation_.body_transform * world};
+            std::array const points{middle_socket_ * presentation_.body_transform * world};
             fire_lasers_from(inputs, velocity, points);
             break;
         }
         case ShipLaserMode::Double:
         case ShipLaserMode::Hyper: {
-            std::array const points{left_socket * presentation_.body_transform * world,
-                                    right_socket * presentation_.body_transform * world};
+            std::array const points{left_socket_ * presentation_.body_transform * world,
+                                    right_socket_ * presentation_.body_transform * world};
             fire_lasers_from(inputs, velocity, points);
             break;
         }
@@ -372,12 +372,12 @@ void Sim::update_propulsion_action(float speed, PlayerEvents& events) {
 /* **************************************** */
 
 void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
-    laser_firing_mode = mode;
+    laser_firing_state_ = mode;
 }
 
 void Sim::update_laser_firing() {
     auto const cooldown_finished{laser_cooldown_ == 0};
-    switch (laser_firing_mode) {
+    switch (laser_firing_state_) {
         case LaserFiringState::Idle: {
             break;
         }
@@ -386,7 +386,7 @@ void Sim::update_laser_firing() {
                 fire_laser();
                 laser_cooldown_ = laser_cooldown_period_;
 
-                if (lasers_fired_this_burst >= lasers_per_burst) {
+                if (lasers_fired_this_burst_ >= lasers_per_burst_) {
                     set_laser_mode(LaserFiringState::Idle);
                 }
             }
@@ -397,7 +397,7 @@ void Sim::update_laser_firing() {
 
 void Sim::fire_laser() {
     fire_requested_ = true;
-    ++lasers_fired_this_burst;
+    ++lasers_fired_this_burst_;
     laser_cooldown_ = laser_cooldown_period_;
 }
 
@@ -424,8 +424,8 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
     std::fill_n(requests.max_distances(first), laser_count, config_.laser.max_distance);
     std::fill_n(requests.sources(first),
                 laser_count,
-                LaserSource{inputs.tables.teams()[unique_entity_id], EntityType::PlayerShip});
-    std::fill_n(requests.instigator_ids(first), laser_count, unique_entity_id);
+                LaserSource{inputs.tables.teams()[entity_id_], EntityType::PlayerShip});
+    std::fill_n(requests.instigator_ids(first), laser_count, entity_id_);
 }
 
 /* **************************************** */
@@ -436,11 +436,11 @@ void Sim::add_health(Health const delta) {
 }
 
 auto Sim::health(EntityTables const& tables) const -> ShipHealth {
-    return {tables.healths()[unique_entity_id], max_health_};
+    return {tables.healths()[entity_id_], max_health_};
 }
 
 auto Sim::is_alive(EntityTables const& tables) const -> bool {
-    return unique_entity_id.is_valid() && sim::is_alive(tables.healths()[unique_entity_id]);
+    return entity_id_.is_valid() && sim::is_alive(tables.healths()[entity_id_]);
 }
 
 auto Sim::energy() const -> float {

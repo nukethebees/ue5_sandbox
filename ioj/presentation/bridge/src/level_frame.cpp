@@ -57,7 +57,7 @@ auto player_frame(sim::player::Sim const& player, sim::EntityTables const& table
     return {.team = team,
             .transform = transform,
             .body_transform = state.body_transform,
-            .middle_socket = player.middle_socket * state.body_transform * transform,
+            .middle_socket = player.middle_socket() * state.body_transform * transform,
             .weapon_range = player.laser_effective_range(),
             .health = player.health(tables),
             .velocity = alive ? sim::velocities(tables.motion(type))[0] : state.final_velocity,
@@ -166,7 +166,7 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .events = frame_events(level.frame_events()),
     };
     if (auto const* player{level.player_ship_simulation()}) {
-        frame.player = player_frame(*player, tables, tables.teams()[player->unique_entity_id]);
+        frame.player = player_frame(*player, tables, tables.teams()[player->entity_id()]);
     }
     return frame;
 }
