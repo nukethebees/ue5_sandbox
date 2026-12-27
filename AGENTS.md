@@ -51,6 +51,7 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Put generated production code beside handwritten code.
 * For compiler/schema work, use the [LispB quickstart](ioj/lispb/README.md).
 * When removing or renaming LispB declarations, delete obsolete generated files.
+* Only provide accessors for owned data
 
 # Build and validation
 
