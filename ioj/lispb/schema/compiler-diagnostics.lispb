@@ -323,6 +323,8 @@
 
   (diagnostic diagnostic-uint64 for-list-expects-a-row-with-fields
     "for/list expects a row with {} fields")
+  (diagnostic diagnostic-uint64 evaluation-depth-limit-exceeded
+    "evaluation depth limit of {} exceeded")
 
   (diagnostic diagnostic-uint64-uint64 integer-multiplication-overflow "{} * {} overflows"))
 
