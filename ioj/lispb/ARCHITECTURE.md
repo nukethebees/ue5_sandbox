@@ -12,8 +12,8 @@ flowchart TD
     Imports --> Interpreter["Construct interpreter"]
     Interpreter --> Evaluation
     subgraph Run["Interpreter::run()"]
-        Evaluation["Allocate cycle flags and add macro prefixes to Exprs"] --> Definitions["Resolve definitions and publish ConstantIds"]
-        Definitions -->|Release cycle flags| Builtins["Register built-ins"]
+        Evaluation["Add macro prefixes to Exprs"] --> Definitions["Resolve definitions and publish ConstantIds"]
+        Definitions --> Builtins["Register built-ins"]
         Builtins --> Registration["Pre-register declared types in module and source order, tags before unions"]
         Registration -->|Registered TypeId and form| Dispatch["Evaluate type bodies in the same order"]
         Dispatch --> Tables["Check table cycles"]
@@ -63,7 +63,7 @@ flowchart TD
 | Expansion | Lookups are read-only and see only macros. Resolve each call in the module where its head token originated. Read parameters and bodies from `Forms`. Remove macro declarations and retain expanded definitions. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
 | Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
-| Definitions | Visit definitions in module and source order. Resolve symbols from the token's originating module to preserve macro lexical scope. Recursively evaluate each unpublished definition's third child. Temporary flags by module and row detect cycles. Clear the flag on success or failure and release all flags after the eager pass succeeds. |
+| Definitions | Visit definitions in module and source order. Resolve symbols from the token's originating module to preserve macro lexical scope. For each unpublished definition, scan the active stack linearly. A matching module and row indicate a cycle. Otherwise, push the `ModuleSymbolId`, recursively evaluate the third child and pop the ID on success or failure. |
 | Constants | The interpreter stores each successful result in `Constants` and publishes its `ConstantId`. Each reference materializes a new expression in `Exprs` from the typed value and original producing form. Quoted syntax also retains its operand. |
 | Type pre-registration | Register built-ins, then declared types in module and source order. Validate each tag name and register the implicit enum immediately before its union. Store declared `TypeId` values temporarily by module and row. Built-ins and implicit tags have no symbol rows. |
 | Type bodies | Evaluate declarations in registration order. Each `Type` expression carries its pre-registered `TypeId`. Look up named operands in the current module and read the provider's pre-registered ID. Only operands accept built-in `bool`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. |
@@ -116,7 +116,7 @@ flowchart TD
         Lookups -->|ModuleSymbolId identifies owner and local row| Values
         Values -->|Owns| Exprs
         Values -->|Owns| Constants
-        Values -->|During definition evaluation| Active["Active flags by module and row"]
+        Values -->|Owns| Active["Stack of active definition ModuleSymbolIds"]
         Values -->|Until type publication| Types["Pre-registered TypeIds by module and row"]
         Values -->|Owns| Graph["TypeGraph"]
         Values -->|Owns| Requests["cpp::Requests"]

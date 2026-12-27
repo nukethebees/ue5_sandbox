@@ -98,12 +98,9 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     using Result = DiagnosticId;
 
     auto const module_count{root_form_spans.size()};
-    active_definitions_.resize(module_count);
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         auto const& declarations{module_lookups_.declarations(ModuleId{module_index})};
         auto const count{declarations.size()};
-        active_definitions_[module_index].resize(count);
-
         for (std::uint32_t row{}; row < count; ++row) {
             if (declarations.keywords()[row] != LanguageKeyword::Macro) {
                 break;
@@ -124,8 +121,6 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
             }
         }
     }
-
-    decltype(active_definitions_){}.swap(active_definitions_);
 
     graph.register_type(TypeKind::Boolean, "bool");
     graph.register_type(TypeKind::Macro, "macro");
@@ -530,15 +525,16 @@ auto Interpreter::resolve_constant(ModuleSymbolId id) -> ErrorOr<ConstantId> {
     }
 
     auto const expression{forms_.children(module_lookups_.form(id))[2]};
-    auto& active{active_definitions_[id.owner.value][id.index]};
-    if (active) {
+    if (std::ranges::any_of(active_definitions_, [id](ModuleSymbolId active) {
+            return active.owner == id.owner && active.index == id.index;
+        })) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(expression), strings_.view(module_lookups_.name(id))));
     }
 
-    active = 1;
+    active_definitions_.push_back(id);
     auto const value{eval(expression)};
-    active = 0;
+    active_definitions_.pop_back();
     RETURN_IF_ERROR(value);
 
     auto const constant{constants_.add(exprs, *value)};

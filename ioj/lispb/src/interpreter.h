@@ -12,6 +12,7 @@
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
+#include <lispb/module_symbol_id.h>
 #include <lispb/resolved_symbol.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
@@ -28,7 +29,6 @@
 #include <vector>
 
 namespace lispb {
-struct ModuleSymbolId;
 class ModuleLookups;
 
 class Interpreter {
@@ -110,7 +110,7 @@ class Interpreter {
     ModuleLookups& module_lookups_;
 
     Constants constants_;
-    std::vector<std::vector<std::uint8_t>> active_definitions_;
+    std::vector<ModuleSymbolId> active_definitions_;
     std::vector<std::vector<std::optional<TypeId>>> preregistered_types_;
     ModuleId module_{};
     std::set<TypeId> assigned_;
