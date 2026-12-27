@@ -52,7 +52,6 @@
   (case return-to-main-menu)
   (case quit)
   (case ready)
-  (case completed)
   (case recover-to-main-menu error-handle)
   (case close-settings-prompt settings-prompt-result)
   (case navigate menu-destination))

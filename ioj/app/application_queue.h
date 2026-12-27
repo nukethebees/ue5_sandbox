@@ -5,12 +5,9 @@
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/require.h>
-#include <ioj/sim/levels/level_result.h>
 
-#include <cassert>
 #include <cstdint>
 #include <memory_resource>
-#include <optional>
 #include <utility>
 #include <vector>
 
@@ -18,8 +15,7 @@ namespace ioj {
 struct ApplicationQueue {
     explicit ApplicationQueue(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : order{&memory}
-        , launches{&memory}
-        , level_results_{&memory} {}
+        , launches{&memory} {}
 
     void close_settings_prompt(MainMenu& menu, SettingsPromptResult result) {
         auto const destination{menu.dismiss_settings_prompt()};
@@ -44,38 +40,12 @@ struct ApplicationQueue {
         order.push_back(ApplicationWork::make_recover_to_main_menu(error));
     }
 
-    void complete_level(sim::LevelResult result) {
-        assert(!has_level_result());
-        level_results_.push_back(result);
-        order.push_back(ApplicationWork::make_completed());
-    }
-
-    auto has_level_result() const -> bool { return !level_results_.empty(); }
-    auto take_level_result() -> sim::LevelResult {
-        assert(has_level_result());
-        auto const result{level_results_.back()};
-        level_results_.clear();
-        return result;
-    }
-    auto take_pending_level_result() -> std::optional<sim::LevelResult> {
-        if (!has_level_result()) {
-            return {};
-        }
-        return take_level_result();
-    }
-
     void finish_batch() {
         order.clear();
         launches.clear();
-        if (has_level_result()) {
-            // The active level can end before Unreal has received its final frame.
-            order.push_back(ApplicationWork::make_completed());
-        }
     }
 
     std::pmr::vector<ApplicationWork> order;
     std::pmr::vector<LaunchRequest> launches;
-  private:
-    std::pmr::vector<sim::LevelResult> level_results_;
 };
 }
