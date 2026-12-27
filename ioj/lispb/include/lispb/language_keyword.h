@@ -103,6 +103,7 @@ enum class LanguageKeyword : std::uint8_t {
     IndentWidth = 86,
     True = 87,
     False = 88,
+    Let = 89,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -128,19 +129,41 @@ using ioj::to_serialized_string;
             }
         }
         case 3ULL: {
-            if (value == "map") {
-                return LanguageKeyword::Map;
+            switch (static_cast<unsigned char>(value[0ULL])) {
+                case 'a': {
+                    if (value == "all") {
+                        return LanguageKeyword::All;
+                    }
+                    return std::nullopt;
+                }
+                case 'c': {
+                    if (value == "cpp") {
+                        return LanguageKeyword::Cpp;
+                    }
+                    return std::nullopt;
+                }
+                case 'l': {
+                    if (value == "let") {
+                        return LanguageKeyword::Let;
+                    }
+                    return std::nullopt;
+                }
+                case 'm': {
+                    if (value == "map") {
+                        return LanguageKeyword::Map;
+                    }
+                    return std::nullopt;
+                }
+                case 't': {
+                    if (value == "tag") {
+                        return LanguageKeyword::Tag;
+                    }
+                    return std::nullopt;
+                }
+                default: {
+                    return std::nullopt;
+                }
             }
-            if (value == "tag") {
-                return LanguageKeyword::Tag;
-            }
-            if (value == "cpp") {
-                return LanguageKeyword::Cpp;
-            }
-            if (value == "all") {
-                return LanguageKeyword::All;
-            }
-            return std::nullopt;
         }
         case 4ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
@@ -607,7 +630,7 @@ using ioj::to_serialized_string;
         }
     }
 }
-inline constexpr std::array<LanguageKeyword, 22ULL> language_keyword_reserved_macro_name_values{
+inline constexpr std::array<LanguageKeyword, 23ULL> language_keyword_reserved_macro_name_values{
     LanguageKeyword::Add,         LanguageKeyword::Subtract,
     LanguageKeyword::Multiply,    LanguageKeyword::Divide,
     LanguageKeyword::Quote,       LanguageKeyword::Quasiquote,
@@ -618,7 +641,8 @@ inline constexpr std::array<LanguageKeyword, 22ULL> language_keyword_reserved_ma
     LanguageKeyword::Map,         LanguageKeyword::FloatingPoint,
     LanguageKeyword::Bool,        LanguageKeyword::Include,
     LanguageKeyword::Rest,        LanguageKeyword::Header,
-    LanguageKeyword::Namespace,   LanguageKeyword::ExportS7};
+    LanguageKeyword::Namespace,   LanguageKeyword::ExportS7,
+    LanguageKeyword::Let};
 [[nodiscard]] constexpr bool is_reserved_macro_name(LanguageKeyword const value) noexcept {
     switch (value) {
         case LanguageKeyword::Add:
@@ -664,6 +688,8 @@ inline constexpr std::array<LanguageKeyword, 22ULL> language_keyword_reserved_ma
         case LanguageKeyword::Namespace:
 
         case LanguageKeyword::ExportS7:
+
+        case LanguageKeyword::Let:
             return true;
         default:
             return false;
@@ -765,7 +791,7 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::LanguageKeyword> enum_range<lispb::LanguageKeyword>{
-    lispb::LanguageKeyword::Add, lispb::LanguageKeyword::False};
+    lispb::LanguageKeyword::Add, lispb::LanguageKeyword::Let};
 } // namespace ioj
 namespace ioj {
 template <>
@@ -783,11 +809,12 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
     "previous\000public\000private\000member\000column\000cpp\000allow-"
     "none\000all\000constructor\000positional\000reader-includes\000code\000line-length\000indent-"
-    "width\000true\000false",
-    std::array<std::uint16_t, 90>{
-        0,   2,   4,   6,   8,   14,  25,  33,  50,  59,  66,  73,  82,  89,  100, 104, 109, 124,
-        129, 137, 143, 148, 163, 170, 184, 190, 203, 209, 214, 231, 248, 255, 260, 269, 279, 289,
-        299, 304, 318, 329, 337, 349, 362, 373, 379, 386, 393, 415, 422, 430, 444, 452, 460, 470,
-        482, 491, 499, 508, 518, 531, 539, 545, 551, 567, 571, 578, 596, 606, 624, 645, 666, 673,
-        683, 694, 709, 716, 724, 731, 738, 742, 753, 757, 769, 780, 796, 801, 813, 826, 831, 837}}};
+    "width\000true\000false\000let",
+    std::array<std::uint16_t, 91>{
+        0,   2,   4,   6,   8,   14,  25,  33,  50,  59,  66,  73,  82,  89,  100, 104,
+        109, 124, 129, 137, 143, 148, 163, 170, 184, 190, 203, 209, 214, 231, 248, 255,
+        260, 269, 279, 289, 299, 304, 318, 329, 337, 349, 362, 373, 379, 386, 393, 415,
+        422, 430, 444, 452, 460, 470, 482, 491, 499, 508, 518, 531, 539, 545, 551, 567,
+        571, 578, 596, 606, 624, 645, 666, 673, 683, 694, 709, 716, 724, 731, 738, 742,
+        753, 757, 769, 780, 796, 801, 813, 826, 831, 837, 841}}};
 } // namespace ioj
