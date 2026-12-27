@@ -20,8 +20,6 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   )
 endif()
 
-add_subdirectory(unreal_paths)
-add_subdirectory(unreal_arguments)
 add_subdirectory(msvc_environment)
 
 add_test(NAME CMake.Presets

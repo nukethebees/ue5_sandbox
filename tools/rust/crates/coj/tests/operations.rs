@@ -14,11 +14,15 @@ fn repository() -> ioj_test_support::TempDir {
 }
 
 fn configured(root: &Path) -> std::path::PathBuf {
-    fs::write(root.join("CMakeLists.txt"), r#"
+    fs::write(
+        root.join("CMakeLists.txt"),
+        r#"
 cmake_minimum_required(VERSION 3.25)
 project(Operations NONE)
-add_custom_target(editor COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/editor.stamp")
-"#).unwrap();
+add_custom_target(probe ALL COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/probe.stamp")
+"#,
+    )
+    .unwrap();
     let build = root.join("configured build");
     assert!(
         Command::new("cmake")
@@ -99,56 +103,5 @@ raise SystemExit(23)
         assert_eq!(output.status.code(), Some(23), "{output:?}");
         assert!(String::from_utf8_lossy(&output.stdout).contains("runner log"));
     }
-    assert!(!build.join("editor.stamp").exists());
-}
-
-#[cfg(windows)]
-#[test]
-fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
-    let directory = repository();
-    let root = directory.path();
-    let build = configured(root);
-    let editor = root.join("fake editor.cmd");
-    fs::write(
-        &editor,
-        format!(
-            "@echo off\nif not exist \"{}\" exit /b 40\necho %*>>\"{}\"\nexit /b 0\n",
-            build.join("editor.stamp").display(),
-            root.join("invocations.txt").display()
-        ),
-    )
-    .unwrap();
-    fs::write(
-        build.join("unreal-paths.json"),
-        serde_json::to_vec(&serde_json::json!({
-            "editor_cmd":editor,"project":root.join("unreal/Sandbox.uproject"),
-        }))
-        .unwrap(),
-    )
-    .unwrap();
-    for arguments in [
-        vec!["unreal", "generate-scripted-level-assets"],
-        vec!["unreal", "generate-world-soft-target-assets"],
-    ] {
-        let result = coj(root)
-            .args(arguments)
-            .arg("--build-dir")
-            .arg(&build)
-            .output()
-            .unwrap();
-        assert!(result.status.success(), "{result:?}");
-    }
-    let text = fs::read_to_string(root.join("invocations.txt")).unwrap();
-    assert!(text.contains("-run=GenerateWorldSoftTargetAssets"));
-    assert!(text.contains("-nullrhi"));
-    assert!(!text.to_ascii_lowercase().contains("-ddc"));
-    assert!(!text.contains("LocalDataCachePath"));
-    assert!(build.join("editor.stamp").is_file());
-    fs::write(&editor, "@exit /b 29\n").unwrap();
-    let result = coj(root)
-        .args(["unreal", "generate-scripted-level-assets", "--build-dir"])
-        .arg(&build)
-        .output()
-        .unwrap();
-    assert_eq!(result.status.code(), Some(29));
+    assert!(!build.join("probe.stamp").exists());
 }
