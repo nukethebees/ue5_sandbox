@@ -48,7 +48,7 @@ void ObserverCamera::advance(ObserverInput const& input, double const seconds) {
         transform.rotation = to_quaternion(angles);
     }
 
-    auto planar{transform.transform_vector_no_scale({input.forward, input.right, 0.f})};
+    auto planar{transform.transform_vector({input.forward, input.right, 0.f})};
     auto const squared{size_squared(planar)};
     if (squared > 1.f) {
         planar /= std::sqrt(squared);

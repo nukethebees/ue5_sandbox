@@ -8,7 +8,6 @@
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/levels/hud_settings.h>
 #include <ioj/sim/levels/hud_update_period.h>
-#include <ioj/transform3f.h>
 
 #include <cstdint>
 #include <optional>

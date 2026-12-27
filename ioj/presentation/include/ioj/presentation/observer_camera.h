@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/input/observer_input.h>
-#include <ioj/transform3f.h>
+#include <ioj/rigid_transform3f.h>
 
 #include <optional>
 #include <span>
@@ -10,13 +10,13 @@ namespace ioj::presentation {
 struct ObserverCamera {
     void advance(ObserverInput const& input, double seconds);
 
-    Transform3f transform{};
+    RigidTransform3f transform{};
     float speed{};
 };
 
 struct ObserverCameraTransform {
     Vector3f focus;
-    Transform3f transform;
+    RigidTransform3f transform;
 };
 
 // Invalid or empty targets, a degenerate offset, or nonpositive distance have no camera.

@@ -2,6 +2,7 @@
 
 #include <ioj/gfx/explosion_frame_view.h>
 #include <ioj/presentation/agent_display_batch.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -12,7 +13,6 @@
 #include <ioj/sim/player/player_event_kind.h>
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/sim_tick.h>
-#include <ioj/transform3f.h>
 #include <ioj/vector_views.h>
 
 #include <array>
@@ -32,9 +32,9 @@ struct SparkFrameView {
 
 struct PlayerFrame {
     Team team;
-    Transform3f transform;
-    Transform3f body_transform;
-    Transform3f middle_socket;
+    RigidTransform3f transform;
+    RigidTransform3f body_transform;
+    RigidTransform3f middle_socket;
     float weapon_range;
     sim::ShipHealth health;
     Vector3f velocity;
@@ -43,7 +43,7 @@ struct PlayerFrame {
 
 struct PlayerHudData {
     sim::ShipHealth health;
-    Transform3f aim_socket;
+    RigidTransform3f aim_socket;
 };
 
 struct LaserView {

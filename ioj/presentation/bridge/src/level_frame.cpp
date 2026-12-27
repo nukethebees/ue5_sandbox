@@ -2,6 +2,7 @@
 
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_projections.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -51,9 +52,8 @@ auto player_frame(sim::player::Sim const& player, sim::EntityTables const& table
     constexpr auto type{sim::EntityType::PlayerShip};
     auto const alive{player.is_alive(tables)};
     auto const orientations{tables.orientations(type)};
-    auto const transform{
-        alive ? Transform3f{orientations[0], tables.locations(type)[0], state.spawn_scale}
-              : state.final_transform};
+    auto const transform{alive ? RigidTransform3f{orientations[0], tables.locations(type)[0]}
+                               : state.final_transform};
     return {.team = team,
             .transform = transform,
             .body_transform = state.body_transform,
