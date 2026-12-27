@@ -127,7 +127,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
             next_work = 0;
             process_input(previous_input, nullptr);
             if (work_.order.empty()) {
-                if (auto result{draw_frame()}; !result) {
+                if (auto result{draw_frame(nullptr)}; !result) {
                     return result;
                 }
             }
@@ -166,14 +166,15 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
     return {};
 }
 
-auto Application::draw_frame() -> ApplicationResult {
+auto Application::draw_frame(ActiveLevel const* level) -> ApplicationResult {
     ImGui_ImplSDLGPU3_NewFrame();
     auto const frame{menu_ui_.draw(menu_.screen(), window_size, input_.events(), 1.f, work_)};
     if (frame.event == MenuUiEvent::ButtonPressed) {
         audio_.play_button_pressed(settings_.applied().audio);
     }
 
-    return renderer_.render(*window_, frame.draw_data, errors_);
+    return renderer_.render(
+        *window_, level ? &level->simulation : nullptr, frame.draw_data, errors_);
 }
 
 /* **************************************** */
@@ -290,7 +291,7 @@ auto Application::run_level_turns(ActiveLevel& level,
             0.1,
             std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
         result = level.simulation.advance(seconds);
-        if (auto rendered{draw_frame()}; !rendered) {
+        if (auto rendered{draw_frame(&level)}; !rendered) {
             return rendered;
         }
 

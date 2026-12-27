@@ -11,6 +11,10 @@
 struct ImDrawData;
 
 namespace ioj {
+namespace sim {
+struct LevelSim;
+}
+
 class Renderer {
   public:
     Renderer();
@@ -21,8 +25,10 @@ class Renderer {
     auto initialize(SDL_Window& window,
                     std::filesystem::path const& executable_directory,
                     ApplicationErrors& errors) -> ApplicationResult;
-    auto render(SDL_Window& window, ImDrawData* draw_data, ApplicationErrors& errors)
-        -> ApplicationResult;
+    auto render(SDL_Window& window,
+                sim::LevelSim const* simulation,
+                ImDrawData* draw_data,
+                ApplicationErrors& errors) -> ApplicationResult;
     void shutdown(SDL_Window& window);
 
   private:

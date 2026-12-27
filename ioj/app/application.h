@@ -64,7 +64,7 @@ class Application {
                          RunMode mode,
                          std::size_t& next_work) -> ApplicationResult;
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult> result);
-    auto draw_frame() -> ApplicationResult;
+    auto draw_frame(ActiveLevel const* level) -> ApplicationResult;
     void process_input(Clock::time_point& previous_input, ActiveLevel* level);
     void dispatch_menu_work(ApplicationWork item, ActiveLevel* level);
     void dispatch_menu_command(MenuCommand navigation);

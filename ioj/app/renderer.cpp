@@ -4,8 +4,15 @@
 #include "app/window.h"
 #include "shaders/traversal.h"
 #include <ioj/files.h>
+#include <ioj/levels/team.h>
 #include <ioj/quaternion.h>
+#include <ioj/rigid_transform3f.h>
+#include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/entity_type.h>
+#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/vector.h>
+#include <ioj/vector_value_math.h>
 
 #include <backends/imgui_impl_sdlgpu3.h>
 #include <imgui.h>
@@ -26,6 +33,7 @@
 #include <memory>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace ioj {
@@ -98,6 +106,24 @@ struct UploadBuffer {
     Uint32 capacity{};
 };
 
+auto team_colour(Team team) -> Vector<float, 4> {
+    switch (team) {
+        case Team::White:
+            return {1.f, 1.f, 1.f, 0};
+        case Team::Red:
+            return {1.f, 0.12f, 0.08f, 0};
+        case Team::Green:
+            return {0.12f, 1.f, 0.25f, 0};
+        case Team::Blue:
+            return {0.12f, 0.45f, 1.f, 0};
+        case Team::Magenta:
+            return {1.f, 0.14f, 0.85f, 0};
+        case Team::Yellow:
+            return {1.f, 0.85f, 0.08f, 0};
+    }
+    std::unreachable();
+}
+
 struct InstanceData {
     std::array<Vector<float, 4>, 3> inverse;
     Vector<float, 4> colour;
@@ -169,25 +195,72 @@ struct Renderer::Geometry {
         data.colour = colour;
     }
 
-    void populate() {
+    void populate(sim::LevelSim const* simulation) {
         instances.clear();
         instance_data.clear();
-        add_cuboid({850, -400, 0},
-                   normalized(Quaternion4f{0, 0, 0.25f, 1}),
-                   {260, 220, 340},
-                   {0.12f, 0.6f, 1.f, 0});
-        add_cuboid({1050, 0, 100},
-                   normalized(Quaternion4f{0.2f, -0.3f, 0, 1}),
-                   {300, 370, 170},
-                   {1.f, 0.32f, 0.08f, 0});
-        add_cuboid({750, 360, -40},
-                   normalized(Quaternion4f{-0.3f, 0, -0.2f, 1}),
-                   {190, 150, 270},
-                   {0.18f, 0.9f, 0.4f, 0});
-        add_cuboid({700, 0, -180},
-                   normalized(Quaternion4f{0, 0, 0.7f, 1}),
-                   {240, 10, 10},
-                   {1.f, 0.15f, 0.04f, 1});
+        if (!simulation) {
+            return;
+        }
+
+        using enum sim::EntityType;
+        auto const& tables{simulation->entity_tables()};
+        auto const& teams{tables.teams()};
+        auto const& bounds{simulation->spatial_query_manager().local_entity_bounds()};
+        auto add_ships = [&](sim::EntityType type, float brightness) {
+            auto const ids{tables.ids(type)};
+            auto const positions{tables.locations(type)};
+            auto const rotations{tables.orientations(type)};
+            auto const centre{bounds.centre(type)};
+            auto const size{bounds.half_extents(type) * 2.f};
+            auto const count{positions.size()};
+            for (std::uint32_t row{}; row < count; ++row) {
+                RigidTransform3f world{rotations[row], positions[row]};
+                if (type == PlayerShip) {
+                    world = simulation->player_ship_simulation()->body_transform() * world;
+                }
+
+                add_cuboid(world.location + world.transform_vector(centre),
+                           world.rotation,
+                           size,
+                           team_colour(teams[ids[row]]) * brightness);
+            }
+        };
+        add_ships(PlayerShip, 1.4f);
+        add_ships(Fighter, 0.8f);
+        add_ships(CapitalShip, 0.45f);
+        add_ships(Turret, 1.f);
+
+        auto const missiles{tables.locations(Missile)};
+        auto const headings{tables.orientations(Missile)};
+        auto const missile_centre{bounds.centre(Missile)};
+        auto const missile_size{bounds.half_extents(Missile) * Vector3f{6.f, 2.f, 2.f}};
+        auto const missile_count{missiles.size()};
+        for (std::uint32_t row{}; row < missile_count; ++row) {
+            auto const rotation{headings[row]};
+            add_cuboid(missiles[row] + rotate_vector(rotation, missile_centre),
+                       rotation,
+                       missile_size,
+                       {1.f, 0.32f, 0.04f, 0});
+        }
+
+        auto const mines{tables.locations(Mine)};
+        auto const mine_centre{bounds.centre(Mine)};
+        auto const mine_size{bounds.half_extents(Mine) * 2.f};
+        auto const mine_count{mines.size()};
+        for (std::uint32_t row{}; row < mine_count; ++row) {
+            add_cuboid(mines[row] + mine_centre, {}, mine_size, {1.f, 0.9f, 0.05f, 0});
+        }
+
+        auto const& lasers{simulation->lasers().instances()};
+        auto const positions{sim::locations(lasers)};
+        auto const rotations{sim::rotations(lasers)};
+        auto const instigators{lasers.instigator_ids()};
+        auto const laser_count{lasers.size()};
+        for (std::uint32_t row{}; row < laser_count; ++row) {
+            auto colour{team_colour(teams[instigators[row]])};
+            colour.w() = 1.f;
+            add_cuboid(positions[row], rotations[row], {240.f, 10.f, 10.f}, colour);
+        }
     }
 
     auto upload(SDL_GPUDevice* device, SDL_GPUCommandBuffer* commands, ApplicationErrors& errors)
@@ -325,8 +398,10 @@ auto Renderer::initialize(SDL_Window& window,
     return {};
 }
 
-auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErrors& errors)
-    -> ApplicationResult {
+auto Renderer::render(SDL_Window& window,
+                      sim::LevelSim const* simulation,
+                      ImDrawData* draw_data,
+                      ApplicationErrors& errors) -> ApplicationResult {
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
         SDL_Delay(16);
         return {};
@@ -356,7 +431,7 @@ auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErro
         return {};
     }
 
-    geometry_->populate();
+    geometry_->populate(simulation);
     if (auto result{geometry_->upload(device_, commands, errors)}; !result) {
         return pass_error(commands, errors, result);
     }
