@@ -1,39 +1,24 @@
 #include "app/application_errors.h"
-#include "app/benchmark.h"
-#include "app/cli.h"
 #include "app/cli_args.h"
 #include "app/startup.h"
-#include "app/startup_timings.h"
-#include <ioj/build_configuration.h>
 
 #include <exception>
 #include <utility>
 
 auto main(int argc, char** argv) -> int {
     using namespace ioj;
-    auto const main_entry{shipping ? StartupTimings::Clock::time_point{}
-                                   : StartupTimings::Clock::now()};
     ApplicationErrors errors;
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
     try {
-        attach_parent_console();
         auto cli_args{parse_cli_args(argc, argv)};
         if (!cli_args) {
             return cli_args.error();
         }
 
-        StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};
-        timings.mark("Parse command line");
-        auto directory{game_project_directory(errors)};
-        if (!directory) {
-            errors.print_fatal(directory.error());
-            return 1;
-        }
-        auto const run{cli_args->command == CliCommand::Benchmark ? run_game_benchmark : run_game};
-        if (auto result{run(std::move(*cli_args), *directory, errors, timings)}; !result) {
+        if (auto result{run_game(std::move(*cli_args), errors)}; !result) {
             errors.print_fatal(result.error());
             return 1;
         }

@@ -55,14 +55,16 @@ target_sources(ioj-game
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
     startup.cpp
-    windows/benchmark.cpp
     cli_args.cpp
     application.cpp
     menu_ui.cpp
-    window.cpp
     windows/system_capabilities.cpp
 )
-target_compile_definitions(ioj-game PRIVATE SDL_MAIN_HANDLED)
+target_compile_definitions(ioj-game
+  PRIVATE
+    SDL_MAIN_HANDLED
+    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
+)
 target_link_libraries(ioj-game
   PRIVATE
     ioj

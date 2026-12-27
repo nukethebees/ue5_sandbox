@@ -149,8 +149,6 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
             return observer_.look == ObserverLookMode::Camera ? RelativeMouse : Pointer;
         case InputContext::Menu:
             return menu_mode_ == MenuInputMode::TextEntry ? TextEntry : Pointer;
-        case InputContext::Benchmark:
-            return Pointer;
     }
     std::unreachable();
 }
@@ -218,18 +216,6 @@ void InputSystem::publish_transitions(std::size_t first) {
                 case DigitalAction::Pause:
                     commands_.push_back(InputCommand::make_action(
                         route_.resume_available ? RequestResume : OpenPause));
-                    break;
-                case DigitalAction::BenchmarkNext:
-                    commands_.push_back(InputCommand::make_action(BenchmarkNext));
-                    break;
-                case DigitalAction::BenchmarkActivate:
-                    commands_.push_back(InputCommand::make_action(BenchmarkActivate));
-                    break;
-                case DigitalAction::BenchmarkToggle:
-                    commands_.push_back(InputCommand::make_action(ToggleBenchmark));
-                    break;
-                case DigitalAction::BenchmarkEnd:
-                    commands_.push_back(InputCommand::make_action(EndBenchmark));
                     break;
                 default:
                     break;
@@ -329,17 +315,6 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
         }
         return;
     }
-    if (route_.context == InputContext::Benchmark) {
-        if (navigation) {
-            auto const action{
-                *navigation == DigitalAction::MenuAccept ? DigitalAction::BenchmarkActivate
-                : *navigation == DigitalAction::MenuBack ? DigitalAction::BenchmarkEnd
-                                                         : DigitalAction::BenchmarkNext};
-            routed_button(key, action, edge);
-        } else if (is_pause_button(controls_.bindings, key)) {
-            routed_button(key, DigitalAction::BenchmarkToggle, edge);
-        }
-    }
 }
 void InputSystem::map_events(PhysicalInputBatch const& events) {
     auto const previous_cursor_input{cursor_input_};
@@ -399,13 +374,6 @@ void InputSystem::apply_button(PhysicalKey key,
     if (!is_gamepad_control(key)) {
         physical_.modifiers = modifiers;
     }
-    if (state == ButtonState::Pressed && !repeat && physical_.focus == WindowFocus::Gained &&
-        (key == PhysicalKey::Enter || key == PhysicalKey::NumPadEnter) &&
-        (modifiers.left_alt() || modifiers.right_alt()) &&
-        !(route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::BindingCapture)) {
-        commands_.push_back(InputCommand::make_toggle_fullscreen());
-        return;
-    }
     if (!physical_.track_button(key, state, repeat) || physical_.focus == WindowFocus::Lost) {
         return;
     }
@@ -427,8 +395,7 @@ void InputSystem::apply_pointer_button(PhysicalKey key, ButtonState state) {
         button(key, state);
         return;
     }
-    if (route_.context != InputContext::Menu &&
-        !(route_.context == InputContext::Benchmark && key == PhysicalKey::LeftMouseButton)) {
+    if (route_.context != InputContext::Menu) {
         button(key, state);
     }
 }

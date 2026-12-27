@@ -68,7 +68,6 @@ auto main_menu_buttons(ApplicationQueue& work) -> MenuUiEvent {
 
     button("Select Level", MainMenuItem::SelectLevel);
     button("Data Archive", MainMenuItem::DataArchive);
-    button("Video", MainMenuItem::Video);
     button("Gameplay", MainMenuItem::Gameplay);
     button("Audio", MainMenuItem::Audio);
     button("Controls", MainMenuItem::Controls);
