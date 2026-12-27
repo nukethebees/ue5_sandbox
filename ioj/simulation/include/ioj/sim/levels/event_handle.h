@@ -3,50 +3,135 @@
 
 #pragma once
 
+#include "ioj/enum_traits.h"
+#include "ioj/min_max.h"
 #include "ioj/packed_value.h"
-#include "ioj/sim/levels/event_kind.h"
+#include "ioj/sim/levels/run_outcome.h"
 
+#include <array>
 #include <cassert>
 #include <compare>
 #include <cstdint>
+namespace ioj::sim {
+// Logical bit width: 3.
+enum class EventKind : std::uint8_t {
+    StopRun = 0,
+    Pause = 1,
+    StartTimer = 2,
+    ChangePoints = 3,
+    Spawn = 4,
+    Resume = 5,
+};
+inline constexpr std::array<EventKind, 5ULL> event_kind_tick_end_values{EventKind::StopRun,
+                                                                        EventKind::Pause,
+                                                                        EventKind::StartTimer,
+                                                                        EventKind::ChangePoints,
+                                                                        EventKind::Resume};
+[[nodiscard]] constexpr bool is_tick_end(EventKind const value) noexcept {
+    return value <= EventKind::ChangePoints || value == EventKind::Resume;
+}
+inline constexpr std::array<EventKind, 1ULL> event_kind_preparation_values{EventKind::Spawn};
+[[nodiscard]] constexpr bool is_preparation(EventKind const value) noexcept {
+    return value == EventKind::Spawn;
+}
+} // namespace ioj::sim
+namespace ioj {
+template <>
+inline constexpr MinMax<sim::EventKind> enum_range<sim::EventKind>{sim::EventKind::StopRun,
+                                                                   sim::EventKind::Resume};
+} // namespace ioj
 namespace ioj::sim {
 struct EventHandle : PackedValueBase<EventHandle, PackedStorage<std::uint32_t, 32>{}> {
   public:
     using Base = PackedValueBase<EventHandle, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, std::uint32_t, 0, 29> index_layout{};
     static constexpr PackedField<storage_type, EventKind, 29, 3> kind_layout{};
-    constexpr EventHandle() noexcept = default;
-    constexpr explicit EventHandle(std::uint32_t const index_value,
-                                   EventKind const kind_value) noexcept
-        : Base{static_cast<storage_type>(packed_pack<decltype(index_layout)>(index_value) |
-                                         packed_pack<decltype(kind_layout)>(kind_value))} {
-        assert((is_valid_index(index_value)));
-        assert((is_valid_kind(kind_value)));
-    }
+    static constexpr PackedField<storage_type, storage_type, 0, 5> stop_run_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 29> start_timer_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 29> change_points_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 29> spawn_layout{};
+    constexpr EventHandle() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(EventHandle const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_index(std::uint32_t const value) noexcept {
-        return value <= index_layout.value_mask;
-    }
-    [[nodiscard]] constexpr std::uint32_t index() const noexcept {
-        return extract<decltype(index_layout)>();
-    }
-    constexpr void set_index(std::uint32_t const value) noexcept {
-        assert((is_valid_index(value)));
-        insert<decltype(index_layout)>(value);
-    }
     [[nodiscard]] static constexpr bool is_valid_kind(EventKind const value) noexcept {
         return value <= kind_layout.range.max;
     }
     [[nodiscard]] constexpr EventKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
-    constexpr void set_kind(EventKind const value) noexcept {
-        assert((is_valid_kind(value)));
-        insert<decltype(kind_layout)>(value);
+    [[nodiscard]] constexpr RunOutcome stop_run() const noexcept {
+        assert((extract<decltype(kind_layout)>() == EventKind::StopRun));
+        return RunOutcome::from_raw(
+            static_cast<RunOutcome::storage_type>(extract<decltype(stop_run_layout)>()));
+    }
+    [[nodiscard]] static constexpr bool is_valid_start_timer(std::uint32_t const value) noexcept {
+        return value <= start_timer_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t start_timer() const noexcept {
+        assert((extract<decltype(kind_layout)>() == EventKind::StartTimer));
+        return extract<decltype(start_timer_layout)>();
+    }
+    [[nodiscard]] static constexpr bool is_valid_change_points(std::uint32_t const value) noexcept {
+        return value <= change_points_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t change_points() const noexcept {
+        assert((extract<decltype(kind_layout)>() == EventKind::ChangePoints));
+        return extract<decltype(change_points_layout)>();
+    }
+    [[nodiscard]] static constexpr bool is_valid_spawn(std::uint32_t const value) noexcept {
+        return value <= spawn_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t spawn() const noexcept {
+        assert((extract<decltype(kind_layout)>() == EventKind::Spawn));
+        return extract<decltype(spawn_layout)>();
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+        return Base::is_valid() &&
+               ((extract<decltype(kind_layout)>() == EventKind::StopRun &&
+                 extract<PackedField<storage_type, storage_type, 5, 24>>() == 0 &&
+                 RunOutcome::from_raw(
+                     static_cast<RunOutcome::storage_type>(extract<decltype(stop_run_layout)>()))
+                     .is_valid()) ||
+                (extract<decltype(kind_layout)>() == EventKind::Pause &&
+                 extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
+                (extract<decltype(kind_layout)>() >= EventKind::StartTimer &&
+                 extract<decltype(kind_layout)>() <= EventKind::Spawn) ||
+                (extract<decltype(kind_layout)>() == EventKind::Resume &&
+                 extract<PackedField<storage_type, storage_type, 0, 29>>() == 0));
+    }
+    [[nodiscard]] static constexpr EventHandle
+        make_stop_run(RunOutcome const stop_run_value) noexcept {
+        assert((stop_run_value.is_valid()));
+        return from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(EventKind::StopRun) |
+                                      packed_pack<decltype(stop_run_layout)>(
+                                          static_cast<storage_type>(stop_run_value.raw_value()))));
+    }
+    [[nodiscard]] static constexpr EventHandle make_pause() noexcept {
+        return from_raw(packed_pack<decltype(kind_layout)>(EventKind::Pause));
+    }
+    [[nodiscard]] static constexpr EventHandle
+        make_start_timer(std::uint32_t const start_timer_value) noexcept {
+        assert((is_valid_start_timer(start_timer_value)));
+        return from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(EventKind::StartTimer) |
+            packed_pack<decltype(start_timer_layout)>(start_timer_value)));
+    }
+    [[nodiscard]] static constexpr EventHandle
+        make_change_points(std::uint32_t const change_points_value) noexcept {
+        assert((is_valid_change_points(change_points_value)));
+        return from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(EventKind::ChangePoints) |
+            packed_pack<decltype(change_points_layout)>(change_points_value)));
+    }
+    [[nodiscard]] static constexpr EventHandle
+        make_spawn(std::uint32_t const spawn_value) noexcept {
+        assert((is_valid_spawn(spawn_value)));
+        return from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(EventKind::Spawn) |
+                                      packed_pack<decltype(spawn_layout)>(spawn_value)));
+    }
+    [[nodiscard]] static constexpr EventHandle make_resume() noexcept {
+        return from_raw(packed_pack<decltype(kind_layout)>(EventKind::Resume));
     }
 };
 } // namespace ioj::sim
