@@ -300,14 +300,21 @@ auto Application::run_level_turns(ActiveLevel& level,
         work_.finish_batch();
         next_work = 0;
 
-        if (level.options.control_context == levels::ControlContext::Player) {
-            level.simulation.append_player_input(input_.ship_input());
-        }
-
         auto const now{Clock::now()};
         auto const seconds{std::min(
             0.1,
             std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
+
+        // Pause and resume can change the route after this frame's events were mapped.
+        auto const route{level_route(level)};
+        input_.synchronize(route, menu_.input_mode());
+        if (level.options.control_context == levels::ControlContext::Player) {
+            // Queue releases even while paused so they reach the first resumed tick.
+            level.simulation.append_player_input(input_.ship_input());
+        } else if (route.context == InputContext::Observer) {
+            level.camera.advance(input_.observer_input(), seconds);
+        }
+
         result = level.simulation.advance(seconds);
         level.follow_player();
 
