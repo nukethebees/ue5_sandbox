@@ -1,4 +1,5 @@
 (import common-scalars uint32)
+(import ioj-levels team)
 (import packed-index-handle packed-index-handle)
 
 (packed-index-handle level-entity-ref)
@@ -8,24 +9,27 @@
 (define event-handle-bits 32)
 (define event-kind-bits 3)
 
-(enum event-kind
-  :bit-width event-kind-bits
-  :helpers (traits)
-  (value win :groups (tick-end task-value-event terminal))
-  (value stop-run :groups (tick-end terminal))
-  (value pause :groups (tick-end))
-  (value start-timer :groups (tick-end))
-  (value change-points :groups (tick-end task-value-event))
-  (value spawn :groups (preparation))
-  (value resume :groups (tick-end)))
-
 (integer-scalar event-index :bit-width (- event-handle-bits event-kind-bits))
-(packed-record event-handle (member index event-index) (member kind event-kind))
+
+(tagged-union run-outcome
+  (tag run-outcome-kind)
+  (case quit)
+  (case finished :groups (completed))
+  (case won team :groups (completed)))
+
+(tagged-union event-handle
+  (tag event-kind :bit-width event-kind-bits)
+  (case stop-run run-outcome :groups (tick-end))
+  (case pause :groups (tick-end))
+  (case start-timer event-index :groups (tick-end))
+  (case change-points event-index :groups (tick-end))
+  (case spawn event-index :groups (preparation))
+  (case resume :groups (tick-end)))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
     (namespace ioj::sim level-entity-ref))
   (header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
     (namespace ioj::sim level-event-count))
-  (header "ioj/simulation/include/ioj/sim/levels/event_kind.h" (namespace ioj::sim event-kind))
+  (header "ioj/simulation/include/ioj/sim/levels/run_outcome.h" (namespace ioj::sim run-outcome))
   (header "ioj/simulation/include/ioj/sim/levels/event_handle.h" (namespace ioj::sim event-handle)))

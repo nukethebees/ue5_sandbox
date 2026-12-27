@@ -20,13 +20,6 @@
   (value burst3 :display-name "Burst 3" :serialized-name "burst3")
   (value full-auto :display-name "Full Auto" :serialized-name "full-auto"))
 
-(enum run-end-reason
-  :helpers (traits to-serialized-string)
-  (value level-completed :serialized-name "level_completed")
-  (value duration-reached :serialized-name "duration_reached")
-  (value orchestrator-reset :serialized-name "orchestrator_reset")
-  (value world-end :serialized-name "world_end"))
-
 (enum blast-kind :helpers (traits) :enum-array true (value mine) (value missile))
 
 (export-cpp
@@ -37,5 +30,4 @@
   (header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
     (namespace ioj::sim laser-firing-state))
   (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ship-trigger-mode))
-  (header "ioj/levels/include/ioj/sim/levels/run_end_reason.h" (namespace ioj::sim run-end-reason))
   (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace ioj::sim blast-kind)))
