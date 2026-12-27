@@ -6,4 +6,4 @@
 (define capital-ship-sim-config (ioj-constructor :capital-ship-sim-config #(:spawn-delay :max-health) #f))
 (define mesh-bounds (ioj-constructor :mesh-bounds #(:centre :half-extents) #f))
 (define fighter-launch-point (ioj-constructor :fighter-launch-point #(:position :direction) #f))
-(define attachment-transform (ioj-constructor :attachment-transform #(:location :rotation :scale) #f))
+(define attachment-transform (ioj-constructor :attachment-transform #(:location :rotation) #f))
