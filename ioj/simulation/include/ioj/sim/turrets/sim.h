@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
@@ -64,8 +63,7 @@ struct Sim {
     auto register_turrets(LevelTurretSpawnEvents const& spawn_data,
                           std::uint32_t first,
                           std::uint32_t count,
-                          SpawnContext context,
-                          EntityFrameChanges& changes) -> std::span<EntityId const>;
+                          SpawnContext context) -> std::span<EntityId const>;
 
     /* **************************************** */
     // Searching

@@ -77,11 +77,10 @@ void LevelSpawnManager::process_event(EventHandle const event,
                 spawn_fighters(fighters, offset, count, level);
                 break;
             case EntityType::CapitalShip:
-                spawn_capitals(
-                    capitals, offset, count, level.capitals, context, level.capital_changes);
+                spawn_capitals(capitals, offset, count, level.capitals, context);
                 break;
             case EntityType::Turret:
-                spawn_turrets(turrets, offset, count, level.turrets, context, level.turret_changes);
+                spawn_turrets(turrets, offset, count, level.turrets, context);
                 break;
             default:
                 fatal_error("Unsupported level spawn entity type");
@@ -109,14 +108,13 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents const& events,
                                        std::uint32_t const first,
                                        std::uint32_t const count,
                                        capital_ships::Sim& capital_ships,
-                                       SpawnContext const context,
-                                       EntityFrameChanges& changes) {
+                                       SpawnContext const context) {
     auto const entity_indices{events.entity_indices(first)};
     if (entity_ids_[entity_indices[0].index()].is_valid()) {
         return;
     }
-    auto const ids{capital_ships::SpawnInterface{capital_ships}.register_ships(
-        events, first, count, context, changes)};
+    auto const ids{
+        capital_ships::SpawnInterface{capital_ships}.register_ships(events, first, count, context)};
     auto const spawned{ids.size()};
     auto const initial_delays{events.initial_fighter_spawn_delays(first)};
     auto const cooldowns{events.fighter_spawn_cooldowns(first)};
@@ -203,14 +201,13 @@ void LevelSpawnManager::spawn_turrets(LevelTurretSpawnEvents const& events,
                                       std::uint32_t const first,
                                       std::uint32_t const count,
                                       turrets::Sim& turrets,
-                                      SpawnContext const context,
-                                      EntityFrameChanges& changes) {
+                                      SpawnContext const context) {
     auto const entity_indices{events.entity_indices(first)};
     if (entity_ids_[entity_indices[0].index()].is_valid()) {
         return;
     }
     auto const ids{
-        turrets::SpawnInterface{turrets}.register_turrets(events, first, count, context, changes)};
+        turrets::SpawnInterface{turrets}.register_turrets(events, first, count, context)};
     auto const spawned{ids.size()};
 
     for (std::uint32_t i{}; i < spawned; ++i) {

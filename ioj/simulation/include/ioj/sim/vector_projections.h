@@ -80,16 +80,6 @@ auto base_velocities(Table& table) noexcept -> Vec3fView<std::is_const_v<Table>>
 }
 
 template <typename Table>
-auto emission_directions(Table& table) noexcept -> Vec3fView<std::is_const_v<Table>> {
-    return {
-        table.size(),
-        table.emission_directions_xs(),
-        table.emission_directions_ys(),
-        table.emission_directions_zs(),
-    };
-}
-
-template <typename Table>
 auto target_locations(Table& table) noexcept -> Vec3fView<std::is_const_v<Table>> {
     return {
         table.size(),

@@ -100,14 +100,11 @@ void EntityLedger::record_death(TeamTable const& teams,
                                 EntityId const victim,
                                 EntityId const killer,
                                 Vector3f const location,
-                                SimTick const tick,
-                                EntityDeathInfo& deaths) {
+                                SimTick const tick) {
     require_issued(victim);
     if (killer.is_valid()) {
         require_issued(killer);
     }
-
-    deaths.reserve(deaths.size() + 1);
 
     auto const row{victim.index()};
     auto& history{history_[victim.entity_type()]};
@@ -129,12 +126,6 @@ void EntityLedger::record_death(TeamTable const& teams,
             statistics_.record_kill(teams[killer]);
         }
     }
-
-    auto const event{deaths.unchecked_add_uninitialised(1)};
-    deaths.reasons()[event] = reason;
-    deaths.victims()[event] = victim;
-    deaths.killers()[event] = killer;
-    deaths.locations()[event] = location;
 }
 
 auto EntityLedger::life_state(EntityId const id) const -> LifeState {

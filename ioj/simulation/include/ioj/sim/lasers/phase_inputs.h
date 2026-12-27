@@ -10,7 +10,6 @@
 namespace ioj::sim {
 class HealthManager;
 struct EntityTables;
-struct LaserHitDetails;
 struct SimClock;
 struct SpatialQueryManager;
 }
@@ -24,7 +23,6 @@ struct PreparationInputs {
 };
 
 struct ActionInputs {
-    LaserHitDetails& impacts;
     float dt;
     HealthManager& health_manager;
     SpatialQueryManager const& spatial_query_manager;

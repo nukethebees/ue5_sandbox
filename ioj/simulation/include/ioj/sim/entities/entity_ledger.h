@@ -4,7 +4,6 @@
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 #include <ioj/sim/combat_statistics.h>
-#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_history.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -28,12 +27,8 @@ class EntityLedger {
                        std::span<Team const> initial_teams,
                        std::span<EntityId> ids);
     void record_spawns(TeamTable& teams, EntityType type, Team team, std::span<EntityId> ids);
-    void record_death(TeamTable const& teams,
-                      EntityId victim,
-                      EntityId killer,
-                      Vector3f location,
-                      SimTick tick,
-                      EntityDeathInfo& deaths);
+    void record_death(
+        TeamTable const& teams, EntityId victim, EntityId killer, Vector3f location, SimTick tick);
 
     auto history(EntityType type) const noexcept -> EntityHistory const& { return history_[type]; }
     auto is_valid_unique_id(EntityId id) const noexcept -> bool {

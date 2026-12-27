@@ -32,10 +32,7 @@ class LevelEventManager;
 struct EntityTables;
 struct SpawnContext;
 
-struct EntityFrameChanges;
 struct LevelSpawnContext {
-    EntityFrameChanges& capital_changes;
-    EntityFrameChanges& turret_changes;
     capital_ships::Sim& capitals;
     turrets::Sim& turrets;
     fighters::Sim& fighters;
@@ -90,14 +87,12 @@ class LevelSpawnManager {
                         std::uint32_t first,
                         std::uint32_t count,
                         capital_ships::Sim& capital_ships,
-                        SpawnContext context,
-                        EntityFrameChanges& changes);
+                        SpawnContext context);
     void spawn_turrets(LevelTurretSpawnEvents const& events,
                        std::uint32_t first,
                        std::uint32_t count,
                        turrets::Sim& turrets,
-                       SpawnContext context,
-                       EntityFrameChanges& changes);
+                       SpawnContext context);
 
     std::pmr::vector<EntityId> entity_ids_;
     std::pmr::vector<settings::FighterLaunchPoint> launch_points_;

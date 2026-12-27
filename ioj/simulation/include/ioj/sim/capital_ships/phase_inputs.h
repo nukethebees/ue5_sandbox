@@ -7,14 +7,12 @@
 
 namespace ioj::sim {
 struct EntityTables;
-struct EntityFrameChanges;
 struct SimClock;
 }
 
 namespace ioj::sim::capital_ships {
 struct ResolutionCommitInputs {
     EntityTables& tables;
-    EntityFrameChanges& changes;
     SimClock const& clock;
     std::pmr::vector<EntityId>& removals;
 };

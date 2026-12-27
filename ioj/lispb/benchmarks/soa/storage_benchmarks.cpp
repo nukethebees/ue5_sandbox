@@ -1,6 +1,5 @@
 #include <ioj/sim/entities/fixed_orientations_columns.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/lasers/laser_hit_details.h>
 
 #include <benchmark/benchmark.h>
 
@@ -67,18 +66,6 @@ auto initialise_columns(sim::FighterEntityData& owner, std::uint32_t first, std:
 }
 
 template <bool Single>
-auto initialise_columns(sim::LaserHitDetails& owner, std::uint32_t first, std::uint32_t count) {
-    return initialise<Single>(count,
-                              owner.locations_xs(first),
-                              owner.locations_ys(first),
-                              owner.locations_zs(first),
-                              owner.emission_directions_xs(first),
-                              owner.emission_directions_ys(first),
-                              owner.emission_directions_zs(first),
-                              owner.sources(first));
-}
-
-template <bool Single>
 auto initialise_columns(sim::FixedOrientationsColumns& owner,
                         std::uint32_t first,
                         std::uint32_t count) {
@@ -87,25 +74,6 @@ auto initialise_columns(sim::FixedOrientationsColumns& owner,
                               owner.orientations_ys(first),
                               owner.orientations_zs(first),
                               owner.orientations_ws(first));
-}
-
-auto make_batch_copy(sim::LaserHitDetails const& source) {
-    return [count = source.size(),
-            locations_xs = source.locations_xs(),
-            locations_ys = source.locations_ys(),
-            locations_zs = source.locations_zs(),
-            emission_directions_xs = source.emission_directions_xs(),
-            emission_directions_ys = source.emission_directions_ys(),
-            emission_directions_zs = source.emission_directions_zs(),
-            sources = source.sources()](sim::LaserHitDetails& output, std::uint32_t index) {
-        std::copy_n(locations_xs, count, output.locations_xs(index));
-        std::copy_n(locations_ys, count, output.locations_ys(index));
-        std::copy_n(locations_zs, count, output.locations_zs(index));
-        std::copy_n(emission_directions_xs, count, output.emission_directions_xs(index));
-        std::copy_n(emission_directions_ys, count, output.emission_directions_ys(index));
-        std::copy_n(emission_directions_zs, count, output.emission_directions_zs(index));
-        std::copy_n(sources, count, output.sources(index));
-    };
 }
 
 auto make_batch_copy(sim::FixedOrientationsColumns const& source) {
@@ -274,8 +242,6 @@ auto register_benchmarks() -> bool {
     register_storage<sim::FighterEntityData>("Fighter");
     register_batches("Storage/FixedOrientations/PreTouched/BulkCopy",
                      pre_touched_copy<sim::FixedOrientationsColumns>);
-    register_batches("Storage/LaserHit/PreTouched/BulkCopy",
-                     pre_touched_copy<sim::LaserHitDetails>);
     return true;
 }
 

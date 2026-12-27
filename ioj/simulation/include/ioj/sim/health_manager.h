@@ -12,7 +12,6 @@
 #include <vector>
 
 namespace ioj::sim {
-struct EntityDeathInfo;
 class EntityLedger;
 struct EntityTables;
 class ExplosionSystem;
@@ -37,7 +36,6 @@ class HealthManager {
                          Missiles const& missiles,
                          ExplosionSystem& explosions,
                          SimTick tick,
-                         EntityDeathInfo& deaths,
                          Removals& removals);
 
   private:

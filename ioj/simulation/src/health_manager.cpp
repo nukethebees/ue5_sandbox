@@ -38,7 +38,6 @@ void HealthManager::resolve_changes(EntityTables& tables,
                                     Missiles const& missiles,
                                     ExplosionSystem& explosions,
                                     SimTick const tick,
-                                    EntityDeathInfo& deaths,
                                     Removals& removals) {
     SANDBOX_PROFILE_SCOPE("HealthManager::resolve_changes");
     auto const recipients{changes_.recipients()};
@@ -77,7 +76,7 @@ void HealthManager::resolve_changes(EntityTables& tables,
 
         auto const location{tables.locations(type)[row]};
         auto const killer{type == EntityType::Mine ? EntityId{} : instigators[i]};
-        ledger.record_death(teams, id, killer, location, tick, deaths);
+        ledger.record_death(teams, id, killer, location, tick);
         removals[type].push_back(id);
 
         switch (type) {

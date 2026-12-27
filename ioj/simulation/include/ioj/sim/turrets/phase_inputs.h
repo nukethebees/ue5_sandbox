@@ -7,7 +7,6 @@
 
 namespace ioj::sim {
 struct EntityTables;
-struct EntityFrameChanges;
 struct SimClock;
 struct SpatialQueryManager;
 }
@@ -27,7 +26,6 @@ struct ThinkingInputs {
 
 struct ResolutionCommitInputs {
     EntityTables& tables;
-    EntityFrameChanges& changes;
     SimClock const& clock;
     std::pmr::vector<EntityId>& removals;
 };
