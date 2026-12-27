@@ -40,10 +40,10 @@ if(WIN32)
 endif()
 
 add_executable(ioj-game)
-add_dependencies(ioj-game game-version)
+add_dependencies(ioj-game game-version ioj-shader)
 set_target_properties(ioj-game PROPERTIES
   OUTPUT_NAME ioj
-  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+  RUNTIME_OUTPUT_DIRECTORY "${IOJ_GAME_BIN_DIR}"
 )
 target_include_directories(ioj-game
   PRIVATE

@@ -192,6 +192,8 @@ add_subdirectory(simulation_benchmark)
 if(WIN32)
   add_subdirectory(audio)
 endif()
+set(IOJ_GAME_BIN_DIR "${CMAKE_BINARY_DIR}/bin")
+add_subdirectory(shaders)
 add_subdirectory(app)
 
 set(static_check_roots
