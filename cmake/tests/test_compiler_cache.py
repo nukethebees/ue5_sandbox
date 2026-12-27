@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -28,11 +29,18 @@ class CompilerCacheTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 return result.stdout + result.stderr
 
-            def build_with_violation():
-                failed = subprocess.run([self.cmake, "--build", str(build)], env=environment,
+            def build_with_violation(*args, diagnostic=r"-Wioj-bool-member\]"):
+                failed = subprocess.run([self.cmake, "--build", str(build), *args], env=environment,
                                         capture_output=True, text=True)
                 self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
-                self.assertIn("-Wioj-bool-member]", failed.stdout + failed.stderr)
+                self.assertRegex(failed.stdout + failed.stderr, diagnostic)
+
+            (root / "cmake").mkdir()
+            shutil.copyfile(self.source_dir / "cmake/policy.cmake", root / "cmake/policy.cmake")
+            shutil.copytree(self.source_dir / "cmake/tests/ioj_policy", root / "cmake/tests/ioj_policy")
+            config = root / "tools/llvm/policy/restrictions.json"
+            config.parent.mkdir(parents=True)
+            shutil.copyfile(self.source_dir / "tools/llvm/policy/restrictions.json", config)
 
             source = root / "ioj"
             source.mkdir()
@@ -50,16 +58,18 @@ struct HeaderStatus { bool value; };
 #pragma clang diagnostic pop
 #endif
 """
+            (source / "value.hpp").write_text("namespace fixture { struct Value { int number; }; }\n")
             header = source / "pch.hpp"
             header.write_text("""\
 #pragma once
 #include "system.hpp"
-struct Value { int number; };
+#include "value.hpp"
+struct Prefix { fixture::Value value; };
 """ + suppressed_field)
-            (source / "probe.cpp").write_text("int read(Value const& value) { return value.number; }\n")
+            (source / "probe.cpp").write_text("int read(fixture::Value const& value) { return value.number; }\n")
             module = self.source_dir / "cmake/compiler_cache.cmake"
             plain = source / "plain.cpp"
-            plain.write_text(suppressed_field)
+            plain.write_text('#include "value.hpp"\nfixture::Value plain_value;\n' + suppressed_field)
             (root / "CMakeLists.txt").write_text(f'''\
 cmake_minimum_required(VERSION 4.4.2)
 project(PchCache LANGUAGES CXX)
@@ -67,7 +77,7 @@ set(msvc_cl "{msvc_compiler.as_posix()}")
 include("{module.as_posix()}")
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(IOJ_POLICY {"ON" if self.policy else "OFF"} CACHE STRING "")
-include("{self.source_dir.as_posix()}/cmake/policy.cmake")
+include(cmake/policy.cmake)
 add_subdirectory(ioj)
 ''')
             (source / "CMakeLists.txt").write_text('''\
@@ -88,10 +98,13 @@ endif()
                 "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache;compiler_check=content;sloppiness=pch_defines,time_macros")
             run(self.cmake, "--build", str(build))
             pch = next(build.rglob("*.pch"))
-            timestamp = pch.stat().st_mtime_ns
-            expected_objects = 3 if self.policy else 2
+            outputs = [pch, next(build.rglob("probe.cpp.obj"))]
+            if self.policy:
+                outputs.append(next(build.rglob("plain.cpp.obj")))
+            expected_objects = len(outputs)
+            timestamps = [path.stat().st_mtime_ns for path in outputs]
             run(self.cmake, "--build", str(build))
-            self.assertEqual(pch.stat().st_mtime_ns, timestamp)
+            self.assertEqual([path.stat().st_mtime_ns for path in outputs], timestamps)
 
             log = root / "cache.log"
             offset = log.stat().st_size
@@ -102,6 +115,30 @@ endif()
             self.assertEqual(hits, expected_objects, cached)
 
             if self.policy:
+                # Only the JSON changes. Ninja must regenerate before either target can reuse cached results.
+                original_config = config.read_bytes()
+                restrictions = json.loads(original_config)
+                restrictions["types"].append({"name": "fixture::Value"})
+                config.write_text(json.dumps(restrictions), encoding="utf-8")
+                for target, filename in (("plain", r"plain\.cpp"), ("probe", r"pch\.hpp")):
+                    build_with_violation("--target", target, diagnostic=(
+                        rf"{filename}.*error: use of type 'fixture::Value' requires explicit approval "
+                        r"\[-Werror,-Wioj-restricted-types\]"))
+
+                config.write_bytes(original_config)
+                run(self.cmake, "--build", str(build))
+
+                # A different, permitted configuration must miss all three warm cache entries.
+                timestamps = [path.stat().st_mtime_ns for path in outputs]
+                offset = log.stat().st_size
+                restrictions["types"][-1] = {"name": "fixture::Unused"}
+                config.write_text(json.dumps(restrictions), encoding="utf-8")
+                run(self.cmake, "--build", str(build))
+                for path, before in zip(outputs, timestamps):
+                    self.assertGreater(path.stat().st_mtime_ns, before, path)
+                changed = log.read_bytes()[offset:]
+                self.assertEqual(changed.count(b"Result: cache_miss"), expected_objects, changed)
+
                 # A pragma-only edit must invalidate both an ordinary object and the PCH.
                 for path in (plain, header):
                     original = path.read_text()
@@ -110,6 +147,7 @@ endif()
                     path.write_text(original)
                     run(self.cmake, "--build", str(build))
 
+            timestamp = pch.stat().st_mtime_ns
             old_hash = hashlib.sha256(compiler.read_bytes()).hexdigest()
             version = run(str(compiler), "--version")
             with compiler.open("ab") as output:
