@@ -6,7 +6,6 @@
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/time/sim_time.h>
 #include <ioj/sim/vector_projections.h>
-#include <ioj/transform3f.h>
 
 #include <algorithm>
 #include <array>

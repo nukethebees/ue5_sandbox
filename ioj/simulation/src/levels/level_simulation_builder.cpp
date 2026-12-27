@@ -4,6 +4,7 @@
 #include <ioj/expected.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/minefield.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/levels/level_compilation.h>
@@ -15,9 +16,8 @@
 
 namespace ioj::sim {
 namespace {
-auto is_finite(Transform3f const& transform) -> bool {
-    return is_finite(Vector3f{transform.location}) && is_finite(Vector3f{transform.scale}) &&
-           is_finite(transform.rotation.components);
+auto is_finite(RigidTransform3f const& transform) -> bool {
+    return is_finite(transform.location) && is_finite(transform.rotation.components);
 }
 
 }
@@ -85,8 +85,8 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     }
     if (data.player) {
         check_spawn(EntityType::PlayerShip,
-                    Vector3f{data.player->transform.location},
-                    Quaternion4f{data.player->transform.rotation});
+                    data.player->transform.location,
+                    data.player->transform.rotation);
     }
     auto const& fighters{data.level_events.fighter_spawns()};
     auto const fighter_locations{locations(fighters)};
@@ -133,8 +133,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         auto& player{inputs.player ? *inputs.player : inputs.player.emplace()};
         auto const& entity{definition.entity(definition.player_entity_id())};
         player.team = entity.team;
-        player.transform.location = entity.position;
-        player.transform.rotation = to_quaternion(entity.rotation);
+        player.transform = {to_quaternion(entity.rotation), entity.position};
     } else if (inputs.player) {
         return ioj::err<LevelSimulationBuildResult>(
             1, "Player input was supplied for a level without a player entity");

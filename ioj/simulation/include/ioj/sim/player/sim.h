@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/player/flight_controller_state.h>
@@ -15,7 +16,6 @@
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/player/trigger_mode.h>
 #include <ioj/sim/time/sim_clock.h>
-#include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 
 #include <cstdint>
@@ -39,11 +39,11 @@ struct PlayerSpawnData {
     PlayerSimConfig config;
     Team team{Team::White};
 
-    Transform3f transform{Transform3f{}};
-    Transform3f body_transform{Transform3f{}};
-    Transform3f left_socket{Transform3f{}};
-    Transform3f right_socket{Transform3f{}};
-    Transform3f middle_socket{Transform3f{}};
+    RigidTransform3f transform{};
+    RigidTransform3f body_transform{};
+    RigidTransform3f left_socket{};
+    RigidTransform3f right_socket{};
+    RigidTransform3f middle_socket{};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
     ShipTriggerMode laser_trigger_mode{ShipTriggerMode::Burst3};
@@ -89,9 +89,9 @@ struct Sim {
     /* **************************************** */
     EntityId unique_entity_id;
 
-    Transform3f left_socket{Transform3f{}};
-    Transform3f right_socket{Transform3f{}};
-    Transform3f middle_socket{Transform3f{}};
+    RigidTransform3f left_socket{};
+    RigidTransform3f right_socket{};
+    RigidTransform3f middle_socket{};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
     CooldownTicks laser_cooldown_period_{};
@@ -133,7 +133,7 @@ struct Sim {
     void fire_laser();
     void fire_lasers_from(ActionInputs inputs,
                           Vector3f velocity,
-                          std::span<Transform3f const> fire_points);
+                          std::span<RigidTransform3f const> fire_points);
 
     /* **************************************** */
     // Dependencies and internal state

@@ -2,6 +2,7 @@
 
 #include <ioj/expected.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -101,8 +102,8 @@ auto validate_settings(settings::Settings const& settings)
 }
 
 namespace {
-auto transform(settings::AttachmentTransform const& value) -> Transform3f {
-    return {Quaternion4f{value.rotation}, value.location, value.scale};
+auto transform(settings::AttachmentTransform const& value) -> RigidTransform3f {
+    return {Quaternion4f{value.rotation}, value.location};
 }
 }
 

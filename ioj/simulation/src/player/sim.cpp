@@ -3,6 +3,7 @@
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/quaternion.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -13,7 +14,6 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/vector_projections.h>
-#include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -56,7 +56,6 @@ void Sim::initialise(PlayerSpawnData const& spawn,
         clock.duration_to_tick_period(Duration::make(config_.laser.fire_cooldown));
     missile_cooldown_period_ = clock.duration_to_tick_period(Duration::make(missile_cooldown));
 
-    presentation_.spawn_scale = spawn.transform.scale;
     presentation_.body_transform = spawn.body_transform;
     left_socket = spawn.left_socket;
     right_socket = spawn.right_socket;
@@ -196,8 +195,7 @@ void Sim::retire(EntityTables& tables, std::span<EntityId const> removals) {
     constexpr auto type{EntityType::PlayerShip};
     auto const& motion{tables.motion(type)};
     auto const orientations{tables.orientations(type)};
-    presentation_.final_transform = {
-        orientations[0], locations(motion)[0], presentation_.spawn_scale};
+    presentation_.final_transform = {orientations[0], locations(motion)[0]};
     presentation_.final_velocity = velocities(motion)[0];
     tables.remove(removals);
 }
@@ -224,7 +222,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto& motion{inputs.tables.motion(type)};
     auto const orientations{inputs.tables.orientations(type)};
     auto velocity{velocities(motion)[0]};
-    Transform3f world{orientations[0], locations(motion)[0], presentation_.spawn_scale};
+    RigidTransform3f world{orientations[0], locations(motion)[0]};
 
     auto const pitch{static_cast<double>(flight_intent_.pitch * config_.turn_rate) * dt};
     auto const yaw{static_cast<double>(flight_intent_.yaw * config_.turn_rate) * dt};
@@ -405,7 +403,7 @@ void Sim::fire_laser() {
 
 void Sim::fire_lasers_from(ActionInputs const inputs,
                            Vector3f velocity,
-                           std::span<Transform3f const> const fire_points) {
+                           std::span<RigidTransform3f const> const fire_points) {
     auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
     auto const [requests, first] = inputs.laser_simulation.append_spawn_requests(laser_count);
     auto const locations{sim::locations(requests).slice(first, laser_count)};
