@@ -1,4 +1,4 @@
-#include <ioj/bridge/level_score.h>
+#include <ioj/profiles/level_score.h>
 
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
@@ -11,9 +11,9 @@
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/time/sim_time.h>
 
-namespace ioj::bridge {
+namespace ioj::profiles {
 auto make_level_score(sim::LevelSim const& simulation, sim::LevelResult const& result)
-    -> std::optional<profiles::ScoreRecord> {
+    -> std::optional<ScoreRecord> {
     auto const kind{result.outcome.kind()};
     if (!sim::is_completed(kind)) {
         return std::nullopt;
@@ -31,8 +31,8 @@ auto make_level_score(sim::LevelSim const& simulation, sim::LevelResult const& r
     }
 
     auto const seconds{sim::simulation_time(result.tick, simulation.clock().tick_period())};
-    return profiles::ScoreRecord{
-        .date = profiles::current_timestamp(),
+    return ScoreRecord{
+        .date = current_timestamp(),
         .level_name = NonEmptyString::make(simulation.level_metadata().id.value),
         .team = team,
         .outcome = outcome,

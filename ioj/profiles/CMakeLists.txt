@@ -4,6 +4,7 @@ target_include_directories(ioj-common
 )
 target_sources(ioj-exceptions
   PRIVATE
+    src/level_score.cpp
     src/profile.cpp
     src/profile_manager.cpp
     src/profile_storage.cpp

@@ -182,9 +182,6 @@ endfunction()
 add_subdirectory(profiling)
 add_subdirectory(lispb)
 add_subdirectory(core)
-add_subdirectory(ismc)
-add_subdirectory(gfx)
-add_subdirectory(ui)
 add_subdirectory(s7)
 add_subdirectory(levels)
 add_subdirectory(profiles)
@@ -199,11 +196,7 @@ add_subdirectory(app)
 
 set(static_check_roots
   "${CMAKE_CURRENT_SOURCE_DIR}/core/include"
-  "${CMAKE_CURRENT_SOURCE_DIR}/gfx/include"
-  "${CMAKE_CURRENT_SOURCE_DIR}/ismc/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/levels/include"
-  "${CMAKE_CURRENT_SOURCE_DIR}/presentation/include"
-  "${CMAKE_CURRENT_SOURCE_DIR}/presentation/bridge/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/s7/data/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/simulation/include"
 )

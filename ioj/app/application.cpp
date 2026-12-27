@@ -8,8 +8,6 @@
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/window.h"
-#include <ioj/bridge/level_catalog.h>
-#include <ioj/bridge/level_score.h>
 #include <ioj/constrained_numbers.h>
 #include <ioj/files.h>
 #include <ioj/input/input_actions.h>
@@ -21,9 +19,10 @@
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/paths.h>
-#include <ioj/presentation/level_catalog.h>
 #include <ioj/profiles/create_profile_result.h>
+#include <ioj/profiles/level_score.h>
 #include <ioj/profiles/profile_manager.h>
+#include <ioj/profiles/progression.h>
 #include <ioj/profiles/sample_profile_records.h>
 #include <ioj/profiles/save_browser.h>
 #include <ioj/s7/sources.h>
@@ -287,7 +286,7 @@ void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult
     }
     assert(result);
 
-    if (auto score{bridge::make_level_score(level.simulation, *result)}) {
+    if (auto score{profiles::make_level_score(level.simulation, *result)}) {
         if (auto saved{profiles_.append_score_record(*score)}; saved) {
             profile_browser_.invalidate();
         } else {
@@ -601,10 +600,30 @@ void Application::publish_catalog() {
         return;
     }
 
-    auto rows{bridge::make_catalog_rows(
-        *loaded, profiles_.active_records(), settings_.application().unlock_all_levels)};
-    auto const count{static_cast<std::size_t>(
-        std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked))};
+    auto const progress{profiles::summarize_all_level_progress(profiles_.active_records())};
+    auto const unlock_all{settings_.application().unlock_all_levels};
+    auto& levels{loaded->levels};
+    std::vector<CatalogControl> rows;
+    rows.reserve(levels.entries.size());
+    for (auto const& entry : levels.entries) {
+        if (!entry.succeeded()) {
+            auto const& path{entry.source != s7::S7FileIndex::Invalid
+                                 ? sources_.path(entry.source)
+                                 : levels.diagnostics[entry.index].front().source_path};
+            rows.push_back({path_to_utf8(path), {}, false});
+            continue;
+        }
+
+        auto const& definition{levels.definitions[entry.index]};
+        auto const prerequisites{
+            profiles::evaluate_unlock(definition.unlock_level_ids(), progress)};
+        rows.push_back({definition.metadata().id.value,
+                        levels::authoring::catalog_category(definition),
+                        prerequisites.unlocked(unlock_all)});
+    }
+
+    auto const count{
+        static_cast<std::size_t>(std::ranges::count(rows, true, &CatalogControl::unlocked))};
     if (count > LevelIndex::invalid) {
         menu_.clear_catalog();
         auto const error{errors_.add(ApplicationError::LoadCatalog,
@@ -612,38 +631,27 @@ void Application::publish_catalog() {
         std::println(stderr, "{}", errors_.message(error));
         return;
     }
+
     std::vector<CatalogControl> entries;
-    auto& levels{loaded->levels};
-    auto const level_count{levels.entries.size()};
-    assert(rows.levels.size() == level_count);
-    for (auto const& campaign : rows.campaigns) {
+    for (auto const& campaign : loaded->campaigns.definitions) {
         for (auto const& id : campaign.level_ids) {
-            auto const it{std::ranges::find_if(rows.levels, [&](auto const& row) {
-                return row.metadata && row.metadata->id == id;
-            })};
-            if (it != rows.levels.end()) {
-                entries.push_back({id.value, it->category, it->unlocked});
+            auto const it{std::ranges::find(rows, id.value, &CatalogControl::id)};
+            if (it != rows.end()) {
+                entries.push_back(*it);
             }
         }
     }
-    for (std::size_t i{}; i < level_count; ++i) {
-        auto const& row{rows.levels[i]};
-        if (!row.metadata) {
-            auto const& entry{levels.entries[i]};
-            auto const& path{row.source != s7::S7FileIndex::Invalid
-                                 ? sources_.path(row.source)
-                                 : levels.diagnostics[entry.index].front().source_path};
-            entries.push_back({path_to_utf8(path), row.category, row.unlocked});
-        } else if (!std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
-            entries.push_back({row.metadata->id.value, row.category, row.unlocked});
+    for (auto const& row : rows) {
+        if (!std::ranges::contains(entries, row.id, &CatalogControl::id)) {
+            entries.push_back(row);
         }
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 
     level_definitions_.reserve(count);
+    auto const level_count{rows.size()};
     for (std::size_t i{}; i < level_count; ++i) {
-        auto const& row{rows.levels[i]};
-        if (row.unlocked) {
+        if (rows[i].unlocked) {
             append_level(std::move(levels.definitions[levels.entries[i].index]));
         }
     }

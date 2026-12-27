@@ -1,11 +1,14 @@
 #include <ioj/presentation/observer_camera.h>
 
+#include <ioj/levels/launch_options.h>
+#include <ioj/levels/level_definition.h>
 #include <ioj/rotator3d.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace ioj::presentation {
 void ObserverCamera::advance(ObserverInput const& input, double const seconds) {
@@ -29,6 +32,34 @@ void ObserverCamera::advance(ObserverInput const& input, double const seconds) {
     }
     planar.z() += input.up;
     transform.location += planar * static_cast<float>(static_cast<double>(speed) * seconds);
+}
+
+auto make_observer_camera(levels::LevelDefinition const& definition,
+                          levels::LaunchOptions const& options,
+                          float const speed) -> std::optional<ObserverCamera> {
+    if (auto const& view{options.observer_camera}) {
+        return ObserverCamera{
+            {.rotation = to_quaternion(Rotator3d{view->orientation}), .location = view->position},
+            speed};
+    }
+
+    auto const& camera{definition.camera()};
+    if (!camera) {
+        return std::nullopt;
+    }
+
+    std::vector<Vector3f> positions;
+    positions.reserve(camera->target_entity_ids.size());
+    for (auto const& id : camera->target_entity_ids) {
+        positions.push_back(definition.entity(id).position);
+    }
+
+    auto const pose{
+        make_observer_camera_transform(positions, camera->offset_direction, camera->distance)};
+    if (!pose) {
+        return std::nullopt;
+    }
+    return ObserverCamera{pose->transform, speed};
 }
 
 auto make_observer_camera_transform(std::span<Vector3f const> const target_positions,
