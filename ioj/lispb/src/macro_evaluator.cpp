@@ -386,7 +386,8 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         auto const children{forms_.children(form)};
         auto const count{children.size()};
         if (children.empty() || children.front().kind() != FormKind::Symbol) {
-            return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
+            return expand_list(
+                module_lookups, form, ListKind::ordinary, depth, trace, output, steps);
         }
 
         auto const head_token{forms_.token(children.front())};
@@ -407,7 +408,13 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         if (authored_root && head == LanguageKeyword::Definition) {
-            return expand_list(module_lookups, form, count, true, depth, trace, output, steps);
+            return expand_list(
+                module_lookups, form, ListKind::definition, depth, trace, output, steps);
+        }
+
+        if (head == LanguageKeyword::Let) {
+            return expand_list(
+                module_lookups, form, ListKind::let_expression, depth, trace, output, steps);
         }
 
         if ((head && is_module_form(*head)) || head == LanguageKeyword::Include) {
@@ -428,7 +435,8 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         ModuleId const module{tokens_.span(head_token).file};
         auto const id{module_lookups.try_lookup(tokens_, module, name)};
         if (!id) {
-            return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
+            return expand_list(
+                module_lookups, form, ListKind::ordinary, depth, trace, output, steps);
         }
 
         assert(module_lookups.keyword(*id) == LanguageKeyword::Macro);
@@ -441,8 +449,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
 
 auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
                                  FormId form,
-                                 std::size_t count,
-                                 bool binding,
+                                 ListKind kind,
                                  unsigned depth,
                                  ExpansionId trace,
                                  std::vector<FormId>& output,
@@ -450,11 +457,26 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
     using Result = DiagnosticId;
 
     auto const start{output.size()};
+    auto const count{forms_.children(form).size()};
 
     for (std::size_t i{}; i < count; ++i) {
         auto const child{forms_.children(form)[i]};
-        if (binding && i < 2) {
-            output.push_back(child);
+        if ((kind == ListKind::definition && i < 2) || (kind == ListKind::let_binding && i == 0)) {
+            output.push_back(traced_syntax(child, trace));
+            continue;
+        }
+
+        // Binding lists and pairs are syntax, even when a name matches a macro.
+        if ((kind == ListKind::let_expression && i == 1) || kind == ListKind::let_bindings) {
+            if (child.kind() != FormKind::List) {
+                output.push_back(traced_syntax(child, trace));
+                continue;
+            }
+
+            auto const nested{kind == ListKind::let_expression ? ListKind::let_bindings
+                                                               : ListKind::let_binding};
+            RETURN_IF_ERROR(
+                expand_list(module_lookups, child, nested, depth, trace, output, steps));
             continue;
         }
 
@@ -462,7 +484,7 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
     }
 
     auto const children{std::span{output}.subspan(start)};
-    if (binding && children.size() != count) {
+    if (kind != ListKind::ordinary && children.size() != count) {
         return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(forms_.token_span(form));
     }
 

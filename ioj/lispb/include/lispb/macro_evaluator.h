@@ -26,6 +26,8 @@ class MacroEvaluator {
                               ModuleLookups const& module_lookups) -> DiagnosticId;
 
   private:
+    enum class ListKind { ordinary, definition, let_expression, let_bindings, let_binding };
+
     struct Binding {
         StringId name;
         FormId form;
@@ -47,8 +49,7 @@ class MacroEvaluator {
                      std::size_t& steps) -> DiagnosticId;
     auto expand_list(ModuleLookups const& module_lookups,
                      FormId form,
-                     std::size_t count,
-                     bool binding,
+                     ListKind kind,
                      unsigned depth,
                      ExpansionId trace,
                      std::vector<FormId>& output,
