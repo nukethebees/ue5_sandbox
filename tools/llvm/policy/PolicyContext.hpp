@@ -1,5 +1,7 @@
 #pragma once
 
+#include "PolicyRestrictions.hpp"
+
 #include <clang/Basic/DiagnosticIDs.h>
 #include <clang/Basic/SourceLocation.h>
 #include <llvm/ADT/DenseMap.h>
@@ -20,6 +22,7 @@ namespace clang::ioj {
 struct PolicyOptions {
     std::string native_root;
     std::vector<std::string> generated_roots;
+    PolicyRestrictions restrictions;
 };
 
 enum class TranslationUnitKind : std::uint8_t { ordinary, cmake_unity };
@@ -47,9 +50,10 @@ struct SourceOwnership {
 
 class PolicyContext {
   public:
-    PolicyContext(ASTContext& context, PolicyOptions const& options);
+    PolicyContext(ASTContext& context, PolicyOptions&& options);
 
     ASTContext& ast() const { return context_; }
+    PolicyRestrictions const& restrictions() const { return restrictions_; }
 
     // Source ownership follows the responsible spelling. Pass an expansion location for rules
     // defined at the invocation site. The effective translation unit unwraps CMake unity builds.
@@ -66,6 +70,7 @@ class PolicyContext {
 
     ASTContext& context_;
     SourceManager& sources_;
+    PolicyRestrictions restrictions_;
     std::string native_root_;
     std::vector<std::string> generated_roots_;
     TranslationUnitKind translation_unit_kind_{TranslationUnitKind::ordinary};

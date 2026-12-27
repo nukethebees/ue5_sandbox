@@ -1,6 +1,7 @@
 #include "PolicyAction.hpp"
 
 #include "PolicyContext.hpp"
+#include "PolicyRestrictions.hpp"
 #include "RestrictedTypes.hpp"
 #include "SimulationPolicy.hpp"
 
@@ -26,6 +27,7 @@
 #include <llvm/ADT/SmallVector.h>
 #include <llvm/ADT/STLExtras.h>
 #include <llvm/ADT/StringSwitch.h>
+#include <llvm/Support/Error.h>
 #include <llvm/Support/SaveAndRestore.h>
 #include <llvm/Support/TimeProfiler.h>
 
@@ -455,8 +457,8 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
 
 class PolicyConsumer final : public ASTConsumer {
   public:
-    PolicyConsumer(CompilerInstance& compiler, PolicyOptions const& options)
-        : context_{compiler.getASTContext(), options} {
+    PolicyConsumer(CompilerInstance& compiler, PolicyOptions&& options)
+        : context_{compiler.getASTContext(), std::move(options)} {
         auto boundaries{std::make_unique<SourceBoundaries>(context_)};
         boundaries_ = boundaries.get();
         compiler.getPreprocessor().addPPCallbacks(std::move(boundaries));
@@ -520,26 +522,53 @@ class PolicyConsumer final : public ASTConsumer {
 #endif
 bool PolicyAction::ParseArgs(CompilerInstance const& compiler,
                              std::vector<std::string> const& arguments) {
+    auto& diagnostics{compiler.getDiagnostics()};
+    auto const invalid_config_argument{[&]() {
+        auto const id{diagnostics.getCustomDiagID(
+            DiagnosticsEngine::Error,
+            "ioj-policy requires exactly one nonempty config=<path> argument")};
+        diagnostics.Report(id);
+        return false;
+    }};
+
+    llvm::StringRef config;
     for (auto const& argument : arguments) {
         llvm::StringRef value{argument};
-        if (options_.native_root.empty() && value.consume_front("native-root=") && !value.empty()) {
+        if (value.consume_front("config=")) {
+            if (value.empty() || !config.empty()) {
+                return invalid_config_argument();
+            }
+            config = value;
+        } else if (options_.native_root.empty() && value.consume_front("native-root=") &&
+                   !value.empty()) {
             options_.native_root = value.str();
         } else if (value.consume_front("generated-root=") && !value.empty()) {
             options_.generated_roots.push_back(value.str());
         } else {
-            auto& diagnostics{compiler.getDiagnostics()};
             auto const id{diagnostics.getCustomDiagID(DiagnosticsEngine::Error,
                                                       "invalid ioj-policy argument '%0'")};
             diagnostics.Report(id) << argument;
             return false;
         }
     }
+    if (config.empty()) {
+        return invalid_config_argument();
+    }
+
+    auto restrictions{PolicyRestrictions::load(config, compiler.getPreprocessor())};
+    if (!restrictions) {
+        auto const id{diagnostics.getCustomDiagID(DiagnosticsEngine::Error,
+                                                  "invalid ioj-policy configuration '%0': %1")};
+        diagnostics.Report(id) << config << llvm::toString(restrictions.takeError());
+        return false;
+    }
+    options_.restrictions = std::move(*restrictions);
     return true;
 }
 
 std::unique_ptr<ASTConsumer> PolicyAction::CreateASTConsumer(CompilerInstance& compiler,
                                                              llvm::StringRef) {
-    return std::make_unique<PolicyConsumer>(compiler, options_);
+    return std::make_unique<PolicyConsumer>(compiler, std::move(options_));
 }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -12,6 +12,7 @@
 #include <llvm/Support/TimeProfiler.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace clang::ioj {
 
@@ -51,9 +52,10 @@ static std::string default_root(FileManager const& files, llvm::StringRef main_f
     return root_prefix(files, directory);
 }
 
-PolicyContext::PolicyContext(ASTContext& context, PolicyOptions const& options)
+PolicyContext::PolicyContext(ASTContext& context, PolicyOptions&& options)
     : context_{context}
-    , sources_{context.getSourceManager()} {
+    , sources_{context.getSourceManager()}
+    , restrictions_{std::move(options.restrictions)} {
     auto const& files{sources_.getFileManager()};
     auto const main_file{sources_.getMainFileID()};
     auto const entry{sources_.getFileEntryRefForID(main_file)};
