@@ -45,9 +45,6 @@ class FormBuilder {
     std::vector<Expr> children_;
     std::vector<ioj::IndexSpan> rows_;
 };
+}
 
-template <Serialized T>
-auto SExprIR::form(T head, std::initializer_list<Expr> positional) -> FormBuilder {
-    return form(to_serialized_string(head), positional);
-}
-}
+#include <lispb/sexpr_ir.hpp>
