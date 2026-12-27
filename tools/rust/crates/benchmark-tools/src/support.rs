@@ -27,22 +27,6 @@ pub fn capture_process_output(command: &mut Command) -> Result<Output> {
     })
 }
 
-pub fn run_process_with_log(command: &mut Command, path: &Path) -> Result<Output> {
-    let output = capture_process_output(command)?;
-
-    // Preserve diagnostics before the caller checks exit status or result artifacts.
-    write_text(
-        path,
-        format!(
-            "{}{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        ),
-    )?;
-
-    Ok(output)
-}
-
 pub fn require_process_success(output: Output) -> Result<Output> {
     if !output.status.success() {
         print!("{}", String::from_utf8_lossy(&output.stdout));
@@ -123,29 +107,6 @@ pub fn write_csv(path: &Path, rows: &[Vec<String>]) -> Result<()> {
         .join("\n")
         + "\n";
     write_text(path, text)
-}
-
-pub fn parse_csv_row(line: &str) -> Result<Vec<String>> {
-    let mut result = Vec::new();
-    let mut field = String::new();
-    let mut quoted = false;
-    let mut chars = line.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '"' if quoted && chars.peek() == Some(&'"') => {
-                field.push('"');
-                chars.next();
-            }
-            '"' => quoted = !quoted,
-            ',' if !quoted => result.push(std::mem::take(&mut field)),
-            _ => field.push(c),
-        }
-    }
-    if quoted {
-        return Err("Benchmark CSV contains an unterminated quoted field.".into());
-    }
-    result.push(field);
-    Ok(result)
 }
 
 pub fn read_finite_number(value: &Value, pointer: &str) -> Result<f64> {
