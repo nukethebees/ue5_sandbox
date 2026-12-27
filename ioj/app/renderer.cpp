@@ -2,6 +2,7 @@
 
 #include "app/application_work.h"
 #include "app/window.h"
+#include "shaders/traversal.h"
 #include <ioj/files.h>
 #include <ioj/quaternion.h>
 #include <ioj/vector.h>
@@ -102,6 +103,18 @@ struct InstanceData {
     Vector<float, 4> colour;
 };
 
+struct Frame {
+    Vector3f origin;
+    std::uint32_t instance_count;
+    Vector<float, 4> forward;
+    Vector<float, 4> right;
+    Vector<float, 4> up;
+};
+
+static_assert(sizeof(Frame) == 64 && offsetof(Frame, instance_count) == 12);
+static_assert(offsetof(Frame, forward) == 16 && offsetof(Frame, right) == 32 &&
+              offsetof(Frame, up) == 48);
+
 using Node = tinybvh::BVH_GPU::BVHNode;
 static_assert(sizeof(Node) == 64);
 static_assert(offsetof(Node, lmin) == 0 && offsetof(Node, left) == 12);
@@ -114,9 +127,7 @@ static_assert(sizeof(Vector<float, 4>) == 16 && offsetof(InstanceData, inverse) 
 
 struct Renderer::Geometry {
     static constexpr unsigned binding_count{5};
-    static constexpr unsigned tlas_depth{64};
-    static constexpr unsigned cube_depth{12};
-    static_assert(tlas_depth * 2 <= TINYBVH_STACK_SIZE);
+    static_assert(IOJ_TLAS_DEPTH * 2 <= TINYBVH_STACK_SIZE);
 
     void build_cube() {
         static constexpr tinybvh::bvhvec4 vertices[]{
@@ -194,7 +205,7 @@ struct Renderer::Geometry {
             tree.settings.keepSplitting = true;
             auto const count{static_cast<std::uint32_t>(instances.size())};
             tree.Build(instances.data(), count, static_cast<tinybvh::BVHBase**>(nullptr), 0);
-            if (tree.Depth() > tlas_depth || tree.LeafCount() != count) {
+            if (tree.Depth() > IOJ_TLAS_DEPTH || tree.LeafCount() != count) {
                 return std::unexpected{errors.add(
                     ApplicationError::Render,
                     "TLAS exceeds traversal depth or failed to split into single-instance leaves")};
@@ -265,7 +276,7 @@ auto Renderer::initialize(SDL_Window& window,
     geometry_ = std::make_unique<Geometry>();
     geometry_->build_cube();
     auto const& cube{geometry_->cube};
-    if (cube.bvh.Depth() > Geometry::cube_depth || cube.orderedVerts.count != 36 ||
+    if (cube.bvh.Depth() > IOJ_CUBE_DEPTH || cube.orderedVerts.count != 36 ||
         cube.orderedVerts.stride != sizeof(tinybvh::bvhvec4)) {
         return std::unexpected{
             errors.add(ApplicationError::Render, "Unsupported cube BLAS layout")};
@@ -276,7 +287,9 @@ auto Renderer::initialize(SDL_Window& window,
     compute.code = reinterpret_cast<Uint8 const*>(shader->data());
     compute.entrypoint = "main";
     compute.format = SDL_GPU_SHADERFORMAT_DXIL;
+    compute.num_readonly_storage_buffers = Geometry::binding_count;
     compute.num_readwrite_storage_textures = 1;
+    compute.num_uniform_buffers = 1;
     compute.threadcount_x = group_size;
     compute.threadcount_y = group_size;
     compute.threadcount_z = 1;
@@ -348,6 +361,15 @@ auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErro
         return pass_error(commands, errors, result);
     }
 
+    Frame const frame{
+        .origin = {},
+        .instance_count = static_cast<std::uint32_t>(geometry_->instances.size()),
+        .forward = {1, 0, 0, 0},
+        .right = {0, 1, 0, 0},
+        .up = {0, 0, 1, 0},
+    };
+    SDL_PushGPUComputeUniformData(commands, 0, &frame, sizeof(frame));
+
     SDL_GPUStorageTextureReadWriteBinding binding{};
     binding.texture = output_;
     auto* compute{SDL_BeginGPUComputePass(commands, &binding, 1, nullptr, 0)};
@@ -356,6 +378,11 @@ auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErro
     }
 
     SDL_BindGPUComputePipeline(compute, pipeline_);
+    std::array<SDL_GPUBuffer*, Geometry::binding_count> storage{};
+    for (unsigned i{}; i < Geometry::binding_count; ++i) {
+        storage[i] = geometry_->buffers[i].storage;
+    }
+    SDL_BindGPUComputeStorageBuffers(compute, 0, storage.data(), Geometry::binding_count);
     SDL_DispatchGPUCompute(compute,
                            (window_size.width + group_size - 1) / group_size,
                            (window_size.height + group_size - 1) / group_size,

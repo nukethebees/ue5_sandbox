@@ -1,0 +1,2 @@
+#define IOJ_TLAS_DEPTH 64
+#define IOJ_CUBE_DEPTH 12
