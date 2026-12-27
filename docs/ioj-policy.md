@@ -1,15 +1,41 @@
 # Ioj C++ policy
 
-First-party ioj C++ requires maintainer approval for the following features.
+First-party ioj C++ requires maintainer approval for the names in
+[restrictions.json](../tools/llvm/policy/restrictions.json) and the structural features below.
+
+## Named restrictions
+
+The JSON object requires four arrays, each of which may be empty. Names and filenames are
+strings. Each warning group belongs to `-Wioj-architecture` and can be controlled independently.
+Diagnostics identify the configured name.
+
+| Array | Entry | Warning group |
+| --- | --- | --- |
+| `types` | Object with a required `name` and an optional `factories` array of function names | `-Wioj-restricted-types` |
+| `functions` | Function name | `-Wioj-restricted-functions` |
+| `variables` | Variable name | `-Wioj-restricted-variables` |
+| `includes` | Exact filename as included, without quotes or angle brackets | `-Wioj-restricted-includes` |
+
+Use namespace-qualified identifiers such as `vendor::api::Handle`. Matching follows declarations
+through namespace aliases, `using` declarations and standard-library inline namespaces.
+Function checks cover calls and references, including taking an address. Use `::name` for global
+C-linkage functions. Type checks follow aliases to records and templates
+and cover construction, fields, parameters and return types. Alias names and function signatures
+cannot be restricted independently.
+
+Each factory belongs to one type. For example, `{"name":"std::future","factories":["std::async"]}`
+makes references to `std::async` report the type. Listing it in `functions` also reports the function.
+Only `types` has a limit of 63 entries. Unknown keys, duplicate keys, repeated entries within an
+array and conflicting factory associations are errors.
+
+Edit the JSON and run the normal policy-enabled build. CMake tracks the file and updates the
+compiler arguments for objects and precompiled headers automatically. Audits read the current
+file. Rebuild Clang when changing plugin logic or diagnostics.
+
+## Structural restrictions
 
 | Feature | Scope or exemption |
 | --- | --- |
-| Standard types `pair`, `tuple`, `variant`, `any`, `deque`, `list`, `forward_list`, `multimap`, `multiset`, `shared_ptr`, `weak_ptr`, `function`, `move_only_function`, `future`, `promise`, `packaged_task`, `regex` | Includes explicit construction, factories, aliases, fields and project-defined return or parameter types |
-| `Vector2d`, `Vector3d`, `Vector4d`, `Quaternion4d`, `Transform3d` | Architecture errors, including the equivalent vector and quaternion template specializations |
-| Standard functions `bind`, `bind_front`, `bind_back`, `async`, `endl`, `system` and C `::system` | Includes taking the function's address |
-| Direct inclusion of `<iostream>` | `-Wioj-iostream` |
-| References to `std::cerr` | `-Wioj-cerr` |
-| References to `std::cout` | `-Wioj-cout` |
 | `bool` and `std::optional` fields | Except union members and lambda captures |
 | Virtual functions | Except tests and direct overrides of `std::pmr::memory_resource` |
 | Exceptions | Except Lispb |
@@ -28,6 +54,8 @@ These conventions apply to handwritten and generated C++, including Unreal.
 
 * Prefer obvious auto deduction and simple C++ over template metaprogramming. Use braces for control
   flow and one variable/member per declaration and line.
+* Prefer named aggregates for pairs and tuples. Use single-precision math in native C++ with
+  `Vector2f`, `Vector3f`, `Vector<float, 4>`, `Quaternion4f` and `RigidTransform3f`.
 * For trailing-underscore classes, omit get_ on getters unless an external interface requires it or
   the unprefixed name conflicts.
 * Order handwritten/generated type declarations: aliases/constants (and supporting nested types),
@@ -60,6 +88,12 @@ cmake --preset ioj -DIOJ_POLICY=ON
 cmake --build --preset ioj
 ```
 
-**Approved exceptions.** For data members, put one diagnostic push before the class or struct (including its template declaration) and pop after its closing semicolon. For other approvals, wrap the smallest approved declaration or statement. Ignore only the warning names approved for that scope and guard the pragmas with `#ifdef IOJ_NATIVE_POLICY_ACTIVE` in shared code. Search for `clang diagnostic ignored "-Wioj-` to review approvals.
+**Approved exceptions.** Obtain approval for the exact warning group and scope before adding or
+changing a suppression. Ignoring a named restriction group suppresses every name in that category
+within the scope. Use `#pragma clang diagnostic push`, the approved `ignored` directive and
+`#pragma clang diagnostic pop` around the smallest approved declaration or statement. For members,
+wrap the entire class or struct, including its template declaration and closing semicolon.
+Guard pragmas with `#ifdef IOJ_NATIVE_POLICY_ACTIVE` in shared code. Search for
+`clang diagnostic ignored "-Wioj-` to review approvals.
 
 To check a subsystem without building it, run `coj policy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy`. [Audit database setup](clang-tidy.md) · [Rebuild Clang](../tools/llvm/README.md) · [Plugin architecture](../tools/llvm/policy/ARCHITECTURE.md)
