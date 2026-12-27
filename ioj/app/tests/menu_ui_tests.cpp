@@ -1,19 +1,32 @@
+#include "app/active_level.h"
 #include "app/application_queue.h"
 #include "app/application_work.h"
 #include "app/input/physical/physical_input_batch.h"
 #include "app/menu_ui.h"
 #include "app/window.h"
+#include <ioj/constrained_numbers.h>
+#include <ioj/enum_traits.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
 #include <ioj/input/physical/physical_key.h>
+#include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
+#include <ioj/sim/entities/entity_type.h>
+#include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/entities/ship_health.h>
+#include <ioj/sim/levels/level_result.h>
+#include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/vector.h>
 
 #include <gtest/gtest.h>
 #include <imgui.h>
 
 #include <algorithm>
+#include <memory_resource>
+#include <optional>
+#include <utility>
 
 namespace ioj::tests {
 namespace {
@@ -75,6 +88,37 @@ TEST_F(HeadlessMenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     ASSERT_EQ(work.order.size(), 1u);
     ASSERT_EQ(work.order.front().kind(), LoopControl::Navigate);
     EXPECT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
+}
+
+TEST_F(HeadlessMenuUi, GameplayHudRequiresLivePlayerControl) {
+    sim::LevelSimInitData data{};
+    data.collision.grid_spec = sim::ValidCollisionGridSpec{{{4, 4, 4}, {1000.f, 1000.f, 1000.f}}};
+    for (auto type : EnumTraits<sim::EntityType>::values) {
+        data.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
+    }
+
+    auto& player{data.player.emplace()};
+    player.config.cruise_speed = NonNegativeFinite<float>{0.f};
+    player.health = sim::ShipHealth{sim::Health{1}};
+    data.mine_positions = {{0, 0, 0}};
+    std::optional<sim::LevelResult> result;
+    ActiveLevel level{*std::pmr::new_delete_resource(), {}, std::move(data), result};
+    level.follow_player();
+
+    PhysicalInputBatch const events;
+    ApplicationQueue work;
+    auto const draw = [&] {
+        return ui_.draw(MenuScreen::Closed, window_size, events, 1.f, work, &level).draw_data;
+    };
+    ASSERT_GT(draw()->TotalIdxCount, 0);
+    level.options.control_context = levels::ControlContext::Observer;
+    EXPECT_EQ(draw()->TotalIdxCount, 0);
+
+    level.options.control_context = levels::ControlContext::Player;
+    level.simulation.start();
+    level.simulation.advance(level.simulation.clock().tick_period());
+    ASSERT_TRUE(level.simulation.entity_tables().ids(sim::EntityType::PlayerShip).empty());
+    EXPECT_EQ(draw()->TotalIdxCount, 0);
 }
 
 TEST_F(HeadlessMenuUi, ClosingClearsPreviousFrame) {
