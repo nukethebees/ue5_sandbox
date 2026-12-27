@@ -1,10 +1,9 @@
 #include "SpaceGame/ships/player/TestSpaceShip.h"
 
-#include "SpaceGame/UnrealEndpoint.h"
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <SandboxCoreEngine/TransformConversion.h>
-#include <SandboxCoreEngine/uobject_utils.h>
+#include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
 
 #include <Camera/CameraComponent.h>
@@ -15,8 +14,6 @@
 #include <EngineUtils.h>
 #include <HAL/IConsoleManager.h>
 #include <NiagaraComponent.h>
-
-#include <utility>
 
 namespace ioj {
 namespace {
@@ -67,18 +64,13 @@ ATestSpaceShip::ATestSpaceShip()
     configure_ship_mesh();
 }
 
-void ATestSpaceShip::present_player(Team player_team, sim::ShipHealth health, Vector3f velocity) {
+void ATestSpaceShip::present_player(Team player_team, Vector3f velocity) {
     team = to_unreal(player_team);
-    player_snapshot_.emplace(FShipHealth{health.health.value(), health.max_health.value()},
-                             FVector{to_unreal(velocity)});
+    velocity_.emplace(to_unreal(velocity));
 }
 
 void ATestSpaceShip::clear_player_frame() {
-    player_snapshot_.reset();
-}
-
-void ATestSpaceShip::handle_simulation_death() {
-    Destroy();
+    velocity_.reset();
 }
 
 void ATestSpaceShip::configure_ship_mesh() {
@@ -95,27 +87,8 @@ auto ATestSpaceShip::get_team() const noexcept -> ETestTeam {
 }
 
 void ATestSpaceShip::set_team(ETestTeam const new_team) noexcept {
-    checkf(!player_snapshot_, TEXT("Set the authored team before binding the ship"));
+    checkf(!velocity_, TEXT("Set the authored team before binding the ship"));
     team = new_team;
-}
-
-/* **************************************** */
-// Flight controls
-/* **************************************** */
-
-auto ATestSpaceShip::GetVelocity() const -> FVector {
-    return player_snapshot_ ? player_snapshot_->velocity : FVector::ZeroVector;
-}
-
-/* **************************************** */
-// Health and collision
-/* **************************************** */
-auto ATestSpaceShip::get_health_info() const -> FShipHealth {
-    return player_snapshot_ ? player_snapshot_->health : FShipHealth{1000};
-}
-
-auto ATestSpaceShip::is_alive() const noexcept -> bool {
-    return get_health_info().is_alive();
 }
 
 auto ATestSpaceShip::get_collision_mesh() const -> UStaticMesh const* {
@@ -125,6 +98,10 @@ auto ATestSpaceShip::get_collision_mesh() const -> UStaticMesh const* {
 /* **************************************** */
 // Presentation
 /* **************************************** */
+auto ATestSpaceShip::GetVelocity() const -> FVector {
+    return velocity_.value_or(FVector::ZeroVector);
+}
+
 auto ATestSpaceShip::get_presentation_resources() const -> FPlayerPresentationResources {
     return {RootComponent, ship_mesh, boost_pulse, boost_engine_effect, space_dust};
 }

@@ -1,9 +1,7 @@
 #pragma once
-#include <ioj/sim/entities/ship_health.h>
+#include <ioj/levels/team.h>
 #include <ioj/vector.h>
-#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGamePresentation/entities/ShipHealth.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
+#include <SpaceGamePresentation/entities/TestTeam.h>
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
 
 #include <CoreMinimal.h>
@@ -20,12 +18,10 @@ class UStaticMeshComponent;
 
 namespace ioj {
 class USpaceDustComponent;
-class ATestBatchOrchestrator;
 
 UCLASS()
 class SPACEGAME_API ATestSpaceShip : public APawn {
     GENERATED_BODY()
-    friend ATestBatchOrchestrator;
   public:
     struct Sockets {
         inline static FName const left{"Left"};
@@ -37,7 +33,7 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     // Lifecycle and simulation binding
     /* **************************************** */
     ATestSpaceShip();
-    void present_player(Team player_team, sim::ShipHealth health, Vector3f velocity);
+    void present_player(Team player_team, Vector3f velocity);
     void clear_player_frame();
 
     /* **************************************** */
@@ -45,12 +41,6 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     /* **************************************** */
     auto get_team() const noexcept -> ETestTeam;
     void set_team(ETestTeam new_team) noexcept;
-
-    /* **************************************** */
-    // Health and collision
-    /* **************************************** */
-    auto get_health_info() const -> FShipHealth;
-    auto is_alive() const noexcept -> bool;
 
     auto get_collision_mesh() const -> UStaticMesh const*;
 
@@ -69,7 +59,6 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     /* **************************************** */
     auto GetVelocity() const -> FVector override;
 
-    void handle_simulation_death();
     void configure_ship_mesh();
 
     /* **************************************** */
@@ -90,11 +79,7 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     UPROPERTY(EditAnywhere, Category = "Sandbox|Niagara", meta = (AllowPrivateAccess))
     UNiagaraComponent* boost_engine_effect{nullptr};
 
-    struct PlayerSnapshot {
-        FShipHealth health;
-        FVector velocity;
-    };
-    std::optional<PlayerSnapshot> player_snapshot_;
+    std::optional<FVector> velocity_;
 
   public:
 #if WITH_EDITORONLY_DATA

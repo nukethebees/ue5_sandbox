@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 
 namespace ioj::sim {
 struct ShipHealth {
@@ -15,7 +15,6 @@ struct ShipHealth {
         , max_health{maximum} {}
 
     auto operator==(ShipHealth const&) const noexcept -> bool = default;
-    auto is_alive() const noexcept -> bool { return sim::is_alive(health); }
 
     Health health{default_max_health};
     Health max_health{default_max_health};

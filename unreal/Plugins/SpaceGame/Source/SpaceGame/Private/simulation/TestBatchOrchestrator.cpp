@@ -273,16 +273,10 @@ void ATestBatchOrchestrator::present_level(time_type const delta_seconds,
     status_ = frame.status;
     if (IsValid(player_ship) && frame.player) {
         auto const& player{*frame.player};
-        player_ship->present_player(player.team, player.health, player.velocity);
+        player_ship->present_player(player.team, player.velocity);
     }
-    presentation_host_.tick(delta_seconds, frame);
 
-    for (auto const victim : frame.events.victims) {
-        if (victim.entity_type() == sim::EntityType::PlayerShip && IsValid(player_ship)) {
-            player_ship->handle_simulation_death();
-            break;
-        }
-    }
+    presentation_host_.tick(delta_seconds, frame);
 }
 
 /* **************************************** */

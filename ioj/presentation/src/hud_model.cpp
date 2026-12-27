@@ -1,7 +1,6 @@
 #include <ioj/presentation/hud_model.h>
 
 #include <array>
-#include <cassert>
 #include <cmath>
 
 namespace ioj::presentation {
@@ -49,7 +48,6 @@ auto HudModel::advance(double const delta_seconds,
 auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
     -> HudChanges {
     HudChanges changes{};
-    assert(player_data_.has_value() == player.has_value());
     update_timers_.tick(1);
     auto const sample_status{update_timers_.try_consume(0)};
     if (player) {

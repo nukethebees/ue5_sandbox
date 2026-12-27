@@ -102,8 +102,7 @@ void FEntityOverlayPresentation::update(UInstancedStaticMeshComponent* instances
                                                        entity_overlay_settings_.maximum_range,
                                                        next.instances));
     store_->publish();
-    if (context_ != levels::ControlContext::Player || !frame.player ||
-        !frame.player->health.is_alive() || !instances->IsVisible()) {
+    if (context_ != levels::ControlContext::Player || !frame.player || !instances->IsVisible()) {
         targets_ = {};
         return;
     }

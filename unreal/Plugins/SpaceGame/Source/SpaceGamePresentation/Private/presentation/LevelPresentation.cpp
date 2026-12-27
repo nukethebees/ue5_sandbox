@@ -21,11 +21,11 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , capital_ships{*components.capital_ships, team_colours_}
     , capital_ship_fighters{*components.fighters, team_colours_}
     , turrets{*components.turrets, team_colours_} {
-    check(player_resources.IsSet() == frame.player.has_value());
-    if (player_resources.IsSet()) {
+    if (player_resources.IsSet() && frame.player) {
         player_.Emplace(
             player_resources.GetValue(), config.presentation.player_ship, *frame.player);
     }
+
     capital_ship_fighters.enable_ship_location_debug_drawing =
         config.presentation.fighter_debug_locations;
     turrets.draw_debug_entity_info_enabled = config.presentation.turret_debug_entities;
@@ -53,9 +53,10 @@ void FLevelPresentation::tick(presentation::LevelFrame const& frame) {
         return;
     }
 
-    if (player_.IsSet()) {
+    if (player_.IsSet() && frame.player) {
         player_->tick(*frame.player, frame.events.player);
     }
+
     auto const& events{frame.events};
     capital_ships.update_visual_data(events.capital_changes);
     turrets.update_visual_data(events.turret_changes);
