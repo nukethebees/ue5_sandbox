@@ -98,13 +98,11 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     using Result = DiagnosticId;
 
     auto const module_count{root_form_spans.size()};
-    module_values_.resize(module_count);
+    active_definitions_.resize(module_count);
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         auto const& declarations{module_lookups_.declarations(ModuleId{module_index})};
         auto const count{declarations.size()};
-        auto& values{module_values_[module_index]};
-        values.active_definitions.resize(count);
-        values.declaration_types.resize(count);
+        active_definitions_[module_index].resize(count);
 
         for (std::uint32_t row{}; row < count; ++row) {
             if (declarations.keywords()[row] != LanguageKeyword::Macro) {
@@ -127,9 +125,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
-    for (auto& values : module_values_) {
-        std::vector<std::uint8_t>{}.swap(values.active_definitions);
-    }
+    decltype(active_definitions_){}.swap(active_definitions_);
 
     graph.register_type(TypeKind::Boolean, "bool");
     graph.register_type(TypeKind::Macro, "macro");
@@ -137,10 +133,13 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     graph.register_type(TypeKind::ExportS7, "export-s7");
 
     // Register declared types and implicit union tags.
+    preregistered_types_.resize(module_count);
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         auto const& declarations{module_lookups_.declarations(ModuleId{module_index})};
-        auto& types{module_values_[module_index].declaration_types};
         auto const count{declarations.size()};
+        auto& types{preregistered_types_[module_index]};
+        types.resize(count);
+
         for (std::uint32_t row{}; row < count; ++row) {
             auto const word{declarations.keywords()[row]};
             if (!is_type_declaration(word)) {
@@ -161,7 +160,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         module_ = ModuleId{module_index};
         auto const& declarations{module_lookups_.declarations(module_)};
-        auto const& types{module_values_[module_index].declaration_types};
+        auto const& types{preregistered_types_[module_index]};
         auto const count{declarations.size()};
         for (std::uint32_t row{}; row < count; ++row) {
             if (auto const type{types[row]}) {
@@ -178,6 +177,21 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     }
 
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
+
+    // Publish all providers before binding any exports.
+    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
+        ModuleId const module{module_index};
+        auto const& types{preregistered_types_[module_index]};
+        auto const count{types.size()};
+        for (std::uint32_t row{}; row < count; ++row) {
+            if (auto const type{types[row]}) {
+                module_lookups_.resolve(ModuleSymbolId{module, row},
+                                        ResolvedSymbol::make_type(*type));
+            }
+        }
+    }
+
+    decltype(preregistered_types_){}.swap(preregistered_types_);
 
     // Bind exports in module order.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
@@ -516,7 +530,7 @@ auto Interpreter::resolve_constant(ModuleSymbolId id) -> ErrorOr<ConstantId> {
     }
 
     auto const expression{forms_.children(module_lookups_.form(id))[2]};
-    auto& active{module_values_[id.owner.value].active_definitions[id.index]};
+    auto& active{active_definitions_[id.owner.value][id.index]};
     if (active) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(expression), strings_.view(module_lookups_.name(id))));
@@ -726,15 +740,19 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     auto name{forms_.identifier(diagnostics_, form, purpose)};
     RETURN_IF_ERROR(name);
 
-    if (auto const id{module_lookups_.try_lookup(tokens_, module_, *name)}) {
-        auto const type{module_values_[id->owner.value].declaration_types[id->index]};
-        if (type) {
-            return ok<Result>(*type);
-        }
+    auto const id{module_lookups_.try_lookup(tokens_, module_, *name)};
+    if (!id || !is_type_declaration(module_lookups_.keyword(*id))) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
+            forms_.token_span(form), *name));
     }
 
-    return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
-        forms_.token_span(form), *name));
+    if (use == TypeUse::export_target) {
+        return ok<Result>(module_lookups_.resolved(*id).type());
+    }
+
+    auto const type{preregistered_types_[id->owner.value][id->index]};
+    assert(type);
+    return ok<Result>(*type);
 }
 
 /* **************************************** */

@@ -51,11 +51,6 @@ class Interpreter {
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
 
-    struct ModuleValues {
-        std::vector<std::uint8_t> active_definitions;
-        std::vector<std::optional<TypeId>> declaration_types;
-    };
-
     auto resolve_constant(ModuleSymbolId id) -> ErrorOr<ConstantId>;
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto spelling(ExprId id) const -> std::string;
@@ -115,7 +110,8 @@ class Interpreter {
     ModuleLookups& module_lookups_;
 
     Constants constants_;
-    std::vector<ModuleValues> module_values_;
+    std::vector<std::vector<std::uint8_t>> active_definitions_;
+    std::vector<std::vector<std::optional<TypeId>>> preregistered_types_;
     ModuleId module_{};
     std::set<TypeId> assigned_;
 };
