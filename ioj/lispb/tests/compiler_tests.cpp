@@ -536,8 +536,7 @@ TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
 
         auto const result{compiler.compile(sources, files.path({}))};
         ASSERT_FALSE(result);
-        EXPECT_EQ(compiler.diagnostics().kind(result.error()),
-                  DiagnosticKind::IllegalByValueAggregateCycle);
+        EXPECT_EQ(compiler.diagnostics().kind(result.error()), DiagnosticKind::CyclicDeclaration);
         EXPECT_TRUE(
             compiler.diagnostics().message(result.error()).contains("item -> rows -> item"));
     }

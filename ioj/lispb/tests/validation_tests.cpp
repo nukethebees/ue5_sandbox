@@ -149,11 +149,12 @@ TEST(Validation, RejectsUnknownTypesDuplicateBindingsAndByValueRecursion) {
     }
 
     expect_rejected("(record item) (enum item (value one))", K::DuplicateBinding);
-    for (auto source : {"(record node (member next node))",
-                        "(record first (member next second)) (record second (member next first))",
-                        "(packed-record node (member next node))"}) {
-        expect_rejected(source, K::IllegalByValueAggregateCycle);
-    }
+    expect_rejected("(record node (member next node))", K::CyclicDeclaration, "node -> node");
+    expect_rejected(
+        "(packed-record node (member next node))", K::CyclicDeclaration, "node -> node");
+    expect_rejected("(record first (member next second)) (record second (member next first))",
+                    K::CyclicDeclaration,
+                    "first -> second -> first");
 }
 
 TEST(Validation, RejectsInvalidEnumDomainsAndIndices) {
@@ -241,7 +242,8 @@ TEST(Validation, RejectsInvalidTableColumnsAndNestedCycles) {
     expect_rejected(R"((table rows) (export-cpp (header "Rows.h" rows)))", K::TableMustHaveColumns);
     expect_rejected("(table rows (column x bool) (column x bool))", K::ContainsDuplicateName);
     expect_rejected("(table rows (column nested child)) (table child (column cycle rows))",
-                    K::CyclicNestedSoa);
+                    K::CyclicDeclaration,
+                    "rows -> child -> rows");
     expect_rejected(R"(
         (table child (column small bool))
         (table rows (column nested-small bool) (column nested child)))",
