@@ -1,5 +1,4 @@
 #include <ioj/presentation/soft_target.h>
-
 #include <ioj/sim/entities/health.h>
 #include <ioj/vector_value_math.h>
 

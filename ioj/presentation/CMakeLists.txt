@@ -8,9 +8,9 @@ target_sources(ioj
 )
 target_sources(ioj-exceptions
   PRIVATE
-    src/soft_target.cpp
+    src/soft_target_state.cpp
     src/entity_overlay.cpp
-    src/explosions.cpp
+    src/explosion_effects.cpp
     src/level_presentation_systems.cpp
     src/observer_camera.cpp
     src/hud_model.cpp
