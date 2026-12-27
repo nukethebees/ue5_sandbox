@@ -24,6 +24,13 @@ target_link_libraries(ioj_defaults INTERFACE
   ioj::asan
 )
 
+if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj_defaults
+    INTERFACE
+      "$<$<COMPILE_LANGUAGE:CXX>:-fstrict-aliasing>"
+  )
+endif()
+
 add_library(ioj-core-headers INTERFACE)
 target_include_directories(ioj-core-headers
   INTERFACE
