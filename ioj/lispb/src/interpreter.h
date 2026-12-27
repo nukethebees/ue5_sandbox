@@ -31,6 +31,11 @@
 namespace lispb {
 class ModuleLookups;
 
+struct EvalContext {
+    Exprs exprs;
+    std::vector<ModuleSymbolId> active;
+};
+
 class Interpreter {
   public:
     Interpreter(Diagnostics& diagnostics,
@@ -40,9 +45,9 @@ class Interpreter {
                 ModuleLookups& module_lookups);
 
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
-    auto eval(FormId form, std::optional<TypeId> declared_type = {}) -> ErrorOr<ExprId>;
+    auto eval(EvalContext& context, FormId form, std::optional<TypeId> declared_type = {})
+        -> ErrorOr<ExprId>;
 
-    Exprs exprs{};
     TypeGraph graph;
     cpp::Requests requests;
     S7Exports exports;
@@ -51,33 +56,38 @@ class Interpreter {
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
 
-    auto resolve_constant(ModuleSymbolId id) -> ErrorOr<ConstantId>;
-    auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
-    auto spelling(ExprId id) const -> std::string;
-    auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
-    auto bounded_integer(FormId form, std::string_view purpose) -> ErrorOr<int>;
+    auto resolve_constant(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
+    auto integer(EvalContext& context, FormId form, std::string_view purpose)
+        -> ErrorOr<SignedMagnitude>;
+    auto spelling(EvalContext const& context, ExprId id) const -> std::string;
+    auto boolean(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<bool>;
+    auto bounded_integer(EvalContext& context, FormId form, std::string_view purpose)
+        -> ErrorOr<int>;
 
     auto operands(FormId form, LanguageKeyword kind, std::size_t required)
         -> ErrorOr<std::span<FormId const>>;
     auto keyword(FormId form, std::string_view purpose, bool (*allowed)(LanguageKeyword) noexcept)
         -> ErrorOr<LanguageKeyword>;
     auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
-    auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
+    auto width(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
     auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto named_type(FormId form, TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
 
-    auto analyze_initializer(FormId form) -> ErrorOr<Initializer>;
+    auto analyze_initializer(EvalContext& context, FormId form) -> ErrorOr<Initializer>;
     auto analyze_column(FormId form) -> DiagnosticId;
     auto analyze_soa(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_enumerator(TypeId owner, FormId form, std::size_t start) -> DiagnosticId;
+    auto analyze_enumerator(EvalContext& context, TypeId owner, FormId form, std::size_t start)
+        -> DiagnosticId;
     auto analyze_enum_array(FormId form) -> DiagnosticId;
-    auto analyze_enum(TypeId id, FormId form, TypeId owner, std::size_t start) -> DiagnosticId;
-    auto analyze_record_member(TypeId owner, FormId form, bool packed) -> DiagnosticId;
-    auto analyze_record(TypeId id, FormId form, bool packed) -> DiagnosticId;
+    auto analyze_enum(EvalContext& context, TypeId id, FormId form, TypeId owner, std::size_t start)
+        -> DiagnosticId;
+    auto analyze_record_member(EvalContext& context, TypeId owner, FormId form, bool packed)
+        -> DiagnosticId;
+    auto analyze_record(EvalContext& context, TypeId id, FormId form, bool packed) -> DiagnosticId;
     auto tag_name(FormId form) -> ErrorOr<StringId>;
-    auto analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId;
-    auto analyze_integer_code(FormId form) -> ErrorOr<NamedCode>;
-    auto analyze_integer_scalar(TypeId type, FormId form) -> DiagnosticId;
+    auto analyze_tagged_union(EvalContext& context, TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_integer_code(EvalContext& context, FormId form) -> ErrorOr<NamedCode>;
+    auto analyze_integer_scalar(EvalContext& context, TypeId type, FormId form) -> DiagnosticId;
     auto analyze_floating_point(FormId form) -> DiagnosticId;
 
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
@@ -95,13 +105,13 @@ class Interpreter {
     auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto claim_cpp_export(FormId form) -> ErrorOr<TypeId>;
-    auto analyze_map(FormId form) -> DiagnosticId;
+    auto analyze_map(EvalContext& context, FormId form) -> DiagnosticId;
     auto analyze_header(FormId form) -> DiagnosticId;
     auto analyze_post(FormId form) -> DiagnosticId;
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
-    auto bind_s7_field(FormId form, std::size_t start) -> DiagnosticId;
-    auto bind_s7_type(FormId form) -> DiagnosticId;
-    auto analyze_s7(FormId form) -> DiagnosticId;
+    auto bind_s7_field(EvalContext& context, FormId form, std::size_t start) -> DiagnosticId;
+    auto bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId;
+    auto analyze_s7(EvalContext& context, FormId form) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
     Strings& strings_;
@@ -110,7 +120,6 @@ class Interpreter {
     ModuleLookups& module_lookups_;
 
     Constants constants_;
-    std::vector<ModuleSymbolId> active_definitions_;
     std::vector<std::vector<std::optional<TypeId>>> preregistered_types_;
     ModuleId module_{};
     std::set<TypeId> assigned_;
