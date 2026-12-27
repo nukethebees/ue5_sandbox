@@ -1,24 +1,11 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../msvc_environment.cmake")
 
-set(windows_settings_file "${CMAKE_CURRENT_LIST_DIR}/../../unreal/Config/DefaultEngine.ini")
+set(windows_settings_file "${CMAKE_CURRENT_LIST_DIR}/windows.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${windows_settings_file}")
-file(STRINGS "${windows_settings_file}" windows_settings_lines)
-set(in_windows_settings FALSE)
-foreach(line IN LISTS windows_settings_lines)
-  if(line MATCHES "^\\[")
-    if(line STREQUAL "[/Script/WindowsTargetPlatform.WindowsTargetSettings]")
-      set(in_windows_settings TRUE)
-    else()
-      set(in_windows_settings FALSE)
-    endif()
-  elseif(in_windows_settings AND line MATCHES "^(ToolchainVersion|WindowsSDKVersion)=([0-9.]+)$")
-    set(windows_${CMAKE_MATCH_1} "${CMAKE_MATCH_2}")
-  endif()
-endforeach()
-if(NOT windows_ToolchainVersion OR NOT windows_WindowsSDKVersion)
-  message(FATAL_ERROR "Pin ToolchainVersion and WindowsSDKVersion in ${windows_settings_file}.")
-endif()
+file(READ "${windows_settings_file}" windows_settings)
+string(JSON windows_ToolchainVersion GET "${windows_settings}" ToolchainVersion)
+string(JSON windows_WindowsSDKVersion GET "${windows_settings}" WindowsSDKVersion)
 
 find_program(IOJ_VSWHERE_EXECUTABLE NAMES vswhere vswhere.exe
   PATHS "C:/Program Files (x86)/Microsoft Visual Studio/Installer"

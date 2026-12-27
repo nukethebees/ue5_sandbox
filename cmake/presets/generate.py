@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-from configparser import ConfigParser
 import json
 import os
 from pathlib import Path
@@ -12,6 +11,8 @@ from matrix import ioj_configure_presets, validate_preset_references
 
 
 PRESET_DIRECTORY = Path(__file__).resolve().parent
+BUILD_ROOT = "$env{IOJ_ROOT}/build/${sourceDirName}/custom-renderer"
+TEMP_DIRECTORY = "$env{IOJ_ROOT}/tmp/${sourceDirName}"
 GENERATED_VENDOR = {
     "nukethebees.dev/preset-generator": {
         "generated": True,
@@ -33,10 +34,8 @@ def generated_header() -> dict[str, Any]:
 
 
 def make_base_document() -> dict[str, Any]:
-    # Unreal settings can repeat sections and array keys.
-    engine = ConfigParser(strict=False, interpolation=None)
-    engine.read(PRESET_DIRECTORY.parents[1] / "unreal/Config/DefaultEngine.ini", encoding="utf-8-sig")
-    toolchain_version = engine["/Script/WindowsTargetPlatform.WindowsTargetSettings"]["ToolchainVersion"]
+    windows = PRESET_DIRECTORY.parent / "toolchains/windows.json"
+    toolchain_version = json.loads(windows.read_text(encoding="utf-8"))["ToolchainVersion"]
 
     document = generated_header()
     document["configurePresets"] = [
@@ -44,7 +43,8 @@ def make_base_document() -> dict[str, Any]:
             "name": "base",
             "hidden": True,
             "generator": "Ninja",
-            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "binaryDir": BUILD_ROOT + "/${presetName}",
+            "environment": {"TMP": TEMP_DIRECTORY, "TEMP": TEMP_DIRECTORY},
         },
         {
             "name": "windows-clang-cl",
@@ -150,7 +150,7 @@ def make_ioj_document() -> dict[str, Any]:
         ),
         configure(
             "win-x64-clangcl-debug-tidy", "Ioj Windows x64 clang-cl Debug + clang-tidy", "win-x64-clangcl-debug",
-            binaryDir="${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
+            binaryDir=BUILD_ROOT + "/win-x64-clangcl-debug/clang-tidy",
             cacheVariables={
                 "IOJ_ENABLE_CLANG_TIDY": True,
                 "IOJ_POLICY": "OFF",
