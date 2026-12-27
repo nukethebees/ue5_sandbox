@@ -10,6 +10,7 @@
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/health_manager.h>
 #include <ioj/sim/lasers/phase_interface.h>
+#include <ioj/sim/player/fire_requests.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
@@ -241,6 +242,7 @@ void LevelSim::advance_tick(float const tick_period) {
         std::pmr::vector<lasers::LaserIndex> laser_removals{&tick_coordinator};
         {
             FrameArray<EntityId> fighter_fire_ids{&tick_coordinator};
+            player::FireRequests player_fire_requests{};
 
             {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
@@ -301,7 +303,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 turrets_phase.think(turret_inputs);
                 fighters_phase.think(fighter_inputs);
                 if (ship) {
-                    player::ThinkingInterface{*ship}.think(
+                    player_fire_requests = player::ThinkingInterface{*ship}.think(
                         tick_period, entity_tables_, input_queue_.view(), frame_events_.player);
                     input_queue_.clear_events();
                 }
@@ -344,6 +346,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         .dt = tick_period,
                         .pitch = input.pitch,
                         .yaw = input.yaw,
+                        .fire_requests = player_fire_requests,
                     };
                     player::ActionInterface{*ship}.apply_movement(inputs);
                 }

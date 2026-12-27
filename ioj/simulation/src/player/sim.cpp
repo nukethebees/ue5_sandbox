@@ -11,6 +11,7 @@
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/missiles/missiles.h>
+#include <ioj/sim/player/fire_requests.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/vector_projections.h>
@@ -23,7 +24,6 @@
 #include <cstdint>
 #include <limits>
 #include <span>
-#include <utility>
 
 namespace ioj::sim::player::player_movement {
 auto interpolate_to(double const current, double const target, float const dt, double const speed)
@@ -112,10 +112,10 @@ void Sim::prepare_tick(float const dt) {
 }
 
 // Thinking
-void Sim::think(float const dt,
+auto Sim::think(float const dt,
                 EntityTables const& tables,
                 PlayerInputFrame const input,
-                PlayerEvents& events) {
+                PlayerEvents& events) -> FireRequests {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
     constexpr auto type{EntityType::PlayerShip};
     auto const velocity{velocities(tables.motion(type))[0]};
@@ -123,13 +123,7 @@ void Sim::think(float const dt,
     auto const forward{rotate_vector(orientations[0], Vector3f{1.f, 0.f, 0.f})};
     auto const speed{dot(velocity, forward)};
 
-    apply_inputs(speed, input, events);
-    update_boost_brake(dt, speed, input.accelerator, events);
-    update_body_orientation(dt, input.pitch, input.yaw);
-    update_laser_firing();
-}
-
-void Sim::apply_inputs(float speed, PlayerInputFrame const input, PlayerEvents& events) {
+    FireRequests fire_requests{};
     for (auto const event : input.events) {
         switch (event) {
             case PlayerInputKind::BoostPressed:
@@ -151,7 +145,7 @@ void Sim::apply_inputs(float speed, PlayerInputFrame const input, PlayerEvents& 
                 held_controls_.set_emergency_brake(false);
                 break;
             case PlayerInputKind::FireSecondaryPressed:
-                secondary_fire_ = SecondaryFire::Requested;
+                fire_requests.set_secondary(true);
                 continue;
             case PlayerInputKind::FirePressed:
                 laser_firing_state_ = LaserFiringState::Firing;
@@ -165,6 +159,21 @@ void Sim::apply_inputs(float speed, PlayerInputFrame const input, PlayerEvents& 
 
         update_propulsion_action(speed, input.accelerator, events);
     }
+
+    update_boost_brake(dt, speed, input.accelerator, events);
+    update_body_orientation(dt, input.pitch, input.yaw);
+
+    if (laser_firing_state_ == LaserFiringState::Firing && laser_cooldown_ == 0) {
+        fire_requests.set_primary(true);
+        ++lasers_fired_this_burst_;
+        laser_cooldown_ = laser_cooldown_period_;
+
+        if (lasers_fired_this_burst_ >= lasers_per_burst_) {
+            laser_firing_state_ = LaserFiringState::Idle;
+        }
+    }
+
+    return fire_requests;
 }
 
 /* **************************************** */
@@ -233,13 +242,13 @@ void Sim::apply_movement(ActionInputs const inputs) {
     velocities(motion).set(0, velocity);
     orientations.set(0, world.rotation);
 
-    if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
-        missile_cooldown_ == 0) {
+    if (inputs.fire_requests.secondary() && missile_cooldown_ == 0) {
         missile_cooldown_ = missile_cooldown_period_;
         auto const socket{middle_socket_ * presentation_.body_transform * world};
         inputs.missiles.request_launch(socket.location, socket.forward(), entity_id_);
     }
-    if (!std::exchange(fire_requested_, false)) {
+
+    if (!inputs.fire_requests.primary()) {
         return;
     }
 
@@ -340,31 +349,6 @@ void Sim::update_propulsion_action(float speed, float const accelerator, PlayerE
 /* **************************************** */
 // Weapons
 /* **************************************** */
-
-void Sim::update_laser_firing() {
-    auto const cooldown_finished{laser_cooldown_ == 0};
-    switch (laser_firing_state_) {
-        case LaserFiringState::Idle: {
-            break;
-        }
-        case LaserFiringState::Firing: {
-            if (cooldown_finished) {
-                fire_laser();
-
-                if (lasers_fired_this_burst_ >= lasers_per_burst_) {
-                    laser_firing_state_ = LaserFiringState::Idle;
-                }
-            }
-            break;
-        }
-    }
-}
-
-void Sim::fire_laser() {
-    fire_requested_ = true;
-    ++lasers_fired_this_burst_;
-    laser_cooldown_ = laser_cooldown_period_;
-}
 
 void Sim::fire_lasers_from(ActionInputs const inputs,
                            Vector3f velocity,

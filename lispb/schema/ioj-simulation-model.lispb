@@ -72,6 +72,7 @@
   (member cell-size ioj-vector-3f :default #cpp{5000.f, 5000.f, 20000.f}cpp#))
 
 (packed-record player-held-controls (packed-flags boost brake emergency-brake))
+(packed-record fire-requests (packed-flags primary secondary))
 
 (record player-resource-state
   :generate-member-names true
@@ -136,6 +137,8 @@
     (namespace ioj::sim overlap-response-config))
   (header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
     (namespace ioj::sim::player player-held-controls))
+  (header "ioj/simulation/include/ioj/sim/player/fire_requests.h"
+    (namespace ioj::sim::player fire-requests))
   (header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
     (namespace ioj::sim::player player-resource-state))
   (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"

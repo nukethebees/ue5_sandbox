@@ -4,6 +4,7 @@
 #include <ioj/rigid_transform3f.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/ship_health.h>
+#include <ioj/sim/player/fire_requests.h>
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
 #include <ioj/sim/player/phase_inputs.h>
@@ -49,10 +50,6 @@ struct PlayerSpawnData {
     ShipHealth health{Health{1000}};
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
 // Simulate the controlled ship from player commands.
 class Sim {
   public:
@@ -84,14 +81,14 @@ class Sim {
 
   private:
     using CooldownTicks = SimTick::value_type;
-    enum class SecondaryFire : std::uint8_t { Idle, Requested };
 
     /* **************************************** */
     // Tick phases
     /* **************************************** */
     void initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables);
     void prepare_tick(float dt);
-    void think(float dt, EntityTables const& tables, PlayerInputFrame input, PlayerEvents& events);
+    auto think(float dt, EntityTables const& tables, PlayerInputFrame input, PlayerEvents& events)
+        -> FireRequests;
     void apply_movement(ActionInputs inputs);
 
     /* **************************************** */
@@ -99,15 +96,12 @@ class Sim {
     /* **************************************** */
     void reset_speed_responses(float speed);
     void update_body_orientation(float dt, float pitch, float yaw);
-    void apply_inputs(float speed, PlayerInputFrame input, PlayerEvents& events);
     void update_boost_brake(float dt, float speed, float accelerator, PlayerEvents& events);
     void update_propulsion_action(float speed, float accelerator, PlayerEvents& events);
 
     /* **************************************** */
     // Weapons
     /* **************************************** */
-    void update_laser_firing();
-    void fire_laser();
     void fire_lasers_from(ActionInputs inputs,
                           Vector3f velocity,
                           std::span<RigidTransform3f const> fire_points);
@@ -137,10 +131,5 @@ class Sim {
     CooldownTicks missile_cooldown_{};
     std::int32_t lasers_fired_this_burst_{0};
     LaserFiringState laser_firing_state_{LaserFiringState::Idle};
-    bool fire_requested_{};
-    SecondaryFire secondary_fire_{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 } // namespace ioj::sim::player

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/sim/player/fire_requests.h>
+
 namespace ioj::sim {
 struct EntityTables;
 class Missiles;
@@ -17,5 +19,6 @@ struct ActionInputs {
     float dt;
     float pitch;
     float yaw;
+    FireRequests fire_requests;
 };
 } // namespace ioj::sim::player
