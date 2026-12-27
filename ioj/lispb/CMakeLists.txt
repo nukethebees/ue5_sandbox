@@ -21,10 +21,12 @@ target_sources(lispb
     src/declaration_names.cpp
     src/enum_lowering.cpp
     src/enums.cpp
-    src/generator.cpp
+    src/file_formatter.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/module_assembly.cpp
+    src/module_lowerer.cpp
+    src/module_renderer.cpp
     src/packed_integer_value.cpp
     src/packed_value_lowering.cpp
     src/record_lowering.cpp
