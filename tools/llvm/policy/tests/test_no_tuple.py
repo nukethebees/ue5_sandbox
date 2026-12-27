@@ -1,4 +1,4 @@
-from policy_test_support import PolicyTest
+from policy_test_support import PolicyTest, restricted_type
 
 
 DECLARATIONS = """
@@ -18,7 +18,7 @@ template<size_t I> struct tuple_element<I, user::Point> { using type = int; };
 
 
 class NoTupleTests(PolicyTest):
-    check = "ioj-tuple"
+    check = restricted_type("std::tuple")
     dependency_source = """#include <utility>
 #include <tuple>
 using Borrowed = std::tuple<int, float>;

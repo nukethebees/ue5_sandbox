@@ -1,4 +1,4 @@
-from policy_test_support import PolicyTest
+from policy_test_support import PolicyTest, restricted_type
 
 
 DECLARATIONS = """
@@ -24,7 +24,7 @@ template<size_t I> struct tuple_element<I, user::Point> { using type = int; };
 
 
 class NoPairTests(PolicyTest):
-    check = "ioj-pair"
+    check = restricted_type("std::pair")
     dependency_source = """#include <utility>
 #include <tuple>
 using Borrowed = std::pair<int, float>;

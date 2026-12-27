@@ -1,10 +1,125 @@
 import os
 from textwrap import dedent
 
-from policy_test_support import PolicyTest, VIEWS
+from policy_test_support import CONFIG, PolicyTest, VIEWS, restricted_function, restricted_type
+
+
+PAIR = restricted_type("std::pair")
 
 
 class CompilerIntegrationTests(PolicyTest):
+    def assert_config_error(self, config, message, *args):
+        self.source.write_text("struct Record { bool field; };\n", encoding="utf-8")
+        result = self.run_compiler(self.source, *args, config=config)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 1, output)
+        self.assertIn("error: " + message, output)
+        self.assertNotIn("-Wioj-bool-member]", output)
+        return output
+
+    def test_required_configuration_argument(self):
+        required = "ioj-policy requires exactly one nonempty config=<path> argument"
+        argument = ("-Xclang", "-plugin-arg-ioj-policy", "-Xclang")
+        self.assert_config_error(None, required)
+        self.assert_config_error(None, required, *argument, "config=")
+        self.assert_config_error(CONFIG, required, *argument, f"config={CONFIG}")
+
+        mismatch = f"invalid ioj-policy configuration '{CONFIG}': config-sha256 mismatch"
+        self.assert_config_error(CONFIG, mismatch, *argument, "config-sha256=" + "0" * 64)
+
+    def test_configuration_file_errors(self):
+        config = self.root / "missing.json"
+        prefix = f"invalid ioj-policy configuration '{config}': "
+        self.assert_config_error(config, prefix)
+        config.write_text('{"types": }', encoding="utf-8")
+        output = self.assert_config_error(config, prefix)
+        self.assertRegex(output, r"\[1:\d+, byte=\d+\]")
+
+        for text, detail in (
+            ("[]", "expected a configuration object"),
+            ("{}", "types: missing or not an array"),
+            ('{"types": [], "types": []}', "duplicate key 'types'"),
+            (r'{"types": [{"name": "a::T", "n\u0061me": "b::T"}]}', "duplicate key 'name'"),
+        ):
+            with self.subTest(text=text):
+                config.write_text(text, encoding="utf-8")
+                self.assert_config_error(config, prefix + detail)
+
+    def test_invalid_restrictions(self):
+        record = {"name": "lib::Record", "factories": ["lib::create"]}
+        for sections, detail in (
+            ({"extra": []}, "unknown section 'extra'"),
+            ({"functions": {}}, "functions: missing or not an array"),
+            ({"variables": [1]}, "variables[0]: expected a string"),
+            ({"types": ["lib::Record"]}, "types[0]: expected an object"),
+            ({"types": [{}]}, "types[0].name: expected a string"),
+            ({"types": [dict(record, factory=[])]}, "types[0]: unknown key 'factory'"),
+            ({"types": [dict(record, factories="lib::create")]}, "types[0].factories: expected an array"),
+            ({"types": [dict(record, factories=[None])]}, "types[0].factories[0]: expected a string"),
+            ({"types": [dict(record, name="::Record")]}, "types[0].name: invalid qualified name"),
+            ({"types": [dict(record, name="lib::Record<int>")]}, "types[0].name: invalid qualified name"),
+            ({"variables": ["lib::::state"]}, "variables[0]: invalid qualified name"),
+            ({"variables": ["class::state"]}, "variables[0]: invalid qualified name"),
+            ({"functions": [""]}, "functions[0]: invalid qualified name"),
+            ({"functions": ["run"]}, "functions[0]: invalid qualified name"),
+            ({"functions": ["lib::1run"]}, "functions[0]: invalid qualified name"),
+            ({"functions": ["lib::run()"]}, "functions[0]: invalid qualified name"),
+            ({"includes": [""]}, "includes[0]: expected a filename"),
+            ({"includes": ["<iostream>"]}, "includes[0]: expected a filename"),
+            ({"includes": ['"api.h"']}, "includes[0]: expected a filename"),
+            ({"includes": ["api.h", "api.h"]}, "includes[1]: duplicate include"),
+            ({"variables": ["lib::x", "lib::x"]}, "variables[1]: duplicate restriction"),
+            ({"functions": ["lib::run", "lib::run"]}, "functions[1]: duplicate restriction"),
+            ({"types": [record, record]}, "types[1].name: duplicate restriction"),
+            ({"types": [dict(record, factories=["lib::create", "lib::create"])]},
+             "types[0].factories[1]: duplicate restriction"),
+            ({"types": [record, dict(record, name="lib::Other")]}, "types[1].factories[0]: duplicate restriction"),
+            ({"types": [{"name": f"lib::Item{i}"} for i in range(64)]}, "types: at most 63 restrictions"),
+        ):
+            with self.subTest(sections=sections):
+                config = self.write_config(**sections)
+                self.assert_config_error(config, f"invalid ioj-policy configuration '{config}': {detail}")
+
+    def test_removed_warning_groups(self):
+        removed = ("ioj-pair", "ioj-tuple", "ioj-vector3d", "ioj-restricted-function",
+                   "ioj-cout", "ioj-cerr", "ioj-iostream")
+        self.audit("\n".join(f'#if __has_warning("-W{group}")\n#error Obsolete {group}\n#endif'
+                             for group in removed), [])
+
+    def test_independent_restriction_severities(self):
+        (self.app / "api.h").write_text(
+            "namespace lib { struct Record {}; void run(); extern int state; }\n", encoding="utf-8")
+        self.source.write_text('#include "api.h"\nlib::Record value;\nvoid use() { lib::run(); (void)lib::state; }\n',
+                               encoding="utf-8")
+        config = self.write_config(types=[{"name": "lib::Record"}], functions=["lib::run"],
+                                   variables=["lib::state"], includes=["api.h"])
+        groups = ("ioj-restricted-types", "ioj-restricted-functions",
+                  "ioj-restricted-variables", "ioj-restricted-includes")
+        for group in groups:
+            for flag in ("-Wno-", "-Wno-error="):
+                with self.subTest(option=flag + group):
+                    output, findings = self.compile(self.source, flag + group, config=config)
+                    expected = [(other, "error") for other in groups if other != group]
+                    if flag == "-Wno-error=":
+                        expected.append((group, "warning"))
+                    self.assertCountEqual([(f.rule, f.severity) for f in findings], expected, output)
+
+    def test_scoped_type_category_pragma(self):
+        config = self.write_config(types=[{"name": "lib::First"}, {"name": "lib::Second"}],
+                                   functions=["lib::run"])
+        self.audit(
+            dedent("""\
+                namespace lib { struct First {}; struct Second {}; void run(); }
+                #pragma clang diagnostic push
+                #pragma clang diagnostic ignored "-Wioj-restricted-types"
+                void approved() { lib::First first; lib::Second second; lib::run(); }
+                #pragma clang diagnostic pop
+                lib::First first;
+                lib::Second second;
+                """),
+            [("input.cpp", 4, restricted_function("lib::run")), ("input.cpp", 6, restricted_type("lib::First")),
+             ("input.cpp", 7, restricted_type("lib::Second"))], config=config)
+
     def test_explicit_activation(self):
         self.source.write_text(dedent("""\
             #if !__has_warning("-Wioj-policy") || !__has_warning("-Wioj-bool-member")
@@ -63,9 +178,8 @@ class CompilerIntegrationTests(PolicyTest):
                 struct Record { decltype(vendor::get_result()) field; };
                 auto get_result() { return vendor::get_result(); }
                 """),
-            [("input.cpp", 13, "ioj-pair"), ("input.cpp", 14, "ioj-shared-ptr"),
-             ("input.cpp", 15, "ioj-pair"), ("input.cpp", 17, "ioj-pair"),
-             ("input.cpp", 18, "ioj-pair")],
+            [("input.cpp", 13, PAIR), ("input.cpp", 14, restricted_type("std::shared_ptr")),
+             ("input.cpp", 15, PAIR), ("input.cpp", 17, PAIR), ("input.cpp", 18, PAIR)],
         )
 
     def test_reassignment_discards_external_provenance(self):
@@ -82,7 +196,7 @@ class CompilerIntegrationTests(PolicyTest):
                   auto copy = result;
                 }
                 """),
-            [("input.cpp", 4, "ioj-pair"), ("input.cpp", 5, "ioj-pair")],
+            [("input.cpp", 4, PAIR), ("input.cpp", 5, PAIR)],
         )
 
     def test_external_parameter_conversions(self):
@@ -108,7 +222,8 @@ class CompilerIntegrationTests(PolicyTest):
                   library::bind(std::function<void()>{[] {}});
                 }
                 """),
-            [("input.cpp", 5, "ioj-variant"), ("input.cpp", 6, "ioj-function")],
+            [("input.cpp", 5, restricted_type("std::variant")),
+             ("input.cpp", 6, restricted_type("std::function"))],
         )
 
     def test_loop_carried_mutation_and_iteration_local_origin(self):
@@ -138,7 +253,7 @@ class CompilerIntegrationTests(PolicyTest):
                   }
                 }
                 """),
-            [("input.cpp", i, "ioj-pair") for i in (5, 6, 17)],
+            [("input.cpp", i, PAIR) for i in (5, 6, 17)],
         )
 
     def test_template_instantiation_ownership(self):
@@ -159,7 +274,7 @@ class CompilerIntegrationTests(PolicyTest):
                 unsigned use_local() { return sizeof(Local<Api>); }
                 unsigned use_again() { return sizeof(Local<Api>); }
                 """),
-            [("input.cpp", 2, "ioj-pair")],
+            [("input.cpp", 2, PAIR)],
         )
 
     def test_alias_preserves_written_arguments_without_contaminating_canonical_type(self):
@@ -170,7 +285,7 @@ class CompilerIntegrationTests(PolicyTest):
                 using Owned = Tag<std::pair<int,int>>;
                 int ordinary;
                 """),
-            [("input.cpp", 3, "ioj-pair")],
+            [("input.cpp", 3, PAIR)],
         )
 
     def test_first_party_header_in_nested_vendor_namespace(self):

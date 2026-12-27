@@ -1,11 +1,32 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 import unittest
+
+
+CONFIG = Path(__file__).resolve().parents[1] / "restrictions.json"
+Check = str | tuple[str, str]
+
+
+def restricted_type(name: str) -> tuple[str, str]:
+    return "ioj-restricted-types", f"use of type '{name}' requires explicit approval"
+
+
+def restricted_function(name: str) -> tuple[str, str]:
+    return "ioj-restricted-functions", f"use of function '{name}' requires explicit approval"
+
+
+def restricted_variable(name: str) -> tuple[str, str]:
+    return "ioj-restricted-variables", f"use of variable '{name}' requires explicit approval"
+
+
+def restricted_include(name: str) -> tuple[str, str]:
+    return "ioj-restricted-includes", f"including <{name}> requires explicit approval"
 
 
 VIEWS = """
@@ -36,11 +57,18 @@ class Finding:
     column: int
     severity: str
     rule: str
+    message: str
+
+    @property
+    def check(self) -> Check:
+        if self.rule.startswith("ioj-restricted-"):
+            return self.rule, self.message
+        return self.rule
 
 
 class PolicyTest(unittest.TestCase):
     compiler: str
-    check: str
+    check: Check
     subsystem = "app"
 
     def setUp(self) -> None:
@@ -52,8 +80,14 @@ class PolicyTest(unittest.TestCase):
         self.source = self.ioj / self.subsystem / "input.cpp"
         self.source.parent.mkdir(parents=True)
 
+    def write_config(self, **sections) -> Path:
+        config = self.root / "restrictions.json"
+        data = {"types": [], "functions": [], "variables": [], "includes": [], **sections}
+        config.write_text(json.dumps(data), encoding="utf-8")
+        return config
+
     def run_compiler(self, source: Path, *args: str, policy: bool = True, with_root: bool = True,
-                     policy_warnings: bool = True,
+                     policy_warnings: bool = True, config: Path | None = CONFIG,
                      syntax_only: bool = True, driver: str = "g++") -> subprocess.CompletedProcess[str]:
         flags = ["--driver-mode=" + driver]
         if driver == "cl":
@@ -71,6 +105,8 @@ class PolicyTest(unittest.TestCase):
             flags.extend(["-Wioj-policy", "-Werror=ioj-architecture", "-Werror=ioj-naming"])
         if policy:
             flags.extend(["-Xclang", "-add-plugin", "-Xclang", "ioj-policy"])
+            if config is not None:
+                flags.extend(["-Xclang", "-plugin-arg-ioj-policy", "-Xclang", f"config={config}"])
             if with_root:
                 flags.extend(["-Xclang", "-plugin-arg-ioj-policy", "-Xclang", f"native-root={self.ioj}"])
 
@@ -80,10 +116,10 @@ class PolicyTest(unittest.TestCase):
     def compile(self, source: Path, *args, **options) -> tuple[str, list[Finding]]:
         result = self.run_compiler(source, *args, **options)
         output = result.stdout + result.stderr
-        pattern = (r"^(.+?):(\d+):(\d+): (error|warning): [^\n]*"
+        pattern = (r"^(.+?):(\d+):(\d+): (error|warning): ([^\n]*) "
                    r"\[(?:-Werror,)?-W(ioj-[a-z-]+)\]$")
-        findings = [Finding(Path(path), int(line), int(column), severity, rule)
-                    for path, line, column, severity, rule in re.findall(pattern, output, re.MULTILINE)]
+        findings = [Finding(Path(path), int(line), int(column), severity, rule, message)
+                    for path, line, column, severity, message, rule in re.findall(pattern, output, re.MULTILINE)]
         errors = [f for f in findings if f.severity == "error"]
         self.assertEqual(output.count(": error: "), len(errors), output)
         self.assertEqual(result.returncode, int(bool(errors)), output)
@@ -95,11 +131,11 @@ class PolicyTest(unittest.TestCase):
             severity = "warning" if finding.rule.startswith("ioj-loop-") else "error"
             self.assertEqual(finding.severity, severity, output)
 
-    def audit(self, code: str, expected: list[tuple[str, int, str]], extra_args=()) -> None:
+    def audit(self, code: str, expected: list[tuple[str, int, Check]], extra_args=(), *, config=CONFIG) -> None:
         self.source.write_text(code, encoding="utf-8")
-        output, findings = self.compile(self.source, *extra_args)
+        output, findings = self.compile(self.source, *extra_args, config=config)
         self.assert_project_severities(findings, output)
-        self.assertCountEqual([(f.file.name, f.line, f.rule) for f in findings], expected, output)
+        self.assertCountEqual([(f.file.name, f.line, f.check) for f in findings], expected, output)
 
     def assert_cases(self, declarations: str, cases, *, at_namespace_scope: bool = False,
                      parameters: str = "", args=()) -> None:
@@ -125,7 +161,7 @@ class PolicyTest(unittest.TestCase):
         self.assert_project_severities(findings, output)
         actual = {name: [] for name in counts}
         for finding in findings:
-            if finding.rule == self.check:
+            if finding.check == self.check:
                 self.assertEqual(finding.file, self.source, output)
                 self.assertIn(finding.line, locations, output)
                 actual[locations[finding.line]].append(finding)
