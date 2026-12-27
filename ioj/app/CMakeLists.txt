@@ -63,7 +63,6 @@ target_sources(ioj-game
     windows/engine.cpp
     window.cpp
     windows/window.cpp
-    display.cpp
     windows/system.cpp
     windows/system_capabilities.cpp
 )
