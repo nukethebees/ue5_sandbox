@@ -3,6 +3,8 @@
 #include "app/application_work.h"
 #include "app/window.h"
 #include <ioj/files.h>
+#include <ioj/quaternion.h>
+#include <ioj/vector.h>
 
 #include <backends/imgui_impl_sdlgpu3.h>
 #include <imgui.h>
@@ -11,11 +13,19 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
+#include <tiny_bvh.h>
 
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <expected>
 #include <format>
 #include <memory>
+#include <span>
 #include <string_view>
+#include <vector>
 
 namespace ioj {
 namespace {
@@ -26,15 +36,206 @@ auto gpu_error(ApplicationErrors& errors, std::string_view operation) -> Applica
 
 auto pass_error(SDL_GPUCommandBuffer* commands,
                 ApplicationErrors& errors,
-                std::string_view operation) -> ApplicationResult {
+                ApplicationResult failure) -> ApplicationResult {
     // Once the swapchain texture is acquired, even a failed frame must be submitted.
-    auto failure{gpu_error(errors, operation)};
     if (!SDL_SubmitGPUCommandBuffer(commands)) {
         errors.include_failure(failure, gpu_error(errors, "Submitting the incomplete frame"));
     }
     return failure;
 }
+
+struct UploadBuffer {
+    void release(SDL_GPUDevice* device) {
+        SDL_ReleaseGPUTransferBuffer(device, transfer);
+        SDL_ReleaseGPUBuffer(device, storage);
+        *this = {};
+    }
+
+    auto upload(SDL_GPUDevice* device,
+                SDL_GPUCopyPass* copy,
+                std::span<std::byte const> data,
+                ApplicationErrors& errors) -> ApplicationResult {
+        // Even an empty frame needs valid descriptors for the compute pipeline.
+        auto const size{static_cast<Uint32>(data.size())};
+        if (!storage || size > capacity) {
+            release(device);
+            capacity = size == 0 ? 4u : std::bit_ceil(size);
+            SDL_GPUBufferCreateInfo const buffer_info{
+                SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ, capacity, 0};
+            storage = SDL_CreateGPUBuffer(device, &buffer_info);
+            if (!storage) {
+                return gpu_error(errors, "Creating ray tracing storage");
+            }
+
+            SDL_GPUTransferBufferCreateInfo const transfer_info{
+                SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, capacity, 0};
+            transfer = SDL_CreateGPUTransferBuffer(device, &transfer_info);
+            if (!transfer) {
+                return gpu_error(errors, "Creating ray tracing transfer buffer");
+            }
+        }
+
+        if (data.empty()) {
+            return {};
+        }
+
+        auto* mapped{SDL_MapGPUTransferBuffer(device, transfer, true)};
+        if (!mapped) {
+            return gpu_error(errors, "Mapping ray tracing transfer buffer");
+        }
+        std::memcpy(mapped, data.data(), size);
+        SDL_UnmapGPUTransferBuffer(device, transfer);
+
+        SDL_GPUTransferBufferLocation const source{transfer, 0};
+        SDL_GPUBufferRegion const destination{storage, 0, size};
+        SDL_UploadToGPUBuffer(copy, &source, &destination, true);
+        return {};
+    }
+
+    SDL_GPUBuffer* storage{};
+    SDL_GPUTransferBuffer* transfer{};
+    Uint32 capacity{};
+};
+
+struct InstanceData {
+    std::array<Vector<float, 4>, 3> inverse;
+    Vector<float, 4> colour;
+};
+
+using Node = tinybvh::BVH_GPU::BVHNode;
+static_assert(sizeof(Node) == 64);
+static_assert(offsetof(Node, lmin) == 0 && offsetof(Node, left) == 12);
+static_assert(offsetof(Node, lmax) == 16 && offsetof(Node, right) == 28);
+static_assert(offsetof(Node, rmin) == 32 && offsetof(Node, rmax) == 48);
+static_assert(sizeof(tinybvh::bvhvec4) == 16 && sizeof(std::uint32_t) == 4);
+static_assert(sizeof(InstanceData) == 64 && offsetof(InstanceData, colour) == 48);
+static_assert(sizeof(Vector<float, 4>) == 16 && offsetof(InstanceData, inverse) == 0);
 }
+
+struct Renderer::Geometry {
+    static constexpr unsigned binding_count{5};
+    static constexpr unsigned tlas_depth{64};
+    static constexpr unsigned cube_depth{12};
+    static_assert(tlas_depth * 2 <= TINYBVH_STACK_SIZE);
+
+    void build_cube() {
+        static constexpr tinybvh::bvhvec4 vertices[]{
+            {-0.5f, -0.5f, -0.5f, 1.f},
+            {0.5f, -0.5f, -0.5f, 1.f},
+            {0.5f, 0.5f, -0.5f, 1.f},
+            {-0.5f, 0.5f, -0.5f, 1.f},
+            {-0.5f, -0.5f, 0.5f, 1.f},
+            {0.5f, -0.5f, 0.5f, 1.f},
+            {0.5f, 0.5f, 0.5f, 1.f},
+            {-0.5f, 0.5f, 0.5f, 1.f},
+        };
+        static constexpr std::uint32_t indices[]{
+            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
+            3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
+        };
+        cube.Build(tinybvh::bvhvec4slice{vertices, 8}, indices, 12);
+    }
+
+    void add_cuboid(Vector3f centre,
+                    Quaternion4f orientation,
+                    Vector3f size,
+                    Vector<float, 4> colour) {
+        auto& instance{instances.emplace_back(0u)};
+        auto const x{rotate_vector(orientation, {size.x(), 0.f, 0.f})};
+        auto const y{rotate_vector(orientation, {0.f, size.y(), 0.f})};
+        auto const z{rotate_vector(orientation, {0.f, 0.f, size.z()})};
+        auto& transform{instance.transform};
+        for (int row{}; row < 3; ++row) {
+            transform[4 * row] = x[row];
+            transform[4 * row + 1] = y[row];
+            transform[4 * row + 2] = z[row];
+            transform[4 * row + 3] = centre[row];
+        }
+        instance.Update(&cube);
+
+        auto& data{instance_data.emplace_back()};
+        std::memcpy(data.inverse.data(), instance.invTransform.cell, sizeof(data.inverse));
+        data.colour = colour;
+    }
+
+    void populate() {
+        instances.clear();
+        instance_data.clear();
+        add_cuboid({850, -400, 0},
+                   normalized(Quaternion4f{0, 0, 0.25f, 1}),
+                   {260, 220, 340},
+                   {0.12f, 0.6f, 1.f, 0});
+        add_cuboid({1050, 0, 100},
+                   normalized(Quaternion4f{0.2f, -0.3f, 0, 1}),
+                   {300, 370, 170},
+                   {1.f, 0.32f, 0.08f, 0});
+        add_cuboid({750, 360, -40},
+                   normalized(Quaternion4f{-0.3f, 0, -0.2f, 1}),
+                   {190, 150, 270},
+                   {0.18f, 0.9f, 0.4f, 0});
+        add_cuboid({700, 0, -180},
+                   normalized(Quaternion4f{0, 0, 0.7f, 1}),
+                   {240, 10, 10},
+                   {1.f, 0.15f, 0.04f, 1});
+    }
+
+    auto upload(SDL_GPUDevice* device, SDL_GPUCommandBuffer* commands, ApplicationErrors& errors)
+        -> ApplicationResult {
+        std::array<std::span<std::byte const>, binding_count> data{};
+        if (!instances.empty()) {
+            if (instances.size() > (1u << 24)) {
+                return std::unexpected{errors.add(ApplicationError::Render,
+                                                  "TLAS exceeds TinyBVH's 24-bit leaf offsets")};
+            }
+
+            // Instances already have world bounds. Check the binary tree before TinyBVH
+            // packs its leaves and uses two conversion stack slots per level.
+            auto& tree{tlas.bvh};
+            tree.settings.keepSplitting = true;
+            auto const count{static_cast<std::uint32_t>(instances.size())};
+            tree.Build(instances.data(), count, static_cast<tinybvh::BVHBase**>(nullptr), 0);
+            if (tree.Depth() > tlas_depth || tree.LeafCount() != count) {
+                return std::unexpected{errors.add(
+                    ApplicationError::Render,
+                    "TLAS exceeds traversal depth or failed to split into single-instance leaves")};
+            }
+            tlas.ConvertFrom(tree, false);
+            data[0] = std::as_bytes(std::span{tlas.bvhNode, tlas.usedNodes});
+            data[1] = std::as_bytes(std::span{tree.primIdx, tree.idxCount});
+            data[2] = std::as_bytes(std::span{instance_data});
+        }
+
+        if (!buffers[3].storage) {
+            data[3] = std::as_bytes(std::span{cube.bvhNode, cube.usedNodes});
+            auto const& vertices{cube.orderedVerts};
+            data[4] = std::as_bytes(std::span{vertices.data, vertices.count * vertices.stride});
+        }
+
+        auto* copy{SDL_BeginGPUCopyPass(commands)};
+        if (!copy) {
+            return gpu_error(errors, "Beginning ray tracing uploads");
+        }
+
+        for (unsigned i{}; i < binding_count; ++i) {
+            auto result{buffers[i].upload(device, copy, data[i], errors)};
+            if (!result) {
+                SDL_EndGPUCopyPass(copy);
+                return result;
+            }
+        }
+        SDL_EndGPUCopyPass(copy);
+        return {};
+    }
+
+    tinybvh::BVH_GPU cube;
+    std::vector<tinybvh::BLASInstance> instances;
+    std::vector<InstanceData> instance_data;
+    tinybvh::BVH_GPU tlas;
+    std::array<UploadBuffer, binding_count> buffers;
+};
+
+Renderer::Renderer() = default;
+Renderer::~Renderer() = default;
 
 auto Renderer::initialize(SDL_Window& window,
                           std::filesystem::path const& executable_directory,
@@ -60,6 +261,15 @@ auto Renderer::initialize(SDL_Window& window,
         return gpu_error(errors, "Claiming the game window");
     }
     device_ = device.release();
+
+    geometry_ = std::make_unique<Geometry>();
+    geometry_->build_cube();
+    auto const& cube{geometry_->cube};
+    if (cube.bvh.Depth() > Geometry::cube_depth || cube.orderedVerts.count != 36 ||
+        cube.orderedVerts.stride != sizeof(tinybvh::bvhvec4)) {
+        return std::unexpected{
+            errors.add(ApplicationError::Render, "Unsupported cube BLAS layout")};
+    }
 
     SDL_GPUComputePipelineCreateInfo compute{};
     compute.code_size = shader->size();
@@ -133,11 +343,16 @@ auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErro
         return {};
     }
 
+    geometry_->populate();
+    if (auto result{geometry_->upload(device_, commands, errors)}; !result) {
+        return pass_error(commands, errors, result);
+    }
+
     SDL_GPUStorageTextureReadWriteBinding binding{};
     binding.texture = output_;
     auto* compute{SDL_BeginGPUComputePass(commands, &binding, 1, nullptr, 0)};
     if (!compute) {
-        return pass_error(commands, errors, "Beginning the compute pass");
+        return pass_error(commands, errors, gpu_error(errors, "Beginning the compute pass"));
     }
 
     SDL_BindGPUComputePipeline(compute, pipeline_);
@@ -163,7 +378,7 @@ auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErro
         color.store_op = SDL_GPU_STOREOP_STORE;
         auto* overlay{SDL_BeginGPURenderPass(commands, &color, 1, nullptr)};
         if (!overlay) {
-            return pass_error(commands, errors, "Beginning the ImGui pass");
+            return pass_error(commands, errors, gpu_error(errors, "Beginning the ImGui pass"));
         }
 
         ImGui_ImplSDLGPU3_RenderDrawData(draw_data, commands, overlay);
@@ -185,6 +400,13 @@ void Renderer::shutdown(SDL_Window& window) {
     SDL_WaitForGPUIdle(device_);
     if (ImGui::GetIO().BackendRendererUserData) {
         ImGui_ImplSDLGPU3_Shutdown();
+    }
+
+    if (geometry_) {
+        for (auto& buffer : geometry_->buffers) {
+            buffer.release(device_);
+        }
+        geometry_.reset();
     }
 
     SDL_ReleaseGPUTexture(device_, output_);

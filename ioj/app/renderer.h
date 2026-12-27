@@ -6,13 +6,15 @@
 #include <SDL3/SDL_video.h>
 
 #include <filesystem>
+#include <memory>
 
 struct ImDrawData;
 
 namespace ioj {
 class Renderer {
   public:
-    Renderer() = default;
+    Renderer();
+    ~Renderer();
     Renderer(Renderer const&) = delete;
     auto operator=(Renderer const&) -> Renderer& = delete;
 
@@ -24,10 +26,12 @@ class Renderer {
     void shutdown(SDL_Window& window);
 
   private:
+    struct Geometry;
     static constexpr unsigned group_size{8};
 
     SDL_GPUDevice* device_{};
     SDL_GPUComputePipeline* pipeline_{};
     SDL_GPUTexture* output_{};
+    std::unique_ptr<Geometry> geometry_;
 };
 }
