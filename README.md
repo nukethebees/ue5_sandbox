@@ -1,12 +1,12 @@
 # Space combat sandbox
 
-A C++ space combat game using Unreal Engine 5.8 for presentation.
+A Windows x64 space combat game with a fixed-tick C++ simulation and an SDL3 Direct3D 12 renderer.
 
 ## Software prerequisites
 
 - Windows with Developer Mode enabled
-- [Patched Unreal Engine 5.8.4 source tree](unreal/engine/README.md) with Development UnrealPak
-- Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](unreal/Config/DefaultEngine.ini))
+- A Direct3D 12 GPU supporting Shader Model 6.0
+- Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](cmake/toolchains/windows.json))
 - Clang 24 with `clang-cl` and `clang-format`, plus DirectX Shader Compiler (`dxc`)
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7
 - Rust via rustup (project-pinned toolchain)
@@ -15,7 +15,6 @@ A C++ space combat game using Unreal Engine 5.8 for presentation.
 
 | Variable | Value | Required |
 |---|---|---|
-| `UE_ROOT` | Unreal Engine source directory (update the `UE_ROOT` CMake cache entry when switching engines) | Yes |
 | `IOJ_ROOT` | Absolute path to the shared tools and temporary file directory | Yes |
 | `LLVM_ROOT` | LLVM installation directory | No |
 | `PATH` | Development tools and `%IOJ_ROOT%\tools\coj\bin` | Yes |
@@ -30,20 +29,22 @@ Run from the repository root using PowerShell 7.
 | Install or update the repository CLI | `cmake -E chdir tools/rust cargo install --locked --path crates/coj --root "$env:IOJ_ROOT/tools/coj"` |
 | Generate CMake presets | `python cmake/presets/generate.py` |
 | Check CMake presets | `python cmake/presets/generate.py --check` |
-| Configure the editor build | `cmake --preset unreal-debug-game-editor` |
-| Build the editor | `cmake --build --preset unreal-debug-game-editor` |
-| Build and launch the editor | `cmake --build --preset unreal-debug-game-editor --target launch-editor` |
-| Launch the editor and wait for a debugger | `cmake --build --preset unreal-debug-game-editor --target debug-editor` |
 | Regenerate code | `cmake --workflow --preset generate-code` |
-| Build the standalone game library | `cmake --workflow --preset ioj-lean` |
-| Configure the game build | `cmake --preset unreal-development-editor` |
-| Build the game | `cmake --build --preset unreal-development-editor --target ioj-game` |
-| Stage the game | `cmake --workflow --preset unreal-development-staged-game` |
-| Launch the staged game | `& (Get-Content ./unreal/Saved/IojGame.path)` |
-| Package the game | `cmake --workflow --preset unreal-development-package` |
-| Build the Windows installer (NSIS 3 and a current Development cook) | `cmake --workflow --preset unreal-shipping-installer` |
+| Build the Release game and shader | `cmake --workflow --preset ioj-game` |
+| Build the headless runner in the same tree | `cmake --build --preset win-x64-clangcl-release --target ioj-headless` |
 | Run simulation tests | `cmake --workflow --preset ioj-simulation-tests` |
 | Run all standalone tests | `cmake --workflow --preset ioj-tests` |
 | Run developer tool tests | `cmake --workflow --preset tool-tests` |
-| Run Unreal unit tests | `cmake --workflow --preset unreal-debug-game-unit-tests` |
-| Run editor automation tests (existing DebugGame editor build) | `ctest --preset unreal-debug-game-all-unreal-tests` |
+
+## Launch
+
+From the repository root, use the output directory for your checkout.
+
+```powershell
+$game = "$env:IOJ_ROOT/build/$(Split-Path -Leaf $PWD)/custom-renderer/win-x64-clangcl-release/bin/ioj.exe"
+& $game play LevelScripts/big_battle/big_battle.scm
+& $game observe LevelScripts/defend_capital/defend_capital.scm --position -5000 0 1000
+```
+
+Run `& $game` for the menu. Use the CLI to launch levels while menu pages are unfinished.
+[Launch options and saves](ioj/app/README.md) · [Game architecture](GAME_ARCHITECTURE.md)

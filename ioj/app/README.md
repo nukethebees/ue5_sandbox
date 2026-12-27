@@ -1,44 +1,29 @@
-# Isle of Jebbers game for Windows
+# Isle of Jebbers for Windows
 
-Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development game and stage its content with `cmake --workflow --preset unreal-development-staged-game`. Use **Play Mission** in the editor to launch the current level.
+[Build the game](../../README.md#commands) and run it from the repository root.
+Keep `render.dxil` and the runtime DLLs beside `ioj.exe`.
 
-**Refresh & Play** cooks and stages edited content with the existing Development game. After changing C++, close the editor and rerun `cmake --workflow --preset unreal-development-staged-game` to rebuild the editor and game.
+| Command | Behaviour |
+| --- | --- |
+| `ioj.exe` | Open the main menu in a fixed 960 × 540 window. Page contents are unfinished. |
+| `ioj.exe play LevelScripts/big_battle/big_battle.scm` | Use the level's authored camera when present or follow the player. |
+| `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` | Override the viewpoint in centimetres and degrees. Each omitted triple defaults to zero. |
+| `ioj.exe play <level> --exit-when-ready` | Exit after submitting a level frame to the GPU. Also works with `observe`. |
 
-Run `ioj.exe` to open the main menu. Click a button on the left to select a page or click **Quit** to exit. Page contents are not yet displayed. You can close or resize the window and toggle fullscreen.
+Relative level paths start at the working directory. The game loads shared scripts from the checkout used to build it.
+Keyboard and gamepad navigation remain active in the pause window. Completing a direct launch exits the game.
+
+The observer leaves any player ship in the simulation. Tune speed in [application.scm](../../LevelScripts/Settings/application.scm).
+Each wheel notch changes speed by `:speed-step`. Shift multiplies speed by four up to `:max-speed`.
 
 For the optional button beep, place the original WAV at `%IOJ_ROOT%\audio\sci-fi_ds_2220mb\SCICmpt_Computer Beep High 01_B00M_SFDS.wav`. Each mouse press on a main-menu button restarts the first half-second at the saved master volume multiplied by the UI volume. If the file or audio device is unavailable, the game warns once at startup and continues silently.
 
-Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` with `play` or `observe` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
+## Player data
 
-Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next game launch recreates defaults.
-
-Completing a level exits the game. Pausing opens an empty Pause window. Keyboard and gamepad pause navigation remain active, including the option to return to the main menu. The native application handles audio. Unreal runs with sound disabled.
-
-Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
-
-Use `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` to watch from a world position in Unreal units and a rotation in degrees. Each omitted triple defaults to zero. The battle viewer controls the camera and leaves any player ship in the simulation. Mission scoring works as usual.
-
-Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Each wheel notch changes speed by `:speed-step`, which is also the minimum speed. Shift multiplies speed by four up to `:max-speed`. The initial speed is 50,000 Unreal units per second, clamped to that range.
-
-For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace play LevelScripts/big_battle/big_battle.scm` with a new filename in an existing directory. After the first tick the game prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
-
-Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The standalone build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
+The game stores `UserData/Profiles` and `UserData/preferences.scm` beside the executable.
+`ioj.exe reset preferences` deletes personal preferences. `ioj.exe reset profiles` deletes profiles, backups and selection.
+Use `ioj.exe reset preferences profiles` to delete both. The next launch recreates defaults.
 
 ## Failure handling
 
-Application owns failure details and cleanup.
-
-| Failure | Result |
-| --- | --- |
-| Direct-launch construction or readiness probe | Return failure to caller. |
-| Cleanup after failure | Preserve the first failure; report additional failures in order. |
-
-## Shipping installer
-
-Build a current cook with `cmake --workflow --preset unreal-development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset unreal-shipping-installer`. This rebuilds the Shipping game, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.
-
-For a release, set the version in the root CMake `project()`, create the matching annotated `v<version>` tag on the approved commit, and build the installer from that clean checkout.
-
-For a local copy of the verified runtime, run `cmake --install out/build/unreal-shipping --component Game --prefix "C:/path/to/empty/directory"` after building the Shipping package.
-
-Setup defaults to `%ProgramFiles%\NukeTheBees\IOJ` and adds **Isle of Jebbers** to the Start menu. Each Windows account keeps its profiles, score history and active selection in `%LOCALAPPDATA%\Sandbox\Saved\SaveGames`. Personal preferences are in `%LOCALAPPDATA%\IsleOfJebbers\Config\preferences.scm`. These files survive upgrades and uninstall.
+Direct launch and rendering failures return a nonzero exit code. Cleanup preserves the first failure and reports additional failures in order.

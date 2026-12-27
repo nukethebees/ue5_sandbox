@@ -4,114 +4,64 @@
 
 ```mermaid
 flowchart TD
-    subgraph Native
-        A["Application<br/>Owns the NativeEndpoint outbox"] -->|owns| L[ActiveLevel]
-        L -->|owns| S[LevelSim]
-        L -->|owns| V[LevelPresentationSystems]
-        S -->|state and events| V
-        V -->|presentation data| A
-        S -->|frame data| A
-        A -->|owns| P["ProfileManager<br/>Active profile and scores"]
-        A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
-        Menu[Native menu navigation and settings] -->|screen| UI
-        UI -->|Navigate or Quit| Work[ApplicationQueue]
-        Work -->|queued commands| A
-        UI -->|borrowed ImDrawData* and button presses| A
-        A -->|owns and plays button beep at applied volume| Audio["Audio<br/>miniaudio"]
-    end
-    subgraph Unreal
-        U[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
-        U -->|ImDrawData* for this tick| Canvas[SpaceGameViewportClient]
-        Canvas -->|indexed RHI draws| GPU[GPU menu rendering]
-        O -->|world ready or released| U
-        O -->|owns and ticks| H[Level presentation host]
-        H --> Visuals[Level visuals and entity overlays]
-        H --> R["SandboxISMC<br/>Fighter and laser rendering"]
-
-    end
-    SDL[SDL input] --> A
-    A --> Menu
-    A <-->|Host API| U
+    SDL[SDL3 window and input] --> A[Application]
+    CLI[Command line] --> A
+    A --> Menu[Menu and preferences] --> UI[Dear ImGui]
+    UI -->|navigation and quit| Queue[ApplicationQueue] --> A
+    A --> Audio[miniaudio]
+    A --> Profile[ProfileManager]
+    A --> Level[ActiveLevel]
+    Level --> Sim[LevelSim]
+    Level --> Camera[Player or observer camera]
+    Sim -->|live player| HUD[Crosshair and health] --> UI
+    Sim -->|live dense columns| R[Renderer]
+    Camera --> HUD & R
+    R --> TLAS[Per-frame TinyBVH instances and TLAS]
+    R --> Cube[Persistent cube BLAS]
+    TLAS & Cube --> Trace[DXIL compute shader]
+    Trace --> Image[RGBA8 texture] -->|blit| Swap[SDL_GPU D3D12 swapchain]
+    UI -->|draw over blit| Swap
 ```
 
-## Native and Unreal message queues
-
-> **Invariant:** Native/Unreal turns strictly alternate without reentrancy. Receive messages in order. Each endpoint exclusively owns its outbox, cleared at turn start. Both directions expose read-only sender-owned views, including nested strings/collections, valid through the receiving turn.
+## Frame ownership
 
 ```mermaid
 sequenceDiagram
-    participant N as Native application
-    participant U as Unreal
-    loop Each host tick
-        N->>N: Clear native outbox, read Unreal replies
-        N->>N: Handle input, advance simulation, queue output
-        N->>U: Hand off frames and presentation commands
-        U->>U: Clear Unreal outbox, dispatch native messages
-        U->>U: Tick engine and queue replies
-        U-->>N: Return ordered Unreal replies
+    participant A as Application
+    participant L as ActiveLevel
+    participant S as LevelSim
+    participant R as Renderer
+    loop Each frame
+        A->>A: Poll SDL and dispatch pending menu commands
+        A->>L: Route player or observer input
+        L->>S: Advance fixed ticks
+        L->>L: Update camera
+        A->>A: Prepare ImGui menu and HUD
+        A->>R: Borrow live columns, camera and draw data
+        R->>R: Upload, trace, blit and overlay
+        R-->>A: Submitted, skipped or failed
     end
 ```
 
-Dispatch includes newly appended work. Initialization/frame views borrow active-level storage through
-presentation; copy retained data.
-
-## Presentation
-
-```mermaid
-flowchart LR
-    subgraph Native["Native — ActiveLevel"]
-        Sim[LevelSim] -->|state/events| P["LevelPresentationSystems<br/>Explosions, HudModel, ObserverCamera, SparkQueue"]
-        Input[Observer input] --> P
-    end
-    subgraph Unreal
-        P -->|explosion packets| E[Explosion renderer]
-        Host --> Hex[Soft-target mesh instances]
-        Host --> Bars[Health bar shader] --> Canvas[Viewport canvas]
-        P -->|pose/speed| C[Camera actor]
-        P -->|spark bursts| S[Spark renderer]
-        Sim -->|entity frames| Host[Presentation host]
-        Host --> Instances[Ship/laser instances]
-    end
-    subgraph GPU["GPU — active effects"]
-        E --> Explosions[Explosions]
-        S --> Particles[Particles]
-    end
-```
-
-| Native system | Clock |
-| --- | --- |
-| Explosions | Completed simulation ticks, including renderer aging/expiry. |
-| HUD | Fixed cadence over visual time. |
-| Sparks | Visual time, shared with renderer. |
-| Observer camera | Observer-routed input time. |
-
-Visual time freezes while paused unless the frame contains completed ticks.
+The renderer owns GPU resources and acceleration structures. Simulation views expire before the next advance.
+Only a submitted level frame satisfies `--exit-when-ready`.
 
 ## Level lifecycle
 
 ```mermaid
 flowchart TD
-    Launch[Direct launch] --> World[GameRuntime ready] --> Build[Construct ActiveLevel]
-    Build -->|tick-zero result| Keep[Level session keeps first LevelResult]
-    Build -->|unfinished| Ready[Await world and initialization]
-    Ready --> Run[Advance and present]
-    Run -->|Finished or Won| Keep
-    Keep --> Final[Present final frame once initialized]
-    Final --> Input[Process replies and input] --> Close[Close level]
-    Keep -->|failure| Close
-    Ready -->|cancel or failure| Close
-    Run -->|interruption or benchmark duration| Close
-    Close -->|unfinished| Stop["Successful benchmark duration → Finished<br/>Otherwise → Quit"]
-    Close -->|already stopped| Score{Normal run with player<br/>and Finished or Won?}
-    Stop --> Score
-    Score -->|yes| Save[Append score once] --> Release[Finish presentation and destroy ActiveLevel]
+    Launch[Load Scheme definition] --> Build[Construct ActiveLevel]
+    Build -->|tick-zero result| Score
+    Build -->|unfinished| Run[Advance and render]
+    Run -->|running or paused| Run
+    Run -->|terminal result| Score{Completed with a player?}
+    Run -->|interrupted| Stop[Stop unfinished run as Quit] --> Score
+    Score -->|yes| Save[Append score once] --> Release[Destroy ActiveLevel]
     Score -->|no| Release
     Release --> Next[Process pending commands or shut down]
 ```
 
-[Application failure handling](ioj/app/README.md#failure-handling).
-
-[Host API](ioj/app/include/ioj/host/game_host_api.h)
+[Application failure handling](ioj/app/README.md#failure-handling)
 
 ## Memory Hierarchy
 
@@ -128,7 +78,7 @@ flowchart TD
     TP --> TV[Tick VirtualRegion]
     PP --> PV[Phase VirtualRegion]
 
-    M["std::pmr::new_delete_resource()"] --> G[Persistent simulation and presentation containers]
+    M["std::pmr::new_delete_resource()"] --> G[Persistent simulation containers]
     V[Independent virtual reservations] --> C[Virtual arrays and generated SoA tables]
 ```
 
@@ -150,15 +100,15 @@ flowchart TD
     Controls[default-controls.scm] --> Defaults
     Defaults[user-defaults.scm] -->|factory values| Personal[preferences.scm]
     Personal -->|personal overrides applied| Player[PlayerSettings]
-    Player --> Devices[Input and display]
+    Player --> Devices[Input bindings]
     Player --> Volume[Stored volume settings]
 
-    Sources["simulation.scm<br/>presentation.scm<br/>entity-definitions.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
+    Sources["simulation.scm<br/>entity-definitions.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
     Shared --> Local[Authored level script]
-    Scene["Editor placements and viewpoint<br/>editor-config.scm"] --> Local
+    Scene["Imported placements and viewpoint<br/>editor-config.scm"] --> Local
     Local -->|compose complete records in Scheme| Level[Native level definition]
     Level --> Sim[Simulation setup]
-    Level --> View[Presentation setup]
+    Level --> View[Initial camera]
     Sim --> Run
     View --> Run
 ```
@@ -173,7 +123,7 @@ flowchart TD
     R -->|owned AST| A[Level authoring]
     A -->|decode records| V[Level validation]
     V --> N[Native simulation]
-    V --> U[Unreal level loader]
+    V --> C[Observer camera initialization]
 ```
 
 [Level authoring guide](LevelScripts/README.md)
@@ -227,9 +177,8 @@ flowchart LR
 * Each spawning subsystem initialises every spatial field in its new rows before any system
   reads or moves those rows.
 * The player controller integrates position, velocity and orientation once per tick.
-  The bridge publishes `LevelFrame::player` from live columns only while the player is alive.
-  When player updates stop, the pawn, camera and HUD retain their last player state.
-  Other level presentation continues normally.
+  The chase camera follows the root. After death it keeps the last valid pose and the HUD disappears.
+  Observer mode never draws the player HUD.
 
 ### Dense spatial lookups
 
@@ -283,7 +232,7 @@ History, health and team values remain available after retirement.
 
 ```mermaid
 flowchart TD
-    Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
+    Zero["Tick zero<br/>Build the initial grid"] --> B[BetweenTicks]
     B -->|running and a tick is due| P["Preparation<br/>Commit spawns"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
     T --> A["Action<br/>Trace lasers, resolve pending blasts, move, check overlaps and expire missiles"]
@@ -301,8 +250,7 @@ flowchart TD
 * Tick zero may complete the level.
 * Dispatch tick-end events before adding time (even paused) and after each tick.
 * Observe queued pause for one advance before resume.
-* Health changes accumulate within a fixed tick. Frame events accumulate across the ticks of one outer
-  advance, with cumulative event counts marking each tick boundary.
+* Health changes accumulate within a fixed tick.
 * Use integer simulation ticks for gameplay timers, cooldowns, delays and scheduling
 
 ## Missiles and mines
@@ -317,10 +265,9 @@ flowchart TD
     Expiry[120 seconds in simulation ticks] --> Manager
     Manager --> Resolve[Consume signed changes in order for live entities]
     Resolve -->|has health| Health[Add delta to current health]
-    Health -->|result at or below zero| Death[Record death immediately in the ledger and frame events]
+    Health -->|result at or below zero| Death[Record death immediately in the ledger]
     Resolve -->|no health and negative delta| Death
     Death -->|missile or mine destroyed| Pending[Queue blast]
-    Death -->|capital destroyed| Effect[Visual effect only]
     Resolve -->|after all changes| Reset[HealthManager clears pending changes]
     Reset --> Conditions[Evaluate conditions before retirement]
     Death --> Removals[Per-type removals]
@@ -328,7 +275,6 @@ flowchart TD
     Conditions --> Commit[Retire dead entities in ResolutionCommit]
     Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
     Blast --> Manager
-    Blast --> Effect
 ```
 
 When multiple hits kill an entity in the same tick, which hit receives kill credit is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
