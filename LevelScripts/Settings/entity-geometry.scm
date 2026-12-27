@@ -61,10 +61,6 @@
       0.0
       0.0
       0.0
-      1.0)
-    :scale (float-vector
-      1.0
-      1.0
       1.0))
   :player-left-socket (attachment-transform
     :location (float-vector
@@ -75,10 +71,6 @@
       3.075042365448884e-15
       -3.774895063202166e-08
       8.146034247147327e-08
-      1.0)
-    :scale (float-vector
-      1.0
-      1.0
       1.0))
   :player-middle-socket (attachment-transform
     :location (float-vector
@@ -89,10 +81,6 @@
       3.075042365448884e-15
       -3.774895063202166e-08
       8.146034247147327e-08
-      1.0)
-    :scale (float-vector
-      1.0
-      1.0
       1.0))
   :player-right-socket (attachment-transform
     :location (float-vector
@@ -103,8 +91,4 @@
       3.075042365448884e-15
       -3.774895063202166e-08
       8.146034247147327e-08
-      1.0)
-    :scale (float-vector
-      1.0
-      1.0
       1.0))))

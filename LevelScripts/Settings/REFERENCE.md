@@ -302,7 +302,6 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | --- | --- | --- |
 | `:location` | `#(x y z)` of `Float32` | |
 | `:rotation` | `#(x y z w)` of `Float32` | |
-| `:scale` | `#(x y z)` of `Float32` | |
 
 ## `laser`
 
