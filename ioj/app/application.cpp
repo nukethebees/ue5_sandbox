@@ -171,7 +171,8 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
 
 auto Application::draw_frame(ActiveLevel const* level) -> ApplicationResult {
     ImGui_ImplSDLGPU3_NewFrame();
-    auto const frame{menu_ui_.draw(menu_.screen(), window_size, input_.events(), 1.f, work_)};
+    auto const frame{
+        menu_ui_.draw(menu_.screen(), window_size, input_.events(), 1.f, work_, level)};
     if (frame.event == MenuUiEvent::ButtonPressed) {
         audio_.play_button_pressed(settings_.applied().audio);
     }

@@ -11,6 +11,7 @@ struct ImDrawData;
 struct ImGuiContext;
 
 namespace ioj {
+struct ActiveLevel;
 struct ApplicationQueue;
 struct PhysicalInputBatch;
 
@@ -29,7 +30,8 @@ class MenuUi {
               WindowSize size,
               PhysicalInputBatch const& events,
               float pixel_density,
-              ApplicationQueue& work) -> MenuFrame;
+              ApplicationQueue& work,
+              ActiveLevel const* level = nullptr) -> MenuFrame;
 
   private:
     struct DestroyContext {

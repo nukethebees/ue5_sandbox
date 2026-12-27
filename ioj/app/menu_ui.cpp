@@ -1,5 +1,6 @@
 #include "app/menu_ui.h"
 
+#include "app/active_level.h"
 #include "app/application_queue.h"
 #include "app/application_work.h"
 #include "app/input/physical/physical_input_batch.h"
@@ -7,8 +8,14 @@
 #include <ioj/input/physical/button_state.h>
 #include <ioj/input/physical/event_kind.h>
 #include <ioj/input/physical/physical_key.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/menu/menu_destination.h>
+#include <ioj/rigid_transform3f.h>
+#include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/entity_type.h>
+#include <ioj/sim/player/sim.h>
 #include <ioj/vector.h>
+#include <ioj/vector_value_math.h>
 
 #include <imgui.h>
 
@@ -93,6 +100,43 @@ auto main_menu(ImVec2 display, ApplicationQueue& work) -> MenuUiEvent {
     return event;
 }
 
+void player_hud(ImVec2 display, ActiveLevel const& level) {
+    auto const* player{level.simulation.player_ship_simulation()};
+    auto const& tables{level.simulation.entity_tables()};
+    constexpr auto type{sim::EntityType::PlayerShip};
+    if (level.options.control_context != levels::ControlContext::Player || !player ||
+        tables.ids(type).empty() || !player->is_alive(tables)) {
+        return;
+    }
+
+    auto& draw{*ImGui::GetBackgroundDrawList()};
+    auto const health{player->health(tables)};
+    auto const fraction{static_cast<float>(health.health.value()) /
+                        static_cast<float>(health.max_health.value())};
+    float const bottom{display.y - 20.f};
+    draw.AddRectFilled({18.f, bottom - 12.f}, {222.f, bottom + 2.f}, IM_COL32(12, 18, 24, 220));
+    draw.AddRectFilled({20.f, bottom - 10.f},
+                       {20.f + 200.f * std::clamp(fraction, 0.f, 1.f), bottom},
+                       IM_COL32(70, 220, 145, 255));
+
+    RigidTransform3f const root{tables.orientations(type)[0], tables.locations(type)[0]};
+    auto const socket{player->middle_socket() * player->body_transform() * root};
+    auto const& camera{level.camera.transform};
+    auto const offset{socket.location - camera.location +
+                      socket.forward() * player->laser_effective_range()};
+    auto const depth{dot(offset, camera.forward())};
+    if (depth <= 0.f) {
+        return;
+    }
+
+    // Match the shader's horizontal 90-degree field of view on both axes.
+    auto const scale{display.x * 0.5f / depth};
+    auto const x{display.x * 0.5f + scale * dot(offset, camera.transform_vector({0, 1, 0}))};
+    auto const y{display.y * 0.5f - scale * dot(offset, camera.transform_vector({0, 0, 1}))};
+    draw.AddLine({x - 7.f, y}, {x + 7.f, y}, IM_COL32_WHITE, 2.f);
+    draw.AddLine({x, y - 7.f}, {x, y + 7.f}, IM_COL32_WHITE, 2.f);
+}
+
 void pause_menu(ImVec2 display) {
     constexpr auto flags{ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
@@ -124,7 +168,8 @@ auto MenuUi::draw(MenuScreen screen,
                   WindowSize size,
                   PhysicalInputBatch const& events,
                   float pixel_density,
-                  ApplicationQueue& work) -> MenuFrame {
+                  ApplicationQueue& work,
+                  ActiveLevel const* level) -> MenuFrame {
     if (size.width <= 0 || size.height <= 0) {
         previous_frame_ = {};
         return {};
@@ -143,6 +188,10 @@ auto MenuUi::draw(MenuScreen screen,
 
     process_imgui_input(io, events, pixel_density);
     ImGui::NewFrame();
+
+    if (level) {
+        player_hud(io.DisplaySize, *level);
+    }
 
     auto event{MenuUiEvent::None};
     switch (screen) {
