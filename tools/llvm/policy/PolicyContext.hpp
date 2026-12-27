@@ -6,6 +6,7 @@
 #include <clang/Basic/SourceLocation.h>
 #include <llvm/ADT/DenseMap.h>
 #include <llvm/ADT/DenseSet.h>
+#include <llvm/ADT/StringRef.h>
 
 #include <cstdint>
 #include <string>
@@ -62,8 +63,12 @@ class PolicyContext {
     bool is_first_party(SourceLocation location) { return ownership(location).is_first_party(); }
     bool is_external(SourceLocation location) { return ownership(location).is_external(); }
     void report(SourceLocation location, diag::kind rule);
+    void report(SourceLocation location, diag::kind rule, unsigned index, llvm::StringRef name);
 
   private:
+    using ReportedLocations =
+        llvm::DenseMap<FileEntry const*, llvm::DenseSet<SourceLocation::UIntTy>>;
+
     SourceOwnership classify(FileID file) const;
     SourceOwnership file_ownership(FileID file);
     FileID unit_for_file(FileID file);
@@ -76,9 +81,7 @@ class PolicyContext {
     TranslationUnitKind translation_unit_kind_{TranslationUnitKind::ordinary};
     llvm::DenseMap<FileID, SourceOwnership> ownership_;
     llvm::DenseMap<FileID, FileID> units_;
-    llvm::DenseMap<diag::kind,
-                   llvm::DenseMap<FileEntry const*, llvm::DenseSet<SourceLocation::UIntTy>>>
-        emitted_;
+    llvm::DenseMap<diag::kind, llvm::DenseMap<unsigned, ReportedLocations>> emitted_;
 };
 
 } // namespace clang::ioj

@@ -185,6 +185,13 @@ SourceOwnership PolicyContext::translation_unit(SourceLocation location) {
 }
 
 void PolicyContext::report(SourceLocation location, diag::kind rule) {
+    report(location, rule, 0, {});
+}
+
+void PolicyContext::report(SourceLocation location,
+                           diag::kind rule,
+                           unsigned index,
+                           llvm::StringRef name) {
     if (!is_first_party(location)) {
         return;
     }
@@ -203,8 +210,13 @@ void PolicyContext::report(SourceLocation location, diag::kind rule) {
 
     auto const [file, file_offset]{sources_.getDecomposedLoc(spelling)};
     auto const entry{sources_.getFileEntryRefForID(file)};
-    if (emitted_[rule][&entry->getFileEntry()].insert(file_offset).second) {
-        diagnostics.Report(spelling, rule);
+    if (!emitted_[rule][index][&entry->getFileEntry()].insert(file_offset).second) {
+        return;
+    }
+
+    auto diagnostic{diagnostics.Report(spelling, rule)};
+    if (!name.empty()) {
+        diagnostic << name;
     }
 }
 
