@@ -33,7 +33,6 @@ class ModuleLookups {
                        std::span<StringId const> module_names) const -> DiagnosticId;
 
     auto try_resolved(ModuleSymbolId id) const -> std::optional<ResolvedSymbol>;
-    auto resolved(ModuleSymbolId id) const -> ResolvedSymbol;
     void resolve(ModuleSymbolId id, ResolvedSymbol symbol);
 
     auto form(ModuleSymbolId id) const -> FormId { return symbol_table(id).forms()[id.index]; }

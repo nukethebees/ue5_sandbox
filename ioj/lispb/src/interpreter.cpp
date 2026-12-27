@@ -4,7 +4,6 @@
 #include "property.h"
 #include "s7_exports.h"
 #include "semantic_columns.h"
-#include <ioj/enum_array.h>
 #include <ioj/min_max.h>
 
 #include <lispb/diagnostics.h>
@@ -1017,15 +1016,11 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
         }
     }
 
-    if (tag) {
-        graph.register_tag(tag_name);
-    }
-
-    auto const owner{graph.register_type(tag ? TypeKind::TaggedUnion : TypeKind::Enumeration,
-                                         module_lookups_.name(symbol))};
     auto& enums{graph.enums_};
     auto& unions{graph.tagged_unions_};
-    auto const id{tag ? unions.tags[owner.tagged_union().value()] : owner};
+    auto const name{module_lookups_.name(symbol)};
+    auto const id{graph.register_type(TypeKind::Enumeration, tag ? tag_name : name)};
+    auto const owner{tag ? graph.register_type(TypeKind::TaggedUnion, name) : id};
     auto const row{id.enumeration().value()};
     enums.description[row] = description;
     enums.contiguous_groups.set(row, contiguous_groups);
@@ -1047,6 +1042,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
 
     if (tag) {
         assert(enumerators.payloads.size() == enumerators.values.size());
+        unions.tags.push_back(id);
         auto const case_start{unions.case_types.size()};
         unions.case_types.append_range(enumerators.payloads);
         unions.case_ranges[owner.tagged_union().value()] =
@@ -1368,10 +1364,6 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     auto const type{graph.register_type(TypeKind::IntegerScalar, module_lookups_.name(symbol))};
     auto const row{type.integer_scalar().value()};
     auto& domains{graph.integer_scalars_};
-    assert(row == domains.base_types.size());
-    assert(row == domains.minimum_value.size());
-    assert(row == domains.maximum_value.size());
-    assert(row == domains.covers_encoding.size());
 
     domains.base_types.push_back(base);
     domains.minimum_value.push_back(minimum_value);
@@ -1508,7 +1500,6 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
     }
 
     enums.signedness[row] = minimum.negative;
-    assert(row < graph.bit_widths_[id.kind()].size());
     graph.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
 
     auto const requests_{enums.contiguous_groups[row]};
@@ -1777,7 +1768,7 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
 }
 
 /* **************************************** */
-// Type graph validation
+// Declaration validation and logical widths
 /* **************************************** */
 auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
     auto const& arrays{graph.enum_arrays_};
@@ -1792,86 +1783,6 @@ auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
 
     if (arrays.value_type[row].kind() == TypeKind::EnumArray) {
         return diagnostics_.add<DiagnosticKind::CannotContainAnotherEnumArray>({}, context);
-    }
-
-    return {};
-}
-
-auto Interpreter::resolve_definition(TypeId type) -> DiagnosticId {
-    switch (type.kind()) {
-        case TypeKind::EnumArray:
-            return validate_enum_array(type);
-        case TypeKind::Table:
-            return resolve_table(type);
-        case TypeKind::Record:
-            return resolve_record(type);
-        default:
-            return {};
-    }
-}
-
-auto Interpreter::check_cycles(Edges edges) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    ioj::EnumArray<std::vector<std::uint8_t>, TypeKind> states;
-    auto const kind_count{states.size()};
-    for (std::size_t i{}; i < kind_count; ++i) {
-        auto const kind{static_cast<TypeKind>(i)};
-        states[kind].resize(graph.count(kind));
-    }
-
-    std::vector<TypeId> path;
-    auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto& rows{states[type.kind()]};
-        auto const row{metadata_row(type)};
-        assert(row < rows.size());
-        auto& state{rows[row]};
-        if (state == 2) {
-            return {};
-        }
-
-        if (state == 1) {
-            if (edges == Edges::tables) {
-                return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, graph.name(type));
-            }
-
-            std::string message;
-
-            for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
-                message += strings_.view(graph.name(*it));
-                message += " -> ";
-            }
-
-            message += strings_.view(graph.name(type));
-            return diagnostics_.add<DiagnosticKind::IllegalByValueAggregateCycle>({}, message);
-        }
-
-        state = 1;
-        path.push_back(type);
-        auto follow = [&](TypeId next) { return self(self, next); };
-
-        if (edges == Edges::tables) {
-            if (type.kind() == TypeKind::Table) {
-                for (auto member : graph.soas_.members(type)) {
-                    auto const child{graph.soas_.column_type[member]};
-                    if (child.kind() == TypeKind::Table) {
-                        RETURN_IF_ERROR(follow(child));
-                    }
-                }
-            }
-        } else {
-            RETURN_IF_ERROR(aggregate_edges(type, follow));
-        }
-
-        path.pop_back();
-        state = 2;
-        return {};
-    };
-
-    for (auto type : graph.types()) {
-        RETURN_IF_ERROR(visit(visit, type));
     }
 
     return {};
@@ -1900,10 +1811,8 @@ auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
-    auto& widths{graph.bit_widths_[type.kind()]};
     auto const row{metadata_row(type)};
-    assert(row < widths.size());
-    auto& width{widths[row]};
+    auto& width{graph.bit_widths_[type.kind()][row]};
 
     switch (type.kind()) {
         case TypeKind::Record: {
@@ -1955,35 +1864,6 @@ auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
         default:
             std::unreachable();
     }
-    return {};
-}
-
-auto Interpreter::aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    switch (type.kind()) {
-        case TypeKind::EnumArray:
-            RETURN_IF_ERROR(visit(graph.enum_arrays_.value_type[type.enum_array().value()]));
-            break;
-        case TypeKind::Record: {
-            for (auto const id : graph.records_.members(type)) {
-                RETURN_IF_ERROR(visit(graph.records_.member_type[id]));
-            }
-            break;
-        }
-        case TypeKind::TaggedUnion:
-            RETURN_IF_ERROR(visit(graph.tagged_unions_.tags[type.tagged_union().value()]));
-            for (auto payload : graph.tagged_unions_.cases(type)) {
-                if (payload) {
-                    RETURN_IF_ERROR(visit(*payload));
-                }
-            }
-            break;
-
-        default:
-            break;
-    }
-
     return {};
 }
 

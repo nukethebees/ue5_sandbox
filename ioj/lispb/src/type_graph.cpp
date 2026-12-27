@@ -137,10 +137,6 @@ auto TypeGraph::register_type(TypeKind kind, std::string_view name) -> TypeId {
     return register_type(kind, strings_.intern(name));
 }
 
-void TypeGraph::register_tag(StringId name) {
-    tagged_unions_.tags.push_back(register_type(TypeKind::Enumeration, name));
-}
-
 auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
     if (is_fundamental_integer(id.kind())) {
         return id;

@@ -31,7 +31,6 @@ class TypeGraph {
 
     auto register_type(TypeKind kind, StringId name) -> TypeId;
     auto register_type(TypeKind kind, std::string_view name) -> TypeId;
-    void register_tag(StringId name);
 
     auto bit_width(TypeId id) const -> TypeBitWidth;
     auto is_signed_integer(TypeId id) const -> bool;

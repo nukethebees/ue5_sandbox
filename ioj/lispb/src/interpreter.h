@@ -52,7 +52,6 @@ class Interpreter {
     S7Exports exports;
 
   private:
-    enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
     struct Enumerators;
     struct RecordMember;
@@ -108,11 +107,8 @@ class Interpreter {
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
-    auto resolve_definition(TypeId type) -> DiagnosticId;
-    auto check_cycles(Edges edges) -> DiagnosticId;
     auto resolve_table(TypeId type) -> DiagnosticId;
     auto resolve_width(TypeId type) -> DiagnosticId;
-    auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
 
     auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
@@ -132,7 +128,6 @@ class Interpreter {
     ModuleLookups& module_lookups_;
 
     Constants constants_;
-    std::vector<std::vector<std::optional<TypeId>>> preregistered_types_;
     std::set<TypeId> assigned_;
 };
 }

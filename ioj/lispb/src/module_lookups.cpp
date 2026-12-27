@@ -220,12 +220,6 @@ auto ModuleLookups::try_resolved(ModuleSymbolId id) const -> std::optional<Resol
     return slots[id.index];
 }
 
-auto ModuleLookups::resolved(ModuleSymbolId id) const -> ResolvedSymbol {
-    auto const symbol{try_resolved(id)};
-    assert(symbol);
-    return *symbol;
-}
-
 void ModuleLookups::resolve(ModuleSymbolId id, ResolvedSymbol symbol) {
     assert(!try_resolved(id));
     assert((symbol.kind() == ResolvedSymbolKind::Constant &&
