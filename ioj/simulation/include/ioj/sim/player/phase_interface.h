@@ -2,6 +2,7 @@
 
 #include "ioj/sim/player/fire_requests.h"
 #include "ioj/sim/player/phase_inputs.h"
+#include "ioj/sim/player/player_events.h"
 #include "ioj/sim/player/player_input_frame.h"
 #include "ioj/sim/player/sim.h"
 

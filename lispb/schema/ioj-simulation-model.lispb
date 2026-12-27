@@ -6,12 +6,7 @@
 (import ioj-entity-id entity-id)
 (import packed-flags packed-flags)
 (import settings-records settings-record)
-(import sandbox-types
-  ioj-cell-coord
-  ioj-rigid-transform3f
-  ioj-vector-3f
-  settings-nonnegative-int
-  settings-positive-int)
+(import sandbox-types ioj-cell-coord ioj-vector-3f settings-nonnegative-int settings-positive-int)
 
 (enum level-state (value uninitialised) (value paused) (value running) (value stopped))
 
@@ -79,10 +74,6 @@
   (member thrust-energy float32 :default 1f32)
   (member thrust-change-rate float32 :default 0f32))
 
-(record player-presentation-state
-  :generate-member-names true
-  (member body-transform ioj-rigid-transform3f :default #cpp{}cpp#))
-
 (record laser-source
   :comparison equality
   (member team team :default #cpp{Team::White}cpp#)
@@ -141,8 +132,6 @@
     (namespace ioj::sim::player fire-requests))
   (header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
     (namespace ioj::sim::player player-resource-state))
-  (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
-    (namespace ioj::sim::player player-presentation-state))
   (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace ioj::sim laser-source))
   (post index-span
     #cpp{[[nodiscard]] constexpr auto is_empty() const noexcept -> bool { return count == 0; }}cpp#)

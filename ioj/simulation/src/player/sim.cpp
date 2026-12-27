@@ -1,7 +1,6 @@
 #include "ioj/sim/player/sim.h"
 
 #include <ioj/diagnostics.h>
-#include <ioj/frame_array.h>
 #include <ioj/quaternion.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
@@ -12,14 +11,15 @@
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/player/fire_requests.h>
+#include <ioj/sim/player/player_input_frame.h>
+#include <ioj/sim/player/player_input_kind.h>
+#include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/vector_projections.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -74,7 +74,7 @@ Sim::Sim(PlayerSpawnData const& spawn, SimClock const& clock, float missile_cool
                                  .get()}
     , missile_cooldown_period_{clock.duration_to_tick_period(Duration::make(missile_cooldown))
                                    .get()}
-    , presentation_{.body_transform = spawn.body_transform} {}
+    , body_transform_{spawn.body_transform} {}
 
 void Sim::initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables) {
     constexpr auto type{EntityType::PlayerShip};
@@ -244,7 +244,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
 
     if (inputs.fire_requests.secondary() && missile_cooldown_ == 0) {
         missile_cooldown_ = missile_cooldown_period_;
-        auto const socket{middle_socket_ * presentation_.body_transform * world};
+        auto const socket{middle_socket_ * body_transform_ * world};
         inputs.missiles.request_launch(socket.location, socket.forward(), entity_id_);
     }
 
@@ -254,14 +254,14 @@ void Sim::apply_movement(ActionInputs const inputs) {
 
     switch (laser_mode_) {
         case ShipLaserMode::Single: {
-            std::array const points{middle_socket_ * presentation_.body_transform * world};
+            std::array const points{middle_socket_ * body_transform_ * world};
             fire_lasers_from(inputs, velocity, points);
             break;
         }
         case ShipLaserMode::Double:
         case ShipLaserMode::Hyper: {
-            std::array const points{left_socket_ * presentation_.body_transform * world,
-                                    right_socket_ * presentation_.body_transform * world};
+            std::array const points{left_socket_ * body_transform_ * world,
+                                    right_socket_ * body_transform_ * world};
             fire_lasers_from(inputs, velocity, points);
             break;
         }
@@ -271,7 +271,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
 }
 
 void Sim::update_body_orientation(float const dt, float const pitch, float const yaw) {
-    auto const current_rotation{presentation_.body_transform.rotator()};
+    auto const current_rotation{body_transform_.rotator()};
     auto const target_pitch{pitch * config_.pitch_angle_max};
     auto const new_pitch{player_movement::interpolate_to(
         current_rotation.pitch, target_pitch, dt, config_.pitch_speed)};
@@ -285,7 +285,7 @@ void Sim::update_body_orientation(float const dt, float const pitch, float const
     auto const roll_speed{std::max(config_.turn_bank_speed, std::abs(turn_speed))};
     auto const new_roll{
         player_movement::interpolate_to(current_rotation.roll, turn_target, dt, roll_speed)};
-    presentation_.body_transform.rotation = to_quaternion(Rotator3d{new_pitch, new_yaw, new_roll});
+    body_transform_.rotation = to_quaternion(Rotator3d{new_pitch, new_yaw, new_roll});
 }
 
 void Sim::update_boost_brake(float const dt,

@@ -7,6 +7,7 @@
 #include <ioj/sim/collision/collision_projections.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/player/sim.h>
 #include <ioj/sim/vector_projections.h>
 #include <ioj/vector_views.h>
 
@@ -50,7 +51,7 @@ auto player_frame(sim::player::Sim const& player, sim::EntityTables const& table
     -> presentation::PlayerFrame {
     constexpr auto type{sim::EntityType::PlayerShip};
     RigidTransform3f const transform{tables.orientations(type)[0], tables.locations(type)[0]};
-    auto const& body_transform{player.presentation_state().body_transform};
+    auto const& body_transform{player.body_transform()};
     return {.team = team,
             .transform = transform,
             .body_transform = body_transform,

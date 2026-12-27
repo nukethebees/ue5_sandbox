@@ -1,8 +1,8 @@
 #pragma once
-#include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/player/fire_requests.h>
 #include <ioj/sim/player/flight_controller_state.h>
@@ -11,14 +11,13 @@
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/player_held_controls.h>
 #include <ioj/sim/player/player_input_frame.h>
-#include <ioj/sim/player/player_presentation_state.h>
 #include <ioj/sim/player/player_resource_state.h>
 #include <ioj/sim/player/player_sim_config.h>
 #include <ioj/sim/player/ship_laser_mode.h>
-#include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/player/trigger_mode.h>
+#include <ioj/sim/sim_tick.h>
 #include <ioj/sim/time/sim_clock.h>
-#include <ioj/vector_value_math.h>
+#include <ioj/vector.h>
 
 #include <cstdint>
 #include <span>
@@ -63,12 +62,9 @@ class Sim {
     auto operator=(Sim&&) -> Sim& = delete;
 
     auto entity_id() const noexcept -> EntityId { return entity_id_; }
+    auto body_transform() const noexcept -> RigidTransform3f const& { return body_transform_; }
     auto middle_socket() const noexcept -> RigidTransform3f const& { return middle_socket_; }
     auto controller_state() const noexcept -> FlightControllerState const& { return controller_; }
-
-    auto presentation_state() const noexcept -> PlayerPresentationState const& {
-        return presentation_;
-    }
 
     /* **************************************** */
     // Health and status
@@ -124,7 +120,7 @@ class Sim {
     EntityId entity_id_{};
     FlightControllerState controller_{};
     PlayerResourceState resources_{};
-    PlayerPresentationState presentation_;
+    RigidTransform3f body_transform_;
     PlayerHeldControls held_controls_{};
 
     CooldownTicks laser_cooldown_{};
